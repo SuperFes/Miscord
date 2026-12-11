@@ -405,6 +405,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<UserTagsView> dco_decode_StreamSink_user_tags_view_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<VerificationStep> dco_decode_StreamSink_verification_step_Sse(
     dynamic raw,
   );
@@ -960,6 +965,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> dco_decode_list_permission(dynamic raw);
 
   @protected
+  List<PersonTags> dco_decode_list_person_tags(dynamic raw);
+
+  @protected
   List<PersonVolume> dco_decode_list_person_volume(dynamic raw);
 
   @protected
@@ -1071,6 +1079,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UserPresence> dco_decode_list_user_presence(dynamic raw);
+
+  @protected
+  List<UserTag> dco_decode_list_user_tag(dynamic raw);
 
   @protected
   List<VerificationEmoji> dco_decode_list_verification_emoji(dynamic raw);
@@ -1268,6 +1279,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Permission dco_decode_permission(dynamic raw);
+
+  @protected
+  PersonTags dco_decode_person_tags(dynamic raw);
 
   @protected
   PersonVolume dco_decode_person_volume(dynamic raw);
@@ -1532,6 +1546,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UserStatus dco_decode_user_status(dynamic raw);
+
+  @protected
+  UserTag dco_decode_user_tag(dynamic raw);
+
+  @protected
+  UserTagsView dco_decode_user_tags_view(dynamic raw);
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
@@ -1898,6 +1918,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<UserTagsView> sse_decode_StreamSink_user_tags_view_Sse(
     SseDeserializer deserializer,
   );
 
@@ -2533,6 +2558,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
 
   @protected
+  List<PersonTags> sse_decode_list_person_tags(SseDeserializer deserializer);
+
+  @protected
   List<PersonVolume> sse_decode_list_person_volume(
     SseDeserializer deserializer,
   );
@@ -2662,6 +2690,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UserPresence> sse_decode_list_user_presence(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<UserTag> sse_decode_list_user_tag(SseDeserializer deserializer);
 
   @protected
   List<VerificationEmoji> sse_decode_list_verification_emoji(
@@ -2909,6 +2940,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Permission sse_decode_permission(SseDeserializer deserializer);
+
+  @protected
+  PersonTags sse_decode_person_tags(SseDeserializer deserializer);
 
   @protected
   PersonVolume sse_decode_person_volume(SseDeserializer deserializer);
@@ -3177,6 +3211,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UserStatus sse_decode_user_status(SseDeserializer deserializer);
+
+  @protected
+  UserTag sse_decode_user_tag(SseDeserializer deserializer);
+
+  @protected
+  UserTagsView sse_decode_user_tags_view(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -3611,6 +3651,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_sync_status_Sse(
     RustStreamSink<SyncStatus> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_user_tags_view_Sse(
+    RustStreamSink<UserTagsView> self,
     SseSerializer serializer,
   );
 
@@ -4454,6 +4500,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_person_tags(
+    List<PersonTags> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_person_volume(
     List<PersonVolume> self,
     SseSerializer serializer,
@@ -4650,6 +4702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<UserPresence> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_user_tag(List<UserTag> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_verification_emoji(
@@ -4963,6 +5018,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_permission(Permission self, SseSerializer serializer);
 
   @protected
+  void sse_encode_person_tags(PersonTags self, SseSerializer serializer);
+
+  @protected
   void sse_encode_person_volume(PersonVolume self, SseSerializer serializer);
 
   @protected
@@ -5249,6 +5307,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_user_status(UserStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_tag(UserTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_tags_view(UserTagsView self, SseSerializer serializer);
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

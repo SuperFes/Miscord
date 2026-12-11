@@ -1601,6 +1601,23 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setAccountSettings({required String kind, required String json}) async => accountSettings[kind] = json;
 
+  /// Our private tags on people, as the screenshots show them.
+  var userTags = const UserTagsView(
+    people: [
+      PersonTags(
+        userId: '@jonas:example.org',
+        tags: [UserTag(label: 'Knows Rust', color: '#57f287')],
+      ),
+    ],
+    locked: false,
+  );
+
+  @override
+  Stream<UserTagsView> watchUserTags() => Stream.value(userTags);
+
+  @override
+  Future<void> setUserTags({required String userId, required List<UserTag> tags}) async {}
+
   @override
   Future<bool> anonymousPolls() async => false;
 

@@ -1224,6 +1224,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// how many are left without one.
   Future<int> setUpDiscordRelays({required String space});
 
+  /// Puts `tags` on someone, replacing theirs; none takes them all off.
+  Future<void> setUserTags({
+    required String userId,
+    required List<UserTag> tags,
+  });
+
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
   Future<void> setWelcomeChannel({required String serverId, String? channelId});
@@ -1397,6 +1403,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream super reactions as they arrive, ours included, to burst on
   /// the messages they're on.
   Stream<SuperReaction> watchSuperReactions();
+
+  /// Our private tags on people: now, then again whenever they change on
+  /// any device of ours or this one gets their key.
+  Stream<UserTagsView> watchUserTags();
 
   /// Stream the verifications our other sessions ask for, as they come.
   Stream<SessionVerification> watchVerificationRequests();

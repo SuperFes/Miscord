@@ -97,7 +97,7 @@ sender's choice; what's shown is each reader's.
 - [x] **Set a custom status** from the user panel's menu, and by clicking
       the status under your name: emoji, text and "Clear after" in a
       small box, rather than down in Edit profile
-- [ ] **Private tags on people**, as Lemmy's: labels only you see
+- [x] **Private tags on people**, as Lemmy's: labels only you see
       ("Argumentative", "Knows Rust") beside their name in messages, the
       member list and their card, added from the card or a message's
       menu. Everywhere, or in one server only. In account data

@@ -2046,3 +2046,53 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
         }
     }
 }
+
+/// A label we put on someone, only for us; see [`miscord_core::user_tags`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserTag {
+    pub label: String,
+    /// `#rrggbb`, or none for the plain look.
+    pub color: Option<String>,
+    /// The server (its space's room ID) it shows in; none for everywhere.
+    pub server: Option<String>,
+}
+
+/// Someone's tags.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PersonTags {
+    pub user_id: String,
+    pub tags: Vec<UserTag>,
+}
+
+/// Our tags as this device sees them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserTagsView {
+    pub people: Vec<PersonTags>,
+    /// There are tags, but this device has no key for them yet.
+    pub locked: bool,
+}
+
+impl From<miscord_core::user_tags::UserTag> for UserTag {
+    fn from(t: miscord_core::user_tags::UserTag) -> Self {
+        Self { label: t.label, color: t.color, server: t.server }
+    }
+}
+
+impl From<UserTag> for miscord_core::user_tags::UserTag {
+    fn from(t: UserTag) -> Self {
+        Self { label: t.label, color: t.color, server: t.server }
+    }
+}
+
+impl From<miscord_core::user_tags::TagsView> for UserTagsView {
+    fn from(v: miscord_core::user_tags::TagsView) -> Self {
+        Self {
+            people: v
+                .tags
+                .into_iter()
+                .map(|(user_id, tags)| PersonTags { user_id, tags: tags.into_iter().map(Into::into).collect() })
+                .collect(),
+            locked: v.locked,
+        }
+    }
+}

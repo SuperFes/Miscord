@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{
+use crate::api::types::{UserTag, UserTagsView, 
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -728,6 +728,36 @@ impl MiscordClient {
     pub async fn set_note(&self, user_id: String, text: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_note(&user_id, &text).await }).await?)
+    }
+
+    /// Our private tags on people: now, then again whenever they change on
+    /// any device of ours or this one gets their key.
+    pub fn watch_user_tags(&self, sink: StreamSink<UserTagsView>) {
+        let session = self.session.clone();
+        RUNTIME.spawn(async move {
+            let (_, mut rx) = session.account_settings(miscord_core::user_tags::EVENT_TYPE).await;
+            if sink.add(session.user_tags().await.into()).is_err() {
+                return;
+            }
+            loop {
+                match rx.recv().await {
+                    Ok((changed, _)) if changed == miscord_core::user_tags::EVENT_TYPE => {
+                        if sink.add(session.user_tags().await.into()).is_err() {
+                            break;
+                        }
+                    }
+                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// Puts `tags` on someone, replacing theirs; none takes them all off.
+    pub async fn set_user_tags(&self, user_id: String, tags: Vec<UserTag>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        let tags = tags.into_iter().map(Into::into).collect();
+        Ok(on_runtime(async move { session.set_user_tags(&user_id, tags).await }).await?)
     }
 
     /// The emoji we use most, each with how often, the last used first;

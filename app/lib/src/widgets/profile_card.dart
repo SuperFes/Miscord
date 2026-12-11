@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+
+import '../user_tags.dart' show UserTagScope, UserTagsSection;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
@@ -85,7 +88,8 @@ Future<void> showProfileCard(
             ),
     );
     final withPresence = presence == null ? child : PresenceScope(store: presence, child: child);
-    return media == null ? withPresence : MediaScope(cache: media, child: withPresence);
+    final withTags = UserTagScope.carry(context, withPresence);
+    return media == null ? withTags : MediaScope(cache: media, child: withTags);
   }
 
   void stopFollowing() => presence?.unfollow(following);
@@ -298,6 +302,13 @@ class _ProfileCardState extends State<ProfileCard> {
         final notes? => NoteField(key: ValueKey(widget.user.userId), userId: widget.user.userId, notes: notes),
         null => null,
       },
+      // Someone else's, and only where there are tags to keep.
+      tags: widget.notes != null && UserTagScope.maybeOf(context) != null
+          ? UserTagsSection(
+              userId: widget.user.userId,
+              name: displayName(widget.user.userId, widget.user.name ?? card?.displayName),
+            )
+          : null,
     );
   }
 }
@@ -455,10 +466,14 @@ class ProfileCardView extends StatelessWidget {
     this.banner,
     this.avatar,
     this.note,
+    this.tags,
   });
 
   /// Our private note about them, to read and write.
   final Widget? note;
+
+  /// Our private tags on them, to see and change.
+  final Widget? tags;
 
   /// Whether we've verified them; null when unknown or not for them.
   final bool? verified;
@@ -588,13 +603,16 @@ class ProfileCardView extends StatelessWidget {
                         child: Icon(Icons.verified_rounded, size: 16, color: c.online),
                       ),
                       const SizedBox(width: 6),
-                      Expanded(child: SelectableText(id, style: TextStyle(color: c.text, fontSize: 14))),
+                      Expanded(
+                        child: SelectableText(id, style: TextStyle(color: c.text, fontSize: 14)),
+                      ),
                     ],
                   ),
                 ),
             ],
           ),
         ),
+      if (tags case final tags?) section('TAGS (ONLY YOU CAN SEE THEM)', tags),
       if (note case final note?) section('NOTE (ONLY YOU CAN SEE IT)', note),
     ];
 

@@ -24,6 +24,7 @@ import '../widgets/scroll_through.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart' show statusLine;
 import '../widgets/roles.dart';
+import '../user_tags.dart' show UserTagChips, showUserTagEditor, UserTagScope;
 import '../widgets/server_tags.dart';
 import '../links.dart';
 import '../favourite_gifs.dart';
@@ -611,6 +612,12 @@ class _MessageTileState extends State<MessageTile> {
               : 'Add to favourite ${gif.sticker ? 'stickers' : 'GIFs'}',
           () => favourites.toggle(gif).catchError((Object _) {}),
         ),
+      if (!e.isOwn && context.getInheritedWidgetOfExactType<UserTagScope>()?.notifier?.locked == false)
+        _MenuAction(
+          Icons.sell_outlined,
+          'Tag ${displayName(e.sender, e.senderName)}…',
+          () => showUserTagEditor(context, userId: e.sender, name: displayName(e.sender, e.senderName)),
+        ),
       if (a.canRemovePreviews(e)) _MenuAction(Icons.link_off_rounded, 'Remove embeds', () => a.onRemovePreviews!(e)),
       if (body != null)
         _MenuAction(Icons.copy_all_rounded, 'Copy text', () => Clipboard.setData(ClipboardData(text: body))),
@@ -921,6 +928,7 @@ class _MessageTileState extends State<MessageTile> {
               children: [
                 nameLine,
                 if (role != null) RoleBadge(role: role),
+                if (named) UserTagChips(userId: e.sender, leading: 0),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
                 if (e.status case final status?) SentStatus(status: status),
               ],

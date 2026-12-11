@@ -228,6 +228,9 @@ void main() {
           expect(find.text('Delete'), findsNothing);
           return;
         }
+        // The sheet's last item, below the fold on a small phone.
+        await tester.ensureVisible(find.text('Delete'));
+        await tester.pump();
         await tester.tap(find.text('Delete'));
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 200));

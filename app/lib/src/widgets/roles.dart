@@ -10,6 +10,7 @@ import 'avatar.dart';
 import 'decorations.dart';
 import 'nameplates.dart';
 import 'server_tags.dart';
+import '../user_tags.dart' show UserTagChips;
 import 'notify_menu.dart' show showContextMenu;
 
 /// Colour for a role: its own, else a default for the built-in ones, made
@@ -541,6 +542,7 @@ class _MemberRowState extends State<_MemberRow> {
                       opacity: widget.offline && !_hover ? 0.4 : 1,
                       child: FlairTag(userId: m.userId, size: 10),
                     ),
+                    UserTagChips(userId: m.userId, size: 10, markOnly: true),
                   ],
                 ),
               ),
