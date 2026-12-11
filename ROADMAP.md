@@ -8,6 +8,79 @@ something better.
 Milestones are in rough order. Within one, items are ordered by how much
 they add for day-to-day use. `[x]` is done, `[~]` is started or partial.
 
+## 1.0
+
+What Miscord needs before it's called 1.0 (drawn up 2026-12-11, after
+0.24). Most of the numbered milestones below go on past it: 1.0 is the
+everyday chat everyone expects working, tried on real devices, and easy
+to install. Everything not listed here comes after.
+
+**Missing basics**
+
+- [ ] **Block someone** from their profile card, the member list and a
+      message's menu: their messages folded away ("Blocked message",
+      shown on a click), their DMs and invites to Message requests'
+      Delete, nothing of theirs notifying. Settings → Privacy lists the
+      people blocked, each with Unblock. Matrix's ignore list
+      (`m.ignored_user_list`), so other clients block them too; today it's
+      only used when a message request is reported as spam
+- [ ] **Room upgrades**: follow `m.room.tombstone` to the new room, with
+      the old room's history above it, for channels, DMs and servers
+      (a server's space upgraded keeps its channels), and an Upgrade in
+      channel and server settings for admins. matrix.org is moving rooms
+      to version 12, so users will meet this soon. Version 12's creators
+      are handled already (ownership.rs, members.rs)
+- [ ] **Accessibility and translations** (from section 6): every button
+      and icon labelled for screen readers (TalkBack, Orca, Narrator),
+      the keyboard reaching everything on desktop, high contrast, and
+      large text checked on every screen. Every string moved into ARB
+      files with Flutter's localization, so translations can follow; the
+      translations themselves can come after 1.0
+- [ ] **Video everywhere calls are** (from section 4): Windows has voice
+      only, so it gets video drawn in the window, the camera (Media
+      Foundation) and screen sharing; DM calls that start with the camera
+      on, ringing as video calls; Android's camera kept going in the
+      background
+- [ ] **Shared locations**: a location message from Element or another
+      app (`m.location`, `geo:`) shown as a card with the place and a
+      link to open it in a maps app or OpenStreetMap, rather than as text.
+      Sharing our own, and live location, come later (section 7)
+
+**Matrix's newer pieces**
+
+- [ ] Dehydrated devices (MSC3814): Miscord makes one, so keys keep
+      arriving while every session is offline and a new login can read
+      what was sent meanwhile. Already left out of the sessions list
+- [ ] Invisible crypto (MSC4153), as Element does it: send only to
+      verified sessions of verified people, and say plainly when
+      someone's identity changes, so rooms shared with Element users
+      behave the same in both
+- [ ] MSC4155's invite filtering (from section 7): invites only from
+      people or servers you allow, where the homeserver has it
+
+**Tried for real**
+
+- [ ] Every "not yet tried on a real …" below, seen working at least
+      once: multiple accounts on a phone, the tray on Plasma, GNOME and
+      waybar, the tray and startup on a real Windows, video and screen
+      sharing on a real phone, the server box on a real host and domain
+- [ ] Crash and error reporting, opt-in (from section 6)
+
+**Installing**
+
+- [ ] Debian packages and an apt repo (from section 6)
+- [ ] Flatpak, the usual way onto Bazzite and other atomic desktops
+- [ ] A Windows installer, so Windows can update itself the way the
+      AppImage does
+- [ ] miscord.me live, with bringing a Discord server over working (the
+      box's go-live blocker, in "After that")
+
+iOS isn't held to 1.0: the unsigned .ipa keeps building with every
+release, for anyone who signs it themselves (AltStore, SideStore). An
+Apple developer account (signing, push through APNs, TestFlight) comes
+only if enough people want it; until then iOS notifies only while
+Miscord is open.
+
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
@@ -1178,7 +1251,8 @@ Element Call's in the same rooms, encryption included.
 
 ## 6. Platforms and release
 
-- [~] Mobile push: UnifiedPush on Android (done), APNs on iOS to come. No
+- [~] Mobile push: UnifiedPush on Android (done); APNs on iOS only with an
+      Apple developer account, if enough people want it (see 1.0). No
       Firebase/Google Play Services: Android stays free of Google
 - [x] Background sync and notification handling on Android
 - [~] System tray, start minimised, deep links (`matrix:` and matrix.to)
@@ -1231,6 +1305,7 @@ Element Call's in the same rooms, encryption included.
       attachments opened in other apps in `$XDG_RUNTIME_DIR`; the
       equivalents on Android, Windows and macOS
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
+      (in 1.0)
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag
 - [x] Settings → About: the version (also at the foot of Settings, with
