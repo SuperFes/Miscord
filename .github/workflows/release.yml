@@ -20,8 +20,26 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # A release's notes are both its description here and What's new in the
+  # app, which is built in, so a tag without them stops before anything
+  # builds. Prereleases (v1.2.3-rc1) and runs from the Actions tab go on.
+  notes:
+    name: Release notes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: app/assets/notes
+      - run: |
+          version=${GITHUB_REF_NAME#v}
+          if [[ $GITHUB_REF_TYPE == tag && $version != *-* && ! -s app/assets/notes/$version.md ]]; then
+            echo "::error::app/assets/notes/$version.md is missing: write the notes, then tag their commit"
+            exit 1
+          fi
+
   appimage:
     name: AppImage (${{ matrix.arch }})
+    needs: notes
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'appimage'
     strategy:
       fail-fast: false
@@ -117,6 +135,7 @@ jobs:
 
   android:
     name: Android APKs
+    needs: notes
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'android'
     runs-on: ubuntu-24.04
     defaults:
@@ -207,6 +226,7 @@ jobs:
 
   windows:
     name: Windows (x64)
+    needs: notes
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'windows'
     runs-on: windows-2025
     defaults:
@@ -320,6 +340,7 @@ jobs:
   # with the user's own Apple ID): no Apple developer account involved.
   ios:
     name: iOS (unsigned)
+    needs: notes
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'ios'
     # Xcode 26's SDK: workmanager's Swift uses iOS 26's background tasks.
     runs-on: macos-15-intel
@@ -402,8 +423,8 @@ jobs:
           path: src
           sparse-checkout: app/assets/notes
       - run: cd dist && sha256sum * > SHA256SUMS
-      # The notes bundled with the app for What's new, if this version has
-      # them; GitHub's list of merged changes otherwise.
+      # The notes bundled with the app for What's new; a prerelease without
+      # them gets GitHub's list of merged changes.
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
