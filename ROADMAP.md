@@ -123,6 +123,10 @@ sender's choice; what's shown is each reader's.
       message a reaction is to (MSC3664 isn't in the spec), so Miscord
       picks them out as they sync, while open or checking in the
       background; UnifiedPush can't bring them
+- [ ] **People's profiles kept on disk**: their flair, pronouns, name
+      colour and server tag show at once after a restart, refreshed in
+      the background and as their profile changes, rather than asked
+      for again each time Miscord starts
 - [ ] The language a message is in, found on sending and sent with it
       unseen, so Translate (section 7) is offered only when it's not
       yours
