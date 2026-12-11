@@ -240,6 +240,12 @@ jobs:
         id: version
         run: ../.github/version.sh >> "$GITHUB_OUTPUT"
 
+      # flutter-action unpacks Flutter with unzip, which some Windows
+      # images no longer have.
+      - name: unzip
+        shell: bash
+        run: command -v unzip || choco install unzip --no-progress -y
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
