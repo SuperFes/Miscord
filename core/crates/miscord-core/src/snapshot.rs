@@ -180,6 +180,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
             counts.highlight_count.max(room.num_unread_mentions()),
         )
     };
+    let notifications = message_notifications(notifications, room.num_unread_messages(), room.is_marked_unread());
     RoomSnapshot {
         room_id: room.room_id().to_string(),
         // DMs and small rooms often have no explicit name; use the computed one.
@@ -484,4 +485,27 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
         }
     }
     Ok((rooms, false))
+}
+
+/// Notifications count only beside an unread message. A room's own push rule
+/// ("every message", which a server's level gives each of its channels)
+/// matches every event in the room, state too, so a change to the server's
+/// permissions, written to each channel, would otherwise leave each one
+/// unread with nothing new to read. `messages` is matrix-sdk's count, which
+/// takes messages only. Mentions stand on their own.
+fn message_notifications(notifications: u64, messages: u64, marked: bool) -> u64 {
+    if messages > 0 || marked { notifications } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::message_notifications;
+
+    #[test]
+    fn notifications_without_a_message_are_state_and_dont_count() {
+        // A permissions change in a channel set to every message.
+        assert_eq!(message_notifications(1, 0, false), 0);
+        assert_eq!(message_notifications(3, 2, false), 3);
+        assert_eq!(message_notifications(1, 0, true), 1);
+    }
 }
