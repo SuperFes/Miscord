@@ -119,6 +119,17 @@ if mkdir -p "$miscord_caches" 2>/dev/null; then
   fi
   if sed "s|^\"\(im-[^\"/]*\.so\)\"|\"$APPDIR/usr/lib/gtk-3.0/3.0.0/immodules/\1\"|" \
       "$GTK_IM_MODULE_FILE" > "$miscord_caches/immodules.cache" 2>/dev/null; then
+    # The system's ibus and fcitx, which aren't ours to bundle: their
+    # entries (full paths already) from its own cache, for typing through
+    # them where GTK's Wayland text input doesn't reach them (X11).
+    for system in /usr/lib64/gtk-3.0/3.0.0/immodules.cache /usr/lib/*-linux-gnu*/gtk-3.0/3.0.0/immodules.cache \
+        /usr/lib/gtk-3.0/3.0.0/immodules.cache; do
+      if [ -r "$system" ]; then
+        awk 'BEGIN { RS = ""; ORS = "\n\n" } /^"\/[^"]*\/im-(ibus|fcitx[0-9]*)\.so"/' "$system" \
+          >> "$miscord_caches/immodules.cache" 2>/dev/null || true
+        break
+      fi
+    done
     export GTK_IM_MODULE_FILE="$miscord_caches/immodules.cache"
   fi
 fi
