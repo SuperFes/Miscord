@@ -235,6 +235,17 @@ pub struct EventEntry {
     pub forwarded: Option<Forwarded>,
     /// The sender's status when they sent it (no expiry: it's kept).
     pub status: Option<crate::api::types::UserStatus>,
+    /// The sender's clock when they sent it, where they show their time zone.
+    pub local_time: Option<SenderTime>,
+}
+
+/// A sender's clock when they sent a message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SenderTime {
+    /// Minutes ahead of UTC (behind when negative) then.
+    pub offset_minutes: i32,
+    /// Their time zone's IANA name.
+    pub zone: Option<String>,
 }
 
 /// A poll ([MSC3381]): its answers with their votes so far.
@@ -451,6 +462,7 @@ impl From<core::EventEntry> for EventEntry {
                 timestamp_ms: f.timestamp_ms,
             }),
             status: e.status.map(|s| crate::api::types::UserStatus { emoji: s.emoji, text: s.text, expires_ts: None }),
+            local_time: e.local_time.map(|t| SenderTime { offset_minutes: t.offset_minutes, zone: t.zone }),
         }
     }
 }

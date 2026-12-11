@@ -113,10 +113,11 @@ sender's choice; what's shown is each reader's.
       it, your tags on them. Compact mode has its own. Beside it, other
       people's flair (name colours, decorations, nameplates, server tags,
       profile effects) can each be turned off
-- [ ] **Their local time when they wrote it** ("9:40 PM their time"),
+- [x] **Their local time when they wrote it** ("9:40 PM their time"),
       where they show their local time on their profile (`m.tz`), sent
-      with the message for readers who want it in the header, as one more
-      piece of it
+      with the message (`com.miscord.local_time`: the zone and its offset
+      then) for readers who want it in the header, as one more piece of
+      it, off to begin with and left out when it matched the reader's
 - [x] **Notifications for reactions to your messages**, if you choose:
       never, in direct messages, or everywhere, kept in the account
       (`com.miscord.reaction_notifications`). Push rules can't tell whose

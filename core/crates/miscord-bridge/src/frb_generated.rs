@@ -23743,6 +23743,8 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
         let mut var_forwarded =
             <Option<crate::api::timeline_types::Forwarded>>::sse_decode(deserializer);
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
+        let mut var_localTime =
+            <Option<crate::api::timeline_types::SenderTime>>::sse_decode(deserializer);
         return crate::api::timeline_types::EventEntry {
             id: var_id,
             sender: var_sender,
@@ -23763,6 +23765,7 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
             shield: var_shield,
             forwarded: var_forwarded,
             status: var_status,
+            local_time: var_localTime,
         };
     }
 }
@@ -25988,6 +25991,19 @@ impl SseDecode for Option<crate::api::timeline_types::ReplyPreview> {
     }
 }
 
+impl SseDecode for Option<crate::api::timeline_types::SenderTime> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::timeline_types::SenderTime>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::ServerGuide> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -27104,6 +27120,18 @@ impl SseDecode for crate::api::timeline_types::SendState {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::SenderTime {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_offsetMinutes = <i32>::sse_decode(deserializer);
+        let mut var_zone = <Option<String>>::sse_decode(deserializer);
+        return crate::api::timeline_types::SenderTime {
+            offset_minutes: var_offsetMinutes,
+            zone: var_zone,
+        };
     }
 }
 
@@ -31304,6 +31332,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EventEntry {
             self.shield.into_into_dart().into_dart(),
             self.forwarded.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
+            self.local_time.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -33547,6 +33576,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::SendState>
     for crate::api::timeline_types::SendState
 {
     fn into_into_dart(self) -> crate::api::timeline_types::SendState {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::SenderTime {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.offset_minutes.into_into_dart().into_dart(),
+            self.zone.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::SenderTime
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::SenderTime>
+    for crate::api::timeline_types::SenderTime
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::SenderTime {
         self
     }
 }
@@ -35887,6 +35937,7 @@ impl SseEncode for crate::api::timeline_types::EventEntry {
         <Option<crate::api::timeline_types::Shield>>::sse_encode(self.shield, serializer);
         <Option<crate::api::timeline_types::Forwarded>>::sse_encode(self.forwarded, serializer);
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);
+        <Option<crate::api::timeline_types::SenderTime>>::sse_encode(self.local_time, serializer);
     }
 }
 
@@ -37615,6 +37666,16 @@ impl SseEncode for Option<crate::api::timeline_types::ReplyPreview> {
     }
 }
 
+impl SseEncode for Option<crate::api::timeline_types::SenderTime> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::timeline_types::SenderTime>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::ServerGuide> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -38490,6 +38551,14 @@ impl SseEncode for crate::api::timeline_types::SendState {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::SenderTime {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.offset_minutes, serializer);
+        <Option<String>>::sse_encode(self.zone, serializer);
     }
 }
 

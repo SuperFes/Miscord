@@ -84,11 +84,21 @@ fn now_ms() -> u64 {
     matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into()
 }
 
-/// Our profile's status, as last seen, for stamping messages without asking
-/// the homeserver for it on each one.
+/// Our profile as last seen, for stamping messages without asking the
+/// homeserver for it on each one: our status, and whether we show our time
+/// zone (which puts [`crate::message_time`]'s local time on them).
 #[derive(Debug, Default)]
 pub struct OwnStatus {
     known: Mutex<Option<(Option<Status>, Instant)>>,
+    shares_zone: Mutex<Option<(bool, Instant)>>,
+}
+
+fn fresh<T: Clone>(known: &Mutex<Option<(T, Instant)>>) -> Option<T> {
+    known.lock().unwrap().as_ref().filter(|(_, at)| at.elapsed() < FRESH).map(|(v, _)| v.clone())
+}
+
+fn last<T: Clone>(known: &Mutex<Option<(T, Instant)>>) -> Option<T> {
+    known.lock().unwrap().as_ref().map(|(v, _)| v.clone())
 }
 
 impl OwnStatus {
@@ -97,27 +107,46 @@ impl OwnStatus {
         *self.known.lock().unwrap() = Some((status, Instant::now()));
     }
 
+    /// We've just started or stopped showing our time zone, here.
+    pub fn set_shares_zone(&self, shares: bool) {
+        *self.shares_zone.lock().unwrap() = Some((shares, Instant::now()));
+    }
+
+    /// Asks for our profile, briefly; what's known stays if it doesn't come.
+    async fn refresh(&self, client: &Client) {
+        let Some(me) = client.user_id().map(ToOwned::to_owned) else { return };
+        if let Ok(Ok(card)) = tokio::time::timeout(ASK_FOR, crate::profiles::fetch(client, &me)).await {
+            self.set(card.status);
+            self.set_shares_zone(card.time_zone.is_some());
+        }
+    }
+
     /// What our next message carries: our status, if that's turned on and
     /// we have one.
     pub async fn stamp(&self, client: &Client) -> Option<Value> {
         if !enabled(client).await {
             return None;
         }
-        let known = self.known.lock().unwrap().clone();
-        let status = match known {
-            Some((status, at)) if at.elapsed() < FRESH => status,
-            known => {
-                let me = client.user_id()?.to_owned();
-                match tokio::time::timeout(ASK_FOR, crate::profiles::fetch(client, &me)).await {
-                    Ok(Ok(card)) => {
-                        self.set(card.status.clone());
-                        card.status
-                    }
-                    _ => known.and_then(|(status, _)| status),
-                }
+        let status = match fresh(&self.known) {
+            Some(status) => status,
+            None => {
+                self.refresh(client).await;
+                last(&self.known).flatten()
             }
         };
         MessageStatus::stamp(&status?, now_ms())
+    }
+
+    /// Our local time for our next message, while we show our time zone.
+    pub async fn local_time(&self, client: &Client) -> Option<Value> {
+        let shares = match fresh(&self.shares_zone) {
+            Some(shares) => shares,
+            None => {
+                self.refresh(client).await;
+                last(&self.shares_zone).unwrap_or(false)
+            }
+        };
+        crate::message_time::LocalTime::here().filter(|_| shares)?.stamp()
     }
 }
 

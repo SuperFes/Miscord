@@ -577,6 +577,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
 
   @protected
+  SenderTime dco_decode_box_autoadd_sender_time(dynamic raw);
+
+  @protected
   ServerEvent dco_decode_box_autoadd_server_event(dynamic raw);
 
   @protected
@@ -1221,6 +1224,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
 
   @protected
+  SenderTime? dco_decode_opt_box_autoadd_sender_time(dynamic raw);
+
+  @protected
   ServerGuide? dco_decode_opt_box_autoadd_server_guide(dynamic raw);
 
   @protected
@@ -1411,6 +1417,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SendState dco_decode_send_state(dynamic raw);
+
+  @protected
+  SenderTime dco_decode_sender_time(dynamic raw);
 
   @protected
   Server dco_decode_server(dynamic raw);
@@ -2110,6 +2119,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SearchFilters sse_decode_box_autoadd_search_filters(
     SseDeserializer deserializer,
   );
+
+  @protected
+  SenderTime sse_decode_box_autoadd_sender_time(SseDeserializer deserializer);
 
   @protected
   ServerEvent sse_decode_box_autoadd_server_event(SseDeserializer deserializer);
@@ -2864,6 +2876,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SenderTime? sse_decode_opt_box_autoadd_sender_time(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ServerGuide? sse_decode_opt_box_autoadd_server_guide(
     SseDeserializer deserializer,
   );
@@ -3076,6 +3093,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SendState sse_decode_send_state(SseDeserializer deserializer);
+
+  @protected
+  SenderTime sse_decode_sender_time(SseDeserializer deserializer);
 
   @protected
   Server sse_decode_server(SseDeserializer deserializer);
@@ -3923,6 +3943,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_search_filters(
     SearchFilters self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sender_time(
+    SenderTime self,
     SseSerializer serializer,
   );
 
@@ -4913,6 +4939,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sender_time(
+    SenderTime? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_server_guide(
     ServerGuide? self,
     SseSerializer serializer,
@@ -5166,6 +5198,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_send_state(SendState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sender_time(SenderTime self, SseSerializer serializer);
 
   @protected
   void sse_encode_server(Server self, SseSerializer serializer);

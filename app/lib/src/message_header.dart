@@ -14,6 +14,7 @@ enum HeaderPiece {
   role('role', 'Role'),
   tags('tags', 'Your tags on them'),
   time('time', 'Time'),
+  localTime('local_time', 'Their time then'),
   status('status', 'Their status then');
 
   const HeaderPiece(this.key, this.label);
@@ -98,9 +99,10 @@ class HeaderLayout {
       HeaderPiece.role,
       HeaderPiece.tags,
       HeaderPiece.time,
+      HeaderPiece.localTime,
       HeaderPiece.status,
     ],
-    {HeaderPiece.pronouns},
+    {HeaderPiece.pronouns, HeaderPiece.localTime},
     StampStyle.day,
   );
 
@@ -109,6 +111,7 @@ class HeaderLayout {
   static const compact = HeaderLayout(
     [
       HeaderPiece.time,
+      HeaderPiece.localTime,
       HeaderPiece.name,
       HeaderPiece.serverTag,
       HeaderPiece.tags,
@@ -116,7 +119,7 @@ class HeaderLayout {
       HeaderPiece.role,
       HeaderPiece.status,
     ],
-    {HeaderPiece.pronouns, HeaderPiece.role, HeaderPiece.status},
+    {HeaderPiece.localTime, HeaderPiece.pronouns, HeaderPiece.role, HeaderPiece.status},
     StampStyle.time,
   );
 

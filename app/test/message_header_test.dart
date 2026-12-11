@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _them = '@them:x';
 
-EventEntry _message() => EventEntry(
+EventEntry _message({SenderTime? localTime}) => EventEntry(
   id: const ItemId.event(r'$m'),
   sender: _them,
   senderName: 'Them',
@@ -26,6 +26,7 @@ EventEntry _message() => EventEntry(
   sendState: const SendState.sent(),
   readBy: const [],
   status: const UserStatus(emoji: '🌙', text: 'Up late'),
+  localTime: localTime,
 );
 
 final _actions = MessageActions(
@@ -145,6 +146,46 @@ void main() {
     );
     expect(find.text('Moderator'), findsOneWidget);
     expect(find.text('🌙 Up late'), findsNothing, reason: 'their status, turned off');
+  });
+
+  testWidgets('their time shows where they were somewhere else, and not where they were here', (tester) async {
+    final sent = DateTime(2026, 12, 11, 21, 40, 5);
+    final ours = sent.timeZoneOffset.inMinutes;
+    final layout = HeaderLayout.cozy.withShown(HeaderPiece.localTime, true);
+    Widget tile(SenderTime time) => MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: ChatLookOverride(
+        look: AppearanceSettings(cozyHeader: layout, clock: const ClockLook(style: ClockStyle.h24)),
+        child: Material(
+          child: MessageTile(event: _message(localTime: time), grouped: false, actions: _actions),
+        ),
+      ),
+    );
+
+    // Nine hours ahead of us: 06:40 the next morning, there.
+    await tester.pumpWidget(tile(SenderTime(offsetMinutes: ours + 540, zone: 'Far_Away/City')));
+    expect(find.text('Sat 06:40 their time'), findsOneWidget);
+    final tip = tester.widget<Tooltip>(
+      find.ancestor(of: find.text('Sat 06:40 their time'), matching: find.byType(Tooltip)).first,
+    );
+    expect(tip.message, contains('Far Away/City'));
+
+    await tester.pumpWidget(tile(SenderTime(offsetMinutes: ours - 30)));
+    expect(find.text('21:10 their time'), findsOneWidget, reason: 'the same day there');
+
+    await tester.pumpWidget(tile(SenderTime(offsetMinutes: ours, zone: 'Here/Too')));
+    expect(find.textContaining('their time'), findsNothing, reason: 'nothing to add');
+  });
+
+  test('a layout saved before their time was a piece takes it, off, beside the time', () {
+    final layout = HeaderLayout.decode(
+      '{"pieces":["name","server_tag","-pronouns","role","tags","time","status"],"time":"day"}',
+      HeaderLayout.cozy,
+    );
+    expect(layout.pieces.indexOf(HeaderPiece.localTime), layout.pieces.indexOf(HeaderPiece.time) + 1);
+    expect(layout.shows(HeaderPiece.localTime), isFalse);
+    expect(SenderClock.offsetLabel(345), 'UTC+5:45');
+    expect(SenderClock.offsetLabel(-360), 'UTC−6');
   });
 
   testWidgets('compact keeps the time in a column of its own only when it comes first', (tester) async {

@@ -934,6 +934,10 @@ class _MessageTileState extends State<MessageTile> {
             ? null
             : UserTagChips(userId: e.sender, leading: 0, markOnly: compact),
       HeaderPiece.time => MessageStamp(timestampMs: e.timestampMs, style: layout.stamp),
+      HeaderPiece.localTime => switch (e.localTime) {
+        final t? when SenderClock.differs(e.timestampMs, t) => SenderClock(timestampMs: e.timestampMs, time: t),
+        _ => null,
+      },
       HeaderPiece.status => switch (e.status) {
         final status? => SentStatus(status: status),
         null => null,
@@ -2319,8 +2323,6 @@ class _MenuAction {
   final bool danger;
 }
 
-/// The sender's status when they sent the message, after its time: muted,
-/// cut short, in full on hover.
 /// When a message was sent, written as the header's layout asks, with
 /// the full date and time on hover; one written as how long ago keeps up.
 class MessageStamp extends StatefulWidget {
@@ -2379,6 +2381,65 @@ class _MessageStampState extends State<MessageStamp> {
   }
 }
 
+/// The sender's clock when they sent the message, "3:10 AM their time",
+/// with the weekday when it was another day there. Their zone and offset
+/// on hover.
+class SenderClock extends StatelessWidget {
+  const SenderClock({super.key, required this.timestampMs, required this.time, this.size = 12});
+
+  final BigInt timestampMs;
+  final SenderTime time;
+  final double size;
+
+  /// Whether their clock read differently from ours then; when it didn't,
+  /// there's nothing to add.
+  static bool differs(BigInt timestampMs, SenderTime time) =>
+      DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt()).timeZoneOffset.inMinutes != time.offsetMinutes;
+
+  /// Their wall clock then, as a [DateTime] whose fields read as theirs.
+  static DateTime wallClock(BigInt timestampMs, SenderTime time) => DateTime.fromMillisecondsSinceEpoch(
+    timestampMs.toInt(),
+    isUtc: true,
+  ).add(Duration(minutes: time.offsetMinutes));
+
+  /// "UTC+5:45", "UTC−6".
+  static String offsetLabel(int minutes) {
+    final sign = minutes < 0 ? '−' : '+';
+    final m = minutes.abs();
+    return 'UTC$sign${m ~/ 60}${m % 60 == 0 ? '' : ':${(m % 60).toString().padLeft(2, '0')}'}';
+  }
+
+  /// What's shown: "3:10 AM their time", or "Fri 3:10 AM their time".
+  static String line(BuildContext context, BigInt timestampMs, SenderTime time, ClockLook look) {
+    final theirs = wallClock(timestampMs, time);
+    final ours = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
+    final sameDay = theirs.year == ours.year && theirs.month == ours.month && theirs.day == ours.day;
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final at = look.format(context, theirs);
+    return '${sameDay ? '' : '${days[theirs.weekday - 1]} '}$at their time';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = chatLook(context).clock;
+    final theirs = wallClock(timestampMs, time);
+    final where = [?time.zone?.replaceAll('_', ' '), offsetLabel(time.offsetMinutes)].join(', ');
+    return Tooltip(
+      message:
+          'Their time when they sent it: ${MaterialLocalizations.of(context).formatFullDate(theirs)}, '
+          '${look.format(context, theirs)} ($where)',
+      waitDuration: const Duration(milliseconds: 500),
+      child: Text(
+        line(context, timestampMs, time, look),
+        maxLines: 1,
+        style: TextStyle(color: context.colors.textFaint, fontSize: size),
+      ),
+    );
+  }
+}
+
+/// The sender's status when they sent the message, after its time: muted,
+/// cut short, in full on hover.
 class SentStatus extends StatelessWidget {
   const SentStatus({super.key, required this.status});
 

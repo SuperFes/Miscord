@@ -47,6 +47,7 @@ pub mod live;
 pub mod mentions;
 pub mod resume_sends;
 pub mod message_status;
+pub mod message_time;
 pub mod new_sessions;
 pub mod notes;
 pub mod notifications;

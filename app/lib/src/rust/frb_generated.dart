@@ -18028,6 +18028,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SenderTime dco_decode_box_autoadd_sender_time(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sender_time(raw);
+  }
+
+  @protected
   ServerEvent dco_decode_box_autoadd_server_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_server_event(raw);
@@ -18616,8 +18622,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventEntry dco_decode_event_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 19)
-      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
+    if (arr.length != 20)
+      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
     return EventEntry(
       id: dco_decode_item_id(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -18638,6 +18644,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       shield: dco_decode_opt_box_autoadd_shield(arr[16]),
       forwarded: dco_decode_opt_box_autoadd_forwarded(arr[17]),
       status: dco_decode_opt_box_autoadd_user_status(arr[18]),
+      localTime: dco_decode_opt_box_autoadd_sender_time(arr[19]),
     );
   }
 
@@ -20010,6 +20017,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SenderTime? dco_decode_opt_box_autoadd_sender_time(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sender_time(raw);
+  }
+
+  @protected
   ServerGuide? dco_decode_opt_box_autoadd_server_guide(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_server_guide(raw);
@@ -20785,6 +20798,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  SenderTime dco_decode_sender_time(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SenderTime(
+      offsetMinutes: dco_decode_i_32(arr[0]),
+      zone: dco_decode_opt_String(arr[1]),
+    );
   }
 
   @protected
@@ -22630,6 +22655,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SenderTime sse_decode_box_autoadd_sender_time(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sender_time(deserializer));
+  }
+
+  @protected
   ServerEvent sse_decode_box_autoadd_server_event(
     SseDeserializer deserializer,
   ) {
@@ -23324,6 +23355,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_shield = sse_decode_opt_box_autoadd_shield(deserializer);
     var var_forwarded = sse_decode_opt_box_autoadd_forwarded(deserializer);
     var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
+    var var_localTime = sse_decode_opt_box_autoadd_sender_time(deserializer);
     return EventEntry(
       id: var_id,
       sender: var_sender,
@@ -23344,6 +23376,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       shield: var_shield,
       forwarded: var_forwarded,
       status: var_status,
+      localTime: var_localTime,
     );
   }
 
@@ -25451,6 +25484,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SenderTime? sse_decode_opt_box_autoadd_sender_time(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sender_time(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   ServerGuide? sse_decode_opt_box_autoadd_server_guide(
     SseDeserializer deserializer,
   ) {
@@ -26378,6 +26424,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  SenderTime sse_decode_sender_time(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_offsetMinutes = sse_decode_i_32(deserializer);
+    var var_zone = sse_decode_opt_String(deserializer);
+    return SenderTime(offsetMinutes: var_offsetMinutes, zone: var_zone);
   }
 
   @protected
@@ -28566,6 +28620,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_sender_time(
+    SenderTime self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sender_time(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_server_event(
     ServerEvent self,
     SseSerializer serializer,
@@ -29144,6 +29207,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_shield(self.shield, serializer);
     sse_encode_opt_box_autoadd_forwarded(self.forwarded, serializer);
     sse_encode_opt_box_autoadd_user_status(self.status, serializer);
+    sse_encode_opt_box_autoadd_sender_time(self.localTime, serializer);
   }
 
   @protected
@@ -30959,6 +31023,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_sender_time(
+    SenderTime? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sender_time(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_server_guide(
     ServerGuide? self,
     SseSerializer serializer,
@@ -31686,6 +31763,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(message, serializer);
         sse_encode_bool(recoverable, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_sender_time(SenderTime self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.offsetMinutes, serializer);
+    sse_encode_opt_String(self.zone, serializer);
   }
 
   @protected

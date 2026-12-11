@@ -303,6 +303,8 @@ pub struct EventEntry {
     pub forwarded: Option<crate::forward::Forwarded>,
     /// The sender's status when they sent it; see [`crate::message_status`].
     pub status: Option<crate::message_status::MessageStatus>,
+    /// The sender's clock when they sent it; see [`crate::message_time`].
+    pub local_time: Option<crate::message_time::LocalTime>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -626,6 +628,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         forwarded: forwarded(event),
         shield: shield(event),
         status: sender_status(event),
+        local_time: sender_local_time(event),
     }
 }
 
@@ -638,6 +641,16 @@ fn sender_status(event: &EventTimelineItem) -> Option<crate::message_status::Mes
     }
     let json: serde_json::Value = raw.deserialize_as().ok()?;
     crate::message_status::MessageStatus::of(&json["content"])
+}
+
+/// The sender's local time as the message first carried it.
+fn sender_local_time(event: &EventTimelineItem) -> Option<crate::message_time::LocalTime> {
+    let raw = event.original_json()?;
+    if !raw.json().get().contains(crate::message_time::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::message_time::LocalTime::of(&json["content"])
 }
 
 fn read_by(event: &EventTimelineItem, me: &UserId) -> Vec<String> {
@@ -1331,7 +1344,8 @@ impl RoomTimeline {
     }
 
     /// Our own fields for a message: [`crate::compose::SILENT`] when
-    /// `silent`, and our status where we put it on messages.
+    /// `silent`, our status where we put it on messages, and our local time
+    /// while we show our time zone.
     async fn extras(&self, silent: bool) -> serde_json::Map<String, serde_json::Value> {
         let mut extra = serde_json::Map::new();
         if silent {
@@ -1339,6 +1353,9 @@ impl RoomTimeline {
         }
         if let Some(status) = self.own_status.stamp(&self.timeline.room().client()).await {
             extra.insert(crate::message_status::FIELD.to_owned(), status);
+        }
+        if let Some(time) = self.own_status.local_time(&self.timeline.room().client()).await {
+            extra.insert(crate::message_time::FIELD.to_owned(), time);
         }
         extra
     }

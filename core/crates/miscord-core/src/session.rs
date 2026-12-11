@@ -5055,6 +5055,10 @@ impl Session {
     }
 
     pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
+        let shares_zone = match &edit {
+            crate::profiles::ProfileEdit::ShareTimeZone(on) => Some(*on),
+            _ => None,
+        };
         let (expires, status) = match &edit {
             crate::profiles::ProfileEdit::Status(s) => (Some(s.as_ref().and_then(|s| s.expires_ts)), Some(s.clone())),
             _ => (None, None),
@@ -5067,6 +5071,9 @@ impl Session {
         }
         if let Some(status) = status {
             self.own_status.set(status.filter(|s| !s.emoji.trim().is_empty() || !s.text.trim().is_empty()));
+        }
+        if let Some(on) = shares_zone {
+            self.own_status.set_shares_zone(on);
         }
         Ok(())
     }

@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -157,6 +157,9 @@ class EventEntry {
   /// The sender's status when they sent it (no expiry: it's kept).
   final UserStatus? status;
 
+  /// The sender's clock when they sent it, where they show their time zone.
+  final SenderTime? localTime;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -177,6 +180,7 @@ class EventEntry {
     this.shield,
     this.forwarded,
     this.status,
+    this.localTime,
   });
 
   @override
@@ -199,7 +203,8 @@ class EventEntry {
       bundledPreviews.hashCode ^
       shield.hashCode ^
       forwarded.hashCode ^
-      status.hashCode;
+      status.hashCode ^
+      localTime.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -224,7 +229,8 @@ class EventEntry {
           bundledPreviews == other.bundledPreviews &&
           shield == other.shield &&
           forwarded == other.forwarded &&
-          status == other.status;
+          status == other.status &&
+          localTime == other.localTime;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
@@ -744,6 +750,28 @@ sealed class SendState with _$SendState {
     required String message,
     required bool recoverable,
   }) = SendState_Failed;
+}
+
+/// A sender's clock when they sent a message.
+class SenderTime {
+  /// Minutes ahead of UTC (behind when negative) then.
+  final int offsetMinutes;
+
+  /// Their time zone's IANA name.
+  final String? zone;
+
+  const SenderTime({required this.offsetMinutes, this.zone});
+
+  @override
+  int get hashCode => offsetMinutes.hashCode ^ zone.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SenderTime &&
+          runtimeType == other.runtimeType &&
+          offsetMinutes == other.offsetMinutes &&
+          zone == other.zone;
 }
 
 /// A warning about who really sent a message.

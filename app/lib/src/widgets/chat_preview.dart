@@ -79,7 +79,7 @@ class _ChatPreviewState extends State<ChatPreview> {
     super.dispose();
   }
 
-  EventEntry _message(String id, String sender, String name, String body, int minutesAgo, {UserStatus? status}) =>
+  EventEntry _message(String id, String sender, String name, String body, int minutesAgo, {UserStatus? status, SenderTime? localTime}) =>
       EventEntry(
         id: ItemId.event(id),
         sender: sender,
@@ -94,7 +94,13 @@ class _ChatPreviewState extends State<ChatPreview> {
         sendState: const SendState.sent(),
         readBy: const [],
         status: status,
+        localTime: localTime,
       );
+
+  /// Somewhere that isn't here, so the piece has something to show.
+  static SenderTime get _elsewhere => clock().timeZoneOffset.inMinutes == 345
+      ? const SenderTime(offsetMinutes: -360, zone: 'America/Chicago')
+      : const SenderTime(offsetMinutes: 345, zone: 'Asia/Kathmandu');
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +114,7 @@ class _ChatPreviewState extends State<ChatPreview> {
           'Is anyone up for a game tonight?',
           3,
           status: const UserStatus(emoji: '🎮', text: 'Looking for a group'),
+          localTime: _elsewhere,
         ),
         false,
       ),
