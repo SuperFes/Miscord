@@ -77,6 +77,10 @@ String? logFilePath() => RustLib.instance.api.crateApiClientLogFilePath();
 void setLogDir({required String dir}) =>
     RustLib.instance.api.crateApiClientSetLogDir(dir: dir);
 
+/// A line from the app's side (Flutter's debugPrint), into the same log.
+void logApp({required String line}) =>
+    RustLib.instance.api.crateApiClientLogApp(line: line);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
   /// Accepts every invite from `from`.

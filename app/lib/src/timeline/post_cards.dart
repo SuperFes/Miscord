@@ -831,6 +831,13 @@ class _EmbedPosterState extends State<_EmbedPoster> {
     if (_playsHere) {
       setState(() => _playing = true);
     } else {
+      // Why the site opens instead, for the log.
+      final why = playerUrl(widget.media.url) == null
+          ? 'no player for this link (${Uri.tryParse(widget.media.url)?.host})'
+          : !_inPlace
+          ? 'no web view here'
+          : 'turned off in Settings';
+      debugPrint('web player: ${widget.site} opens on the site: $why');
       widget.onOpen();
     }
   }

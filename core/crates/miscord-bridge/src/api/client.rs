@@ -1777,6 +1777,12 @@ pub fn set_log_dir(dir: String) {
     crate::logging::use_dir(std::path::Path::new(&dir));
 }
 
+/// A line from the app's side (Flutter's debugPrint), into the same log.
+#[frb(sync)]
+pub fn log_app(line: String) {
+    tracing::info!(target: "miscord_app", "{line}");
+}
+
 #[frb(init)]
 pub fn init_app() {
     // Walking the stack for a panic's backtrace segfaults on Linux: the

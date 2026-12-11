@@ -22,6 +22,7 @@ import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
 import 'src/app_icon.dart';
+import 'src/app_log.dart';
 import 'src/appimage_entry.dart';
 import 'src/share_accounts.dart';
 import 'src/widgets/verification_dock.dart';
@@ -52,6 +53,7 @@ Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
   await useDirs();
+  startAppLog();
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;

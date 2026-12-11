@@ -24,7 +24,9 @@ const playerBase = 'https://miscord.me/';
 final _youTube = RegExp(r'^https://www\.youtube\.com/(?:watch\?v=|shorts/)([A-Za-z0-9_-]{11})$');
 final _vimeo = RegExp(r'^https://vimeo\.com/(\d{1,20})$');
 final _tikTok = RegExp(r'^https://www\.tiktok\.com/@[^/]+/video/(\d{1,30})$');
-final _spotify = RegExp(r'^https://open\.spotify\.com/(track|album|playlist|episode|show|artist)/([A-Za-z0-9]{10,40})$');
+final _spotify = RegExp(
+  r'^https://open\.spotify\.com/(track|album|playlist|episode|show|artist)/([A-Za-z0-9]{10,40})$',
+);
 final _soundCloud = RegExp(r'^https://soundcloud\.com/[A-Za-z0-9_-]+/(?:sets/)?[A-Za-z0-9_-]+$');
 
 /// The site's own player for a video or song, from the link its card has
@@ -104,6 +106,12 @@ class WebPages {
   /// views always; Windows with WebView2 (in Windows 10 and 11); Linux with
   /// WPE WebKit or Qt WebEngine.
   Future<bool> available() => _available ??= () async {
+    final on = await _check();
+    debugPrint('web player: ${on ? 'can' : 'can\'t'} play in place here');
+    return on;
+  }();
+
+  Future<bool> _check() async {
     if (Platform.isAndroid || Platform.isIOS) return true;
     if (Platform.isWindows) return windowsWebViewAvailable();
     if (!Platform.isLinux) return false;
@@ -112,10 +120,11 @@ class WebPages {
       return await _channel.invokeMethod<bool>('available') ?? false;
     } on MissingPluginException {
       return false;
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      debugPrint('web player: $e');
       return false;
     }
-  }();
+  }
 
   static Future<void> _event(MethodCall call) async {
     if (call.method != 'event') return;
@@ -456,9 +465,7 @@ class _TexturePlayerState extends State<_TexturePlayer> {
       size: widget.size,
       child: switch (page) {
         _ when _crashed => const Center(child: Icon(Icons.broken_image_outlined)),
-        null => const Center(
-          child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
+        null => const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
         final page => _PageSurface(
           key: const ValueKey('web-player'),
           pages: widget.pages,

@@ -27,6 +27,7 @@ bool isPlayerPage(String url) =>
 /// handed to [open] for the browser.
 bool playerMayGo(String url, {required bool mainFrame, required void Function(String url) open}) {
   if (!mainFrame || isPlayerPage(url)) return true;
+  debugPrint('web player: kept from going to ${Uri.tryParse(url)?.host ?? 'elsewhere'}; it opens in the browser');
   if (url.startsWith('https://')) open(url);
   return false;
 }

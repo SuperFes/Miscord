@@ -3,7 +3,8 @@
 //! (`~/.local/state/miscord/miscord.log` on Linux). Phones keep it in the
 //! app's own folder, which the app names with [`use_dir`] once it starts.
 //! Android sends nothing on stderr anywhere, so there it goes to logcat
-//! instead, tagged `miscord`.
+//! instead, tagged `miscord`. The app's own lines (Flutter's debugPrint)
+//! come here too, under `miscord_app`, with the app's version first.
 //! `RUST_LOG` picks something else, as usual.
 
 use std::io::Write;
@@ -13,7 +14,7 @@ use std::sync::Mutex;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::fmt::writer::MakeWriterExt;
 
-const DEFAULT: &str = "warn,miscord_core=debug,miscord_bridge=debug,miscord_model=debug,livekit=info,matrix_sdk::widget=info";
+const DEFAULT: &str = "warn,miscord_app=info,miscord_core=debug,miscord_bridge=debug,miscord_model=debug,livekit=info,matrix_sdk::widget=info";
 
 /// Past this, the log starts over (the old one kept as `miscord.log.1`).
 const MAX_LOG: u64 = 5 * 1024 * 1024;
@@ -105,7 +106,8 @@ pub(crate) fn use_dir(dir: &Path) {
             None => return,
         }
     }
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), log = %path.display(), "Miscord starting");
+    // The app's version follows from the app (the crates' own is always 0.1.0).
+    tracing::info!(log = %path.display(), "Miscord starting");
 }
 
 /// Where the log is being kept, once it is.
