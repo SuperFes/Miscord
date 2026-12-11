@@ -1,7 +1,10 @@
 /// Updating the AppImage in place: the new release's AppImage is
 /// downloaded beside the one running, checked against the release's
 /// SHA256SUMS, and renamed over it (the running copy keeps its own file
-/// open, so nothing breaks); a restart then opens the new one. Anywhere
+/// open, so nothing breaks); a restart then opens the new one. One still
+/// named as the releases are (Miscord-0.20.0-x86_64.AppImage) takes the new
+/// release's name, so the name says what it is; one named otherwise keeps
+/// its name. Anywhere
 /// that can't be done (a folder we can't write to, say), the release page
 /// opens instead, as before.
 library;
@@ -13,6 +16,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import 'appimage_entry.dart';
 import 'updates.dart';
 
 /// Where an in-place update has got to.
@@ -55,11 +59,18 @@ typedef Download = Future<void> Function(Uri url, IOSink sink, void Function(int
 typedef FetchText = Future<String> Function(Uri url);
 
 class SelfUpdate extends ChangeNotifier {
-  SelfUpdate({String? appImage, String? arch, Download? download, FetchText? fetch, this.restarter})
-    : appImage = appImage ?? (kIsWeb ? null : Platform.environment['APPIMAGE']),
-      arch = arch ?? _arch(),
-      _download = download ?? _httpDownload,
-      _fetch = fetch ?? _httpText;
+  SelfUpdate({
+    String? appImage,
+    String? arch,
+    Download? download,
+    FetchText? fetch,
+    this.restarter,
+    Future<void> Function(String placed)? renamed,
+  }) : appImage = appImage ?? (kIsWeb ? null : Platform.environment['APPIMAGE']),
+       arch = arch ?? _arch(),
+       _download = download ?? _httpDownload,
+       _fetch = fetch ?? _httpText,
+       _renamed = renamed ?? _followRename;
 
   /// The AppImage running, or null when this isn't one.
   final String? appImage;
@@ -70,8 +81,16 @@ class SelfUpdate extends ChangeNotifier {
   final Download _download;
   final FetchText _fetch;
 
+  /// Told where the new AppImage went when it took a new name, for the
+  /// menu entry and starting at login to follow it.
+  final Future<void> Function(String placed) _renamed;
+
   /// Opens the new AppImage once this one has gone; tests give their own.
   final Future<void> Function(String appImage)? restarter;
+
+  /// Where the new AppImage was put: the running one's file, or beside it
+  /// under the new release's name.
+  String? _placed;
 
   SelfUpdateState _state = const SelfUpdateIdle();
   SelfUpdateState get state => _state;
@@ -127,7 +146,18 @@ class SelfUpdate extends ChangeNotifier {
       // Runnable, as the one it replaces is.
       final chmod = await Process.run('chmod', ['755', part.path]);
       if (chmod.exitCode != 0) throw FileSystemException('chmod failed', part.path);
-      await part.rename(real);
+      final placed = placeFor(real, name);
+      await part.rename(placed);
+      if (placed != real) {
+        // The old one goes: the running copy keeps its open file.
+        try {
+          await File(real).delete();
+        } catch (e) {
+          debugPrint('self update: the old AppImage stays: $e');
+        }
+        await _renamed(placed);
+      }
+      _placed = placed;
       _to = SelfUpdateReady(update.version);
     } catch (e) {
       debugPrint('self update: $e');
@@ -145,7 +175,7 @@ class SelfUpdate extends ChangeNotifier {
 
   /// Opens the new AppImage once this one has quit, then quits.
   Future<void> restart({required Future<void> Function() quit}) async {
-    final target = appImage;
+    final target = _placed ?? appImage;
     if (target == null || _state is! SelfUpdateReady) return;
     await (restarter ?? _relaunch)(target);
     await quit();
@@ -157,6 +187,23 @@ class SelfUpdate extends ChangeNotifier {
 
 /// The app's.
 final selfUpdate = SelfUpdate();
+
+/// The menu entry and starting at login pointed at the AppImage's new name
+/// now, so quitting rather than restarting doesn't leave them at a file
+/// that's gone.
+Future<void> _followRename(String placed) =>
+    AppImageEntry(environment: {...Platform.environment, 'APPIMAGE': placed}).refresh();
+
+/// Where the new AppImage [name] goes, in place of [running]: beside it
+/// under [name] when [running] is named as a release's AppImage, otherwise
+/// [running]'s own file.
+@visibleForTesting
+String placeFor(String running, String name) {
+  final slash = running.lastIndexOf('/');
+  final own = running.substring(slash + 1);
+  if (!RegExp(r'^Miscord-[0-9][0-9A-Za-z.+-]*-(?:x86_64|aarch64)\.AppImage$').hasMatch(own)) return running;
+  return '${running.substring(0, slash + 1)}$name';
+}
 
 /// [name]'s SHA-256 in a `sha256sum` listing.
 @visibleForTesting

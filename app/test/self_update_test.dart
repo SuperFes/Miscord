@@ -43,6 +43,7 @@ Update _update({bool sums = true, String arch = 'x86_64'}) => Update(
       progress(fresh.length, fresh.length);
     },
     restarter: (path) async => restarted.add(path),
+    renamed: (_) async => fail('named Miscord.AppImage, it keeps its name'),
   );
   return (self: self, running: running, restarted: restarted);
 }
@@ -98,6 +99,42 @@ void main() {
     await self.restart(quit: () async => quit = true);
     expect(restarted, [running.path]);
     expect(quit, isTrue);
+  });
+
+  test('one named as a release takes the new release\'s name, and a restart opens that', () async {
+    final old = File('${dir.path}/Miscord-0.19.0-x86_64.AppImage')..writeAsBytesSync([9, 9]);
+    final restarted = <String>[];
+    final renamed = <String>[];
+    final self = SelfUpdate(
+      appImage: old.path,
+      arch: 'x86_64',
+      fetch: (url) async => '${sha256.convert([1, 2])}  Miscord-0.20.0-x86_64.AppImage\n',
+      download: (url, sink, progress) async => sink.add([1, 2]),
+      restarter: (path) async => restarted.add(path),
+      renamed: (path) async => renamed.add(path),
+    );
+    await self.start(_update());
+    expect(self.state, isA<SelfUpdateReady>());
+    final fresh = File('${dir.path}/Miscord-0.20.0-x86_64.AppImage');
+    expect(fresh.readAsBytesSync(), [1, 2]);
+    expect(old.existsSync(), isFalse, reason: 'the old one goes');
+    expect(renamed, [fresh.path], reason: 'the menu entry follows it');
+    expect(dir.listSync(), hasLength(1));
+    await self.restart(quit: () async {});
+    expect(restarted, [fresh.path]);
+  });
+
+  test('an AppImage keeps a name of its own', () {
+    expect(placeFor('/a/Miscord.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/Miscord.AppImage');
+    expect(placeFor('/a/chat-0.1.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/chat-0.1.AppImage');
+    expect(
+      placeFor('/a/Miscord-0.19.0-x86_64.AppImage', 'Miscord-0.20.0-x86_64.AppImage'),
+      '/a/Miscord-0.20.0-x86_64.AppImage',
+    );
+    expect(
+      placeFor('/a/Miscord-0.20.0-rc1-aarch64.AppImage', 'Miscord-0.20.0-aarch64.AppImage'),
+      '/a/Miscord-0.20.0-aarch64.AppImage',
+    );
   });
 
   test('a download that doesn\'t match its checksum is thrown away', () async {
