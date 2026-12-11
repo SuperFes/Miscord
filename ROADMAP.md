@@ -138,6 +138,15 @@ on, nor by a phone with a song paused.
 - [ ] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
       system's media controls on Windows (SMTC). Browsers' players only if
       you allow them
+  - [ ] Players MPRIS tools miss: one with the MPRIS object under a name
+        of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
+        `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
+        looking at each program as it joins the session bus, once
+  - [ ] Players with none: PipeWire's streams say which program is
+        playing sound and whether it's paused, enough for "Listening in
+        …" without the song, and for a game that isn't in any list
+  - [ ] Where someone asks: MPD's protocol (ncmpcpp and the like),
+        `cmus-remote`, mpv's IPC socket without mpv-mpris
 - [ ] **Games**: Steam's running game (`RunningAppID`, in its registry on
       Linux and Windows), named and pictured from Steam's store; Lutris
       and Heroic; games you add yourself; and the Discord-RPC-compatible
@@ -150,7 +159,8 @@ on, nor by a phone with a song paused.
       and in the header's layout (0.25)
 - [ ] **Scrobbling** to ListenBrainz (open source, a token to connect)
       and Last.fm: each device scrobbles what it plays itself, so nothing
-      counts twice; Last.fm's rule (over 30 seconds, half played or four
+      counts twice, and a player that scrobbles on its own (Amarok,
+      Spotify) can be left to it; Last.fm's rule (over 30 seconds, half played or four
       minutes); kept and sent later when offline
 - [ ] Phones: only Miscord's own playing and what you set by hand.
       Other apps' music on Android needs notification access, a big ask;
