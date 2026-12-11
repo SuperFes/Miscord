@@ -1850,6 +1850,12 @@ class FakeClient implements MiscordClient {
   Future<UserCard> userCard({required String userId}) async => sampleCard(userId);
 
   @override
+  Future<List<KeptCard>> keptUserCards() async => const [];
+
+  @override
+  Stream<String> watchProfileChanges() => const Stream.empty();
+
+  @override
   Future<bool> canEditProfileExtras() async => true;
 
   @override

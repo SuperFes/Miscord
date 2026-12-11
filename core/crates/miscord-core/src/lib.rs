@@ -61,6 +61,7 @@ pub mod reaction_notifications;
 pub mod recent_emoji;
 pub mod roles;
 pub mod scheduled;
+pub mod profile_cache;
 pub mod profiles;
 pub mod search;
 pub mod recurrence;

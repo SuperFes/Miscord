@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{UserTag, UserTagsView, 
+use crate::api::types::{UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -780,6 +780,36 @@ impl MiscordClient {
     pub async fn user_card(&self, user_id: String) -> anyhow::Result<UserCard> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.user_card(&user_id).await }).await?.into())
+    }
+
+    /// The profile cards kept on disk from before, with when each was
+    /// fetched; shown at once while they're asked for again.
+    pub async fn kept_user_cards(&self) -> Vec<KeptCard> {
+        let session = self.session.clone();
+        on_runtime(async move { session.kept_user_cards().await })
+            .await
+            .into_iter()
+            .map(|(card, fetched_ms)| KeptCard { card: card.into(), fetched_ms })
+            .collect()
+    }
+
+    /// The people whose name or avatar sync shows has changed, by user id.
+    #[frb(sync)]
+    pub fn watch_profile_changes(&self, sink: StreamSink<String>) {
+        let mut rx = self.session.profile_changes();
+        RUNTIME.spawn(async move {
+            loop {
+                match rx.recv().await {
+                    Ok(user_id) => {
+                        if sink.add(user_id).is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
     }
 
     /// Whether the server lets us set pronouns, bio, banner and status.

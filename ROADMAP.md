@@ -130,7 +130,7 @@ sender's choice; what's shown is each reader's.
       sideways for a wide video, and back with the button, Back or
       Escape. Videos and players on a phone fit its width, keeping
       their shape, so their controls aren't squeezed
-- [ ] **People's profiles kept on disk**: their flair, pronouns, name
+- [x] **People's profiles kept on disk**: their flair, pronouns, name
       colour and server tag show at once after a restart, refreshed in
       the background and as their profile changes, rather than asked
       for again each time Miscord starts

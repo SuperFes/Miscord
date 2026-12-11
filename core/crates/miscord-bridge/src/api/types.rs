@@ -706,6 +706,14 @@ pub struct UserCard {
     pub utc_offset_minutes: Option<i32>,
 }
 
+/// A profile card kept on disk, and when it was fetched (ms since the
+/// epoch; 0 when sync has shown it changed since).
+#[derive(Debug, Clone)]
+pub struct KeptCard {
+    pub card: UserCard,
+    pub fetched_ms: u64,
+}
+
 impl From<miscord_core::profiles::UserCard> for UserCard {
     fn from(c: miscord_core::profiles::UserCard) -> Self {
         Self {

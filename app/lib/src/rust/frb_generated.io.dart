@@ -823,6 +823,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JoinRequest dco_decode_join_request(dynamic raw);
 
   @protected
+  KeptCard dco_decode_kept_card(dynamic raw);
+
+  @protected
   LastMessage dco_decode_last_message(dynamic raw);
 
   @protected
@@ -920,6 +923,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<JoinRequest> dco_decode_list_join_request(dynamic raw);
+
+  @protected
+  List<KeptCard> dco_decode_list_kept_card(dynamic raw);
 
   @protected
   List<LinkPreview> dco_decode_list_link_preview(dynamic raw);
@@ -2389,6 +2395,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JoinRequest sse_decode_join_request(SseDeserializer deserializer);
 
   @protected
+  KeptCard sse_decode_kept_card(SseDeserializer deserializer);
+
+  @protected
   LastMessage sse_decode_last_message(SseDeserializer deserializer);
 
   @protected
@@ -2510,6 +2519,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<JoinRequest> sse_decode_list_join_request(SseDeserializer deserializer);
+
+  @protected
+  List<KeptCard> sse_decode_list_kept_card(SseDeserializer deserializer);
 
   @protected
   List<LinkPreview> sse_decode_list_link_preview(SseDeserializer deserializer);
@@ -4277,6 +4289,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_join_request(JoinRequest self, SseSerializer serializer);
 
   @protected
+  void sse_encode_kept_card(KeptCard self, SseSerializer serializer);
+
+  @protected
   void sse_encode_last_message(LastMessage self, SseSerializer serializer);
 
   @protected
@@ -4440,6 +4455,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<JoinRequest> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_kept_card(List<KeptCard> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_link_preview(

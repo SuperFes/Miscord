@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -27,6 +28,20 @@ class _CountingClient extends FakeClient {
     asked.add(userId);
     return super.userCard(userId: userId);
   }
+}
+
+/// Has profiles kept from before, and says when sync shows one changed.
+class _KeptClient extends _CountingClient {
+  _KeptClient(this.kept);
+
+  final List<KeptCard> kept;
+  final changes = StreamController<String>.broadcast();
+
+  @override
+  Future<List<KeptCard>> keptUserCards() async => kept;
+
+  @override
+  Stream<String> watchProfileChanges() => changes.stream;
 }
 
 class _ServerColorClient extends FakeClient {
@@ -143,6 +158,34 @@ void main() {
     store.of('@mira:example.org');
     await tester.pump(const Duration(milliseconds: 200));
     expect(client.asked, hasLength(2));
+  });
+
+  testWidgets('profiles kept from before show at once, and are asked for again once out of date', (tester) async {
+    final now = BigInt.from(DateTime.now().millisecondsSinceEpoch);
+    final dayOld = now - BigInt.from(const Duration(days: 1).inMilliseconds);
+    final client = _KeptClient([
+      KeptCard(card: sampleCard('@mira:example.org'), fetchedMs: now),
+      KeptCard(card: sampleCard('@robin:example.org'), fetchedMs: dayOld),
+    ]);
+    final store = ProfileStore(client);
+    addTearDown(store.dispose);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(store.of('@mira:example.org')?.avatarDecoration, 'aurora');
+    expect(store.of('@robin:example.org'), isNotNull, reason: 'shown while it is asked for again');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(client.asked, ['@robin:example.org']);
+  });
+
+  testWidgets('a profile sync shows changed is asked for again', (tester) async {
+    final now = BigInt.from(DateTime.now().millisecondsSinceEpoch);
+    final client = _KeptClient([KeptCard(card: sampleCard('@mira:example.org'), fetchedMs: now)]);
+    final store = ProfileStore(client);
+    addTearDown(store.dispose);
+    await tester.pump(const Duration(milliseconds: 200));
+    client.changes.add('@mira:example.org');
+    client.changes.add('@nobody:example.org');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(client.asked, ['@mira:example.org'], reason: 'only those we have');
   });
 
   testWidgets('a decoration plays when shown, then rests', (tester) async {

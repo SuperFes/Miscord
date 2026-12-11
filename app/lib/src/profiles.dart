@@ -18,8 +18,16 @@ import 'widgets/server_tags.dart' show sameTag;
 /// Widgets ask with [of] as they build; a profile not seen yet, or seen too
 /// long ago, is fetched in the background, a few at a time, and listeners
 /// hear once a batch has come in.
+///
+/// The core keeps the profiles it fetches on disk: they're read back as the
+/// store starts, so people look as they did at once after a restart, and
+/// each is asked for again once it's shown and out of date. When sync shows
+/// someone's name or avatar changed, theirs is asked for again then.
 class ProfileStore extends ChangeNotifier {
-  ProfileStore(MiscordClient this.client, {this.fresh = const Duration(minutes: 15)});
+  ProfileStore(MiscordClient this.client, {this.fresh = const Duration(minutes: 15)}) {
+    _changes = client!.watchProfileChanges().listen(_changed, onError: (Object e) => debugPrint('profile changes: $e'));
+    unawaited(_restore());
+  }
 
   /// Only [cards], never fetching more: for previews.
   ProfileStore.fixed(Iterable<UserCard> cards) : client = null, fresh = const Duration(days: 36500) {
@@ -39,7 +47,35 @@ class ProfileStore extends ChangeNotifier {
   final _queue = Queue<String>();
   final _asking = <String>{};
   Timer? _notifySoon;
+  StreamSubscription<String>? _changes;
   bool _disposed = false;
+
+  /// Takes the profiles kept from before, under any fetched meanwhile.
+  Future<void> _restore() async {
+    final List<KeptCard> kept;
+    try {
+      kept = await client!.keptUserCards();
+    } catch (e) {
+      debugPrint('kept profiles: $e');
+      return;
+    }
+    if (_disposed || kept.isEmpty) return;
+    var added = false;
+    for (final k in kept) {
+      if (_cards.containsKey(k.card.userId)) continue;
+      _cards[k.card.userId] = (card: k.card, at: DateTime.fromMillisecondsSinceEpoch(k.fetchedMs.toInt()));
+      added = true;
+    }
+    if (added) _notify();
+  }
+
+  /// Sync showed [userId]'s name or avatar changed: ask again now.
+  void _changed(String userId) {
+    final known = _cards[userId];
+    if (known == null) return;
+    _cards[userId] = (card: known.card, at: DateTime.fromMillisecondsSinceEpoch(0));
+    _want(userId);
+  }
 
   /// [userId]'s card if it's been fetched, fetching it if it hasn't (or is
   /// stale). Profiles that can't be fetched count as having no flair.
@@ -101,6 +137,7 @@ class ProfileStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _notifySoon?.cancel();
+    unawaited(_changes?.cancel());
     super.dispose();
   }
 }

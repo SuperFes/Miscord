@@ -553,8 +553,18 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
 
 /// Someone's whole profile, as the server has it.
 pub async fn fetch(client: &Client, user_id: &UserId) -> Result<UserCard> {
+    Ok(card_of(user_id.as_str(), &fetch_fields(client, user_id).await?))
+}
+
+/// Someone's profile's fields, as the server has them.
+pub async fn fetch_fields(client: &Client, user_id: &UserId) -> Result<crate::profile_cache::Fields> {
     let profile = client.account().fetch_user_profile_of(user_id).await?;
-    Ok(card(user_id.as_str(), |field| profile.get(field).cloned()))
+    Ok(profile.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+}
+
+/// A card from a profile's fields.
+pub fn card_of(user_id: &str, fields: &crate::profile_cache::Fields) -> UserCard {
+    card(user_id, |field| fields.get(field).cloned())
 }
 
 /// Clears our status if its time is up, so clients that don't know the

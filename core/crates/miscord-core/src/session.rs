@@ -369,6 +369,8 @@ pub struct Session {
     /// OpenID tokens for anonymous polls' counters.
     poll_tokens: crate::anonymous_polls::Tokens,
     looks: Arc<crate::servers::LookCache>,
+    /// People's profiles as last fetched, kept on disk.
+    profile_cache: Arc<crate::profile_cache::ProfileCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
     /// Miscord's own settings in account data as they change, from any of
@@ -829,6 +831,7 @@ impl Session {
             poll_tokens: Default::default(),
             roles: Default::default(),
             looks: Default::default(),
+            profile_cache: Default::default(),
         }
     }
 
@@ -1952,9 +1955,11 @@ impl Session {
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
         use matrix_sdk::ruma::serde::Raw;
         let (looks, roles, supers) = (self.looks.clone(), self.roles.clone(), self.super_reactions.clone());
+        let profiles = self.profile_cache.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
-            let (looks, roles, supers) = (looks.clone(), roles.clone(), supers.clone());
+            let (looks, roles, supers, profiles) = (looks.clone(), roles.clone(), supers.clone(), profiles.clone());
             async move {
+                profile_changed(&profiles, &room, event.json().get());
                 let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
                 if let Some(reaction) = crate::super_reactions::parse(room.room_id().as_str(), event.json().get(), now) {
                     let _ = supers.send(reaction);
@@ -1985,9 +1990,11 @@ impl Session {
         });
         let (looks, roles) = (self.looks.clone(), self.roles.clone());
         let servers = self.servers.subscribe();
+        let profiles = self.profile_cache.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
-            let (looks, roles, servers) = (looks.clone(), roles.clone(), servers.clone());
+            let (looks, roles, servers, profiles) = (looks.clone(), roles.clone(), servers.clone(), profiles.clone());
             async move {
+                profile_changed(&profiles, &room, event.json().get());
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
                 if let Some(config) = roles.from_bridge(event.json().get()) {
@@ -5010,11 +5017,43 @@ impl Session {
 
     pub async fn user_card(&self, user_id: &str) -> Result<crate::profiles::UserCard> {
         let user_id = matrix_sdk::ruma::OwnedUserId::try_from(user_id)?;
-        let mut card = crate::profiles::fetch(&self.client, &user_id).await?;
-        if let Some(worn) = card.server_tag.take() {
-            card.server_tag = self.check_worn_tag(&user_id, worn).await;
+        let fields = crate::profiles::fetch_fields(&self.client, &user_id).await?;
+        let card = crate::profiles::card_of(user_id.as_str(), &fields);
+        self.profile_cache.put(&self.client, user_id.as_str(), fields);
+        Ok(self.checked_card(&user_id, card).await)
+    }
+
+    /// The profiles kept from before, read from disk the first time, with
+    /// when each was fetched (ms since the epoch; 0 for one sync says has
+    /// changed since). They're as they were: ask [`Session::user_card`]
+    /// for anything that matters.
+    pub async fn kept_user_cards(&self) -> Vec<(crate::profiles::UserCard, u64)> {
+        self.profile_cache.load(&self.client).await;
+        let mut cards = Vec::new();
+        for (user_id, kept) in self.profile_cache.all() {
+            let Ok(id) = matrix_sdk::ruma::OwnedUserId::try_from(user_id.as_str()) else { continue };
+            let card = crate::profiles::card_of(&user_id, &kept.fields);
+            cards.push((self.checked_card(&id, card).await, kept.at));
         }
-        Ok(card)
+        cards
+    }
+
+    /// The people whose name or avatar sync shows has changed, whose kept
+    /// profiles are out of date.
+    pub fn profile_changes(&self) -> broadcast::Receiver<String> {
+        self.profile_cache.changes()
+    }
+
+    /// `card` with its worn tag checked against the server's.
+    async fn checked_card(
+        &self,
+        user_id: &matrix_sdk::ruma::UserId,
+        mut card: crate::profiles::UserCard,
+    ) -> crate::profiles::UserCard {
+        if let Some(worn) = card.server_tag.take() {
+            card.server_tag = self.check_worn_tag(user_id, worn).await;
+        }
+        card
     }
 
     /// A worn tag as its server has it, when we're in the server too: none
@@ -5074,6 +5113,9 @@ impl Session {
         }
         if let Some(on) = shares_zone {
             self.own_status.set_shares_zone(on);
+        }
+        if let Some(me) = self.client.user_id() {
+            self.profile_cache.stale(&self.client, me.as_str());
         }
         Ok(())
     }
@@ -5342,6 +5384,18 @@ pub(crate) fn is_note_to_self(room: &matrix_sdk::Room, me: &matrix_sdk::ruma::Us
 
 /// Whether a state event is our own membership, joined: a channel just
 /// joined, or the homeserver rewriting it after a change of name or avatar.
+/// Marks someone's kept profile stale when a membership event shows their
+/// name or avatar changed.
+fn profile_changed(profiles: &Arc<crate::profile_cache::ProfileCache>, room: &matrix_sdk::Room, event: &str) {
+    if !event.contains("m.room.member") {
+        return;
+    }
+    let Ok(event) = serde_json::from_str::<serde_json::Value>(event) else { return };
+    if let Some(user_id) = crate::profile_cache::changed_by(&event) {
+        profiles.stale(&room.client(), user_id);
+    }
+}
+
 fn own_join(room: &matrix_sdk::Room, event: &str) -> bool {
     let Ok(event) = serde_json::from_str::<serde_json::Value>(event) else { return false };
     event["type"] == "m.room.member"

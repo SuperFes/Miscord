@@ -538,6 +538,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// channels. Returns its room ID.
   Future<String> joinServer({required String space, required List<String> via});
 
+  /// The profile cards kept on disk from before, with when each was
+  /// fetched; shown at once while they're asked for again.
+  Future<List<KeptCard>> keptUserCards();
+
   /// Whether the server holds other keys for this session than it has, so
   /// no other session will trust it again: it should sign in anew.
   Future<bool> keysChanged();
@@ -1386,6 +1390,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Stream<List<String>> watchPins({required String roomId});
 
   Stream<List<UserPresence>> watchPresence();
+
+  /// The people whose name or avatar sync shows has changed, by user id.
+  Stream<String> watchProfileChanges();
 
   /// Stream the calls ringing us: now, then every change.
   Stream<List<IncomingCall>> watchRings();
