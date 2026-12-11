@@ -29,6 +29,7 @@ class UserPanel extends StatelessWidget {
     this.status,
     this.onShowProfile,
     this.onEditProfile,
+    this.onSetStatus,
     this.presence = PresenceStatus.online,
     this.onPresence,
     this.pausedUntil,
@@ -56,6 +57,10 @@ class UserPanel extends StatelessWidget {
   /// panel's context, which is under the app's pictures and presence.
   final void Function(BuildContext context, Offset at)? onShowProfile;
   final VoidCallback? onEditProfile;
+
+  /// Opens the custom status box, from the menu and the status under our
+  /// name; given the panel's context.
+  final void Function(BuildContext context)? onSetStatus;
 
   /// Our status as chosen, and choosing another.
   final PresenceStatus presence;
@@ -153,17 +158,20 @@ class UserPanel extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
                           ),
-                          Text(
-                            !verified
-                                ? 'Session not verified'
-                                : pausedUntil != null && status == null
-                                ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
-                                : status == null
-                                ? statusLabel(presence)
-                                : statusLine(status!),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
+                          _StatusLine(
+                            onTap: verified ? onSetStatus : null,
+                            child: Text(
+                              !verified
+                                  ? 'Session not verified'
+                                  : pausedUntil != null && status == null
+                                  ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
+                                  : status == null
+                                  ? statusLabel(presence)
+                                  : statusLine(status!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
@@ -210,6 +218,12 @@ class UserPanel extends StatelessWidget {
                     statusLabel(presence),
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
                   ),
+                ),
+              if (onSetStatus case final onSet?)
+                item(
+                  Icons.emoji_emotions_outlined,
+                  status == null ? 'Set a custom status' : 'Edit custom status',
+                  () => onSet(context),
                 ),
               if (onPause case final onPause?) _PauseMenu(pausedUntil: pausedUntil, onPause: onPause),
               if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
@@ -262,6 +276,28 @@ class UserPanel extends StatelessWidget {
         shadows: shadows,
       ),
       child: panel,
+    );
+  }
+}
+
+/// The line under our name, which opens the status box when tapped (rather
+/// than our card, as the rest of the row does).
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.onTap, required this.child});
+
+  final void Function(BuildContext context)? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = this.onTap;
+    if (onTap == null) return child;
+    return Tooltip(
+      message: 'Set a custom status',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap(context), child: child),
+      ),
     );
   }
 }

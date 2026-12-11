@@ -340,6 +340,8 @@ pub struct Session {
     privacy: Arc<crate::privacy::Privacy>,
     /// The threads we follow; see [`crate::thread_follows`].
     follows: Arc<crate::thread_follows::ThreadFollows>,
+    /// Our status, for our messages to carry; see [`crate::message_status`].
+    own_status: Arc<crate::message_status::OwnStatus>,
     closed_dms: crate::dms::ClosedDms,
     /// DMs pinned or unpinned here (their order, or None), until sync brings
     /// the tag back.
@@ -807,6 +809,7 @@ impl Session {
             profile_moved: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             follows: Default::default(),
+            own_status: Default::default(),
             closed_dms: Default::default(),
             written_pins: Mutex::default(),
             presence: Default::default(),
@@ -4198,7 +4201,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -4210,12 +4213,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].
@@ -4979,15 +4982,18 @@ impl Session {
     }
 
     pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
-        let expires = match &edit {
-            crate::profiles::ProfileEdit::Status(s) => Some(s.as_ref().and_then(|s| s.expires_ts)),
-            _ => None,
+        let (expires, status) = match &edit {
+            crate::profiles::ProfileEdit::Status(s) => (Some(s.as_ref().and_then(|s| s.expires_ts)), Some(s.clone())),
+            _ => (None, None),
         };
         // A rename's rewritten memberships get our server profiles back as
         // they sync in (keep_server_look).
         crate::profiles::edit(&self.client, edit).await?;
         if let Some(expires) = expires {
             self.status_expires.store(expires.unwrap_or(0), Ordering::SeqCst);
+        }
+        if let Some(status) = status {
+            self.own_status.set(status.filter(|s| !s.emoji.trim().is_empty() || !s.text.trim().is_empty()));
         }
         Ok(())
     }

@@ -22,6 +22,7 @@ import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
 import '../widgets/scroll_through.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/profile_card.dart' show statusLine;
 import '../widgets/roles.dart';
 import '../widgets/server_tags.dart';
 import '../links.dart';
@@ -921,6 +922,7 @@ class _MessageTileState extends State<MessageTile> {
                 nameLine,
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
+                if (e.status case final status?) SentStatus(status: status),
               ],
             ),
           ),
@@ -2280,4 +2282,29 @@ class _MenuAction {
 
   /// Reporting and deleting, in red.
   final bool danger;
+}
+
+/// The sender's status when they sent the message, after its time: muted,
+/// cut short, in full on hover.
+class SentStatus extends StatelessWidget {
+  const SentStatus({super.key, required this.status});
+
+  final UserStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = statusLine(status);
+    return Tooltip(
+      message: line,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Text(
+          line,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: context.colors.textFaint, fontSize: 12, fontStyle: FontStyle.italic),
+        ),
+      ),
+    );
+  }
 }

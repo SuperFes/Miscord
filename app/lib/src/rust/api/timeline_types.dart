@@ -154,6 +154,9 @@ class EventEntry {
   /// Forwarded from elsewhere: where it first came from.
   final Forwarded? forwarded;
 
+  /// The sender's status when they sent it (no expiry: it's kept).
+  final UserStatus? status;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -173,6 +176,7 @@ class EventEntry {
     this.bundledPreviews,
     this.shield,
     this.forwarded,
+    this.status,
   });
 
   @override
@@ -194,7 +198,8 @@ class EventEntry {
       readBy.hashCode ^
       bundledPreviews.hashCode ^
       shield.hashCode ^
-      forwarded.hashCode;
+      forwarded.hashCode ^
+      status.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -218,7 +223,8 @@ class EventEntry {
           readBy == other.readBy &&
           bundledPreviews == other.bundledPreviews &&
           shield == other.shield &&
-          forwarded == other.forwarded;
+          forwarded == other.forwarded &&
+          status == other.status;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.

@@ -18517,8 +18517,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventEntry dco_decode_event_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return EventEntry(
       id: dco_decode_item_id(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -18538,6 +18538,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bundledPreviews: dco_decode_opt_list_link_preview(arr[15]),
       shield: dco_decode_opt_box_autoadd_shield(arr[16]),
       forwarded: dco_decode_opt_box_autoadd_forwarded(arr[17]),
+      status: dco_decode_opt_box_autoadd_user_status(arr[18]),
     );
   }
 
@@ -23166,6 +23167,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bundledPreviews = sse_decode_opt_list_link_preview(deserializer);
     var var_shield = sse_decode_opt_box_autoadd_shield(deserializer);
     var var_forwarded = sse_decode_opt_box_autoadd_forwarded(deserializer);
+    var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
     return EventEntry(
       id: var_id,
       sender: var_sender,
@@ -23185,6 +23187,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bundledPreviews: var_bundledPreviews,
       shield: var_shield,
       forwarded: var_forwarded,
+      status: var_status,
     );
   }
 
@@ -28918,6 +28921,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_list_link_preview(self.bundledPreviews, serializer);
     sse_encode_opt_box_autoadd_shield(self.shield, serializer);
     sse_encode_opt_box_autoadd_forwarded(self.forwarded, serializer);
+    sse_encode_opt_box_autoadd_user_status(self.status, serializer);
   }
 
   @protected

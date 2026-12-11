@@ -233,6 +233,8 @@ pub struct EventEntry {
     pub shield: Option<Shield>,
     /// Forwarded from elsewhere: where it first came from.
     pub forwarded: Option<Forwarded>,
+    /// The sender's status when they sent it (no expiry: it's kept).
+    pub status: Option<crate::api::types::UserStatus>,
 }
 
 /// A poll ([MSC3381]): its answers with their votes so far.
@@ -448,6 +450,7 @@ impl From<core::EventEntry> for EventEntry {
                 event_id: f.event_id,
                 timestamp_ms: f.timestamp_ms,
             }),
+            status: e.status.map(|s| crate::api::types::UserStatus { emoji: s.emoji, text: s.text, expires_ts: None }),
         }
     }
 }

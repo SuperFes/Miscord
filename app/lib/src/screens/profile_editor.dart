@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import '../clock.dart';
 import '../profiles.dart' show nameColorOn;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -17,7 +16,11 @@ import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/server_setup.dart' show pickPicture;
 import '../widgets/server_tags.dart' show WornTagPicker;
+import '../widgets/status_dialog.dart';
+import '../appearance_sync.dart' show ClientAccountSettings;
 import '../errors.dart';
+
+export '../widgets/status_dialog.dart' show statusLasts, statusClears, statusExpiry;
 
 /// Accent colours offered as swatches; any `#rrggbb` can be typed too.
 const accentSwatches = [
@@ -70,39 +73,6 @@ class _NewPicture extends _Picture {
 class _Removed extends _Picture {}
 
 /// Edit your own profile card, with a live preview.
-/// How long a status can last, as Discord offers; [Duration.zero] keeps it
-/// until it's cleared, and a day or a week run to the end of today or of
-/// the week.
-const statusLasts = [
-  (Duration.zero, 'Don\'t clear'),
-  (Duration(minutes: 30), '30 minutes'),
-  (Duration(hours: 1), '1 hour'),
-  (Duration(hours: 4), '4 hours'),
-  (Duration(days: 1), 'Today'),
-  (Duration(days: 7), 'This week'),
-];
-
-/// When a status set now for [lasts] clears.
-DateTime statusClears(Duration lasts) {
-  final now = clock();
-  final midnight = DateTime(now.year, now.month, now.day + 1);
-  return switch (lasts.inDays) {
-    1 => midnight,
-    7 => midnight.add(Duration(days: DateTime.sunday - now.weekday)),
-    _ => now.add(lasts),
-  };
-}
-
-/// "Until 17:30", or "Until Tue 17:30" past today.
-String statusExpiry(DateTime at, BuildContext context) {
-  final now = clock();
-  final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(at));
-  final today = at.year == now.year && at.month == now.month && at.day == now.day;
-  if (today) return 'Until $time';
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  return 'Until ${days[at.weekday - 1]} $time';
-}
-
 class ProfileEditor extends StatefulWidget {
   const ProfileEditor({super.key, required this.client, this.pickImage});
 
@@ -612,6 +582,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
               ),
             ],
           ),
+        StatusOnMessagesSwitch(account: ClientAccountSettings(widget.client, messageStatusKind)),
         label('ABOUT ME'),
         TextField(
           controller: _bio,

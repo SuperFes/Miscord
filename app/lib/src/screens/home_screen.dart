@@ -82,6 +82,7 @@ import '../widgets/server_events.dart' show ServerEventsView, UpcomingEventsView
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
+import '../widgets/status_dialog.dart' show showStatusDialog, messageStatusKind;
 import '../widgets/call_stage.dart' show CallPopOut, CallWindowView, callWindowTitle;
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
@@ -566,6 +567,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _editProfile() async {
     await Navigator.of(context)
         .push(mediaRoute<void>(context, cache: _media, (_) => ProfileEditor(client: widget.client)));
+    _loadProfile();
+  }
+
+  /// The custom status box; [from] is the user panel's.
+  Future<void> _setStatus(BuildContext from) async {
+    await showStatusDialog(
+      from,
+      current: _card?.status,
+      save: (status) => widget.client.editProfile(edit: ProfileEdit.status(status)),
+      onMessages: ClientAccountSettings(widget.client, messageStatusKind),
+    );
     _loadProfile();
   }
 
@@ -2509,6 +2521,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       flair: parseHexColor(_card?.accentColor),
                                       onShowProfile: _showOwnProfile,
                                       onEditProfile: _editProfile,
+                                      onSetStatus: _setStatus,
                                       onSettings: () => Navigator.of(context).push(
                                         mediaRoute<void>(
                                           context,

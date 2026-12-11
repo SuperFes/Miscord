@@ -301,6 +301,8 @@ pub struct EventEntry {
     pub shield: Option<Shield>,
     /// Forwarded from elsewhere: where it first came from.
     pub forwarded: Option<crate::forward::Forwarded>,
+    /// The sender's status when they sent it; see [`crate::message_status`].
+    pub status: Option<crate::message_status::MessageStatus>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -623,7 +625,19 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         bundled_previews: bundled_previews(event),
         forwarded: forwarded(event),
         shield: shield(event),
+        status: sender_status(event),
     }
+}
+
+/// The sender's status as the message first carried it: an edit keeps it.
+fn sender_status(event: &EventTimelineItem) -> Option<crate::message_status::MessageStatus> {
+    let raw = event.original_json()?;
+    // Most messages carry none: skip parsing them again on every change.
+    if !raw.json().get().contains(crate::message_status::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::message_status::MessageStatus::of(&json["content"])
 }
 
 fn read_by(event: &EventTimelineItem, me: &UserId) -> Vec<String> {
@@ -1102,6 +1116,8 @@ pub struct RoomTimeline {
     /// Opened around an older message: the edits it misses, and what
     /// listens for them.
     late: Option<(Arc<LateEdits>, AbortOnDrop)>,
+    /// Our status, for our messages to carry; see [`crate::message_status`].
+    own_status: Arc<crate::message_status::OwnStatus>,
 }
 
 /// Stops a task when dropped.
@@ -1206,6 +1222,7 @@ impl RoomTimeline {
             privacy: Default::default(),
             follows: None,
             late: None,
+            own_status: Default::default(),
         })
     }
 
@@ -1213,6 +1230,12 @@ impl RoomTimeline {
     /// rather than the defaults.
     pub fn with_privacy(mut self, privacy: Arc<crate::privacy::Privacy>) -> Self {
         self.privacy = privacy;
+        self
+    }
+
+    /// Our status as the session knows it, for our messages to carry.
+    pub fn with_own_status(mut self, own_status: Arc<crate::message_status::OwnStatus>) -> Self {
+        self.own_status = own_status;
         self
     }
 
@@ -1287,17 +1310,18 @@ impl RoomTimeline {
     /// [`crate::compose`].
     pub async fn send(&self, draft: &Draft, reply_to: Option<&str>) -> Result<()> {
         let content = message(draft);
+        let extra = self.extras(draft.is_silent()).await;
         // Previews go along where they're allowed, so other clients needn't
         // ask their homeservers about the links. Replies and threads need
         // relations the raw send can't add.
         if reply_to.is_none() && self.thread.is_none() {
             let urls = crate::link_preview::urls_to_preview(&draft.text);
             if !urls.is_empty() && self.previews_allowed().await {
-                return self.send_with_previews(content, &urls, draft.is_silent()).await;
+                return self.send_with_previews(content, &urls, extra).await;
             }
         }
-        if draft.is_silent() {
-            return self.send_silently(content, reply_to).await;
+        if !extra.is_empty() {
+            return self.send_with_extra(content, reply_to, extra).await;
         }
         let result = match reply_to {
             Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
@@ -1306,16 +1330,32 @@ impl RoomTimeline {
         result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string())).inspect(|_| self.replied())
     }
 
-    /// Sends `content` marked [`crate::compose::SILENT`], its relations
-    /// added here since the timeline's reply can't carry the mark.
-    async fn send_silently(&self, content: RoomMessageEventContentWithoutRelation, reply_to: Option<&str>) -> Result<()> {
+    /// Our own fields for a message: [`crate::compose::SILENT`] when
+    /// `silent`, and our status where we put it on messages.
+    async fn extras(&self, silent: bool) -> serde_json::Map<String, serde_json::Value> {
+        let mut extra = serde_json::Map::new();
+        if silent {
+            extra.insert(crate::compose::SILENT.to_owned(), serde_json::Value::Bool(true));
+        }
+        if let Some(status) = self.own_status.stamp(&self.timeline.room().client()).await {
+            extra.insert(crate::message_status::FIELD.to_owned(), status);
+        }
+        extra
+    }
+
+    /// Sends `content` with our own fields ([`Self::extras`]), its relations
+    /// added here since the timeline's reply can't carry them.
+    async fn send_with_extra(
+        &self,
+        content: RoomMessageEventContentWithoutRelation,
+        reply_to: Option<&str>,
+        extra: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<()> {
         let placement = crate::scheduled::Placement {
             reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
             thread: self.thread.clone(),
         };
         let content = crate::scheduled::place(self.timeline.room(), content, &placement).await?;
-        let mut extra = serde_json::Map::new();
-        extra.insert(crate::compose::SILENT.to_owned(), serde_json::Value::Bool(true));
         self.timeline
             .send_with_extra_content(content.into(), Some(extra))
             .await
@@ -1343,7 +1383,7 @@ impl RoomTimeline {
         &self,
         content: RoomMessageEventContentWithoutRelation,
         urls: &[String],
-        silent: bool,
+        extra: serde_json::Map<String, serde_json::Value>,
     ) -> Result<()> {
         let room = self.timeline.room();
         let client = room.client();
@@ -1354,8 +1394,8 @@ impl RoomTimeline {
         let bundle: Vec<serde_json::Value> =
             previews.into_iter().flatten().flatten().map(|p| crate::link_preview::to_bundle(&p)).collect();
         let mut json = serde_json::to_value(content.with_relation(None))?;
-        if silent {
-            json[crate::compose::SILENT] = serde_json::Value::Bool(true);
+        if let serde_json::Value::Object(fields) = &mut json {
+            fields.extend(extra);
         }
         if !bundle.is_empty() {
             json[crate::link_preview::BUNDLED] = serde_json::Value::Array(bundle);
@@ -1583,7 +1623,7 @@ impl RoomTimeline {
     /// timeline it joins the thread.
     pub async fn send_gif(&self, gif: &crate::gifs::ExternalGif) -> Result<()> {
         let content = matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain(&gif.link);
-        let mut extra = serde_json::Map::new();
+        let mut extra = self.extras(false).await;
         extra.insert(crate::gifs::FIELD.into(), gif.field());
         // Not previewed: it shows itself, and the homeserver shouldn't keep
         // a copy of it.
