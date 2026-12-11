@@ -81,6 +81,81 @@ Apple developer account (signing, push through APNs, TestFlight) comes
 only if enough people want it; until then iOS notifies only while
 Miscord is open.
 
+## Next: 0.25, your status and how messages look to you
+
+From a member's ask (2026-12-11): his status on his messages as it was
+when he wrote them, and an easier way to set it. What's sent is the
+sender's choice; what's shown is each reader's.
+
+- [ ] **Status on your messages**, as it was when you sent them: your
+      emoji and text in `com.miscord.status` in the message's content
+      (inside the encryption in encrypted rooms; other apps ignore it),
+      kept as it was through edits. Shown after the time, muted, cut short
+      with "…", in full on hover. *Put my status on my messages* in
+      Settings, off until you turn it on: a status changes, a message
+      keeps it
+- [ ] **Set a custom status** from the user panel's menu, and by clicking
+      the status under your name: emoji, text and "Clear after" in a
+      small box, rather than down in Edit profile
+- [ ] **Private tags on people**, as Lemmy's: labels only you see
+      ("Argumentative", "Knows Rust") beside their name in messages, the
+      member list and their card, added from the card or a message's
+      menu. Everywhere, or in one server only. In account data
+      (`com.miscord.user_tags`), so every device has them; encrypted with
+      a key from secret storage, as the homeserver's admin can read
+      account data otherwise. Styled apart from the label a member puts
+      on themselves (section 7's "A label of your own in a server")
+- [ ] **The message header, your way**: Settings → Appearance → Messages
+      lays out the line above each message with a live preview, each
+      piece on or off and dragged into order: name, pronouns, server tag,
+      role badge, the time (12 or 24 hours, seconds, relative, or with
+      the date), their status when they wrote it, your tags on them,
+      their local time then. Compact mode has its own
+- [ ] **Their local time when they wrote it** ("9:40 PM their time"),
+      where they show their local time on their profile (`m.tz`), sent
+      with the message for readers who want it in the header
+- [ ] The language a message is in, found on sending and sent with it
+      unseen, so Translate (section 7) is offered only when it's not
+      yours
+
+## Then: 0.26, what you're playing
+
+Discord's automatic activity, careful about which device is talking: the
+music on one computer mustn't be overwritten by the one where nothing's
+on, nor by a phone with a song paused.
+
+- [ ] **Each device says only what it sees**, in account data of its own
+      (`com.miscord.activity.<device>`): what's on, playing or paused,
+      since when, and until when it counts (renewed while it lasts, so a
+      laptop put to sleep drops out by itself). No device writes over
+      another's
+- [ ] **One answer from all of them**, the same on every device: playing
+      beats paused (paused isn't shown), a game beats music (music on a
+      second line, "Playing HOG · Listening to …"), and the newest wins
+      between two. Only the device whose activity wins publishes it, as
+      MSC4544 rich presence, so Element and others show it too. A status
+      set by hand stays first; activity sits beside it
+- [ ] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
+      system's media controls on Windows (SMTC). Browsers' players only if
+      you allow them
+- [ ] **Games**: Steam's running game (`RunningAppID`, in its registry on
+      Linux and Windows), named and pictured from Steam's store; Lutris
+      and Heroic; games you add yourself; and the Discord-RPC-compatible
+      listener (section "After that", as arRPC does) for games that only
+      talk to Discord. Not Discord's own list of games
+- [ ] **Yours to limit**: off until turned on, music and games each on
+      their own, a list of games and players never shown. Presence is the
+      same everywhere in Matrix, so it can't differ from server to server
+- [ ] **What they were playing on their messages**, beside their status,
+      and in the header's layout (0.25)
+- [ ] **Scrobbling** to ListenBrainz (open source, a token to connect)
+      and Last.fm: each device scrobbles what it plays itself, so nothing
+      counts twice; Last.fm's rule (over 30 seconds, half played or four
+      minutes); kept and sent later when offline
+- [ ] Phones: only Miscord's own playing and what you set by hand.
+      Other apps' music on Android needs notification access, a big ask;
+      not unless someone wants it. iOS doesn't let apps see it at all
+
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
@@ -589,7 +664,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [ ] Add any widget to a channel as a tab beside chat and pins, with a
         permission prompt for what it may see and send
   - [ ] "Playing …" rich presence beside your status, set by hand or by a
-        game/launcher integration (a profile field, like status)
+        game/launcher integration (a profile field, like status): in 0.26
   - [x] Scheduled events for a server (Discord's Events), as MSC4569
         JSCalendar state in the space: an Events row and page (cards with a
         calendar tile, who's going, Interested and Going), made and changed
@@ -1594,7 +1669,7 @@ config in room state), which a Miscord homeserver would ship.
       other side links back (the MXID in a gist, bio or `rel=me`)
 - [ ] **Rich presence, "Playing…"** [C]: MSC4544 (other clients already
       speak it), and on desktop a Discord-RPC-compatible listener (as
-      arRPC does) so games that only talk to Discord show up too
+      arRPC does) so games that only talk to Discord show up too. In 0.26
 - [ ] **Feed channels** [B]: RSS/Atom, a repo's releases, a status page,
       through hookshot; "Add feed" when making a channel, articles as cards
 - [ ] **Repo channels** [B]: a channel linked to a repo
