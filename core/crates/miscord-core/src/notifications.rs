@@ -493,7 +493,7 @@ async fn server_of(room: &Room) -> Option<(Option<String>, Option<String>)> {
     Some((name, top.avatar_url().map(|u| u.to_string())))
 }
 
-async fn notification_for(
+pub(crate) async fn notification_for(
     room: &Room,
     sender: &matrix_sdk::ruma::UserId,
     event_id: Option<String>,

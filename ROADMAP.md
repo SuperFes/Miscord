@@ -117,6 +117,12 @@ sender's choice; what's shown is each reader's.
       where they show their local time on their profile (`m.tz`), sent
       with the message for readers who want it in the header, as one more
       piece of it
+- [x] **Notifications for reactions to your messages**, if you choose:
+      never, in direct messages, or everywhere, kept in the account
+      (`com.miscord.reaction_notifications`). Push rules can't tell whose
+      message a reaction is to (MSC3664 isn't in the spec), so Miscord
+      picks them out as they sync, while open or checking in the
+      background; UnifiedPush can't bring them
 - [ ] The language a message is in, found on sending and sent with it
       unseen, so Translate (section 7) is offered only when it's not
       yours

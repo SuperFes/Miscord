@@ -56,6 +56,7 @@ pub mod pins;
 pub mod polls;
 pub mod presence;
 pub mod privacy;
+pub mod reaction_notifications;
 pub mod recent_emoji;
 pub mod roles;
 pub mod scheduled;

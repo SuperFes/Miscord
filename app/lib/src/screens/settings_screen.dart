@@ -15,6 +15,8 @@ import '../upload_settings.dart';
 import '../appearance.dart';
 import '../message_header.dart' show Flair;
 import 'message_header_screen.dart';
+import '../appearance_sync.dart' show ClientAccountSettings;
+import '../widgets/reaction_notify_setting.dart';
 import '../dirs.dart';
 import '../emoji_style.dart';
 import '../incoming.dart';
@@ -624,6 +626,8 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         const SizedBox(height: 8),
         level('Direct messages', true, d.direct),
         level('Group DMs and channels', false, d.group),
+        const SizedBox(height: 8),
+        ReactionNotifySetting(account: ClientAccountSettings(widget.client, reactionNotifyKind)),
         const SizedBox(height: 24),
         _sectionHeading(context, 'Keywords', small: true),
         Text(

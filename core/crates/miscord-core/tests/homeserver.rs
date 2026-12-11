@@ -535,6 +535,70 @@ async fn threads_have_their_own_timeline() {
     }
 }
 
+/// Reactions to our messages notify once we choose, and only those: not
+/// reactions to someone else's message.
+#[tokio::test(flavor = "multi_thread")]
+async fn reactions_to_our_messages_notify_when_chosen() {
+    use matrix_sdk::ruma::events::reaction::ReactionEventContent;
+    use matrix_sdk::ruma::events::relation::Annotation;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reacted").await;
+    let friend = register(&hs, "reactor").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "reactions", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let theirs = friend.get_room(&shared).unwrap();
+    let mine = owner.get_room(&shared).unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let mut notifications = session.notifications();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let said = mine.send(RoomMessageEventContent::text_plain("my message")).await.unwrap().response.event_id;
+    let their_own = theirs.send(RoomMessageEventContent::text_plain("their message")).await.unwrap().response.event_id;
+    let react = async |to: &matrix_sdk::ruma::OwnedEventId, key: &str| {
+        theirs.send(ReactionEventContent::new(Annotation::new(to.clone(), key.to_owned()))).await.unwrap();
+    };
+    let mut until = async |last: &str| {
+        let mut bodies = Vec::new();
+        loop {
+            let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+            bodies.push(n.body.clone());
+            if n.body == last {
+                return bodies;
+            }
+        }
+    };
+    assert_eq!(until("their message").await, ["their message"]);
+
+    // Off to begin with.
+    react(&said, "👍").await;
+    theirs.send(RoomMessageEventContent::text_plain("first")).await.unwrap();
+    assert_eq!(until("first").await, ["first"]);
+
+    session
+        .set_account_settings(miscord_core::reaction_notifications::SETTING, r#"{"where":"everywhere"}"#)
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    react(&their_own, "😂").await;
+    react(&said, "🎉").await;
+    theirs.send(RoomMessageEventContent::text_plain("second")).await.unwrap();
+    assert_eq!(until("second").await, ["Reacted 🎉 to: my message", "second"]);
+
+    // Direct messages only, and this isn't one.
+    session
+        .set_account_settings(miscord_core::reaction_notifications::SETTING, r#"{"where":"direct"}"#)
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    react(&said, "🔥").await;
+    theirs.send(RoomMessageEventContent::text_plain("third")).await.unwrap();
+    assert_eq!(until("third").await, ["third"]);
+}
+
 /// Replies in a thread we don't follow notify only when they mention us;
 /// in one we follow, all of them do, even in a channel set to mentions
 /// only. Replying or being mentioned in a thread follows it. Kept by the server's thread

@@ -1587,6 +1587,48 @@ impl Session {
                 }
             },
         );
+
+        // Reactions to our messages, for those who want to hear of them;
+        // push rules can't pick them out (see reaction_notifications).
+        let state = self.notify.clone();
+        self.client.add_event_handler(
+            move |event: matrix_sdk::ruma::events::reaction::OriginalSyncReactionEvent,
+                  raw: matrix_sdk::event_handler::RawEvent,
+                  room: matrix_sdk::Room,
+                  client: Client| {
+                let state = state.clone();
+                async move {
+                    let live = state.live.load(Ordering::SeqCst);
+                    if !live || Some(&*event.sender) == client.user_id() || !state.first_time(event.event_id.as_str()) {
+                        return;
+                    }
+                    let shortcode = serde_json::from_str::<serde_json::Value>(raw.0.get()).ok().and_then(|json| {
+                        json["content"]["shortcode"]
+                            .as_str()
+                            .or_else(|| json["content"]["com.beeper.reaction.shortcode"].as_str())
+                            .map(str::to_owned)
+                    });
+                    let describing = Describing::new(&state);
+                    tokio::spawn(async move {
+                        let _describing = describing;
+                        let relation = event.content.relates_to;
+                        if let Some(n) = crate::reaction_notifications::describe(
+                            &client,
+                            &room,
+                            &event.sender,
+                            &relation.key,
+                            shortcode.as_deref(),
+                            relation.event_id,
+                            event.origin_server_ts.0.into(),
+                        )
+                        .await
+                        {
+                            deliver(&state, &client, n, live).await;
+                        }
+                    });
+                }
+            },
+        );
     }
 
     /// Asks again about servers whose rooms weren't all described, when

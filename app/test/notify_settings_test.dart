@@ -4,6 +4,7 @@ import 'package:miscord/src/quiet_hours.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/reaction_notify_setting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screenshots/fake_client.dart';
@@ -27,6 +28,19 @@ Future<FakeClient> _pump(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('reactions to our messages notify only once chosen, kept in the account', (tester) async {
+    final client = await _pump(tester);
+    expect(find.text('Reactions to your messages'), findsOneWidget);
+    expect(find.text('Never'), findsOneWidget);
+    await tester.tap(find.text('Never'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('In direct messages').last);
+    await tester.pumpAndSettle();
+    expect(client.accountSettings[reactionNotifyKind], '{"where":"direct"}');
+    expect(ReactionNotify.of('{"where":"everywhere"}'), ReactionNotify.everywhere);
+    expect(ReactionNotify.of('nonsense'), ReactionNotify.off);
+  });
 
   testWidgets('defaults for DMs and channels are chosen in settings', (tester) async {
     final client = await _pump(tester);
