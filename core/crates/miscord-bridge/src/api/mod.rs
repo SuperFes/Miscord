@@ -1,5 +1,6 @@
 pub mod account_export;
 pub mod account_handover;
+pub mod activity;
 pub mod identity;
 pub mod auth;
 pub mod calls;

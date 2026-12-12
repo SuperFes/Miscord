@@ -8,6 +8,7 @@
 
 import 'api/account_export.dart';
 import 'api/account_handover.dart';
+import 'api/activity.dart';
 import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';

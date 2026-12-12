@@ -372,6 +372,17 @@ pub struct Settings {
     /// What's playing put on our messages too, as they're sent.
     #[serde(default)]
     pub messages: bool,
+    /// Games added by hand, known by their programs.
+    #[serde(default)]
+    pub own: Vec<OwnGame>,
+}
+
+/// A game added by hand: the program that's it, and what to call it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnGame {
+    /// Its file's name, with or without `.exe`, any case.
+    pub program: String,
+    pub name: String,
 }
 
 fn yes() -> bool {
@@ -387,6 +398,7 @@ impl Default for Settings {
             hidden: Vec::new(),
             browsers: false,
             messages: false,
+            own: Vec::new(),
         }
     }
 }
@@ -519,6 +531,11 @@ impl ActivityHub {
     /// Whether anything of `kind` is shared, so a source should look.
     pub fn wants(&self, kind: Kind) -> bool {
         self.settings.lock().unwrap().wants(kind)
+    }
+
+    /// The games added by hand, as the settings last said.
+    pub fn own_games(&self) -> Vec<OwnGame> {
+        self.settings.lock().unwrap().own.clone()
     }
 
     /// What our next message carries of what we're playing, if that's
@@ -832,11 +849,17 @@ mod tests {
         assert_eq!(message_stamp(&shown, 10_000), None, "not once it's stopped counting");
         let stamp = message_stamp(&shown, 5000).unwrap();
         let text = stamp.to_string();
-        assert!(!text.contains("mxc") && !text.contains("since") && !text.contains("Chapter"), "{text}");
+        assert!(
+            !text.contains("mxc") && !text.contains("since") && !text.contains("Chapter"),
+            "{text}"
+        );
         let back = on_message(&json!({ MESSAGE_FIELD: stamp }));
         assert_eq!(back.len(), 2);
         assert_eq!((back[0].kind, back[0].name.as_str()), (Kind::Game, "HOG"));
-        assert_eq!((back[1].name.as_str(), back[1].artist.as_deref()), ("Song", Some("Artist")));
+        assert_eq!(
+            (back[1].name.as_str(), back[1].artist.as_deref()),
+            ("Song", Some("Artist"))
+        );
         assert_eq!(message_stamp(&Shown::default(), 0), None);
     }
 
@@ -850,7 +873,10 @@ mod tests {
             { "kind": "game", "name": "  " },
         ] }));
         assert_eq!(read.len(), 1, "one of a kind, none without a name");
-        assert_eq!((read[0].name.as_str(), read[0].picture.as_ref(), read[0].since), ("B", None, None));
+        assert_eq!(
+            (read[0].name.as_str(), read[0].picture.as_ref(), read[0].since),
+            ("B", None, None)
+        );
     }
 
     #[test]

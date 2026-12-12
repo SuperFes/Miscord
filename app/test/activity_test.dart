@@ -70,6 +70,53 @@ void main() {
     expect(find.text('Steam'), findsOneWidget);
   });
 
+  testWidgets('a game is added from what\'s running, named, and forgotten', (tester) async {
+    final account = _Account();
+    await tester.pumpWidget(
+      _app(ActivitySettings(account: account, programs: () async => ['steam', 'hollow_knight', 'kate'])),
+    );
+    account.incoming.add('{"enabled": true}');
+    await tester.pump();
+    final add = find.text('Add a game');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('kate'), findsOneWidget);
+
+    // Typing narrows what's running to choose from.
+    await tester.enterText(find.widgetWithText(TextField, 'Pick one below, or type its name'), 'hollow');
+    await tester.pump();
+    expect(find.text('kate'), findsNothing);
+    await tester.tap(find.text('hollow_knight'));
+    await tester.pump();
+    expect(find.text('Hollow Knight'), findsOneWidget, reason: 'a name to start from');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(account.saved.last['own'], [
+      {'program': 'hollow_knight', 'name': 'Hollow Knight'},
+    ]);
+    expect(find.text('Hollow Knight'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Forget Hollow Knight'));
+    await tester.tap(find.byTooltip('Forget Hollow Knight'));
+    await tester.pump();
+    expect(account.saved.last['own'], isEmpty);
+  });
+
+  testWidgets('no games to add where nothing\'s looked for', (tester) async {
+    await tester.pumpWidget(_app(ActivitySettings(account: _Account())));
+    expect(find.text('Add a game'), findsNothing);
+  });
+
+  test('programs go by their files\' names', () {
+    expect(programKey(r'C:\Games\Hades\Hades.EXE'), 'hades');
+    expect(programKey(' /usr/bin/factorio '), 'factorio');
+    expect(ActivityChoices.of('{"own": [{"program": "hades.exe", "name": "Hades"}, {"program": 3}]}').own, [
+      const OwnGame(program: 'hades.exe', name: 'Hades'),
+    ]);
+  });
+
   test('choices read carefully', () {
     expect(ActivityChoices.of('not json'), const ActivityChoices());
     expect(ActivityChoices.of('{"enabled": "yes", "hidden": [1, " ", "Amarok"]}').hidden, ['Amarok']);

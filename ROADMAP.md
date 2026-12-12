@@ -181,7 +181,11 @@ on, nor by a phone with a song paused.
       titled from its store caches) done too; Steam on Windows from
       `RunningAppID` (seen from when it's first noticed, as the registry
       doesn't say when it started; not yet tried on a real Windows);
-      your own and the listener still to do
+      games you add yourself done: Settings → Activity → Add a game, a
+      program picked from what's running (or typed) and named, known by
+      its file's name without `.exe` on either system (a Windows game
+      under Wine by the program Wine runs), kept in the account so every
+      computer knows it; the listener still to do
 - [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
       web; the media controls' thumbnail on Windows) and a game's art
       (Steam's copy of its store art, Lutris's cover or icon, Heroic's

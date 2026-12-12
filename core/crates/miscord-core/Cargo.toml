@@ -61,7 +61,8 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"
 # Cameras: Media Foundation. What's playing: the media controls (and their
-# covers' streams), and Steam's word in the registry.
+# covers' streams), Steam's word in the registry, and the processes running
+# for games added by hand.
 windows = { version = "0.62", features = [
     "Foundation_Collections",
     "Media_Control",
@@ -69,6 +70,7 @@ windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Media_MediaFoundation",
     "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Registry",
 ] }
 

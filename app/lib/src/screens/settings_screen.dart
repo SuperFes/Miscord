@@ -16,6 +16,7 @@ import '../appearance.dart';
 import '../message_header.dart' show Flair;
 import 'message_header_screen.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
+import '../rust/api/activity.dart' show runningPrograms;
 import '../widgets/activity_settings.dart';
 import '../widgets/reaction_notify_setting.dart';
 import '../dirs.dart';
@@ -159,7 +160,10 @@ class SettingsScreen extends StatelessWidget {
           title: 'Activity',
           subtitle: 'Share what you\'re listening to and playing',
           onTap: () => _open(context, 'Activity', [
-            ActivitySettings(account: ClientAccountSettings(client, activitySettingsKind)),
+            ActivitySettings(
+              account: ClientAccountSettings(client, activitySettingsKind),
+              programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
+            ),
           ]),
         ),
         _LinkTile(

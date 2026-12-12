@@ -3,8 +3,9 @@
 //! named by the library's manifest; Lutris gives its games `GAME_NAME` beside
 //! `LUTRIS_GAME_UUID`; Heroic gives `HEROIC_APP_NAME`, its store's id, named
 //! from Heroic's own copies of the stores' libraries. On Windows, Steam says
-//! which of its games is on in the registry (`RunningAppID`). Asked every so
-//! often, and only while games are shared at all.
+//! which of its games is on in the registry (`RunningAppID`). Games added by
+//! hand are known by their program's name, on either. Asked every so often,
+//! and only while games are shared at all.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -37,14 +38,17 @@ pub enum Game {
     /// Heroic's id for it in its store: an Epic or Amazon codename, a GOG
     /// number, a sideloaded app's own.
     Heroic(String),
+    /// One added by hand, by the name it was given.
+    Own(String),
 }
 
 impl Game {
-    fn launcher(&self) -> &'static str {
+    fn launcher(&self) -> Option<&'static str> {
         match self {
-            Game::Steam(_) => "Steam",
-            Game::Lutris(_) => "Lutris",
-            Game::Heroic(_) => "Heroic",
+            Game::Steam(_) => Some("Steam"),
+            Game::Lutris(_) => Some("Lutris"),
+            Game::Heroic(_) => Some("Heroic"),
+            Game::Own(_) => None,
         }
     }
 
@@ -75,6 +79,52 @@ impl Game {
 pub struct Running {
     pub game: Game,
     pub started: u64,
+}
+
+/// What a program goes by, from a path to it on either system: its file's
+/// name, any case, without `.exe`. A Windows game under Wine is known by its
+/// own, as Wine passes it on.
+pub fn program_key(path: &str) -> Option<String> {
+    let file = path.trim().rsplit(['/', '\\']).next()?.trim().to_lowercase();
+    let file = file.strip_suffix(".exe").unwrap_or(&file).trim();
+    (!file.is_empty()).then(|| file.to_owned())
+}
+
+/// The games added by hand, by their programs' keys.
+pub type Own = HashMap<String, String>;
+
+/// `own` as the settings have them, keyed for looking up.
+pub fn own_keyed(own: &[crate::activity::OwnGame]) -> Own {
+    own.iter()
+        .filter_map(|g| Some((program_key(&g.program)?, g.name.trim().to_owned())))
+        .filter(|(_, name)| !name.is_empty())
+        .collect()
+}
+
+/// The keys a process may be known by: its executable's, and the program it
+/// says it is, which for a Windows game under Wine is the game's.
+#[cfg(target_os = "linux")]
+fn keys_of(path: &Path) -> Vec<String> {
+    let exe = std::fs::read_link(path.join("exe"))
+        .ok()
+        // A program updated while it runs is still itself.
+        .and_then(|p| program_key(p.to_string_lossy().trim_end_matches(" (deleted)")));
+    let argv0 = std::fs::read(path.join("cmdline"))
+        .ok()
+        .and_then(|c| Some(String::from_utf8_lossy(c.split(|b| *b == 0).next()?).into_owned()));
+    // Many programs write over what they say they are ("browser 4 tab"), so
+    // it comes first only when it's a Windows program.
+    let windows = argv0
+        .as_deref()
+        .is_some_and(|a| a.trim().to_lowercase().ends_with(".exe"));
+    let argv0 = argv0.as_deref().and_then(program_key);
+    let mut keys: Vec<String> = if windows {
+        argv0.into_iter().chain(exe).collect()
+    } else {
+        exe.into_iter().chain(argv0).collect()
+    };
+    keys.dedup();
+    keys
 }
 
 /// The value of `key` in a process's environment, as `/proc/<pid>/environ`
@@ -108,14 +158,13 @@ fn boot_ms() -> Option<u64> {
     Some(secs * 1000)
 }
 
-/// Every process of ours a launcher started a game in.
+/// Each process of ours, with its environment and when it started (ms).
 #[cfg(target_os = "linux")]
-fn running() -> Vec<Running> {
-    let Some(boot) = boot_ms() else { return Vec::new() };
+fn each_process(mut f: impl FnMut(&Path, &[u8], u64)) {
+    let Some(boot) = boot_ms() else { return };
     let Ok(dir) = std::fs::read_dir("/proc") else {
-        return Vec::new();
+        return;
     };
-    let mut found = Vec::new();
     for entry in dir.flatten() {
         let name = entry.file_name();
         if !name.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
@@ -126,9 +175,6 @@ fn running() -> Vec<Running> {
         let Ok(environ) = std::fs::read(path.join("environ")) else {
             continue;
         };
-        let Some(game) = Game::of(&environ) else {
-            continue;
-        };
         let Some(ticks) = std::fs::read_to_string(path.join("stat"))
             .ok()
             .as_deref()
@@ -136,12 +182,115 @@ fn running() -> Vec<Running> {
         else {
             continue;
         };
-        found.push(Running {
-            game,
-            started: boot + ticks * 1000 / TICKS,
-        });
+        f(&path, &environ, boot + ticks * 1000 / TICKS);
     }
+}
+
+/// Every process of ours a launcher started a game in, or that's a game
+/// added by hand.
+#[cfg(target_os = "linux")]
+fn running(own: &Own) -> Vec<Running> {
+    let mut found = Vec::new();
+    each_process(|path, environ, started| {
+        let game = Game::of(environ).or_else(|| {
+            if own.is_empty() {
+                return None;
+            }
+            keys_of(path)
+                .iter()
+                .find_map(|k| own.get(k))
+                .map(|n| Game::Own(n.clone()))
+        });
+        if let Some(game) = game {
+            found.push(Running { game, started });
+        }
+    });
     found
+}
+
+/// The programs of ours running now, newest first, each once, for choosing
+/// a game from.
+#[cfg(target_os = "linux")]
+pub fn programs() -> Vec<String> {
+    let mut seen: Vec<(u64, String)> = Vec::new();
+    each_process(|path, _, started| {
+        if let Some(key) = keys_of(path).into_iter().next() {
+            seen.push((started, key));
+        }
+    });
+    newest_once(seen)
+}
+
+/// The programs of ours running now, newest first, each once.
+#[cfg(windows)]
+pub fn programs() -> Vec<String> {
+    let mut seen: Vec<(u64, String)> = Vec::new();
+    // The snapshot is in the order processes began.
+    for (i, exe) in windows_processes().into_iter().enumerate() {
+        if let Some(key) = program_key(&exe) {
+            seen.push((i as u64, key));
+        }
+    }
+    newest_once(seen)
+}
+
+/// Newest first, each once, with what's surely not a game left out.
+fn newest_once(mut seen: Vec<(u64, String)>) -> Vec<String> {
+    const NOT_GAMES: [&str; 12] = [
+        "bash",
+        "fish",
+        "zsh",
+        "sh",
+        "systemd",
+        "dbus-daemon",
+        "pipewire",
+        "wireplumber",
+        "sshd",
+        "svchost",
+        "conhost",
+        "explorer",
+    ];
+    seen.sort_by_key(|s| std::cmp::Reverse(s.0));
+    let mut out: Vec<String> = Vec::new();
+    for (_, key) in seen {
+        if !NOT_GAMES.contains(&key.as_str()) && !out.contains(&key) {
+            out.push(key);
+        }
+    }
+    out
+}
+
+/// The file names of the processes running, as Windows lists them.
+#[cfg(windows)]
+fn windows_processes() -> Vec<String> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+    };
+    let mut out = Vec::new();
+    // SAFETY: a snapshot of the processes, walked with an entry sized as
+    // asked, and closed after.
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return out;
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut ok = Process32FirstW(snap, &mut entry).is_ok();
+        while ok {
+            let len = entry
+                .szExeFile
+                .iter()
+                .position(|c| *c == 0)
+                .unwrap_or(entry.szExeFile.len());
+            out.push(String::from_utf16_lossy(&entry.szExeFile[..len]));
+            ok = Process32NextW(snap, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out
 }
 
 /// The value of `key` on a line of a Valve key-value file: `"key"  "value"`.
@@ -360,36 +509,42 @@ fn lutris_art(name: &str) -> Option<Art> {
 /// What's on, as far as the system lets us see.
 #[derive(Default)]
 struct Look {
-    /// The game Steam last said was on, and when it was first seen; the
-    /// registry doesn't say when it started.
+    /// When each game on was first seen; Windows doesn't say when they
+    /// started without opening each process.
     #[cfg(windows)]
-    first: Option<(u32, u64)>,
+    first: HashMap<Game, u64>,
 }
 
 impl Look {
     #[cfg(target_os = "linux")]
-    fn running(&mut self) -> Vec<Running> {
-        running()
+    fn running(&mut self, own: &Own) -> Vec<Running> {
+        running(own)
     }
 
     #[cfg(windows)]
-    fn running(&mut self) -> Vec<Running> {
-        let Some(app) = registry::dword("Software\\Valve\\Steam", "RunningAppID").filter(|a| *a != 0) else {
-            self.first = None;
-            return Vec::new();
-        };
-        let started = match self.first {
-            Some((was, at)) if was == app => at,
-            _ => {
-                let at = crate::activity_players::now_ms();
-                self.first = Some((app, at));
-                at
+    fn running(&mut self, own: &Own) -> Vec<Running> {
+        let mut on: Vec<Game> = Vec::new();
+        if let Some(app) = registry::dword("Software\\Valve\\Steam", "RunningAppID").filter(|a| *a != 0) {
+            on.push(Game::Steam(app));
+        }
+        if !own.is_empty() {
+            for exe in windows_processes() {
+                if let Some(name) = program_key(&exe).and_then(|k| own.get(&k)) {
+                    let game = Game::Own(name.clone());
+                    if !on.contains(&game) {
+                        on.push(game);
+                    }
+                }
             }
-        };
-        vec![Running {
-            game: Game::Steam(app),
-            started,
-        }]
+        }
+        self.first.retain(|g, _| on.contains(g));
+        let now = crate::activity_players::now_ms();
+        on.into_iter()
+            .map(|game| Running {
+                started: *self.first.entry(game.clone()).or_insert(now),
+                game,
+            })
+            .collect()
     }
 }
 
@@ -492,7 +647,7 @@ impl Names {
                 });
                 named
             }
-            Game::Lutris(name) => Some(name.clone()),
+            Game::Lutris(name) | Game::Own(name) => Some(name.clone()),
             Game::Heroic(app) => self
                 .heroic
                 .get_or_insert_with(heroic_titles)
@@ -517,6 +672,7 @@ impl Names {
                 .get_or_insert_with(heroic_titles)
                 .get(app)
                 .and_then(|(_, art)| Art::from_url(art.as_deref()?)),
+            Game::Own(_) => None,
         }
     }
 
@@ -548,7 +704,7 @@ pub fn pick(
                 name: name(game)?,
                 artist: None,
                 album: None,
-                app: Some(game.launcher().into()),
+                app: game.launcher().map(Into::into),
                 details: None,
                 since: Some(since),
                 ends: None,
@@ -570,8 +726,9 @@ pub async fn watch(hub: Arc<ActivityHub>) {
             tokio::time::sleep(Duration::from_secs(10)).await;
             continue;
         }
+        let own = own_keyed(&hub.own_games());
         let looked = tokio::task::spawn_blocking(move || {
-            let found = look.running();
+            let found = look.running(&own);
             let names = std::cell::RefCell::new(names);
             let seen = pick(&found, |g| names.borrow_mut().of(g), |g| names.borrow_mut().art(g));
             let mut names = names.into_inner();
@@ -726,6 +883,60 @@ mod tests {
         assert_eq!(seen.activity.app.as_deref(), Some("Lutris"));
     }
 
+    #[test]
+    fn programs_go_by_their_files_names() {
+        assert_eq!(program_key("/usr/bin/factorio").as_deref(), Some("factorio"));
+        assert_eq!(program_key("C:\\Games\\Hades\\Hades.EXE").as_deref(), Some("hades"));
+        assert_eq!(program_key(" Celeste.exe ").as_deref(), Some("celeste"));
+        assert_eq!(program_key("/opt/game/"), None);
+        assert_eq!(program_key(".exe"), None);
+        let own = own_keyed(&[
+            crate::activity::OwnGame {
+                program: "Hades.exe".into(),
+                name: " Hades ".into(),
+            },
+            crate::activity::OwnGame {
+                program: "nameless".into(),
+                name: "  ".into(),
+            },
+        ]);
+        assert_eq!(own.get("hades").map(String::as_str), Some("Hades"));
+        assert_eq!(own.len(), 1, "a game needs a name");
+    }
+
+    #[test]
+    fn a_game_added_by_hand_is_on_like_any_other() {
+        let running = [
+            Running {
+                game: Game::Steam(620),
+                started: 1_000,
+            },
+            Running {
+                game: Game::Own("Factorio".into()),
+                started: 2_000,
+            },
+        ];
+        let names = |g: &Game| match g {
+            Game::Steam(_) => Some("Portal 2".to_owned()),
+            Game::Own(n) => Some(n.clone()),
+            _ => None,
+        };
+        let seen = pick(&running, names, |_| None).unwrap();
+        assert_eq!(seen.activity.name, "Factorio");
+        assert_eq!(seen.activity.app, None, "no launcher to name");
+    }
+
+    #[test]
+    fn programs_are_listed_newest_first_and_once() {
+        let seen = vec![
+            (1, "bash".to_owned()),
+            (5, "factorio".to_owned()),
+            (9, "steam".to_owned()),
+            (7, "factorio".to_owned()),
+        ];
+        assert_eq!(newest_once(seen), ["steam", "factorio"]);
+    }
+
     /// A look at this machine's games: `cargo test -p miscord-core
     /// activity_games -- --ignored --nocapture`.
     #[test]
@@ -733,7 +944,8 @@ mod tests {
     fn this_machines_games() {
         println!("libraries: {:?}", libraries());
         println!("heroic: {:?}", heroic_roots());
-        let found = Look::default().running();
+        let found = Look::default().running(&Own::new());
+        println!("programs: {:?}", programs());
         println!("running: {found:?}");
         let mut names = Names::default();
         let picked = pick(&found, |g| names.of(g), |_| None);
