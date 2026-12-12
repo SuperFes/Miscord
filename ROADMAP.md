@@ -214,7 +214,14 @@ on, nor by a phone with a song paused.
       and Last.fm: each device scrobbles what it plays itself, so nothing
       counts twice, and a player that scrobbles on its own (Amarok,
       Spotify) can be left to it; Last.fm's rule (over 30 seconds, half played or four
-      minutes); kept and sent later when offline
+      minutes); kept and sent later when offline. ListenBrainz done
+      (Settings → Activity → Scrobbling): its token, or a server speaking
+      its API (Maloja, Koito), checked before it's kept, sealed in the
+      account with the private tags' key so every device of ours has it
+      and the homeserver can't read it; "now playing" when a track
+      starts, listens kept on disk until taken; players left to scrobble
+      on their own by name. Last.fm still to do: it needs an API account
+      of Miscord's own
 - [ ] Phones: only Miscord's own playing and what you set by hand.
       Other apps' music on Android needs notification access, a big ask;
       not unless someone wants it. iOS doesn't let apps see it at all

@@ -293,6 +293,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// forge is asked straight from this device.
   Future<CodeCard?> codeCard({required String url});
 
+  /// Scrobbles to ListenBrainz with `token` (or to a server at `url`
+  /// speaking its API), once the server says it's good; the account's
+  /// name.
+  Future<String> connectListenbrainz({required String token, String? url});
+
   /// Adds pictures from another pack or a message to one of ours, re-using
   /// them rather than uploading them again: how many went in (those it
   /// has already are skipped).
@@ -377,6 +382,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
+
+  /// Stops scrobbling to ListenBrainz, forgetting its token.
+  Future<void> disconnectListenbrainz();
 
   /// Where we stand with our server's Discord bridge.
   Future<DiscordBridgeStatus> discordBridgeStatus();
@@ -870,6 +878,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `room_id` in one room.
   Future<List<ScheduledMessage>> scheduledMessages({String? roomId});
 
+  /// Where we scrobble, as it is now.
+  Future<ScrobbleView> scrobbling();
+
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
@@ -1139,6 +1150,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// records itself once this is listening.
   Future<void> setScreenSound({required ScreenSound sound});
 
+  /// Leaves `players` (by name) to scrobble on their own.
+  Future<void> setScrobbleSkipPlayers({required List<String> players});
+
   /// A server's accent colour as `#rrggbb`, or none for the app's own.
   Future<void> setServerAccent({required String serverId, String? color});
 
@@ -1396,6 +1410,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream the calls ringing us: now, then every change.
   Stream<List<IncomingCall>> watchRings();
+
+  /// Where we scrobble (never the tokens): now, then again whenever it
+  /// changes on any device of ours or this one gets the key.
+  Stream<ScrobbleView> watchScrobbling();
 
   /// Stream this session's encryption status: current value first, then changes.
   Stream<Security> watchSecurity();

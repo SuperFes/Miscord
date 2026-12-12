@@ -82,6 +82,7 @@ pub mod servers;
 pub mod media;
 pub mod members;
 pub mod moderation;
+pub mod scrobble;
 pub mod session;
 pub mod snapshot;
 pub mod spelling;

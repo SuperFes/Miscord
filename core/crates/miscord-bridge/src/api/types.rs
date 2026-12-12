@@ -2092,6 +2092,38 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
     }
 }
 
+/// Where we scrobble, as this device sees it; see [`miscord_core::scrobble`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScrobbleView {
+    /// There are settings, but this device has no key for them yet.
+    pub locked: bool,
+    pub listenbrainz_connected: bool,
+    /// The account's name, as the server said.
+    pub listenbrainz_user: Option<String>,
+    /// The server, when it isn't ListenBrainz's own.
+    pub listenbrainz_url: Option<String>,
+    /// The server turned the token away: connect again.
+    pub listenbrainz_rejected: bool,
+    /// Players left to scrobble on their own.
+    pub skip_players: Vec<String>,
+    /// Listens heard but not yet taken.
+    pub waiting: u32,
+}
+
+impl From<miscord_core::scrobble::View> for ScrobbleView {
+    fn from(v: miscord_core::scrobble::View) -> Self {
+        Self {
+            locked: v.locked,
+            listenbrainz_connected: v.listenbrainz_connected,
+            listenbrainz_user: v.listenbrainz_user,
+            listenbrainz_url: v.listenbrainz_url,
+            listenbrainz_rejected: v.listenbrainz_rejected,
+            skip_players: v.skip_players,
+            waiting: v.waiting,
+        }
+    }
+}
+
 /// A label we put on someone, only for us; see [`miscord_core::user_tags`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserTag {

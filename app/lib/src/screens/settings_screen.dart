@@ -18,6 +18,7 @@ import 'message_header_screen.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../rust/api/activity.dart' show runningPrograms;
 import '../widgets/activity_settings.dart';
+import '../widgets/scrobble_settings.dart';
 import '../widgets/reaction_notify_setting.dart';
 import '../dirs.dart';
 import '../emoji_style.dart';
@@ -158,12 +159,14 @@ class SettingsScreen extends StatelessWidget {
         _LinkTile(
           icon: Icons.headphones_rounded,
           title: 'Activity',
-          subtitle: 'Share what you\'re listening to and playing',
+          subtitle: 'Share what you\'re listening to and playing, and scrobble it',
           onTap: () => _open(context, 'Activity', [
             ActivitySettings(
               account: ClientAccountSettings(client, activitySettingsKind),
               programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
             ),
+            // Phones don't see what other apps play.
+            if (Platform.isLinux || Platform.isWindows) ScrobbleSettings(scrobbling: ClientScrobbling(client)),
           ]),
         ),
         _LinkTile(

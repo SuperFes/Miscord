@@ -434,7 +434,7 @@ impl Settings {
 }
 
 /// Whether a player is a web browser, by what it calls itself.
-fn is_browser(app: &str) -> bool {
+pub fn is_browser(app: &str) -> bool {
     const BROWSERS: [&str; 12] = [
         "firefox",
         "chromium",
@@ -495,6 +495,9 @@ pub struct ActivityHub {
     art: crate::activity_art::ArtCache,
     /// The answer as last worked out, for our messages, while they carry it.
     for_messages: Mutex<Option<Shown>>,
+    /// Whether this device scrobbles, so music is looked for even when it
+    /// isn't shared.
+    scrobbling: std::sync::atomic::AtomicBool,
 }
 
 impl ActivityHub {
@@ -528,9 +531,26 @@ impl ActivityHub {
         }
     }
 
-    /// Whether anything of `kind` is shared, so a source should look.
+    /// Whether anything of `kind` is shared or scrobbled, so a source
+    /// should look.
     pub fn wants(&self, kind: Kind) -> bool {
         self.settings.lock().unwrap().wants(kind)
+            || (kind == Kind::Music && self.scrobbling.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// Whether this device scrobbles what it plays.
+    pub fn set_scrobbling(&self, on: bool) {
+        self.scrobbling.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The music this device's players say is on, shared or not.
+    pub fn music_here(&self) -> Option<Seen> {
+        self.here.lock().unwrap().get(&Kind::Music).cloned()
+    }
+
+    /// Whether music in web browsers counts, as chosen for sharing.
+    pub fn browsers_allowed(&self) -> bool {
+        self.settings.lock().unwrap().browsers
     }
 
     /// The games added by hand, as the settings last said.

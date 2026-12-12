@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{UserTag, UserTagsView, KeptCard,
+use crate::api::types::{ScrobbleView, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -751,6 +751,55 @@ impl MiscordClient {
                 }
             }
         });
+    }
+
+    /// Where we scrobble (never the tokens): now, then again whenever it
+    /// changes on any device of ours or this one gets the key.
+    pub fn watch_scrobbling(&self, sink: StreamSink<ScrobbleView>) {
+        let session = self.session.clone();
+        RUNTIME.spawn(async move {
+            let (_, mut rx) = session.account_settings(miscord_core::scrobble::EVENT_TYPE).await;
+            if sink.add(session.scrobbling().await.into()).is_err() {
+                return;
+            }
+            loop {
+                match rx.recv().await {
+                    Ok((changed, _)) if changed == miscord_core::scrobble::EVENT_TYPE => {
+                        if sink.add(session.scrobbling().await.into()).is_err() {
+                            break;
+                        }
+                    }
+                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// Where we scrobble, as it is now.
+    pub async fn scrobbling(&self) -> anyhow::Result<ScrobbleView> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.scrobbling().await }).await.into())
+    }
+
+    /// Scrobbles to ListenBrainz with `token` (or to a server at `url`
+    /// speaking its API), once the server says it's good; the account's
+    /// name.
+    pub async fn connect_listenbrainz(&self, token: String, url: Option<String>) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.connect_listenbrainz(&token, url.as_deref()).await }).await?)
+    }
+
+    /// Stops scrobbling to ListenBrainz, forgetting its token.
+    pub async fn disconnect_listenbrainz(&self) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.disconnect_listenbrainz().await }).await?)
+    }
+
+    /// Leaves `players` (by name) to scrobble on their own.
+    pub async fn set_scrobble_skip_players(&self, players: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_scrobble_skip_players(players).await }).await?)
     }
 
     /// Puts `tags` on someone, replacing theirs; none takes them all off.

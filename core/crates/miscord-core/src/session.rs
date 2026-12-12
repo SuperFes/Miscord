@@ -353,6 +353,8 @@ pub struct Session {
     verification_handler: AtomicBool,
     /// Our private tags' key, and whether its messages are listened for.
     tag_keys: Arc<crate::user_tags::TagKeys>,
+    /// What this device plays, told to ListenBrainz and the like.
+    scrobbling: Arc<crate::scrobble::Scrobbling>,
     tags_handler: AtomicBool,
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
@@ -824,6 +826,7 @@ impl Session {
             presence_handler: AtomicBool::new(false),
             verification_handler: AtomicBool::new(false),
             tag_keys: Default::default(),
+            scrobbling: Arc::new(crate::scrobble::Scrobbling::new(data_dir)),
             tags_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
             member_since: Mutex::default(),
@@ -1113,8 +1116,8 @@ impl Session {
         if !kind.starts_with(SETTINGS_PREFIX) {
             return Err(Error::Invalid(format!("{kind} isn't Miscord's")));
         }
-        if kind == crate::user_tags::EVENT_TYPE {
-            return Err(Error::Invalid("tags are sealed: set them with set_user_tags".into()));
+        if crate::user_tags::SEALED.contains(&kind) {
+            return Err(Error::Invalid(format!("{kind} is sealed: it has its own setter")));
         }
         let content: serde_json::Value = serde_json::from_str(json)?;
         if !content.is_object() {
@@ -1888,6 +1891,7 @@ impl Session {
             () = self.follow_presence() => Ok(()),
             () = self.activity.run(&self.client) => Ok(()),
             () = crate::activity::watch_sources(self.activity.clone()) => Ok(()),
+            () = self.scrobbling.run(&self.client, &self.activity, &self.tag_keys) => Ok(()),
             () = self.follow_hierarchies() => Ok(()),
             () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
@@ -4976,6 +4980,31 @@ impl Session {
         self.client.encryption().recovery().recover(key.trim()).await.map_err(|e| Error::Recovery(e.to_string()))?;
         self.tag_keys.recovered(&self.client, key.trim(), &self.settings_changes).await;
         Ok(())
+    }
+
+    /// Where we scrobble, without the tokens; see [`crate::scrobble`].
+    pub async fn scrobbling(&self) -> crate::scrobble::View {
+        self.scrobbling.view(&self.tag_keys, &self.client).await
+    }
+
+    /// Scrobbles to ListenBrainz, or a server at `url` speaking its API,
+    /// with `token`; the account's name, as the server says.
+    pub async fn connect_listenbrainz(&self, token: &str, url: Option<&str>) -> Result<String> {
+        self.scrobbling
+            .connect_listenbrainz(&self.tag_keys, &self.client, token, url)
+            .await
+    }
+
+    /// Stops scrobbling to ListenBrainz.
+    pub async fn disconnect_listenbrainz(&self) -> Result<()> {
+        self.scrobbling.disconnect_listenbrainz(&self.tag_keys, &self.client).await
+    }
+
+    /// Leaves `players` to scrobble on their own.
+    pub async fn set_scrobble_skip_players(&self, players: Vec<String>) -> Result<()> {
+        self.scrobbling
+            .set_skip_players(&self.tag_keys, &self.client, players)
+            .await
     }
 
     /// Our private tags on people; see [`crate::user_tags`].

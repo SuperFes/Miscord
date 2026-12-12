@@ -14,6 +14,10 @@
 //!   ([`KEY_REQUEST`]), and one that has it answers ([`KEY_SHARE`]).
 //!
 //! A device that has no key yet sees the tags as locked until one comes.
+//!
+//! The same key seals our other private settings in account data (the
+//! scrobbling services' tokens, [`crate::scrobble`]), so one key, passed
+//! once, opens them all: [`SEALED`] lists what it seals.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -46,6 +50,9 @@ pub const KEY_REQUEST: &str = "com.miscord.user_tags_key.request";
 pub const KEY_SHARE: &str = "com.miscord.user_tags_key.share";
 /// Where a device keeps the key, in its state store.
 const LOCAL_KEY: &[u8] = b"miscord.user_tags_key";
+
+/// Every account data type sealed with the key.
+pub const SEALED: [&str; 2] = [EVENT_TYPE, crate::scrobble::EVENT_TYPE];
 
 /// The longest label, in characters.
 pub const LABEL_MAX: usize = 32;
@@ -105,25 +112,31 @@ fn random<const N: usize>() -> Result<[u8; N]> {
     Ok(bytes)
 }
 
-fn seal(key: &[u8; 32], tags: &Tags) -> Result<Sealed> {
+fn seal_bytes(key: &[u8; 32], plain: &[u8]) -> Result<Sealed> {
     let nonce: [u8; 24] = random()?;
-    let plain = serde_json::to_vec(&Plain { tags: tags.clone() })?;
     let cipher = XChaCha20Poly1305::new(&Key::from(*key));
     let ciphertext = cipher
-        .encrypt(&XNonce::from(nonce), plain.as_slice())
-        .map_err(|_| Error::Invalid("couldn't encrypt the tags".into()))?;
+        .encrypt(&XNonce::from(nonce), plain)
+        .map_err(|_| Error::Invalid("couldn't encrypt".into()))?;
     Ok(Sealed { v: 1, key_id: key_id(key), nonce: B64.encode(nonce), ciphertext: B64.encode(ciphertext) })
 }
 
-fn open(key: &[u8; 32], sealed: &Sealed) -> Option<Tags> {
+fn open_bytes(key: &[u8; 32], sealed: &Sealed) -> Option<Vec<u8>> {
     if sealed.v != 1 || sealed.key_id != key_id(key) {
         return None;
     }
     let nonce: [u8; 24] = B64.decode(&sealed.nonce).ok()?.try_into().ok()?;
     let ciphertext = B64.decode(&sealed.ciphertext).ok()?;
     let cipher = XChaCha20Poly1305::new(&Key::from(*key));
-    let plain = cipher.decrypt(&XNonce::from(nonce), ciphertext.as_slice()).ok()?;
-    serde_json::from_slice::<Plain>(&plain).ok().map(|p| p.tags)
+    cipher.decrypt(&XNonce::from(nonce), ciphertext.as_slice()).ok()
+}
+
+fn seal(key: &[u8; 32], tags: &Tags) -> Result<Sealed> {
+    seal_bytes(key, &serde_json::to_vec(&Plain { tags: tags.clone() })?)
+}
+
+fn open(key: &[u8; 32], sealed: &Sealed) -> Option<Tags> {
+    serde_json::from_slice::<Plain>(&open_bytes(key, sealed)?).ok().map(|p| p.tags)
 }
 
 fn decode_key(text: &str) -> Option<[u8; 32]> {
@@ -177,8 +190,32 @@ async fn keep_key(client: &Client, key: &[u8; 32]) -> Result<()> {
 
 /// What the account data has, as the homeserver has it or as last synced.
 async fn sealed(client: &Client) -> Option<Sealed> {
-    let json = crate::notes::account_json(client, EVENT_TYPE).await;
+    sealed_as(client, EVENT_TYPE).await
+}
+
+async fn sealed_as(client: &Client, event_type: &str) -> Option<Sealed> {
+    let json = crate::notes::account_json(client, event_type).await;
     serde_json::from_value(json).ok()
+}
+
+/// Which key what's sealed is sealed with, if anything is.
+async fn sealed_key_id(client: &Client) -> Option<String> {
+    for event_type in SEALED {
+        if let Some(sealed) = sealed_as(client, event_type).await {
+            return Some(sealed.key_id);
+        }
+    }
+    None
+}
+
+/// Something sealed in account data, as this device can see it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Private {
+    /// Nothing's there.
+    Nothing,
+    /// It's there, but this device has no key for it yet.
+    Locked,
+    Open(Value),
 }
 
 impl TagKeys {
@@ -195,26 +232,54 @@ impl TagKeys {
         TagsView { tags: Tags::new(), locked: true }
     }
 
-    /// Puts `tags` on `user_id` (none takes them all off).
-    pub async fn set(&self, client: &Client, user_id: &str, tags: Vec<UserTag>) -> Result<()> {
-        let stored = sealed(client).await;
-        let key = match (local_key(client).await, &stored) {
-            (Some(key), Some(sealed)) if sealed.key_id == key_id(&key) => key,
-            (_, Some(_)) => {
-                return Err(Error::Invalid(
-                    "This device can't read your tags yet: open Miscord on another of your devices, or enter your \
-                     recovery key, and it gets the key for them."
+    /// The key to seal with: the one what's sealed already is, or a new one
+    /// when nothing is.
+    async fn writing_key(&self, client: &Client) -> Result<[u8; 32]> {
+        match (local_key(client).await, sealed_key_id(client).await) {
+            (Some(key), Some(id)) if id == key_id(&key) => Ok(key),
+            (_, Some(id)) => {
+                self.ask(client, Some(&id)).await;
+                Err(Error::Invalid(
+                    "This device doesn't have the key to your private settings yet: open Miscord on another of your \
+                     devices, or enter your recovery key, and it gets it."
                         .into(),
-                ));
+                ))
             }
-            (Some(key), None) => key,
+            (Some(key), None) => Ok(key),
             (None, None) => {
                 let key = random::<32>()?;
                 keep_key(client, &key).await?;
-                info!("made a key for our tags");
-                key
+                info!("made a key for our private settings");
+                Ok(key)
             }
-        };
+        }
+    }
+
+    /// What's sealed as `event_type`, asking our other devices for the key
+    /// if this one hasn't got it.
+    pub async fn open_json(&self, client: &Client, event_type: &str) -> Private {
+        let Some(sealed) = sealed_as(client, event_type).await else { return Private::Nothing };
+        if let Some(key) = local_key(client).await
+            && let Some(value) = open_bytes(&key, &sealed).and_then(|p| serde_json::from_slice(&p).ok())
+        {
+            return Private::Open(value);
+        }
+        self.ask(client, Some(&sealed.key_id)).await;
+        Private::Locked
+    }
+
+    /// Seals `value` as `event_type` in our account data.
+    pub async fn seal_json(&self, client: &Client, event_type: &str, value: &Value) -> Result<()> {
+        let key = self.writing_key(client).await?;
+        let raw = Raw::new(&seal_bytes(&key, &serde_json::to_vec(value)?)?)?.cast_unchecked();
+        client.account().set_account_data_raw(GlobalAccountDataEventType::from(event_type), raw).await?;
+        Ok(())
+    }
+
+    /// Puts `tags` on `user_id` (none takes them all off).
+    pub async fn set(&self, client: &Client, user_id: &str, tags: Vec<UserTag>) -> Result<()> {
+        let stored = sealed(client).await;
+        let key = self.writing_key(client).await?;
         let mut all = match &stored {
             Some(sealed) => open(&key, sealed).unwrap_or_default(),
             None => Tags::new(),
@@ -269,7 +334,7 @@ impl TagKeys {
         };
         let stored = store.get_secret(SECRET).await.ok().flatten().as_deref().and_then(decode_key);
         let mine = local_key(client).await;
-        let wanted = sealed(client).await.map(|s| s.key_id);
+        let wanted = sealed_key_id(client).await;
         match (stored, mine) {
             (Some(stored), mine) if mine != Some(stored) && wanted.as_deref().is_none_or(|w| w == key_id(&stored)) => {
                 if keep_key(client, &stored).await.is_ok() {
@@ -286,10 +351,12 @@ impl TagKeys {
     }
 }
 
-/// Wakes whoever watches the tags, after the key arrives.
+/// Wakes whoever watches what's sealed, after the key arrives.
 async fn notify(client: &Client, changed: &tokio::sync::broadcast::Sender<(String, String)>) {
-    let json = crate::notes::account_json(client, EVENT_TYPE).await;
-    let _ = changed.send((EVENT_TYPE.to_owned(), json.to_string()));
+    for event_type in SEALED {
+        let json = crate::notes::account_json(client, event_type).await;
+        let _ = changed.send((event_type.to_owned(), json.to_string()));
+    }
 }
 
 /// The device of ours a to-device message came from, if it was encrypted
@@ -358,8 +425,8 @@ async fn take(
     if local_key(client).await == Some(key) {
         return;
     }
-    // Only the key the tags are sealed with; with none sealed yet, any.
-    if sealed(client).await.is_some_and(|s| s.key_id != key_id(&key)) {
+    // Only the key what's sealed is sealed with; with none sealed yet, any.
+    if sealed_key_id(client).await.is_some_and(|id| id != key_id(&key)) {
         return debug!(device = %from, "a tags' key that doesn't fit them; ignored");
     }
     if keep_key(client, &key).await.is_ok() {

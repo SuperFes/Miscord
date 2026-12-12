@@ -7909,3 +7909,93 @@ async fn activity_art_is_uploaded_once_and_kept() {
     std::fs::write(&junk, b"nope").unwrap();
     assert_eq!(cache.picture(&client, &Art::File(junk), now).await, None);
 }
+
+/// A stand-in for ListenBrainz on this machine: one good token, and what
+/// was sent kept.
+async fn fake_listenbrainz() -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let sent = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = sent.clone();
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut stream, _)) = listener.accept().await else { return };
+            let kept = kept.clone();
+            tokio::spawn(async move {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                // Head, then as much body as it says.
+                loop {
+                    let n = stream.read(&mut chunk).await.unwrap_or(0);
+                    if n == 0 {
+                        return;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                    let text = String::from_utf8_lossy(&buf).to_string();
+                    if let Some(end) = text.find("\r\n\r\n") {
+                        let length = text
+                            .lines()
+                            .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                            .unwrap_or(0);
+                        if buf.len() >= end + 4 + length {
+                            break;
+                        }
+                    }
+                }
+                let text = String::from_utf8_lossy(&buf).to_string();
+                let good = text.lines().any(|l| l.eq_ignore_ascii_case("authorization: Token tok-good-1234567890"));
+                let body = if text.starts_with("GET /1/validate-token") {
+                    if good { r#"{"valid":true,"user_name":"lb-user"}"# } else { r#"{"valid":false}"# }
+                } else {
+                    kept.lock().unwrap().push(text.split("\r\n\r\n").nth(1).unwrap_or_default().to_owned());
+                    r#"{"status":"ok"}"#
+                };
+                let status = if good { "200 OK" } else { "401 Unauthorized" };
+                let reply = format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                let _ = stream.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    (url, sent)
+}
+
+/// Scrobbling's token is checked with the service, then sealed with the key
+/// our tags use, never readable in the account data.
+#[tokio::test(flavor = "multi_thread")]
+async fn scrobbling_is_checked_and_sealed() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "scrobbler").await;
+    let first = start(&hs, &localpart(&user), &scratch_dir(), false).await;
+    let (url, _sent) = fake_listenbrainz().await;
+
+    assert_eq!(first.scrobbling().await, Default::default());
+    assert!(first.connect_listenbrainz("tok-bad", Some(&url)).await.is_err(), "a token the server doesn't know");
+    assert!(!first.scrobbling().await.listenbrainz_connected);
+
+    let who = first.connect_listenbrainz(" tok-good-1234567890 ", Some(&format!("{url}/"))).await.unwrap();
+    assert_eq!(who, "lb-user");
+    let view = first.scrobbling().await;
+    assert!(view.listenbrainz_connected && !view.locked);
+    assert_eq!(view.listenbrainz_user.as_deref(), Some("lb-user"));
+    assert_eq!(view.listenbrainz_url.as_deref(), Some(url.as_str()));
+    let sealed = miscord_core::notes::account_json(first.client(), miscord_core::scrobble::EVENT_TYPE).await;
+    assert!(sealed["ciphertext"].is_string(), "sealed: {sealed}");
+    assert!(!sealed.to_string().contains("tok-good"), "nothing readable: {sealed}");
+    // Not settable as plain settings.
+    assert!(first.set_account_settings(miscord_core::scrobble::EVENT_TYPE, "{}").await.is_err());
+
+    // One key for both: tags made after are sealed with it too.
+    first.set_user_tags("@someone:localhost", argumentative()).await.unwrap();
+    let tags = miscord_core::notes::account_json(first.client(), miscord_core::user_tags::EVENT_TYPE).await;
+    assert_eq!(tags["key_id"], sealed["key_id"]);
+    assert!(!first.user_tags().await.locked);
+
+    first.set_scrobble_skip_players(vec![" Amarok ".into(), "amarok".into(), "".into()]).await.unwrap();
+    let view = first.scrobbling().await;
+    assert_eq!(view.skip_players, ["Amarok"]);
+    assert_eq!(view.listenbrainz_user.as_deref(), Some("lb-user"), "the rest kept");
+
+    first.disconnect_listenbrainz().await.unwrap();
+    assert!(!first.scrobbling().await.listenbrainz_connected);
+}

@@ -387,6 +387,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ScrobbleView> dco_decode_StreamSink_scrobble_view_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<Security> dco_decode_StreamSink_security_Sse(dynamic raw);
 
   @protected
@@ -1417,6 +1422,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ScreenSound dco_decode_screen_sound(dynamic raw);
 
   @protected
+  ScrobbleView dco_decode_scrobble_view(dynamic raw);
+
+  @protected
   SearchFilters dco_decode_search_filters(dynamic raw);
 
   @protected
@@ -1915,6 +1923,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<ScreenEvent> sse_decode_StreamSink_screen_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<ScrobbleView> sse_decode_StreamSink_scrobble_view_Sse(
     SseDeserializer deserializer,
   );
 
@@ -3105,6 +3118,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ScreenSound sse_decode_screen_sound(SseDeserializer deserializer);
 
   @protected
+  ScrobbleView sse_decode_scrobble_view(SseDeserializer deserializer);
+
+  @protected
   SearchFilters sse_decode_search_filters(SseDeserializer deserializer);
 
   @protected
@@ -3666,6 +3682,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_screen_event_Sse(
     RustStreamSink<ScreenEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_scrobble_view_Sse(
+    RustStreamSink<ScrobbleView> self,
     SseSerializer serializer,
   );
 
@@ -5223,6 +5245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_screen_sound(ScreenSound self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scrobble_view(ScrobbleView self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_filters(SearchFilters self, SseSerializer serializer);
