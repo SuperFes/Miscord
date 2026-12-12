@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/desktop.dart';
 import 'package:miscord/src/rust/api/desktop.dart';
 import 'package:miscord/src/rust/api/types.dart' show PresenceStatus;
+import 'package:miscord/src/taskbar_buttons.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/desktop_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -260,5 +261,11 @@ void main() {
     await tester.pump();
     expect(find.textContaining('miscord-ctl mute toggle'), findsNothing);
     expect(DesktopPrefs.api.value, isFalse);
+  });
+
+  test("the taskbar preview's buttons are drawn at the size the runner takes", () async {
+    final rgba = await iconPixels(Icons.mic_off_rounded, 32, const Color(0xFFF23F43));
+    expect(rgba, hasLength(32 * 32 * 4));
+    expect(rgba.any((b) => b != 0), isTrue, reason: 'something was drawn');
   });
 }

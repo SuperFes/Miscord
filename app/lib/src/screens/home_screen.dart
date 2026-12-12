@@ -26,6 +26,7 @@ import '../background_accounts.dart' show Waiting;
 import '../badge.dart';
 import '../call_platform.dart';
 import '../desktop.dart';
+import '../taskbar_buttons.dart';
 import '../rust/api/desktop.dart' show DesktopState;
 import '../global_shortcut.dart';
 import '../incoming.dart';
@@ -479,6 +480,12 @@ class _HomeScreenState extends State<HomeScreen> {
     Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
     Tray.instance?.onMute = _voice.setMuted;
     Tray.instance?.onDeafen = _voice.setDeafened;
+    AppWindow.onThumbButton = (button) => switch (button) {
+      TaskbarButtons.mute => _voice.setMuted(!_voice.muted),
+      TaskbarButtons.deafen => _voice.setDeafened(!_voice.deafened),
+      TaskbarButtons.leave => unawaited(_voice.leave()),
+      _ => null,
+    };
     _voice.addListener(_showTray);
     _voice.addListener(_syncRings);
     _showTray();
@@ -1373,6 +1380,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _voice.removeListener(_showTray);
     _voice.removeListener(_syncRings);
     _desktop?.dispose();
+    AppWindow.onThumbButton = null;
+    unawaited(TaskbarButtons.show(inCall: false, muted: false, deafened: false));
     Tray.instance
       ?..onBusy = null
       ..onMute = null
@@ -1520,6 +1529,7 @@ class _HomeScreenState extends State<HomeScreen> {
         deafened: inCall ? _voice.deafened : null,
       ),
     );
+    unawaited(TaskbarButtons.show(inCall: inCall, muted: _voice.muted, deafened: _voice.deafened));
     _tellDesktop();
   }
 

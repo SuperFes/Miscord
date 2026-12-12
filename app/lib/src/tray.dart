@@ -43,6 +43,7 @@ abstract final class AppWindow {
       debugPrint('window redraw: $e');
     }
   }
+
   static Future<void> hide() => _call<void>('hide');
   static Future<bool> visible() async => await _call<bool>('visible') ?? true;
 
@@ -72,9 +73,14 @@ abstract final class AppWindow {
   static void listen() {
     _window.setMethodCallHandler((call) async {
       if (call.method == 'quitting') await runBeforeQuit();
+      if (call.method == 'thumbButton' && call.arguments is int) onThumbButton?.call(call.arguments as int);
       return null;
     });
   }
+
+  /// A button under the taskbar's preview was pressed (Windows): its
+  /// place, as [TaskbarButtons] put them.
+  static ValueChanged<int>? onThumbButton;
 
   /// Closing it hides it, rather than quitting.
   static Future<void> closeToTray(bool on) => _call<void>('setCloseToTray', on);

@@ -84,6 +84,11 @@ bool FlutterWindow::OnCreate() {
                               length);
           SetWindowTextW(window, wide.c_str());
           result->Success();
+        } else if (name == "setThumbButtons") {
+          SetThumbButtons(args == nullptr
+                              ? nullptr
+                              : std::get_if<flutter::EncodableList>(args));
+          result->Success();
         } else if (name == "setBadge") {
           SetBadge(args == nullptr
                        ? nullptr
@@ -93,6 +98,8 @@ bool FlutterWindow::OnCreate() {
           result->NotImplemented();
         }
       });
+
+  taskbar_created_ = RegisterWindowMessageW(L"TaskbarButtonCreated");
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     if (!start_hidden_) this->Show();
@@ -151,6 +158,85 @@ void FlutterWindow::SetBadge(const flutter::EncodableMap* badge) {
   badge_ = made;
 }
 
+namespace {
+
+// The thumbnail buttons there are room for: mute, deafen, leave.
+constexpr UINT kThumbButtons = 3;
+
+std::wstring Wide(const std::string& s) {
+  int length = MultiByteToWideChar(CP_UTF8, 0, s.data(),
+                                   static_cast<int>(s.size()), nullptr, 0);
+  std::wstring wide(length, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
+                      wide.data(), length);
+  return wide;
+}
+
+}  // namespace
+
+void FlutterWindow::SetThumbButtons(const flutter::EncodableList* buttons) {
+  std::vector<ThumbButton> made;
+  if (buttons != nullptr) {
+    for (const auto& value : *buttons) {
+      const auto* button = std::get_if<flutter::EncodableMap>(&value);
+      if (button == nullptr || made.size() == kThumbButtons) continue;
+      ThumbButton out;
+      auto pixels = button->find(flutter::EncodableValue("rgba"));
+      auto size = button->find(flutter::EncodableValue("size"));
+      auto tip = button->find(flutter::EncodableValue("tooltip"));
+      if (pixels != button->end() && size != button->end()) {
+        const auto* rgba = std::get_if<std::vector<uint8_t>>(&pixels->second);
+        const auto* side = std::get_if<int32_t>(&size->second);
+        if (rgba != nullptr && side != nullptr) out.icon = IconFrom(*rgba, *side);
+      }
+      if (tip != button->end()) {
+        if (const auto* text = std::get_if<std::string>(&tip->second)) {
+          out.tooltip = Wide(*text);
+        }
+      }
+      made.push_back(std::move(out));
+    }
+  }
+  for (ThumbButton& old : thumb_buttons_) {
+    if (old.icon != nullptr) DestroyIcon(old.icon);
+  }
+  thumb_buttons_ = std::move(made);
+  ApplyThumbButtons();
+}
+
+void FlutterWindow::ApplyThumbButtons() {
+  if (!thumb_added_ && thumb_buttons_.empty()) return;
+  THUMBBUTTON buttons[kThumbButtons] = {};
+  for (UINT i = 0; i < kThumbButtons; i++) {
+    buttons[i].iId = i;
+    buttons[i].dwMask = THB_FLAGS;
+    if (i < thumb_buttons_.size()) {
+      buttons[i].dwMask = static_cast<THUMBBUTTONMASK>(THB_ICON | THB_TOOLTIP | THB_FLAGS);
+      buttons[i].hIcon = thumb_buttons_[i].icon;
+      wcsncpy_s(buttons[i].szTip, thumb_buttons_[i].tooltip.c_str(), _TRUNCATE);
+      buttons[i].dwFlags = THBF_ENABLED;
+    } else {
+      buttons[i].dwFlags = THBF_HIDDEN;
+    }
+  }
+  ITaskbarList3* taskbar = nullptr;
+  if (FAILED(CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_INPROC_SERVER,
+                              IID_PPV_ARGS(&taskbar)))) {
+    return;
+  }
+  if (SUCCEEDED(taskbar->HrInit())) {
+    // Added once; changed after. Before the taskbar button's there, this
+    // fails, and TaskbarButtonCreated tries again.
+    if (thumb_added_) {
+      taskbar->ThumbBarUpdateButtons(GetHandle(), kThumbButtons, buttons);
+    } else if (SUCCEEDED(taskbar->ThumbBarAddButtons(GetHandle(), kThumbButtons,
+                                                      buttons))) {
+      thumb_added_ = true;
+    }
+  }
+  taskbar->Release();
+}
+
 void FlutterWindow::OnDestroy() {
   // Before the engine: the tray's channel goes with it.
   tray_ = nullptr;
@@ -159,6 +245,10 @@ void FlutterWindow::OnDestroy() {
     DestroyIcon(badge_);
     badge_ = nullptr;
   }
+  for (ThumbButton& button : thumb_buttons_) {
+    if (button.icon != nullptr) DestroyIcon(button.icon);
+  }
+  thumb_buttons_.clear();
   window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -198,6 +288,19 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       }
       return TRUE;
     }
+  }
+  // The taskbar button was made, or made again: its buttons with it.
+  if (taskbar_created_ != 0 && message == taskbar_created_) {
+    thumb_added_ = false;
+    ApplyThumbButtons();
+  }
+  // A taskbar preview button was pressed.
+  if (message == WM_COMMAND && HIWORD(wparam) == THBN_CLICKED &&
+      window_channel_) {
+    window_channel_->InvokeMethod(
+        "thumbButton", std::make_unique<flutter::EncodableValue>(
+                           static_cast<int32_t>(LOWORD(wparam))));
+    return 0;
   }
   // Closing the window while the tray has Miscord only hides it.
   if (message == WM_CLOSE && close_to_tray_) {

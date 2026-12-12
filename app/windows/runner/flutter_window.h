@@ -7,6 +7,8 @@
 #include <flutter/method_channel.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "incoming.h"
 #include "tray_icon.h"
@@ -54,6 +56,21 @@ class FlutterWindow : public Win32Window {
   // The count on the taskbar button, from Dart's pixels; none when empty.
   void SetBadge(const flutter::EncodableMap* badge);
   HICON badge_ = nullptr;
+
+  // The taskbar preview's buttons during a call (mute, deafen, leave),
+  // from Dart's pixels: each {id, rgba, size, tooltip}; none hides them.
+  // A press is told to Dart as "thumbButton" with its id.
+  void SetThumbButtons(const flutter::EncodableList* buttons);
+  // Puts them on the taskbar button, once there is one.
+  void ApplyThumbButtons();
+  struct ThumbButton {
+    HICON icon = nullptr;
+    std::wstring tooltip;
+  };
+  std::vector<ThumbButton> thumb_buttons_;
+  bool thumb_added_ = false;
+  // Sent when the taskbar button is made (again, after Explorer restarts).
+  UINT taskbar_created_ = 0;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
