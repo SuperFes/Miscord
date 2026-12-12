@@ -1363,6 +1363,8 @@ void main() {
 
   for (final density in MessageDensity.values) {
     testWidgets('settings: message header, ${density.name}', (tester) async {
+      // The time's examples are written from today: a day of their own.
+      clock = () => DateTime(2026, 12, 11, 11);
       tester.view.physicalSize = const Size(720, 1500);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
