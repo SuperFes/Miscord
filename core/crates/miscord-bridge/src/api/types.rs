@@ -704,6 +704,42 @@ pub struct UserCard {
     pub time_zone: Option<String>,
     /// Their time zone's offset from UTC now, for their local time.
     pub utc_offset_minutes: Option<i32>,
+    /// What they're playing, a game first, up to when it's known to count.
+    pub playing: Vec<PlayingNow>,
+}
+
+/// Something someone's playing, as their rich presence says (MSC4544).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayingNow {
+    pub game: bool,
+    /// The game, or the track.
+    pub name: String,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    /// The player, or where a game came from.
+    pub app: Option<String>,
+    pub details: Option<String>,
+    /// When it started, and when the track ends (ms since the epoch).
+    pub since: Option<u64>,
+    pub ends: Option<u64>,
+    /// An `mxc://` picture.
+    pub picture: Option<String>,
+}
+
+impl From<miscord_core::activity::Activity> for PlayingNow {
+    fn from(a: miscord_core::activity::Activity) -> Self {
+        Self {
+            game: a.kind == miscord_core::activity::Kind::Game,
+            name: a.name,
+            artist: a.artist,
+            album: a.album,
+            app: a.app,
+            details: a.details,
+            since: a.since,
+            ends: a.ends,
+            picture: a.picture,
+        }
+    }
 }
 
 /// A profile card kept on disk, and when it was fetched (ms since the
@@ -733,6 +769,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
+            playing: c.activity.into_iter().map(Into::into).collect(),
         }
     }
 }

@@ -16,6 +16,7 @@ import '../appearance.dart';
 import '../message_header.dart' show Flair;
 import 'message_header_screen.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
+import '../widgets/activity_settings.dart';
 import '../widgets/reaction_notify_setting.dart';
 import '../dirs.dart';
 import '../emoji_style.dart';
@@ -153,6 +154,14 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'Custom emoji and stickers you can use in every room',
             onTap: onEmoji,
           ),
+        _LinkTile(
+          icon: Icons.headphones_rounded,
+          title: 'Activity',
+          subtitle: 'Share what you\'re listening to and playing',
+          onTap: () => _open(context, 'Activity', [
+            ActivitySettings(account: ClientAccountSettings(client, activitySettingsKind)),
+          ]),
+        ),
         _LinkTile(
           icon: Icons.shield_outlined,
           title: 'Account & security',

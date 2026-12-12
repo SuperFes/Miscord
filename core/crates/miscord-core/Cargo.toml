@@ -54,6 +54,8 @@ libpulse-simple-binding = "2.29"
 # Cameras: V4L2, and JPEG for the ones that only send big pictures that way.
 v4l = "0.14"
 zune-jpeg = "0.5"
+# What's playing, from players' MPRIS on the session bus.
+zbus = { version = "5", default-features = false, features = ["tokio"] }
 
 # Microphones and speakers on Windows: WASAPI, through cpal.
 [target.'cfg(windows)'.dependencies]

@@ -272,6 +272,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     final saved = _saved;
     final status = _status;
     final card = UserCard(
+      playing: const [],
       userId: _me,
       displayName: _value(_name),
       avatarUrl: _avatar == null ? saved?.avatarUrl : null,

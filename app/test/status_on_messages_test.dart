@@ -160,4 +160,5 @@ void main() {
   });
 }
 
-UserCard _card(UserStatus status) => UserCard(userId: '@me:x', themeColors: const [], status: status);
+UserCard _card(UserStatus status) =>
+    UserCard(playing: const [], userId: '@me:x', themeColors: const [], status: status);

@@ -982,6 +982,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PersonVolume> dco_decode_list_person_volume(dynamic raw);
 
   @protected
+  List<PlayingNow> dco_decode_list_playing_now(dynamic raw);
+
+  @protected
   List<Policy> dco_decode_list_policy(dynamic raw);
 
   @protected
@@ -1299,6 +1302,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PersonVolume dco_decode_person_volume(dynamic raw);
+
+  @protected
+  PlayingNow dco_decode_playing_now(dynamic raw);
 
   @protected
   Policy dco_decode_policy(dynamic raw);
@@ -2592,6 +2598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PlayingNow> sse_decode_list_playing_now(SseDeserializer deserializer);
+
+  @protected
   List<Policy> sse_decode_list_policy(SseDeserializer deserializer);
 
   @protected
@@ -2977,6 +2986,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PersonVolume sse_decode_person_volume(SseDeserializer deserializer);
+
+  @protected
+  PlayingNow sse_decode_playing_now(SseDeserializer deserializer);
 
   @protected
   Policy sse_decode_policy(SseDeserializer deserializer);
@@ -4558,6 +4570,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_playing_now(
+    List<PlayingNow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_policy(List<Policy> self, SseSerializer serializer);
 
   @protected
@@ -5074,6 +5092,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_person_volume(PersonVolume self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_playing_now(PlayingNow self, SseSerializer serializer);
 
   @protected
   void sse_encode_policy(Policy self, SseSerializer serializer);

@@ -180,6 +180,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
     final avatarUrl = _url(_avatar, _savedProfile.avatarUrl) ?? (_avatar is _NewPicture ? null : own?.avatarUrl);
     final bannerUrl = _url(_banner, _savedProfile.bannerUrl) ?? (_banner is _NewPicture ? null : own?.bannerUrl);
     final card = UserCard(
+      playing: const [],
       userId: _me,
       displayName: own?.displayName,
       avatarUrl: avatarUrl,

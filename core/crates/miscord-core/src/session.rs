@@ -342,6 +342,8 @@ pub struct Session {
     follows: Arc<crate::thread_follows::ThreadFollows>,
     /// Our status, for our messages to carry; see [`crate::message_status`].
     own_status: Arc<crate::message_status::OwnStatus>,
+    /// What we're playing; see [`crate::activity`].
+    activity: Arc<crate::activity::ActivityHub>,
     closed_dms: crate::dms::ClosedDms,
     /// DMs pinned or unpinned here (their order, or None), until sync brings
     /// the tag back.
@@ -815,6 +817,7 @@ impl Session {
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             follows: Default::default(),
             own_status: Default::default(),
+            activity: Default::default(),
             closed_dms: Default::default(),
             written_pins: Mutex::default(),
             presence: Default::default(),
@@ -1883,6 +1886,8 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
+            () = self.activity.run(&self.client) => Ok(()),
+            () = crate::activity::watch_sources(self.activity.clone()) => Ok(()),
             () = self.follow_hierarchies() => Ok(()),
             () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
@@ -1975,10 +1980,15 @@ impl Session {
         });
         // Our settings, as another device of ours changes them.
         let settings = self.settings_changes.clone();
+        let activity = self.activity.clone();
         self.client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnyGlobalAccountDataEvent>| {
-            let settings = settings.clone();
+            let (settings, activity) = (settings.clone(), activity.clone());
             async move {
                 let Ok(Some(kind)) = event.get_field::<String>("type") else { return };
+                // Another device's record, or what's shared, changed.
+                if kind.starts_with(crate::activity::DEVICE_PREFIX) || kind == crate::activity::SETTINGS {
+                    activity.wake();
+                }
                 // And the emoji we use most, kept where Element keeps them.
                 if !kind.starts_with(SETTINGS_PREFIX) && kind != crate::recent_emoji::EVENT_TYPE {
                     return;
@@ -5118,6 +5128,12 @@ impl Session {
             self.profile_cache.stale(&self.client, me.as_str());
         }
         Ok(())
+    }
+
+    /// What this device sees being played of `kind`, from a source of its
+    /// own; see [`crate::activity`].
+    pub fn set_activity_here(&self, kind: crate::activity::Kind, seen: Option<crate::activity::Seen>) {
+        self.activity.set_here(kind, seen);
     }
 
     /// Clears our status once its time is up; see

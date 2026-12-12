@@ -69,6 +69,7 @@ class _WearingClient extends _EditingClient {
     final id = worn.lastOrNull;
     final tag = (await wearableTags()).where((t) => t.serverId == id).firstOrNull?.tag;
     return UserCard(
+      playing: const [],
       userId: c.userId,
       displayName: c.displayName,
       avatarUrl: c.avatarUrl,

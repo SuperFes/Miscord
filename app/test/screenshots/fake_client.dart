@@ -668,6 +668,18 @@ const havenTag = ServerTag(text: 'NERD', badge: 'code', colors: ['#5865f2', '#eb
 /// Profile cards: Mira has everything set, everyone else just a name.
 UserCard sampleCard(String userId) => switch (userId) {
   '@mira:example.org' => UserCard(
+    // A minute and a bit into a four-minute track.
+    playing: [
+      PlayingNow(
+        game: false,
+        name: 'Oxygène, Pt. 4',
+        artist: 'Jean-Michel Jarre',
+        album: 'Oxygène',
+        app: 'Elisa',
+        since: BigInt.from(clock().subtract(const Duration(seconds: 72)).millisecondsSinceEpoch),
+        ends: BigInt.from(clock().add(const Duration(seconds: 168)).millisecondsSinceEpoch),
+      ),
+    ],
     userId: userId,
     displayName: 'Mira',
     avatarUrl: 'mxc://example.org/avatar0',
@@ -685,6 +697,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes,
   ),
   '@jonas:example.org' => const UserCard(
+    playing: [],
     userId: '@jonas:example.org',
     displayName: 'Jonas',
     avatarUrl: 'mxc://example.org/avatar1',
@@ -697,6 +710,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(
+    playing: [],
     userId: me,
     displayName: 'Sam',
     avatarUrl: 'mxc://example.org/avatar5',
@@ -707,6 +721,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     status: UserStatus(emoji: '🔍', text: 'reviewing'),
   ),
   '@theo:example.org' => const UserCard(
+    playing: [],
     userId: '@theo:example.org',
     displayName: 'Theo',
     avatarUrl: 'mxc://example.org/avatar4',
@@ -714,18 +729,20 @@ UserCard sampleCard(String userId) => switch (userId) {
     nameColor: NameColor(onDark: '#ffd866', onLight: '#8a6100'),
   ),
   '@kai:example.org' => const UserCard(
+    playing: [],
     userId: '@kai:example.org',
     displayName: 'Kai',
     avatarUrl: 'mxc://example.org/avatar2',
     themeColors: [],
   ),
   '@lena:example.org' => const UserCard(
+    playing: [],
     userId: '@lena:example.org',
     displayName: 'Lena',
     avatarUrl: 'mxc://example.org/avatar3',
     themeColors: [],
   ),
-  _ => UserCard(userId: userId, themeColors: const []),
+  _ => UserCard(playing: const [], userId: userId, themeColors: const []),
 };
 
 class FakeThreadList implements ThreadList {

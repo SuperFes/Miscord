@@ -145,21 +145,21 @@ Discord's automatic activity, careful about which device is talking: the
 music on one computer mustn't be overwritten by the one where nothing's
 on, nor by a phone with a song paused.
 
-- [ ] **Each device says only what it sees**, in account data of its own
+- [x] **Each device says only what it sees**, in account data of its own
       (`com.miscord.activity.<device>`): what's on, playing or paused,
       since when, and until when it counts (renewed while it lasts, so a
       laptop put to sleep drops out by itself). No device writes over
       another's
-- [ ] **One answer from all of them**, the same on every device: playing
+- [x] **One answer from all of them**, the same on every device: playing
       beats paused (paused isn't shown), a game beats music (music on a
       second line, "Playing HOG · Listening to …"), and the newest wins
       between two. Only the device whose activity wins publishes it, as
       MSC4544 rich presence, so Element and others show it too. A status
       set by hand stays first; activity sits beside it
-- [ ] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
-      system's media controls on Windows (SMTC). Browsers' players only if
-      you allow them
-  - [ ] Players MPRIS tools miss: one with the MPRIS object under a name
+- [ ] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers; done),
+      the system's media controls on Windows (SMTC). Browsers' players
+      only if you allow them
+  - [x] Players MPRIS tools miss: one with the MPRIS object under a name
         of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
         `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
         looking at each program as it joins the session bus, once
@@ -173,7 +173,7 @@ on, nor by a phone with a song paused.
       and Heroic; games you add yourself; and the Discord-RPC-compatible
       listener (section "After that", as arRPC does) for games that only
       talk to Discord. Not Discord's own list of games
-- [ ] **Yours to limit**: off until turned on, music and games each on
+- [x] **Yours to limit**: off until turned on, music and games each on
       their own, a list of games and players never shown. Presence is the
       same everywhere in Matrix, so it can't differ from server to server
 - [ ] **What they were playing on their messages**, beside their status,

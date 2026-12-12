@@ -2134,6 +2134,8 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('About'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text('Version 0.9.0 (build 123)'), findsOneWidget);

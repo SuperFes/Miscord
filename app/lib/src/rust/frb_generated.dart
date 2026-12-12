@@ -19510,6 +19510,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PlayingNow> dco_decode_list_playing_now(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_playing_now).toList();
+  }
+
+  @protected
   List<Policy> dco_decode_list_policy(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_policy).toList();
@@ -20302,6 +20308,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       volume: dco_decode_f_32(arr[1]),
       muted: dco_decode_bool(arr[2]),
       screenVolume: dco_decode_f_32(arr[3]),
+    );
+  }
+
+  @protected
+  PlayingNow dco_decode_playing_now(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return PlayingNow(
+      game: dco_decode_bool(arr[0]),
+      name: dco_decode_String(arr[1]),
+      artist: dco_decode_opt_String(arr[2]),
+      album: dco_decode_opt_String(arr[3]),
+      app: dco_decode_opt_String(arr[4]),
+      details: dco_decode_opt_String(arr[5]),
+      since: dco_decode_opt_box_autoadd_u_64(arr[6]),
+      ends: dco_decode_opt_box_autoadd_u_64(arr[7]),
+      picture: dco_decode_opt_String(arr[8]),
     );
   }
 
@@ -21476,8 +21501,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return UserCard(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -21495,6 +21520,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: dco_decode_opt_box_autoadd_user_status(arr[13]),
       timeZone: dco_decode_opt_String(arr[14]),
       utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[15]),
+      playing: dco_decode_list_playing_now(arr[16]),
     );
   }
 
@@ -24639,6 +24665,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PlayingNow> sse_decode_list_playing_now(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PlayingNow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_playing_now(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Policy> sse_decode_list_policy(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -25876,6 +25914,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       volume: var_volume,
       muted: var_muted,
       screenVolume: var_screenVolume,
+    );
+  }
+
+  @protected
+  PlayingNow sse_decode_playing_now(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_game = sse_decode_bool(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_artist = sse_decode_opt_String(deserializer);
+    var var_album = sse_decode_opt_String(deserializer);
+    var var_app = sse_decode_opt_String(deserializer);
+    var var_details = sse_decode_opt_String(deserializer);
+    var var_since = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_ends = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_picture = sse_decode_opt_String(deserializer);
+    return PlayingNow(
+      game: var_game,
+      name: var_name,
+      artist: var_artist,
+      album: var_album,
+      app: var_app,
+      details: var_details,
+      since: var_since,
+      ends: var_ends,
+      picture: var_picture,
     );
   }
 
@@ -27155,6 +27218,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
     var var_timeZone = sse_decode_opt_String(deserializer);
     var var_utcOffsetMinutes = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_playing = sse_decode_list_playing_now(deserializer);
     return UserCard(
       userId: var_userId,
       displayName: var_displayName,
@@ -27172,6 +27236,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       status: var_status,
       timeZone: var_timeZone,
       utcOffsetMinutes: var_utcOffsetMinutes,
+      playing: var_playing,
     );
   }
 
@@ -30257,6 +30322,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_playing_now(
+    List<PlayingNow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_playing_now(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_policy(List<Policy> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -31427,6 +31504,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_playing_now(PlayingNow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.game, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.artist, serializer);
+    sse_encode_opt_String(self.album, serializer);
+    sse_encode_opt_String(self.app, serializer);
+    sse_encode_opt_String(self.details, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.since, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.ends, serializer);
+    sse_encode_opt_String(self.picture, serializer);
+  }
+
+  @protected
   void sse_encode_policy(Policy self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
@@ -32360,6 +32451,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_user_status(self.status, serializer);
     sse_encode_opt_String(self.timeZone, serializer);
     sse_encode_opt_box_autoadd_i_32(self.utcOffsetMinutes, serializer);
+    sse_encode_list_playing_now(self.playing, serializer);
   }
 
   @protected

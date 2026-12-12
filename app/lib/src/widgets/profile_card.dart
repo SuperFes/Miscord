@@ -19,6 +19,7 @@ import 'avatar.dart';
 import 'decorations.dart';
 import 'profile_effects.dart';
 import 'notify_menu.dart' show showContextMenu;
+import 'playing_now.dart';
 import 'roles.dart';
 import 'server_tags.dart';
 import '../errors.dart';
@@ -116,7 +117,11 @@ Future<void> showProfileCard(
       opacity: animation,
       child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(animation), child: child),
     ),
-    pageBuilder: (route, _, _) => CustomSingleChildLayout(delegate: _BesidePoint(at), child: card(route, sheet: false)),
+    // Scrolls when there's more on it than the window's height.
+    pageBuilder: (route, _, _) => CustomSingleChildLayout(
+      delegate: _BesidePoint(at),
+      child: SingleChildScrollView(child: card(route, sheet: false)),
+    ),
   ).whenComplete(stopFollowing);
 }
 
@@ -562,6 +567,7 @@ class ProfileCardView extends StatelessWidget {
     );
 
     final details = [
+      for (final p in card?.playing ?? const <PlayingNow>[]) section(playingHeading(p), PlayingNowView(playing: p)),
       if (bio != null) section('ABOUT ME', SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
       if (rolesShown)
         section(

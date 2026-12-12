@@ -25125,6 +25125,18 @@ impl SseDecode for Vec<crate::api::calls::PersonVolume> {
     }
 }
 
+impl SseDecode for Vec<crate::api::types::PlayingNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PlayingNow>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::auth::Policy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -26426,6 +26438,32 @@ impl SseDecode for crate::api::calls::PersonVolume {
             volume: var_volume,
             muted: var_muted,
             screen_volume: var_screenVolume,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PlayingNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_game = <bool>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_artist = <Option<String>>::sse_decode(deserializer);
+        let mut var_album = <Option<String>>::sse_decode(deserializer);
+        let mut var_app = <Option<String>>::sse_decode(deserializer);
+        let mut var_details = <Option<String>>::sse_decode(deserializer);
+        let mut var_since = <Option<u64>>::sse_decode(deserializer);
+        let mut var_ends = <Option<u64>>::sse_decode(deserializer);
+        let mut var_picture = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::PlayingNow {
+            game: var_game,
+            name: var_name,
+            artist: var_artist,
+            album: var_album,
+            app: var_app,
+            details: var_details,
+            since: var_since,
+            ends: var_ends,
+            picture: var_picture,
         };
     }
 }
@@ -28044,6 +28082,7 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
         let mut var_timeZone = <Option<String>>::sse_decode(deserializer);
         let mut var_utcOffsetMinutes = <Option<i32>>::sse_decode(deserializer);
+        let mut var_playing = <Vec<crate::api::types::PlayingNow>>::sse_decode(deserializer);
         return crate::api::types::UserCard {
             user_id: var_userId,
             display_name: var_displayName,
@@ -28061,6 +28100,7 @@ impl SseDecode for crate::api::types::UserCard {
             status: var_status,
             time_zone: var_timeZone,
             utc_offset_minutes: var_utcOffsetMinutes,
+            playing: var_playing,
         };
     }
 }
@@ -32776,6 +32816,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::PersonVolume>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PlayingNow {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.game.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.artist.into_into_dart().into_dart(),
+            self.album.into_into_dart().into_dart(),
+            self.app.into_into_dart().into_dart(),
+            self.details.into_into_dart().into_dart(),
+            self.since.into_into_dart().into_dart(),
+            self.ends.into_into_dart().into_dart(),
+            self.picture.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PlayingNow {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlayingNow>
+    for crate::api::types::PlayingNow
+{
+    fn into_into_dart(self) -> crate::api::types::PlayingNow {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::auth::Policy {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -34661,6 +34726,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.status.into_into_dart().into_dart(),
             self.time_zone.into_into_dart().into_dart(),
             self.utc_offset_minutes.into_into_dart().into_dart(),
+            self.playing.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -37057,6 +37123,16 @@ impl SseEncode for Vec<crate::api::calls::PersonVolume> {
     }
 }
 
+impl SseEncode for Vec<crate::api::types::PlayingNow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PlayingNow>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::auth::Policy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -38092,6 +38168,21 @@ impl SseEncode for crate::api::calls::PersonVolume {
         <f32>::sse_encode(self.volume, serializer);
         <bool>::sse_encode(self.muted, serializer);
         <f32>::sse_encode(self.screen_volume, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PlayingNow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.game, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <Option<String>>::sse_encode(self.artist, serializer);
+        <Option<String>>::sse_encode(self.album, serializer);
+        <Option<String>>::sse_encode(self.app, serializer);
+        <Option<String>>::sse_encode(self.details, serializer);
+        <Option<u64>>::sse_encode(self.since, serializer);
+        <Option<u64>>::sse_encode(self.ends, serializer);
+        <Option<String>>::sse_encode(self.picture, serializer);
     }
 }
 
@@ -39333,6 +39424,7 @@ impl SseEncode for crate::api::types::UserCard {
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);
         <Option<String>>::sse_encode(self.time_zone, serializer);
         <Option<i32>>::sse_encode(self.utc_offset_minutes, serializer);
+        <Vec<crate::api::types::PlayingNow>>::sse_encode(self.playing, serializer);
     }
 }
 

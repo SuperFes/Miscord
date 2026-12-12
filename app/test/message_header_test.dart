@@ -125,7 +125,9 @@ void main() {
         .withShown(HeaderPiece.role, false)
         .withShown(HeaderPiece.pronouns, true)
         .withStamp(StampStyle.time);
-    final profiles = ProfileStore.fixed(const [UserCard(userId: _them, pronouns: 'he/him', themeColors: [])]);
+    final profiles = ProfileStore.fixed(const [
+      UserCard(playing: [], userId: _them, pronouns: 'he/him', themeColors: []),
+    ]);
     addTearDown(profiles.dispose);
     await tester.pumpWidget(
       _tile(
@@ -210,6 +212,7 @@ void main() {
   testWidgets('flair turned off isn\'t shown', (tester) async {
     final profiles = ProfileStore.fixed(const [
       UserCard(
+        playing: [],
         userId: _them,
         themeColors: [],
         nameColor: NameColor(onDark: '#ff0000'),

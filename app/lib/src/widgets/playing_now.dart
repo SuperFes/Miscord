@@ -1,0 +1,135 @@
+/// What someone's playing, as their rich presence says (MSC4544): a game
+/// with how long it's been on, or a track with how far in it is.
+library;
+
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../clock.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+
+/// "Playing HOG", "Listening to Song by Artist", for a line of its own.
+String playingLine(PlayingNow p) => p.game
+    ? 'Playing ${p.name}'
+    : p.artist == null
+    ? 'Listening to ${p.name}'
+    : 'Listening to ${p.name} by ${p.artist}';
+
+/// The heading over it on a profile card.
+String playingHeading(PlayingNow p) => p.game
+    ? 'PLAYING'
+    : switch (p.app) {
+        final app? => 'LISTENING ON ${app.toUpperCase()}',
+        null => 'LISTENING TO MUSIC',
+      };
+
+/// "1:05" or "1:02:05".
+String _clockOf(Duration d) {
+  final s = d.inSeconds.clamp(0, 359999);
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = s ~/ 3600, m = s % 3600 ~/ 60, sec = s % 60;
+  return h > 0 ? '$h:${two(m)}:${two(sec)}' : '$m:${two(sec)}';
+}
+
+/// "for 2 hours", "for 25 minutes": how long a game's been on.
+String _forHowLong(Duration d) => switch (d) {
+  _ when d.inHours >= 2 => 'for ${d.inHours} hours',
+  _ when d.inHours == 1 => 'for an hour',
+  _ when d.inMinutes >= 2 => 'for ${d.inMinutes} minutes',
+  _ => 'just now',
+};
+
+/// One of them, kept up to the second while it shows.
+class PlayingNowView extends StatefulWidget {
+  const PlayingNowView({super.key, required this.playing});
+
+  final PlayingNow playing;
+
+  @override
+  State<PlayingNowView> createState() => _PlayingNowViewState();
+}
+
+class _PlayingNowViewState extends State<PlayingNowView> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.playing.since != null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = widget.playing;
+    final now = clock();
+    DateTime? at(BigInt? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms.toInt());
+    final since = at(p.since), ends = at(p.ends);
+    final muted = TextStyle(color: c.textMuted, fontSize: 13);
+    final under = [
+      if (p.game) ...[?p.details] else ...[?p.artist, ?p.album],
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.surface(8)),
+          child: Icon(p.game ? Icons.sports_esports_rounded : Icons.music_note_rounded, color: c.textMuted),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                p.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              for (final line in under) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+              if (p.game && since != null) Text(_forHowLong(now.difference(since)), style: muted),
+              if (!p.game && since != null && ends != null && ends.isAfter(since)) ...[
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: (now.difference(since).inMilliseconds / ends.difference(since).inMilliseconds).clamp(
+                      0.0,
+                      1.0,
+                    ),
+                    minHeight: 4,
+                    backgroundColor: c.elevated,
+                    color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text(_clockOf(now.difference(since)), style: muted.copyWith(fontSize: 11)),
+                    const Spacer(),
+                    Text(_clockOf(ends.difference(since)), style: muted.copyWith(fontSize: 11)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

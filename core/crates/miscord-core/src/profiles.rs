@@ -148,6 +148,9 @@ pub struct UserCard {
     pub time_zone: Option<String>,
     /// The time zone's current offset from UTC, for showing their local time.
     pub utc_offset_minutes: Option<i32>,
+    /// What they're playing, as MSC4544's rich presence says, up to its
+    /// expiry.
+    pub activity: Vec<crate::activity::Activity>,
 }
 
 fn text(value: Option<&Value>) -> Option<String> {
@@ -548,6 +551,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         status,
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
         time_zone,
+        activity: crate::activity::from_profile(&get, now_ms()),
     }
 }
 
@@ -632,6 +636,11 @@ pub async fn follow_time_zone(client: &Client) -> Result<()> {
         Some(shown) if shown != here => set(client, TIME_ZONE, Some(Value::String(here))).await,
         _ => Ok(()),
     }
+}
+
+/// Sets one field of our profile by its key, or removes it.
+pub(crate) async fn set_raw(client: &Client, field: &str, value: Option<Value>) -> Result<()> {
+    set(client, field, value).await
 }
 
 async fn set(client: &Client, field: &str, value: Option<Value>) -> Result<()> {

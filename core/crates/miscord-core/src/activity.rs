@@ -1,0 +1,741 @@
+//! What we're playing, found by each of our devices on its own and shown as
+//! one answer.
+//!
+//! Each device says only what it sees, in account data of its own
+//! (`com.miscord.activity.<device>`): a game or music, playing or paused,
+//! since when, and until when the record counts. It's renewed while
+//! something's on, so a laptop put to sleep drops out by itself, and no
+//! device writes over another's.
+//!
+//! Every device works out the same answer from all of them ([`merge`]):
+//! paused isn't shown, a game and music can show together, and between two
+//! of a kind the one started last wins. The device whose activity wins
+//! publishes it as MSC4544's rich presence, a profile field other clients
+//! read too, with an expiry so it goes when that device does.
+//!
+//! Off until it's turned on (`com.miscord.activity_settings`), with music
+//! and games each on their own and a list of what's never shown.
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use matrix_sdk::Client;
+use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use tokio::sync::Notify;
+use tracing::debug;
+
+/// MSC4544's profile field, under its unstable name, which we write.
+pub const RPC_FIELD: &str = "xyz.extera.msc4544.rpc";
+/// The field once the proposal is merged, read first.
+pub const RPC_STABLE: &str = "m.rpc";
+/// Each device's record, followed by its ID.
+pub const DEVICE_PREFIX: &str = "com.miscord.activity.";
+/// Whether activity is shared, and what of it.
+pub const SETTINGS: &str = "com.miscord.activity_settings";
+
+/// How long a record counts for after it's written.
+const LASTS: Duration = Duration::from_secs(3 * 60);
+/// How often a record (and what's published) is renewed while it lasts.
+pub const RENEW_EVERY: Duration = Duration::from_secs(60);
+/// How often the account's devices are listed again.
+const DEVICES_EVERY: Duration = Duration::from_secs(10 * 60);
+/// The longest name, artist or detail kept.
+const TEXT_MAX: usize = 128;
+
+fn now_ms() -> u64 {
+    matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into()
+}
+
+fn ms(d: Duration) -> u64 {
+    d.as_millis() as u64
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Game,
+    Music,
+}
+
+/// Something being played.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Activity {
+    pub kind: Kind,
+    /// The game, or the track.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// The player ("Spotify", "Elisa"), or where a game came from ("Steam").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// What the game says it's doing: "Singleplayer", "Chapter 3".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<String>,
+    /// When it started (ms since the epoch): the game, or the track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<u64>,
+    /// When the track ends, if it's known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends: Option<u64>,
+    /// An `mxc://` picture: the game's, or the cover.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
+}
+
+impl Activity {
+    /// Tidied: text trimmed and cut short, blanks dropped, a picture only
+    /// as `mxc://`; `None` without a name.
+    pub fn tidy(self) -> Option<Self> {
+        let cut = |s: Option<String>| {
+            s.map(|s| s.trim().chars().take(TEXT_MAX).collect::<String>())
+                .filter(|s| !s.is_empty())
+        };
+        Some(Self {
+            name: cut(Some(self.name))?,
+            artist: cut(self.artist),
+            album: cut(self.album),
+            app: cut(self.app),
+            details: cut(self.details),
+            ends: self.ends.filter(|e| self.since.is_none_or(|s| *e > s)),
+            picture: self.picture.filter(|p| p.starts_with("mxc://")),
+            ..self
+        })
+    }
+}
+
+/// What a device sees of one kind.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Seen {
+    #[serde(flatten)]
+    pub activity: Activity,
+    /// Paused counts for nothing, but is said, so a device with a song
+    /// paused is known not to be playing it.
+    pub playing: bool,
+}
+
+/// A device's record in the account.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record {
+    /// When it was written (ms).
+    pub updated: u64,
+    /// When it stops counting, unless renewed (ms).
+    pub until: u64,
+    #[serde(default)]
+    pub seen: Vec<Seen>,
+}
+
+/// The one answer from all our devices.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Shown {
+    pub game: Option<Activity>,
+    pub music: Option<Activity>,
+    /// The device that publishes it: the game's, or else the music's.
+    pub publisher: Option<String>,
+    /// When it stops counting, unless renewed: the soonest of the records
+    /// it came from.
+    pub until: u64,
+}
+
+impl Shown {
+    pub fn is_empty(&self) -> bool {
+        self.game.is_none() && self.music.is_none()
+    }
+}
+
+/// The same answer on every device from `records` (device, record): what's
+/// playing in records still counting at `now`, the one of each kind
+/// started last, and a tie to the device sorted last.
+pub fn merge(records: &[(String, Record)], now: u64) -> Shown {
+    let mut best: BTreeMap<Kind, (u64, &str, &Activity, u64)> = BTreeMap::new();
+    for (device, record) in records {
+        if record.until <= now {
+            continue;
+        }
+        for seen in record.seen.iter().filter(|s| s.playing) {
+            let a = &seen.activity;
+            let started = a.since.unwrap_or(record.updated);
+            let wins = match best.get(&a.kind) {
+                Some((s, d, _, _)) => (started, device.as_str()) > (*s, *d),
+                None => true,
+            };
+            if wins {
+                best.insert(a.kind, (started, device, a, record.until));
+            }
+        }
+    }
+    let game = best.get(&Kind::Game);
+    let music = best.get(&Kind::Music);
+    Shown {
+        game: game.map(|g| g.2.clone()),
+        music: music.map(|m| m.2.clone()),
+        publisher: game.or(music).map(|w| w.1.to_owned()),
+        until: game.iter().chain(music.iter()).map(|w| w.3).min().unwrap_or(0),
+    }
+}
+
+/// An opaque ID for an entry, the same while the same thing plays.
+fn entry_id(a: &Activity) -> String {
+    let mut hash = Sha256::new();
+    hash.update(format!(
+        "{:?}\0{}\0{}\0{}",
+        a.kind,
+        a.name,
+        a.artist.as_deref().unwrap_or(""),
+        a.since.unwrap_or(0)
+    ));
+    let h = hash.finalize();
+    let hex: String = h[..16].iter().map(|b| format!("{b:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    )
+}
+
+/// MSC4544's entries for `shown`, the game first.
+pub fn to_rpc(shown: &Shown) -> Vec<Value> {
+    let kind = |k: &str| format!("{RPC_FIELD}.{k}");
+    let put = |entry: &mut serde_json::Map<String, Value>, key: &str, value: &Option<String>| {
+        if let Some(v) = value {
+            entry.insert(key.to_owned(), Value::String(v.clone()));
+        }
+    };
+    let mut entries = Vec::new();
+    if let Some(game) = &shown.game {
+        let mut e = serde_json::Map::new();
+        e.insert("id".into(), entry_id(game).into());
+        e.insert("type".into(), kind("activity").into());
+        e.insert("expiry".into(), shown.until.into());
+        e.insert("name".into(), game.name.clone().into());
+        put(&mut e, "details", &game.details);
+        put(&mut e, "state", &game.app.as_ref().map(|app| format!("on {app}")));
+        if let Some(since) = game.since {
+            e.insert("since".into(), since.into());
+        }
+        put(&mut e, "large_icon_url", &game.picture);
+        entries.push(Value::Object(e));
+    }
+    if let Some(music) = &shown.music {
+        let mut e = serde_json::Map::new();
+        e.insert("id".into(), entry_id(music).into());
+        e.insert("type".into(), kind("music").into());
+        e.insert("expiry".into(), shown.until.into());
+        e.insert("track".into(), music.name.clone().into());
+        put(&mut e, "artist", &music.artist);
+        put(&mut e, "album", &music.album);
+        put(&mut e, "player_name", &music.app);
+        put(&mut e, "cover_url", &music.picture);
+        if let (Some(since), Some(until)) = (music.since, music.ends) {
+            e.insert("progress".into(), json!({ "since": since, "until": until }));
+        }
+        entries.push(Value::Object(e));
+    }
+    entries
+}
+
+/// What someone's profile says they're playing at `now`: MSC4544's
+/// entries, the stable field's first, those past their expiry left out.
+pub fn from_profile(get: impl Fn(&str) -> Option<Value>, now: u64) -> Vec<Activity> {
+    let Some(entries) = get(RPC_STABLE).or_else(|| get(RPC_FIELD)) else {
+        return Vec::new();
+    };
+    let Some(entries) = entries.as_array() else {
+        return Vec::new();
+    };
+    entries.iter().take(4).filter_map(|e| from_rpc(e, now)).collect()
+}
+
+fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
+    let text = |key: &str| e.get(key).and_then(Value::as_str).map(str::to_owned);
+    let number = |v: Option<&Value>| v.and_then(Value::as_u64);
+    if number(e.get("expiry")).is_some_and(|t| t <= now) {
+        return None;
+    }
+    let kind = text("type")?;
+    let kind = kind.strip_prefix(RPC_STABLE).or_else(|| kind.strip_prefix(RPC_FIELD))?;
+    let activity = match kind {
+        ".activity" => Activity {
+            kind: Kind::Game,
+            name: text("name")?,
+            artist: None,
+            album: None,
+            app: None,
+            details: match (text("details"), text("state")) {
+                (Some(d), Some(s)) => Some(format!("{d} · {s}")),
+                (d, s) => d.or(s),
+            },
+            since: number(e.get("since")),
+            ends: number(e.get("until")),
+            picture: text("large_icon_url"),
+        },
+        ".music" => Activity {
+            kind: Kind::Music,
+            name: text("track")?,
+            artist: text("artist"),
+            album: text("album"),
+            app: text("player_name"),
+            details: None,
+            since: number(e.get("progress").and_then(|p| p.get("since"))),
+            ends: number(e.get("progress").and_then(|p| p.get("until"))),
+            picture: text("cover_url"),
+        },
+        _ => return None,
+    };
+    activity.tidy()
+}
+
+/// What's shared, as chosen.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settings {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "yes")]
+    pub music: bool,
+    #[serde(default = "yes")]
+    pub games: bool,
+    /// Games and players never shown, by name, any case.
+    #[serde(default)]
+    pub hidden: Vec<String>,
+    /// Music playing in a web browser, which may be anything from a video
+    /// to a call: only if allowed.
+    #[serde(default)]
+    pub browsers: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            music: true,
+            games: true,
+            hidden: Vec::new(),
+            browsers: false,
+        }
+    }
+}
+
+impl Settings {
+    pub fn from_json(json: &str) -> Self {
+        serde_json::from_str(json).unwrap_or_default()
+    }
+
+    /// Whether `seen` may be shared.
+    pub fn allows(&self, seen: &Seen) -> bool {
+        let a = &seen.activity;
+        let kind = match a.kind {
+            Kind::Game => self.games,
+            Kind::Music => self.music,
+        };
+        let hidden = |name: &Option<String>| {
+            name.as_deref()
+                .is_some_and(|n| self.hidden.iter().any(|h| h.trim().eq_ignore_ascii_case(n.trim())))
+        };
+        let browser = a.app.as_deref().is_some_and(is_browser);
+        self.enabled && kind && !hidden(&Some(a.name.clone())) && !hidden(&a.app) && (self.browsers || !browser)
+    }
+
+    /// Whether anything of `kind` is shared, so its source should look.
+    pub fn wants(&self, kind: Kind) -> bool {
+        self.enabled
+            && match kind {
+                Kind::Game => self.games,
+                Kind::Music => self.music,
+            }
+    }
+}
+
+/// Whether a player is a web browser, by what it calls itself.
+fn is_browser(app: &str) -> bool {
+    const BROWSERS: [&str; 12] = [
+        "firefox",
+        "chromium",
+        "chrome",
+        "brave",
+        "vivaldi",
+        "edge",
+        "opera",
+        "librewolf",
+        "floorp",
+        "zen",
+        "epiphany",
+        "falkon",
+    ];
+    let app = app.to_ascii_lowercase();
+    BROWSERS.iter().any(|b| app.contains(b))
+}
+
+async fn account_json(client: &Client, event_type: &str) -> Option<Value> {
+    let raw = client
+        .account()
+        .account_data_raw(GlobalAccountDataEventType::from(event_type))
+        .await
+        .ok()??;
+    serde_json::from_str(raw.json().get()).ok()
+}
+
+async fn set_account_json(client: &Client, event_type: &str, value: &Value) -> crate::session::Result<()> {
+    let raw = matrix_sdk::ruma::serde::Raw::new(value)?.cast_unchecked();
+    client
+        .account()
+        .set_account_data_raw(GlobalAccountDataEventType::from(event_type), raw)
+        .await?;
+    Ok(())
+}
+
+#[derive(Default)]
+struct Run {
+    /// What this device last wrote, and when.
+    written: Option<(Vec<Seen>, u64)>,
+    /// What we last published, and when; `None` while it's another's.
+    published: Option<(Shown, u64)>,
+    /// Whether a leftover from before has been looked for.
+    checked_leftover: bool,
+    devices: Vec<String>,
+    devices_at: Option<Instant>,
+}
+
+/// This device's side: what its sources see, written to its record, and
+/// published when it's the winner.
+#[derive(Default)]
+pub struct ActivityHub {
+    here: Mutex<BTreeMap<Kind, Seen>>,
+    /// The settings as last read, for sources to know whether to look.
+    settings: Mutex<Settings>,
+    wake: Notify,
+    run: tokio::sync::Mutex<Run>,
+}
+
+impl ActivityHub {
+    /// What a source on this device sees of `kind`; `None` when nothing.
+    pub fn set_here(&self, kind: Kind, seen: Option<Seen>) {
+        let seen = seen.and_then(|s| {
+            Some(Seen {
+                activity: s.activity.tidy()?,
+                playing: s.playing,
+            })
+        });
+        let changed = {
+            let mut here = self.here.lock().unwrap();
+            let before = here.get(&kind).cloned();
+            match seen.clone() {
+                Some(s) => here.insert(kind, s),
+                None => here.remove(&kind),
+            };
+            before != seen
+        };
+        if changed {
+            self.wake.notify_one();
+        }
+    }
+
+    /// Whether anything of `kind` is shared, so a source should look.
+    pub fn wants(&self, kind: Kind) -> bool {
+        self.settings.lock().unwrap().wants(kind)
+    }
+
+    /// Looks again now: the settings changed, or another device's record.
+    pub fn wake(&self) {
+        self.wake.notify_one();
+    }
+
+    /// Keeps this device's record and what's published up to date, for as
+    /// long as the session lasts.
+    pub async fn run(&self, client: &Client) {
+        loop {
+            if let Err(e) = self.tick(client).await {
+                debug!("activity: {e}");
+            }
+            // Changes in a burst (a track skipped twice) are written once.
+            let _ = tokio::time::timeout(RENEW_EVERY, self.wake.notified()).await;
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    }
+
+    async fn tick(&self, client: &Client) -> crate::session::Result<()> {
+        let Some(me) = client.device_id().map(|d| d.to_string()) else {
+            return Ok(());
+        };
+        let now = now_ms();
+        let settings = account_json(client, SETTINGS)
+            .await
+            .and_then(|v| serde_json::from_value::<Settings>(v).ok())
+            .unwrap_or_default();
+        *self.settings.lock().unwrap() = settings.clone();
+        let seen: Vec<Seen> = self
+            .here
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|s| settings.allows(s))
+            .cloned()
+            .collect();
+        let mut run = self.run.lock().await;
+
+        // Our record: written when it changes, renewed while it lasts, and
+        // emptied once, so others needn't wait for it to run out.
+        let own_key = format!("{DEVICE_PREFIX}{me}");
+        let due = match &run.written {
+            Some((was, at)) => *was != seen || (!seen.is_empty() && now.saturating_sub(*at) >= ms(RENEW_EVERY)),
+            None => {
+                !seen.is_empty()
+                    || account_json(client, &own_key)
+                        .await
+                        .is_some_and(|v| v["until"].as_u64() > Some(now))
+            }
+        };
+        let own = Record {
+            updated: now,
+            until: if seen.is_empty() { now } else { now + ms(LASTS) },
+            seen: seen.clone(),
+        };
+        if due {
+            set_account_json(client, &own_key, &serde_json::to_value(&own)?).await?;
+            run.written = Some((seen, now));
+        } else if run.written.is_none() {
+            run.written = Some((seen, now));
+        }
+
+        // Everyone's records, ours as just written.
+        if run.devices_at.is_none_or(|at| at.elapsed() >= DEVICES_EVERY) {
+            match client.devices().await {
+                Ok(list) => {
+                    run.devices = list.devices.into_iter().map(|d| d.device_id.to_string()).collect();
+                    run.devices_at = Some(Instant::now());
+                }
+                Err(e) => debug!("activity: couldn't list devices: {e}"),
+            }
+        }
+        let mut records = vec![(me.clone(), own)];
+        for device in run.devices.iter().filter(|d| **d != me) {
+            if let Some(record) = account_json(client, &format!("{DEVICE_PREFIX}{device}"))
+                .await
+                .and_then(|v| serde_json::from_value::<Record>(v).ok())
+            {
+                records.push((device.clone(), record));
+            }
+        }
+        let shown = merge(&records, now);
+        let nothing = shown.is_empty();
+
+        if shown.publisher.as_deref() == Some(me.as_str()) {
+            let renew = match &run.published {
+                Some((was, at)) => {
+                    let same = was.game == shown.game && was.music == shown.music;
+                    !same || now.saturating_sub(*at) >= ms(RENEW_EVERY)
+                }
+                None => true,
+            };
+            if renew {
+                crate::profiles::set_raw(client, RPC_FIELD, Some(Value::Array(to_rpc(&shown)))).await?;
+                run.published = Some((shown, now));
+            }
+        } else if shown.is_empty() && run.published.is_some() {
+            crate::profiles::set_raw(client, RPC_FIELD, None).await?;
+            run.published = None;
+        } else if shown.publisher.is_some() {
+            // Another device's to publish now.
+            run.published = None;
+        }
+
+        // What a device put to sleep while it won left behind: gone at its
+        // expiry for those who read it, and taken off here.
+        if !run.checked_leftover && nothing {
+            run.checked_leftover = true;
+            if let Some(user) = client.user_id().map(|u| u.to_owned())
+                && let Ok(profile) = client.account().fetch_user_profile_of(&user).await
+                && profile.get(RPC_FIELD).is_some()
+            {
+                crate::profiles::set_raw(client, RPC_FIELD, None).await?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What this device can see for itself, told to `hub` while the session
+/// lasts: music from MPRIS on Linux, so far.
+pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
+    #[cfg(target_os = "linux")]
+    crate::activity_mpris::watch(hub).await;
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = hub;
+        std::future::pending::<()>().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn music(name: &str, since: u64) -> Activity {
+        Activity {
+            kind: Kind::Music,
+            name: name.into(),
+            artist: Some("Artist".into()),
+            album: None,
+            app: Some("Elisa".into()),
+            details: None,
+            since: Some(since),
+            ends: Some(since + 200_000),
+            picture: None,
+        }
+    }
+
+    fn game(name: &str, since: u64) -> Activity {
+        Activity {
+            kind: Kind::Game,
+            name: name.into(),
+            artist: None,
+            album: None,
+            app: Some("Steam".into()),
+            details: None,
+            since: Some(since),
+            ends: None,
+            picture: None,
+        }
+    }
+
+    fn record(until: u64, seen: Vec<(Activity, bool)>) -> Record {
+        Record {
+            updated: 0,
+            until,
+            seen: seen
+                .into_iter()
+                .map(|(activity, playing)| Seen { activity, playing })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn paused_on_a_phone_doesnt_hide_the_music_on_a_computer() {
+        let records = vec![
+            ("DESK".into(), record(10_000, vec![(music("Playing here", 100), true)])),
+            (
+                "PHONE".into(),
+                record(10_000, vec![(music("Paused there", 500), false)]),
+            ),
+            ("LAPTOP".into(), record(10_000, vec![])),
+        ];
+        let shown = merge(&records, 1_000);
+        assert_eq!(shown.music.map(|m| m.name), Some("Playing here".into()));
+        assert_eq!(shown.publisher.as_deref(), Some("DESK"));
+    }
+
+    #[test]
+    fn a_game_and_music_show_together_and_the_game_publishes() {
+        let records = vec![
+            ("DESK".into(), record(9_000, vec![(music("Song", 100), true)])),
+            ("TOWER".into(), record(8_000, vec![(game("HOG", 50), true)])),
+        ];
+        let shown = merge(&records, 1_000);
+        assert_eq!(shown.game.map(|g| g.name), Some("HOG".into()));
+        assert_eq!(shown.music.map(|m| m.name), Some("Song".into()));
+        assert_eq!(shown.publisher.as_deref(), Some("TOWER"));
+        assert_eq!(shown.until, 8_000, "the soonest to run out");
+    }
+
+    #[test]
+    fn the_newest_wins_and_an_old_record_doesnt_count() {
+        let records = vec![
+            ("A".into(), record(10_000, vec![(music("Older", 100), true)])),
+            ("B".into(), record(10_000, vec![(music("Newer", 200), true)])),
+            ("C".into(), record(900, vec![(music("Asleep", 300), true)])),
+        ];
+        let shown = merge(&records, 1_000);
+        assert_eq!(shown.music.map(|m| m.name), Some("Newer".into()));
+        assert_eq!(
+            merge(&records, 20_000),
+            Shown::default(),
+            "nothing once they've all run out"
+        );
+    }
+
+    #[test]
+    fn every_device_works_out_the_same() {
+        let a = vec![
+            ("A".into(), record(10_000, vec![(music("One", 100), true)])),
+            ("B".into(), record(10_000, vec![(music("Two", 100), true)])),
+        ];
+        let b: Vec<_> = a.iter().rev().cloned().collect();
+        assert_eq!(merge(&a, 1_000), merge(&b, 1_000));
+        assert_eq!(
+            merge(&a, 1_000).publisher.as_deref(),
+            Some("B"),
+            "a tie goes to the device sorted last"
+        );
+    }
+
+    #[test]
+    fn what_we_publish_reads_back() {
+        let shown = Shown {
+            game: Some(game("HOG", 50)),
+            music: Some(music("Song", 100)),
+            publisher: Some("A".into()),
+            until: 9_000,
+        };
+        let entries = to_rpc(&shown);
+        assert_eq!(entries[0]["type"], "xyz.extera.msc4544.rpc.activity");
+        assert_eq!(entries[1]["type"], "xyz.extera.msc4544.rpc.music");
+        assert_eq!(entries[1]["progress"]["until"], 200_100);
+        let field = Value::Array(entries);
+        let back = from_profile(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000);
+        assert_eq!(back[0].name, "HOG");
+        assert_eq!(back[0].details.as_deref(), Some("on Steam"));
+        assert_eq!(back[1], music("Song", 100));
+        assert!(
+            from_profile(|k| (k == RPC_FIELD).then(|| field.clone()), 9_000).is_empty(),
+            "expired"
+        );
+    }
+
+    #[test]
+    fn what_others_publish_is_read_carefully() {
+        let field = json!([
+            { "type": "m.rpc.music", "track": "  ", "expiry": 5000 },
+            { "type": "m.rpc.activity", "name": "Voxel Sandbox Game", "state": "Playing on a server",
+              "details": "Overworld", "large_icon_url": "data:image/png;base64,AAAA", "expiry": 5000 },
+            { "type": "m.rpc.other", "name": "?", "expiry": 5000 },
+            "not an entry",
+        ]);
+        let back = from_profile(|k| (k == RPC_STABLE).then(|| field.clone()), 1_000);
+        assert_eq!(back.len(), 1);
+        assert_eq!(back[0].name, "Voxel Sandbox Game");
+        assert_eq!(back[0].details.as_deref(), Some("Overworld · Playing on a server"));
+        assert_eq!(back[0].picture, None, "only mxc:// pictures");
+    }
+
+    #[test]
+    fn the_settings_say_what_goes() {
+        let seen = |a: Activity| Seen {
+            activity: a,
+            playing: true,
+        };
+        let off = Settings::default();
+        assert!(!off.allows(&seen(music("Song", 0))), "off until turned on");
+        let on = Settings::from_json(r#"{"enabled": true, "games": false, "hidden": ["elisa"]}"#);
+        assert!(!on.allows(&seen(game("HOG", 0))));
+        assert!(!on.allows(&seen(music("Song", 0))), "Elisa's hidden");
+        let mut spotify = music("Song", 0);
+        spotify.app = Some("Spotify".into());
+        assert!(on.allows(&seen(spotify)));
+        let mut firefox = music("A video", 0);
+        firefox.app = Some("Mozilla Firefox".into());
+        assert!(!on.allows(&seen(firefox.clone())), "browsers only if allowed");
+        let browsers = Settings::from_json(r#"{"enabled": true, "browsers": true}"#);
+        assert!(browsers.allows(&seen(firefox)));
+    }
+}
