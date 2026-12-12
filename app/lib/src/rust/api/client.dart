@@ -1253,6 +1253,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool follow,
   });
 
+  /// What a program on this computer says we're playing, through our API:
+  /// shown as a game while no game's seen here (and games are shared);
+  /// `None` takes it off.
+  void setToldPlaying({String? name, String? details});
+
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic});
 

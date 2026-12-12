@@ -18,6 +18,7 @@ import 'message_header_screen.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../rust/api/activity.dart' show runningPrograms;
 import '../widgets/activity_settings.dart';
+import '../widgets/desktop_settings.dart';
 import '../widgets/scrobble_settings.dart';
 import '../widgets/reaction_notify_setting.dart';
 import '../dirs.dart';
@@ -257,6 +258,13 @@ class SettingsScreen extends StatelessWidget {
             title: 'Startup & tray',
             subtitle: 'Opening Miscord when you log in, and keeping it in the system tray',
             onTap: () => _open(context, 'Startup & tray', [const TraySection()]),
+          ),
+        if (Platform.isLinux || Platform.isWindows)
+          _LinkTile(
+            icon: Icons.terminal_rounded,
+            title: 'Desktop',
+            subtitle: 'Scripts and shortcuts, phone calls, staying awake and Do Not Disturb',
+            onTap: () => _open(context, 'Desktop', [const DesktopSection()]),
           ),
         _LinkTile(
           icon: Icons.chat_bubble_outline_rounded,

@@ -46,6 +46,11 @@ pub mod identity;
 pub mod anonymous_polls;
 pub mod audit;
 pub mod automod;
+pub mod desktop;
+#[cfg(target_os = "linux")]
+pub mod desktop_dbus;
+#[cfg(windows)]
+pub mod desktop_pipe;
 pub mod devices;
 pub mod discover;
 pub mod dms;

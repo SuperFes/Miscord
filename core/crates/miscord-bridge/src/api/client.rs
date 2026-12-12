@@ -776,6 +776,24 @@ impl MiscordClient {
         });
     }
 
+    /// What a program on this computer says we're playing, through our API:
+    /// shown as a game while no game's seen here (and games are shared);
+    /// `None` takes it off.
+    #[frb(sync)]
+    pub fn set_told_playing(&self, name: Option<String>, details: Option<String>) {
+        self.session.set_told_playing(name.map(|name| miscord_core::activity::Activity {
+            kind: miscord_core::activity::Kind::Game,
+            name,
+            artist: None,
+            album: None,
+            app: None,
+            details,
+            since: None,
+            ends: None,
+            picture: None,
+        }));
+    }
+
     /// Where we scrobble, as it is now.
     pub async fn scrobbling(&self) -> anyhow::Result<ScrobbleView> {
         let session = self.session.clone();

@@ -5188,6 +5188,12 @@ impl Session {
         self.activity.set_here(kind, seen);
     }
 
+    /// What a program on this computer says we're playing, through our
+    /// API; see [`crate::activity::ActivityHub::set_told`].
+    pub fn set_told_playing(&self, activity: Option<crate::activity::Activity>) {
+        self.activity.set_told(activity);
+    }
+
     /// Clears our status once its time is up; see
     /// [`crate::profiles::clear_expired_status`].
     async fn clear_expired_status(&self) {

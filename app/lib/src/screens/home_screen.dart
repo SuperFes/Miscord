@@ -25,6 +25,8 @@ import '../background.dart';
 import '../background_accounts.dart' show Waiting;
 import '../badge.dart';
 import '../call_platform.dart';
+import '../desktop.dart';
+import '../rust/api/desktop.dart' show DesktopState;
 import '../global_shortcut.dart';
 import '../incoming.dart';
 import '../clock.dart';
@@ -478,6 +480,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Tray.instance?.onDeafen = _voice.setDeafened;
     _voice.addListener(_showTray);
     _voice.addListener(_syncRings);
+    _showTray();
     _showWhatsNew();
     _announce();
     if (UpdateCheck.supported) {
@@ -544,6 +547,12 @@ class _HomeScreenState extends State<HomeScreen> {
   var _hidden = false;
   Timer? _statusEnds;
   final _badge = UnreadBadge();
+
+  /// Our API for the desktop's scripts and shortcuts, on computers.
+  late final DesktopApi? _desktop = desktopSupported ? DesktopApi(_HomeDesktop(this)) : null;
+
+  /// The rings told of to the desktop's scripts.
+  Set<String> _ringsTold = const {};
   late final InputIdle _idle;
 
   Future<void> _loadProfile() async {
@@ -825,6 +834,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _onNotification(MessageNotification n) async {
+    if (n.highlight || n.isDirect) {
+      // Who and where, never what: the desktop's scripts get no messages.
+      _desktop?.event(n.highlight ? 'mention' : 'dm', {
+        'room': n.roomId,
+        'name': n.roomName ?? '',
+        'from': n.senderId,
+        'from_name': n.senderName,
+      });
+    }
     // Already looking at it.
     if (_foreground && _room?.roomId == n.roomId) return;
     // Do Not Disturb or paused: nothing pops up, as on Discord; it still counts.
@@ -1333,6 +1351,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _badge.dispose();
     _voice.removeListener(_showTray);
     _voice.removeListener(_syncRings);
+    _desktop?.dispose();
     Tray.instance
       ?..onBusy = null
       ..onMute = null
@@ -1480,6 +1499,71 @@ class _HomeScreenState extends State<HomeScreen> {
         deafened: inCall ? _voice.deafened : null,
       ),
     );
+    _tellDesktop();
+  }
+
+  /// How things stand, for the desktop's scripts; and the calls ringing.
+  void _tellDesktop() {
+    final desktop = _desktop;
+    if (desktop == null) return;
+    final list = _list;
+    final room = _voice.roomId;
+    desktop.tell(
+      DesktopState(
+        ready: list != null,
+        unread: (list == null ? 0 : badgeCount(list)) + _othersMentions,
+        mentions: _unreadMentions,
+        inCall: room != null,
+        callRoom: room ?? '',
+        callName: room == null ? '' : _callPlace(room),
+        muted: _voice.muted,
+        deafened: _voice.deafened,
+        talking: _voice.talking,
+        status: switch (_presence.status) {
+          PresenceStatus.online => 'online',
+          PresenceStatus.idle => 'idle',
+          PresenceStatus.busy => 'dnd',
+          PresenceStatus.invisible => 'invisible',
+        },
+      ),
+    );
+    final rings = {for (final r in _voice.rings) r.roomId: r};
+    for (final ring in rings.values) {
+      if (_ringsTold.contains(ring.roomId)) continue;
+      desktop.event('ringing', {'room': ring.roomId, 'name': _callPlace(ring.roomId), 'from': ring.caller});
+    }
+    _ringsTold = rings.keys.toSet();
+  }
+
+  /// A room for the desktop's scripts: its ID, address, or link.
+  void _openFromDesktop(String room, {bool call = false}) {
+    unawaited(AppWindow.show());
+    final link = MatrixLink.parse(room.startsWith('!') || room.startsWith('#') ? 'https://matrix.to/#/$room' : room);
+    if (link == null || link.kind == MatrixKind.user) {
+      _toast('Couldn\'t open $room');
+      return;
+    }
+    if (!call) {
+      _openMatrixLink(link);
+      return;
+    }
+    unawaited(_callFromDesktop(link, room));
+  }
+
+  Future<void> _callFromDesktop(MatrixLink link, String asked) async {
+    var roomId = link.id;
+    if (!roomId.startsWith('!')) {
+      try {
+        roomId = (await widget.client.linkedRoom(room: link.id, via: link.via)).roomId;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (!_knows(roomId)) {
+      _toast('Couldn\'t find a call in $asked');
+      return;
+    }
+    _voice.join(roomId, place: _callPlace(roomId));
+    _openCall(roomId);
   }
 
   void _openTarget(NotificationTarget t) {
@@ -3061,4 +3145,45 @@ class _SyncBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What our API asks, done as the home screen's own controls would.
+class _HomeDesktop implements DesktopControls {
+  _HomeDesktop(this._home);
+
+  final _HomeScreenState _home;
+
+  @override
+  void mute(bool? on) => _home._voice.setMuted(on ?? !_home._voice.muted);
+
+  @override
+  void deafen(bool? on) => _home._voice.setDeafened(on ?? !_home._voice.deafened);
+
+  @override
+  void talk(bool on) => _home._voice.talk(on);
+
+  @override
+  void leave() => unawaited(_home._voice.leave());
+
+  @override
+  void status(String status) => unawaited(
+    _home._presence.setStatus(switch (status) {
+      'idle' => PresenceStatus.idle,
+      'dnd' => PresenceStatus.busy,
+      'invisible' => PresenceStatus.invisible,
+      _ => PresenceStatus.online,
+    }),
+  );
+
+  @override
+  void playing(String? name, String? details) => _home.widget.client.setToldPlaying(name: name, details: details);
+
+  @override
+  void open(String room) => _home._openFromDesktop(room);
+
+  @override
+  void call(String room) => _home._openFromDesktop(room, call: true);
+
+  @override
+  void show() => unawaited(AppWindow.show());
 }

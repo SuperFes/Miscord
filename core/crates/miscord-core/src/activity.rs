@@ -537,6 +537,8 @@ pub struct ActivityHub {
     scrobbling: std::sync::atomic::AtomicBool,
     /// What a scrobbling service says we're playing.
     heard: Mutex<Option<Seen>>,
+    /// What a program here said we're playing, through our API.
+    told: Mutex<Option<Seen>>,
 }
 
 impl ActivityHub {
@@ -614,6 +616,32 @@ impl ActivityHub {
         }
     }
 
+    /// What a program on this computer says we're playing, through our
+    /// API ([`crate::desktop`]): shown as a game while no game's seen here;
+    /// `None` takes it off.
+    pub fn set_told(&self, activity: Option<Activity>) {
+        let seen = activity.and_then(|a| {
+            Some(Seen {
+                activity: Activity { kind: Kind::Game, since: a.since.or_else(|| Some(now_ms())), ..a }.tidy()?,
+                playing: true,
+                heard: false,
+                art: None,
+            })
+        });
+        let changed = {
+            let mut told = self.told.lock().unwrap();
+            let changed = told.as_ref().map(|t| &t.activity.name) != seen.as_ref().map(|s| &s.activity.name)
+                || told.as_ref().map(|t| &t.activity.details) != seen.as_ref().map(|s| &s.activity.details);
+            if changed {
+                *told = seen;
+            }
+            changed
+        };
+        if changed {
+            self.wake.notify_one();
+        }
+    }
+
     /// Whether music in web browsers counts, as chosen for sharing.
     pub fn browsers_allowed(&self) -> bool {
         self.settings.lock().unwrap().browsers
@@ -673,8 +701,10 @@ impl ActivityHub {
                 .unwrap()
                 .clone()
                 .filter(|h| heard_counts(h, here.get(&Kind::Music), &run.others_music));
+            let told = self.told.lock().unwrap().clone().filter(|_| !here.contains_key(&Kind::Game));
             here.values()
                 .cloned()
+                .chain(told)
                 .chain(heard)
                 .filter(|s| settings.allows(s))
                 .collect()

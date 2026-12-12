@@ -1,0 +1,19 @@
+[package]
+name = "miscord-ctl"
+description = "Miscord's API from the command line: mute, deafen, push-to-talk, status, counts and events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "miscord-ctl"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "io-util", "net"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util.workspace = true
+serde.workspace = true

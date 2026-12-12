@@ -58,6 +58,9 @@ cp -a "$bundle/lib/libapp.so" "$appdir/usr/bin/lib/"
 for file in libmiscord_web.so libmiscord_web_wpe.so miscord-web-qt; do
   if [[ -f $bundle/lib/$file ]]; then cp -a "$bundle/lib/$file" "$appdir/usr/bin/lib/"; fi
 done
+# Our API from the command line (core/crates/miscord-ctl), when it was
+# built into the bundle: `Miscord.AppImage ctl mute`.
+if [[ -x $bundle/miscord-ctl ]]; then cp -a "$bundle/miscord-ctl" "$appdir/usr/bin/"; fi
 export LD_LIBRARY_PATH=$PWD/$bundle/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 
 # CI runners have no FUSE.
@@ -99,6 +102,10 @@ rm -f "$out"
 # itself. MISCORD_X11=1 still asks for X11 where it's wanted.
 hook=$appdir/apprun-hooks/linuxdeploy-plugin-gtk.sh
 grep -q '^export GDK_BACKEND=x11' "$hook"
+# `Miscord.AppImage ctl …` is miscord-ctl, before any of GTK's setup.
+if [[ -x $appdir/usr/bin/miscord-ctl ]]; then
+  sed -i '1i if [ "${1:-}" = ctl ]; then shift; exec "$APPDIR/usr/bin/miscord-ctl" "$@"; fi' "$hook"
+fi
 sed -i 's/^export GDK_BACKEND=x11.*/if [ -n "${MISCORD_X11:-}" ]; then export GDK_BACKEND=x11; fi/' "$hook"
 # The caches of gdk-pixbuf's loaders and GTK's input methods name each
 # module bare ("libpixbufloader-svg.so"), found only by a GLib that looks in

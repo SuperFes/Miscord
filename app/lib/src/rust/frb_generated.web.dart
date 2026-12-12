@@ -13,6 +13,7 @@ import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
+import 'api/desktop.dart';
 import 'api/identity.dart';
 import 'api/scheduled.dart';
 import 'api/screen.dart';
@@ -329,6 +330,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<CallState> dco_decode_StreamSink_call_state_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<DesktopCommand> dco_decode_StreamSink_desktop_command_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(
     dynamic raw,
   );
@@ -487,6 +493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState dco_decode_box_autoadd_code_card_state(dynamic raw);
+
+  @protected
+  DesktopState dco_decode_box_autoadd_desktop_state(dynamic raw);
 
   @protected
   DiscordBot dco_decode_box_autoadd_discord_bot(dynamic raw);
@@ -690,6 +699,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CodeLabel dco_decode_code_label(dynamic raw);
 
   @protected
+  DesktopCommand dco_decode_desktop_command(dynamic raw);
+
+  @protected
+  DesktopDetail dco_decode_desktop_detail(dynamic raw);
+
+  @protected
+  DesktopState dco_decode_desktop_state(dynamic raw);
+
+  @protected
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
@@ -883,6 +901,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CodeLabel> dco_decode_list_code_label(dynamic raw);
+
+  @protected
+  List<DesktopDetail> dco_decode_list_desktop_detail(dynamic raw);
 
   @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
@@ -1863,6 +1884,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<DesktopCommand> sse_decode_StreamSink_desktop_command_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(
     SseDeserializer deserializer,
   );
@@ -2035,6 +2061,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState sse_decode_box_autoadd_code_card_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DesktopState sse_decode_box_autoadd_desktop_state(
     SseDeserializer deserializer,
   );
 
@@ -2268,6 +2299,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CodeLabel sse_decode_code_label(SseDeserializer deserializer);
 
   @protected
+  DesktopCommand sse_decode_desktop_command(SseDeserializer deserializer);
+
+  @protected
+  DesktopDetail sse_decode_desktop_detail(SseDeserializer deserializer);
+
+  @protected
+  DesktopState sse_decode_desktop_state(SseDeserializer deserializer);
+
+  @protected
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
@@ -2475,6 +2515,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CodeLabel> sse_decode_list_code_label(SseDeserializer deserializer);
+
+  @protected
+  List<DesktopDetail> sse_decode_list_desktop_detail(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
@@ -3604,6 +3649,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_desktop_command_Sse(
+    RustStreamSink<DesktopCommand> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_download_progress_Sse(
     RustStreamSink<DownloadProgress> self,
     SseSerializer serializer,
@@ -3815,6 +3866,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_code_card_state(
     CodeCardState self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_desktop_state(
+    DesktopState self,
     SseSerializer serializer,
   );
 
@@ -4155,6 +4212,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_code_label(CodeLabel self, SseSerializer serializer);
 
   @protected
+  void sse_encode_desktop_command(
+    DesktopCommand self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_desktop_detail(DesktopDetail self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_desktop_state(DesktopState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
@@ -4400,6 +4469,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_code_label(
     List<CodeLabel> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_desktop_detail(
+    List<DesktopDetail> self,
     SseSerializer serializer,
   );
 

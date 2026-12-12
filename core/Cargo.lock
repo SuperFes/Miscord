@@ -3918,6 +3918,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "miscord-ctl"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "serde",
+ "serde_json",
+ "tokio",
+ "zbus",
+]
+
+[[package]]
 name = "miscord-model"
 version = "0.1.0"
 dependencies = [

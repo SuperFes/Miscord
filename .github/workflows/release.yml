@@ -125,6 +125,11 @@ jobs:
       # which Ubuntu 22.04 has neither of; used where the system has one.
       - name: Web players
         run: linux/web/build-in-debian.sh build/linux/${{ matrix.flutter_arch }}/release/bundle
+      # Our API from the command line, beside Miscord; `Miscord.AppImage ctl`.
+      - name: miscord-ctl
+        run: |
+          cargo build --release --locked -p miscord-ctl --manifest-path ../core/Cargo.toml
+          cp ../core/target/release/miscord-ctl build/linux/${{ matrix.flutter_arch }}/release/bundle/
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
@@ -324,6 +329,15 @@ jobs:
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           # LiveKit's WebRTC is built against the static C runtime, so the
           # Rust library (and the C and C++ it compiles) must be too.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+
+      # Our API from the command line, beside miscord.exe.
+      - name: miscord-ctl
+        working-directory: core
+        run: |
+          cargo build --release --locked -p miscord-ctl
+          cp target/release/miscord-ctl.exe ../app/build/windows/x64/runner/Release/
+        env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
 
       # The folder Flutter builds, zipped: unzip anywhere and run
