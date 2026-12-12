@@ -8,10 +8,13 @@
 #![recursion_limit = "256"]
 
 pub mod activity;
-#[cfg(target_os = "linux")]
+pub mod activity_players;
+#[cfg(any(target_os = "linux", windows))]
 pub mod activity_games;
 #[cfg(target_os = "linux")]
 pub mod activity_mpris;
+#[cfg(windows)]
+pub mod activity_smtc;
 pub mod audio;
 #[cfg(target_os = "linux")]
 pub mod audio_devices;

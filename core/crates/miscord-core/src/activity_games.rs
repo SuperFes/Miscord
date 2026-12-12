@@ -2,8 +2,9 @@
 //! anything Steam started (native or through Proton) carries `SteamAppId`,
 //! named by the library's manifest; Lutris gives its games `GAME_NAME` beside
 //! `LUTRIS_GAME_UUID`; Heroic gives `HEROIC_APP_NAME`, its store's id, named
-//! from Heroic's own copies of the stores' libraries. Asked every so often,
-//! and only while games are shared at all.
+//! from Heroic's own copies of the stores' libraries. On Windows, Steam says
+//! which of its games is on in the registry (`RunningAppID`). Asked every so
+//! often, and only while games are shared at all.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,7 @@ use crate::activity::{Activity, ActivityHub, Kind, Seen};
 /// How often the processes are looked through.
 const EVERY: Duration = Duration::from_secs(15);
 /// Clock ticks a second in `/proc/<pid>/stat`, fixed for user space.
+#[cfg(target_os = "linux")]
 const TICKS: u64 = 100;
 /// Steam's own pieces, which have manifests like games do.
 const TOOLS: [&str; 4] = [
@@ -47,6 +49,7 @@ impl Game {
 
     /// Which game a process is part of, from its environment, if a launcher
     /// started it.
+    #[cfg(target_os = "linux")]
     fn of(environ: &[u8]) -> Option<Game> {
         if let Some(app) = env_of(environ, "SteamAppId").and_then(|a| a.parse::<u32>().ok())
             && app != 0
@@ -75,6 +78,7 @@ pub struct Running {
 
 /// The value of `key` in a process's environment, as `/proc/<pid>/environ`
 /// has it.
+#[cfg(target_os = "linux")]
 fn env_of<'a>(environ: &'a [u8], key: &str) -> Option<&'a str> {
     environ
         .split(|b| *b == 0)
@@ -83,6 +87,7 @@ fn env_of<'a>(environ: &'a [u8], key: &str) -> Option<&'a str> {
 }
 
 /// When a process started, in ticks since boot, from `/proc/<pid>/stat`.
+#[cfg(target_os = "linux")]
 fn started_ticks(stat: &str) -> Option<u64> {
     // The name is in brackets and may hold spaces; the fields after it are
     // counted from the state, the third field.
@@ -90,6 +95,7 @@ fn started_ticks(stat: &str) -> Option<u64> {
     rest.split(' ').nth(19)?.parse().ok()
 }
 
+#[cfg(target_os = "linux")]
 fn boot_ms() -> Option<u64> {
     let stat = std::fs::read_to_string("/proc/stat").ok()?;
     let secs: u64 = stat
@@ -102,6 +108,7 @@ fn boot_ms() -> Option<u64> {
 }
 
 /// Every process of ours a launcher started a game in.
+#[cfg(target_os = "linux")]
 fn running() -> Vec<Running> {
     let Some(boot) = boot_ms() else { return Vec::new() };
     let Ok(dir) = std::fs::read_dir("/proc") else {
@@ -144,6 +151,7 @@ fn vdf_value<'a>(line: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// Where Steam keeps itself: the usual place, the old link, or Flatpak's.
+#[cfg(target_os = "linux")]
 fn steam_roots() -> Vec<PathBuf> {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return Vec::new();
@@ -158,6 +166,84 @@ fn steam_roots() -> Vec<PathBuf> {
     .collect();
     roots.dedup();
     roots
+}
+
+/// Where Steam keeps itself, as it told the registry.
+#[cfg(windows)]
+fn steam_roots() -> Vec<PathBuf> {
+    registry::string("Software\\Valve\\Steam", "SteamPath")
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .into_iter()
+        .collect()
+}
+
+/// Steam's word in the registry on Windows.
+#[cfg(windows)]
+mod registry {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
+    use windows::core::HSTRING;
+
+    /// A number under `HKEY_CURRENT_USER\<key>`.
+    pub fn dword(key: &str, value: &str) -> Option<u32> {
+        let mut data = 0u32;
+        let mut size = size_of::<u32>() as u32;
+        // SAFETY: the buffer is a u32, and its size says so.
+        let err = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &HSTRING::from(key),
+                &HSTRING::from(value),
+                RRF_RT_REG_DWORD,
+                None,
+                Some((&raw mut data).cast()),
+                Some(&mut size),
+            )
+        };
+        err.is_ok().then_some(data)
+    }
+
+    /// Text under `HKEY_CURRENT_USER\<key>`.
+    pub fn string(key: &str, value: &str) -> Option<String> {
+        let (key, value) = (HSTRING::from(key), HSTRING::from(value));
+        let mut size = 0u32;
+        // SAFETY: asked for the size alone, with no buffer.
+        let err = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &key,
+                &value,
+                RRF_RT_REG_SZ,
+                None,
+                None,
+                Some(&mut size),
+            )
+        };
+        if err.is_err() || size == 0 {
+            return None;
+        }
+        let mut buf = vec![0u16; (size as usize).div_ceil(2)];
+        // SAFETY: the buffer holds `size` bytes, as the registry asked.
+        let err = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &key,
+                &value,
+                RRF_RT_REG_SZ,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        };
+        if err.is_err() {
+            return None;
+        }
+        buf.truncate((size as usize / 2).min(buf.len()));
+        while buf.last() == Some(&0) {
+            buf.pop();
+        }
+        Some(String::from_utf16_lossy(&buf)).filter(|s| !s.trim().is_empty())
+    }
 }
 
 /// Every library, from each root's list of them.
@@ -183,11 +269,54 @@ fn game_name(app: u32, libraries: &[PathBuf]) -> Option<String> {
     let manifest = libraries
         .iter()
         .find_map(|l| std::fs::read_to_string(l.join(format!("appmanifest_{app}.acf"))).ok())?;
-    let name = manifest.lines().find_map(|l| vdf_value(l, "name"))?.trim().to_owned();
-    (!name.is_empty() && !TOOLS.iter().any(|t| name.starts_with(t))).then_some(name)
+    let name = manifest.lines().find_map(|l| vdf_value(l, "name"))?;
+    a_game(name)
+}
+
+/// `name`, unless it's one of Steam's own tools.
+fn a_game(name: &str) -> Option<String> {
+    let name = name.trim();
+    (!name.is_empty() && !TOOLS.iter().any(|t| name.starts_with(t))).then(|| name.to_owned())
+}
+
+/// What's on, as far as the system lets us see.
+#[derive(Default)]
+struct Look {
+    /// The game Steam last said was on, and when it was first seen; the
+    /// registry doesn't say when it started.
+    #[cfg(windows)]
+    first: Option<(u32, u64)>,
+}
+
+impl Look {
+    #[cfg(target_os = "linux")]
+    fn running(&mut self) -> Vec<Running> {
+        running()
+    }
+
+    #[cfg(windows)]
+    fn running(&mut self) -> Vec<Running> {
+        let Some(app) = registry::dword("Software\\Valve\\Steam", "RunningAppID").filter(|a| *a != 0) else {
+            self.first = None;
+            return Vec::new();
+        };
+        let started = match self.first {
+            Some((was, at)) if was == app => at,
+            _ => {
+                let at = crate::activity_players::now_ms();
+                self.first = Some((app, at));
+                at
+            }
+        };
+        vec![Running {
+            game: Game::Steam(app),
+            started,
+        }]
+    }
 }
 
 /// Where Heroic keeps itself: its own config, or Flatpak's.
+#[cfg(target_os = "linux")]
 fn heroic_roots() -> Vec<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let config = std::env::var_os("XDG_CONFIG_HOME")
@@ -202,6 +331,13 @@ fn heroic_roots() -> Vec<PathBuf> {
     .flatten()
     .filter(|p| p.is_dir())
     .collect()
+}
+
+/// Heroic's games can't be told apart on Windows, where other processes'
+/// environments aren't to be read.
+#[cfg(windows)]
+fn heroic_roots() -> Vec<PathBuf> {
+    Vec::new()
 }
 
 /// Every `app_name` with a `title` beside it, anywhere in `value`.
@@ -260,7 +396,15 @@ impl Names {
             return n.clone();
         }
         let n = match game {
-            Game::Steam(app) => game_name(*app, self.steam.get_or_insert_with(libraries)),
+            Game::Steam(app) => {
+                let named = game_name(*app, self.steam.get_or_insert_with(libraries));
+                // Steam keeps names of its own beside a game it's started.
+                #[cfg(windows)]
+                let named = named.or_else(|| {
+                    registry::string(&format!("Software\\Valve\\Steam\\Apps\\{app}"), "Name").and_then(|n| a_game(&n))
+                });
+                named
+            }
             Game::Lutris(name) => Some(name.clone()),
             Game::Heroic(app) => self.heroic.get_or_insert_with(heroic_titles).get(app).cloned(),
         };
@@ -309,6 +453,7 @@ pub fn pick(running: &[Running], mut name: impl FnMut(&Game) -> Option<String>) 
 /// Tells `hub` what game is on here, for as long as the session lasts.
 pub async fn watch(hub: Arc<ActivityHub>) {
     let mut names = Names::default();
+    let mut look = Look::default();
     loop {
         if !hub.wants(Kind::Game) {
             hub.set_here(Kind::Game, None);
@@ -316,20 +461,22 @@ pub async fn watch(hub: Arc<ActivityHub>) {
             continue;
         }
         let looked = tokio::task::spawn_blocking(move || {
-            let found = running();
+            let found = look.running();
             let seen = pick(&found, |g| names.of(g));
             names.settle();
-            (seen, names)
+            (seen, names, look)
         })
         .await;
         match looked {
-            Ok((seen, kept)) => {
+            Ok((seen, kept, looked)) => {
                 names = kept;
+                look = looked;
                 hub.set_here(Kind::Game, seen);
             }
             Err(e) => {
                 tracing::debug!("games: {e}");
                 names = Names::default();
+                look = Look::default();
             }
         }
         tokio::time::sleep(EVERY).await;
@@ -341,6 +488,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn reads_a_processs_environment_and_start() {
         let environ = b"HOME=/home/a\0SteamAppId=620\0SteamAppIdX=1\0";
         assert_eq!(env_of(environ, "SteamAppId"), Some("620"));
@@ -351,6 +499,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     fn knows_each_launchers_games() {
         assert_eq!(Game::of(b"SteamAppId=620\0"), Some(Game::Steam(620)));
         assert_eq!(Game::of(b"SteamAppId=0\0"), None);
@@ -452,7 +601,7 @@ mod tests {
     fn this_machines_games() {
         println!("libraries: {:?}", libraries());
         println!("heroic: {:?}", heroic_roots());
-        let found = running();
+        let found = Look::default().running();
         println!("running: {found:?}");
         let mut names = Names::default();
         println!("picked: {:?}", pick(&found, |g| names.of(g)));

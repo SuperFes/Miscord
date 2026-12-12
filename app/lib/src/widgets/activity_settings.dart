@@ -152,7 +152,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         ),
         toggle(
           'Music',
-          'From the players on your computer (Linux for now): Spotify, Elisa, Amarok and the like',
+          'From the players on your computer (Linux and Windows): Spotify, Elisa, foobar2000 and the like',
           _choices.music,
           (v) => _choices.copyWith(music: v),
         ),
@@ -164,7 +164,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         ),
         toggle(
           'Games',
-          'Started from Steam, Lutris or Heroic, on Linux for now',
+          'Started from Steam (Linux and Windows), or Lutris or Heroic on Linux',
           _choices.games,
           (v) => _choices.copyWith(games: v),
         ),

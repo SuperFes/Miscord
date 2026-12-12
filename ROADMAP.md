@@ -156,9 +156,11 @@ on, nor by a phone with a song paused.
       between two. Only the device whose activity wins publishes it, as
       MSC4544 rich presence, so Element and others show it too. A status
       set by hand stays first; activity sits beside it
-- [ ] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers; done),
-      the system's media controls on Windows (SMTC). Browsers' players
-      only if you allow them
+- [x] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
+      system's media controls on Windows (SMTC: each session's app named
+      from its id, Firefox from the hash it goes by; built, not yet tried
+      on a real Windows). Browsers' players only if you allow them
+  - [ ] Tried on a real Windows
   - [x] Players MPRIS tools miss: one with the MPRIS object under a name
         of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
         `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
@@ -176,8 +178,10 @@ on, nor by a phone with a song paused.
       done: any process Steam started carries `SteamAppId`, named from the
       library's manifest (Steam's own tools passed over); Lutris
       (`GAME_NAME` beside `LUTRIS_GAME_UUID`) and Heroic (`HEROIC_APP_NAME`,
-      titled from its store caches) done too; pictures, Windows, your own
-      and the listener still to do
+      titled from its store caches) done too; Steam on Windows from
+      `RunningAppID` (seen from when it's first noticed, as the registry
+      doesn't say when it started; not yet tried on a real Windows);
+      pictures, your own and the listener still to do
 - [x] **Yours to limit**: off until turned on, music and games each on
       their own, a list of games and players never shown. Presence is the
       same everywhere in Matrix, so it can't differ from server to server

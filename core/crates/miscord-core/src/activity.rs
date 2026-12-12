@@ -573,7 +573,12 @@ pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
         crate::activity_mpris::watch(hub.clone()),
         crate::activity_games::watch(hub)
     );
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    tokio::join!(
+        crate::activity_smtc::watch(hub.clone()),
+        crate::activity_games::watch(hub)
+    );
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = hub;
         std::future::pending::<()>().await
