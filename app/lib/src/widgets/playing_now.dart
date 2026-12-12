@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
+import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 
@@ -40,6 +41,9 @@ String _forHowLong(Duration d) => switch (d) {
   _ when d.inMinutes >= 2 => 'for ${d.inMinutes} minutes',
   _ => 'just now',
 };
+
+/// The side of the picture beside it.
+const double _art = 56;
 
 /// One of them, kept up to the second while it shows.
 class PlayingNowView extends StatefulWidget {
@@ -84,11 +88,20 @@ class _PlayingNowViewState extends State<PlayingNowView> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.surface(8)),
-          child: Icon(p.game ? Icons.sports_esports_rounded : Icons.music_note_rounded, color: c.textMuted),
+        // The cover or the game's art, or what kind it is while there's none.
+        ClipPath(
+          clipper: ShapeBorderClipper(shape: context.shapes.surface(8)),
+          child: SizedBox.square(
+            dimension: _art,
+            child: MxcImage(
+              mxc: p.picture,
+              size: _art,
+              placeholder: ColoredBox(
+                color: c.elevated,
+                child: Icon(p.game ? Icons.sports_esports_rounded : Icons.music_note_rounded, color: c.textMuted),
+              ),
+            ),
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(

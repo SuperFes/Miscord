@@ -60,11 +60,12 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 # Microphones and speakers on Windows: WASAPI, through cpal.
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"
-# Cameras: Media Foundation. What's playing: the media controls, and Steam's
-# word in the registry.
+# Cameras: Media Foundation. What's playing: the media controls (and their
+# covers' streams), and Steam's word in the registry.
 windows = { version = "0.62", features = [
     "Foundation_Collections",
     "Media_Control",
+    "Storage_Streams",
     "Win32_Foundation",
     "Win32_Media_MediaFoundation",
     "Win32_System_Com",

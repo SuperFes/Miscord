@@ -8,6 +8,7 @@
 #![recursion_limit = "256"]
 
 pub mod activity;
+pub mod activity_art;
 pub mod activity_players;
 #[cfg(any(target_os = "linux", windows))]
 pub mod activity_games;

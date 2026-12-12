@@ -181,7 +181,13 @@ on, nor by a phone with a song paused.
       titled from its store caches) done too; Steam on Windows from
       `RunningAppID` (seen from when it's first noticed, as the registry
       doesn't say when it started; not yet tried on a real Windows);
-      pictures, your own and the listener still to do
+      your own and the listener still to do
+- [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
+      web; the media controls' thumbnail on Windows) and a game's art
+      (Steam's copy of its store art, Lutris's cover or icon, Heroic's
+      store art), made small (320 px, nothing kept but the pixels),
+      uploaded once and kept beside where it came from, so an album's
+      songs share one upload; trusted for a month, then sent again
 - [x] **Yours to limit**: off until turned on, music and games each on
       their own, a list of games and players never shown. Presence is the
       same everywhere in Matrix, so it can't differ from server to server

@@ -7875,3 +7875,37 @@ async fn private_tags_come_back_with_the_recovery_key() {
     let tags = until_unlocked(&second, "secret storage has the key").await;
     assert_eq!(tags["@someone:localhost"][0].label, "Argumentative");
 }
+
+/// A game's art is uploaded once, made small, and kept on disk: asked again
+/// (or after a restart) it's the same `mxc://`.
+#[tokio::test(flavor = "multi_thread")]
+async fn activity_art_is_uploaded_once_and_kept() {
+    use miscord_core::activity_art::{Art, ArtCache};
+    let hs = homeserver_or_skip!();
+    let client = register(&hs, "artist").await;
+    let dir = scratch_dir();
+    let cover = dir.join("library_600x900.png");
+    let big = image::RgbImage::from_fn(600, 900, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 90]));
+    big.save(&cover).unwrap();
+    let art = Art::File(cover.clone());
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+
+    let cache = ArtCache::new(&dir);
+    let mxc = cache.picture(&client, &art, now).await.expect("uploaded");
+    assert!(mxc.starts_with("mxc://"), "{mxc}");
+    assert_eq!(cache.picture(&client, &art, now + 1).await.as_deref(), Some(mxc.as_str()));
+    assert_eq!(
+        ArtCache::new(&dir).picture(&client, &art, now + 2).await.as_deref(),
+        Some(mxc.as_str()),
+        "kept across a restart"
+    );
+
+    let uploaded = miscord_core::media::thumbnail(&client, &mxc, 800, false).await.unwrap();
+    let back = image::load_from_memory(&uploaded).unwrap();
+    assert!(back.width() <= 320 && back.height() <= 320, "{}x{}", back.width(), back.height());
+
+    // Something that isn't a picture isn't uploaded.
+    let junk = dir.join("junk.jpg");
+    std::fs::write(&junk, b"nope").unwrap();
+    assert_eq!(cache.picture(&client, &Art::File(junk), now).await, None);
+}

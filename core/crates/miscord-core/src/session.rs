@@ -817,7 +817,7 @@ impl Session {
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             follows: Default::default(),
             own_status: Default::default(),
-            activity: Default::default(),
+            activity: Arc::new(crate::activity::ActivityHub::new(data_dir)),
             closed_dms: Default::default(),
             written_pins: Mutex::default(),
             presence: Default::default(),

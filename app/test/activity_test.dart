@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/appearance_sync.dart';
 import 'package:miscord/src/clock.dart';
+import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/activity_settings.dart';
@@ -84,10 +85,19 @@ void main() {
     await tester.pumpWidget(_app(PlayingNowView(playing: song)));
     expect(find.text('1:05'), findsOneWidget);
     expect(find.text('3:00'), findsOneWidget);
+    // Without a cover, what kind it is.
+    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
 
     final game = PlayingNow(game: true, name: 'HOG', since: ms(now.subtract(const Duration(hours: 2, minutes: 5))));
     expect(playingLine(game), 'Playing HOG');
     await tester.pumpWidget(_app(PlayingNowView(playing: game)));
     expect(find.text('for 2 hours'), findsOneWidget);
+
+    // The game's art is asked for at the size it shows.
+    final pictured = PlayingNow(game: true, name: 'HOG', picture: 'mxc://example.org/art');
+    await tester.pumpWidget(_app(PlayingNowView(playing: pictured)));
+    final art = tester.widget<MxcImage>(find.byType(MxcImage));
+    expect(art.mxc, 'mxc://example.org/art');
+    expect(tester.getSize(find.byType(MxcImage)), const Size.square(56));
   });
 }

@@ -30,6 +30,8 @@ pub struct Player {
     /// The track's length and how far in it is, in milliseconds.
     pub length: Option<u64>,
     pub position: Option<u64>,
+    /// Where the track's cover is.
+    pub art: Option<crate::activity_art::Art>,
 }
 
 /// When each player's track started, kept steady across asks.
@@ -76,6 +78,7 @@ pub fn pick(players: &[Player], starts: &mut Starts, now: u64) -> Option<Seen> {
                 picture: None,
             },
             playing,
+            art: p.art.clone(),
         };
         if best.as_ref().is_none_or(|(bp, bs, _)| (playing, since) > (*bp, *bs)) {
             best = Some((playing, since, seen));
@@ -102,6 +105,7 @@ mod tests {
             album: None,
             length: Some(200_000),
             position: Some(position),
+            art: None,
         }
     }
 

@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::activity::{Activity, ActivityHub, Kind, Seen};
+use crate::activity_art::Art;
 
 /// How often the processes are looked through.
 const EVERY: Duration = Duration::from_secs(15);
@@ -279,6 +280,83 @@ fn a_game(name: &str) -> Option<String> {
     (!name.is_empty() && !TOOLS.iter().any(|t| name.starts_with(t))).then(|| name.to_owned())
 }
 
+/// Steam's copy of a game's art from its store page, the cover first: in
+/// a folder of the game's own (and maybe one inside that), or as Steam
+/// used to keep it, beside the others.
+fn steam_art(app: u32) -> Option<Art> {
+    const NAMES: [&str; 4] = [
+        "library_600x900.jpg",
+        "library_capsule.jpg",
+        "header.jpg",
+        "library_header.jpg",
+    ];
+    for root in steam_roots() {
+        let cache = root.join("appcache/librarycache");
+        let own = cache.join(app.to_string());
+        let mut dirs = vec![own.clone()];
+        dirs.extend(
+            std::fs::read_dir(&own)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir()),
+        );
+        for name in NAMES {
+            if let Some(found) = dirs.iter().map(|d| d.join(name)).find(|p| p.is_file()) {
+                return Some(Art::File(found));
+            }
+            let old = cache.join(format!("{app}_{name}"));
+            if old.is_file() {
+                return Some(Art::File(old));
+            }
+        }
+    }
+    None
+}
+
+/// What Lutris makes of a game's name for its files, as its `slugify`
+/// does: "Baldur's Gate 3", "baldurs-gate-3". Letters with accents, which
+/// it keeps without them, are left out here; such a game goes without.
+fn lutris_slug(name: &str) -> String {
+    let mut slug = String::new();
+    for c in name.trim().to_lowercase().chars() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            slug.push(c);
+        } else if (c.is_whitespace() || c == '-') && !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    slug
+}
+
+/// Lutris's cover for a game, or its icon, or its banner.
+fn lutris_art(name: &str) -> Option<Art> {
+    let slug = lutris_slug(name);
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(".local/share"));
+    let cache = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(".cache"));
+    let flatpak = home.join(".var/app/net.lutris.Lutris");
+    let mut places = Vec::new();
+    for (data, cache) in [(data, cache), (flatpak.join("data"), flatpak.join("cache"))] {
+        places.push(cache.join("lutris/coverart").join(format!("{slug}.jpg")));
+        places.push(data.join("lutris/coverart").join(format!("{slug}.jpg")));
+        places.push(
+            data.join("icons/hicolor/128x128/apps")
+                .join(format!("lutris_{slug}.png")),
+        );
+        places.push(cache.join("lutris/banners").join(format!("{slug}.jpg")));
+        places.push(data.join("lutris/banners").join(format!("{slug}.jpg")));
+    }
+    places.into_iter().find(|p| p.is_file()).map(Art::File)
+}
+
 /// What's on, as far as the system lets us see.
 #[derive(Default)]
 struct Look {
@@ -340,8 +418,12 @@ fn heroic_roots() -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// Every `app_name` with a `title` beside it, anywhere in `value`.
-fn titles_in(value: &serde_json::Value, into: &mut HashMap<String, String>) {
+/// A Heroic game's title, and the address of its art.
+type Titled = (String, Option<String>);
+
+/// Every `app_name` with a `title` beside it, anywhere in `value`, with its
+/// square art or else its cover.
+fn titles_in(value: &serde_json::Value, into: &mut HashMap<String, Titled>) {
     match value {
         serde_json::Value::Object(o) => {
             if let (Some(app), Some(title)) = (
@@ -349,7 +431,12 @@ fn titles_in(value: &serde_json::Value, into: &mut HashMap<String, String>) {
                 o.get("title").and_then(|v| v.as_str()),
             ) && !title.trim().is_empty()
             {
-                into.entry(app.to_owned()).or_insert_with(|| title.trim().to_owned());
+                let art = ["art_square", "art_cover"]
+                    .iter()
+                    .find_map(|k| o.get(*k).and_then(|v| v.as_str()).filter(|v| !v.is_empty()))
+                    .map(str::to_owned);
+                into.entry(app.to_owned())
+                    .or_insert_with(|| (title.trim().to_owned(), art));
             }
             o.values().for_each(|v| titles_in(v, into));
         }
@@ -360,7 +447,7 @@ fn titles_in(value: &serde_json::Value, into: &mut HashMap<String, String>) {
 
 /// What Heroic calls its games, from its copies of the stores' libraries
 /// and the games added by hand.
-fn heroic_titles() -> HashMap<String, String> {
+fn heroic_titles() -> HashMap<String, Titled> {
     let mut titles = HashMap::new();
     for root in heroic_roots() {
         let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("store_cache"))
@@ -387,7 +474,7 @@ fn heroic_titles() -> HashMap<String, String> {
 struct Names {
     known: HashMap<Game, Option<String>>,
     steam: Option<Vec<PathBuf>>,
-    heroic: Option<HashMap<String, String>>,
+    heroic: Option<HashMap<String, Titled>>,
 }
 
 impl Names {
@@ -406,13 +493,31 @@ impl Names {
                 named
             }
             Game::Lutris(name) => Some(name.clone()),
-            Game::Heroic(app) => self.heroic.get_or_insert_with(heroic_titles).get(app).cloned(),
+            Game::Heroic(app) => self
+                .heroic
+                .get_or_insert_with(heroic_titles)
+                .get(app)
+                .map(|(title, _)| title.clone()),
         };
         // A game Heroic hadn't heard of may be in its library next time.
         if n.is_some() || !matches!(game, Game::Heroic(_)) {
             self.known.insert(game.clone(), n.clone());
         }
         n
+    }
+
+    /// Where its art is: Steam's copy of the store's, Lutris's cover or
+    /// icon, or Heroic's store's.
+    fn art(&mut self, game: &Game) -> Option<Art> {
+        match game {
+            Game::Steam(app) => steam_art(*app),
+            Game::Lutris(name) => lutris_art(name),
+            Game::Heroic(app) => self
+                .heroic
+                .get_or_insert_with(heroic_titles)
+                .get(app)
+                .and_then(|(_, art)| Art::from_url(art.as_deref()?)),
+        }
     }
 
     /// Libraries are read afresh on the next look.
@@ -424,7 +529,11 @@ impl Names {
 
 /// What's on, from `running`: the game started last, as of its first
 /// process.
-pub fn pick(running: &[Running], mut name: impl FnMut(&Game) -> Option<String>) -> Option<Seen> {
+pub fn pick(
+    running: &[Running],
+    mut name: impl FnMut(&Game) -> Option<String>,
+    mut art: impl FnMut(&Game) -> Option<Art>,
+) -> Option<Seen> {
     let mut first: HashMap<&Game, u64> = HashMap::new();
     for r in running {
         let at = first.entry(&r.game).or_insert(r.started);
@@ -446,6 +555,7 @@ pub fn pick(running: &[Running], mut name: impl FnMut(&Game) -> Option<String>) 
                 picture: None,
             },
             playing: true,
+            art: art(game),
         })
     })
 }
@@ -462,7 +572,9 @@ pub async fn watch(hub: Arc<ActivityHub>) {
         }
         let looked = tokio::task::spawn_blocking(move || {
             let found = look.running();
-            let seen = pick(&found, |g| names.of(g));
+            let names = std::cell::RefCell::new(names);
+            let seen = pick(&found, |g| names.borrow_mut().of(g), |g| names.borrow_mut().art(g));
+            let mut names = names.into_inner();
             names.settle();
             (seen, names, look)
         })
@@ -524,19 +636,39 @@ mod tests {
     fn finds_heroics_titles_wherever_they_are() {
         let value = serde_json::json!({
             "library": [
-                {"app_name": "Fortnite", "title": "Fortnite", "runner": "legendary"},
-                {"app_name": "1207658924", "title": " Unreal Tournament GOTY ", "extra": {"about": {}}},
+                {"app_name": "Fortnite", "title": "Fortnite", "runner": "legendary",
+                 "art_cover": "https://cdn/fortnite-cover.jpg", "art_square": "https://cdn/fortnite-square.jpg"},
+                {"app_name": "1207658924", "title": " Unreal Tournament GOTY ", "extra": {"about": {}},
+                 "art_square": "", "art_cover": "https://cdn/ut-cover.jpg"},
             ],
             "games": [{"app_name": "x", "title": ""}],
         });
         let mut titles = HashMap::new();
         titles_in(&value, &mut titles);
-        assert_eq!(titles.get("Fortnite").map(String::as_str), Some("Fortnite"));
         assert_eq!(
-            titles.get("1207658924").map(String::as_str),
-            Some("Unreal Tournament GOTY")
+            titles.get("Fortnite"),
+            Some(&(
+                "Fortnite".to_owned(),
+                Some("https://cdn/fortnite-square.jpg".to_owned())
+            ))
+        );
+        assert_eq!(
+            titles.get("1207658924"),
+            Some(&(
+                "Unreal Tournament GOTY".to_owned(),
+                Some("https://cdn/ut-cover.jpg".to_owned())
+            ))
         );
         assert_eq!(titles.get("x"), None);
+    }
+
+    #[test]
+    fn names_lutris_files_as_lutris_does() {
+        assert_eq!(lutris_slug("Celeste"), "celeste");
+        assert_eq!(lutris_slug("Baldur's Gate 3"), "baldurs-gate-3");
+        assert_eq!(lutris_slug("  Hollow Knight: Silksong "), "hollow-knight-silksong");
+        assert_eq!(lutris_slug("Half-Life 2"), "half-life-2");
+        assert_eq!(lutris_slug("A -- B_C"), "a-b_c");
     }
 
     #[test]
@@ -573,13 +705,13 @@ mod tests {
                 started: 20_000,
             },
         ];
-        let seen = pick(&running, names).unwrap();
+        let seen = pick(&running, names, |_| None).unwrap();
         assert_eq!(seen.activity.name, "Portal 2");
         assert_eq!(seen.activity.since, Some(5_000));
         assert_eq!(seen.activity.kind, Kind::Game);
         assert_eq!(seen.activity.app.as_deref(), Some("Steam"));
         assert!(seen.playing);
-        assert_eq!(pick(&[], names), None);
+        assert_eq!(pick(&[], names, |_| None), None);
 
         let later = [
             running.as_slice(),
@@ -589,7 +721,7 @@ mod tests {
             }],
         ]
         .concat();
-        let seen = pick(&later, names).unwrap();
+        let seen = pick(&later, names, |_| None).unwrap();
         assert_eq!(seen.activity.name, "Celeste");
         assert_eq!(seen.activity.app.as_deref(), Some("Lutris"));
     }
@@ -604,6 +736,11 @@ mod tests {
         let found = Look::default().running();
         println!("running: {found:?}");
         let mut names = Names::default();
-        println!("picked: {:?}", pick(&found, |g| names.of(g)));
+        let picked = pick(&found, |g| names.of(g), |_| None);
+        println!("picked: {picked:?}");
+        for game in found.iter().map(|r| &r.game) {
+            println!("art for {game:?}: {:?}", names.art(game));
+        }
+        println!("Portal 2's art: {:?}", steam_art(620));
     }
 }

@@ -117,6 +117,10 @@ pub struct Seen {
     /// Paused counts for nothing, but is said, so a device with a song
     /// paused is known not to be playing it.
     pub playing: bool,
+    /// Where its picture is, uploaded as the activity's `picture` before
+    /// it's written.
+    #[serde(skip)]
+    pub art: Option<crate::activity_art::Art>,
 }
 
 /// A device's record in the account.
@@ -416,15 +420,24 @@ pub struct ActivityHub {
     settings: Mutex<Settings>,
     wake: Notify,
     run: tokio::sync::Mutex<Run>,
+    art: crate::activity_art::ArtCache,
 }
 
 impl ActivityHub {
+    /// A hub keeping its pictures' uploads in `data_dir`.
+    pub fn new(data_dir: &std::path::Path) -> Self {
+        Self {
+            art: crate::activity_art::ArtCache::new(data_dir),
+            ..Self::default()
+        }
+    }
+
     /// What a source on this device sees of `kind`; `None` when nothing.
     pub fn set_here(&self, kind: Kind, seen: Option<Seen>) {
         let seen = seen.and_then(|s| {
             Some(Seen {
                 activity: s.activity.tidy()?,
-                playing: s.playing,
+                ..s
             })
         });
         let changed = {
@@ -474,7 +487,7 @@ impl ActivityHub {
             .and_then(|v| serde_json::from_value::<Settings>(v).ok())
             .unwrap_or_default();
         *self.settings.lock().unwrap() = settings.clone();
-        let seen: Vec<Seen> = self
+        let mut seen: Vec<Seen> = self
             .here
             .lock()
             .unwrap()
@@ -482,6 +495,11 @@ impl ActivityHub {
             .filter(|s| settings.allows(s))
             .cloned()
             .collect();
+        for s in &mut seen {
+            if let Some(art) = s.art.take() {
+                s.activity.picture = self.art.picture(client, &art, now).await;
+            }
+        }
         let mut run = self.run.lock().await;
 
         // Our record: written when it changes, renewed while it lasts, and
@@ -623,7 +641,11 @@ mod tests {
             until,
             seen: seen
                 .into_iter()
-                .map(|(activity, playing)| Seen { activity, playing })
+                .map(|(activity, playing)| Seen {
+                    activity,
+                    playing,
+                    art: None,
+                })
                 .collect(),
         }
     }
@@ -731,6 +753,7 @@ mod tests {
         let seen = |a: Activity| Seen {
             activity: a,
             playing: true,
+            art: None,
         };
         let off = Settings::default();
         assert!(!off.allows(&seen(music("Song", 0))), "off until turned on");

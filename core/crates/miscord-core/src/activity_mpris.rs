@@ -86,6 +86,10 @@ async fn ask(conn: &Connection, bus: &str) -> zbus::Result<Player> {
         album: meta.get("xesam:album").and_then(text),
         length: meta.get("mpris:length").and_then(micros),
         position: player.get("Position").and_then(|v| micros(v)),
+        art: meta
+            .get("mpris:artUrl")
+            .and_then(text)
+            .and_then(|u| crate::activity_art::Art::from_url(&u)),
     })
 }
 
