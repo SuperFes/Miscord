@@ -164,7 +164,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         ),
         toggle(
           'Games',
-          'Started from Steam, on Linux for now; Lutris and Heroic to come',
+          'Started from Steam, Lutris or Heroic, on Linux for now',
           _choices.games,
           (v) => _choices.copyWith(games: v),
         ),

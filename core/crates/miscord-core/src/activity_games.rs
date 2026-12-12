@@ -1,7 +1,9 @@
-//! Games on Linux: anything Steam started (native or through Proton) carries
-//! `SteamAppId` in its environment, so the running processes say which game
-//! is on, and the library's manifest says what it's called. Asked every so
-//! often, and only while games are shared at all.
+//! Games on Linux, from what the launchers put in their games' environments:
+//! anything Steam started (native or through Proton) carries `SteamAppId`,
+//! named by the library's manifest; Lutris gives its games `GAME_NAME` beside
+//! `LUTRIS_GAME_UUID`; Heroic gives `HEROIC_APP_NAME`, its store's id, named
+//! from Heroic's own copies of the stores' libraries. Asked every so often,
+//! and only while games are shared at all.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -22,10 +24,52 @@ const TOOLS: [&str; 4] = [
     "Steamworks Shared",
 ];
 
-/// A process Steam started: which game, and when it started (ms).
+/// A game as its launcher knows it.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Game {
+    /// Steam's app id.
+    Steam(u32),
+    /// Lutris says the name itself.
+    Lutris(String),
+    /// Heroic's id for it in its store: an Epic or Amazon codename, a GOG
+    /// number, a sideloaded app's own.
+    Heroic(String),
+}
+
+impl Game {
+    fn launcher(&self) -> &'static str {
+        match self {
+            Game::Steam(_) => "Steam",
+            Game::Lutris(_) => "Lutris",
+            Game::Heroic(_) => "Heroic",
+        }
+    }
+
+    /// Which game a process is part of, from its environment, if a launcher
+    /// started it.
+    fn of(environ: &[u8]) -> Option<Game> {
+        if let Some(app) = env_of(environ, "SteamAppId").and_then(|a| a.parse::<u32>().ok())
+            && app != 0
+        {
+            return Some(Game::Steam(app));
+        }
+        if env_of(environ, "LUTRIS_GAME_UUID").is_some()
+            && let Some(name) = env_of(environ, "GAME_NAME").map(str::trim)
+            && !name.is_empty()
+        {
+            return Some(Game::Lutris(name.to_owned()));
+        }
+        env_of(environ, "HEROIC_APP_NAME")
+            .map(str::trim)
+            .filter(|a| !a.is_empty())
+            .map(|a| Game::Heroic(a.to_owned()))
+    }
+}
+
+/// A process a launcher started: which game, and when it started (ms).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Running {
-    pub app: u32,
+    pub game: Game,
     pub started: u64,
 }
 
@@ -57,7 +101,7 @@ fn boot_ms() -> Option<u64> {
     Some(secs * 1000)
 }
 
-/// Every process of ours Steam started a game in.
+/// Every process of ours a launcher started a game in.
 fn running() -> Vec<Running> {
     let Some(boot) = boot_ms() else { return Vec::new() };
     let Ok(dir) = std::fs::read_dir("/proc") else {
@@ -74,12 +118,9 @@ fn running() -> Vec<Running> {
         let Ok(environ) = std::fs::read(path.join("environ")) else {
             continue;
         };
-        let Some(app) = env_of(&environ, "SteamAppId").and_then(|a| a.parse::<u32>().ok()) else {
+        let Some(game) = Game::of(&environ) else {
             continue;
         };
-        if app == 0 {
-            continue;
-        }
         let Some(ticks) = std::fs::read_to_string(path.join("stat"))
             .ok()
             .as_deref()
@@ -88,7 +129,7 @@ fn running() -> Vec<Running> {
             continue;
         };
         found.push(Running {
-            app,
+            game,
             started: boot + ticks * 1000 / TICKS,
         });
     }
@@ -146,24 +187,115 @@ fn game_name(app: u32, libraries: &[PathBuf]) -> Option<String> {
     (!name.is_empty() && !TOOLS.iter().any(|t| name.starts_with(t))).then_some(name)
 }
 
+/// Where Heroic keeps itself: its own config, or Flatpak's.
+fn heroic_roots() -> Vec<PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.as_ref().map(|h| h.join(".config")));
+    [
+        config.map(|c| c.join("heroic")),
+        home.map(|h| h.join(".var/app/com.heroicgameslauncher.hgl/config/heroic")),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|p| p.is_dir())
+    .collect()
+}
+
+/// Every `app_name` with a `title` beside it, anywhere in `value`.
+fn titles_in(value: &serde_json::Value, into: &mut HashMap<String, String>) {
+    match value {
+        serde_json::Value::Object(o) => {
+            if let (Some(app), Some(title)) = (
+                o.get("app_name").and_then(|v| v.as_str()),
+                o.get("title").and_then(|v| v.as_str()),
+            ) && !title.trim().is_empty()
+            {
+                into.entry(app.to_owned()).or_insert_with(|| title.trim().to_owned());
+            }
+            o.values().for_each(|v| titles_in(v, into));
+        }
+        serde_json::Value::Array(a) => a.iter().for_each(|v| titles_in(v, into)),
+        _ => {}
+    }
+}
+
+/// What Heroic calls its games, from its copies of the stores' libraries
+/// and the games added by hand.
+fn heroic_titles() -> HashMap<String, String> {
+    let mut titles = HashMap::new();
+    for root in heroic_roots() {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("store_cache"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e == "json"))
+            .collect();
+        files.push(root.join("sideload_apps/library.json"));
+        for file in files {
+            let Ok(text) = std::fs::read(&file) else { continue };
+            if let Ok(value) = serde_json::from_slice(&text) {
+                titles_in(&value, &mut titles);
+            }
+        }
+    }
+    titles
+}
+
+/// Looks up games' names, reading the libraries only once something needs
+/// them.
+#[derive(Default)]
+struct Names {
+    known: HashMap<Game, Option<String>>,
+    steam: Option<Vec<PathBuf>>,
+    heroic: Option<HashMap<String, String>>,
+}
+
+impl Names {
+    fn of(&mut self, game: &Game) -> Option<String> {
+        if let Some(n) = self.known.get(game) {
+            return n.clone();
+        }
+        let n = match game {
+            Game::Steam(app) => game_name(*app, self.steam.get_or_insert_with(libraries)),
+            Game::Lutris(name) => Some(name.clone()),
+            Game::Heroic(app) => self.heroic.get_or_insert_with(heroic_titles).get(app).cloned(),
+        };
+        // A game Heroic hadn't heard of may be in its library next time.
+        if n.is_some() || !matches!(game, Game::Heroic(_)) {
+            self.known.insert(game.clone(), n.clone());
+        }
+        n
+    }
+
+    /// Libraries are read afresh on the next look.
+    fn settle(&mut self) {
+        self.steam = None;
+        self.heroic = None;
+    }
+}
+
 /// What's on, from `running`: the game started last, as of its first
 /// process.
-pub fn pick(running: &[Running], mut name: impl FnMut(u32) -> Option<String>) -> Option<Seen> {
-    let mut first: HashMap<u32, u64> = HashMap::new();
+pub fn pick(running: &[Running], mut name: impl FnMut(&Game) -> Option<String>) -> Option<Seen> {
+    let mut first: HashMap<&Game, u64> = HashMap::new();
     for r in running {
-        let at = first.entry(r.app).or_insert(r.started);
+        let at = first.entry(&r.game).or_insert(r.started);
         *at = (*at).min(r.started);
     }
-    let mut games: Vec<(u64, u32)> = first.into_iter().map(|(app, at)| (at, app)).collect();
+    let mut games: Vec<(u64, &Game)> = first.into_iter().map(|(game, at)| (at, game)).collect();
     games.sort_unstable_by(|a, b| b.cmp(a));
-    games.into_iter().find_map(|(since, app)| {
+    games.into_iter().find_map(|(since, game)| {
         Some(Seen {
             activity: Activity {
                 kind: Kind::Game,
-                name: name(app)?,
+                name: name(game)?,
                 artist: None,
                 album: None,
-                app: Some("Steam".into()),
+                app: Some(game.launcher().into()),
                 details: None,
                 since: Some(since),
                 ends: None,
@@ -176,7 +308,7 @@ pub fn pick(running: &[Running], mut name: impl FnMut(u32) -> Option<String>) ->
 
 /// Tells `hub` what game is on here, for as long as the session lasts.
 pub async fn watch(hub: Arc<ActivityHub>) {
-    let mut names: HashMap<u32, Option<String>> = HashMap::new();
+    let mut names = Names::default();
     loop {
         if !hub.wants(Kind::Game) {
             hub.set_here(Kind::Game, None);
@@ -185,16 +317,8 @@ pub async fn watch(hub: Arc<ActivityHub>) {
         }
         let looked = tokio::task::spawn_blocking(move || {
             let found = running();
-            let mut libs: Option<Vec<PathBuf>> = None;
-            let mut name = |app: u32| -> Option<String> {
-                if let Some(n) = names.get(&app) {
-                    return n.clone();
-                }
-                let n = game_name(app, libs.get_or_insert_with(libraries));
-                names.insert(app, n.clone());
-                n
-            };
-            let seen = pick(&found, &mut name);
+            let seen = pick(&found, |g| names.of(g));
+            names.settle();
             (seen, names)
         })
         .await;
@@ -205,7 +329,7 @@ pub async fn watch(hub: Arc<ActivityHub>) {
             }
             Err(e) => {
                 tracing::debug!("games: {e}");
-                names = HashMap::new();
+                names = Names::default();
             }
         }
         tokio::time::sleep(EVERY).await;
@@ -227,6 +351,46 @@ mod tests {
     }
 
     #[test]
+    fn knows_each_launchers_games() {
+        assert_eq!(Game::of(b"SteamAppId=620\0"), Some(Game::Steam(620)));
+        assert_eq!(Game::of(b"SteamAppId=0\0"), None);
+        assert_eq!(
+            Game::of(b"LUTRIS_GAME_UUID=ab-cd\0GAME_NAME=Celeste\0"),
+            Some(Game::Lutris("Celeste".into()))
+        );
+        // A name alone could be anyone's.
+        assert_eq!(Game::of(b"GAME_NAME=Celeste\0"), None);
+        assert_eq!(
+            Game::of(b"HEROIC_APP_NAME=Fortnite\0HEROIC_APP_RUNNER=legendary\0"),
+            Some(Game::Heroic("Fortnite".into()))
+        );
+        // Steam's own word wins over a launcher that started Steam's game.
+        assert_eq!(
+            Game::of(b"LUTRIS_GAME_UUID=x\0GAME_NAME=Portal 2\0SteamAppId=620\0"),
+            Some(Game::Steam(620))
+        );
+    }
+
+    #[test]
+    fn finds_heroics_titles_wherever_they_are() {
+        let value = serde_json::json!({
+            "library": [
+                {"app_name": "Fortnite", "title": "Fortnite", "runner": "legendary"},
+                {"app_name": "1207658924", "title": " Unreal Tournament GOTY ", "extra": {"about": {}}},
+            ],
+            "games": [{"app_name": "x", "title": ""}],
+        });
+        let mut titles = HashMap::new();
+        titles_in(&value, &mut titles);
+        assert_eq!(titles.get("Fortnite").map(String::as_str), Some("Fortnite"));
+        assert_eq!(
+            titles.get("1207658924").map(String::as_str),
+            Some("Unreal Tournament GOTY")
+        );
+        assert_eq!(titles.get("x"), None);
+    }
+
+    #[test]
     fn reads_valve_key_values() {
         assert_eq!(vdf_value("\t\"name\"\t\t\"Portal 2\"", "name"), Some("Portal 2"));
         assert_eq!(vdf_value("\t\"path\"\t\t\"/Games\"", "path"), Some("/Games"));
@@ -235,27 +399,28 @@ mod tests {
 
     #[test]
     fn the_game_started_last_wins_from_its_first_process() {
-        let names = |app| match app {
-            620 => Some("Portal 2".to_owned()),
-            400 => Some("Portal".to_owned()),
+        let names = |game: &Game| match game {
+            Game::Steam(620) => Some("Portal 2".to_owned()),
+            Game::Steam(400) => Some("Portal".to_owned()),
+            Game::Lutris(n) => Some(n.clone()),
             _ => None,
         };
         let running = [
             Running {
-                app: 400,
+                game: Game::Steam(400),
                 started: 1_000,
             },
             Running {
-                app: 620,
+                game: Game::Steam(620),
                 started: 9_000,
             },
             Running {
-                app: 620,
+                game: Game::Steam(620),
                 started: 5_000,
             },
             // Not a game anyone knows by name: passed over.
             Running {
-                app: 7,
+                game: Game::Steam(7),
                 started: 20_000,
             },
         ];
@@ -263,8 +428,21 @@ mod tests {
         assert_eq!(seen.activity.name, "Portal 2");
         assert_eq!(seen.activity.since, Some(5_000));
         assert_eq!(seen.activity.kind, Kind::Game);
+        assert_eq!(seen.activity.app.as_deref(), Some("Steam"));
         assert!(seen.playing);
         assert_eq!(pick(&[], names), None);
+
+        let later = [
+            running.as_slice(),
+            &[Running {
+                game: Game::Lutris("Celeste".into()),
+                started: 30_000,
+            }],
+        ]
+        .concat();
+        let seen = pick(&later, names).unwrap();
+        assert_eq!(seen.activity.name, "Celeste");
+        assert_eq!(seen.activity.app.as_deref(), Some("Lutris"));
     }
 
     /// A look at this machine's games: `cargo test -p miscord-core
@@ -272,10 +450,11 @@ mod tests {
     #[test]
     #[ignore]
     fn this_machines_games() {
-        let libs = libraries();
-        println!("libraries: {libs:?}");
+        println!("libraries: {:?}", libraries());
+        println!("heroic: {:?}", heroic_roots());
         let found = running();
         println!("running: {found:?}");
-        println!("picked: {:?}", pick(&found, |app| game_name(app, &libs)));
+        let mut names = Names::default();
+        println!("picked: {:?}", pick(&found, |g| names.of(g)));
     }
 }
