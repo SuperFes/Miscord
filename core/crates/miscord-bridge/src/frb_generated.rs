@@ -26797,6 +26797,7 @@ impl SseDecode for crate::api::types::PlayingNow {
         let mut var_since = <Option<u64>>::sse_decode(deserializer);
         let mut var_ends = <Option<u64>>::sse_decode(deserializer);
         let mut var_picture = <Option<String>>::sse_decode(deserializer);
+        let mut var_until = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::PlayingNow {
             game: var_game,
             name: var_name,
@@ -26807,6 +26808,7 @@ impl SseDecode for crate::api::types::PlayingNow {
             since: var_since,
             ends: var_ends,
             picture: var_picture,
+            until: var_until,
         };
     }
 }
@@ -33225,6 +33227,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PlayingNow {
             self.since.into_into_dart().into_dart(),
             self.ends.into_into_dart().into_dart(),
             self.picture.into_into_dart().into_dart(),
+            self.until.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -38616,6 +38619,7 @@ impl SseEncode for crate::api::types::PlayingNow {
         <Option<u64>>::sse_encode(self.since, serializer);
         <Option<u64>>::sse_encode(self.ends, serializer);
         <Option<String>>::sse_encode(self.picture, serializer);
+        <Option<u64>>::sse_encode(self.until, serializer);
     }
 }
 

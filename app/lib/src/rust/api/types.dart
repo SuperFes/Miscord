@@ -1328,6 +1328,9 @@ class PlayingNow {
   /// An `mxc://` picture.
   final String? picture;
 
+  /// When it stops counting, unless it's said again (ms since the epoch).
+  final BigInt? until;
+
   const PlayingNow({
     required this.game,
     required this.name,
@@ -1338,6 +1341,7 @@ class PlayingNow {
     this.since,
     this.ends,
     this.picture,
+    this.until,
   });
 
   @override
@@ -1350,7 +1354,8 @@ class PlayingNow {
       details.hashCode ^
       since.hashCode ^
       ends.hashCode ^
-      picture.hashCode;
+      picture.hashCode ^
+      until.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1365,7 +1370,8 @@ class PlayingNow {
           details == other.details &&
           since == other.since &&
           ends == other.ends &&
-          picture == other.picture;
+          picture == other.picture &&
+          until == other.until;
 }
 
 /// A card for a link to a Bluesky or fediverse post; see

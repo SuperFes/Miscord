@@ -10,6 +10,7 @@ import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/activity_settings.dart';
 import 'package:miscord/src/widgets/playing_now.dart';
+import 'package:miscord/src/widgets/profile_card.dart' show UntilGone;
 
 class _Account implements AccountSettings {
   final incoming = StreamController<String>.broadcast();
@@ -155,5 +156,25 @@ void main() {
     final art = tester.widget<MxcImage>(find.byType(MxcImage));
     expect(art.mxc, 'mxc://example.org/art');
     expect(tester.getSize(find.byType(MxcImage)), const Size.square(56));
+  });
+
+  testWidgets('what someone was playing goes when it stops counting, card open or not', (tester) async {
+    var now = DateTime(2026, 12, 12, 20);
+    clock = () => now;
+    addTearDown(() => clock = DateTime.now);
+    final until = now.add(const Duration(minutes: 3)).millisecondsSinceEpoch;
+    await tester.pumpWidget(_app(UntilGone(until: until, child: const Text('Playing HOG'))));
+    expect(find.text('Playing HOG'), findsOneWidget);
+    now = now.add(const Duration(minutes: 3));
+    await tester.pump(const Duration(minutes: 3));
+    expect(find.text('Playing HOG'), findsNothing);
+    // Said again, further on.
+    await tester.pumpWidget(_app(UntilGone(until: until + 60000, child: const Text('Playing HOG'))));
+    expect(find.text('Playing HOG'), findsOneWidget);
+    // Never said: stays.
+    await tester.pumpWidget(_app(const UntilGone(until: null, child: Text('Playing HOG'))));
+    now = now.add(const Duration(days: 1));
+    await tester.pump(const Duration(days: 1));
+    expect(find.text('Playing HOG'), findsOneWidget);
   });
 }

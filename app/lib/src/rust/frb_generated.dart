@@ -20578,8 +20578,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlayingNow dco_decode_playing_now(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return PlayingNow(
       game: dco_decode_bool(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -20590,6 +20590,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       since: dco_decode_opt_box_autoadd_u_64(arr[6]),
       ends: dco_decode_opt_box_autoadd_u_64(arr[7]),
       picture: dco_decode_opt_String(arr[8]),
+      until: dco_decode_opt_box_autoadd_u_64(arr[9]),
     );
   }
 
@@ -26219,6 +26220,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_since = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_ends = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_picture = sse_decode_opt_String(deserializer);
+    var var_until = sse_decode_opt_box_autoadd_u_64(deserializer);
     return PlayingNow(
       game: var_game,
       name: var_name,
@@ -26229,6 +26231,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       since: var_since,
       ends: var_ends,
       picture: var_picture,
+      until: var_until,
     );
   }
 
@@ -31844,6 +31847,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_64(self.since, serializer);
     sse_encode_opt_box_autoadd_u_64(self.ends, serializer);
     sse_encode_opt_String(self.picture, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.until, serializer);
   }
 
   @protected

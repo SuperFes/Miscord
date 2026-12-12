@@ -265,6 +265,20 @@ pub fn from_profile(get: impl Fn(&str) -> Option<Value>, now: u64) -> Vec<Activi
     entries.iter().take(4).filter_map(|e| from_rpc(e, now)).collect()
 }
 
+/// When what someone's profile says they're playing stops counting: the
+/// soonest expiry among entries still on at `now`, so a card left open
+/// can drop it then.
+pub fn profile_until(get: impl Fn(&str) -> Option<Value>, now: u64) -> Option<u64> {
+    let entries = get(RPC_STABLE).or_else(|| get(RPC_FIELD))?;
+    entries
+        .as_array()?
+        .iter()
+        .take(4)
+        .filter(|e| from_rpc(e, now).is_some())
+        .filter_map(|e| e.get("expiry").and_then(Value::as_u64))
+        .min()
+}
+
 fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
     let text = |key: &str| e.get(key).and_then(Value::as_str).map(str::to_owned);
     let number = |v: Option<&Value>| v.and_then(Value::as_u64);
@@ -835,6 +849,8 @@ mod tests {
         assert_eq!(entries[1]["type"], "xyz.extera.msc4544.rpc.music");
         assert_eq!(entries[1]["progress"]["until"], 200_100);
         let field = Value::Array(entries);
+        assert_eq!(profile_until(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000), Some(9_000));
+        assert_eq!(profile_until(|k| (k == RPC_FIELD).then(|| field.clone()), 9_000), None);
         let back = from_profile(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000);
         assert_eq!(back[0].name, "HOG");
         assert_eq!(back[0].details.as_deref(), Some("on Steam"));

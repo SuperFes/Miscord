@@ -724,6 +724,8 @@ pub struct PlayingNow {
     pub ends: Option<u64>,
     /// An `mxc://` picture.
     pub picture: Option<String>,
+    /// When it stops counting, unless it's said again (ms since the epoch).
+    pub until: Option<u64>,
 }
 
 impl From<miscord_core::activity::Activity> for PlayingNow {
@@ -738,6 +740,7 @@ impl From<miscord_core::activity::Activity> for PlayingNow {
             since: a.since,
             ends: a.ends,
             picture: a.picture,
+            until: None,
         }
     }
 }
@@ -769,7 +772,11 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
-            playing: c.activity.into_iter().map(Into::into).collect(),
+            playing: c
+                .activity
+                .into_iter()
+                .map(|a| PlayingNow { until: c.activity_until, ..a.into() })
+                .collect(),
         }
     }
 }

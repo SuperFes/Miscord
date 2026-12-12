@@ -151,6 +151,8 @@ pub struct UserCard {
     /// What they're playing, as MSC4544's rich presence says, up to its
     /// expiry.
     pub activity: Vec<crate::activity::Activity>,
+    /// When `activity` stops counting, if it says.
+    pub activity_until: Option<u64>,
 }
 
 fn text(value: Option<&Value>) -> Option<String> {
@@ -552,6 +554,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
         time_zone,
         activity: crate::activity::from_profile(&get, now_ms()),
+        activity_until: crate::activity::profile_until(&get, now_ms()),
     }
 }
 

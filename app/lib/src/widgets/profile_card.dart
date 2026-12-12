@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../user_tags.dart' show UserTagScope, UserTagsSection;
@@ -567,7 +569,11 @@ class ProfileCardView extends StatelessWidget {
     );
 
     final details = [
-      for (final p in card?.playing ?? const <PlayingNow>[]) section(playingHeading(p), PlayingNowView(playing: p)),
+      for (final p in card?.playing ?? const <PlayingNow>[])
+        UntilGone(
+          until: p.until?.toInt(),
+          child: section(playingHeading(p), PlayingNowView(playing: p)),
+        ),
       if (bio != null) section('ABOUT ME', SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
       if (rolesShown)
         section(
@@ -985,3 +991,51 @@ class _StatusBubble extends StatelessWidget {
 
 /// A status in one line, for the user panel: "🎮 raiding".
 String statusLine(UserStatus status) => [status.emoji, status.text].where((s) => s.isNotEmpty).join(' ');
+
+/// [child] until [until] (ms since the epoch), then nothing: what someone
+/// was playing, dropped when it stops counting while the card's open.
+class UntilGone extends StatefulWidget {
+  const UntilGone({super.key, required this.until, required this.child});
+
+  final int? until;
+  final Widget child;
+
+  @override
+  State<UntilGone> createState() => _UntilGoneState();
+}
+
+class _UntilGoneState extends State<UntilGone> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void didUpdateWidget(UntilGone old) {
+    super.didUpdateWidget(old);
+    if (old.until != widget.until) _arm();
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    final until = widget.until;
+    if (until == null) return;
+    final left = until - clock().millisecondsSinceEpoch;
+    if (left > 0) _timer = Timer(Duration(milliseconds: left), () => mounted ? setState(() {}) : null);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final until = widget.until;
+    return until == null || until > clock().millisecondsSinceEpoch ? widget.child : const SizedBox.shrink();
+  }
+}
