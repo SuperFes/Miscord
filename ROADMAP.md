@@ -81,7 +81,7 @@ Apple developer account (signing, push through APNs, TestFlight) comes
 only if enough people want it; until then iOS notifies only while
 Miscord is open.
 
-## Next: 0.25, your status and how messages look to you
+## 0.25, your status and how messages look to you (released 2026-12-11)
 
 From a member's ask (2026-12-11): his status on his messages as it was
 when he wrote them, and an easier way to set it. What's sent is the
@@ -139,7 +139,7 @@ sender's choice; what's shown is each reader's.
       offered only when it's not yours; left off when the text is too
       short or mixed to say for sure
 
-## Then: 0.26, what you're playing
+## 0.26, what you're playing (released 2026-12-12)
 
 Discord's automatic activity, careful about which device is talking: the
 music on one computer mustn't be overwritten by the one where nothing's
@@ -236,6 +236,42 @@ on, nor by a phone with a song paused.
       notification access, a big ask; not unless someone wants it (a
       scrobbler on the phone, heard as above, does it instead). iOS
       doesn't let apps see it at all
+
+## Next: 0.27, Miscord on your desktop
+
+Miscord talking with the rest of the computer, both ways (agreed
+2026-12-12). Messages, rooms and bots already have Matrix's own API on
+the homeserver; this is for what's on this computer only.
+
+- [ ] **Our own API**: D-Bus on the session bus on Linux, a named pipe on
+      Windows, only for the user's own account; controls and counts, never
+      messages. Mute, deafen, push-to-talk, leave the call; set status and
+      what's playing; unread and mention counts, whether in a call and
+      muted; open a room or server, start a call. Documented as Miscord's
+      own, for anyone to build on
+- [ ] **`miscord-ctl`**: the API from the command line, for desktop
+      shortcuts (push-to-talk on Wayland without the portal), Stream Deck
+      and scripts; `miscord-ctl watch` prints events one to a line
+- [ ] **Events out**: a mention or DM, a call joined or left, muted or
+      unmuted, someone ringing; for scripts and the like (an "on air"
+      light through Home Assistant, music paused as a call starts)
+- [ ] **Phone calls through KDE Connect**: its telephony signals on
+      D-Bus; while the phone rings or is answered, mute (or mute and
+      deafen) in a voice call, or say "On the phone", as chosen, and put
+      it back after
+- [ ] **Miscord as an MPRIS player**: voice messages and videos playing
+      here answer media keys, Plasma's media widget, and KDE Connect's
+      pausing during calls
+- [ ] **Awake during calls**: the screen saver and sleep held off
+      (org.freedesktop.ScreenSaver / logind inhibitor; on Windows,
+      SetThreadExecutionState)
+- [ ] **The desktop's Do Not Disturb** (KDE, GNOME, Windows' Focus)
+      followed by ours, and the other way if chosen; locking the screen
+      idles at once
+- [ ] As time allows: KRunner (rooms and people from Plasma's
+      launcher), Windows' taskbar preview buttons (mute, deafen, leave)
+      and jump list, the launcher's right-click actions on Linux, and
+      inline replies in KDE's notifications (section 1)
 
 ## 0. Foundation (done)
 
