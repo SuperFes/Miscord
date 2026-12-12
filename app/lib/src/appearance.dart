@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,7 @@ const _compactHeaderKey = 'appearance.header_compact';
 const _clockKey = 'appearance.clock';
 const _secondsKey = 'appearance.clock_seconds';
 const _hiddenFlairKey = 'appearance.hidden_flair';
+const _otherHeadersKey = 'appearance.headers_other';
 
 /// How messages are laid out: Discord's cozy (avatars, names above the
 /// text) or compact (one line each, name beside the text).
@@ -176,6 +178,18 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
 
   final DesktopTheme? desktop;
 
+  /// Whether this is a phone. Phones and computers each keep their own
+  /// message headers in the account, as a line laid out for a wide window
+  /// is too much for a phone's.
+  bool phone = Platform.isAndroid || Platform.isIOS;
+
+  String get _headersHere => phone ? 'phone' : 'desktop';
+  String get _headersThere => phone ? 'desktop' : 'phone';
+
+  /// The other kind's headers as the account last had them, sent back as
+  /// they were.
+  Object? _otherHeaders;
+
   /// Themes read from files in the themes folder.
   List<AppTheme> custom = const [];
 
@@ -220,6 +234,12 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       debugPrint('appearance: $e');
     }
     final appearance = Appearance(settings, desktop);
+    try {
+      final other = (await SharedPreferences.getInstance()).getString(_otherHeadersKey);
+      if (other != null) appearance._otherHeaders = jsonDecode(other);
+    } catch (e) {
+      debugPrint('appearance: $e');
+    }
     await appearance.loadThemeFiles();
     return appearance;
   }
@@ -385,6 +405,8 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
 
   /// What follows the account to our other devices: the look, not what
   /// suits one screen (text size, density, spacing stay with the device).
+  /// Message headers go to the devices of the same kind, phones or
+  /// computers.
   Map<String, Object?> get synced {
     final v = value;
     return {
@@ -396,8 +418,10 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       'chat_font': v.chatFont.name,
       'saturation': v.saturation,
       'reduce_motion': v.reduceMotion,
-      'header_cozy': v.cozyHeader.encode(),
-      'header_compact': v.compactHeader.encode(),
+      'headers': {
+        _headersThere: ?_otherHeaders,
+        _headersHere: {'cozy': v.cozyHeader.encode(), 'compact': v.compactHeader.encode()},
+      },
       'clock': v.clock.style.key,
       'clock_seconds': v.clock.seconds,
       'hidden_flair': [for (final f in v.hiddenFlair) f.key],
@@ -418,6 +442,10 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
     final v = value;
     String? text(Object? o) => o is String ? o : null;
     final seconds = json['clock_seconds'];
+    final headers = json['headers'];
+    final here = headers is Map ? headers[_headersHere] : null;
+    final mine = here is Map ? here : const {};
+    if (headers is Map && headers[_headersThere] != null) _otherHeaders = headers[_headersThere];
     final next = AppearanceSettings(
       theme: theme(json['theme']) ?? v.theme,
       darkTheme: theme(json['dark_theme']) ?? v.darkTheme,
@@ -432,11 +460,11 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       density: v.density,
       groupSpacing: v.groupSpacing,
       effects: v.effects,
-      cozyHeader: switch (text(json['header_cozy'])) {
+      cozyHeader: switch (text(mine['cozy'])) {
         final saved? => HeaderLayout.decode(saved, v.cozyHeader),
         null => v.cozyHeader,
       },
-      compactHeader: switch (text(json['header_compact'])) {
+      compactHeader: switch (text(mine['compact'])) {
         final saved? => HeaderLayout.decode(saved, v.compactHeader),
         null => v.compactHeader,
       },
@@ -464,6 +492,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       await prefs.setBool(_reduceMotionKey, next.reduceMotion);
       await prefs.setString(_cozyHeaderKey, next.cozyHeader.encode());
       await prefs.setString(_compactHeaderKey, next.compactHeader.encode());
+      if (_otherHeaders != null) await prefs.setString(_otherHeadersKey, jsonEncode(_otherHeaders));
       await prefs.setString(_clockKey, next.clock.style.key);
       await prefs.setBool(_secondsKey, next.clock.seconds);
       await prefs.setString(_hiddenFlairKey, encodeFlair(next.hiddenFlair));

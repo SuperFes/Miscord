@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/appearance_sync.dart';
+import 'package:miscord/src/message_header.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -76,5 +77,34 @@ void main() {
     await appearance.setChatTextSize(13);
     await Future<void>.delayed(const Duration(milliseconds: 60));
     expect(account.saved, hasLength(1));
+  });
+
+  test('phones and computers each keep their own message headers', () async {
+    final spare = HeaderLayout.cozy.withShown(HeaderPiece.tags, false);
+    final desk = Appearance()..phone = false;
+    final account = _Account();
+    final sync = AppearanceSync(desk, account, wait: Duration.zero);
+    addTearDown(sync.dispose);
+
+    // A phone's layout, as it came from one: the computer keeps its own,
+    // and sends the phone's back as it was beside it.
+    final phones = {'cozy': spare.encode(), 'compact': HeaderLayout.compact.encode()};
+    account.incoming.add(
+      jsonEncode({
+        'headers': {'phone': phones},
+      }),
+    );
+    await pumpEventQueue();
+    expect(desk.value.cozyHeader, HeaderLayout.cozy);
+    await desk.setSaturation(0.5);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    final sent = account.saved.last['headers'] as Map<String, Object?>;
+    expect(sent['phone'], phones);
+    expect((sent['desktop'] as Map)['cozy'], HeaderLayout.cozy.encode());
+
+    // A phone takes the phones' layout.
+    final phone = Appearance()..phone = true;
+    await phone.applySynced(jsonDecode(jsonEncode({'headers': sent})) as Map<String, Object?>);
+    expect(phone.value.cozyHeader, spare);
   });
 }

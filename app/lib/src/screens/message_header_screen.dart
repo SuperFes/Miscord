@@ -9,7 +9,7 @@ import '../widgets/chat_preview.dart';
 
 /// Lays out the line above each message: which pieces show, in what order,
 /// and how its time is written, with the chat shown as it'll look. Cozy and
-/// compact each have their own.
+/// compact each have their own, and phones and computers theirs.
 class MessageHeaderScreen extends StatefulWidget {
   const MessageHeaderScreen({super.key, required this.appearance});
 
@@ -124,7 +124,11 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           heading('What shows, in order'),
-                          detail('Drag a piece by its handle to move it; switch it off to leave it out.'),
+                          detail(
+                            'Drag a piece by its handle to move it; switch it off to leave it out. '
+                            '${_appearance.phone ? 'Your phones' : 'Your computers'} share this; '
+                            '${_appearance.phone ? 'computers' : 'phones'} keep their own.',
+                          ),
                           const SizedBox(height: 4),
                           ReorderableListView(
                             shrinkWrap: true,
