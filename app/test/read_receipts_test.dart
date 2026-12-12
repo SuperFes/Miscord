@@ -19,6 +19,7 @@ TimelineEntry _message(String id, {required bool own, List<String> readBy = cons
         reactions: const [],
         sendState: state ?? const SendState.sent(),
         readBy: readBy,
+        playing: const [],
       ),
     );
 

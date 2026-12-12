@@ -18,6 +18,7 @@ EventEntry _message(String body) => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 void main() {

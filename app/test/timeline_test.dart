@@ -18,6 +18,7 @@ TimelineEntry _msg(String id, {String sender = '@a:x', int minute = 0, ReplyPrev
         thread: null,
         sendState: const SendState.sent(),
         readBy: const [],
+        playing: const [],
       ),
     );
 

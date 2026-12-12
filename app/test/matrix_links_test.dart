@@ -43,6 +43,7 @@ class _LinkingClient extends FakeClient {
             reactions: const [],
             sendState: const SendState.sent(),
             readBy: const [],
+            playing: const [],
           ),
         ),
       ]);
@@ -95,6 +96,7 @@ class _CaptionClient extends _LinkingClient {
             reactions: const [],
             sendState: const SendState.sent(),
             readBy: const [],
+            playing: const [],
           ),
         ),
       ]);

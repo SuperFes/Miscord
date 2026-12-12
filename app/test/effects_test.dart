@@ -27,6 +27,7 @@ TimelineEntry _msg(String body, {String? effect, Duration ago = Duration.zero}) 
     thread: null,
     sendState: const SendState.sent(),
     readBy: const [],
+    playing: const [],
   ),
 );
 

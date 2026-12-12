@@ -23,6 +23,7 @@ EventEntry _joined(String id, String sender, String name, {bool own = false}) =>
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 /// Notes what's sent, and which kind of timeline was opened.

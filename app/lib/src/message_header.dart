@@ -15,7 +15,8 @@ enum HeaderPiece {
   tags('tags', 'Your tags on them'),
   time('time', 'Time'),
   localTime('local_time', 'Their time then'),
-  status('status', 'Their status then');
+  status('status', 'Their status then'),
+  playing('playing', 'What they were playing then');
 
   const HeaderPiece(this.key, this.label);
 
@@ -101,6 +102,7 @@ class HeaderLayout {
       HeaderPiece.time,
       HeaderPiece.localTime,
       HeaderPiece.status,
+      HeaderPiece.playing,
     ],
     {HeaderPiece.pronouns, HeaderPiece.localTime},
     StampStyle.day,
@@ -118,8 +120,9 @@ class HeaderLayout {
       HeaderPiece.pronouns,
       HeaderPiece.role,
       HeaderPiece.status,
+      HeaderPiece.playing,
     ],
-    {HeaderPiece.localTime, HeaderPiece.pronouns, HeaderPiece.role, HeaderPiece.status},
+    {HeaderPiece.localTime, HeaderPiece.pronouns, HeaderPiece.role, HeaderPiece.status, HeaderPiece.playing},
     StampStyle.time,
   );
 

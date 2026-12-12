@@ -48,6 +48,7 @@ class _PictureClient extends FakeClient {
             reactions: const [],
             sendState: const SendState.sent(),
             readBy: const [],
+            playing: const [],
           ),
         ),
       ]);

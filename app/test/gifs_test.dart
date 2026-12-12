@@ -109,6 +109,7 @@ EventEntry _gifMessage() => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 Future<void> _settle(WidgetTester tester) async {

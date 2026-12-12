@@ -18704,8 +18704,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventEntry dco_decode_event_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 21)
-      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    if (arr.length != 22)
+      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
     return EventEntry(
       id: dco_decode_item_id(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -18727,7 +18727,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwarded: dco_decode_opt_box_autoadd_forwarded(arr[17]),
       status: dco_decode_opt_box_autoadd_user_status(arr[18]),
       localTime: dco_decode_opt_box_autoadd_sender_time(arr[19]),
-      lang: dco_decode_opt_String(arr[20]),
+      playing: dco_decode_list_playing_now(arr[20]),
+      lang: dco_decode_opt_String(arr[21]),
     );
   }
 
@@ -23483,6 +23484,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_forwarded = sse_decode_opt_box_autoadd_forwarded(deserializer);
     var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
     var var_localTime = sse_decode_opt_box_autoadd_sender_time(deserializer);
+    var var_playing = sse_decode_list_playing_now(deserializer);
     var var_lang = sse_decode_opt_String(deserializer);
     return EventEntry(
       id: var_id,
@@ -23505,6 +23507,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwarded: var_forwarded,
       status: var_status,
       localTime: var_localTime,
+      playing: var_playing,
       lang: var_lang,
     );
   }
@@ -29396,6 +29399,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_forwarded(self.forwarded, serializer);
     sse_encode_opt_box_autoadd_user_status(self.status, serializer);
     sse_encode_opt_box_autoadd_sender_time(self.localTime, serializer);
+    sse_encode_list_playing_now(self.playing, serializer);
     sse_encode_opt_String(self.lang, serializer);
   }
 

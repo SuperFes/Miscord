@@ -15,6 +15,11 @@
 //!
 //! Off until it's turned on (`com.miscord.activity_settings`), with music
 //! and games each on their own and a list of what's never shown.
+//!
+//! If chosen, our messages carry what we were playing as we sent them
+//! (`com.miscord.playing`, inside the encryption in encrypted rooms): the
+//! game and the track by name, nothing more, kept as the message first had
+//! it, as its status is.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -36,6 +41,8 @@ pub const RPC_STABLE: &str = "m.rpc";
 pub const DEVICE_PREFIX: &str = "com.miscord.activity.";
 /// Whether activity is shared, and what of it.
 pub const SETTINGS: &str = "com.miscord.activity_settings";
+/// The field in a message's content saying what its sender was playing.
+pub const MESSAGE_FIELD: &str = "com.miscord.playing";
 
 /// How long a record counts for after it's written.
 const LASTS: Duration = Duration::from_secs(3 * 60);
@@ -297,6 +304,55 @@ fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
     activity.tidy()
 }
 
+/// What a message carries for `shown` at `now`: the game and the track,
+/// by name, player and artist alone; `None` when nothing's on or it's
+/// stopped counting.
+pub fn message_stamp(shown: &Shown, now: u64) -> Option<Value> {
+    if shown.until <= now {
+        return None;
+    }
+    let plain = |a: &Activity| Activity {
+        kind: a.kind,
+        name: a.name.clone(),
+        artist: a.artist.clone(),
+        album: None,
+        app: a.app.clone(),
+        details: None,
+        since: None,
+        ends: None,
+        picture: None,
+    };
+    let list: Vec<Activity> = shown.game.iter().chain(shown.music.iter()).map(plain).collect();
+    (!list.is_empty()).then(|| serde_json::to_value(list).ok()).flatten()
+}
+
+/// What a message's `content` says its sender was playing: a game, then
+/// music, read carefully.
+pub fn on_message(content: &Value) -> Vec<Activity> {
+    let Some(list) = content.get(MESSAGE_FIELD).and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out: Vec<Activity> = list
+        .iter()
+        .take(2)
+        .filter_map(|v| serde_json::from_value::<Activity>(v.clone()).ok())
+        .filter_map(|a| {
+            Activity {
+                album: None,
+                details: None,
+                since: None,
+                ends: None,
+                picture: None,
+                ..a
+            }
+            .tidy()
+        })
+        .collect();
+    out.sort_by_key(|a| a.kind);
+    out.dedup_by_key(|a| a.kind);
+    out
+}
+
 /// What's shared, as chosen.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
@@ -313,6 +369,9 @@ pub struct Settings {
     /// to a call: only if allowed.
     #[serde(default)]
     pub browsers: bool,
+    /// What's playing put on our messages too, as they're sent.
+    #[serde(default)]
+    pub messages: bool,
 }
 
 fn yes() -> bool {
@@ -327,6 +386,7 @@ impl Default for Settings {
             games: true,
             hidden: Vec::new(),
             browsers: false,
+            messages: false,
         }
     }
 }
@@ -421,6 +481,8 @@ pub struct ActivityHub {
     wake: Notify,
     run: tokio::sync::Mutex<Run>,
     art: crate::activity_art::ArtCache,
+    /// The answer as last worked out, for our messages, while they carry it.
+    for_messages: Mutex<Option<Shown>>,
 }
 
 impl ActivityHub {
@@ -457,6 +519,13 @@ impl ActivityHub {
     /// Whether anything of `kind` is shared, so a source should look.
     pub fn wants(&self, kind: Kind) -> bool {
         self.settings.lock().unwrap().wants(kind)
+    }
+
+    /// What our next message carries of what we're playing, if that's
+    /// chosen and anything's on.
+    pub fn message_stamp(&self) -> Option<Value> {
+        let shown = self.for_messages.lock().unwrap().clone()?;
+        message_stamp(&shown, now_ms())
     }
 
     /// Looks again now: the settings changed, or another device's record.
@@ -547,6 +616,7 @@ impl ActivityHub {
         }
         let shown = merge(&records, now);
         let nothing = shown.is_empty();
+        *self.for_messages.lock().unwrap() = (settings.enabled && settings.messages).then(|| shown.clone());
 
         if shown.publisher.as_deref() == Some(me.as_str()) {
             let renew = match &run.published {
@@ -746,6 +816,41 @@ mod tests {
         assert_eq!(back[0].name, "Voxel Sandbox Game");
         assert_eq!(back[0].details.as_deref(), Some("Overworld · Playing on a server"));
         assert_eq!(back[0].picture, None, "only mxc:// pictures");
+    }
+
+    #[test]
+    fn a_message_carries_names_alone_and_reads_back() {
+        let mut g = game("HOG", 1000);
+        g.picture = Some("mxc://s/art".into());
+        g.details = Some("Chapter 3".into());
+        let shown = Shown {
+            game: Some(g),
+            music: Some(music("Song", 2000)),
+            publisher: Some("A".into()),
+            until: 10_000,
+        };
+        assert_eq!(message_stamp(&shown, 10_000), None, "not once it's stopped counting");
+        let stamp = message_stamp(&shown, 5000).unwrap();
+        let text = stamp.to_string();
+        assert!(!text.contains("mxc") && !text.contains("since") && !text.contains("Chapter"), "{text}");
+        let back = on_message(&json!({ MESSAGE_FIELD: stamp }));
+        assert_eq!(back.len(), 2);
+        assert_eq!((back[0].kind, back[0].name.as_str()), (Kind::Game, "HOG"));
+        assert_eq!((back[1].name.as_str(), back[1].artist.as_deref()), ("Song", Some("Artist")));
+        assert_eq!(message_stamp(&Shown::default(), 0), None);
+    }
+
+    #[test]
+    fn what_a_message_says_is_read_carefully() {
+        assert!(on_message(&json!({ "body": "hi" })).is_empty());
+        assert!(on_message(&json!({ MESSAGE_FIELD: "HOG" })).is_empty());
+        let read = on_message(&json!({ MESSAGE_FIELD: [
+            { "kind": "music", "name": "B", "picture": "mxc://s/x", "since": 5 },
+            { "kind": "music", "name": "A" },
+            { "kind": "game", "name": "  " },
+        ] }));
+        assert_eq!(read.len(), 1, "one of a kind, none without a name");
+        assert_eq!((read[0].name.as_str(), read[0].picture.as_ref(), read[0].since), ("B", None, None));
     }
 
     #[test]

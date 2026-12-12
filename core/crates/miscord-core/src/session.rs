@@ -4273,7 +4273,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -4285,12 +4285,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].

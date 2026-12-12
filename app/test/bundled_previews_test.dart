@@ -29,6 +29,7 @@ EventEntry _message(String id, {required bool own, List<LinkPreview>? bundled}) 
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
   bundledPreviews: bundled,
 );
 

@@ -46,6 +46,7 @@ EventEntry _message() => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 Widget _app(UserTagStore store, Widget child, {String? server}) => MaterialApp(

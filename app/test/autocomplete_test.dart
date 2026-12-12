@@ -442,6 +442,7 @@ void main() {
           reactions: const [],
           sendState: const SendState.sent(),
           readBy: const [],
+          playing: const [],
         ),
       );
       tester.testTextInput.log.clear();
@@ -474,6 +475,7 @@ void main() {
         reactions: const [],
         sendState: const SendState.sent(),
         readBy: const [],
+        playing: const [],
       );
       await pump(tester);
       final field = tester.widget<TextField>(find.byType(TextField)).controller!;

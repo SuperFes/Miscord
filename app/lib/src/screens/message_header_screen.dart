@@ -32,6 +32,7 @@ IconData _icon(HeaderPiece piece) => switch (piece) {
   HeaderPiece.time => Icons.schedule_rounded,
   HeaderPiece.localTime => Icons.public_rounded,
   HeaderPiece.status => Icons.chat_bubble_outline_rounded,
+  HeaderPiece.playing => Icons.sports_esports_outlined,
 };
 
 String _about(HeaderPiece piece) => switch (piece) {
@@ -44,6 +45,7 @@ String _about(HeaderPiece piece) => switch (piece) {
   HeaderPiece.localTime =>
     'The time where they were, if they show their time zone on their profile; left out when it was the same as yours',
   HeaderPiece.status => 'The status they had when they sent it, if they send it with their messages',
+  HeaderPiece.playing => 'The game or music they had on when they sent it, if they share that with their messages',
 };
 
 class _MessageHeaderScreenState extends State<MessageHeaderScreen> {

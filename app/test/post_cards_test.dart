@@ -23,6 +23,7 @@ EventEntry _message(String body) => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 void main() {
@@ -205,6 +206,7 @@ void main() {
       reactions: const [],
       sendState: const SendState.sent(),
       readBy: const [],
+      playing: const [],
       bundledPreviews: const [video, page],
     );
     var shown = actions.previewsOf(event);

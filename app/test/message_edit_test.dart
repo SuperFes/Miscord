@@ -16,6 +16,7 @@ EventEntry _message(String body, {bool edited = false}) => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 // An edit came in, but the message went on showing its old text until the

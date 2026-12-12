@@ -22,7 +22,7 @@ class _Account implements AccountSettings {
   Future<void> save(String json) async => saved.add(jsonDecode(json) as Map<String, Object?>);
 }
 
-EventEntry _message({UserStatus? status}) => EventEntry(
+EventEntry _message({UserStatus? status, List<PlayingNow> playing = const []}) => EventEntry(
   id: const ItemId.event(r'$m'),
   sender: '@brother:x',
   senderName: 'Brother',
@@ -35,6 +35,7 @@ EventEntry _message({UserStatus? status}) => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: playing,
   status: status,
 );
 
@@ -70,6 +71,43 @@ void main() {
 
     await tester.pumpWidget(_app(MessageTile(event: _message(), grouped: false, actions: actions)));
     expect(find.byType(SentStatus), findsNothing);
+  });
+
+  testWidgets('a message shows what its sender had on, a game first', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        MessageTile(
+          event: _message(
+            playing: const [
+              PlayingNow(game: true, name: 'HOG'),
+              PlayingNow(game: false, name: 'Song', artist: 'Artist'),
+            ],
+          ),
+          grouped: false,
+          actions: actions,
+        ),
+      ),
+    );
+    expect(find.text('HOG'), findsOneWidget);
+    expect(find.byIcon(Icons.sports_esports_rounded), findsOneWidget);
+    expect(find.byTooltip('Playing HOG\nListening to Song by Artist'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(
+        MessageTile(
+          event: _message(
+            playing: const [PlayingNow(game: false, name: 'Song', artist: 'Artist')],
+          ),
+          grouped: false,
+          actions: actions,
+        ),
+      ),
+    );
+    expect(find.text('Song · Artist'), findsOneWidget);
+    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+
+    await tester.pumpWidget(_app(MessageTile(event: _message(), grouped: false, actions: actions)));
+    expect(find.byType(SentPlaying), findsNothing);
   });
 
   testWidgets('the status box sets the status and puts it on messages', (tester) async {

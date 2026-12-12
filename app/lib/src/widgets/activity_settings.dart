@@ -21,6 +21,7 @@ class ActivityChoices {
     this.music = true,
     this.games = true,
     this.browsers = false,
+    this.messages = false,
     this.hidden = const [],
   });
 
@@ -28,6 +29,9 @@ class ActivityChoices {
   final bool music;
   final bool games;
   final bool browsers;
+
+  /// Put on our messages too, as they're sent.
+  final bool messages;
 
   /// Games and players never shown, by name.
   final List<String> hidden;
@@ -42,6 +46,7 @@ class ActivityChoices {
         music: flag('music', true),
         games: flag('games', true),
         browsers: flag('browsers', false),
+        messages: flag('messages', false),
         hidden: [
           for (final h in d['hidden'] is List ? d['hidden'] as List : const [])
             if (h is String && h.trim().isNotEmpty) h.trim(),
@@ -52,17 +57,30 @@ class ActivityChoices {
     }
   }
 
-  String toJson() =>
-      jsonEncode({'enabled': enabled, 'music': music, 'games': games, 'browsers': browsers, 'hidden': hidden});
+  String toJson() => jsonEncode({
+    'enabled': enabled,
+    'music': music,
+    'games': games,
+    'browsers': browsers,
+    'messages': messages,
+    'hidden': hidden,
+  });
 
-  ActivityChoices copyWith({bool? enabled, bool? music, bool? games, bool? browsers, List<String>? hidden}) =>
-      ActivityChoices(
-        enabled: enabled ?? this.enabled,
-        music: music ?? this.music,
-        games: games ?? this.games,
-        browsers: browsers ?? this.browsers,
-        hidden: hidden ?? this.hidden,
-      );
+  ActivityChoices copyWith({
+    bool? enabled,
+    bool? music,
+    bool? games,
+    bool? browsers,
+    bool? messages,
+    List<String>? hidden,
+  }) => ActivityChoices(
+    enabled: enabled ?? this.enabled,
+    music: music ?? this.music,
+    games: games ?? this.games,
+    browsers: browsers ?? this.browsers,
+    messages: messages ?? this.messages,
+    hidden: hidden ?? this.hidden,
+  );
 
   @override
   bool operator ==(Object other) => other is ActivityChoices && other.toJson() == toJson();
@@ -167,6 +185,13 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           'Started from Steam (Linux and Windows), or Lutris or Heroic on Linux',
           _choices.games,
           (v) => _choices.copyWith(games: v),
+        ),
+        toggle(
+          'On your messages too',
+          'Each message you send keeps what was on as you sent it, for those who show it beside your name. '
+              'It stays on the message after the song or game ends',
+          _choices.messages,
+          (v) => _choices.copyWith(messages: v),
         ),
         const SizedBox(height: 16),
         title('Never show'),

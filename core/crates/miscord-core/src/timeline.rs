@@ -305,6 +305,9 @@ pub struct EventEntry {
     pub status: Option<crate::message_status::MessageStatus>,
     /// The sender's clock when they sent it; see [`crate::message_time`].
     pub local_time: Option<crate::message_time::LocalTime>,
+    /// What the sender was playing when they sent it, a game first; see
+    /// [`crate::activity::on_message`].
+    pub playing: Vec<crate::activity::Activity>,
     /// The language it's in, as the sender's device found it; see
     /// [`crate::message_lang`].
     pub lang: Option<String>,
@@ -647,6 +650,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         shield: shield(event),
         status: sender_status(event),
         local_time: sender_local_time(event),
+        playing: sender_playing(event),
         lang: message_lang(event),
     }
 }
@@ -670,6 +674,17 @@ fn sender_local_time(event: &EventTimelineItem) -> Option<crate::message_time::L
     }
     let json: serde_json::Value = raw.deserialize_as().ok()?;
     crate::message_time::LocalTime::of(&json["content"])
+}
+
+/// What the sender was playing as the message first carried it.
+fn sender_playing(event: &EventTimelineItem) -> Vec<crate::activity::Activity> {
+    let Some(raw) = event.original_json() else { return Vec::new() };
+    if !raw.json().get().contains(crate::activity::MESSAGE_FIELD) {
+        return Vec::new();
+    }
+    raw.deserialize_as::<serde_json::Value>()
+        .map(|json| crate::activity::on_message(&json["content"]))
+        .unwrap_or_default()
 }
 
 /// The language the sender's device found the message in as it was sent.
@@ -1160,6 +1175,7 @@ pub struct RoomTimeline {
     late: Option<(Arc<LateEdits>, AbortOnDrop)>,
     /// Our status, for our messages to carry; see [`crate::message_status`].
     own_status: Arc<crate::message_status::OwnStatus>,
+    activity: Option<Arc<crate::activity::ActivityHub>>,
 }
 
 /// Stops a task when dropped.
@@ -1265,6 +1281,7 @@ impl RoomTimeline {
             follows: None,
             late: None,
             own_status: Default::default(),
+            activity: None,
         })
     }
 
@@ -1275,9 +1292,15 @@ impl RoomTimeline {
         self
     }
 
-    /// Our status as the session knows it, for our messages to carry.
-    pub fn with_own_status(mut self, own_status: Arc<crate::message_status::OwnStatus>) -> Self {
+    /// Our status as the session knows it, and what we're playing, for our
+    /// messages to carry.
+    pub fn with_own_status(
+        mut self,
+        own_status: Arc<crate::message_status::OwnStatus>,
+        activity: Arc<crate::activity::ActivityHub>,
+    ) -> Self {
         self.own_status = own_status;
+        self.activity = Some(activity);
         self
     }
 
@@ -1373,9 +1396,9 @@ impl RoomTimeline {
     }
 
     /// Our own fields for a message: [`crate::compose::SILENT`] when
-    /// `silent`, our status where we put it on messages, our local time
-    /// while we show our time zone, and the language of `text` (what's
-    /// typed) when it can be told.
+    /// `silent`, our status and what we're playing where we put them on
+    /// messages, our local time while we show our time zone, and the
+    /// language of `text` (what's typed) when it can be told.
     async fn extras(&self, silent: bool, text: Option<&str>) -> serde_json::Map<String, serde_json::Value> {
         let mut extra = serde_json::Map::new();
         if silent {
@@ -1389,6 +1412,9 @@ impl RoomTimeline {
         }
         if let Some(time) = self.own_status.local_time(&self.timeline.room().client()).await {
             extra.insert(crate::message_time::FIELD.to_owned(), time);
+        }
+        if let Some(playing) = self.activity.as_ref().and_then(|a| a.message_stamp()) {
+            extra.insert(crate::activity::MESSAGE_FIELD.to_owned(), playing);
         }
         extra
     }

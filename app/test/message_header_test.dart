@@ -25,6 +25,7 @@ EventEntry _message({SenderTime? localTime}) => EventEntry(
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
   status: const UserStatus(emoji: '🌙', text: 'Up late'),
   localTime: localTime,
 );

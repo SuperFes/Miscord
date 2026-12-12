@@ -36,6 +36,7 @@ TimelineEntry _message(int i) => TimelineEntry.event(
     thread: null,
     sendState: const SendState.sent(),
     readBy: const [],
+    playing: const [],
   ),
 );
 

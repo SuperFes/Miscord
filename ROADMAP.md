@@ -191,8 +191,13 @@ on, nor by a phone with a song paused.
 - [x] **Yours to limit**: off until turned on, music and games each on
       their own, a list of games and players never shown. Presence is the
       same everywhere in Matrix, so it can't differ from server to server
-- [ ] **What they were playing on their messages**, beside their status,
-      and in the header's layout (0.25)
+- [x] **What they were playing on their messages**, beside their status,
+      and in the header's layout (0.25): if chosen (Settings → Activity →
+      On your messages too, off to begin with), each message carries the
+      game and track by name as all our devices' answer had them
+      (`com.miscord.playing`, inside the encryption; no pictures or
+      times), kept as first sent; "What they were playing then" is a
+      piece of the header, on in cozy and off in compact
 - [ ] **Scrobbling** to ListenBrainz (open source, a token to connect)
       and Last.fm: each device scrobbles what it plays itself, so nothing
       counts twice, and a player that scrobbles on its own (Amarok,

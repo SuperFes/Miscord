@@ -22,6 +22,7 @@ import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
 import '../widgets/scroll_through.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/playing_now.dart' show playingLine;
 import '../widgets/profile_card.dart' show statusLine;
 import '../widgets/roles.dart';
 import '../user_tags.dart' show UserTagChips, showUserTagEditor, UserTagScope;
@@ -942,6 +943,7 @@ class _MessageTileState extends State<MessageTile> {
         final status? => SentStatus(status: status),
         null => null,
       },
+      HeaderPiece.playing => e.playing.isEmpty ? null : SentPlaying(playing: e.playing),
     };
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2431,6 +2433,48 @@ class SenderClock extends StatelessWidget {
         line(context, timestampMs, time, look),
         maxLines: 1,
         style: TextStyle(color: context.colors.textFaint, fontSize: size),
+      ),
+    );
+  }
+}
+
+/// What the sender had on when they sent the message: the game, or the
+/// track, with what kind it is, muted, cut short, in full on hover.
+class SentPlaying extends StatelessWidget {
+  const SentPlaying({super.key, required this.playing});
+
+  /// A game first.
+  final List<PlayingNow> playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final first = playing.first;
+    final style = TextStyle(color: c.textFaint, fontSize: 12);
+    return Tooltip(
+      message: playing.map(playingLine).join('\n'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              first.game ? Icons.sports_esports_rounded : Icons.music_note_rounded,
+              size: 13,
+              color: c.textFaint,
+              semanticLabel: first.game ? 'Playing' : 'Listening to',
+            ),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                first.game || first.artist == null ? first.name : '${first.name} · ${first.artist}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

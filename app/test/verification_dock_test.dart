@@ -78,6 +78,7 @@ EventEntry _request({required String from, required String to, Duration ago = Du
   reactions: const [],
   sendState: const SendState.sent(),
   readBy: const [],
+  playing: const [],
 );
 
 // The generated variant's own name.

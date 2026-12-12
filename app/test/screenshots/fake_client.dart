@@ -455,6 +455,7 @@ TimelineEntry _msg(
     thread: thread,
     sendState: sendState,
     readBy: readBy,
+    playing: const [],
     shield: shield,
   ),
 );

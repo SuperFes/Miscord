@@ -23858,6 +23858,7 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
         let mut var_localTime =
             <Option<crate::api::timeline_types::SenderTime>>::sse_decode(deserializer);
+        let mut var_playing = <Vec<crate::api::types::PlayingNow>>::sse_decode(deserializer);
         let mut var_lang = <Option<String>>::sse_decode(deserializer);
         return crate::api::timeline_types::EventEntry {
             id: var_id,
@@ -23880,6 +23881,7 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
             forwarded: var_forwarded,
             status: var_status,
             local_time: var_localTime,
+            playing: var_playing,
             lang: var_lang,
         };
     }
@@ -31523,6 +31525,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EventEntry {
             self.forwarded.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
             self.local_time.into_into_dart().into_dart(),
+            self.playing.into_into_dart().into_dart(),
             self.lang.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -36173,6 +36176,7 @@ impl SseEncode for crate::api::timeline_types::EventEntry {
         <Option<crate::api::timeline_types::Forwarded>>::sse_encode(self.forwarded, serializer);
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);
         <Option<crate::api::timeline_types::SenderTime>>::sse_encode(self.local_time, serializer);
+        <Vec<crate::api::types::PlayingNow>>::sse_encode(self.playing, serializer);
         <Option<String>>::sse_encode(self.lang, serializer);
     }
 }

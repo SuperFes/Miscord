@@ -43,10 +43,19 @@ void main() {
     await tester.pump();
     expect(account.saved.last['music'], isFalse);
 
+    final messages = find.widgetWithText(SwitchListTile, 'On your messages too');
+    expect(tester.widget<SwitchListTile>(messages).value, isFalse, reason: 'not on messages unless chosen');
+    await tester.ensureVisible(messages);
+    await tester.tap(messages);
+    await tester.pump();
+    expect(account.saved.last['messages'], isTrue);
+
     await tester.enterText(find.byType(TextField), '  Firefox ');
+    await tester.ensureVisible(find.text('Add'));
     await tester.tap(find.text('Add'));
     await tester.pump();
     expect(account.saved.last['hidden'], ['Firefox']);
+    await tester.ensureVisible(find.byTooltip('Show Firefox again'));
     await tester.tap(find.byTooltip('Show Firefox again'));
     await tester.pump();
     expect(account.saved.last['hidden'], isEmpty);

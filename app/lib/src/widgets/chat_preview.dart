@@ -88,6 +88,7 @@ class _ChatPreviewState extends State<ChatPreview> {
     int minutesAgo, {
     UserStatus? status,
     SenderTime? localTime,
+    List<PlayingNow> playing = const [],
   }) => EventEntry(
     id: ItemId.event(id),
     sender: sender,
@@ -101,6 +102,7 @@ class _ChatPreviewState extends State<ChatPreview> {
     reactions: const [],
     sendState: const SendState.sent(),
     readBy: const [],
+    playing: playing,
     status: status,
     localTime: localTime,
   );
@@ -127,7 +129,17 @@ class _ChatPreviewState extends State<ChatPreview> {
         false,
       ),
       (_message('b', _robin, 'Robin', 'Thinking around eight.', 2), true),
-      (_message('c', _ash, 'Ash', 'Count me in! I\'ll bring snacks 🍿', 1), false),
+      (
+        _message(
+          'c',
+          _ash,
+          'Ash',
+          'Count me in! I\'ll bring snacks 🍿',
+          1,
+          playing: const [PlayingNow(game: false, name: 'Snack Attack', artist: 'The Crunch')],
+        ),
+        false,
+      ),
     ];
     Widget preview = Container(
       clipBehavior: Clip.antiAlias,

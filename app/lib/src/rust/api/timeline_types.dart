@@ -160,6 +160,10 @@ class EventEntry {
   /// The sender's clock when they sent it, where they show their time zone.
   final SenderTime? localTime;
 
+  /// What the sender was playing when they sent it, a game first; no
+  /// times or pictures, just names.
+  final List<PlayingNow> playing;
+
   /// The language it's in (a BCP 47 tag, `en`), as the sender's device
   /// found it as it was sent; none when it couldn't say or wasn't Miscord.
   final String? lang;
@@ -185,6 +189,7 @@ class EventEntry {
     this.forwarded,
     this.status,
     this.localTime,
+    required this.playing,
     this.lang,
   });
 
@@ -210,6 +215,7 @@ class EventEntry {
       forwarded.hashCode ^
       status.hashCode ^
       localTime.hashCode ^
+      playing.hashCode ^
       lang.hashCode;
 
   @override
@@ -237,6 +243,7 @@ class EventEntry {
           forwarded == other.forwarded &&
           status == other.status &&
           localTime == other.localTime &&
+          playing == other.playing &&
           lang == other.lang;
 }
 

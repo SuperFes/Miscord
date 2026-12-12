@@ -867,6 +867,7 @@ class _FormattedClient extends FakeClient {
             reactions: const [],
             sendState: const SendState.sent(),
             readBy: const [],
+            playing: const [],
           ),
         ),
       ]);
