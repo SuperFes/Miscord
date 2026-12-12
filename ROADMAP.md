@@ -243,30 +243,31 @@ Miscord talking with the rest of the computer, both ways (agreed
 2026-12-12). Messages, rooms and bots already have Matrix's own API on
 the homeserver; this is for what's on this computer only.
 
-- [ ] **Our own API**: D-Bus on the session bus on Linux, a named pipe on
+- [x] **Our own API**: D-Bus on the session bus on Linux, a named pipe on
       Windows, only for the user's own account; controls and counts, never
       messages. Mute, deafen, push-to-talk, leave the call; set status and
       what's playing; unread and mention counts, whether in a call and
       muted; open a room or server, start a call. Documented as Miscord's
       own, for anyone to build on
-- [ ] **`miscord-ctl`**: the API from the command line, for desktop
+- [x] **`miscord-ctl`**: the API from the command line, for desktop
       shortcuts (push-to-talk on Wayland without the portal), Stream Deck
       and scripts; `miscord-ctl watch` prints events one to a line
-- [ ] **Events out**: a mention or DM, a call joined or left, muted or
+- [x] **Events out**: a mention or DM, a call joined or left, muted or
       unmuted, someone ringing; for scripts and the like (an "on air"
       light through Home Assistant, music paused as a call starts)
-- [ ] **Phone calls through KDE Connect**: its telephony signals on
+- [x] **Phone calls through KDE Connect**: its telephony signals on
       D-Bus; while the phone rings or is answered, mute (or mute and
       deafen) in a voice call, or say "On the phone", as chosen, and put
       it back after
-- [ ] **Miscord as an MPRIS player**: voice messages and videos playing
+- [x] **Miscord as an MPRIS player**: voice messages and videos playing
       here answer media keys, Plasma's media widget, and KDE Connect's
       pausing during calls
-- [ ] **Awake during calls**: the screen saver and sleep held off
-      (org.freedesktop.ScreenSaver / logind inhibitor; on Windows,
-      SetThreadExecutionState)
-- [ ] **The desktop's Do Not Disturb** (KDE, GNOME, Windows' Focus)
-      followed by ours, and the other way if chosen; locking the screen
+- [x] **Awake during calls**: the screen saver and sleep held off
+      (the portal's Inhibit, else org.freedesktop.ScreenSaver; on
+      Windows, SetThreadExecutionState)
+- [x] **The desktop's Do Not Disturb** (KDE, GNOME; on Windows,
+      presenting and quiet hours, as Focus isn't told to apps) followed by
+      ours, and Plasma's following ours if chosen; locking the screen
       idles at once
 - [ ] As time allows: KRunner (rooms and people from Plasma's
       launcher), Windows' taskbar preview buttons (mute, deafen, leave)
