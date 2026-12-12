@@ -29,6 +29,10 @@ class _Backend implements DesktopBackend {
   @override
   void setMedia(DesktopMedia? media) {}
 
+  final rooms = <List<DesktopRoom>>[];
+  @override
+  void setRooms(List<DesktopRoom> rooms) => this.rooms.add(rooms);
+
   @override
   void stop() => stops++;
 
@@ -55,7 +59,7 @@ class _Controls implements DesktopControls {
   @override
   void playing(String? name, String? details) => done.add('playing $name $details');
   @override
-  void open(String room) => done.add('open $room');
+  void open(String room, {String? token}) => done.add('open $room ${token ?? ''}'.trim());
   @override
   void call(String room) => done.add('call $room');
   @override
@@ -109,6 +113,7 @@ void main() {
       DesktopCommand.desktopQuiet(on_: false),
       DesktopCommand.locked(on_: true),
       DesktopCommand.media(),
+      DesktopCommand.found(room: '!a:x', token: 'tok'),
     ]) {
       backend.commands!.add(c);
     }
@@ -125,6 +130,7 @@ void main() {
       'quiet false',
       'locked true',
       'media null',
+      'open !a:x tok',
     ]);
     api.dispose();
     expect(backend.stops, 1);
@@ -140,6 +146,11 @@ void main() {
     expect(backend.states, [_state]);
     api.event('mention', {'room': '!a'});
     expect(backend.told.single.$1, 'mention');
+    const room = DesktopRoom(id: '!a', name: '#general', place: 'Games', direct: false);
+    api
+      ..rooms(const [room])
+      ..rooms(const [room]);
+    expect(backend.rooms, hasLength(1));
 
     expect(backend.settings.single.api, isTrue);
     expect(backend.settings.single.phone, isTrue);

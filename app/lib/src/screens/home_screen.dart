@@ -457,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _acceptAnswers(list.invites);
       _badge.show(badgeCount(list) + _othersMentions);
       _showTray();
+      _desktop?.rooms(desktopRooms(list));
       _presence.follow(#dms, [
         for (final dm in list.directMessages)
           if (dm.dmPartner case final partner? when !isGroupDm(dm)) partner,
@@ -1580,8 +1581,8 @@ class _HomeScreenState extends State<HomeScreen> {
   });
 
   /// A room for the desktop's scripts: its ID, address, or link.
-  void _openFromDesktop(String room, {bool call = false}) {
-    unawaited(AppWindow.show());
+  void _openFromDesktop(String room, {bool call = false, String? token}) {
+    unawaited(AppWindow.show(token));
     final link = MatrixLink.parse(room.startsWith('!') || room.startsWith('#') ? 'https://matrix.to/#/$room' : room);
     if (link == null || link.kind == MatrixKind.user) {
       _toast('Couldn\'t open $room');
@@ -3223,7 +3224,7 @@ class _HomeDesktop implements DesktopControls {
   void playing(String? name, String? details) => _home.widget.client.setToldPlaying(name: name, details: details);
 
   @override
-  void open(String room) => _home._openFromDesktop(room);
+  void open(String room, {String? token}) => _home._openFromDesktop(room, token: token);
 
   @override
   void call(String room) => _home._openFromDesktop(room, call: true);

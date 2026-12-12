@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rust/api/desktop.dart';
 import 'timeline/now_playing.dart' show NowPlaying, PlayingMedia, mediaPlayersReady;
-import 'rust/api/types.dart' show PresenceStatus;
+import 'rust/api/types.dart' show ChannelKind, PresenceStatus, ServerList;
 
 /// Miscord on the desktop: our own API for scripts and shortcuts, and the
 /// desktop's goings-on followed. Linux and Windows.
@@ -84,7 +85,10 @@ abstract final class DesktopPrefs {
   /// (Linux).
   static final mediaControls = _flag('desktop.media_controls', true);
 
-  static List<Listenable> get all => [api, awake, phone, followQuiet, shareQuiet, idleOnLock, mediaControls];
+  /// Rooms and people found from Plasma's search.
+  static final runner = _flag('desktop.runner', true);
+
+  static List<Listenable> get all => [api, awake, phone, followQuiet, shareQuiet, idleOnLock, mediaControls, runner];
 
   /// As the core takes them.
   static DesktopSettings get settings => DesktopSettings(
@@ -95,6 +99,7 @@ abstract final class DesktopPrefs {
     shareQuiet: shareQuiet.value,
     idleOnLock: idleOnLock.value,
     mediaControls: mediaControls.value,
+    runner: runner.value,
   );
 
   static Future<void>? _loaded;
@@ -110,6 +115,7 @@ abstract final class DesktopPrefs {
       await shareQuiet.load(prefs);
       await idleOnLock.load(prefs);
       await mediaControls.load(prefs);
+      await runner.load(prefs);
     } catch (e) {
       debugPrint('desktop settings: $e');
     }
@@ -125,7 +131,7 @@ abstract interface class DesktopControls {
   void leave();
   void status(String status);
   void playing(String? name, String? details);
-  void open(String room);
+  void open(String room, {String? token});
   void call(String room);
   void show();
 
@@ -170,6 +176,7 @@ class DesktopApi {
       pref.addListener(_settingsChanged);
     }
     if (_told case final told?) backend.setState(told);
+    if (_rooms case final rooms?) backend.setRooms(rooms);
     if (mediaPlayersReady) _media = _MediaReport(NowPlaying.instance, backend.setMedia);
   }
 
@@ -209,6 +216,8 @@ class DesktopApi {
         controls.locked(on_);
       case DesktopCommand_Media(:final play):
         controls.media(play);
+      case DesktopCommand_Found(:final room, :final token):
+        controls.open(room, token: token);
     }
   }
 
@@ -218,6 +227,15 @@ class DesktopApi {
     _told = state;
     if (_sub != null) backend.setState(state);
   }
+
+  /// The rooms and DMs there are, for Plasma's search.
+  void rooms(List<DesktopRoom> rooms) {
+    if (listEquals(rooms, _rooms)) return;
+    _rooms = rooms;
+    if (_sub != null) backend.setRooms(rooms);
+  }
+
+  List<DesktopRoom>? _rooms;
 
   /// Something that happened: a mention, a DM, a ring.
   void event(String kind, Map<String, String> details) {
@@ -238,6 +256,23 @@ class DesktopApi {
     }
   }
 }
+
+/// Every channel, DM and room in [list], for Plasma's search.
+List<DesktopRoom> desktopRooms(ServerList list) => [
+  for (final server in list.servers)
+    for (final ch in [...server.channels, ...server.categories.expand((c) => c.channels)])
+      if (ch.joined)
+        DesktopRoom(
+          id: ch.roomId,
+          name: ch.kind == ChannelKind.voice ? ch.name ?? 'Voice' : '#${ch.name ?? 'channel'}',
+          place: server.name ?? 'Server',
+          direct: false,
+        ),
+  for (final dm in list.directMessages)
+    DesktopRoom(id: dm.roomId, name: dm.name ?? 'Direct message', place: 'Direct message', direct: true),
+  for (final room in list.orphans)
+    DesktopRoom(id: room.roomId, name: room.name ?? 'Room', place: 'Miscord', direct: false),
+];
 
 /// The phone rang, or its call's over: muted (and deafened) in our call,
 /// or "On the phone", as chosen; put back after, unless changed meanwhile.
@@ -373,6 +408,7 @@ abstract interface class DesktopBackend {
   Stream<DesktopCommand> start(DesktopSettings settings);
   void setSettings(DesktopSettings settings);
   void setMedia(DesktopMedia? media);
+  void setRooms(List<DesktopRoom> rooms);
   void stop();
   void setState(DesktopState state);
   void tell(String kind, Map<String, String> details);
@@ -389,6 +425,9 @@ class RustDesktopBackend implements DesktopBackend {
 
   @override
   void setMedia(DesktopMedia? media) => setDesktopMedia(media: media);
+
+  @override
+  void setRooms(List<DesktopRoom> rooms) => setDesktopRooms(rooms: rooms);
 
   @override
   void stop() => stopDesktop();

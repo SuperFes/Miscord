@@ -714,6 +714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DesktopMedia dco_decode_desktop_media(dynamic raw);
 
   @protected
+  DesktopRoom dco_decode_desktop_room(dynamic raw);
+
+  @protected
   DesktopSettings dco_decode_desktop_settings(dynamic raw);
 
   @protected
@@ -916,6 +919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DesktopDetail> dco_decode_list_desktop_detail(dynamic raw);
+
+  @protected
+  List<DesktopRoom> dco_decode_list_desktop_room(dynamic raw);
 
   @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
@@ -2333,6 +2339,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DesktopMedia sse_decode_desktop_media(SseDeserializer deserializer);
 
   @protected
+  DesktopRoom sse_decode_desktop_room(SseDeserializer deserializer);
+
+  @protected
   DesktopSettings sse_decode_desktop_settings(SseDeserializer deserializer);
 
   @protected
@@ -2551,6 +2560,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DesktopDetail> sse_decode_list_desktop_detail(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<DesktopRoom> sse_decode_list_desktop_room(SseDeserializer deserializer);
 
   @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
@@ -4272,6 +4284,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_desktop_media(DesktopMedia self, SseSerializer serializer);
 
   @protected
+  void sse_encode_desktop_room(DesktopRoom self, SseSerializer serializer);
+
+  @protected
   void sse_encode_desktop_settings(
     DesktopSettings self,
     SseSerializer serializer,
@@ -4532,6 +4547,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_desktop_detail(
     List<DesktopDetail> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_desktop_room(
+    List<DesktopRoom> self,
     SseSerializer serializer,
   );
 

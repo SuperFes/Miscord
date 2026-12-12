@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use flutter_rust_bridge::frb;
-use miscord_core::desktop::{self, Command, Event, Media, Settings, State};
+use miscord_core::desktop::{self, Command, Event, Media, Room, Settings, State};
 use tokio::task::JoinHandle;
 
 use crate::api::client::RUNTIME;
@@ -61,6 +61,12 @@ pub enum DesktopCommand {
     Media {
         play: Option<bool>,
     },
+    /// A room picked in Plasma's search, with the token that lets the
+    /// window come forward.
+    Found {
+        room: String,
+        token: Option<String>,
+    },
 }
 
 impl From<Command> for DesktopCommand {
@@ -80,6 +86,7 @@ impl From<Command> for DesktopCommand {
             Command::DesktopQuiet { on } => Self::DesktopQuiet { on },
             Command::Locked { on } => Self::Locked { on },
             Command::Media { play } => Self::Media { play },
+            Command::Found { room, token } => Self::Found { room, token },
         }
     }
 }
@@ -124,6 +131,35 @@ pub struct DesktopSettings {
     pub idle_on_lock: bool,
     /// What's playing here, and the call, in the desktop's media controls.
     pub media_controls: bool,
+    /// Rooms and people found from Plasma's search.
+    pub runner: bool,
+}
+
+/// A room or DM, for Plasma's search.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DesktopRoom {
+    pub id: String,
+    /// As shown: `#general`, or the person's name.
+    pub name: String,
+    /// The server's name, or "Direct message".
+    pub place: String,
+    pub direct: bool,
+}
+
+/// The rooms and DMs there are, for Plasma's search.
+#[frb(sync)]
+pub fn set_desktop_rooms(rooms: Vec<DesktopRoom>) {
+    desktop::desktop().set_rooms(
+        rooms
+            .into_iter()
+            .map(|r| Room {
+                id: r.id,
+                name: r.name,
+                place: r.place,
+                direct: r.direct,
+            })
+            .collect(),
+    );
 }
 
 /// A voice message or video playing here.
@@ -183,6 +219,7 @@ pub fn set_desktop_settings(settings: DesktopSettings) {
         share_quiet: settings.share_quiet,
         idle_on_lock: settings.idle_on_lock,
         media_controls: settings.media_controls,
+        runner: settings.runner,
     });
 }
 

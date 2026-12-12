@@ -9,7 +9,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'desktop.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+
+/// The rooms and DMs there are, for Plasma's search.
+void setDesktopRooms({required List<DesktopRoom> rooms}) =>
+    RustLib.instance.api.crateApiDesktopSetDesktopRooms(rooms: rooms);
 
 /// What's playing here, for the desktop's media controls; `None` when
 /// nothing is.
@@ -89,6 +93,11 @@ sealed class DesktopCommand with _$DesktopCommand {
 
   /// The desktop's media controls: play (`true`), pause, or the other way.
   const factory DesktopCommand.media({bool? play}) = DesktopCommand_Media;
+
+  /// A room picked in Plasma's search, with the token that lets the
+  /// window come forward.
+  const factory DesktopCommand.found({required String room, String? token}) =
+      DesktopCommand_Found;
 }
 
 /// One of an event's details.
@@ -144,6 +153,39 @@ class DesktopMedia {
           positionMs == other.positionMs;
 }
 
+/// A room or DM, for Plasma's search.
+class DesktopRoom {
+  final String id;
+
+  /// As shown: `#general`, or the person's name.
+  final String name;
+
+  /// The server's name, or "Direct message".
+  final String place;
+  final bool direct;
+
+  const DesktopRoom({
+    required this.id,
+    required this.name,
+    required this.place,
+    required this.direct,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ place.hashCode ^ direct.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DesktopRoom &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          place == other.place &&
+          direct == other.direct;
+}
+
 /// Settings → Desktop.
 class DesktopSettings {
   /// Programs here may use the API.
@@ -167,6 +209,9 @@ class DesktopSettings {
   /// What's playing here, and the call, in the desktop's media controls.
   final bool mediaControls;
 
+  /// Rooms and people found from Plasma's search.
+  final bool runner;
+
   const DesktopSettings({
     required this.api,
     required this.awake,
@@ -175,6 +220,7 @@ class DesktopSettings {
     required this.shareQuiet,
     required this.idleOnLock,
     required this.mediaControls,
+    required this.runner,
   });
 
   static Future<DesktopSettings> default_() =>
@@ -188,7 +234,8 @@ class DesktopSettings {
       followQuiet.hashCode ^
       shareQuiet.hashCode ^
       idleOnLock.hashCode ^
-      mediaControls.hashCode;
+      mediaControls.hashCode ^
+      runner.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -201,7 +248,8 @@ class DesktopSettings {
           followQuiet == other.followQuiet &&
           shareQuiet == other.shareQuiet &&
           idleOnLock == other.idleOnLock &&
-          mediaControls == other.mediaControls;
+          mediaControls == other.mediaControls &&
+          runner == other.runner;
 }
 
 /// How things stand, as the app says.

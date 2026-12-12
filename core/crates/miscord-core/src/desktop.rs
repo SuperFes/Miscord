@@ -111,6 +111,24 @@ pub enum Command {
     Media {
         play: Option<bool>,
     },
+    /// A room picked in Plasma's search (KRunner), with the token that
+    /// lets the window come forward.
+    #[serde(skip)]
+    Found {
+        room: String,
+        token: Option<String>,
+    },
+}
+
+/// A room or DM, for Plasma's search.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Room {
+    pub id: String,
+    /// As shown: `#general`, or the person's name.
+    pub name: String,
+    /// Where it is: the server's name, or "Direct message".
+    pub place: String,
+    pub direct: bool,
 }
 
 /// A voice message or video playing here, for the desktop's media
@@ -252,6 +270,8 @@ pub struct Settings {
     pub idle_on_lock: bool,
     /// What's playing here, and the call, in the desktop's media controls.
     pub media_controls: bool,
+    /// Rooms and people found from Plasma's search (KRunner).
+    pub runner: bool,
 }
 
 /// The app's side: what it does with commands, and how things stand.
@@ -261,6 +281,7 @@ pub struct Desktop {
     events: broadcast::Sender<Event>,
     settings: watch::Sender<Settings>,
     media: watch::Sender<Option<Media>>,
+    rooms: Mutex<Arc<Vec<Room>>>,
 }
 
 static DESKTOP: LazyLock<Desktop> = LazyLock::new(|| Desktop {
@@ -269,6 +290,7 @@ static DESKTOP: LazyLock<Desktop> = LazyLock::new(|| Desktop {
     events: broadcast::Sender::new(64),
     settings: watch::Sender::new(Settings::default()),
     media: watch::Sender::new(None),
+    rooms: Mutex::new(Arc::new(Vec::new())),
 });
 
 /// The one there is.
@@ -302,6 +324,15 @@ impl Desktop {
 
     pub fn watch_media(&self) -> watch::Receiver<Option<Media>> {
         self.media.subscribe()
+    }
+
+    /// The rooms and DMs there are, for Plasma's search.
+    pub fn set_rooms(&self, rooms: Vec<Room>) {
+        *self.rooms.lock().unwrap() = Arc::new(rooms);
+    }
+
+    pub fn rooms(&self) -> Arc<Vec<Room>> {
+        self.rooms.lock().unwrap().clone()
     }
 
     pub fn settings(&self) -> Settings {
@@ -381,9 +412,17 @@ pub async fn run() {
             () = crate::desktop_awake::run(now.awake) => {}
             () = crate::desktop_watch::run(now.clone()) => {}
             () = media_controls(now.media_controls) => {}
+            () = runner(now.runner) => {}
             changed = settings.changed() => if changed.is_err() { return },
         }
     }
+}
+
+async fn runner(on: bool) {
+    #[cfg(target_os = "linux")]
+    crate::desktop_krunner::run(on).await;
+    let _ = on;
+    std::future::pending::<()>().await
 }
 
 async fn media_controls(on: bool) {
@@ -497,6 +536,7 @@ mod tests {
             events: broadcast::Sender::new(4),
             settings: watch::Sender::new(Settings::default()),
             media: watch::Sender::new(None),
+            rooms: Mutex::new(Arc::new(Vec::new())),
         };
         let asked = Arc::new(Mutex::new(Vec::new()));
         let seen = asked.clone();

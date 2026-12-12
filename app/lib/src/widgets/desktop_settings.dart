@@ -144,6 +144,12 @@ class DesktopSection extends StatelessWidget {
                   ],
                 ),
         ),
+        if (Platform.isLinux)
+          _PrefSwitch(
+            pref: DesktopPrefs.runner,
+            title: 'Find rooms from Plasma\'s search',
+            detail: 'Your channels, DMs and rooms come up in KRunner by name, and open here when picked.',
+          ),
         const SizedBox(height: 20),
         _heading(context, 'Calls'),
         _PrefSwitch(
