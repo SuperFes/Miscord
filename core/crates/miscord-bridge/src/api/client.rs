@@ -796,6 +796,33 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.disconnect_listenbrainz().await }).await?)
     }
 
+    /// Begins letting Miscord into Last.fm (or a server at `url` speaking
+    /// its API) with the API `key` and `secret` made there: the page to
+    /// open, where it's approved.
+    pub async fn begin_lastfm(&self, key: String, secret: String, url: Option<String>) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.begin_lastfm(&key, &secret, url.as_deref()).await }).await?)
+    }
+
+    /// Who approved Miscord on Last.fm, once they have; none until then.
+    pub async fn finish_lastfm(&self) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.finish_lastfm().await }).await?)
+    }
+
+    /// Stops scrobbling to Last.fm, forgetting its session.
+    pub async fn disconnect_lastfm(&self) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.disconnect_lastfm().await }).await?)
+    }
+
+    /// Whether what our scrobbling services say we're playing is shown,
+    /// while nothing plays here.
+    pub async fn set_scrobble_show_heard(&self, on: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_scrobble_show_heard(on).await }).await?)
+    }
+
     /// Leaves `players` (by name) to scrobble on their own.
     pub async fn set_scrobble_skip_players(&self, players: Vec<String>) -> anyhow::Result<()> {
         let session = self.session.clone();

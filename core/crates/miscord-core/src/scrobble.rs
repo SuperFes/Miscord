@@ -8,12 +8,20 @@
 //! (four minutes when its length isn't known). Listens are kept on disk
 //! until the service takes them, so none is lost while offline.
 //!
+//! Last.fm (or a server speaking its API, such as Libre.fm) takes the same
+//! listens, with an API key and secret the user makes there, as every app
+//! needs its own; see [`crate::lastfm`].
+//!
+//! The other way round, what a scrobbler elsewhere (on a phone, say) says
+//! we're playing can be shown as what we're playing, while nothing plays
+//! here; see [`crate::activity::heard_counts`].
+//!
 //! What to scrobble to is in our account data, sealed with the key our
 //! private tags are ([`crate::user_tags`]), as a token is a password: every
 //! device of ours that has the key scrobbles, and the homeserver can't read
 //! it.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -24,7 +32,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tracing::{debug, info};
 
-use crate::activity::{ActivityHub, Kind, Seen};
+use crate::activity::{Activity, ActivityHub, Kind, Seen};
+use crate::lastfm::{self, Heard, LastFm};
 use crate::session::{Error, Result};
 use crate::user_tags::{Private, TagKeys};
 
@@ -47,12 +56,20 @@ const RETRY: Duration = Duration::from_secs(60);
 const QUEUE_MAX: usize = 5000;
 /// The most listens sent at once.
 const BATCH: usize = 100;
+/// How often a scrobbler elsewhere is asked what's playing.
+const HEAR_EVERY: Duration = Duration::from_secs(30);
 
 /// Where we scrobble, as sealed in the account.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listenbrainz: Option<ListenBrainz>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lastfm: Option<LastFm>,
+    /// What the services say we're playing, shown as what we're playing
+    /// while nothing plays here.
+    #[serde(default)]
+    pub show_heard: bool,
     /// Players left to scrobble on their own, by name, any case.
     #[serde(default)]
     pub skip_players: Vec<String>,
@@ -252,15 +269,50 @@ pub struct View {
     pub listenbrainz_connected: bool,
     /// The service turned the token away: it needs connecting again.
     pub listenbrainz_rejected: bool,
-    pub skip_players: Vec<String>,
-    /// Listens heard but not yet taken.
+    /// Listens heard but not yet taken by ListenBrainz.
     pub waiting: u32,
+    pub lastfm_connected: bool,
+    pub lastfm_user: Option<String>,
+    /// The server, when it isn't Last.fm's own.
+    pub lastfm_url: Option<String>,
+    /// Last.fm turned the key or session away: it needs connecting again.
+    pub lastfm_rejected: bool,
+    pub lastfm_waiting: u32,
+    pub show_heard: bool,
+    pub skip_players: Vec<String>,
+}
+
+/// Where a listen goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum To {
+    ListenBrainz,
+    LastFm,
 }
 
 /// Listens waiting to be sent, kept on disk.
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Queue {
+    /// ListenBrainz's.
     listens: VecDeque<Play>,
+    #[serde(default)]
+    lastfm: VecDeque<Play>,
+}
+
+impl Queue {
+    fn of(&mut self, to: To) -> &mut VecDeque<Play> {
+        match to {
+            To::ListenBrainz => &mut self.listens,
+            To::LastFm => &mut self.lastfm,
+        }
+    }
+}
+
+/// Last.fm being let in: the key, secret and server, and the token the
+/// user is approving.
+#[derive(Clone, Debug)]
+struct Approving {
+    lastfm: LastFm,
+    token: String,
 }
 
 /// Scrobbling for a session.
@@ -268,8 +320,9 @@ pub struct Scrobbling {
     http: reqwest::Client,
     path: PathBuf,
     queue: Mutex<Queue>,
-    /// The token the service last turned away.
-    rejected: Mutex<Option<String>>,
+    /// The tokens and sessions the services turned away.
+    rejected: Mutex<HashSet<String>>,
+    approving: Mutex<Option<Approving>>,
 }
 
 impl Scrobbling {
@@ -289,6 +342,7 @@ impl Scrobbling {
             path,
             queue: Mutex::new(queue),
             rejected: Mutex::default(),
+            approving: Mutex::default(),
         }
     }
 
@@ -303,21 +357,32 @@ impl Scrobbling {
         }
     }
 
-    fn push(&self, play: Play) {
+    fn push(&self, play: &Play, to: &[To]) {
         let mut q = self.queue.lock().unwrap();
-        q.listens.push_back(play);
-        while q.listens.len() > QUEUE_MAX {
-            q.listens.pop_front();
+        for to in to {
+            let list = q.of(*to);
+            list.push_back(play.clone());
+            while list.len() > QUEUE_MAX {
+                list.pop_front();
+            }
         }
         self.save(&q);
     }
 
-    fn clear(&self) {
+    fn clear(&self, to: To) {
         let mut q = self.queue.lock().unwrap();
-        if !q.listens.is_empty() {
-            q.listens.clear();
+        if !q.of(to).is_empty() {
+            q.of(to).clear();
             self.save(&q);
         }
+    }
+
+    fn waiting(&self, to: To) -> u32 {
+        self.queue.lock().unwrap().of(to).len() as u32
+    }
+
+    fn is_rejected(&self, secret: &str) -> bool {
+        self.rejected.lock().unwrap().contains(secret)
     }
 
     async fn settings(keys: &TagKeys, client: &Client) -> (Settings, bool) {
@@ -332,14 +397,21 @@ impl Scrobbling {
     pub async fn view(&self, keys: &TagKeys, client: &Client) -> View {
         let (settings, locked) = Self::settings(keys, client).await;
         let lb = settings.listenbrainz.as_ref();
+        let lf = settings.lastfm.as_ref();
         View {
             locked,
             listenbrainz_user: lb.and_then(|l| l.user.clone()),
             listenbrainz_url: lb.and_then(|l| l.url.clone()),
             listenbrainz_connected: lb.is_some(),
-            listenbrainz_rejected: lb.is_some_and(|l| self.rejected.lock().unwrap().as_deref() == Some(&l.token)),
+            listenbrainz_rejected: lb.is_some_and(|l| self.is_rejected(&l.token)),
+            waiting: self.waiting(To::ListenBrainz),
+            lastfm_connected: lf.is_some(),
+            lastfm_user: lf.and_then(|l| l.user.clone()),
+            lastfm_url: lf.and_then(|l| l.url.clone()),
+            lastfm_rejected: lf.is_some_and(|l| self.is_rejected(&l.session)),
+            lastfm_waiting: self.waiting(To::LastFm),
+            show_heard: settings.show_heard,
             skip_players: settings.skip_players,
-            waiting: self.queue.lock().unwrap().listens.len() as u32,
         }
     }
 
@@ -386,7 +458,7 @@ impl Scrobbling {
             ..lb
         };
         self.change(keys, client, |s| s.listenbrainz = Some(lb)).await?;
-        *self.rejected.lock().unwrap() = None;
+        self.rejected.lock().unwrap().remove(token);
         info!("scrobble: connected ListenBrainz");
         Ok(user)
     }
@@ -395,8 +467,81 @@ impl Scrobbling {
     /// waiting.
     pub async fn disconnect_listenbrainz(&self, keys: &TagKeys, client: &Client) -> Result<()> {
         self.change(keys, client, |s| s.listenbrainz = None).await?;
-        self.clear();
+        self.clear(To::ListenBrainz);
         Ok(())
+    }
+
+    /// Begins letting Miscord into Last.fm (or a server at `url` speaking
+    /// its API) with the app's `key` and `secret`: the page where the user
+    /// approves it, for [`Self::finish_lastfm`] to see when they have.
+    pub async fn begin_lastfm(&self, key: &str, secret: &str, url: Option<&str>) -> Result<String> {
+        let (key, secret) = (key.trim(), secret.trim());
+        if key.is_empty() || secret.is_empty() {
+            return Err(Error::Invalid(
+                "Both the API key and the shared secret are needed".into(),
+            ));
+        }
+        let url = match url.map(str::trim).filter(|u| !u.is_empty()) {
+            Some(u) => Some(api_root(u).ok_or_else(|| Error::Invalid(format!("{u} isn't a web address")))?),
+            None => None,
+        };
+        let lf = LastFm {
+            key: key.to_owned(),
+            secret: secret.to_owned(),
+            session: String::new(),
+            user: None,
+            url: url.filter(|u| u != lastfm::API),
+        };
+        let token = lastfm::token(&self.http, lf.root(), key, secret)
+            .await
+            .map_err(|e| lastfm_trouble(&lf, &e))?;
+        let page = lastfm::auth_page(lf.root(), key, &token);
+        *self.approving.lock().unwrap() = Some(Approving { lastfm: lf, token });
+        Ok(page)
+    }
+
+    /// Whether the user has approved Miscord since
+    /// [`Self::begin_lastfm`]: who they are once they have, kept sealed
+    /// with the session, or `None` while they haven't yet.
+    pub async fn finish_lastfm(&self, keys: &TagKeys, client: &Client) -> Result<Option<String>> {
+        let Some(Approving { lastfm: lf, token }) = self.approving.lock().unwrap().clone() else {
+            return Err(Error::Invalid("Start connecting Last.fm again".into()));
+        };
+        let found = lastfm::session(&self.http, lf.root(), &lf.key, &lf.secret, &token).await;
+        let (session, user) = match found {
+            Ok(Some(s)) => s,
+            Ok(None) => return Ok(None),
+            Err(e) => {
+                if !e.later() {
+                    *self.approving.lock().unwrap() = None;
+                }
+                return Err(lastfm_trouble(&lf, &e));
+            }
+        };
+        let lf = LastFm {
+            session,
+            user: Some(user.clone()),
+            ..lf
+        };
+        self.change(keys, client, |s| s.lastfm = Some(lf)).await?;
+        *self.approving.lock().unwrap() = None;
+        info!("scrobble: connected Last.fm");
+        Ok(Some(user))
+    }
+
+    /// Stops scrobbling to Last.fm, forgetting its session and what was
+    /// waiting.
+    pub async fn disconnect_lastfm(&self, keys: &TagKeys, client: &Client) -> Result<()> {
+        *self.approving.lock().unwrap() = None;
+        self.change(keys, client, |s| s.lastfm = None).await?;
+        self.clear(To::LastFm);
+        Ok(())
+    }
+
+    /// Whether what the services say we're playing is shown, while nothing
+    /// plays here.
+    pub async fn set_show_heard(&self, keys: &TagKeys, client: &Client, on: bool) -> Result<()> {
+        self.change(keys, client, |s| s.show_heard = on).await
     }
 
     /// Leaves `players` to scrobble on their own.
@@ -455,7 +600,44 @@ impl Scrobbling {
         }
     }
 
-    /// Sends what's waiting, as much as the service takes.
+    async fn send_lastfm(&self, lf: &LastFm, plays: &[Play]) -> std::result::Result<(), Sent> {
+        lastfm::scrobble(&self.http, lf, plays)
+            .await
+            .map_err(|e| lastfm_sent(&e))
+    }
+
+    /// Sends what's waiting for Last.fm, as much as it takes.
+    async fn flush_lastfm(&self, lf: &LastFm) -> std::result::Result<(), Sent> {
+        loop {
+            let batch: Vec<Play> = self
+                .queue
+                .lock()
+                .unwrap()
+                .lastfm
+                .iter()
+                .take(lastfm::BATCH)
+                .cloned()
+                .collect();
+            if batch.is_empty() {
+                return Ok(());
+            }
+            match self.send_lastfm(lf, &batch).await {
+                Ok(()) => self.drop_front(To::LastFm, batch.len()),
+                Err(Sent::Bad) if batch.len() == 1 => self.drop_front(To::LastFm, 1),
+                Err(Sent::Bad) => {
+                    for play in &batch {
+                        match self.send_lastfm(lf, std::slice::from_ref(play)).await {
+                            Ok(()) | Err(Sent::Bad) => self.drop_front(To::LastFm, 1),
+                            Err(e) => return Err(e),
+                        }
+                    }
+                }
+                Err(e) => return Err(e),
+            }
+        }
+    }
+
+    /// Sends what's waiting for ListenBrainz, as much as it takes.
     async fn flush(&self, lb: &ListenBrainz) -> std::result::Result<(), Sent> {
         loop {
             let batch: Vec<Play> = self.queue.lock().unwrap().listens.iter().take(BATCH).cloned().collect();
@@ -468,15 +650,15 @@ impl Scrobbling {
                 .map(|p| json!({ "listened_at": p.listened_at, "track_metadata": p.metadata() }))
                 .collect();
             match self.submit(lb, kind, payload).await {
-                Ok(()) => self.drop_front(batch.len()),
+                Ok(()) => self.drop_front(To::ListenBrainz, batch.len()),
                 // One the server won't have isn't sent again.
-                Err(Sent::Bad) if batch.len() == 1 => self.drop_front(1),
+                Err(Sent::Bad) if batch.len() == 1 => self.drop_front(To::ListenBrainz, 1),
                 // Sent alone, the one that won't go is found.
                 Err(Sent::Bad) => {
                     for play in &batch {
                         let one = json!({ "listened_at": play.listened_at, "track_metadata": play.metadata() });
                         match self.submit(lb, "single", vec![one]).await {
-                            Ok(()) | Err(Sent::Bad) => self.drop_front(1),
+                            Ok(()) | Err(Sent::Bad) => self.drop_front(To::ListenBrainz, 1),
                             Err(e) => return Err(e),
                         }
                     }
@@ -486,12 +668,50 @@ impl Scrobbling {
         }
     }
 
-    fn drop_front(&self, n: usize) {
+    fn drop_front(&self, to: To, n: usize) {
         let mut q = self.queue.lock().unwrap();
-        for _ in 0..n.min(q.listens.len()) {
-            q.listens.pop_front();
+        let list = q.of(to);
+        for _ in 0..n.min(list.len()) {
+            list.pop_front();
         }
         self.save(&q);
+    }
+
+    /// What ListenBrainz's playing-now says `lb`'s user is playing.
+    async fn heard_listenbrainz(&self, lb: &ListenBrainz) -> Option<Heard> {
+        let user = lb.user.as_deref()?;
+        let mut url = reqwest::Url::parse(lb.root()).ok()?;
+        url.path_segments_mut().ok()?.extend(["1", "user", user, "playing-now"]);
+        let response = self
+            .http
+            .get(url)
+            .header("Authorization", format!("Token {}", lb.token))
+            .send()
+            .await
+            .map_err(|e| debug!("scrobble: playing now: {e}"))
+            .ok()?;
+        if !response.status().is_success() {
+            debug!("scrobble: playing now: {}", response.status());
+            return None;
+        }
+        let body = response.bytes().await.ok()?;
+        listenbrainz_playing_now(&serde_json::from_slice(&body).ok()?)
+    }
+
+    /// What the services say we're playing: ListenBrainz's word first.
+    async fn heard(&self, lb: Option<&ListenBrainz>, lf: Option<&LastFm>) -> Option<Heard> {
+        if let Some(lb) = lb
+            && let Some(heard) = self.heard_listenbrainz(lb).await
+        {
+            return Some(heard);
+        }
+        match lastfm::playing_now(&self.http, lf?).await {
+            Ok(heard) => heard,
+            Err(e) => {
+                debug!("scrobble: Last.fm's playing now: {}", e.message());
+                None
+            }
+        }
     }
 
     /// Scrobbles what this device plays, for as long as the session lasts.
@@ -499,52 +719,173 @@ impl Scrobbling {
         let mut scrobbler = Scrobbler::default();
         let mut settings = Settings::default();
         let mut read_at: Option<std::time::Instant> = None;
-        let mut retry_at: Option<std::time::Instant> = None;
+        let mut retry_lb: Option<std::time::Instant> = None;
+        let mut retry_lf: Option<std::time::Instant> = None;
+        let mut heard_at: Option<std::time::Instant> = None;
+        let mut hearing = Hearing::default();
         loop {
             if read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(30)) {
                 settings = Self::settings(keys, client).await.0;
                 read_at = Some(std::time::Instant::now());
             }
-            let lb = settings
-                .listenbrainz
-                .clone()
-                .filter(|l| self.rejected.lock().unwrap().as_deref() != Some(&l.token));
-            hub.set_scrobbling(lb.is_some());
-            if let Some(lb) = &lb {
-                let seen = hub
-                    .music_here()
-                    .filter(|s| scrobbled(s, &settings, hub.browsers_allowed()));
+            let lb = settings.listenbrainz.clone().filter(|l| !self.is_rejected(&l.token));
+            let lf = settings.lastfm.clone().filter(|l| !self.is_rejected(&l.session));
+            hub.set_scrobbling(lb.is_some() || lf.is_some());
+            let here = hub.music_here();
+            if lb.is_some() || lf.is_some() {
+                let seen = here.clone().filter(|s| scrobbled(s, &settings, hub.browsers_allowed()));
+                let to: Vec<To> = [lb.as_ref().map(|_| To::ListenBrainz), lf.as_ref().map(|_| To::LastFm)]
+                    .into_iter()
+                    .flatten()
+                    .collect();
                 for said in scrobbler.feed(seen.as_ref(), crate::activity_players::now_ms()) {
                     match said {
                         Said::NowPlaying(play) => {
-                            let payload = vec![json!({ "track_metadata": play.metadata() })];
-                            if let Err(Sent::Rejected) = self.submit(lb, "playing_now", payload).await {
-                                self.turned_away(lb);
+                            if let Some(lb) = &lb {
+                                let payload = vec![json!({ "track_metadata": play.metadata() })];
+                                if let Err(Sent::Rejected) = self.submit(lb, "playing_now", payload).await {
+                                    self.turned_away("ListenBrainz", &lb.token);
+                                }
+                            }
+                            if let Some(lf) = &lf
+                                && let Err(e) = lastfm::now_playing(&self.http, lf, &play).await
+                                && e.rejected()
+                            {
+                                self.turned_away("Last.fm", &lf.session);
                             }
                         }
                         Said::Listened(play) => {
-                            self.push(play);
-                            retry_at = None;
+                            self.push(&play, &to);
+                            retry_lb = None;
+                            retry_lf = None;
                         }
                     }
                 }
-                if retry_at.is_none_or(|at| std::time::Instant::now() >= at) {
+                let due = |at: Option<std::time::Instant>| at.is_none_or(|at| std::time::Instant::now() >= at);
+                if let Some(lb) = &lb
+                    && due(retry_lb)
+                {
                     match self.flush(lb).await {
-                        Ok(()) => retry_at = None,
-                        Err(Sent::Rejected) => self.turned_away(lb),
-                        Err(_) => retry_at = Some(std::time::Instant::now() + RETRY),
+                        Ok(()) => retry_lb = None,
+                        Err(Sent::Rejected) => self.turned_away("ListenBrainz", &lb.token),
+                        Err(_) => retry_lb = Some(std::time::Instant::now() + RETRY),
+                    }
+                }
+                if let Some(lf) = &lf
+                    && due(retry_lf)
+                {
+                    match self.flush_lastfm(lf).await {
+                        Ok(()) => retry_lf = None,
+                        Err(Sent::Rejected) => self.turned_away("Last.fm", &lf.session),
+                        Err(_) => retry_lf = Some(std::time::Instant::now() + RETRY),
                     }
                 }
             } else {
                 scrobbler = Scrobbler::default();
             }
+
+            // What a scrobbler elsewhere says, while nothing plays here.
+            let listening = settings.show_heard
+                && (lb.is_some() || lf.is_some())
+                && hub.shares(Kind::Music)
+                && !here.as_ref().is_some_and(|h| h.playing);
+            if !listening {
+                heard_at = None;
+                hearing = Hearing::default();
+                hub.set_heard(None);
+            } else if heard_at.is_none_or(|at| at.elapsed() >= HEAR_EVERY) {
+                heard_at = Some(std::time::Instant::now());
+                let heard = self.heard(lb.as_ref(), lf.as_ref()).await;
+                hub.set_heard(hearing.seen(heard, crate::activity_players::now_ms()));
+            }
             tokio::time::sleep(EVERY).await;
         }
     }
 
-    fn turned_away(&self, lb: &ListenBrainz) {
-        info!("scrobble: ListenBrainz turned the token away");
-        *self.rejected.lock().unwrap() = Some(lb.token.clone());
+    fn turned_away(&self, service: &str, secret: &str) {
+        info!("scrobble: {service} turned us away");
+        self.rejected.lock().unwrap().insert(secret.to_owned());
+    }
+}
+
+/// What's heard, as it goes on: when each track was first heard, as the
+/// services don't say when it began.
+#[derive(Debug, Default)]
+struct Hearing {
+    current: Option<(String, String, u64)>,
+}
+
+impl Hearing {
+    fn seen(&mut self, heard: Option<Heard>, now: u64) -> Option<Seen> {
+        let Some(h) = heard else {
+            self.current = None;
+            return None;
+        };
+        let since = match &self.current {
+            Some((track, artist, since)) if *track == h.track && *artist == h.artist => *since,
+            _ => now,
+        };
+        self.current = Some((h.track.clone(), h.artist.clone(), since));
+        Some(Seen {
+            activity: Activity {
+                kind: Kind::Music,
+                name: h.track,
+                artist: Some(h.artist),
+                album: h.album,
+                app: h.player,
+                details: None,
+                since: Some(since),
+                ends: None,
+                picture: None,
+            },
+            playing: true,
+            heard: true,
+            art: h.picture.map(crate::activity_art::Art::Web),
+        })
+    }
+}
+
+/// What ListenBrainz's playing-now says is playing, unless Miscord said it
+/// (a device of ours, which shows it itself).
+pub fn listenbrainz_playing_now(body: &Value) -> Option<Heard> {
+    let listen = body["payload"]["listens"].as_array()?.first()?;
+    let m = &listen["track_metadata"];
+    let info = &m["additional_info"];
+    if info["submission_client"].as_str() == Some("Miscord") {
+        return None;
+    }
+    let text = |v: &Value| v.as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+    Some(Heard {
+        track: text(&m["track_name"])?,
+        artist: text(&m["artist_name"])?,
+        album: text(&m["release_name"]),
+        player: text(&info["media_player"]).or_else(|| text(&info["music_service_name"])),
+        duration_ms: info["duration_ms"]
+            .as_u64()
+            .or_else(|| info["duration"].as_u64().map(|s| s * 1000)),
+        picture: None,
+    })
+}
+
+/// Last.fm's trouble, as the user's told it.
+fn lastfm_trouble(lf: &LastFm, e: &lastfm::Failed) -> Error {
+    let message = e.message();
+    Error::Invalid(match e {
+        lastfm::Failed::Said(10 | 26, _) => "Last.fm doesn't know that API key".into(),
+        lastfm::Failed::Said(13, _) => "That shared secret isn't the key's".into(),
+        lastfm::Failed::Said(15 | 4, _) => "That took too long: start connecting again".into(),
+        lastfm::Failed::Later(_) => format!("Couldn't reach {}: {message}", lf.root()),
+        lastfm::Failed::Said(_, _) => format!("Last.fm said: {message}"),
+    })
+}
+
+fn lastfm_sent(e: &lastfm::Failed) -> Sent {
+    if e.rejected() {
+        Sent::Rejected
+    } else if e.later() {
+        Sent::Later
+    } else {
+        Sent::Bad
     }
 }
 
@@ -578,6 +919,7 @@ mod tests {
                 picture: None,
             },
             playing,
+            heard: false,
             art: None,
         }
     }
@@ -704,6 +1046,63 @@ mod tests {
         assert!(m.get("release_name").is_none());
         assert_eq!(m["additional_info"]["media_player"], "Elisa");
         assert_eq!(m["additional_info"]["submission_client"], "Miscord");
+    }
+
+    #[test]
+    fn hears_listenbrainz_but_not_ourselves() {
+        let body = json!({"payload": {"count": 1, "playing_now": true, "listens": [{
+            "playing_now": true,
+            "track_metadata": {
+                "artist_name": "Artist", "track_name": "Song", "release_name": "",
+                "additional_info": {"media_player": "Poweramp", "submission_client": "Pano Scrobbler", "duration": 200}
+            }
+        }]}});
+        let heard = listenbrainz_playing_now(&body).unwrap();
+        assert_eq!((heard.track.as_str(), heard.artist.as_str()), ("Song", "Artist"));
+        assert_eq!(heard.album, None);
+        assert_eq!(heard.player.as_deref(), Some("Poweramp"));
+        assert_eq!(heard.duration_ms, Some(200_000));
+        let mut ours = body.clone();
+        ours["payload"]["listens"][0]["track_metadata"]["additional_info"]["submission_client"] = "Miscord".into();
+        assert_eq!(
+            listenbrainz_playing_now(&ours),
+            None,
+            "a device of ours shows it itself"
+        );
+        assert_eq!(
+            listenbrainz_playing_now(&json!({"payload": {"count": 0, "listens": []}})),
+            None
+        );
+    }
+
+    #[test]
+    fn a_heard_track_keeps_when_it_was_first_heard() {
+        let heard = |track: &str| Heard {
+            track: track.into(),
+            artist: "A".into(),
+            album: None,
+            player: None,
+            duration_ms: None,
+            picture: Some("https://x/y.png".into()),
+        };
+        let mut h = Hearing::default();
+        let first = h.seen(Some(heard("One")), 1000).unwrap();
+        assert!(first.heard && first.playing);
+        assert!(matches!(first.art, Some(crate::activity_art::Art::Web(_))));
+        assert_eq!(h.seen(Some(heard("One")), 31_000).unwrap().activity.since, Some(1000));
+        assert_eq!(h.seen(Some(heard("Two")), 61_000).unwrap().activity.since, Some(61_000));
+        assert_eq!(h.seen(None, 91_000), None);
+        assert_eq!(
+            h.seen(Some(heard("Two")), 121_000).unwrap().activity.since,
+            Some(121_000)
+        );
+    }
+
+    #[test]
+    fn old_queues_are_listenbrainzs() {
+        let q: Queue =
+            serde_json::from_str(r#"{"listens": [{"track": "T", "artist": "A", "listened_at": 1}]}"#).unwrap();
+        assert_eq!((q.listens.len(), q.lastfm.len()), (1, 0));
     }
 
     #[test]

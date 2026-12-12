@@ -78,6 +78,7 @@ pub fn pick(players: &[Player], starts: &mut Starts, now: u64) -> Option<Seen> {
                 picture: None,
             },
             playing,
+            heard: false,
             art: p.art.clone(),
         };
         if best.as_ref().is_none_or(|(bp, bs, _)| (playing, since) > (*bp, *bs)) {

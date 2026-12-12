@@ -2113,8 +2113,20 @@ pub struct ScrobbleView {
     pub listenbrainz_rejected: bool,
     /// Players left to scrobble on their own.
     pub skip_players: Vec<String>,
-    /// Listens heard but not yet taken.
+    /// Listens heard but not yet taken by ListenBrainz.
     pub waiting: u32,
+    pub lastfm_connected: bool,
+    /// Who approved it.
+    pub lastfm_user: Option<String>,
+    /// The server, when it isn't Last.fm's own.
+    pub lastfm_url: Option<String>,
+    /// Last.fm turned the key or session away: connect again.
+    pub lastfm_rejected: bool,
+    /// Listens heard but not yet taken by Last.fm.
+    pub lastfm_waiting: u32,
+    /// What the services say we're playing is shown while nothing plays
+    /// here.
+    pub show_heard: bool,
 }
 
 impl From<miscord_core::scrobble::View> for ScrobbleView {
@@ -2127,6 +2139,12 @@ impl From<miscord_core::scrobble::View> for ScrobbleView {
             listenbrainz_rejected: v.listenbrainz_rejected,
             skip_players: v.skip_players,
             waiting: v.waiting,
+            lastfm_connected: v.lastfm_connected,
+            lastfm_user: v.lastfm_user,
+            lastfm_url: v.lastfm_url,
+            lastfm_rejected: v.lastfm_rejected,
+            lastfm_waiting: v.lastfm_waiting,
+            show_heard: v.show_heard,
         }
     }
 }

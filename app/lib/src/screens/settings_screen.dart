@@ -165,8 +165,9 @@ class SettingsScreen extends StatelessWidget {
               account: ClientAccountSettings(client, activitySettingsKind),
               programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
             ),
-            // Phones don't see what other apps play.
-            if (Platform.isLinux || Platform.isWindows) ScrobbleSettings(scrobbling: ClientScrobbling(client)),
+            // Phones don't see what other apps play, but can show what a
+            // scrobbler says.
+            ScrobbleSettings(scrobbling: ClientScrobbling(client), playersHere: Platform.isLinux || Platform.isWindows),
           ]),
         ),
         _LinkTile(

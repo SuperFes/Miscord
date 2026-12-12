@@ -210,21 +210,27 @@ on, nor by a phone with a song paused.
       (`com.miscord.playing`, inside the encryption; no pictures or
       times), kept as first sent; "What they were playing then" is a
       piece of the header, on in cozy and off in compact
-- [ ] **Scrobbling** to ListenBrainz (open source, a token to connect)
-      and Last.fm: each device scrobbles what it plays itself, so nothing
+- [x] **Scrobbling** to ListenBrainz and Last.fm (Settings → Activity →
+      Scrobbling): each device scrobbles what it plays itself, so nothing
       counts twice, and a player that scrobbles on its own (Amarok,
-      Spotify) can be left to it; Last.fm's rule (over 30 seconds, half played or four
-      minutes); kept and sent later when offline. ListenBrainz done
-      (Settings → Activity → Scrobbling): its token, or a server speaking
-      its API (Maloja, Koito), checked before it's kept, sealed in the
-      account with the private tags' key so every device of ours has it
-      and the homeserver can't read it; "now playing" when a track
-      starts, listens kept on disk until taken; players left to scrobble
-      on their own by name. Last.fm still to do: it needs an API account
-      of Miscord's own
-- [ ] Phones: only Miscord's own playing and what you set by hand.
-      Other apps' music on Android needs notification access, a big ask;
-      not unless someone wants it. iOS doesn't let apps see it at all
+      Spotify) can be left to it by name; Last.fm's rule (over 30 seconds,
+      half played or four minutes); "now playing" when a track starts,
+      listens kept on disk until taken. ListenBrainz with its token, or a
+      server speaking its API (Maloja, Koito), checked before it's kept.
+      Last.fm (or Libre.fm and the like) with an API key and secret of the
+      user's own, as every app needs one, approved in the browser. All of
+      it sealed in the account with the private tags' key, so every
+      device of ours has it and the homeserver can't read it
+- [x] **What your scrobbler says**, if chosen: while nothing plays on a
+      device, what ListenBrainz's playing-now or Last.fm's recent tracks
+      say is shared as what we're playing (with Last.fm's picture), so a
+      phone's scrobbler (Pano Scrobbler and the like) shows; what Miscord
+      itself told the service, or another of our devices plays, isn't
+      heard back
+- [ ] Phones: what you set by hand. Other apps' music on Android needs
+      notification access, a big ask; not unless someone wants it (a
+      scrobbler on the phone, heard as above, does it instead). iOS
+      doesn't let apps see it at all
 
 ## 0. Foundation (done)
 

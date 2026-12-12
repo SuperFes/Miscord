@@ -7999,3 +7999,142 @@ async fn scrobbling_is_checked_and_sealed() {
     first.disconnect_listenbrainz().await.unwrap();
     assert!(!first.scrobbling().await.listenbrainz_connected);
 }
+
+/// A stand-in for Last.fm's API on localhost: its key is `good-key`, its
+/// secret `good-secret`; a session is approved on the second ask, and what's
+/// posted is kept.
+async fn fake_lastfm() -> (String, Arc<std::sync::Mutex<Vec<Vec<(String, String)>>>>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/2.0", listener.local_addr().unwrap());
+    let posted = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = posted.clone();
+    let asked = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut stream, _)) = listener.accept().await else { return };
+            let (kept, asked) = (kept.clone(), asked.clone());
+            tokio::spawn(async move {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                loop {
+                    let n = stream.read(&mut chunk).await.unwrap_or(0);
+                    if n == 0 {
+                        return;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                    let text = String::from_utf8_lossy(&buf).to_string();
+                    if let Some(end) = text.find("\r\n\r\n") {
+                        let length = text
+                            .lines()
+                            .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                            .unwrap_or(0);
+                        if buf.len() >= end + 4 + length {
+                            break;
+                        }
+                    }
+                }
+                let text = String::from_utf8_lossy(&buf).to_string();
+                let post = text.starts_with("POST ");
+                let query = if post {
+                    text.split("\r\n\r\n").nth(1).unwrap_or_default().to_owned()
+                } else {
+                    let line = text.lines().next().unwrap_or_default();
+                    line.split(' ').nth(1).unwrap_or_default().split_once('?').map(|q| q.1).unwrap_or_default().to_owned()
+                };
+                let params: Vec<(String, String)> = matrix_sdk::reqwest::Url::parse(&format!("http://x/?{query}"))
+                    .unwrap()
+                    .query_pairs()
+                    .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                    .collect();
+                let get = |k: &str| params.iter().find(|p| p.0 == k).map(|p| p.1.clone()).unwrap_or_default();
+                let unsigned: Vec<(String, String)> = params.iter().filter(|p| p.0 != "api_sig").cloned().collect();
+                let signed = get("api_sig") == miscord_core::lastfm::sign(&unsigned, "good-secret");
+                let body = if get("api_key") != "good-key" {
+                    r#"{"error":10,"message":"Invalid API key"}"#.to_owned()
+                } else if get("method") == "user.getRecentTracks" {
+                    r##"{"recenttracks":{"track":[{"artist":{"#text":"Phone Artist"},"name":"Phone Song","@attr":{"nowplaying":"true"}}]}}"##.to_owned()
+                } else if !signed {
+                    r#"{"error":13,"message":"Invalid method signature supplied"}"#.to_owned()
+                } else {
+                    match get("method").as_str() {
+                        "auth.getToken" => r#"{"token":"tok-1"}"#.to_owned(),
+                        "auth.getSession" if asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 => {
+                            r#"{"error":14,"message":"Unauthorized Token"}"#.to_owned()
+                        }
+                        "auth.getSession" => r#"{"session":{"name":"lf-user","key":"sk-1","subscriber":0}}"#.to_owned(),
+                        _ if get("sk") != "sk-1" => r#"{"error":9,"message":"Invalid session key"}"#.to_owned(),
+                        _ => {
+                            kept.lock().unwrap().push(params.clone());
+                            r#"{"scrobbles":{"@attr":{"accepted":1,"ignored":0}}}"#.to_owned()
+                        }
+                    }
+                };
+                let reply = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                let _ = stream.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    (url, posted)
+}
+
+/// Last.fm is let in with the user's own key, approved in the browser, and
+/// the session sealed as ListenBrainz's token is.
+#[tokio::test(flavor = "multi_thread")]
+async fn lastfm_is_approved_and_sealed() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "lastfmer").await;
+    let first = start(&hs, &localpart(&user), &scratch_dir(), false).await;
+    let (url, posted) = fake_lastfm().await;
+
+    assert!(first.finish_lastfm().await.is_err(), "nothing begun");
+    let wrong = first.begin_lastfm("bad-key", "good-secret", Some(&url)).await.unwrap_err();
+    assert!(wrong.to_string().contains("API key"), "{wrong}");
+    let wrong = first.begin_lastfm("good-key", "bad-secret", Some(&url)).await.unwrap_err();
+    assert!(wrong.to_string().contains("secret"), "{wrong}");
+
+    let page = first.begin_lastfm(" good-key ", "good-secret", Some(&url)).await.unwrap();
+    let host = url.trim_end_matches("/2.0");
+    assert_eq!(page, format!("{host}/api/auth/?api_key=good-key&token=tok-1"));
+    assert_eq!(first.finish_lastfm().await.unwrap(), None, "not approved yet");
+    assert_eq!(first.finish_lastfm().await.unwrap().as_deref(), Some("lf-user"));
+    let view = first.scrobbling().await;
+    assert!(view.lastfm_connected && !view.lastfm_rejected);
+    assert_eq!(view.lastfm_user.as_deref(), Some("lf-user"));
+    assert_eq!(view.lastfm_url.as_deref(), Some(url.as_str()));
+    let sealed = miscord_core::notes::account_json(first.client(), miscord_core::scrobble::EVENT_TYPE).await;
+    assert!(!sealed.to_string().contains("sk-1") && !sealed.to_string().contains("good-secret"), "{sealed}");
+
+    // What's sent is signed and numbered.
+    let lf = miscord_core::lastfm::LastFm {
+        key: "good-key".into(),
+        secret: "good-secret".into(),
+        session: "sk-1".into(),
+        user: Some("lf-user".into()),
+        url: Some(url.clone()),
+    };
+    let http = matrix_sdk::reqwest::Client::new();
+    let play = miscord_core::scrobble::Play {
+        track: "Ça va".into(),
+        artist: "A & B".into(),
+        album: Some("Album".into()),
+        player: None,
+        duration_ms: Some(180_000),
+        listened_at: 1_700_000_000,
+    };
+    miscord_core::lastfm::scrobble(&http, &lf, std::slice::from_ref(&play)).await.unwrap();
+    let sent = posted.lock().unwrap().last().cloned().unwrap();
+    assert!(sent.contains(&("track[0]".into(), "Ça va".into())), "{sent:?}");
+    assert!(sent.contains(&("artist[0]".into(), "A & B".into())));
+    assert!(sent.contains(&("timestamp[0]".into(), "1700000000".into())));
+    let stale = miscord_core::lastfm::LastFm { session: "sk-old".into(), ..lf.clone() };
+    assert!(miscord_core::lastfm::now_playing(&http, &stale, &play).await.unwrap_err().rejected());
+    let heard = miscord_core::lastfm::playing_now(&http, &lf).await.unwrap().unwrap();
+    assert_eq!(heard.track, "Phone Song");
+
+    first.set_scrobble_show_heard(true).await.unwrap();
+    assert!(first.scrobbling().await.show_heard);
+    first.disconnect_lastfm().await.unwrap();
+    let view = first.scrobbling().await;
+    assert!(!view.lastfm_connected && view.show_heard);
+}

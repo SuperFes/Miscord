@@ -715,6 +715,7 @@ pub fn pick(
                 picture: None,
             },
             playing: true,
+            heard: false,
             art: art(game),
         })
     })
@@ -793,6 +794,7 @@ pub fn from_report(
             picture: None,
         },
         playing: true,
+        heard: false,
         art: r
             .image
             .as_deref()

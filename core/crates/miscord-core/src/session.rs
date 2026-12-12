@@ -5000,6 +5000,29 @@ impl Session {
         self.scrobbling.disconnect_listenbrainz(&self.tag_keys, &self.client).await
     }
 
+    /// Begins letting Miscord into Last.fm, or a server at `url` speaking
+    /// its API, with the API `key` and `secret` made there: the page where
+    /// it's approved.
+    pub async fn begin_lastfm(&self, key: &str, secret: &str, url: Option<&str>) -> Result<String> {
+        self.scrobbling.begin_lastfm(key, secret, url).await
+    }
+
+    /// Who approved Miscord on Last.fm, once they have; `None` until then.
+    pub async fn finish_lastfm(&self) -> Result<Option<String>> {
+        self.scrobbling.finish_lastfm(&self.tag_keys, &self.client).await
+    }
+
+    /// Stops scrobbling to Last.fm.
+    pub async fn disconnect_lastfm(&self) -> Result<()> {
+        self.scrobbling.disconnect_lastfm(&self.tag_keys, &self.client).await
+    }
+
+    /// Whether what our scrobbling services say we're playing is shown,
+    /// while nothing plays here.
+    pub async fn set_scrobble_show_heard(&self, on: bool) -> Result<()> {
+        self.scrobbling.set_show_heard(&self.tag_keys, &self.client, on).await
+    }
+
     /// Leaves `players` to scrobble on their own.
     pub async fn set_scrobble_skip_players(&self, players: Vec<String>) -> Result<()> {
         self.scrobbling

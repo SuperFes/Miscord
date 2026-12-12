@@ -207,6 +207,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<List<Ban>> bans({required String serverId});
 
+  /// Begins letting Miscord into Last.fm (or a server at `url` speaking
+  /// its API) with the API `key` and `secret` made there: the page to
+  /// open, where it's approved.
+  Future<String> beginLastfm({
+    required String key,
+    required String secret,
+    String? url,
+  });
+
   /// Brings a Discord server over and joins it: its space's room ID.
   Future<String> bringOverDiscord({required String guildId});
 
@@ -383,6 +392,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 
+  /// Stops scrobbling to Last.fm, forgetting its session.
+  Future<void> disconnectLastfm();
+
   /// Stops scrobbling to ListenBrainz, forgetting its token.
   Future<void> disconnectListenbrainz();
 
@@ -447,6 +459,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Finishes the reset with the password, or once it's approved in the
   /// browser (waiting up to two minutes).
   Future<void> finishIdentityReset({String? password});
+
+  /// Who approved Miscord on Last.fm, once they have; none until then.
+  Future<String?> finishLastfm();
 
   /// After [Self::background_check] found calls ringing us, syncs on while
   /// they ring, giving each room whose ring stopped (hung up, answered or
@@ -1149,6 +1164,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Linux any app's, on Android all of the phone's, which the app
   /// records itself once this is listening.
   Future<void> setScreenSound({required ScreenSound sound});
+
+  /// Whether what our scrobbling services say we're playing is shown,
+  /// while nothing plays here.
+  Future<void> setScrobbleShowHeard({required bool on_});
 
   /// Leaves `players` (by name) to scrobble on their own.
   Future<void> setScrobbleSkipPlayers({required List<String> players});

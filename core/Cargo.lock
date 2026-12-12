@@ -3893,6 +3893,7 @@ dependencies = [
  "matrix-sdk-base",
  "matrix-sdk-store-encryption",
  "matrix-sdk-ui",
+ "md-5",
  "mime",
  "mime_guess",
  "miscord-model",

@@ -124,6 +124,10 @@ pub struct Seen {
     /// Paused counts for nothing, but is said, so a device with a song
     /// paused is known not to be playing it.
     pub playing: bool,
+    /// Said by a scrobbling service (what our scrobbler on a phone says),
+    /// not seen by a player here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heard: bool,
     /// Where its picture is, uploaded as the activity's `picture` before
     /// it's written.
     #[serde(skip)]
@@ -447,6 +451,18 @@ impl Settings {
     }
 }
 
+/// Whether what a scrobbling service says, `heard`, is shown: not while
+/// music plays here or is what's paused here (as it's what we told it),
+/// nor when it's what `others` (our other devices) see for themselves.
+pub fn heard_counts(heard: &Seen, here: Option<&Seen>, others: &[Activity]) -> bool {
+    let same = |a: &Activity| {
+        a.name.trim().eq_ignore_ascii_case(heard.activity.name.trim())
+            && a.artist.as_deref().map(str::trim).map(str::to_lowercase)
+                == heard.activity.artist.as_deref().map(str::trim).map(str::to_lowercase)
+    };
+    !here.is_some_and(|h| h.playing || same(&h.activity)) && !others.iter().any(same)
+}
+
 /// Whether a player is a web browser, by what it calls itself.
 pub fn is_browser(app: &str) -> bool {
     const BROWSERS: [&str; 12] = [
@@ -495,6 +511,8 @@ struct Run {
     checked_leftover: bool,
     devices: Vec<String>,
     devices_at: Option<Instant>,
+    /// The music our other devices see for themselves, as last read.
+    others_music: Vec<Activity>,
 }
 
 /// This device's side: what its sources see, written to its record, and
@@ -512,6 +530,8 @@ pub struct ActivityHub {
     /// Whether this device scrobbles, so music is looked for even when it
     /// isn't shared.
     scrobbling: std::sync::atomic::AtomicBool,
+    /// What a scrobbling service says we're playing.
+    heard: Mutex<Option<Seen>>,
 }
 
 impl ActivityHub {
@@ -562,6 +582,33 @@ impl ActivityHub {
         self.here.lock().unwrap().get(&Kind::Music).cloned()
     }
 
+    /// Whether anything of `kind` is shared, as chosen.
+    pub fn shares(&self, kind: Kind) -> bool {
+        self.settings.lock().unwrap().wants(kind)
+    }
+
+    /// What a scrobbling service says we're playing; `None` when nothing.
+    /// It's shown only while nothing plays here, and isn't when it's what
+    /// another device of ours sees for itself.
+    pub fn set_heard(&self, seen: Option<Seen>) {
+        let seen = seen.and_then(|s| {
+            Some(Seen {
+                activity: s.activity.tidy()?,
+                heard: true,
+                ..s
+            })
+        });
+        let changed = {
+            let mut heard = self.heard.lock().unwrap();
+            let changed = *heard != seen;
+            *heard = seen;
+            changed
+        };
+        if changed {
+            self.wake.notify_one();
+        }
+    }
+
     /// Whether music in web browsers counts, as chosen for sharing.
     pub fn browsers_allowed(&self) -> bool {
         self.settings.lock().unwrap().browsers
@@ -607,20 +654,26 @@ impl ActivityHub {
             .and_then(|v| serde_json::from_value::<Settings>(v).ok())
             .unwrap_or_default();
         *self.settings.lock().unwrap() = settings.clone();
-        let mut seen: Vec<Seen> = self
-            .here
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|s| settings.allows(s))
-            .cloned()
-            .collect();
+        let mut run = self.run.lock().await;
+        let mut seen: Vec<Seen> = {
+            let here = self.here.lock().unwrap();
+            let heard = self
+                .heard
+                .lock()
+                .unwrap()
+                .clone()
+                .filter(|h| heard_counts(h, here.get(&Kind::Music), &run.others_music));
+            here.values()
+                .cloned()
+                .chain(heard)
+                .filter(|s| settings.allows(s))
+                .collect()
+        };
         for s in &mut seen {
             if let Some(art) = s.art.take() {
                 s.activity.picture = self.art.picture(client, &art, now).await;
             }
         }
-        let mut run = self.run.lock().await;
 
         // Our record: written when it changes, renewed while it lasts, and
         // emptied once, so others needn't wait for it to run out.
@@ -665,6 +718,13 @@ impl ActivityHub {
                 records.push((device.clone(), record));
             }
         }
+        run.others_music = records[1..]
+            .iter()
+            .filter(|(_, r)| r.until > now)
+            .flat_map(|(_, r)| &r.seen)
+            .filter(|s| !s.heard && s.activity.kind == Kind::Music)
+            .map(|s| s.activity.clone())
+            .collect();
         let shown = merge(&records, now);
         let nothing = shown.is_empty();
         *self.for_messages.lock().unwrap() = (settings.enabled && settings.messages).then(|| shown.clone());
@@ -771,6 +831,7 @@ mod tests {
                 .map(|(activity, playing)| Seen {
                     activity,
                     playing,
+                    heard: false,
                     art: None,
                 })
                 .collect(),
@@ -849,7 +910,10 @@ mod tests {
         assert_eq!(entries[1]["type"], "xyz.extera.msc4544.rpc.music");
         assert_eq!(entries[1]["progress"]["until"], 200_100);
         let field = Value::Array(entries);
-        assert_eq!(profile_until(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000), Some(9_000));
+        assert_eq!(
+            profile_until(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000),
+            Some(9_000)
+        );
         assert_eq!(profile_until(|k| (k == RPC_FIELD).then(|| field.clone()), 9_000), None);
         let back = from_profile(|k| (k == RPC_FIELD).then(|| field.clone()), 1_000);
         assert_eq!(back[0].name, "HOG");
@@ -922,10 +986,50 @@ mod tests {
     }
 
     #[test]
+    fn what_a_scrobbler_says_is_shown_only_when_its_not_ours() {
+        let seen = |a: Activity, playing: bool| Seen {
+            activity: a,
+            playing,
+            heard: false,
+            art: None,
+        };
+        let mut song = music("Song", 0);
+        song.artist = Some("Artist".into());
+        let heard = Seen {
+            heard: true,
+            ..seen(song.clone(), true)
+        };
+        assert!(heard_counts(&heard, None, &[]));
+        let mut other = music("Other", 0);
+        other.artist = Some("Artist".into());
+        assert!(
+            !heard_counts(&heard, Some(&seen(other.clone(), true)), &[]),
+            "music plays here"
+        );
+        assert!(
+            heard_counts(&heard, Some(&seen(other.clone(), false)), &[]),
+            "paused here: another's"
+        );
+        let mut shouted = song.clone();
+        shouted.name = " SONG ".into();
+        assert!(
+            !heard_counts(&heard, Some(&seen(shouted.clone(), false)), &[]),
+            "what we told it, paused"
+        );
+        assert!(!heard_counts(&heard, None, &[shouted]), "what another device plays");
+        assert!(heard_counts(&heard, None, &[other]));
+        // Kept in records, and only when it's so.
+        let json = serde_json::to_value(&heard).unwrap();
+        assert_eq!(json["heard"], true);
+        assert!(serde_json::to_value(seen(song, true)).unwrap().get("heard").is_none());
+    }
+
+    #[test]
     fn the_settings_say_what_goes() {
         let seen = |a: Activity| Seen {
             activity: a,
             playing: true,
+            heard: false,
             art: None,
         };
         let off = Settings::default();

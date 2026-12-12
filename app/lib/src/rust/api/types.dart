@@ -2061,8 +2061,25 @@ class ScrobbleView {
   /// Players left to scrobble on their own.
   final List<String> skipPlayers;
 
-  /// Listens heard but not yet taken.
+  /// Listens heard but not yet taken by ListenBrainz.
   final int waiting;
+  final bool lastfmConnected;
+
+  /// Who approved it.
+  final String? lastfmUser;
+
+  /// The server, when it isn't Last.fm's own.
+  final String? lastfmUrl;
+
+  /// Last.fm turned the key or session away: connect again.
+  final bool lastfmRejected;
+
+  /// Listens heard but not yet taken by Last.fm.
+  final int lastfmWaiting;
+
+  /// What the services say we're playing is shown while nothing plays
+  /// here.
+  final bool showHeard;
 
   const ScrobbleView({
     required this.locked,
@@ -2072,6 +2089,12 @@ class ScrobbleView {
     required this.listenbrainzRejected,
     required this.skipPlayers,
     required this.waiting,
+    required this.lastfmConnected,
+    this.lastfmUser,
+    this.lastfmUrl,
+    required this.lastfmRejected,
+    required this.lastfmWaiting,
+    required this.showHeard,
   });
 
   @override
@@ -2082,7 +2105,13 @@ class ScrobbleView {
       listenbrainzUrl.hashCode ^
       listenbrainzRejected.hashCode ^
       skipPlayers.hashCode ^
-      waiting.hashCode;
+      waiting.hashCode ^
+      lastfmConnected.hashCode ^
+      lastfmUser.hashCode ^
+      lastfmUrl.hashCode ^
+      lastfmRejected.hashCode ^
+      lastfmWaiting.hashCode ^
+      showHeard.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2095,7 +2124,13 @@ class ScrobbleView {
           listenbrainzUrl == other.listenbrainzUrl &&
           listenbrainzRejected == other.listenbrainzRejected &&
           skipPlayers == other.skipPlayers &&
-          waiting == other.waiting;
+          waiting == other.waiting &&
+          lastfmConnected == other.lastfmConnected &&
+          lastfmUser == other.lastfmUser &&
+          lastfmUrl == other.lastfmUrl &&
+          lastfmRejected == other.lastfmRejected &&
+          lastfmWaiting == other.lastfmWaiting &&
+          showHeard == other.showHeard;
 }
 
 /// Whether this session can read encrypted messages.
