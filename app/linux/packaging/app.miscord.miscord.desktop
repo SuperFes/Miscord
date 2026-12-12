@@ -10,3 +10,29 @@ Categories=Network;InstantMessaging;Chat;
 Keywords=Matrix;Chat;Messenger;Discord;
 StartupWMClass=app.miscord.miscord
 MimeType=x-scheme-handler/matrix;
+Actions=mute;deafen;leave;dnd;online;
+
+[Desktop Action mute]
+Name=Mute or Unmute
+Icon=microphone-sensitivity-muted
+Exec=miscord ctl mute toggle
+
+[Desktop Action deafen]
+Name=Deafen or Undeafen
+Icon=audio-volume-muted
+Exec=miscord ctl deafen toggle
+
+[Desktop Action leave]
+Name=Leave the Call
+Icon=call-stop
+Exec=miscord ctl leave
+
+[Desktop Action dnd]
+Name=Do Not Disturb
+Icon=notifications-disabled
+Exec=miscord ctl status dnd
+
+[Desktop Action online]
+Name=Online
+Icon=user-online
+Exec=miscord ctl status online

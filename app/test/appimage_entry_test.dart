@@ -13,6 +13,26 @@ MimeType=x-scheme-handler/matrix;
 ''';
 
 void main() {
+  test("the launcher's right-click actions start the AppImage too, with their own icons", () {
+    const template = '''$_template
+Actions=mute;
+
+[Desktop Action mute]
+Name=Mute or Unmute
+Icon=microphone-sensitivity-muted
+Exec=miscord ctl mute toggle
+''';
+    final entry = AppImageEntry.entryFor(template, image: '/apps/Miscord.AppImage');
+    expect(entry, contains('Exec="/apps/Miscord.AppImage" ctl mute toggle\n'));
+    expect('${AppImageEntry.marker}='.allMatches(entry).length, 1);
+    final picked = LinuxAppIcon.withIcon(entry, '/icons/poster.png', AppIcon.values.last, theirs: true);
+    expect(picked, contains('Icon=/icons/poster.png'));
+    final standard = LinuxAppIcon.withoutIcon(picked);
+    expect(standard, contains('Icon=app.miscord.miscord'));
+    expect(standard, contains('Icon=microphone-sensitivity-muted'));
+    expect(picked, contains('Icon=microphone-sensitivity-muted'));
+  });
+
   test('the AppImage\'s own entry, starting the AppImage wherever it is', () {
     final entry = AppImageEntry.entryFor(_template, image: '/home/sam/Apps/Miscord "new".AppImage');
     expect(entry, contains('Exec="/home/sam/Apps/Miscord \\"new\\".AppImage" %U\n'));
@@ -24,7 +44,8 @@ void main() {
   });
 
   test('an icon chosen in Settings stays, and going back to the standard one keeps the entry', () {
-    const picked = '''[Desktop Entry]
+    const picked =
+        '''[Desktop Entry]
 ${LinuxAppIcon.marker}=poster
 Type=Application
 Name=Miscord

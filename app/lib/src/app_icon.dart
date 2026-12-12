@@ -182,9 +182,14 @@ class LinuxAppIcon implements AppIconSetter {
     final lines = desktop.split('\n');
     final before = lines.firstWhere((l) => l.startsWith('$original='), orElse: () => '');
     if (before.isEmpty) return '';
+    // The entry's own icon; its actions keep theirs.
+    var inEntry = false;
     return lines
         .where((l) => !l.startsWith('$marker=') && !l.startsWith('$original='))
-        .map((l) => l.startsWith('Icon=') ? 'Icon=${before.substring(original.length + 1)}' : l)
+        .map((l) {
+          if (l.startsWith('[')) inEntry = l.trim() == '[Desktop Entry]';
+          return inEntry && l.startsWith('Icon=') ? 'Icon=${before.substring(original.length + 1)}' : l;
+        })
         .join('\n');
   }
 
