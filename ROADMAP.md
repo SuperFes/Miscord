@@ -269,10 +269,10 @@ the homeserver; this is for what's on this computer only.
       presenting and quiet hours, as Focus isn't told to apps) followed by
       ours, and Plasma's following ours if chosen; locking the screen
       idles at once
-- [ ] As time allows: KRunner (rooms and people from Plasma's
-      launcher), Windows' taskbar preview buttons (mute, deafen, leave)
-      and jump list, the launcher's right-click actions on Linux, and
-      inline replies in KDE's notifications (section 1)
+- [x] KRunner (rooms and people from Plasma's launcher), Windows'
+      taskbar preview buttons (mute, deafen, leave) and jump list, the
+      launcher's right-click actions on Linux
+- [x] Inline replies in KDE's notifications (section 1)
 
 ## 0. Foundation (done)
 

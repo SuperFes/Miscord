@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 // ignore: implementation_imports, not exported, and the only way to name the app.
 import 'package:flutter_local_notifications_linux/src/model/hint.dart';
+// ignore: implementation_imports, the server's IDs for our notifications, which its replies name.
+import 'package:flutter_local_notifications_linux/src/storage.dart' show NotificationStorage;
 import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -199,12 +201,46 @@ typedef ScheduledReminder = ({String key, DateTime at, MessageNotification n});
 /// The system's notifications: the desktop's notification server on Linux,
 /// notification channels on Android, Notification Center on macOS.
 class SystemNotifier implements Notifier {
-  SystemNotifier._(this._plugin, {bool markup = false}) : _markup = markup; // ignore: prefer_initializing_formals
+  SystemNotifier._(this._plugin, {bool markup = false, bool inlineReply = false})
+    : _markup = markup, // ignore: prefer_initializing_formals
+      _inlineReply = inlineReply; // ignore: prefer_initializing_formals
 
   final FlutterLocalNotificationsPlugin _plugin;
 
   /// The Linux notification server reads markup in bodies.
   final bool _markup;
+
+  /// It has replies typed in the notification (Plasma's): Reply is a
+  /// field there, answered with NotificationReplied.
+  final bool _inlineReply;
+
+  static StreamSubscription<DBusSignal>? _replySignals;
+
+  /// Replies typed in Plasma's notifications: the server's ID for the
+  /// notification, which the notifications plugin keeps beside its payload.
+  static void _listenForReplies(void Function(NotificationTarget target, String account, String text) onReply) {
+    if (_replySignals != null) return;
+    try {
+      _replySignals =
+          DBusSignalStream(
+            DBusClient.session(),
+            interface: 'org.freedesktop.Notifications',
+            name: 'NotificationReplied',
+            signature: DBusSignature('us'),
+          ).listen((signal) async {
+            final systemId = (signal.values[0] as DBusUint32).value;
+            final text = (signal.values[1] as DBusString).value.trim();
+            if (text.isEmpty) return;
+            // A storage of its own reads the plugin's file afresh.
+            final payload = (await NotificationStorage().getBySystemId(systemId))?.payload;
+            final target = payload == null ? null : decodeTarget(payload);
+            if (target == null) return;
+            onReply(target, payloadAccount(payload!), text);
+          }, onError: (Object e) => debugPrint('notification reply: $e'));
+    } catch (e) {
+      debugPrint('notification reply: $e');
+    }
+  }
 
   /// How many messages came in per conversation since its notification
   /// went up, for a desktop's.
@@ -322,6 +358,8 @@ class SystemNotifier implements Notifier {
             onMarkRead(target, account);
           } else if (actionId == replyAction && text.isNotEmpty && onReply != null) {
             onReply(target, account, text);
+          } else if (actionId == inlineReplyAction) {
+            // Answered by NotificationReplied, with what was typed.
           } else {
             onOpen(target, account);
           }
@@ -341,20 +379,21 @@ class SystemNotifier implements Notifier {
       return null;
     }
     var markup = false;
+    var inlineReply = false;
     if (Platform.isLinux) {
       try {
-        markup =
-            (await plugin
-                    .resolvePlatformSpecificImplementation<LinuxFlutterLocalNotificationsPlugin>()
-                    ?.getCapabilities())
-                ?.bodyMarkup ??
-            false;
+        final can = await plugin
+            .resolvePlatformSpecificImplementation<LinuxFlutterLocalNotificationsPlugin>()
+            ?.getCapabilities();
+        markup = can?.bodyMarkup ?? false;
+        inlineReply = onReply != null && (can?.otherCapabilities.contains('inline-reply') ?? false);
       } catch (e) {
         debugPrint('notification server: $e');
       }
       _listenForActivation();
+      if (inlineReply) _listenForReplies(onReply!);
     }
-    return SystemNotifier._(plugin, markup: markup);
+    return SystemNotifier._(plugin, markup: markup, inlineReply: inlineReply);
   }
 
   @override
@@ -496,12 +535,19 @@ class SystemNotifier implements Notifier {
         // Channel chatter waits its turn; DMs, mentions and invites don't.
         urgency: channel == _messages ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
         sound: ThemeLinuxSound('message-new-instant'),
-        customHints: [LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry))],
+        customHints: [
+          LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
+          if (_inlineReply && !n.invite)
+            LinuxNotificationCustomHint(
+              name: 'x-kde-reply-placeholder-text',
+              value: LinuxHintStringValue('Reply to ${n.senderName}'),
+            ),
+        ],
         actions: n.invite
             ? const []
-            : const [
-                LinuxNotificationAction(key: replyAction, label: 'Reply'),
-                LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
+            : [
+                LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: 'Reply'),
+                const LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
               ],
       ),
       windows: WindowsNotificationDetails(
@@ -800,6 +846,9 @@ const markReadAction = 'read';
 
 /// The one that opens its room to write back.
 const replyAction = 'reply';
+
+/// Reply typed in the notification itself, as Plasma has it.
+const inlineReplyAction = 'inline-reply';
 
 /// A ringing call's: answering, which opens Miscord into the call.
 const answerCallAction = 'answer';
