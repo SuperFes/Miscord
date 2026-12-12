@@ -671,17 +671,23 @@ impl ActivityHub {
 }
 
 /// What this device can see for itself, told to `hub` while the session
-/// lasts: music from MPRIS on Linux, so far.
+/// lasts: music from MPRIS on Linux or the media controls on Windows, and
+/// games from their launchers, those added by hand, and those that talk to
+/// Discord.
 pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
+    #[cfg(any(target_os = "linux", windows))]
+    let reports = std::sync::Arc::new(crate::activity_rpc::Reports::default());
     #[cfg(target_os = "linux")]
     tokio::join!(
         crate::activity_mpris::watch(hub.clone()),
-        crate::activity_games::watch(hub)
+        crate::activity_rpc::listen(hub.clone(), reports.clone()),
+        crate::activity_games::watch(hub, reports)
     );
     #[cfg(windows)]
     tokio::join!(
         crate::activity_smtc::watch(hub.clone()),
-        crate::activity_games::watch(hub)
+        crate::activity_rpc::listen(hub.clone(), reports.clone()),
+        crate::activity_games::watch(hub, reports)
     );
     #[cfg(not(any(target_os = "linux", windows)))]
     {

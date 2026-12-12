@@ -236,7 +236,8 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         ),
         toggle(
           'Games',
-          'Started from Steam (Linux and Windows), Lutris or Heroic on Linux, or one you\'ve added below',
+          'Started from Steam (Linux and Windows), Lutris or Heroic on Linux, or one you\'ve added below. '
+              'Games that tell Discord what they\'re doing are heard too, while no Discord is open',
           _choices.games,
           (v) => _choices.copyWith(games: v),
         ),

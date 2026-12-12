@@ -170,7 +170,7 @@ on, nor by a phone with a song paused.
         …" without the song, and for a game that isn't in any list
   - [ ] Where someone asks: MPD's protocol (ncmpcpp and the like),
         `cmus-remote`, mpv's IPC socket without mpv-mpris
-- [ ] **Games**: Steam's running game (`RunningAppID`, in its registry on
+- [x] **Games**: Steam's running game (`RunningAppID`, in its registry on
       Linux and Windows), named and pictured from Steam's store; Lutris
       and Heroic; games you add yourself; and the Discord-RPC-compatible
       listener (section "After that", as arRPC does) for games that only
@@ -185,7 +185,15 @@ on, nor by a phone with a song paused.
       program picked from what's running (or typed) and named, known by
       its file's name without `.exe` on either system (a Windows game
       under Wine by the program Wine runs), kept in the account so every
-      computer knows it; the listener still to do
+      computer knows it; the listener done: Discord's socket
+      (`discord-ipc-N` in the runtime directory) or named pipe on
+      Windows, taken only while games are shared and no Discord (or
+      Vesktop and the like) is open, given back within 15 seconds of one
+      starting; what a game says (details, state, its times, a picture on
+      the web) is shown under the name its launcher or your list gives
+      the process that said it, else its own, else its program's; nothing
+      asked of Discord. Music players that say "Listening" are left to
+      MPRIS and the media controls
 - [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
       web; the media controls' thumbnail on Windows) and a game's art
       (Steam's copy of its store art, Lutris's cover or icon, Heroic's

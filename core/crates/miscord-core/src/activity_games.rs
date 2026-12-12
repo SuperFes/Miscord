@@ -5,7 +5,9 @@
 //! from Heroic's own copies of the stores' libraries. On Windows, Steam says
 //! which of its games is on in the registry (`RunningAppID`). Games added by
 //! hand are known by their program's name, on either. Asked every so often,
-//! and only while games are shared at all.
+//! and only while games are shared at all. A game that says what it's doing
+//! as it would to Discord (`activity_rpc`) is named the same way, by the
+//! process that said it, and its word is shown first.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -14,6 +16,7 @@ use std::time::Duration;
 
 use crate::activity::{Activity, ActivityHub, Kind, Seen};
 use crate::activity_art::Art;
+use crate::activity_rpc::{Report, Reports};
 
 /// How often the processes are looked through.
 const EVERY: Duration = Duration::from_secs(15);
@@ -226,7 +229,7 @@ pub fn programs() -> Vec<String> {
 pub fn programs() -> Vec<String> {
     let mut seen: Vec<(u64, String)> = Vec::new();
     // The snapshot is in the order processes began.
-    for (i, exe) in windows_processes().into_iter().enumerate() {
+    for (i, (_, exe)) in windows_processes().into_iter().enumerate() {
         if let Some(key) = program_key(&exe) {
             seen.push((i as u64, key));
         }
@@ -260,9 +263,10 @@ fn newest_once(mut seen: Vec<(u64, String)>) -> Vec<String> {
     out
 }
 
-/// The file names of the processes running, as Windows lists them.
+/// The processes running, by number and file name, as Windows lists them
+/// (in the order they began).
 #[cfg(windows)]
-fn windows_processes() -> Vec<String> {
+fn windows_processes() -> Vec<(u32, String)> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -285,7 +289,7 @@ fn windows_processes() -> Vec<String> {
                 .iter()
                 .position(|c| *c == 0)
                 .unwrap_or(entry.szExeFile.len());
-            out.push(String::from_utf16_lossy(&entry.szExeFile[..len]));
+            out.push((entry.th32ProcessID, String::from_utf16_lossy(&entry.szExeFile[..len])));
             ok = Process32NextW(snap, &mut entry).is_ok();
         }
         let _ = CloseHandle(snap);
@@ -528,7 +532,7 @@ impl Look {
             on.push(Game::Steam(app));
         }
         if !own.is_empty() {
-            for exe in windows_processes() {
+            for (_, exe) in windows_processes() {
                 if let Some(name) = program_key(&exe).and_then(|k| own.get(&k)) {
                     let game = Game::Own(name.clone());
                     if !on.contains(&game) {
@@ -716,8 +720,114 @@ pub fn pick(
     })
 }
 
-/// Tells `hub` what game is on here, for as long as the session lasts.
-pub async fn watch(hub: Arc<ActivityHub>) {
+/// Which game process `pid` is, if a launcher started it or it was added
+/// by hand, and the program it is.
+#[cfg(target_os = "linux")]
+fn whose(pid: u32, own: &Own) -> (Option<Game>, Option<String>) {
+    let dir = PathBuf::from(format!("/proc/{pid}"));
+    let environ = std::fs::read(dir.join("environ")).unwrap_or_default();
+    let keys = keys_of(&dir);
+    let game = Game::of(&environ).or_else(|| keys.iter().find_map(|k| own.get(k)).map(|n| Game::Own(n.clone())));
+    (game, keys.into_iter().next())
+}
+
+/// Which game process `pid` is, if it was added by hand, and the program
+/// it is; Steam's game is told apart by the registry alone.
+#[cfg(windows)]
+fn whose(pid: u32, own: &Own) -> (Option<Game>, Option<String>) {
+    let program = windows_processes()
+        .into_iter()
+        .find(|(p, _)| *p == pid)
+        .and_then(|(_, exe)| program_key(&exe));
+    let game = program
+        .as_ref()
+        .and_then(|k| own.get(k))
+        .map(|n| Game::Own(n.clone()));
+    (game, program)
+}
+
+/// A program's key made a name: `hollow_knight` → "Hollow Knight".
+fn titled(key: &str) -> String {
+    key.split(['_', '-', ' ', '.'])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next()
+                .map(|f| f.to_uppercase().chain(c).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// What a game that talks to Discord said, as shown: named as its launcher
+/// or the games added by hand know it, else as it calls itself, else by its
+/// program; on since it said, or its process began.
+pub fn from_report(
+    r: &Report,
+    game: Option<&Game>,
+    program: Option<&str>,
+    running: &[Running],
+    mut name: impl FnMut(&Game) -> Option<String>,
+    mut art: impl FnMut(&Game) -> Option<Art>,
+) -> Option<Seen> {
+    let named = game
+        .and_then(&mut name)
+        .or_else(|| r.name.clone())
+        .or_else(|| program.map(titled).filter(|t| !t.is_empty()))?;
+    let started = game.and_then(|g| running.iter().filter(|x| &x.game == g).map(|x| x.started).min());
+    let details = match (&r.details, &r.state) {
+        (Some(d), Some(s)) => Some(format!("{d} · {s}")),
+        (d, s) => d.clone().or_else(|| s.clone()),
+    };
+    Some(Seen {
+        activity: Activity {
+            kind: Kind::Game,
+            name: named,
+            artist: None,
+            album: None,
+            app: game.and_then(Game::launcher).map(Into::into),
+            details,
+            since: r.start.or(started).or(Some(r.at)),
+            ends: r.end,
+            picture: None,
+        },
+        playing: true,
+        art: r
+            .image
+            .as_deref()
+            .and_then(Art::from_url)
+            .or_else(|| game.and_then(&mut art)),
+    })
+}
+
+/// What's on: the game that said so last, else the game started last.
+fn seen_now(found: &[Running], reports: &[Report], own: &Own, names: &mut Names) -> Option<Seen> {
+    let names = std::cell::RefCell::new(names);
+    let newest = || found.iter().max_by_key(|r| r.started).map(|r| r.game.clone());
+    reports
+        .iter()
+        .find_map(|r| {
+            let (game, program) = match r.pid {
+                Some(pid) => whose(pid, own),
+                // Unsaid, it's most likely the game that's on.
+                None => (newest(), None),
+            };
+            from_report(
+                r,
+                game.as_ref(),
+                program.as_deref(),
+                found,
+                |g| names.borrow_mut().of(g),
+                |g| names.borrow_mut().art(g),
+            )
+        })
+        .or_else(|| pick(found, |g| names.borrow_mut().of(g), |g| names.borrow_mut().art(g)))
+}
+
+/// Tells `hub` what game is on here, for as long as the session lasts,
+/// with what games told `reports`.
+pub async fn watch(hub: Arc<ActivityHub>, reports: Arc<Reports>) {
     let mut names = Names::default();
     let mut look = Look::default();
     loop {
@@ -727,11 +837,10 @@ pub async fn watch(hub: Arc<ActivityHub>) {
             continue;
         }
         let own = own_keyed(&hub.own_games());
+        let said = reports.newest_first();
         let looked = tokio::task::spawn_blocking(move || {
             let found = look.running(&own);
-            let names = std::cell::RefCell::new(names);
-            let seen = pick(&found, |g| names.borrow_mut().of(g), |g| names.borrow_mut().art(g));
-            let mut names = names.into_inner();
+            let seen = seen_now(&found, &said, &own, &mut names);
             names.settle();
             (seen, names, look)
         })
@@ -748,13 +857,63 @@ pub async fn watch(hub: Arc<ActivityHub>) {
                 look = Look::default();
             }
         }
-        tokio::time::sleep(EVERY).await;
+        // A game's word is shown as soon as it's said.
+        tokio::select! {
+            _ = tokio::time::sleep(EVERY) => {}
+            _ = reports.changed() => {}
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_game_that_talks_to_discord_is_named_as_we_know_it() {
+        let said = Report {
+            pid: Some(10),
+            name: Some("What it calls itself".into()),
+            details: Some("Ranked".into()),
+            state: Some("In a group".into()),
+            image: Some("https://cdn.example/map.png".into()),
+            at: 5_000,
+            ..Report::default()
+        };
+        let running = [
+            Running { game: Game::Steam(730), started: 2_000 },
+            Running { game: Game::Steam(730), started: 1_000 },
+        ];
+        let seen = from_report(
+            &said,
+            Some(&Game::Steam(730)),
+            Some("cs2"),
+            &running,
+            |_| Some("Counter-Strike 2".into()),
+            |_| Some(Art::Web("https://steam/art".into())),
+        )
+        .unwrap();
+        assert_eq!(seen.activity.name, "Counter-Strike 2");
+        assert_eq!(seen.activity.app.as_deref(), Some("Steam"));
+        assert_eq!(seen.activity.details.as_deref(), Some("Ranked · In a group"));
+        // On since its first process, as it didn't say.
+        assert_eq!(seen.activity.since, Some(1_000));
+        // Its own picture first.
+        assert_eq!(seen.art, Some(Art::Web("https://cdn.example/map.png".into())));
+
+        // Started by no launcher: as it calls itself, else by its program.
+        let alone = Report { start: Some(4_000), ..said.clone() };
+        let seen = from_report(&alone, None, Some("hollow_knight"), &[], |_| None, |_| None).unwrap();
+        assert_eq!(seen.activity.name, "What it calls itself");
+        assert_eq!(seen.activity.app, None);
+        assert_eq!(seen.activity.since, Some(4_000));
+        let quiet = Report { name: None, image: None, details: None, ..said };
+        let seen = from_report(&quiet, None, Some("hollow_knight"), &[], |_| None, |_| None).unwrap();
+        assert_eq!(seen.activity.name, "Hollow Knight");
+        assert_eq!(seen.activity.details.as_deref(), Some("In a group"));
+        assert_eq!(seen.activity.since, Some(5_000));
+        assert_eq!(from_report(&quiet, None, None, &[], |_| None, |_| None), None);
+    }
 
     #[test]
     #[cfg(target_os = "linux")]
