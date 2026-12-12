@@ -53,6 +53,7 @@ class RoomView extends StatefulWidget {
     this.onBack,
     this.onMessage,
     this.onEditProfile,
+    this.onSetStatus,
     this.packsVersion = 0,
     this.membersVersion = 0,
     this.direct = false,
@@ -91,6 +92,9 @@ class RoomView extends StatefulWidget {
 
   /// Opens the profile editor, from our own card.
   final VoidCallback? onEditProfile;
+
+  /// Opens the status box, from our own card.
+  final void Function(BuildContext context)? onSetStatus;
 
   /// Changes when packs may have changed, to load them again.
   final int packsVersion;
@@ -694,6 +698,7 @@ class _RoomViewState extends State<RoomView> {
           ? null
           : () => onMessage(member ?? Member(userId: userId, name: displayName(userId, null))),
       onEdit: me ? widget.onEditProfile : null,
+      onSetStatus: me && widget.onSetStatus != null ? () => widget.onSetStatus!(context) : null,
       serverId: widget.serverId,
       onRolesChanged: () {
         if (mounted) _loadMembers(widget.roomId);

@@ -611,6 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
       user: (userId: me, name: _profile?.displayName, avatarUrl: _profile?.avatarUrl, role: null),
       at: at,
       onEdit: _editProfile,
+      onSetStatus: () => _setStatus(from),
     );
   }
 
@@ -2633,6 +2634,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       room: _room,
                                       onMessage: _messageMember,
                                       onEditProfile: _editProfile,
+                                      onSetStatus: _setStatus,
                                       packsVersion: _packsVersion,
                                       membersVersion: _membersVersion,
                                       channels: _channelsOf(_room?.serverId),
@@ -2931,6 +2933,7 @@ class _Conversation extends StatelessWidget {
     this.onBack,
     this.onMessage,
     this.onEditProfile,
+    this.onSetStatus,
     this.onOpenMessage,
     this.onOpenServer,
     this.onAuditLog,
@@ -2953,6 +2956,7 @@ class _Conversation extends StatelessWidget {
   final int membersVersion;
   final ValueChanged<Member>? onMessage;
   final VoidCallback? onEditProfile;
+  final void Function(BuildContext context)? onSetStatus;
   final List<Channel> channels;
   final bool Function(MatrixLink link)? onMatrixLink;
   final String? Function(String roomId) resolveRoom;
@@ -2991,6 +2995,7 @@ class _Conversation extends StatelessWidget {
       onBack: onBack,
       onMessage: onMessage,
       onEditProfile: onEditProfile,
+      onSetStatus: onSetStatus,
       packsVersion: packsVersion,
       membersVersion: membersVersion,
       direct: room.direct,

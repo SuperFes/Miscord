@@ -45,6 +45,7 @@ Future<void> showProfileCard(
   Offset? at,
   VoidCallback? onMessage,
   VoidCallback? onEdit,
+  VoidCallback? onSetStatus,
   String? serverId,
   VoidCallback? onRolesChanged,
 }) {
@@ -77,6 +78,7 @@ Future<void> showProfileCard(
       sheet: sheet,
       onMessage: closing(onMessage),
       onEdit: closing(onEdit),
+      onSetStatus: closing(onSetStatus),
       // Someone else's card: whether we've verified them, and verifying.
       loadVerified: onMessage == null ? null : () => client.userVerified(userId: user.userId),
       notes: onMessage == null ? null : ClientNotes(client),
@@ -168,6 +170,7 @@ class ProfileCard extends StatefulWidget {
     this.panel = false,
     this.onMessage,
     this.onEdit,
+    this.onSetStatus,
     this.loadVerified,
     this.onVerify,
     this.notes,
@@ -205,6 +208,9 @@ class ProfileCard extends StatefulWidget {
   final bool panel;
   final VoidCallback? onMessage;
   final VoidCallback? onEdit;
+
+  /// Our own card: the status opens the status box.
+  final VoidCallback? onSetStatus;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -294,6 +300,7 @@ class _ProfileCardState extends State<ProfileCard> {
       panel: widget.panel,
       onMessage: widget.onMessage,
       onEdit: widget.onEdit,
+      onSetStatus: widget.onSetStatus,
       verified: _verified,
       onVerify: widget.onVerify,
       roles: _roles,
@@ -459,6 +466,7 @@ class ProfileCardView extends StatelessWidget {
     this.panel = false,
     this.onMessage,
     this.onEdit,
+    this.onSetStatus,
     this.verified,
     this.onVerify,
     this.roles,
@@ -492,6 +500,10 @@ class ProfileCardView extends StatelessWidget {
   final bool panel;
   final VoidCallback? onMessage;
   final VoidCallback? onEdit;
+
+  /// Our own card: the status, or a bubble asking for one, opens the
+  /// status box at a click.
+  final VoidCallback? onSetStatus;
 
   /// The roles of the server they were clicked in; theirs are listed.
   final ServerRoles? roles;
@@ -709,7 +721,16 @@ class ProfileCardView extends StatelessWidget {
                                 ),
                             ],
                           ),
-                          if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
+                          if (onSetStatus case final onSet?) ...[
+                            const SizedBox(height: 10),
+                            Tooltip(
+                              message: status == null ? 'Set a custom status' : 'Edit custom status',
+                              child: _StatusBubble(status: status, onTap: onSet),
+                            ),
+                          ] else if (status != null) ...[
+                            const SizedBox(height: 10),
+                            _StatusBubble(status: status),
+                          ],
                           if (details.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             Container(
@@ -902,39 +923,56 @@ class _AddRoleButton extends StatelessWidget {
   }
 }
 
-/// Discord's speech-bubble status: an emoji and a few words.
+/// Discord's speech-bubble status: an emoji and a few words. On our own
+/// card it's a button ([onTap]), and asks for a status when there's none.
 class _StatusBubble extends StatelessWidget {
-  const _StatusBubble({required this.status});
+  const _StatusBubble({required this.status, this.onTap});
 
-  final UserStatus status;
+  final UserStatus? status;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: ShapeDecoration(
-        color: c.elevated,
-        shape: context.shapes.corners(
-          const BorderRadius.only(
-            topRight: Radius.circular(12),
-            bottomLeft: Radius.circular(12),
-            bottomRight: Radius.circular(12),
-            topLeft: Radius.circular(3),
-          ),
-        ),
+    final status = this.status;
+    final shape = context.shapes.corners(
+      const BorderRadius.only(
+        topRight: Radius.circular(12),
+        bottomLeft: Radius.circular(12),
+        bottomRight: Radius.circular(12),
+        topLeft: Radius.circular(3),
       ),
+    );
+    final emoji = status?.emoji ?? '';
+    final text = status?.text ?? '';
+    final bubble = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (status.emoji.isNotEmpty) Text(status.emoji, style: const TextStyle(fontSize: 16)),
-          if (status.emoji.isNotEmpty && status.text.isNotEmpty) const SizedBox(width: 6),
-          if (status.text.isNotEmpty)
+          if (status == null) ...[
+            Icon(Icons.add_reaction_outlined, size: 18, color: c.textMuted),
+            const SizedBox(width: 6),
             Flexible(
-              child: Text(status.text, style: TextStyle(color: c.text, fontSize: 14)),
+              child: Text('Set a status', style: TextStyle(color: c.textMuted, fontSize: 14)),
             ),
+          ] else ...[
+            if (emoji.isNotEmpty) Text(emoji, style: const TextStyle(fontSize: 16)),
+            if (emoji.isNotEmpty && text.isNotEmpty) const SizedBox(width: 6),
+            if (text.isNotEmpty)
+              Flexible(
+                child: Text(text, style: TextStyle(color: c.text, fontSize: 14)),
+              ),
+            if (onTap != null) ...[const SizedBox(width: 8), Icon(Icons.edit_rounded, size: 14, color: c.textMuted)],
+          ],
         ],
       ),
+    );
+    return Material(
+      color: c.elevated,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? bubble : InkWell(onTap: onTap, child: bubble),
     );
   }
 }

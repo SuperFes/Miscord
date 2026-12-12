@@ -169,37 +169,36 @@ class _StatusDialogState extends State<StatusDialog> {
                 ),
             ],
           ),
-          if (_status != null)
-            Row(
-              children: [
-                Text('Clear after', style: TextStyle(color: c.textMuted)),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: DropdownButton<Duration?>(
-                    isExpanded: true,
-                    value: _expires == null ? Duration.zero : null,
-                    hint: Text(
-                      statusExpiry(DateTime.fromMillisecondsSinceEpoch(_expires?.toInt() ?? 0), context),
-                      style: TextStyle(color: c.text),
-                    ),
-                    dropdownColor: c.panel,
-                    items: [
-                      for (final (lasts, label) in statusLasts)
-                        DropdownMenuItem(
-                          value: lasts,
-                          child: Text(label, style: TextStyle(color: c.text)),
-                        ),
-                    ],
-                    onChanged: (lasts) => setState(() {
-                      _expires = switch (lasts) {
-                        null || Duration.zero => null,
-                        final d => BigInt.from(statusClears(d).millisecondsSinceEpoch),
-                      };
-                    }),
+          Row(
+            children: [
+              Text('Clear after', style: TextStyle(color: c.textMuted)),
+              const SizedBox(width: 12),
+              Flexible(
+                child: DropdownButton<Duration?>(
+                  isExpanded: true,
+                  value: _expires == null ? Duration.zero : null,
+                  hint: Text(
+                    statusExpiry(DateTime.fromMillisecondsSinceEpoch(_expires?.toInt() ?? 0), context),
+                    style: TextStyle(color: c.text),
                   ),
+                  dropdownColor: c.panel,
+                  items: [
+                    for (final (lasts, label) in statusLasts)
+                      DropdownMenuItem(
+                        value: lasts,
+                        child: Text(label, style: TextStyle(color: c.text)),
+                      ),
+                  ],
+                  onChanged: (lasts) => setState(() {
+                    _expires = switch (lasts) {
+                      null || Duration.zero => null,
+                      final d => BigInt.from(statusClears(d).millisecondsSinceEpoch),
+                    };
+                  }),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           StatusOnMessagesSwitch(account: widget.onMessages),
         ],

@@ -8,6 +8,7 @@ import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/message_tile.dart';
+import 'package:miscord/src/widgets/profile_card.dart';
 import 'package:miscord/src/widgets/status_dialog.dart';
 
 class _Account implements AccountSettings {
@@ -87,10 +88,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Clear after'), findsNothing, reason: 'nothing to clear yet');
+    expect(find.text('Clear after'), findsOneWidget, reason: 'when it clears can be picked from the start');
     await tester.enterText(find.byType(TextField), '  on a boss  ');
     await tester.pump();
-    expect(find.text('Clear after'), findsOneWidget);
 
     await tester.tap(find.text('Put my status on my messages'));
     await tester.pump();
@@ -120,4 +120,44 @@ void main() {
     expect(messageStatusOn('{}'), isFalse);
     expect(messageStatusOn('not json'), isFalse);
   });
+
+  testWidgets('our own card sets the status at a click', (tester) async {
+    var asked = 0;
+    Widget card(UserStatus? status) => _app(
+      SingleChildScrollView(
+        child: ProfileCardView(
+          userId: '@me:x',
+          name: 'Me',
+          card: status == null ? null : _card(status),
+          onSetStatus: () => asked++,
+        ),
+      ),
+    );
+    await tester.pumpWidget(card(null));
+    await tester.tap(find.text('Set a status'));
+    expect(asked, 1);
+
+    await tester.pumpWidget(card(UserStatus(emoji: '🍿', text: 'at the movies')));
+    expect(find.text('Set a status'), findsNothing);
+    await tester.tap(find.text('at the movies'));
+    expect(asked, 2);
+  });
+
+  testWidgets('someone else\'s status is only shown', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: ProfileCardView(
+            userId: '@them:x',
+            card: _card(UserStatus(emoji: '', text: 'away')),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('away'), findsOneWidget);
+    expect(find.text('Set a status'), findsNothing);
+    expect(find.byIcon(Icons.edit_rounded), findsNothing);
+  });
 }
+
+UserCard _card(UserStatus status) => UserCard(userId: '@me:x', themeColors: const [], status: status);
