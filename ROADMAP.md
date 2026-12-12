@@ -165,9 +165,9 @@ on, nor by a phone with a song paused.
         of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
         `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
         looking at each program as it joins the session bus, once
-  - [ ] Players with none: PipeWire's streams say which program is
-        playing sound and whether it's paused, enough for "Listening in
-        …" without the song, and for a game that isn't in any list
+  - [ ] Later, maybe (put off 2026-12-12): players with none, from
+        PipeWire's streams (which program is playing sound, and whether
+        it's paused), "Listening in …" without the song
   - [ ] Where someone asks: MPD's protocol (ncmpcpp and the like),
         `cmus-remote`, mpv's IPC socket without mpv-mpris
 - [x] **Games**: Steam's running game (`RunningAppID`, in its registry on
@@ -193,7 +193,11 @@ on, nor by a phone with a song paused.
       the web) is shown under the name its launcher or your list gives
       the process that said it, else its own, else its program's; nothing
       asked of Discord. Music players that say "Listening" are left to
-      MPRIS and the media controls
+      MPRIS and the media controls. If chosen (Settings → Activity → Hear
+      games while Discord is open too), the socket is kept while Discord
+      is open and each game is passed on to Discord's (beside ours, or in
+      its Flatpak or Snap folder) byte for byte, heard on the way; it
+      needs Miscord to start first, as Discord takes the next socket
 - [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
       web; the media controls' thumbnail on Windows) and a game's art
       (Steam's copy of its store art, Lutris's cover or icon, Heroic's
@@ -227,7 +231,8 @@ on, nor by a phone with a song paused.
       phone's scrobbler (Pano Scrobbler and the like) shows; what Miscord
       itself told the service, or another of our devices plays, isn't
       heard back
-- [ ] Phones: what you set by hand. Other apps' music on Android needs
+- [ ] Later, maybe (put off 2026-12-12): phones, what you set by hand.
+      Other apps' music on Android needs
       notification access, a big ask; not unless someone wants it (a
       scrobbler on the phone, heard as above, does it instead). iOS
       doesn't let apps see it at all

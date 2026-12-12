@@ -50,6 +50,7 @@ class ActivityChoices {
     this.messages = false,
     this.hidden = const [],
     this.own = const [],
+    this.withDiscord = false,
   });
 
   final bool enabled;
@@ -66,6 +67,9 @@ class ActivityChoices {
   /// Games added by hand.
   final List<OwnGame> own;
 
+  /// Games that talk to Discord heard while it's open, passed on to it.
+  final bool withDiscord;
+
   static ActivityChoices of(String json) {
     try {
       final d = jsonDecode(json);
@@ -77,6 +81,7 @@ class ActivityChoices {
         games: flag('games', true),
         browsers: flag('browsers', false),
         messages: flag('messages', false),
+        withDiscord: flag('with_discord', false),
         hidden: [
           for (final h in d['hidden'] is List ? d['hidden'] as List : const [])
             if (h is String && h.trim().isNotEmpty) h.trim(),
@@ -100,6 +105,7 @@ class ActivityChoices {
     'messages': messages,
     'hidden': hidden,
     'own': [for (final g in own) g.toJson()],
+    'with_discord': withDiscord,
   });
 
   ActivityChoices copyWith({
@@ -110,6 +116,7 @@ class ActivityChoices {
     bool? messages,
     List<String>? hidden,
     List<OwnGame>? own,
+    bool? withDiscord,
   }) => ActivityChoices(
     enabled: enabled ?? this.enabled,
     music: music ?? this.music,
@@ -118,6 +125,7 @@ class ActivityChoices {
     messages: messages ?? this.messages,
     hidden: hidden ?? this.hidden,
     own: own ?? this.own,
+    withDiscord: withDiscord ?? this.withDiscord,
   );
 
   @override
@@ -241,6 +249,19 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           _choices.games,
           (v) => _choices.copyWith(games: v),
         ),
+        // Only computers have Discord's socket to keep.
+        if (widget.programs != null)
+          SwitchListTile(
+            contentPadding: const EdgeInsets.only(left: 32),
+            value: _choices.withDiscord,
+            onChanged: on && _choices.games ? (v) => _set(_choices.copyWith(withDiscord: v)) : null,
+            title: title('Hear games while Discord is open too'),
+            subtitle: detail(
+              'Miscord keeps listening when Discord (or Vesktop and the like) starts, and passes each game on to it '
+              'just as the game said it, so both show what you\'re doing. Miscord has to start before Discord: '
+              'when Discord was there first, games go to it alone.',
+            ),
+          ),
         toggle(
           'On your messages too',
           'Each message you send keeps what was on as you sent it, for those who show it beside your name. '

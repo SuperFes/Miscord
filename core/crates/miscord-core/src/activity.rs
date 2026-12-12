@@ -393,6 +393,10 @@ pub struct Settings {
     /// Games added by hand, known by their programs.
     #[serde(default)]
     pub own: Vec<OwnGame>,
+    /// Games that talk to Discord are still heard while it's open, passed
+    /// on to it as they are; see [`crate::activity_rpc`].
+    #[serde(default)]
+    pub with_discord: bool,
 }
 
 /// A game added by hand: the program that's it, and what to call it.
@@ -417,6 +421,7 @@ impl Default for Settings {
             browsers: false,
             messages: false,
             own: Vec::new(),
+            with_discord: false,
         }
     }
 }
@@ -612,6 +617,11 @@ impl ActivityHub {
     /// Whether music in web browsers counts, as chosen for sharing.
     pub fn browsers_allowed(&self) -> bool {
         self.settings.lock().unwrap().browsers
+    }
+
+    /// Whether games are heard while Discord's open, and passed on to it.
+    pub fn with_discord(&self) -> bool {
+        self.settings.lock().unwrap().with_discord
     }
 
     /// The games added by hand, as the settings last said.

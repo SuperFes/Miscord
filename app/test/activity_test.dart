@@ -110,6 +110,26 @@ void main() {
     expect(find.text('Add a game'), findsNothing);
   });
 
+  testWidgets('games are passed on to Discord only if chosen, and only on computers', (tester) async {
+    final account = _Account();
+    await tester.pumpWidget(_app(ActivitySettings(account: account, programs: () async => const [])));
+    account.incoming.add('{"enabled": true}');
+    await tester.pump();
+    final pass = find.widgetWithText(SwitchListTile, 'Hear games while Discord is open too');
+    expect(tester.widget<SwitchListTile>(pass).value, isFalse, reason: 'off unless chosen');
+    await tester.ensureVisible(pass);
+    await tester.tap(pass);
+    await tester.pump();
+    expect(account.saved.last['with_discord'], isTrue);
+
+    account.incoming.add('{"enabled": true, "games": false, "with_discord": true}');
+    await tester.pump();
+    expect(tester.widget<SwitchListTile>(pass).onChanged, isNull, reason: 'nothing to pass on without games');
+
+    await tester.pumpWidget(_app(ActivitySettings(account: _Account())));
+    expect(find.text('Hear games while Discord is open too'), findsNothing);
+  });
+
   test('programs go by their files\' names', () {
     expect(programKey(r'C:\Games\Hades\Hades.EXE'), 'hades');
     expect(programKey(' /usr/bin/factorio '), 'factorio');

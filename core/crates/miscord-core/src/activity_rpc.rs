@@ -2,12 +2,18 @@
 //! desktop app would hear them (as arRPC does): its local socket on Linux
 //! (`discord-ipc-N` in the runtime directory) or named pipe on Windows,
 //! taken only while games are shared and no Discord of any kind is open, so
-//! Discord gets its games back when it starts. Only what a game says of
+//! Discord gets its games back when it starts.
+//!
+//! Or, if chosen, kept while Discord's open too: a game that connects is
+//! passed on to Discord's own socket as it is, both ways, and what it says
+//! is heard on the way. Discord takes the next socket when ours is taken,
+//! so this needs Miscord to have started first; nothing of ours is said to
+//! Discord, only what the game says. Only what a game says of
 //! itself is used: never Discord's list of games, and nothing is asked of
 //! Discord's servers. What's heard is kept per connection, as `Report`s,
 //! for the games watcher to name (by the process that sent it) and show.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -253,6 +259,21 @@ async fn read_frame<S: AsyncRead + Unpin>(s: &mut S) -> std::io::Result<(u32, Va
     Ok((op, value))
 }
 
+/// A frame as it came: its op and body, untouched, to pass on.
+async fn read_raw<S: AsyncRead + Unpin>(s: &mut S) -> std::io::Result<(u32, Vec<u8>)> {
+    let mut head = [0u8; 8];
+    s.read_exact(&mut head).await?;
+    let op = u32::from_le_bytes(head[..4].try_into().unwrap());
+    let len = u32::from_le_bytes(head[4..].try_into().unwrap()) as usize;
+    if len > FRAME_MAX {
+        return Err(std::io::Error::other("frame too long"));
+    }
+    let mut frame = vec![0u8; 8 + len];
+    frame[..8].copy_from_slice(&head);
+    s.read_exact(&mut frame[8..]).await?;
+    Ok((op, frame))
+}
+
 async fn write_frame<S: AsyncWrite + Unpin>(s: &mut S, op: u32, value: &Value) -> std::io::Result<()> {
     let body = serde_json::to_vec(value).map_err(std::io::Error::other)?;
     let mut frame = Vec::with_capacity(8 + body.len());
@@ -303,6 +324,80 @@ pub async fn serve<S: AsyncRead + AsyncWrite + Unpin>(mut s: S, conn: u64, pid: 
     }
 }
 
+/// One game's connection passed on to Discord's, `discord`, for as long as
+/// both stay: everything goes through as it is, both ways, and what the
+/// game says of itself is kept as `conn`'s report on the way.
+pub async fn relay<G, D>(game: G, discord: D, conn: u64, pid: Option<u32>, reports: Arc<Reports>)
+where
+    G: AsyncRead + AsyncWrite + Unpin,
+    D: AsyncRead + AsyncWrite + Unpin,
+{
+    struct Gone<'a>(&'a Reports, u64);
+    impl Drop for Gone<'_> {
+        fn drop(&mut self) {
+            self.0.set(self.1, None);
+        }
+    }
+    let _gone = Gone(&reports, conn);
+    let (mut game_r, mut game_w) = tokio::io::split(game);
+    let (mut discord_r, mut discord_w) = tokio::io::split(discord);
+    let up = pass_up(&mut game_r, &mut discord_w, conn, pid, &reports);
+    let down = tokio::io::copy(&mut discord_r, &mut game_w);
+    let ended = tokio::select! {
+        r = up => r,
+        r = down => r.map(drop),
+    };
+    if let Err(e) = ended
+        && e.kind() != std::io::ErrorKind::UnexpectedEof
+    {
+        tracing::debug!("rpc: passing on: {e}");
+    }
+}
+
+/// What a game says, passed on to Discord as it is, and heard.
+async fn pass_up<R, W>(
+    game: &mut R,
+    discord: &mut W,
+    conn: u64,
+    pid: Option<u32>,
+    reports: &Reports,
+) -> std::io::Result<()>
+where
+    R: AsyncRead + Unpin,
+    W: AsyncWrite + Unpin,
+{
+    loop {
+        let (op, frame) = read_raw(game).await?;
+        discord.write_all(&frame).await?;
+        discord.flush().await?;
+        if op == FRAME
+            && let Ok(msg) = serde_json::from_slice::<Value>(&frame[8..])
+            && msg.get("cmd").and_then(Value::as_str) == Some("SET_ACTIVITY")
+        {
+            let args = msg.get("args").cloned().unwrap_or(Value::Null);
+            reports.set(conn, report_of(&args, pid, crate::activity_players::now_ms()));
+        }
+    }
+}
+
+/// The sockets or pipes this process has taken, never passed on to, as
+/// another session of ours isn't Discord.
+static OURS: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+fn mark_ours(name: &str, ours: bool) {
+    let mut set = OURS.lock().unwrap();
+    let set = set.get_or_insert_with(HashSet::new);
+    if ours {
+        set.insert(name.to_owned());
+    } else {
+        set.remove(name);
+    }
+}
+
+fn is_ours(name: &str) -> bool {
+    OURS.lock().unwrap().as_ref().is_some_and(|s| s.contains(name))
+}
+
 /// Whether a Discord, or something answering games as it would, is open.
 async fn discord_open() -> bool {
     tokio::task::spawn_blocking(|| {
@@ -314,9 +409,10 @@ async fn discord_open() -> bool {
     .unwrap_or(true)
 }
 
-/// Whether to listen: games are shared, and no Discord is there to.
+/// Whether to listen: games are shared, and no Discord is there to, or
+/// it's chosen to pass games on to it.
 async fn should_listen(hub: &ActivityHub) -> bool {
-    hub.wants(Kind::Game) && !discord_open().await
+    hub.wants(Kind::Game) && (hub.with_discord() || !discord_open().await)
 }
 
 /// Where Discord's socket goes on Linux, as games look for it.
@@ -327,6 +423,38 @@ fn socket_dir() -> std::path::PathBuf {
         .find_map(|k| std::env::var_os(k).filter(|v| !v.is_empty()))
         .map(Into::into)
         .unwrap_or_else(|| "/tmp".into())
+}
+
+/// Where Discords in sandboxes keep their sockets, under the runtime
+/// directory, beside the runtime directory itself.
+#[cfg(target_os = "linux")]
+const SANDBOXED: [&str; 5] = [
+    "app/com.discordapp.Discord",
+    "app/com.discordapp.DiscordCanary",
+    "app/dev.vencord.Vesktop",
+    "app/io.github.equicord.equibop",
+    "snap.discord",
+];
+
+/// A Discord answering on a socket that isn't ours: the runtime
+/// directory's first, then those of Discords in sandboxes.
+#[cfg(target_os = "linux")]
+pub async fn find_discord(dir: &std::path::Path) -> Option<tokio::net::UnixStream> {
+    let dirs = std::iter::once(dir.to_path_buf()).chain(SANDBOXED.iter().map(|s| dir.join(s)));
+    for d in dirs {
+        for n in 0..10 {
+            let path = d.join(format!("discord-ipc-{n}"));
+            // Ours, even through a link, is never passed on to.
+            let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            if is_ours(&path.to_string_lossy()) || is_ours(&real.to_string_lossy()) {
+                continue;
+            }
+            if let Ok(stream) = tokio::net::UnixStream::connect(&path).await {
+                return Some(stream);
+            }
+        }
+    }
+    None
 }
 
 /// The first of Discord's sockets in `dir` no one's answering on, taken;
@@ -343,15 +471,25 @@ pub async fn bind_in(dir: &std::path::Path) -> Option<(tokio::net::UnixListener,
             let _ = std::fs::remove_file(&path);
         }
         if let Ok(listener) = tokio::net::UnixListener::bind(&path) {
+            mark_ours(&path.to_string_lossy(), true);
+            if let Ok(real) = std::fs::canonicalize(&path) {
+                mark_ours(&real.to_string_lossy(), true);
+            }
             return Some((listener, path));
         }
     }
     None
 }
 
-/// Answers games on `listener` until dropped.
+/// Answers games on `listener` until dropped, or passes them on to a
+/// Discord found in `dir` when `pass_on`.
 #[cfg(target_os = "linux")]
-pub async fn accept(listener: tokio::net::UnixListener, reports: Arc<Reports>) {
+pub async fn accept(
+    listener: tokio::net::UnixListener,
+    reports: Arc<Reports>,
+    dir: std::path::PathBuf,
+    pass_on: impl Fn() -> bool,
+) {
     let mut games = JoinSet::new();
     let mut conn = 0u64;
     loop {
@@ -362,7 +500,16 @@ pub async fn accept(listener: tokio::net::UnixListener, reports: Arc<Reports>) {
                     // The sending process as the system knows it: a game
                     // under Wine says a Windows number of its own.
                     let pid = stream.peer_cred().ok().and_then(|c| c.pid()).and_then(|p| u32::try_from(p).ok());
-                    games.spawn(serve(stream, conn, pid, reports.clone()));
+                    let discord = if pass_on() { find_discord(&dir).await } else { None };
+                    match discord {
+                        Some(discord) => {
+                            tracing::debug!("rpc: passing a game on to Discord");
+                            games.spawn(relay(stream, discord, conn, pid, reports.clone()));
+                        }
+                        None => {
+                            games.spawn(serve(stream, conn, pid, reports.clone()));
+                        }
+                    }
                 }
                 Err(e) => {
                     tracing::debug!("rpc: {e}");
@@ -376,17 +523,21 @@ pub async fn accept(listener: tokio::net::UnixListener, reports: Arc<Reports>) {
 
 /// Listens on Linux while it should, the socket removed when it stops.
 #[cfg(target_os = "linux")]
-async fn listen_once(reports: Arc<Reports>, until: impl Future<Output = ()>) {
-    let Some((listener, path)) = bind_in(&socket_dir()).await else {
+async fn listen_once(hub: &ActivityHub, reports: Arc<Reports>, until: impl Future<Output = ()>) {
+    let dir = socket_dir();
+    let Some((listener, path)) = bind_in(&dir).await else {
         tracing::debug!("rpc: every socket's taken");
         return until.await;
     };
     tracing::debug!("rpc: listening on {}", path.display());
     tokio::select! {
-        _ = accept(listener, reports) => {}
+        _ = accept(listener, reports, dir, || hub.with_discord()) => {}
         _ = until => {}
     }
     let _ = std::fs::remove_file(&path);
+    let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    mark_ours(&path.to_string_lossy(), false);
+    mark_ours(&real.to_string_lossy(), false);
 }
 
 /// The first of Discord's pipes no one has, made.
@@ -396,14 +547,28 @@ fn pipe() -> Option<(tokio::net::windows::named_pipe::NamedPipeServer, String)> 
     (0..10).find_map(|n| {
         let name = format!(r"\\.\pipe\discord-ipc-{n}");
         let server = ServerOptions::new().first_pipe_instance(true).create(&name).ok()?;
+        mark_ours(&name, true);
         Some((server, name))
+    })
+}
+
+/// A Discord answering on a pipe that isn't ours.
+#[cfg(windows)]
+fn find_discord() -> Option<tokio::net::windows::named_pipe::NamedPipeClient> {
+    use tokio::net::windows::named_pipe::ClientOptions;
+    (0..10).find_map(|n| {
+        let name = format!(r"\\.\pipe\discord-ipc-{n}");
+        if is_ours(&name) {
+            return None;
+        }
+        ClientOptions::new().open(&name).ok()
     })
 }
 
 /// Listens on Windows while it should; the pipe goes when its last
 /// instance does.
 #[cfg(windows)]
-async fn listen_once(reports: Arc<Reports>, until: impl Future<Output = ()>) {
+async fn listen_once(hub: &ActivityHub, reports: Arc<Reports>, until: impl Future<Output = ()>) {
     use tokio::net::windows::named_pipe::ServerOptions;
     let Some((mut server, name)) = pipe() else {
         tracing::debug!("rpc: every pipe's taken");
@@ -423,7 +588,16 @@ async fn listen_once(reports: Arc<Reports>, until: impl Future<Output = ()>) {
                     let Ok(next) = ServerOptions::new().create(&name) else { return };
                     conn += 1;
                     // The game says which process it is.
-                    games.spawn(serve(std::mem::replace(&mut server, next), conn, None, reports.clone()));
+                    let game = std::mem::replace(&mut server, next);
+                    match if hub.with_discord() { find_discord() } else { None } {
+                        Some(discord) => {
+                            tracing::debug!("rpc: passing a game on to Discord");
+                            games.spawn(relay(game, discord, conn, None, reports.clone()));
+                        }
+                        None => {
+                            games.spawn(serve(game, conn, None, reports.clone()));
+                        }
+                    }
                 }
                 Some(_) = games.join_next(), if !games.is_empty() => {}
             }
@@ -433,10 +607,12 @@ async fn listen_once(reports: Arc<Reports>, until: impl Future<Output = ()>) {
         _ = accept => {}
         _ = until => {}
     }
+    mark_ours(&name, false);
 }
 
 /// Answers games that talk to Discord while games are shared and no
-/// Discord is open, for as long as the session lasts.
+/// Discord is open (or passes them on to it, if chosen), for as long as
+/// the session lasts.
 pub async fn listen(hub: Arc<ActivityHub>, reports: Arc<Reports>) {
     loop {
         if !should_listen(&hub).await {
@@ -452,7 +628,7 @@ pub async fn listen(hub: Arc<ActivityHub>, reports: Arc<Reports>) {
                 }
             }
         };
-        listen_once(reports.clone(), until).await;
+        listen_once(&hub, reports.clone(), until).await;
         reports.clear();
     }
 }
@@ -561,7 +737,7 @@ mod tests {
         assert_eq!(path, stale);
 
         let reports = Arc::new(Reports::default());
-        let task = tokio::spawn(accept(listener, reports.clone()));
+        let task = tokio::spawn(accept(listener, reports.clone(), dir.clone(), || false));
         let mut game = tokio::net::UnixStream::connect(&path).await.unwrap();
         write_frame(&mut game, HANDSHAKE, &json!({ "v": 1, "client_id": "1" }))
             .await
@@ -573,6 +749,79 @@ mod tests {
         // The system says which process it was: this one.
         assert_eq!(reports.newest_first()[0].pid, Some(std::process::id()));
         task.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn passes_a_game_on_to_discord_as_it_is() {
+        let (mut game, game_side) = tokio::io::duplex(4096);
+        let (discord_side, mut discord) = tokio::io::duplex(4096);
+        let reports = Arc::new(Reports::default());
+        let task = tokio::spawn(relay(game_side, discord_side, 1, Some(9), reports.clone()));
+
+        // Keys out of order, spaces and all: Discord gets the very bytes.
+        let hello = br#"{"v":1, "client_id":"123"}"#;
+        let mut frame = HANDSHAKE.to_le_bytes().to_vec();
+        frame.extend_from_slice(&(hello.len() as u32).to_le_bytes());
+        frame.extend_from_slice(hello);
+        game.write_all(&frame).await.unwrap();
+        let (op, got) = read_raw(&mut discord).await.unwrap();
+        assert_eq!((op, got), (HANDSHAKE, frame));
+
+        // Discord's answer comes back.
+        write_frame(&mut discord, FRAME, &json!({ "evt": "READY" }))
+            .await
+            .unwrap();
+        let (_, ready) = read_frame(&mut game).await.unwrap();
+        assert_eq!(ready["evt"], "READY");
+
+        // What the game says goes on, and is heard.
+        let set =
+            json!({ "cmd": "SET_ACTIVITY", "nonce": "n", "args": { "pid": 5, "activity": { "state": "Lobby" } } });
+        write_frame(&mut game, FRAME, &set).await.unwrap();
+        let (_, passed) = read_frame(&mut discord).await.unwrap();
+        assert_eq!(passed, set);
+        let heard = reports.newest_first();
+        assert_eq!(heard[0].state.as_deref(), Some("Lobby"));
+        assert_eq!(heard[0].pid, Some(9), "the system's word");
+
+        // Discord gone: so is the game's connection, and what it said.
+        drop(discord);
+        task.await.unwrap();
+        assert!(reports.newest_first().is_empty());
+        let mut rest = Vec::new();
+        assert_eq!(game.read_to_end(&mut rest).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    #[cfg(target_os = "linux")]
+    async fn finds_discord_beside_us_and_never_ourselves() {
+        let dir = std::env::temp_dir().join(format!("miscord-relay-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("app/com.discordapp.Discord")).unwrap();
+        // Ours on 0; nothing else yet.
+        let (listener, ours) = bind_in(&dir).await.unwrap();
+        assert!(find_discord(&dir).await.is_none(), "ours isn't Discord");
+
+        // Discord, in its sandbox.
+        let discord = tokio::net::UnixListener::bind(dir.join("app/com.discordapp.Discord/discord-ipc-0")).unwrap();
+        let reports = Arc::new(Reports::default());
+        let task = tokio::spawn(accept(listener, reports.clone(), dir.clone(), || true));
+        let mut game = tokio::net::UnixStream::connect(&ours).await.unwrap();
+        write_frame(&mut game, HANDSHAKE, &json!({ "v": 1, "client_id": "7" }))
+            .await
+            .unwrap();
+        let (mut theirs, _) = discord.accept().await.unwrap();
+        let (op, hello) = read_frame(&mut theirs).await.unwrap();
+        assert_eq!((op, hello["client_id"].as_str()), (HANDSHAKE, Some("7")));
+        write_frame(&mut theirs, FRAME, &json!({ "evt": "READY", "from": "discord" }))
+            .await
+            .unwrap();
+        let (_, ready) = read_frame(&mut game).await.unwrap();
+        assert_eq!(ready["from"], "discord");
+
+        task.abort();
+        mark_ours(&ours.to_string_lossy(), false);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
