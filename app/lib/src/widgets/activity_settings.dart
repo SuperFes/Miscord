@@ -145,7 +145,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           onChanged: (v) => _set(_choices.copyWith(enabled: v)),
           title: title('Share what you\'re playing'),
           subtitle: detail(
-            'Your computers say what music is on, beside your status, on your profile and in other apps that '
+            'Your computers say what music or game is on, beside your status, on your profile and in other apps that '
             'show rich presence. Each device says only what it sees: a song paused on one doesn\'t hide one '
             'playing on another. It\'s the same in every server.',
           ),
@@ -162,7 +162,12 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           _choices.browsers,
           (v) => _choices.copyWith(browsers: v),
         ),
-        toggle('Games', 'Coming soon: Steam, Lutris and Heroic', _choices.games, (v) => _choices.copyWith(games: v)),
+        toggle(
+          'Games',
+          'Started from Steam, on Linux for now; Lutris and Heroic to come',
+          _choices.games,
+          (v) => _choices.copyWith(games: v),
+        ),
         const SizedBox(height: 16),
         title('Never show'),
         const SizedBox(height: 2),

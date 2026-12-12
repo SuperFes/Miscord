@@ -172,7 +172,10 @@ on, nor by a phone with a song paused.
       Linux and Windows), named and pictured from Steam's store; Lutris
       and Heroic; games you add yourself; and the Discord-RPC-compatible
       listener (section "After that", as arRPC does) for games that only
-      talk to Discord. Not Discord's own list of games
+      talk to Discord. Not Discord's own list of games. Steam on Linux
+      done: any process Steam started carries `SteamAppId`, named from the
+      library's manifest (Steam's own tools passed over); pictures, Windows,
+      Lutris, Heroic, your own and the listener still to do
 - [x] **Yours to limit**: off until turned on, music and games each on
       their own, a list of games and players never shown. Presence is the
       same everywhere in Matrix, so it can't differ from server to server

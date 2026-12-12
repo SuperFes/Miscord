@@ -9,6 +9,8 @@
 
 pub mod activity;
 #[cfg(target_os = "linux")]
+pub mod activity_games;
+#[cfg(target_os = "linux")]
 pub mod activity_mpris;
 pub mod audio;
 #[cfg(target_os = "linux")]

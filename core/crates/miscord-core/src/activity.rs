@@ -569,7 +569,10 @@ impl ActivityHub {
 /// lasts: music from MPRIS on Linux, so far.
 pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
     #[cfg(target_os = "linux")]
-    crate::activity_mpris::watch(hub).await;
+    tokio::join!(
+        crate::activity_mpris::watch(hub.clone()),
+        crate::activity_games::watch(hub)
+    );
     #[cfg(not(target_os = "linux"))]
     {
         let _ = hub;
