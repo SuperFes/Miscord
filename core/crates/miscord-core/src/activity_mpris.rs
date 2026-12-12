@@ -14,6 +14,8 @@ use crate::activity::{ActivityHub, Kind};
 use crate::activity_players::{Playback, Player, Starts, now_ms, pick};
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
+/// Our own, for the desktop's media controls.
+const OURS: &str = "org.mpris.MediaPlayer2.miscord";
 const PATH: &str = "/org/mpris/MediaPlayer2";
 /// How often the players are asked.
 const EVERY: Duration = Duration::from_secs(3);
@@ -145,7 +147,8 @@ async fn players(conn: &Connection, others: &mut Others) -> zbus::Result<Vec<Pla
         }
     }
     let mut found = Vec::new();
-    let named = names.iter().copied().filter(|n| n.starts_with(PREFIX));
+    // Not ours (crate::desktop_mpris): a voice call isn't music.
+    let named = names.iter().copied().filter(|n| n.starts_with(PREFIX) && *n != OURS);
     let own = others.0.iter().filter(|(_, p)| **p).map(|(n, _)| n.as_str());
     for name in named.chain(own) {
         match ask(conn, name).await {

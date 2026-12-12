@@ -105,6 +105,23 @@ pub enum Command {
     Locked {
         on: bool,
     },
+    /// The desktop's media controls: what's playing here played (`true`),
+    /// paused, or the other way (`None`).
+    #[serde(skip)]
+    Media {
+        play: Option<bool>,
+    },
+}
+
+/// A voice message or video playing here, for the desktop's media
+/// controls.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Media {
+    pub title: String,
+    pub playing: bool,
+    /// How long it is, and how far in, in ms; 0 when not known.
+    pub length_ms: u64,
+    pub position_ms: u64,
 }
 
 impl Command {
@@ -233,6 +250,8 @@ pub struct Settings {
     pub share_quiet: bool,
     /// Locking the screen makes us idle at once.
     pub idle_on_lock: bool,
+    /// What's playing here, and the call, in the desktop's media controls.
+    pub media_controls: bool,
 }
 
 /// The app's side: what it does with commands, and how things stand.
@@ -241,6 +260,7 @@ pub struct Desktop {
     state: watch::Sender<State>,
     events: broadcast::Sender<Event>,
     settings: watch::Sender<Settings>,
+    media: watch::Sender<Option<Media>>,
 }
 
 static DESKTOP: LazyLock<Desktop> = LazyLock::new(|| Desktop {
@@ -248,6 +268,7 @@ static DESKTOP: LazyLock<Desktop> = LazyLock::new(|| Desktop {
     state: watch::Sender::new(State::default()),
     events: broadcast::Sender::new(64),
     settings: watch::Sender::new(Settings::default()),
+    media: watch::Sender::new(None),
 });
 
 /// The one there is.
@@ -268,6 +289,19 @@ impl Desktop {
             *s = settings;
             changed
         });
+    }
+
+    /// What's playing here now, if anything.
+    pub fn set_media(&self, media: Option<Media>) {
+        self.media.send_if_modified(|m| {
+            let changed = *m != media;
+            *m = media;
+            changed
+        });
+    }
+
+    pub fn watch_media(&self) -> watch::Receiver<Option<Media>> {
+        self.media.subscribe()
     }
 
     pub fn settings(&self) -> Settings {
@@ -346,9 +380,19 @@ pub async fn run() {
             () = api => {}
             () = crate::desktop_awake::run(now.awake) => {}
             () = crate::desktop_watch::run(now.clone()) => {}
+            () = media_controls(now.media_controls) => {}
             changed = settings.changed() => if changed.is_err() { return },
         }
     }
+}
+
+async fn media_controls(on: bool) {
+    #[cfg(target_os = "linux")]
+    if on {
+        crate::desktop_mpris::run().await;
+    }
+    let _ = on;
+    std::future::pending::<()>().await
 }
 
 /// Serves the API until dropped: on the session bus, or the pipe.
@@ -452,6 +496,7 @@ mod tests {
             state: watch::Sender::new(State::default()),
             events: broadcast::Sender::new(4),
             settings: watch::Sender::new(Settings::default()),
+            media: watch::Sender::new(None),
         };
         let asked = Arc::new(Mutex::new(Vec::new()));
         let seen = asked.clone();

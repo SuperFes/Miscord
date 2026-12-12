@@ -44,6 +44,9 @@ class NowPlaying extends ChangeNotifier {
   /// The player [sourceJson] already has, as when its message scrolls back.
   PlayingMedia? find(String sourceJson) => _live[sourceJson];
 
+  /// The one played last, while it's kept.
+  PlayingMedia? get current => _current;
+
   /// What the mini player shows: the one played last, with its message out
   /// of sight.
   PlayingMedia? get detached => _current?._shown == 0 ? _current : null;

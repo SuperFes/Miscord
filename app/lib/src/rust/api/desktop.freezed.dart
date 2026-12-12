@@ -56,7 +56,7 @@ extension DesktopCommandPatterns on DesktopCommand {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DesktopCommand_Mute value)?  mute,TResult Function( DesktopCommand_Deafen value)?  deafen,TResult Function( DesktopCommand_Talk value)?  talk,TResult Function( DesktopCommand_Leave value)?  leave,TResult Function( DesktopCommand_Status value)?  status,TResult Function( DesktopCommand_Playing value)?  playing,TResult Function( DesktopCommand_StopPlaying value)?  stopPlaying,TResult Function( DesktopCommand_Open value)?  open,TResult Function( DesktopCommand_Call value)?  call,TResult Function( DesktopCommand_Show value)?  show_,TResult Function( DesktopCommand_Phone value)?  phone,TResult Function( DesktopCommand_DesktopQuiet value)?  desktopQuiet,TResult Function( DesktopCommand_Locked value)?  locked,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DesktopCommand_Mute value)?  mute,TResult Function( DesktopCommand_Deafen value)?  deafen,TResult Function( DesktopCommand_Talk value)?  talk,TResult Function( DesktopCommand_Leave value)?  leave,TResult Function( DesktopCommand_Status value)?  status,TResult Function( DesktopCommand_Playing value)?  playing,TResult Function( DesktopCommand_StopPlaying value)?  stopPlaying,TResult Function( DesktopCommand_Open value)?  open,TResult Function( DesktopCommand_Call value)?  call,TResult Function( DesktopCommand_Show value)?  show_,TResult Function( DesktopCommand_Phone value)?  phone,TResult Function( DesktopCommand_DesktopQuiet value)?  desktopQuiet,TResult Function( DesktopCommand_Locked value)?  locked,TResult Function( DesktopCommand_Media value)?  media,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case DesktopCommand_Mute() when mute != null:
@@ -72,7 +72,8 @@ return call(_that);case DesktopCommand_Show() when show_ != null:
 return show_(_that);case DesktopCommand_Phone() when phone != null:
 return phone(_that);case DesktopCommand_DesktopQuiet() when desktopQuiet != null:
 return desktopQuiet(_that);case DesktopCommand_Locked() when locked != null:
-return locked(_that);case _:
+return locked(_that);case DesktopCommand_Media() when media != null:
+return media(_that);case _:
   return orElse();
 
 }
@@ -90,7 +91,7 @@ return locked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DesktopCommand_Mute value)  mute,required TResult Function( DesktopCommand_Deafen value)  deafen,required TResult Function( DesktopCommand_Talk value)  talk,required TResult Function( DesktopCommand_Leave value)  leave,required TResult Function( DesktopCommand_Status value)  status,required TResult Function( DesktopCommand_Playing value)  playing,required TResult Function( DesktopCommand_StopPlaying value)  stopPlaying,required TResult Function( DesktopCommand_Open value)  open,required TResult Function( DesktopCommand_Call value)  call,required TResult Function( DesktopCommand_Show value)  show_,required TResult Function( DesktopCommand_Phone value)  phone,required TResult Function( DesktopCommand_DesktopQuiet value)  desktopQuiet,required TResult Function( DesktopCommand_Locked value)  locked,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DesktopCommand_Mute value)  mute,required TResult Function( DesktopCommand_Deafen value)  deafen,required TResult Function( DesktopCommand_Talk value)  talk,required TResult Function( DesktopCommand_Leave value)  leave,required TResult Function( DesktopCommand_Status value)  status,required TResult Function( DesktopCommand_Playing value)  playing,required TResult Function( DesktopCommand_StopPlaying value)  stopPlaying,required TResult Function( DesktopCommand_Open value)  open,required TResult Function( DesktopCommand_Call value)  call,required TResult Function( DesktopCommand_Show value)  show_,required TResult Function( DesktopCommand_Phone value)  phone,required TResult Function( DesktopCommand_DesktopQuiet value)  desktopQuiet,required TResult Function( DesktopCommand_Locked value)  locked,required TResult Function( DesktopCommand_Media value)  media,}){
 final _that = this;
 switch (_that) {
 case DesktopCommand_Mute():
@@ -106,7 +107,8 @@ return call(_that);case DesktopCommand_Show():
 return show_(_that);case DesktopCommand_Phone():
 return phone(_that);case DesktopCommand_DesktopQuiet():
 return desktopQuiet(_that);case DesktopCommand_Locked():
-return locked(_that);}
+return locked(_that);case DesktopCommand_Media():
+return media(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -120,7 +122,7 @@ return locked(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DesktopCommand_Mute value)?  mute,TResult? Function( DesktopCommand_Deafen value)?  deafen,TResult? Function( DesktopCommand_Talk value)?  talk,TResult? Function( DesktopCommand_Leave value)?  leave,TResult? Function( DesktopCommand_Status value)?  status,TResult? Function( DesktopCommand_Playing value)?  playing,TResult? Function( DesktopCommand_StopPlaying value)?  stopPlaying,TResult? Function( DesktopCommand_Open value)?  open,TResult? Function( DesktopCommand_Call value)?  call,TResult? Function( DesktopCommand_Show value)?  show_,TResult? Function( DesktopCommand_Phone value)?  phone,TResult? Function( DesktopCommand_DesktopQuiet value)?  desktopQuiet,TResult? Function( DesktopCommand_Locked value)?  locked,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DesktopCommand_Mute value)?  mute,TResult? Function( DesktopCommand_Deafen value)?  deafen,TResult? Function( DesktopCommand_Talk value)?  talk,TResult? Function( DesktopCommand_Leave value)?  leave,TResult? Function( DesktopCommand_Status value)?  status,TResult? Function( DesktopCommand_Playing value)?  playing,TResult? Function( DesktopCommand_StopPlaying value)?  stopPlaying,TResult? Function( DesktopCommand_Open value)?  open,TResult? Function( DesktopCommand_Call value)?  call,TResult? Function( DesktopCommand_Show value)?  show_,TResult? Function( DesktopCommand_Phone value)?  phone,TResult? Function( DesktopCommand_DesktopQuiet value)?  desktopQuiet,TResult? Function( DesktopCommand_Locked value)?  locked,TResult? Function( DesktopCommand_Media value)?  media,}){
 final _that = this;
 switch (_that) {
 case DesktopCommand_Mute() when mute != null:
@@ -136,7 +138,8 @@ return call(_that);case DesktopCommand_Show() when show_ != null:
 return show_(_that);case DesktopCommand_Phone() when phone != null:
 return phone(_that);case DesktopCommand_DesktopQuiet() when desktopQuiet != null:
 return desktopQuiet(_that);case DesktopCommand_Locked() when locked != null:
-return locked(_that);case _:
+return locked(_that);case DesktopCommand_Media() when media != null:
+return media(_that);case _:
   return null;
 
 }
@@ -153,7 +156,7 @@ return locked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool? on_)?  mute,TResult Function( bool? on_)?  deafen,TResult Function( bool on_)?  talk,TResult Function()?  leave,TResult Function( String status)?  status,TResult Function( String name,  String? details)?  playing,TResult Function()?  stopPlaying,TResult Function( String room)?  open,TResult Function( String room)?  call,TResult Function()?  show_,TResult Function( bool on_,  String caller)?  phone,TResult Function( bool on_)?  desktopQuiet,TResult Function( bool on_)?  locked,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool? on_)?  mute,TResult Function( bool? on_)?  deafen,TResult Function( bool on_)?  talk,TResult Function()?  leave,TResult Function( String status)?  status,TResult Function( String name,  String? details)?  playing,TResult Function()?  stopPlaying,TResult Function( String room)?  open,TResult Function( String room)?  call,TResult Function()?  show_,TResult Function( bool on_,  String caller)?  phone,TResult Function( bool on_)?  desktopQuiet,TResult Function( bool on_)?  locked,TResult Function( bool? play)?  media,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DesktopCommand_Mute() when mute != null:
 return mute(_that.on_);case DesktopCommand_Deafen() when deafen != null:
@@ -168,7 +171,8 @@ return call(_that.room);case DesktopCommand_Show() when show_ != null:
 return show_();case DesktopCommand_Phone() when phone != null:
 return phone(_that.on_,_that.caller);case DesktopCommand_DesktopQuiet() when desktopQuiet != null:
 return desktopQuiet(_that.on_);case DesktopCommand_Locked() when locked != null:
-return locked(_that.on_);case _:
+return locked(_that.on_);case DesktopCommand_Media() when media != null:
+return media(_that.play);case _:
   return orElse();
 
 }
@@ -186,7 +190,7 @@ return locked(_that.on_);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool? on_)  mute,required TResult Function( bool? on_)  deafen,required TResult Function( bool on_)  talk,required TResult Function()  leave,required TResult Function( String status)  status,required TResult Function( String name,  String? details)  playing,required TResult Function()  stopPlaying,required TResult Function( String room)  open,required TResult Function( String room)  call,required TResult Function()  show_,required TResult Function( bool on_,  String caller)  phone,required TResult Function( bool on_)  desktopQuiet,required TResult Function( bool on_)  locked,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool? on_)  mute,required TResult Function( bool? on_)  deafen,required TResult Function( bool on_)  talk,required TResult Function()  leave,required TResult Function( String status)  status,required TResult Function( String name,  String? details)  playing,required TResult Function()  stopPlaying,required TResult Function( String room)  open,required TResult Function( String room)  call,required TResult Function()  show_,required TResult Function( bool on_,  String caller)  phone,required TResult Function( bool on_)  desktopQuiet,required TResult Function( bool on_)  locked,required TResult Function( bool? play)  media,}) {final _that = this;
 switch (_that) {
 case DesktopCommand_Mute():
 return mute(_that.on_);case DesktopCommand_Deafen():
@@ -201,7 +205,8 @@ return call(_that.room);case DesktopCommand_Show():
 return show_();case DesktopCommand_Phone():
 return phone(_that.on_,_that.caller);case DesktopCommand_DesktopQuiet():
 return desktopQuiet(_that.on_);case DesktopCommand_Locked():
-return locked(_that.on_);}
+return locked(_that.on_);case DesktopCommand_Media():
+return media(_that.play);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -215,7 +220,7 @@ return locked(_that.on_);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool? on_)?  mute,TResult? Function( bool? on_)?  deafen,TResult? Function( bool on_)?  talk,TResult? Function()?  leave,TResult? Function( String status)?  status,TResult? Function( String name,  String? details)?  playing,TResult? Function()?  stopPlaying,TResult? Function( String room)?  open,TResult? Function( String room)?  call,TResult? Function()?  show_,TResult? Function( bool on_,  String caller)?  phone,TResult? Function( bool on_)?  desktopQuiet,TResult? Function( bool on_)?  locked,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool? on_)?  mute,TResult? Function( bool? on_)?  deafen,TResult? Function( bool on_)?  talk,TResult? Function()?  leave,TResult? Function( String status)?  status,TResult? Function( String name,  String? details)?  playing,TResult? Function()?  stopPlaying,TResult? Function( String room)?  open,TResult? Function( String room)?  call,TResult? Function()?  show_,TResult? Function( bool on_,  String caller)?  phone,TResult? Function( bool on_)?  desktopQuiet,TResult? Function( bool on_)?  locked,TResult? Function( bool? play)?  media,}) {final _that = this;
 switch (_that) {
 case DesktopCommand_Mute() when mute != null:
 return mute(_that.on_);case DesktopCommand_Deafen() when deafen != null:
@@ -230,7 +235,8 @@ return call(_that.room);case DesktopCommand_Show() when show_ != null:
 return show_();case DesktopCommand_Phone() when phone != null:
 return phone(_that.on_,_that.caller);case DesktopCommand_DesktopQuiet() when desktopQuiet != null:
 return desktopQuiet(_that.on_);case DesktopCommand_Locked() when locked != null:
-return locked(_that.on_);case _:
+return locked(_that.on_);case DesktopCommand_Media() when media != null:
+return media(_that.play);case _:
   return null;
 
 }
@@ -1012,6 +1018,74 @@ class _$DesktopCommand_LockedCopyWithImpl<$Res>
   return _then(DesktopCommand_Locked(
 on_: null == on_ ? _self.on_ : on_ // ignore: cast_nullable_to_non_nullable
 as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class DesktopCommand_Media extends DesktopCommand {
+  const DesktopCommand_Media({this.play}): super._();
+  
+
+ final  bool? play;
+
+/// Create a copy of DesktopCommand
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DesktopCommand_MediaCopyWith<DesktopCommand_Media> get copyWith => _$DesktopCommand_MediaCopyWithImpl<DesktopCommand_Media>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is DesktopCommand_Media&&(identical(other.play, play) || other.play == play));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,play);
+}
+
+@override
+String toString() {
+    return 'DesktopCommand.media(play: $play)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DesktopCommand_MediaCopyWith<$Res> implements $DesktopCommandCopyWith<$Res> {
+  factory $DesktopCommand_MediaCopyWith(DesktopCommand_Media value, $Res Function(DesktopCommand_Media) _then) = _$DesktopCommand_MediaCopyWithImpl;
+@useResult
+$Res call({
+ bool? play
+});
+
+
+
+
+}
+/// @nodoc
+class _$DesktopCommand_MediaCopyWithImpl<$Res>
+    implements $DesktopCommand_MediaCopyWith<$Res> {
+  _$DesktopCommand_MediaCopyWithImpl(this._self, this._then);
+
+  final DesktopCommand_Media _self;
+  final $Res Function(DesktopCommand_Media) _then;
+
+/// Create a copy of DesktopCommand
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? play = freezed,}) {
+  return _then(DesktopCommand_Media(
+play: freezed == play ? _self.play : play // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 

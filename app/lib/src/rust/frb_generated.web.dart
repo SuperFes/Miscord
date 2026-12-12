@@ -495,6 +495,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CodeCardState dco_decode_box_autoadd_code_card_state(dynamic raw);
 
   @protected
+  DesktopMedia dco_decode_box_autoadd_desktop_media(dynamic raw);
+
+  @protected
   DesktopSettings dco_decode_box_autoadd_desktop_settings(dynamic raw);
 
   @protected
@@ -706,6 +709,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DesktopDetail dco_decode_desktop_detail(dynamic raw);
+
+  @protected
+  DesktopMedia dco_decode_desktop_media(dynamic raw);
 
   @protected
   DesktopSettings dco_decode_desktop_settings(dynamic raw);
@@ -1207,6 +1213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState? dco_decode_opt_box_autoadd_code_card_state(dynamic raw);
+
+  @protected
+  DesktopMedia? dco_decode_opt_box_autoadd_desktop_media(dynamic raw);
 
   @protected
   DiscordBot? dco_decode_opt_box_autoadd_discord_bot(dynamic raw);
@@ -2071,6 +2080,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DesktopMedia sse_decode_box_autoadd_desktop_media(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DesktopSettings sse_decode_box_autoadd_desktop_settings(
     SseDeserializer deserializer,
   );
@@ -2314,6 +2328,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DesktopDetail sse_decode_desktop_detail(SseDeserializer deserializer);
+
+  @protected
+  DesktopMedia sse_decode_desktop_media(SseDeserializer deserializer);
 
   @protected
   DesktopSettings sse_decode_desktop_settings(SseDeserializer deserializer);
@@ -2885,6 +2902,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState? sse_decode_opt_box_autoadd_code_card_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DesktopMedia? sse_decode_opt_box_autoadd_desktop_media(
     SseDeserializer deserializer,
   );
 
@@ -3884,6 +3906,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_desktop_media(
+    DesktopMedia self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_desktop_settings(
     DesktopSettings self,
     SseSerializer serializer,
@@ -4239,6 +4267,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_desktop_detail(DesktopDetail self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_desktop_media(DesktopMedia self, SseSerializer serializer);
 
   @protected
   void sse_encode_desktop_settings(
@@ -4992,6 +5023,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_code_card_state(
     CodeCardState? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_desktop_media(
+    DesktopMedia? self,
     SseSerializer serializer,
   );
 

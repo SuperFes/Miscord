@@ -9,7 +9,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'desktop.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+
+/// What's playing here, for the desktop's media controls; `None` when
+/// nothing is.
+void setDesktopMedia({DesktopMedia? media}) =>
+    RustLib.instance.api.crateApiDesktopSetDesktopMedia(media: media);
 
 /// Miscord on the desktop, as `settings` say, with what's asked (and what
 /// the desktop does) handed to `commands`; started again, the newest
@@ -81,6 +86,9 @@ sealed class DesktopCommand with _$DesktopCommand {
   /// The screen was locked, or unlocked.
   const factory DesktopCommand.locked({required bool on_}) =
       DesktopCommand_Locked;
+
+  /// The desktop's media controls: play (`true`), pause, or the other way.
+  const factory DesktopCommand.media({bool? play}) = DesktopCommand_Media;
 }
 
 /// One of an event's details.
@@ -100,6 +108,40 @@ class DesktopDetail {
           runtimeType == other.runtimeType &&
           key == other.key &&
           value == other.value;
+}
+
+/// A voice message or video playing here.
+class DesktopMedia {
+  final String title;
+  final bool playing;
+
+  /// How long it is, and how far in, in ms; 0 when not known.
+  final BigInt lengthMs;
+  final BigInt positionMs;
+
+  const DesktopMedia({
+    required this.title,
+    required this.playing,
+    required this.lengthMs,
+    required this.positionMs,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      playing.hashCode ^
+      lengthMs.hashCode ^
+      positionMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DesktopMedia &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          playing == other.playing &&
+          lengthMs == other.lengthMs &&
+          positionMs == other.positionMs;
 }
 
 /// Settings → Desktop.
@@ -122,6 +164,9 @@ class DesktopSettings {
   /// Locking the screen makes us idle at once.
   final bool idleOnLock;
 
+  /// What's playing here, and the call, in the desktop's media controls.
+  final bool mediaControls;
+
   const DesktopSettings({
     required this.api,
     required this.awake,
@@ -129,6 +174,7 @@ class DesktopSettings {
     required this.followQuiet,
     required this.shareQuiet,
     required this.idleOnLock,
+    required this.mediaControls,
   });
 
   static Future<DesktopSettings> default_() =>
@@ -141,7 +187,8 @@ class DesktopSettings {
       phone.hashCode ^
       followQuiet.hashCode ^
       shareQuiet.hashCode ^
-      idleOnLock.hashCode;
+      idleOnLock.hashCode ^
+      mediaControls.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -153,7 +200,8 @@ class DesktopSettings {
           phone == other.phone &&
           followQuiet == other.followQuiet &&
           shareQuiet == other.shareQuiet &&
-          idleOnLock == other.idleOnLock;
+          idleOnLock == other.idleOnLock &&
+          mediaControls == other.mediaControls;
 }
 
 /// How things stand, as the app says.

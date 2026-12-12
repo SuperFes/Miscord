@@ -87,7 +87,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1326864068;
+  int get rustContentHash => 1928848058;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -2079,6 +2079,8 @@ abstract class RustLibApi extends BaseApi {
   Future<ServerProfile> crateApiTypesServerProfileDefault();
 
   void crateApiClientSetCacheDir({required String dir});
+
+  void crateApiDesktopSetDesktopMedia({DesktopMedia? media});
 
   void crateApiDesktopSetDesktopSettings({required DesktopSettings settings});
 
@@ -17173,6 +17175,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_cache_dir", argNames: ["dir"]);
 
   @override
+  void crateApiDesktopSetDesktopMedia({DesktopMedia? media}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_box_autoadd_desktop_media(media, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 395,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDesktopSetDesktopMediaConstMeta,
+        argValues: [media],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDesktopSetDesktopMediaConstMeta =>
+      const TaskConstMeta(debugName: "set_desktop_media", argNames: ["media"]);
+
+  @override
   void crateApiDesktopSetDesktopSettings({required DesktopSettings settings}) {
     return handler.executeSync(
       SyncTask(
@@ -17182,7 +17211,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 395,
+            funcId: 396,
           )!;
         },
         codec: SseCodec(
@@ -17212,7 +17241,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 396,
+            funcId: 397,
           )!;
         },
         codec: SseCodec(
@@ -17239,7 +17268,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 397,
+            funcId: 398,
           )!;
         },
         codec: SseCodec(
@@ -17266,7 +17295,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 398,
+            funcId: 399,
           )!;
         },
         codec: SseCodec(
@@ -17295,7 +17324,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 399,
+            funcId: 400,
           )!;
         },
         codec: SseCodec(
@@ -17327,7 +17356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 400,
+            funcId: 401,
           )!;
         },
         codec: SseCodec(
@@ -17356,7 +17385,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 401,
+            funcId: 402,
             port: port_,
           );
         },
@@ -17383,7 +17412,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 402,
+            funcId: 403,
             port: port_,
           );
         },
@@ -17410,7 +17439,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 403,
+            funcId: 404,
             port: port_,
           );
         },
@@ -17438,7 +17467,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 404,
+            funcId: 405,
             port: port_,
           );
         },
@@ -17471,7 +17500,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 405,
+              funcId: 406,
               port: port_,
             );
           },
@@ -17512,7 +17541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 406,
+            funcId: 407,
             port: port_,
           );
         },
@@ -17550,7 +17579,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 407,
+            funcId: 408,
             port: port_,
           );
         },
@@ -17589,7 +17618,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 408,
+            funcId: 409,
             port: port_,
           );
         },
@@ -17619,7 +17648,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 409,
+            funcId: 410,
           )!;
         },
         codec: SseCodec(
@@ -17645,7 +17674,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 410,
+            funcId: 411,
           )!;
         },
         codec: SseCodec(
@@ -17671,7 +17700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 411,
+            funcId: 412,
           )!;
         },
         codec: SseCodec(
@@ -17702,7 +17731,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 412,
+            funcId: 413,
           )!;
         },
         codec: SseCodec(
@@ -17730,7 +17759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 413,
+            funcId: 414,
             port: port_,
           );
         },
@@ -17757,7 +17786,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 414,
+            funcId: 415,
             port: port_,
           );
         },
@@ -17784,7 +17813,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 415,
+            funcId: 416,
             port: port_,
           );
         },
@@ -18637,6 +18666,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopMedia dco_decode_box_autoadd_desktop_media(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_desktop_media(raw);
+  }
+
+  @protected
   DesktopSettings dco_decode_box_autoadd_desktop_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_desktop_settings(raw);
@@ -19211,6 +19246,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return DesktopCommand_DesktopQuiet(on_: dco_decode_bool(raw[1]));
       case 12:
         return DesktopCommand_Locked(on_: dco_decode_bool(raw[1]));
+      case 13:
+        return DesktopCommand_Media(
+          play: dco_decode_opt_box_autoadd_bool(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -19229,11 +19268,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopMedia dco_decode_desktop_media(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DesktopMedia(
+      title: dco_decode_String(arr[0]),
+      playing: dco_decode_bool(arr[1]),
+      lengthMs: dco_decode_u_64(arr[2]),
+      positionMs: dco_decode_u_64(arr[3]),
+    );
+  }
+
+  @protected
   DesktopSettings dco_decode_desktop_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return DesktopSettings(
       api: dco_decode_bool(arr[0]),
       awake: dco_decode_bool(arr[1]),
@@ -19241,6 +19294,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       followQuiet: dco_decode_bool(arr[3]),
       shareQuiet: dco_decode_bool(arr[4]),
       idleOnLock: dco_decode_bool(arr[5]),
+      mediaControls: dco_decode_bool(arr[6]),
     );
   }
 
@@ -20834,6 +20888,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CodeCardState? dco_decode_opt_box_autoadd_code_card_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_code_card_state(raw);
+  }
+
+  @protected
+  DesktopMedia? dco_decode_opt_box_autoadd_desktop_media(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_desktop_media(raw);
   }
 
   @protected
@@ -23433,6 +23493,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopMedia sse_decode_box_autoadd_desktop_media(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_desktop_media(deserializer));
+  }
+
+  @protected
   DesktopSettings sse_decode_box_autoadd_desktop_settings(
     SseDeserializer deserializer,
   ) {
@@ -24087,6 +24155,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 12:
         var var_on_ = sse_decode_bool(deserializer);
         return DesktopCommand_Locked(on_: var_on_);
+      case 13:
+        var var_play = sse_decode_opt_box_autoadd_bool(deserializer);
+        return DesktopCommand_Media(play: var_play);
       default:
         throw UnimplementedError('');
     }
@@ -24101,6 +24172,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopMedia sse_decode_desktop_media(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_playing = sse_decode_bool(deserializer);
+    var var_lengthMs = sse_decode_u_64(deserializer);
+    var var_positionMs = sse_decode_u_64(deserializer);
+    return DesktopMedia(
+      title: var_title,
+      playing: var_playing,
+      lengthMs: var_lengthMs,
+      positionMs: var_positionMs,
+    );
+  }
+
+  @protected
   DesktopSettings sse_decode_desktop_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_api = sse_decode_bool(deserializer);
@@ -24109,6 +24195,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_followQuiet = sse_decode_bool(deserializer);
     var var_shareQuiet = sse_decode_bool(deserializer);
     var var_idleOnLock = sse_decode_bool(deserializer);
+    var var_mediaControls = sse_decode_bool(deserializer);
     return DesktopSettings(
       api: var_api,
       awake: var_awake,
@@ -24116,6 +24203,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       followQuiet: var_followQuiet,
       shareQuiet: var_shareQuiet,
       idleOnLock: var_idleOnLock,
+      mediaControls: var_mediaControls,
     );
   }
 
@@ -26408,6 +26496,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_code_card_state(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  DesktopMedia? sse_decode_opt_box_autoadd_desktop_media(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_desktop_media(deserializer));
     } else {
       return null;
     }
@@ -29610,6 +29711,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_desktop_media(
+    DesktopMedia self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_desktop_media(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_desktop_settings(
     DesktopSettings self,
     SseSerializer serializer,
@@ -30273,6 +30383,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case DesktopCommand_Locked(on_: final on_):
         sse_encode_i_32(12, serializer);
         sse_encode_bool(on_, serializer);
+      case DesktopCommand_Media(play: final play):
+        sse_encode_i_32(13, serializer);
+        sse_encode_opt_box_autoadd_bool(play, serializer);
     }
   }
 
@@ -30281,6 +30394,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.key, serializer);
     sse_encode_String(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_desktop_media(DesktopMedia self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_bool(self.playing, serializer);
+    sse_encode_u_64(self.lengthMs, serializer);
+    sse_encode_u_64(self.positionMs, serializer);
   }
 
   @protected
@@ -30295,6 +30417,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.followQuiet, serializer);
     sse_encode_bool(self.shareQuiet, serializer);
     sse_encode_bool(self.idleOnLock, serializer);
+    sse_encode_bool(self.mediaControls, serializer);
   }
 
   @protected
@@ -32191,6 +32314,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_code_card_state(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_desktop_media(
+    DesktopMedia? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_desktop_media(self, serializer);
     }
   }
 

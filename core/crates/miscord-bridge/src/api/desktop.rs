@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use flutter_rust_bridge::frb;
-use miscord_core::desktop::{self, Command, Event, Settings, State};
+use miscord_core::desktop::{self, Command, Event, Media, Settings, State};
 use tokio::task::JoinHandle;
 
 use crate::api::client::RUNTIME;
@@ -57,6 +57,10 @@ pub enum DesktopCommand {
     Locked {
         on: bool,
     },
+    /// The desktop's media controls: play (`true`), pause, or the other way.
+    Media {
+        play: Option<bool>,
+    },
 }
 
 impl From<Command> for DesktopCommand {
@@ -75,6 +79,7 @@ impl From<Command> for DesktopCommand {
             Command::Phone { on, caller } => Self::Phone { on, caller },
             Command::DesktopQuiet { on } => Self::DesktopQuiet { on },
             Command::Locked { on } => Self::Locked { on },
+            Command::Media { play } => Self::Media { play },
         }
     }
 }
@@ -117,6 +122,30 @@ pub struct DesktopSettings {
     pub share_quiet: bool,
     /// Locking the screen makes us idle at once.
     pub idle_on_lock: bool,
+    /// What's playing here, and the call, in the desktop's media controls.
+    pub media_controls: bool,
+}
+
+/// A voice message or video playing here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DesktopMedia {
+    pub title: String,
+    pub playing: bool,
+    /// How long it is, and how far in, in ms; 0 when not known.
+    pub length_ms: u64,
+    pub position_ms: u64,
+}
+
+/// What's playing here, for the desktop's media controls; `None` when
+/// nothing is.
+#[frb(sync)]
+pub fn set_desktop_media(media: Option<DesktopMedia>) {
+    desktop::desktop().set_media(media.map(|m| Media {
+        title: m.title,
+        playing: m.playing,
+        length_ms: m.length_ms,
+        position_ms: m.position_ms,
+    }));
 }
 
 static RUNNING: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
@@ -153,6 +182,7 @@ pub fn set_desktop_settings(settings: DesktopSettings) {
         follow_quiet: settings.follow_quiet,
         share_quiet: settings.share_quiet,
         idle_on_lock: settings.idle_on_lock,
+        media_controls: settings.media_controls,
     });
 }
 

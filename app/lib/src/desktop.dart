@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rust/api/desktop.dart';
+import 'timeline/now_playing.dart' show NowPlaying, PlayingMedia, mediaPlayersReady;
 import 'rust/api/types.dart' show PresenceStatus;
 
 /// Miscord on the desktop: our own API for scripts and shortcuts, and the
@@ -79,7 +80,11 @@ abstract final class DesktopPrefs {
   /// Locking the screen makes us idle at once.
   static final idleOnLock = _flag('desktop.idle_on_lock', true);
 
-  static List<Listenable> get all => [api, awake, phone, followQuiet, shareQuiet, idleOnLock];
+  /// What's playing here, and the call, in the desktop's media controls
+  /// (Linux).
+  static final mediaControls = _flag('desktop.media_controls', true);
+
+  static List<Listenable> get all => [api, awake, phone, followQuiet, shareQuiet, idleOnLock, mediaControls];
 
   /// As the core takes them.
   static DesktopSettings get settings => DesktopSettings(
@@ -89,6 +94,7 @@ abstract final class DesktopPrefs {
     followQuiet: followQuiet.value,
     shareQuiet: shareQuiet.value,
     idleOnLock: idleOnLock.value,
+    mediaControls: mediaControls.value,
   );
 
   static Future<void>? _loaded;
@@ -103,6 +109,7 @@ abstract final class DesktopPrefs {
       await followQuiet.load(prefs);
       await shareQuiet.load(prefs);
       await idleOnLock.load(prefs);
+      await mediaControls.load(prefs);
     } catch (e) {
       debugPrint('desktop settings: $e');
     }
@@ -130,6 +137,10 @@ abstract interface class DesktopControls {
 
   /// The screen was locked, or unlocked.
   void locked(bool on);
+
+  /// The desktop's media controls: play what's playing here (`true`),
+  /// pause it, or the other way (null).
+  void media(bool? play);
 }
 
 /// Miscord on the desktop while a home screen is up: what our API asks
@@ -159,7 +170,10 @@ class DesktopApi {
       pref.addListener(_settingsChanged);
     }
     if (_told case final told?) backend.setState(told);
+    if (mediaPlayersReady) _media = _MediaReport(NowPlaying.instance, backend.setMedia);
   }
+
+  _MediaReport? _media;
 
   void _settingsChanged() => backend.setSettings(DesktopPrefs.settings);
 
@@ -193,6 +207,8 @@ class DesktopApi {
         controls.desktopQuiet(on_);
       case DesktopCommand_Locked(:final on_):
         controls.locked(on_);
+      case DesktopCommand_Media(:final play):
+        controls.media(play);
     }
   }
 
@@ -211,6 +227,7 @@ class DesktopApi {
 
   void dispose() {
     _disposed = true;
+    _media?.dispose();
     for (final pref in DesktopPrefs.all) {
       pref.removeListener(_settingsChanged);
     }
@@ -300,10 +317,62 @@ class QuietFollower {
   }
 }
 
+/// What's playing here, told to the core as it starts, pauses and ends.
+class _MediaReport {
+  _MediaReport(this._now, this._tell) {
+    _now.addListener(_follow);
+    _follow();
+  }
+
+  final NowPlaying _now;
+  final void Function(DesktopMedia?) _tell;
+  PlayingMedia? _following;
+  final _subs = <StreamSubscription<Object>>[];
+
+  void _follow() {
+    final current = _now.current;
+    if (current == _following) return;
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _subs.clear();
+    _following = current;
+    if (current != null) {
+      _subs
+        ..add(current.player.stream.playing.listen((_) => _report()))
+        ..add(current.player.stream.duration.listen((_) => _report()));
+    }
+    _report();
+  }
+
+  void _report() {
+    final current = _following;
+    if (current == null) return _tell(null);
+    final state = current.player.state;
+    _tell(
+      DesktopMedia(
+        title: current.filename,
+        playing: state.playing,
+        lengthMs: BigInt.from(state.duration.inMilliseconds),
+        positionMs: BigInt.from(state.position.inMilliseconds),
+      ),
+    );
+  }
+
+  void dispose() {
+    _now.removeListener(_follow);
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _tell(null);
+  }
+}
+
 /// The core's side of the API; a fake in tests.
 abstract interface class DesktopBackend {
   Stream<DesktopCommand> start(DesktopSettings settings);
   void setSettings(DesktopSettings settings);
+  void setMedia(DesktopMedia? media);
   void stop();
   void setState(DesktopState state);
   void tell(String kind, Map<String, String> details);
@@ -317,6 +386,9 @@ class RustDesktopBackend implements DesktopBackend {
 
   @override
   void setSettings(DesktopSettings settings) => setDesktopSettings(settings: settings);
+
+  @override
+  void setMedia(DesktopMedia? media) => setDesktopMedia(media: media);
 
   @override
   void stop() => stopDesktop();

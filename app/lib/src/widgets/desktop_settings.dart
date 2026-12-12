@@ -186,10 +186,19 @@ class DesktopSection extends StatelessWidget {
           ),
           Text(
             'It\'s put back when the call\'s missed, or once it\'s over if KDE Connect\'s "Pause media during '
-            'calls" is on, with resuming after.',
+            'calls" is on (with resuming after) and Miscord shows in the media controls.',
             style: TextStyle(color: c.textFaint, height: 1.3),
           ),
         ],
+        if (Platform.isLinux)
+          _PrefSwitch(
+            pref: DesktopPrefs.mediaControls,
+            title: 'Show in the media controls',
+            detail:
+                'Voice messages and videos playing here answer media keys and the desktop\'s media controls. So '
+                'does your call: pausing it deafens you, playing it hears again, and KDE Connect pauses it while '
+                'your phone rings.',
+          ),
         const SizedBox(height: 20),
         _heading(context, 'Do Not Disturb'),
         _PrefSwitch(

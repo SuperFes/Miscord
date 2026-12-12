@@ -51,6 +51,8 @@ pub mod desktop_awake;
 pub mod desktop_watch;
 #[cfg(target_os = "linux")]
 pub mod desktop_dbus;
+#[cfg(target_os = "linux")]
+pub mod desktop_mpris;
 #[cfg(windows)]
 pub mod desktop_pipe;
 pub mod devices;

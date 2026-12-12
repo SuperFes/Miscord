@@ -27,6 +27,9 @@ class _Backend implements DesktopBackend {
   void setSettings(DesktopSettings settings) => this.settings.add(settings);
 
   @override
+  void setMedia(DesktopMedia? media) {}
+
+  @override
   void stop() => stops++;
 
   @override
@@ -63,6 +66,8 @@ class _Controls implements DesktopControls {
   void desktopQuiet(bool on) => done.add('quiet $on');
   @override
   void locked(bool on) => done.add('locked $on');
+  @override
+  void media(bool? play) => done.add('media $play');
 }
 
 const _state = DesktopState(
@@ -103,6 +108,7 @@ void main() {
       DesktopCommand.phone(on_: true, caller: 'Mum'),
       DesktopCommand.desktopQuiet(on_: false),
       DesktopCommand.locked(on_: true),
+      DesktopCommand.media(),
     ]) {
       backend.commands!.add(c);
     }
@@ -118,6 +124,7 @@ void main() {
       'phone true Mum',
       'quiet false',
       'locked true',
+      'media null',
     ]);
     api.dispose();
     expect(backend.stops, 1);

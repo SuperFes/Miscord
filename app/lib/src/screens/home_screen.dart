@@ -57,7 +57,7 @@ import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/linked_room_dialog.dart';
 import '../knocks.dart';
-import '../timeline/now_playing.dart' show MiniPlayer;
+import '../timeline/now_playing.dart' show MiniPlayer, NowPlaying;
 import '../widgets/join_requests.dart';
 import '../widgets/link_preview_choice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
@@ -3236,6 +3236,17 @@ class _HomeDesktop implements DesktopControls {
 
   @override
   void desktopQuiet(bool on) => _home._quiet.desktop(on);
+
+  @override
+  void media(bool? play) {
+    final player = NowPlaying.instance.current?.player;
+    if (player == null) return;
+    unawaited(switch (play) {
+      true => player.play(),
+      false => player.pause(),
+      null => player.playOrPause(),
+    });
+  }
 
   @override
   void locked(bool on) {
