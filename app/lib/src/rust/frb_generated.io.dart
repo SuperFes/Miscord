@@ -493,6 +493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CodeCardState dco_decode_box_autoadd_code_card_state(dynamic raw);
 
   @protected
+  DesktopSettings dco_decode_box_autoadd_desktop_settings(dynamic raw);
+
+  @protected
   DesktopState dco_decode_box_autoadd_desktop_state(dynamic raw);
 
   @protected
@@ -701,6 +704,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DesktopDetail dco_decode_desktop_detail(dynamic raw);
+
+  @protected
+  DesktopSettings dco_decode_desktop_settings(dynamic raw);
 
   @protected
   DesktopState dco_decode_desktop_state(dynamic raw);
@@ -2063,6 +2069,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DesktopSettings sse_decode_box_autoadd_desktop_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DesktopState sse_decode_box_autoadd_desktop_state(
     SseDeserializer deserializer,
   );
@@ -2301,6 +2312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DesktopDetail sse_decode_desktop_detail(SseDeserializer deserializer);
+
+  @protected
+  DesktopSettings sse_decode_desktop_settings(SseDeserializer deserializer);
 
   @protected
   DesktopState sse_decode_desktop_state(SseDeserializer deserializer);
@@ -3868,6 +3882,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_desktop_settings(
+    DesktopSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_desktop_state(
     DesktopState self,
     SseSerializer serializer,
@@ -4217,6 +4237,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_desktop_detail(DesktopDetail self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_desktop_settings(
+    DesktopSettings self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_desktop_state(DesktopState self, SseSerializer serializer);

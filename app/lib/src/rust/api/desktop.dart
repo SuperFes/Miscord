@@ -9,15 +9,21 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'desktop.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
-/// Starts the API, handing what's asked to `commands`; started again, the
-/// newest listener has them.
-Stream<DesktopCommand> startDesktopApi() =>
-    RustLib.instance.api.crateApiDesktopStartDesktopApi();
+/// Miscord on the desktop, as `settings` say, with what's asked (and what
+/// the desktop does) handed to `commands`; started again, the newest
+/// listener has them.
+Stream<DesktopCommand> startDesktop({required DesktopSettings settings}) =>
+    RustLib.instance.api.crateApiDesktopStartDesktop(settings: settings);
 
-/// Stops the API: off the bus, or the pipe closed.
-void stopDesktopApi() => RustLib.instance.api.crateApiDesktopStopDesktopApi();
+/// The app's gone (signed out, or another account's screen): nothing's
+/// asked of it, and nothing stands; the API says Miscord isn't ready.
+void stopDesktop() => RustLib.instance.api.crateApiDesktopStopDesktop();
+
+/// Settings → Desktop changed.
+void setDesktopSettings({required DesktopSettings settings}) =>
+    RustLib.instance.api.crateApiDesktopSetDesktopSettings(settings: settings);
 
 /// How things stand now; what changed goes out as events.
 void setDesktopState({required DesktopState state}) =>
@@ -61,6 +67,20 @@ sealed class DesktopCommand with _$DesktopCommand {
   const factory DesktopCommand.call({required String room}) =
       DesktopCommand_Call;
   const factory DesktopCommand.show_() = DesktopCommand_Show;
+
+  /// The phone's ringing or in a call (KDE Connect), or that's over.
+  const factory DesktopCommand.phone({
+    required bool on_,
+    required String caller,
+  }) = DesktopCommand_Phone;
+
+  /// The desktop's Do Not Disturb went on or off.
+  const factory DesktopCommand.desktopQuiet({required bool on_}) =
+      DesktopCommand_DesktopQuiet;
+
+  /// The screen was locked, or unlocked.
+  const factory DesktopCommand.locked({required bool on_}) =
+      DesktopCommand_Locked;
 }
 
 /// One of an event's details.
@@ -80,6 +100,60 @@ class DesktopDetail {
           runtimeType == other.runtimeType &&
           key == other.key &&
           value == other.value;
+}
+
+/// Settings → Desktop.
+class DesktopSettings {
+  /// Programs here may use the API.
+  final bool api;
+
+  /// The screen saver and sleep are held off during calls.
+  final bool awake;
+
+  /// The phone's calls are looked for, through KDE Connect.
+  final bool phone;
+
+  /// The desktop's Do Not Disturb is followed.
+  final bool followQuiet;
+
+  /// Ours puts the desktop's on (Plasma).
+  final bool shareQuiet;
+
+  /// Locking the screen makes us idle at once.
+  final bool idleOnLock;
+
+  const DesktopSettings({
+    required this.api,
+    required this.awake,
+    required this.phone,
+    required this.followQuiet,
+    required this.shareQuiet,
+    required this.idleOnLock,
+  });
+
+  static Future<DesktopSettings> default_() =>
+      RustLib.instance.api.crateApiDesktopDesktopSettingsDefault();
+
+  @override
+  int get hashCode =>
+      api.hashCode ^
+      awake.hashCode ^
+      phone.hashCode ^
+      followQuiet.hashCode ^
+      shareQuiet.hashCode ^
+      idleOnLock.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DesktopSettings &&
+          runtimeType == other.runtimeType &&
+          api == other.api &&
+          awake == other.awake &&
+          phone == other.phone &&
+          followQuiet == other.followQuiet &&
+          shareQuiet == other.shareQuiet &&
+          idleOnLock == other.idleOnLock;
 }
 
 /// How things stand, as the app says.

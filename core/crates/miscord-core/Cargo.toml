@@ -76,6 +76,9 @@ windows = { version = "0.62", features = [
     "Win32_System_Registry",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_System_Power",
+    "Win32_System_StationsAndDesktops",
+    "Win32_UI_Shell",
 ] }
 
 # Microphones and speakers on Android: AAudio, opened for voice calls

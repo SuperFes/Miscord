@@ -543,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Online shows as idle while the app is out of sight, or after a while
   /// without anyone using it.
   void _setAway() =>
-      widget.client.setAway(away: _hidden || _idle.idle).catchError((Object e) => debugPrint('away: $e'));
+      widget.client.setAway(away: _hidden || _idle.idle || _locked).catchError((Object e) => debugPrint('away: $e'));
   var _hidden = false;
   Timer? _statusEnds;
   final _badge = UnreadBadge();
@@ -553,6 +553,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The rings told of to the desktop's scripts.
   Set<String> _ringsTold = const {};
+
+  /// The phone's calls, as chosen in Settings → Desktop.
+  late final _phoneCalls = PhoneCalls(
+    inCall: () => _voice.roomId != null,
+    muted: () => _voice.muted,
+    deafened: () => _voice.deafened,
+    setMuted: _voice.setMuted,
+    setDeafened: _voice.setDeafened,
+    setStatus: _phoneStatus,
+  );
+
+  /// "On the phone", set and cleared one after the other.
+  Future<void> _phoneStatusWork = Future.value();
+  bool _phoneStatusSet = false;
+
+  /// Ours following the desktop's Do Not Disturb.
+  late final _quiet = QuietFollower(status: () => _presence.status, setStatus: _presence.setStatus);
+
+  /// The screen's locked: idle at once, as chosen.
+  bool _locked = false;
   late final InputIdle _idle;
 
   Future<void> _loadProfile() async {
@@ -1534,6 +1554,30 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _ringsTold = rings.keys.toSet();
   }
+
+  static const _onThePhone = 'On the phone';
+
+  /// Says "On the phone" for at most an hour, when no status is set; and
+  /// takes it off after, if it's still ours.
+  void _phoneStatus(bool on) => _phoneStatusWork = _phoneStatusWork.then((_) async {
+    try {
+      final me = widget.client.userId();
+      if (me == null) return;
+      final status = (await widget.client.userCard(userId: me)).status;
+      if (on && status == null) {
+        final until = clock().add(const Duration(hours: 1)).millisecondsSinceEpoch;
+        await widget.client.editProfile(
+          edit: ProfileEdit.status(UserStatus(emoji: '📞', text: _onThePhone, expiresTs: BigInt.from(until))),
+        );
+        _phoneStatusSet = true;
+      } else if (!on && _phoneStatusSet) {
+        _phoneStatusSet = false;
+        if (status?.text == _onThePhone) await widget.client.editProfile(edit: const ProfileEdit.status());
+      }
+    } catch (e) {
+      debugPrint('on the phone: $e');
+    }
+  });
 
   /// A room for the desktop's scripts: its ID, address, or link.
   void _openFromDesktop(String room, {bool call = false}) {
@@ -3186,4 +3230,16 @@ class _HomeDesktop implements DesktopControls {
 
   @override
   void show() => unawaited(AppWindow.show());
+
+  @override
+  void phone(bool on, String caller) => _home._phoneCalls.phone(on, DesktopPrefs.phone.value);
+
+  @override
+  void desktopQuiet(bool on) => _home._quiet.desktop(on);
+
+  @override
+  void locked(bool on) {
+    _home._locked = on && DesktopPrefs.idleOnLock.value;
+    _home._setAway();
+  }
 }

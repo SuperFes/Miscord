@@ -87,7 +87,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1205977952;
+  int get rustContentHash => -1326864068;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -2007,6 +2007,8 @@ abstract class RustLibApi extends BaseApi {
     required bool grammar,
   });
 
+  Future<DesktopSettings> crateApiDesktopDesktopSettingsDefault();
+
   Future<DesktopState> crateApiDesktopDesktopStateDefault();
 
   Future<DiscordJoinInfo?> crateApiClientDiscordJoinInfo({
@@ -2078,6 +2080,8 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiClientSetCacheDir({required String dir});
 
+  void crateApiDesktopSetDesktopSettings({required DesktopSettings settings});
+
   void crateApiDesktopSetDesktopState({required DesktopState state});
 
   void crateApiClientSetLogDir({required String dir});
@@ -2096,7 +2100,9 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiCameraStartCamera({String? id});
 
-  Stream<DesktopCommand> crateApiDesktopStartDesktopApi();
+  Stream<DesktopCommand> crateApiDesktopStartDesktop({
+    required DesktopSettings settings,
+  });
 
   Future<PendingLogin> crateApiAuthStartOauthLogin({
     required String dataDir,
@@ -2122,7 +2128,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiScreenStopCapturingScreen();
 
-  void crateApiDesktopStopDesktopApi();
+  void crateApiDesktopStopDesktop();
 
   void crateApiDesktopTellDesktop({
     required String kind,
@@ -16395,7 +16401,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<DesktopState> crateApiDesktopDesktopStateDefault() {
+  Future<DesktopSettings> crateApiDesktopDesktopSettingsDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -16404,6 +16410,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 369,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_desktop_settings,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDesktopDesktopSettingsDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDesktopDesktopSettingsDefaultConstMeta =>
+      const TaskConstMeta(debugName: "desktop_settings_default", argNames: []);
+
+  @override
+  Future<DesktopState> crateApiDesktopDesktopStateDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 370,
             port: port_,
           );
         },
@@ -16433,7 +16466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 370,
+            funcId: 371,
             port: port_,
           );
         },
@@ -16460,7 +16493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 371,
+            funcId: 372,
             port: port_,
           );
         },
@@ -16488,7 +16521,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 372,
+            funcId: 373,
             port: port_,
           );
         },
@@ -16518,7 +16551,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 373,
+            funcId: 374,
             port: port_,
           );
         },
@@ -16546,7 +16579,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 374,
+            funcId: 375,
           )!;
         },
         codec: SseCodec(
@@ -16572,7 +16605,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 375,
+            funcId: 376,
             port: port_,
           );
         },
@@ -16600,7 +16633,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 376,
+            funcId: 377,
           )!;
         },
         codec: SseCodec(
@@ -16626,7 +16659,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 377,
+            funcId: 378,
           )!;
         },
         codec: SseCodec(
@@ -16663,7 +16696,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 378,
+            funcId: 379,
             port: port_,
           );
         },
@@ -16700,7 +16733,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 379,
+            funcId: 380,
             port: port_,
           );
         },
@@ -16731,7 +16764,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 380,
+            funcId: 381,
             port: port_,
           );
         },
@@ -16758,7 +16791,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 381,
+            funcId: 382,
           )!;
         },
         codec: SseCodec(
@@ -16784,7 +16817,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 382,
+            funcId: 383,
             port: port_,
           );
         },
@@ -16816,7 +16849,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 383,
+            funcId: 384,
             port: port_,
           );
         },
@@ -16848,7 +16881,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 384,
+            funcId: 385,
           )!;
         },
         codec: SseCodec(
@@ -16885,7 +16918,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 385,
+            funcId: 386,
             port: port_,
           );
         },
@@ -16922,7 +16955,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 386,
+            funcId: 387,
             port: port_,
           );
         },
@@ -16956,7 +16989,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 387,
+            funcId: 388,
             port: port_,
           );
         },
@@ -16986,7 +17019,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 388,
+            funcId: 389,
             port: port_,
           );
         },
@@ -17013,7 +17046,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 389,
+            funcId: 390,
             port: port_,
           );
         },
@@ -17040,7 +17073,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 390,
+            funcId: 391,
             port: port_,
           );
         },
@@ -17067,7 +17100,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 391,
+            funcId: 392,
             port: port_,
           );
         },
@@ -17094,7 +17127,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 392,
+            funcId: 393,
             port: port_,
           );
         },
@@ -17122,7 +17155,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 393,
+            funcId: 394,
           )!;
         },
         codec: SseCodec(
@@ -17140,6 +17173,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_cache_dir", argNames: ["dir"]);
 
   @override
+  void crateApiDesktopSetDesktopSettings({required DesktopSettings settings}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_desktop_settings(settings, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 395,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiDesktopSetDesktopSettingsConstMeta,
+        argValues: [settings],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDesktopSetDesktopSettingsConstMeta =>
+      const TaskConstMeta(
+        debugName: "set_desktop_settings",
+        argNames: ["settings"],
+      );
+
+  @override
   void crateApiDesktopSetDesktopState({required DesktopState state}) {
     return handler.executeSync(
       SyncTask(
@@ -17149,7 +17212,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 394,
+            funcId: 396,
           )!;
         },
         codec: SseCodec(
@@ -17176,7 +17239,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 395,
+            funcId: 397,
           )!;
         },
         codec: SseCodec(
@@ -17203,7 +17266,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 396,
+            funcId: 398,
           )!;
         },
         codec: SseCodec(
@@ -17232,7 +17295,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 397,
+            funcId: 399,
           )!;
         },
         codec: SseCodec(
@@ -17264,7 +17327,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 398,
+            funcId: 400,
           )!;
         },
         codec: SseCodec(
@@ -17293,7 +17356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 399,
+            funcId: 401,
             port: port_,
           );
         },
@@ -17320,7 +17383,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 400,
+            funcId: 402,
             port: port_,
           );
         },
@@ -17347,7 +17410,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 401,
+            funcId: 403,
             port: port_,
           );
         },
@@ -17375,7 +17438,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 402,
+            funcId: 404,
             port: port_,
           );
         },
@@ -17394,18 +17457,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "start_camera", argNames: ["id"]);
 
   @override
-  Stream<DesktopCommand> crateApiDesktopStartDesktopApi() {
+  Stream<DesktopCommand> crateApiDesktopStartDesktop({
+    required DesktopSettings settings,
+  }) {
     final commands = RustStreamSink<DesktopCommand>();
     unawaited(
       handler.executeNormal(
         NormalTask(
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_box_autoadd_desktop_settings(settings, serializer);
             sse_encode_StreamSink_desktop_command_Sse(commands, serializer);
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 403,
+              funcId: 405,
               port: port_,
             );
           },
@@ -17413,8 +17479,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             decodeSuccessData: sse_decode_unit,
             decodeErrorData: null,
           ),
-          constMeta: kCrateApiDesktopStartDesktopApiConstMeta,
-          argValues: [commands],
+          constMeta: kCrateApiDesktopStartDesktopConstMeta,
+          argValues: [settings, commands],
           apiImpl: this,
         ),
       ),
@@ -17422,10 +17488,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return commands.stream;
   }
 
-  TaskConstMeta get kCrateApiDesktopStartDesktopApiConstMeta =>
+  TaskConstMeta get kCrateApiDesktopStartDesktopConstMeta =>
       const TaskConstMeta(
-        debugName: "start_desktop_api",
-        argNames: ["commands"],
+        debugName: "start_desktop",
+        argNames: ["settings", "commands"],
       );
 
   @override
@@ -17446,7 +17512,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 404,
+            funcId: 406,
             port: port_,
           );
         },
@@ -17484,7 +17550,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 405,
+            funcId: 407,
             port: port_,
           );
         },
@@ -17523,7 +17589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 406,
+            funcId: 408,
             port: port_,
           );
         },
@@ -17553,7 +17619,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 407,
+            funcId: 409,
           )!;
         },
         codec: SseCodec(
@@ -17579,7 +17645,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 408,
+            funcId: 410,
           )!;
         },
         codec: SseCodec(
@@ -17597,7 +17663,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "stop_capturing_screen", argNames: []);
 
   @override
-  void crateApiDesktopStopDesktopApi() {
+  void crateApiDesktopStopDesktop() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -17605,22 +17671,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 409,
+            funcId: 411,
           )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiDesktopStopDesktopApiConstMeta,
+        constMeta: kCrateApiDesktopStopDesktopConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiDesktopStopDesktopApiConstMeta =>
-      const TaskConstMeta(debugName: "stop_desktop_api", argNames: []);
+  TaskConstMeta get kCrateApiDesktopStopDesktopConstMeta =>
+      const TaskConstMeta(debugName: "stop_desktop", argNames: []);
 
   @override
   void crateApiDesktopTellDesktop({
@@ -17636,7 +17702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 410,
+            funcId: 412,
           )!;
         },
         codec: SseCodec(
@@ -17664,7 +17730,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 411,
+            funcId: 413,
             port: port_,
           );
         },
@@ -17691,7 +17757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 412,
+            funcId: 414,
             port: port_,
           );
         },
@@ -17718,7 +17784,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 413,
+            funcId: 415,
             port: port_,
           );
         },
@@ -18571,6 +18637,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopSettings dco_decode_box_autoadd_desktop_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_desktop_settings(raw);
+  }
+
+  @protected
   DesktopState dco_decode_box_autoadd_desktop_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_desktop_state(raw);
@@ -19130,6 +19202,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return DesktopCommand_Call(room: dco_decode_String(raw[1]));
       case 9:
         return DesktopCommand_Show();
+      case 10:
+        return DesktopCommand_Phone(
+          on_: dco_decode_bool(raw[1]),
+          caller: dco_decode_String(raw[2]),
+        );
+      case 11:
+        return DesktopCommand_DesktopQuiet(on_: dco_decode_bool(raw[1]));
+      case 12:
+        return DesktopCommand_Locked(on_: dco_decode_bool(raw[1]));
       default:
         throw Exception("unreachable");
     }
@@ -19144,6 +19225,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return DesktopDetail(
       key: dco_decode_String(arr[0]),
       value: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  DesktopSettings dco_decode_desktop_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DesktopSettings(
+      api: dco_decode_bool(arr[0]),
+      awake: dco_decode_bool(arr[1]),
+      phone: dco_decode_bool(arr[2]),
+      followQuiet: dco_decode_bool(arr[3]),
+      shareQuiet: dco_decode_bool(arr[4]),
+      idleOnLock: dco_decode_bool(arr[5]),
     );
   }
 
@@ -23336,6 +23433,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DesktopSettings sse_decode_box_autoadd_desktop_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_desktop_settings(deserializer));
+  }
+
+  @protected
   DesktopState sse_decode_box_autoadd_desktop_state(
     SseDeserializer deserializer,
   ) {
@@ -23972,6 +24077,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return DesktopCommand_Call(room: var_room);
       case 9:
         return DesktopCommand_Show();
+      case 10:
+        var var_on_ = sse_decode_bool(deserializer);
+        var var_caller = sse_decode_String(deserializer);
+        return DesktopCommand_Phone(on_: var_on_, caller: var_caller);
+      case 11:
+        var var_on_ = sse_decode_bool(deserializer);
+        return DesktopCommand_DesktopQuiet(on_: var_on_);
+      case 12:
+        var var_on_ = sse_decode_bool(deserializer);
+        return DesktopCommand_Locked(on_: var_on_);
       default:
         throw UnimplementedError('');
     }
@@ -23983,6 +24098,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_key = sse_decode_String(deserializer);
     var var_value = sse_decode_String(deserializer);
     return DesktopDetail(key: var_key, value: var_value);
+  }
+
+  @protected
+  DesktopSettings sse_decode_desktop_settings(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_api = sse_decode_bool(deserializer);
+    var var_awake = sse_decode_bool(deserializer);
+    var var_phone = sse_decode_bool(deserializer);
+    var var_followQuiet = sse_decode_bool(deserializer);
+    var var_shareQuiet = sse_decode_bool(deserializer);
+    var var_idleOnLock = sse_decode_bool(deserializer);
+    return DesktopSettings(
+      api: var_api,
+      awake: var_awake,
+      phone: var_phone,
+      followQuiet: var_followQuiet,
+      shareQuiet: var_shareQuiet,
+      idleOnLock: var_idleOnLock,
+    );
   }
 
   @protected
@@ -29476,6 +29610,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_desktop_settings(
+    DesktopSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_desktop_settings(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_desktop_state(
     DesktopState self,
     SseSerializer serializer,
@@ -30120,6 +30263,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(room, serializer);
       case DesktopCommand_Show():
         sse_encode_i_32(9, serializer);
+      case DesktopCommand_Phone(on_: final on_, caller: final caller):
+        sse_encode_i_32(10, serializer);
+        sse_encode_bool(on_, serializer);
+        sse_encode_String(caller, serializer);
+      case DesktopCommand_DesktopQuiet(on_: final on_):
+        sse_encode_i_32(11, serializer);
+        sse_encode_bool(on_, serializer);
+      case DesktopCommand_Locked(on_: final on_):
+        sse_encode_i_32(12, serializer);
+        sse_encode_bool(on_, serializer);
     }
   }
 
@@ -30128,6 +30281,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.key, serializer);
     sse_encode_String(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_desktop_settings(
+    DesktopSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.api, serializer);
+    sse_encode_bool(self.awake, serializer);
+    sse_encode_bool(self.phone, serializer);
+    sse_encode_bool(self.followQuiet, serializer);
+    sse_encode_bool(self.shareQuiet, serializer);
+    sse_encode_bool(self.idleOnLock, serializer);
   }
 
   @protected

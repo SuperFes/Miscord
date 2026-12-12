@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/desktop.dart';
 import 'package:miscord/src/rust/api/desktop.dart';
+import 'package:miscord/src/rust/api/types.dart' show PresenceStatus;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/desktop_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,8 +15,16 @@ class _Backend implements DesktopBackend {
   final told = <(String, Map<String, String>)>[];
   int stops = 0;
 
+  final settings = <DesktopSettings>[];
+
   @override
-  Stream<DesktopCommand> start() => (commands = StreamController()).stream;
+  Stream<DesktopCommand> start(DesktopSettings settings) {
+    this.settings.add(settings);
+    return (commands = StreamController()).stream;
+  }
+
+  @override
+  void setSettings(DesktopSettings settings) => this.settings.add(settings);
 
   @override
   void stop() => stops++;
@@ -48,6 +57,12 @@ class _Controls implements DesktopControls {
   void call(String room) => done.add('call $room');
   @override
   void show() => done.add('show');
+  @override
+  void phone(bool on, String caller) => done.add('phone $on $caller');
+  @override
+  void desktopQuiet(bool on) => done.add('quiet $on');
+  @override
+  void locked(bool on) => done.add('locked $on');
 }
 
 const _state = DesktopState(
@@ -68,6 +83,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await DesktopPrefs.load();
     DesktopPrefs.api.value = true;
+    DesktopPrefs.awake.value = true;
+    DesktopPrefs.phone.value = PhoneAction.mute;
   });
 
   test('what programs ask is done as the controls would', () async {
@@ -83,6 +100,9 @@ void main() {
       DesktopCommand.playing(name: 'Celeste', details: 'Chapter 3'),
       DesktopCommand.stopPlaying(),
       DesktopCommand.call(room: '#general:example.org'),
+      DesktopCommand.phone(on_: true, caller: 'Mum'),
+      DesktopCommand.desktopQuiet(on_: false),
+      DesktopCommand.locked(on_: true),
     ]) {
       backend.commands!.add(c);
     }
@@ -95,12 +115,15 @@ void main() {
       'playing Celeste Chapter 3',
       'playing null null',
       'call #general:example.org',
+      'phone true Mum',
+      'quiet false',
+      'locked true',
     ]);
     api.dispose();
     expect(backend.stops, 1);
   });
 
-  test('how things stand is told once, and again once switched back on', () async {
+  test('how things stand is told once, and settings as they change', () async {
     final backend = _Backend();
     final api = DesktopApi(_Controls(), backend: backend);
     await pumpEventQueue();
@@ -111,14 +134,96 @@ void main() {
     api.event('mention', {'room': '!a'});
     expect(backend.told.single.$1, 'mention');
 
+    expect(backend.settings.single.api, isTrue);
+    expect(backend.settings.single.phone, isTrue);
     await DesktopPrefs.api.set(false);
-    expect(backend.stops, 1);
-    api.event('dm', const {});
-    expect(backend.told, hasLength(1));
-    await DesktopPrefs.api.set(true);
-    // The state as it stood, for the new listener.
-    expect(backend.states, [_state, _state]);
+    await DesktopPrefs.phone.set(PhoneAction.nothing);
+    expect(backend.settings.last.api, isFalse);
+    expect(backend.settings.last.phone, isFalse);
+    expect(backend.settings.last.awake, isTrue);
     api.dispose();
+    expect(backend.stops, 1);
+    // Gone, it hears no more.
+    await DesktopPrefs.awake.set(false);
+    expect(backend.settings, hasLength(3));
+  });
+
+  group('the phone', () {
+    late bool inCall, muted, deafened;
+    late List<String> done;
+    late PhoneCalls calls;
+    setUp(() {
+      (inCall, muted, deafened) = (true, false, false);
+      done = [];
+      calls = PhoneCalls(
+        inCall: () => inCall,
+        muted: () => muted,
+        deafened: () => deafened,
+        setMuted: (on) {
+          muted = on;
+          done.add('muted $on');
+        },
+        setDeafened: (on) {
+          deafened = on;
+          done.add('deafened $on');
+        },
+        setStatus: (on) => done.add('status $on'),
+      );
+    });
+
+    test('mutes in a call, and unmutes after', () {
+      calls
+        ..phone(true, PhoneAction.mute)
+        // It rings again, or is answered: once is enough.
+        ..phone(true, PhoneAction.mute)
+        ..phone(false, PhoneAction.mute);
+      expect(done, ['muted true', 'muted false']);
+    });
+
+    test('leaves be what was so already, or changed meanwhile', () {
+      muted = true;
+      calls
+        ..phone(true, PhoneAction.muteAndDeafen)
+        ..phone(false, PhoneAction.muteAndDeafen);
+      expect(done, ['deafened true', 'deafened false']);
+      done.clear();
+      muted = false;
+      calls.phone(true, PhoneAction.mute);
+      muted = false; // unmuted by hand during the call
+      calls.phone(false, PhoneAction.mute);
+      expect(done, ['muted true']);
+    });
+
+    test('out of a call, only the status', () {
+      inCall = false;
+      calls
+        ..phone(true, PhoneAction.mute)
+        ..phone(false, PhoneAction.mute)
+        ..phone(true, PhoneAction.status)
+        ..phone(false, PhoneAction.status);
+      expect(done, ['status true', 'status false']);
+    });
+  });
+
+  test("ours follows the desktop's Do Not Disturb, and goes back after", () async {
+    var status = PresenceStatus.idle;
+    final quiet = QuietFollower(status: () => status, setStatus: (s) async => status = s);
+    quiet.desktop(true);
+    expect(status, PresenceStatus.busy);
+    quiet.desktop(false);
+    expect(status, PresenceStatus.idle);
+    // On already: left on after.
+    status = PresenceStatus.busy;
+    quiet
+      ..desktop(true)
+      ..desktop(false);
+    expect(status, PresenceStatus.busy);
+    // Changed by hand meanwhile: left as it is.
+    status = PresenceStatus.online;
+    quiet.desktop(true);
+    status = PresenceStatus.invisible;
+    quiet.desktop(false);
+    expect(status, PresenceStatus.invisible);
   });
 
   testWidgets('the settings show how to use it, and hide it when off', (tester) async {
@@ -132,8 +237,10 @@ void main() {
     );
     expect(find.text('Let programs here control Miscord'), findsOneWidget);
     expect(find.textContaining('miscord-ctl mute toggle'), findsOneWidget);
+    expect(find.text('Stay awake during calls'), findsOneWidget);
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
     expect(find.textContaining('miscord-ctl mute toggle'), findsNothing);
+    expect(DesktopPrefs.api.value, isFalse);
   });
 }

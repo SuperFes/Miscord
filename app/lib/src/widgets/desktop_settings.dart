@@ -144,6 +144,72 @@ class DesktopSection extends StatelessWidget {
                   ],
                 ),
         ),
+        const SizedBox(height: 20),
+        _heading(context, 'Calls'),
+        _PrefSwitch(
+          pref: DesktopPrefs.awake,
+          title: 'Stay awake during calls',
+          detail: 'The screen doesn\'t dim, lock or sleep while you\'re in a call.',
+        ),
+        if (Platform.isLinux) ...[
+          const SizedBox(height: 20),
+          _heading(context, 'Your phone\'s calls'),
+          Text(
+            'With KDE Connect, Miscord hears when your phone rings. What it does then:',
+            style: TextStyle(color: c.textMuted, height: 1.3),
+          ),
+          const SizedBox(height: 4),
+          ValueListenableBuilder(
+            valueListenable: DesktopPrefs.phone,
+            builder: (context, chosen, _) => RadioGroup<PhoneAction>(
+              groupValue: chosen,
+              onChanged: (v) {
+                if (v != null) DesktopPrefs.phone.set(v);
+              },
+              child: Column(
+                children: [
+                  for (final (action, label) in const [
+                    (PhoneAction.mute, 'Mute me in a voice call'),
+                    (PhoneAction.muteAndDeafen, 'Mute and deafen me in a voice call'),
+                    (PhoneAction.status, 'Say "On the phone" as my status'),
+                    (PhoneAction.nothing, 'Nothing'),
+                  ])
+                    RadioListTile<PhoneAction>(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: action,
+                      title: Text(label, style: TextStyle(color: c.text)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Text(
+            'It\'s put back when the call\'s missed, or once it\'s over if KDE Connect\'s "Pause media during '
+            'calls" is on, with resuming after.',
+            style: TextStyle(color: c.textFaint, height: 1.3),
+          ),
+        ],
+        const SizedBox(height: 20),
+        _heading(context, 'Do Not Disturb'),
+        _PrefSwitch(
+          pref: DesktopPrefs.followQuiet,
+          title: Platform.isWindows ? 'Follow Windows\' quiet times' : 'Follow the desktop\'s Do Not Disturb',
+          detail: Platform.isWindows
+              ? 'Your status turns to Do Not Disturb while you present, or in Windows\' quiet hours, and back after.'
+              : 'Your status turns to Do Not Disturb while Plasma\'s or GNOME\'s is on, and back after.',
+        ),
+        if (Platform.isLinux)
+          _PrefSwitch(
+            pref: DesktopPrefs.shareQuiet,
+            title: 'Put Plasma\'s on with ours',
+            detail: 'While you\'re on Do Not Disturb in Miscord, Plasma keeps its notifications quiet too.',
+          ),
+        _PrefSwitch(
+          pref: DesktopPrefs.idleOnLock,
+          title: 'Idle when the screen locks',
+          detail: 'Others see you as idle as soon as you lock the screen, not ten minutes later.',
+        ),
       ],
     );
   }

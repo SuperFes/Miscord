@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use flutter_rust_bridge::frb;
-use miscord_core::desktop::{self, Command, Event, State};
+use miscord_core::desktop::{self, Command, Event, Settings, State};
 use tokio::task::JoinHandle;
 
 use crate::api::client::RUNTIME;
@@ -44,6 +44,19 @@ pub enum DesktopCommand {
         room: String,
     },
     Show,
+    /// The phone's ringing or in a call (KDE Connect), or that's over.
+    Phone {
+        on: bool,
+        caller: String,
+    },
+    /// The desktop's Do Not Disturb went on or off.
+    DesktopQuiet {
+        on: bool,
+    },
+    /// The screen was locked, or unlocked.
+    Locked {
+        on: bool,
+    },
 }
 
 impl From<Command> for DesktopCommand {
@@ -59,6 +72,9 @@ impl From<Command> for DesktopCommand {
             Command::Open { room } => Self::Open { room },
             Command::Call { room } => Self::Call { room },
             Command::Show => Self::Show,
+            Command::Phone { on, caller } => Self::Phone { on, caller },
+            Command::DesktopQuiet { on } => Self::DesktopQuiet { on },
+            Command::Locked { on } => Self::Locked { on },
         }
     }
 }
@@ -86,28 +102,58 @@ pub struct DesktopDetail {
     pub value: String,
 }
 
-static SERVING: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
+/// Settings → Desktop.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DesktopSettings {
+    /// Programs here may use the API.
+    pub api: bool,
+    /// The screen saver and sleep are held off during calls.
+    pub awake: bool,
+    /// The phone's calls are looked for, through KDE Connect.
+    pub phone: bool,
+    /// The desktop's Do Not Disturb is followed.
+    pub follow_quiet: bool,
+    /// Ours puts the desktop's on (Plasma).
+    pub share_quiet: bool,
+    /// Locking the screen makes us idle at once.
+    pub idle_on_lock: bool,
+}
 
-/// Starts the API, handing what's asked to `commands`; started again, the
-/// newest listener has them.
-pub fn start_desktop_api(commands: StreamSink<DesktopCommand>) {
+static RUNNING: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
+
+/// Miscord on the desktop, as `settings` say, with what's asked (and what
+/// the desktop does) handed to `commands`; started again, the newest
+/// listener has them.
+pub fn start_desktop(settings: DesktopSettings, commands: StreamSink<DesktopCommand>) {
+    set_desktop_settings(settings);
     desktop::desktop().set_handler(Some(Arc::new(move |c: Command| {
         let _ = commands.add(c.into());
     })));
-    let mut serving = SERVING.lock().unwrap();
-    if serving.as_ref().is_none_or(|t| t.is_finished()) {
-        *serving = Some(RUNTIME.spawn(desktop::serve()));
+    let mut running = RUNNING.lock().unwrap();
+    if running.as_ref().is_none_or(|t| t.is_finished()) {
+        *running = Some(RUNTIME.spawn(desktop::run()));
     }
 }
 
-/// Stops the API: off the bus, or the pipe closed.
+/// The app's gone (signed out, or another account's screen): nothing's
+/// asked of it, and nothing stands; the API says Miscord isn't ready.
 #[frb(sync)]
-pub fn stop_desktop_api() {
+pub fn stop_desktop() {
     desktop::desktop().set_handler(None);
     desktop::desktop().set_state(State::default());
-    if let Some(task) = SERVING.lock().unwrap().take() {
-        task.abort();
-    }
+}
+
+/// Settings → Desktop changed.
+#[frb(sync)]
+pub fn set_desktop_settings(settings: DesktopSettings) {
+    desktop::desktop().set_settings(Settings {
+        api: settings.api,
+        awake: settings.awake,
+        phone: settings.phone,
+        follow_quiet: settings.follow_quiet,
+        share_quiet: settings.share_quiet,
+        idle_on_lock: settings.idle_on_lock,
+    });
 }
 
 /// How things stand now; what changed goes out as events.

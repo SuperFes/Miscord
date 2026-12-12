@@ -88,6 +88,23 @@ pub enum Command {
     },
     /// Brings the window forward.
     Show,
+    /// The phone's ringing or in a call (KDE Connect), or that's over;
+    /// from the desktop, never asked through the API.
+    #[serde(skip)]
+    Phone {
+        on: bool,
+        caller: String,
+    },
+    /// The desktop's Do Not Disturb went on or off.
+    #[serde(skip)]
+    DesktopQuiet {
+        on: bool,
+    },
+    /// The screen was locked, or unlocked.
+    #[serde(skip)]
+    Locked {
+        on: bool,
+    },
 }
 
 impl Command {
@@ -201,17 +218,36 @@ pub fn changes(before: &State, after: &State) -> Vec<Event> {
 
 type Handler = Arc<dyn Fn(Command) + Send + Sync>;
 
+/// Settings → Desktop, as the app says.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Settings {
+    /// Programs here may use the API.
+    pub api: bool,
+    /// The screen saver and sleep are held off during calls.
+    pub awake: bool,
+    /// The phone's calls are looked for, through KDE Connect.
+    pub phone: bool,
+    /// The desktop's Do Not Disturb is looked at, for ours to follow.
+    pub follow_quiet: bool,
+    /// Ours puts the desktop's on.
+    pub share_quiet: bool,
+    /// Locking the screen makes us idle at once.
+    pub idle_on_lock: bool,
+}
+
 /// The app's side: what it does with commands, and how things stand.
 pub struct Desktop {
     handler: Mutex<Option<Handler>>,
     state: watch::Sender<State>,
     events: broadcast::Sender<Event>,
+    settings: watch::Sender<Settings>,
 }
 
 static DESKTOP: LazyLock<Desktop> = LazyLock::new(|| Desktop {
     handler: Mutex::new(None),
     state: watch::Sender::new(State::default()),
     events: broadcast::Sender::new(64),
+    settings: watch::Sender::new(Settings::default()),
 });
 
 /// The one there is.
@@ -223,6 +259,28 @@ impl Desktop {
     /// What the app does with commands; `None` while it can't.
     pub fn set_handler(&self, handler: Option<Handler>) {
         *self.handler.lock().unwrap() = handler;
+    }
+
+    /// Settings → Desktop changed.
+    pub fn set_settings(&self, settings: Settings) {
+        self.settings.send_if_modified(|s| {
+            let changed = *s != settings;
+            *s = settings;
+            changed
+        });
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.settings.borrow().clone()
+    }
+
+    /// Tells the app of something the desktop did (the phone, its Do Not
+    /// Disturb, the lock), when there's an app to tell.
+    pub fn from_desktop(&self, command: Command) {
+        let handler = self.handler.lock().unwrap().clone();
+        if let Some(handle) = handler {
+            handle(command);
+        }
     }
 
     /// Asks the app for `command`.
@@ -267,6 +325,29 @@ impl Desktop {
 
     pub fn watch_state(&self) -> watch::Receiver<State> {
         self.state.subscribe()
+    }
+}
+
+/// Everything of ours on the desktop, as the settings say, for as long as
+/// the app runs: the API, staying awake in calls, the phone, Do Not
+/// Disturb and the lock. Started again as the settings change.
+pub async fn run() {
+    let mut settings = desktop().settings.subscribe();
+    loop {
+        let now = settings.borrow_and_update().clone();
+        let api = async {
+            if now.api {
+                serve().await
+            } else {
+                std::future::pending().await
+            }
+        };
+        tokio::select! {
+            () = api => {}
+            () = crate::desktop_awake::run(now.awake) => {}
+            () = crate::desktop_watch::run(now.clone()) => {}
+            changed = settings.changed() => if changed.is_err() { return },
+        }
     }
 }
 
@@ -321,6 +402,8 @@ mod tests {
         let c: Command = serde_json::from_str(r#"{"call":"stop_playing"}"#).unwrap();
         assert_eq!(c, Command::StopPlaying);
         assert!(serde_json::from_str::<Command>(r#"{"call":"send","text":"hi"}"#).is_err());
+        // Only the desktop says these.
+        assert!(serde_json::from_str::<Command>(r#"{"call":"phone","on":true,"caller":"x"}"#).is_err());
     }
 
     #[test]
@@ -368,6 +451,7 @@ mod tests {
             handler: Mutex::new(None),
             state: watch::Sender::new(State::default()),
             events: broadcast::Sender::new(4),
+            settings: watch::Sender::new(Settings::default()),
         };
         let asked = Arc::new(Mutex::new(Vec::new()));
         let seen = asked.clone();
