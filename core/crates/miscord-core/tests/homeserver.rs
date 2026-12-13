@@ -8138,3 +8138,90 @@ async fn lastfm_is_approved_and_sealed() {
     let view = first.scrobbling().await;
     assert!(!view.lastfm_connected && view.show_heard);
 }
+
+/// Someone joining an encrypted room without an invite gets what was said
+/// before from a member who was there: their Miscord asks, the member's
+/// answers on its own, and the message opens.
+#[tokio::test(flavor = "multi_thread")]
+async fn history_reaches_who_joins_later() {
+    history_reaches_newcomer(false).await;
+}
+
+/// With sending set to ask first, the member is asked, and says yes.
+#[tokio::test(flavor = "multi_thread")]
+async fn history_is_sent_when_the_member_says_so() {
+    history_reaches_newcomer(true).await;
+}
+
+async fn history_reaches_newcomer(ask_first: bool) {
+    use matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind, Undecryptable};
+
+    let hs = homeserver_or_skip!();
+    let (here, later) = (register(&hs, "washere").await, register(&hs, "joinslater").await);
+    let owner = start(&hs, &localpart(&here), &scratch_dir(), false).await;
+    let newcomer = start(&hs, &localpart(&later), &scratch_dir(), false).await;
+    if ask_first {
+        let settings = owner.privacy();
+        owner
+            .set_privacy(miscord_core::privacy::PrivacySettings {
+                send_history: miscord_core::privacy::SendHistory::AskFirst,
+                ..settings
+            })
+            .unwrap();
+    }
+
+    // Public, so joining needs no invite; history shared with later members.
+    let mut request = CreateRoom::new();
+    request.name = Some("history".into());
+    request.preset = Some(RoomPreset::PublicChat);
+    let room_id = owner.client().create_room(request).await.unwrap().room_id().to_owned();
+    let room = owner.client().get_room(&room_id).unwrap();
+    room.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !room.latest_encryption_state().await.unwrap().is_encrypted() {
+        assert!(tokio::time::Instant::now() < deadline, "the room never became encrypted");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    room.send(RoomMessageEventContent::text_plain("said before you came")).await.unwrap();
+
+    newcomer.client().join_room_by_id(&room_id).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while newcomer.client().get_room(&room_id).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "the newcomer never saw the room");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let timeline = newcomer.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    // Kept open, so its locked messages are noticed as they load.
+    let (_, _stream) = timeline.subscribe().await;
+    let _ = timeline.paginate_back(20).await;
+    let locked = |entries: &[TimelineEntry]| {
+        entries.iter().any(|e| {
+            matches!(e, TimelineEntry::Event(e)
+                if matches!(e.content, EntryContent::UnableToDecrypt { reason: Undecryptable::BeforeJoined }))
+        })
+    };
+    let (entries, _) = timeline.subscribe().await;
+    assert!(locked(&entries) || texts(&entries).contains(&"said before you came"), "{entries:#?}");
+
+    if ask_first {
+        let mut asks = owner.history_asks();
+        let ask = tokio::time::timeout(WAIT, asks.wait_for(|a| !a.is_empty())).await.expect("never asked")
+            .unwrap()[0]
+            .clone();
+        assert_eq!((ask.room_id.as_str(), ask.user_id.as_str()), (room_id.as_str(), later.user_id().unwrap().as_str()));
+        owner.answer_history_ask(&ask.request_id, true).await.unwrap();
+        assert!(owner.history_asks().borrow().is_empty());
+    }
+    // Asking waits a moment to gather, answering up to fifteen seconds.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        if texts(&entries).contains(&"said before you came") {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the history never opened: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}

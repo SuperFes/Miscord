@@ -1476,7 +1476,10 @@ class _Content extends StatelessWidget {
       case EntryContent_UnableToDecrypt(:final reason):
         final (icon, text) = switch (reason) {
           Undecryptable.waiting => (Icons.lock_clock_rounded, 'Waiting for the key to decrypt this message'),
-          Undecryptable.beforeJoined => (Icons.lock_rounded, 'Sent before you joined, so it can\'t be read here'),
+          Undecryptable.beforeJoined => (
+            Icons.lock_rounded,
+            'Sent before you joined. Waiting for someone who was here to share it',
+          ),
           Undecryptable.verifyThisSession => (
             Icons.gpp_maybe_rounded,
             'Verify this session to read messages from before it signed in',

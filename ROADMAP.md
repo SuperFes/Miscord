@@ -327,13 +327,14 @@ from whoever invited you to that room, so it never applies to a server's
 channels, on our servers or anyone's. Miscord asks the members who were
 there, and their Miscord answers, without anyone having to do anything.
 
-- [ ] **Asking**: on joining a channel, or opening one with messages
+- [x] **Asking**: on joining a channel, or opening one with messages
       locked like this, Miscord asks for their keys in an encrypted
       to-device message (`com.miscord.history_request`: the room, and
       which sessions are missing) to the members most likely to have
       them: who sent the locked messages, then the server's admins.
-      If nobody answers, it asks again later, when someone comes online
-- [ ] **Answering**, by itself: a member's Miscord checks that whoever
+      If nobody answers, it asks again for what is still locked, ten
+      minutes on, as the channel is looked at again
+- [x] **Answering**, by itself: a member's Miscord checks that whoever
       asks is in the channel now, that the channel lets newcomers see
       history (`shared` or `world_readable`), and that the asking device
       is signed by its owner. It then sends what it holds for that room
@@ -342,16 +343,16 @@ there, and their Miscord answers, without anyone having to do anything.
       to-device message (`com.miscord.history_keys`). A short random
       wait, and a "got it" from whoever asked, so the whole channel
       doesn't answer at once
-- [ ] **Receiving**: keys are taken only for the channel asked about,
+- [x] **Receiving**: keys are taken only for the channel asked about,
       only from a member of it whose identity checks out, and the locked
       messages open where they are. Like Element's shared history,
       they're marked as passed on ("can't confirm who sent this")
-- [ ] **Settings → Privacy**: send history to newcomers automatically
+- [x] **Settings → Privacy**: send history to newcomers automatically
       (on by default), ask me first (a toast: "Nieminen asked for
       #general's history. Send it?"), or never. One setting for servers,
       DMs and group DMs alike; someone added to a group DM is invited,
       so they get its history through MSC4268 anyway
-- [ ] **Also with an invite**: inviting someone still uses MSC4268, so
+- [x] **Also with an invite**: inviting someone still uses MSC4268, so
       Element users get history from us as well. Asking and answering
       is Miscord to Miscord; with nobody on Miscord who was there, the
       messages stay locked, and say so ("Nobody who was here could send

@@ -24,6 +24,18 @@ pub enum LinkPreviews {
     Everywhere,
 }
 
+/// Whether members who joined after us get the keys to what was said
+/// before, when their Miscord asks; see [`crate::history_share`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SendHistory {
+    #[default]
+    Automatically,
+    /// Asks first, naming who and where.
+    AskFirst,
+    Never,
+}
+
 /// The choices themselves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -34,6 +46,7 @@ pub struct PrivacySettings {
     /// Others see when we're typing.
     pub typing: bool,
     pub link_previews: LinkPreviews,
+    pub send_history: SendHistory,
 }
 
 impl Default for PrivacySettings {
@@ -42,6 +55,7 @@ impl Default for PrivacySettings {
             read_receipts: true,
             typing: true,
             link_previews: LinkPreviews::default(),
+            send_history: SendHistory::default(),
         }
     }
 }
@@ -136,6 +150,7 @@ mod tests {
             read_receipts: false,
             typing: false,
             link_previews: LinkPreviews::Off,
+            send_history: SendHistory::Never,
         };
         privacy.set(quiet).unwrap();
         assert_eq!(privacy.receipt(), ReceiptType::ReadPrivate);
@@ -149,5 +164,6 @@ mod tests {
         let settings = Privacy::load(&dir).get();
         assert!(settings.read_receipts && !settings.typing);
         assert_eq!(settings.link_previews, LinkPreviews::Unencrypted);
+        assert_eq!(settings.send_history, SendHistory::Automatically);
     }
 }

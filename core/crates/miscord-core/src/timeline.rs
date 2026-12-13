@@ -257,6 +257,32 @@ fn shield(event: &EventTimelineItem) -> Option<Shield> {
     Some(Shield { red, reason })
 }
 
+/// The items a change brings in.
+fn added(diff: &VectorDiff<Arc<TimelineItem>>) -> Vec<&Arc<TimelineItem>> {
+    match diff {
+        VectorDiff::Append { values } | VectorDiff::Reset { values } => values.iter().collect(),
+        VectorDiff::PushFront { value }
+        | VectorDiff::PushBack { value }
+        | VectorDiff::Insert { value, .. }
+        | VectorDiff::Set { value, .. } => vec![value],
+        _ => Vec::new(),
+    }
+}
+
+/// Tells `history` of `item` if it's a message sent before we joined.
+fn note_locked(history: &Arc<crate::history_share::HistoryShare>, room: &Room, item: &TimelineItem) {
+    use matrix_sdk_base::crypto::types::events::UtdCause;
+    use matrix_sdk_ui::timeline::EncryptedMessage;
+    let Some(event) = item.as_event() else { return };
+    let TimelineItemContent::MsgLike(m) = event.content() else { return };
+    let MsgLikeKind::UnableToDecrypt(EncryptedMessage::MegolmV1AesSha2 { session_id, cause, .. }) = &m.kind else {
+        return;
+    };
+    if *cause == UtdCause::SentBeforeWeJoined {
+        history.locked(&room.client(), room.room_id(), event.sender(), session_id);
+    }
+}
+
 fn undecryptable(message: &matrix_sdk_ui::timeline::EncryptedMessage) -> Undecryptable {
     use matrix_sdk_base::crypto::types::events::UtdCause;
     let matrix_sdk_ui::timeline::EncryptedMessage::MegolmV1AesSha2 { cause, .. } = message else {
@@ -1176,6 +1202,8 @@ pub struct RoomTimeline {
     /// Our status, for our messages to carry; see [`crate::message_status`].
     own_status: Arc<crate::message_status::OwnStatus>,
     activity: Option<Arc<crate::activity::ActivityHub>>,
+    /// Told of messages sent before we joined, to ask for their keys.
+    history: Option<Arc<crate::history_share::HistoryShare>>,
 }
 
 /// Stops a task when dropped.
@@ -1282,6 +1310,7 @@ impl RoomTimeline {
             late: None,
             own_status: Default::default(),
             activity: None,
+            history: None,
         })
     }
 
@@ -1304,6 +1333,12 @@ impl RoomTimeline {
         self
     }
 
+    /// Messages sent before we joined are asked for from who was there.
+    pub fn with_history(mut self, history: Arc<crate::history_share::HistoryShare>) -> Self {
+        self.history = Some(history);
+        self
+    }
+
     pub fn with_follows(mut self, follows: Arc<crate::thread_follows::ThreadFollows>) -> Self {
         self.follows = Some(follows);
         self
@@ -1319,6 +1354,12 @@ impl RoomTimeline {
         let me = self.me.clone();
         let late = self.late.as_ref().map(|(l, _)| l.clone());
         let first = entries(items.clone(), &me, late.as_deref());
+        let locked = self.history.clone().map(|h| (h, self.timeline.room().clone()));
+        if let Some((history, room)) = &locked {
+            for item in &items {
+                note_locked(history, room, item);
+            }
+        }
         // Edits to messages it has, as they come: the item it's at, again.
         let edited = futures_util::stream::unfold(late.as_ref().map(|l| l.changed.subscribe()), |rx| async move {
             let mut rx = rx?;
@@ -1336,6 +1377,11 @@ impl RoomTimeline {
                 Update::Diffs(diffs) => diffs
                     .into_iter()
                     .map(|d| {
+                        if let Some((history, room)) = &locked {
+                            for item in added(&d) {
+                                note_locked(history, room, item);
+                            }
+                        }
                         if late.is_some() {
                             d.clone().apply(&mut shown);
                         }

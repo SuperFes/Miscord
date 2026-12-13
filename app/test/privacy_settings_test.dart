@@ -35,10 +35,21 @@ void main() {
     await tester.pump();
     expect(
       client.privacySettings,
-      const PrivacySettings(readReceipts: false, typing: false, linkPreviews: PreviewLinks.everywhere),
+      const PrivacySettings(
+        readReceipts: false,
+        typing: false,
+        linkPreviews: PreviewLinks.everywhere,
+        sendHistory: SendHistory.automatically,
+      ),
     );
     // Open rooms check their link previews again.
     expect(privacyVersion.value, version + 3);
+
+    await tester.ensureVisible(find.text('Ask me first'));
+    await tester.pump();
+    await tester.tap(find.text('Ask me first'));
+    await tester.pump();
+    expect(client.privacySettings.sendHistory, SendHistory.askFirst);
   });
 
   testWidgets('with keys for more than one, the GIF search can be picked', (tester) async {

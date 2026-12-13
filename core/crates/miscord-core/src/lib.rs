@@ -65,6 +65,7 @@ pub mod emotes;
 pub mod pack_import;
 pub mod forward;
 pub mod gifs;
+pub mod history_share;
 pub mod link_preview;
 pub mod live;
 pub mod mentions;

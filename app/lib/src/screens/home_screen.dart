@@ -93,7 +93,9 @@ import '../voice.dart';
 import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
 import '../widgets/handoff_banner.dart';
+import '../widgets/history_ask_banner.dart';
 import '../merged_dms.dart';
+import '../rust/api/history.dart' show HistoryAsk;
 import '../rust/api/identity.dart' show Handoff;
 import '../timeline/super_reactions.dart';
 import '../tray.dart';
@@ -315,6 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<NewSession> _newSessions = const [];
   StreamSubscription<List<Handoff>>? _handoffSub;
   List<Handoff> _handoffs = const [];
+  StreamSubscription<List<HistoryAsk>>? _historyAskSub;
+  List<HistoryAsk> _historyAsks = const [];
   ServerList? _list;
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
@@ -422,6 +426,9 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       _handoffSub = widget.client.watchHandoffs().listen((handoffs) {
         if (mounted) setState(() => _handoffs = handoffs);
+      });
+      _historyAskSub = widget.client.watchHistoryAsks().listen((asks) {
+        if (mounted) setState(() => _historyAsks = asks);
       });
       // Keys made anew under this session's ID: it has to sign in again.
       widget.client.keysChanged().then((changed) {
@@ -1365,6 +1372,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();
     _handoffSub?.cancel();
+    _historyAskSub?.cancel();
     mergedDms.removeListener(_mergedChanged);
     _updateTimer?.cancel();
     _supers.dispose();
@@ -2825,6 +2833,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                           new_: handoff.new_,
                                           accept: accept,
                                         ),
+                                      ),
+                                    if (_historyAsks.firstOrNull case final ask?)
+                                      HistoryAskBanner(
+                                        key: ValueKey('history-ask-${ask.requestId}'),
+                                        ask: ask,
+                                        answer: (send) =>
+                                            widget.client.answerHistoryAsk(requestId: ask.requestId, send: send),
                                       ),
                                     if (_update case final update?)
                                       UpdateBanner(

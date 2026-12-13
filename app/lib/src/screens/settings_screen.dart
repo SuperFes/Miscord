@@ -1433,11 +1433,13 @@ class _PrivacySectionState extends State<PrivacySection> {
     }
   }
 
-  PrivacySettings _with({bool? readReceipts, bool? typing, PreviewLinks? linkPreviews}) => PrivacySettings(
-    readReceipts: readReceipts ?? _settings.readReceipts,
-    typing: typing ?? _settings.typing,
-    linkPreviews: linkPreviews ?? _settings.linkPreviews,
-  );
+  PrivacySettings _with({bool? readReceipts, bool? typing, PreviewLinks? linkPreviews, SendHistory? sendHistory}) =>
+      PrivacySettings(
+        readReceipts: readReceipts ?? _settings.readReceipts,
+        typing: typing ?? _settings.typing,
+        linkPreviews: linkPreviews ?? _settings.linkPreviews,
+        sendHistory: sendHistory ?? _settings.sendHistory,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1713,6 +1715,39 @@ class _PrivacySectionState extends State<PrivacySection> {
                 ),
               ])
                 RadioListTile<PreviewLinks>(
+                  value: value,
+                  contentPadding: EdgeInsets.zero,
+                  title: title(label),
+                  subtitle: detail(text),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _sectionHeading(context, 'History for newcomers', small: true),
+        detail(
+          'Someone who joins a channel after you can\'t read what was said before. Their Miscord asks the people who '
+          'were there for it, and yours can send it: only for channels that share history with new members, and only '
+          'to a device its owner has verified.',
+        ),
+        RadioGroup<SendHistory>(
+          groupValue: _settings.sendHistory,
+          onChanged: (h) {
+            if (h != null) _set(_with(sendHistory: h));
+          },
+          child: Column(
+            children: [
+              for (final (value, label, text) in const [
+                (
+                  SendHistory.automatically,
+                  'Send it automatically',
+                  'The earlier messages open for them by themselves.',
+                ),
+                (SendHistory.askFirst, 'Ask me first', 'You\'re asked who wants which channel\'s history.'),
+                (SendHistory.never, 'Never', 'They\'ll have to ask someone else who was there.'),
+              ])
+                RadioListTile<SendHistory>(
+                  key: ValueKey('send-history-${value.name}'),
                   value: value,
                   contentPadding: EdgeInsets.zero,
                   title: title(label),

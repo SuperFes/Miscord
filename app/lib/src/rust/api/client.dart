@@ -8,6 +8,7 @@ import 'account_export.dart';
 import 'account_handover.dart';
 import 'auth.dart';
 import 'calls.dart';
+import 'history.dart';
 import 'identity.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -169,6 +170,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String roomId,
     required String new_,
     required bool accept,
+  });
+
+  /// Sends the history asked for, or not.
+  Future<void> answerHistoryAsk({
+    required String requestId,
+    required bool send,
   });
 
   /// Lets someone who asked to join a server in, or turns them away.
@@ -1425,6 +1432,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream the new accounts asking back into our direct messages: now,
   /// then every change.
   Stream<List<Handoff>> watchHandoffs();
+
+  /// Stream the requests waiting for our answer: now, then every change.
+  /// Only with sending history set to ask first.
+  Stream<List<HistoryAsk>> watchHistoryAsks();
 
   /// Stream the sessions that signed in to our account and aren't
   /// verified yet: now, then every change.

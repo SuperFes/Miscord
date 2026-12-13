@@ -1508,6 +1508,15 @@ pub enum PreviewLinks {
     Everywhere,
 }
 
+/// Whether newcomers to a room get what was said before they joined, when
+/// their Miscord asks; see `miscord_core::history_share`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SendHistory {
+    Automatically,
+    AskFirst,
+    Never,
+}
+
 /// What reading, typing and links tell others; see `miscord_core::privacy`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PrivacySettings {
@@ -1516,6 +1525,7 @@ pub struct PrivacySettings {
     pub read_receipts: bool,
     pub typing: bool,
     pub link_previews: PreviewLinks,
+    pub send_history: SendHistory,
 }
 
 impl From<miscord_core::privacy::PrivacySettings> for PrivacySettings {
@@ -1528,6 +1538,11 @@ impl From<miscord_core::privacy::PrivacySettings> for PrivacySettings {
                 L::Off => PreviewLinks::Off,
                 L::Unencrypted => PreviewLinks::Unencrypted,
                 L::Everywhere => PreviewLinks::Everywhere,
+            },
+            send_history: match s.send_history {
+                miscord_core::privacy::SendHistory::Automatically => SendHistory::Automatically,
+                miscord_core::privacy::SendHistory::AskFirst => SendHistory::AskFirst,
+                miscord_core::privacy::SendHistory::Never => SendHistory::Never,
             },
         }
     }
@@ -1543,6 +1558,11 @@ impl From<PrivacySettings> for miscord_core::privacy::PrivacySettings {
                 PreviewLinks::Off => L::Off,
                 PreviewLinks::Unencrypted => L::Unencrypted,
                 PreviewLinks::Everywhere => L::Everywhere,
+            },
+            send_history: match s.send_history {
+                SendHistory::Automatically => miscord_core::privacy::SendHistory::Automatically,
+                SendHistory::AskFirst => miscord_core::privacy::SendHistory::AskFirst,
+                SendHistory::Never => miscord_core::privacy::SendHistory::Never,
             },
         }
     }

@@ -338,6 +338,9 @@ pub struct Session {
     /// Whether our profile's old field names have been moved this session.
     profile_moved: AtomicBool,
     privacy: Arc<crate::privacy::Privacy>,
+    /// History for newcomers, both ways; see [`crate::history_share`].
+    history: Arc<crate::history_share::HistoryShare>,
+    history_handler: AtomicBool,
     /// The threads we follow; see [`crate::thread_follows`].
     follows: Arc<crate::thread_follows::ThreadFollows>,
     /// Our status, for our messages to carry; see [`crate::message_status`].
@@ -781,6 +784,7 @@ impl Session {
     pub(crate) fn new(client: Client, data_dir: &Path) -> Self {
         // Upload progress shows on the local echo of a file being sent.
         client.send_queue().enable_upload_progress(true);
+        let privacy = Arc::new(crate::privacy::Privacy::load(data_dir));
         Self {
             client,
             data_dir: data_dir.to_owned(),
@@ -816,7 +820,9 @@ impl Session {
             post_cards: Default::default(),
             search_sweep: AtomicBool::new(false),
             profile_moved: AtomicBool::new(false),
-            privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
+            privacy: privacy.clone(),
+            history: Arc::new(crate::history_share::HistoryShare::new(data_dir, privacy)),
+            history_handler: AtomicBool::new(false),
             follows: Default::default(),
             own_status: Default::default(),
             activity: Arc::new(crate::activity::ActivityHub::new(data_dir)),
@@ -1874,6 +1880,9 @@ impl Session {
         }
         if !self.tags_handler.swap(true, Ordering::SeqCst) {
             crate::user_tags::follow(&self.client, self.settings_changes.clone());
+        }
+        if !self.history_handler.swap(true, Ordering::SeqCst) {
+            crate::history_share::follow(&self.client, self.history.clone());
         }
         // Whether this session can vouch for our others: only one holding
         // the account's keys can.
@@ -3964,6 +3973,16 @@ impl Session {
 
     /// New accounts asking back into our direct messages: now, then every
     /// change.
+    /// Newcomers asking for a room's history, waiting for our yes or no.
+    pub fn history_asks(&self) -> watch::Receiver<Vec<crate::history_share::HistoryAsk>> {
+        self.history.asks()
+    }
+
+    /// Sends a newcomer the history they asked for, or not.
+    pub async fn answer_history_ask(&self, request_id: &str, send: bool) -> Result<()> {
+        self.history.answer_held(&self.client, request_id, send).await
+    }
+
     pub fn handoffs(&self) -> watch::Receiver<Vec<crate::identity::Handoff>> {
         self.handoffs.subscribe()
     }
@@ -4277,7 +4296,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -4289,12 +4308,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].

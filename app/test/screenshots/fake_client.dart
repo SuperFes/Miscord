@@ -10,6 +10,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/rust/api/history.dart';
 import 'package:miscord/src/rust/api/identity.dart';
 import 'package:miscord/src/rust/api/scheduled.dart';
 import 'package:miscord/src/rust/api/search.dart';
@@ -1421,6 +1422,7 @@ class FakeClient implements MiscordClient {
     readReceipts: true,
     typing: true,
     linkPreviews: PreviewLinks.unencrypted,
+    sendHistory: SendHistory.automatically,
   );
 
   /// Closing, reopening, renaming and leaving DMs, as "close !room".
@@ -1689,6 +1691,17 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> answerHandoff({required String roomId, required String new_, required bool accept}) async =>
       answeredHandoffs.add((roomId, new_, accept));
+
+  /// Newcomers asking for a room's history, and our answers.
+  List<HistoryAsk> historyAsks = const [];
+  final answeredHistoryAsks = <(String, bool)>[];
+
+  @override
+  Stream<List<HistoryAsk>> watchHistoryAsks() => Stream.value(historyAsks);
+
+  @override
+  Future<void> answerHistoryAsk({required String requestId, required bool send}) async =>
+      answeredHistoryAsks.add((requestId, send));
 
   /// Accounts each user is shown linked to.
   final linked = <String, List<String>>{};

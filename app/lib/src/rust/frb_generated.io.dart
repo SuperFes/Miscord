@@ -11,6 +11,7 @@ import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
 import 'api/desktop.dart';
+import 'api/history.dart';
 import 'api/identity.dart';
 import 'api/scheduled.dart';
 import 'api/screen.dart';
@@ -347,6 +348,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<Handoff>> dco_decode_StreamSink_list_handoff_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<List<HistoryAsk>> dco_decode_StreamSink_list_history_ask_Sse(
     dynamic raw,
   );
 
@@ -826,6 +832,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HandoverStep dco_decode_handover_step(dynamic raw);
 
   @protected
+  HistoryAsk dco_decode_history_ask(dynamic raw);
+
+  @protected
   HistoryChoice dco_decode_history_choice(dynamic raw);
 
   @protected
@@ -953,6 +962,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HandoverStep> dco_decode_list_handover_step(dynamic raw);
+
+  @protected
+  List<HistoryAsk> dco_decode_list_history_ask(dynamic raw);
 
   @protected
   List<HistoryChoice> dco_decode_list_history_choice(dynamic raw);
@@ -1485,6 +1497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Security dco_decode_security(dynamic raw);
 
   @protected
+  SendHistory dco_decode_send_history(dynamic raw);
+
+  @protected
   SendState dco_decode_send_state(dynamic raw);
 
   @protected
@@ -1930,6 +1945,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<Handoff>> sse_decode_StreamSink_list_handoff_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<List<HistoryAsk>> sse_decode_StreamSink_list_history_ask_Sse(
     SseDeserializer deserializer,
   );
 
@@ -2463,6 +2483,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HandoverStep sse_decode_handover_step(SseDeserializer deserializer);
 
   @protected
+  HistoryAsk sse_decode_history_ask(SseDeserializer deserializer);
+
+  @protected
   HistoryChoice sse_decode_history_choice(SseDeserializer deserializer);
 
   @protected
@@ -2614,6 +2637,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HandoverStep> sse_decode_list_handover_step(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<HistoryAsk> sse_decode_list_history_ask(SseDeserializer deserializer);
 
   @protected
   List<HistoryChoice> sse_decode_list_history_choice(
@@ -3240,6 +3266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Security sse_decode_security(SseDeserializer deserializer);
 
   @protected
+  SendHistory sse_decode_send_history(SseDeserializer deserializer);
+
+  @protected
   SendState sse_decode_send_state(SseDeserializer deserializer);
 
   @protected
@@ -3735,6 +3764,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_list_handoff_Sse(
     RustStreamSink<List<Handoff>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_list_history_ask_Sse(
+    RustStreamSink<List<HistoryAsk>> self,
     SseSerializer serializer,
   );
 
@@ -4440,6 +4475,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_handover_step(HandoverStep self, SseSerializer serializer);
 
   @protected
+  void sse_encode_history_ask(HistoryAsk self, SseSerializer serializer);
+
+  @protected
   void sse_encode_history_choice(HistoryChoice self, SseSerializer serializer);
 
   @protected
@@ -4628,6 +4666,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_handover_step(
     List<HandoverStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_history_ask(
+    List<HistoryAsk> self,
     SseSerializer serializer,
   );
 
@@ -5442,6 +5486,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_security(Security self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_send_history(SendHistory self, SseSerializer serializer);
 
   @protected
   void sse_encode_send_state(SendState self, SseSerializer serializer);
