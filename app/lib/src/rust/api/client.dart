@@ -1312,6 +1312,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<UserTag> tags,
   });
 
+  /// Makes `id` (someone's user ID, or a room's ID) a VIP, or not.
+  Future<void> setVip({required String id, required bool on_});
+
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
   Future<void> setWelcomeChannel({required String serverId, String? channelId});
@@ -1445,6 +1448,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Asks `user_id` to verify with us, in our DM with them.
   Future<SessionVerification> verifyUser({required String userId});
+
+  /// The account's VIPs, who and where always gets through.
+  Future<VipSettings> vipSettings();
 
   /// Presence heard so far, then batches of changes as they come.
   /// Miscord's settings of type `kind` (`com.miscord.*`) in our account

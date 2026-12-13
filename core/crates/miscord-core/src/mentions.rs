@@ -267,6 +267,7 @@ mod tests {
             cadence: Default::default(),
             talking: false,
             active_elsewhere_ms: None,
+            vip: false,
         }
     }
 

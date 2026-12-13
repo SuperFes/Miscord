@@ -324,6 +324,15 @@ shown is all ours, so none of this needs the server.
       at once (0.27). Servers with presence off notify as today
 - [x] Tapping a quieted notification opens the channel at the first
       unread, not the newest
+- [x] **VIPs**: people and conversations that always notify, even muted,
+      in quiet hours, paused or on Do Not Disturb, every message. Each is
+      a push rule at the top of the account's (`event_property_is` on the
+      sender, `event_match` on the room), so the homeserver pushes them
+      to the phone and other apps follow; the list is kept in the account
+      (`com.miscord.vip`). From a profile, the member list, or a channel
+      or DM's menu; listed in Settings → Notifications. Android gives them
+      their own category, which can be let through Do Not Disturb; iOS
+      marks them time sensitive
 
 ### History for newcomers, asked for and sent on its own
 

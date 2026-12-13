@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../blocking.dart';
+import '../vip.dart';
 import '../call_window.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
@@ -445,6 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) setState(() => _handoffs = handoffs);
       });
       blocking.attach(widget.client);
+      vips.attach(widget.client);
       unawaited(_loadCadence());
       _historyAskSub = widget.client.watchHistoryAsks().listen((asks) {
         if (mounted) setState(() => _historyAsks = asks);
@@ -899,8 +901,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     // Already looking at it.
     if (_foreground && _room?.roomId == n.roomId) return;
-    // Do Not Disturb or paused: nothing pops up, as on Discord; it still counts.
-    if (_presence.quiet) return;
+    // Do Not Disturb or paused: nothing pops up, as on Discord; it still
+    // counts. VIPs get through.
+    if (_presence.quiet && n.vip != true) return;
     final notifier = _notifier;
     if (notifier == null) return;
     Uint8List? avatar;
@@ -1393,6 +1396,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _handoffSub?.cancel();
     _historyAskSub?.cancel();
     blocking.detach(widget.client);
+    vips.detach(widget.client);
     mergedDms.removeListener(_mergedChanged);
     _updateTimer?.cancel();
     _supers.dispose();

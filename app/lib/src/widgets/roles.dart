@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../media.dart' show Playing;
 import '../blocking.dart';
+import '../vip.dart';
 import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
@@ -476,6 +477,21 @@ class _MemberRowState extends State<_MemberRow> {
       if (onBan != null) danger('Ban ${m.name}', Icons.block_rounded, onBan),
       if (blocking.canBlock(m.userId)) ...[
         Divider(height: 9, color: c.border),
+        if (vips.canSet(m.userId) && !blocking.has(m.userId))
+          MenuItemButton(
+            key: const ValueKey('member-vip'),
+            onPressed: () => toggleVip(context, m.userId, m.name),
+            leadingIcon: Icon(
+              vips.has(m.userId) ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: 18,
+              color: vips.has(m.userId) ? c.accent : c.textMuted,
+            ),
+            style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+            child: Text(
+              vips.has(m.userId) ? 'Not a VIP' : 'Make VIP: always notify',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+            ),
+          ),
         blocking.has(m.userId)
             ? MenuItemButton(
                 onPressed: () => toggleBlock(context, m.userId, m.name),

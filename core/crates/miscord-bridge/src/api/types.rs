@@ -137,6 +137,16 @@ pub struct MessageNotification {
     /// From a background check: how long ago (ms) our account was active
     /// on another device, 0 for now.
     pub active_elsewhere_ms: Option<u64>,
+    /// From a VIP or in a VIP conversation: it always gets through.
+    pub vip: Option<bool>,
+}
+
+/// People and conversations that always get through; see
+/// `miscord_core::vip`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VipSettings {
+    pub people: Vec<String>,
+    pub rooms: Vec<String>,
 }
 
 /// How often a conversation alerts; see `miscord_core::cadence`.
@@ -210,6 +220,7 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             cadence: Some(n.cadence.into()),
             talking: Some(n.talking),
             active_elsewhere_ms: n.active_elsewhere_ms,
+            vip: Some(n.vip),
         }
     }
 }

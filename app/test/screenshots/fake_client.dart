@@ -1711,6 +1711,19 @@ class FakeClient implements MiscordClient {
 
   /// People blocked here.
   final blockedUsers = StreamController<List<String>>.broadcast();
+  final vipList = VipSettings(people: const [], rooms: const []);
+  final vipCalls = <String>[];
+  var vipFails = false;
+
+  @override
+  Future<VipSettings> vipSettings() async => vipList;
+
+  @override
+  Future<void> setVip({required String id, required bool on_}) async {
+    if (vipFails) throw Exception('no');
+    vipCalls.add('${on_ ? 'on' : 'off'} $id');
+  }
+
   final blockCalls = <String>[];
 
   @override

@@ -8459,6 +8459,53 @@ async fn blocked_people_dont_reach_us() {
     tokio::time::timeout(WAIT, blocked.wait_for(|list| !list.contains(&them))).await.expect("never unlisted").unwrap();
 }
 
+/// A muted channel stays quiet, except for a VIP, and for the channel
+/// made a VIP itself: the push rules let them through, and they come marked.
+#[tokio::test(flavor = "multi_thread")]
+async fn vips_get_through_a_muted_channel() {
+    use miscord_model::spaces::NotifyLevel;
+
+    let hs = homeserver_or_skip!();
+    let (a, b) = (register(&hs, "vipfan").await, register(&hs, "vipsender").await);
+    let shared = create_room(&b, "loud", false, &[a.user_id().unwrap().to_owned()]).await;
+    a.join_room_by_id(&shared).await.unwrap();
+    let me = start(&hs, &localpart(&a), &scratch_dir(), false).await;
+    wait_for(&me, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    me.set_notify_level(shared.as_str(), NotifyLevel::Mute).await.unwrap();
+    let mut notes = me.notifications();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let room = b.get_room(&shared).unwrap();
+    let send = |text: &'static str| {
+        let room = room.clone();
+        async move { room.send(RoomMessageEventContent::text_plain(text)).await.unwrap() }
+    };
+    let body_of = async |notes: &mut tokio::sync::broadcast::Receiver<miscord_core::notifications::MessageNotification>,
+                         wait: Duration| {
+        tokio::time::timeout(wait, notes.recv()).await.ok().map(|n| n.unwrap())
+    };
+
+    send("muted, so quiet").await;
+    assert_eq!(body_of(&mut notes, Duration::from_secs(4)).await, None);
+
+    let sender = b.user_id().unwrap().to_string();
+    me.set_vip(&sender, true).await.unwrap();
+    assert!(me.vip_settings().await.people.contains(&sender));
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    send("from a VIP").await;
+    let n = body_of(&mut notes, WAIT).await.expect("the VIP didn't get through");
+    assert_eq!(n.body, "from a VIP");
+    assert!(n.vip, "{n:?}");
+
+    me.set_vip(&sender, false).await.unwrap();
+    me.set_vip(shared.as_str(), true).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    send("in a VIP channel").await;
+    let n = body_of(&mut notes, WAIT).await.expect("the VIP channel didn't get through");
+    assert_eq!(n.body, "in a VIP channel");
+    assert!(n.vip);
+    assert!(me.set_vip(a.user_id().unwrap().as_str(), true).await.is_err());
+}
+
 /// A reply soon after we post in a conversation comes marked as us being
 /// in it, so it needn't pop up; the first message there isn't.
 #[tokio::test(flavor = "multi_thread")]

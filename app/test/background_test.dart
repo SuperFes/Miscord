@@ -86,6 +86,8 @@ void main() {
       await _pump(tester, distributors: ['io.heckel.ntfy']);
       expect(tester.widget<RadioGroup<Delivery>>(find.byType(RadioGroup<Delivery>)).groupValue, Delivery.fallback);
 
+      await tester.ensureVisible(find.text(Delivery.hourly.label));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(Delivery.hourly.label));
       await tester.pumpAndSettle();
       expect(await Delivery.load(), Delivery.hourly);

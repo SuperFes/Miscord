@@ -452,6 +452,7 @@ mod tests {
             cadence: Default::default(),
             talking: false,
             active_elsewhere_ms: None,
+            vip: false,
         };
         let image = raw(r#"{"msgtype":"m.image","body":"cat.png"}"#);
         let text = raw(r#"{"msgtype":"m.text","body":"see https://example.org"}"#);

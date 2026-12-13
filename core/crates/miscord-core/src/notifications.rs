@@ -72,6 +72,10 @@ pub struct MessageNotification {
     /// on another device, 0 for now; none where it isn't known.
     #[serde(default)]
     pub active_elsewhere_ms: Option<u64>,
+    /// From a VIP, or in a VIP conversation ([`crate::vip`]): it gets
+    /// through quiet hours, pause and the conversation's cadence.
+    #[serde(default)]
+    pub vip: bool,
 }
 
 /// How long after posting somewhere replies there stay quiet.
@@ -154,7 +158,12 @@ pub async fn set_room_level(
     } else {
         settings.set_room_notification_mode(room.room_id(), mode(new)).await
     };
-    result.map_err(|e| Error::Notifications(e.to_string()))
+    result.map_err(|e| Error::Notifications(e.to_string()))?;
+    // A room's new rule goes above the VIPs': they go back on top.
+    if new != NotifyLevel::All {
+        crate::vip::raise(&room.client()).await;
+    }
+    Ok(())
 }
 
 /// Levels chosen for whole servers, kept so channels joined later follow
@@ -585,6 +594,7 @@ pub(crate) async fn notification_for(
         cadence,
         talking: posted_lately(room, timestamp).await,
         active_elsewhere_ms: None,
+        vip: crate::vip::load(&room.client()).await.covers(room.room_id().as_str(), sender.as_str()),
     }
 }
 

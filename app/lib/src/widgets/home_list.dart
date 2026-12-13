@@ -264,6 +264,7 @@ class HomeList extends StatelessWidget {
       onLinkPreviews: notify.linkPreviews == null ? null : () => notify.linkPreviews!(r.roomId, r.name ?? r.roomId),
       cadence: notify.ownCadence(r.roomId),
       onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(r.roomId, false, c),
+      vipId: r.roomId,
     ),
     if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
     if (onLeaveRoom case final leave? when noun == 'room') ...[

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show chatLook;
 import '../blocking.dart';
+import '../vip.dart';
 import '../clock.dart';
 import '../message_header.dart' show Flair;
 import '../media.dart';
@@ -778,20 +779,36 @@ class ProfileCardView extends StatelessWidget {
                             ),
                           ],
                           if (onEdit == null && blocking.canBlock(userId))
-                            ValueListenableBuilder(
-                              valueListenable: blocking,
-                              builder: (context, blocked, _) => Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  key: const ValueKey('profile-block'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: blocked.contains(userId) ? c.textMuted : c.mention,
-                                    visualDensity: VisualDensity.compact,
+                            ListenableBuilder(
+                              listenable: Listenable.merge([blocking, vips]),
+                              builder: (context, _) => Wrap(
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  if (vips.canSet(userId) && !blocking.has(userId))
+                                    TextButton.icon(
+                                      key: const ValueKey('profile-vip'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: vips.has(userId) ? c.accent : c.textMuted,
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      onPressed: () => toggleVip(context, userId, shown),
+                                      icon: Icon(
+                                        vips.has(userId) ? Icons.star_rounded : Icons.star_outline_rounded,
+                                        size: 16,
+                                      ),
+                                      label: Text(vips.has(userId) ? 'VIP' : 'Make VIP'),
+                                    ),
+                                  TextButton.icon(
+                                    key: const ValueKey('profile-block'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: blocking.has(userId) ? c.textMuted : c.mention,
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: () => toggleBlock(context, userId, shown),
+                                    icon: const Icon(Icons.block_rounded, size: 16),
+                                    label: Text(blocking.has(userId) ? 'Unblock' : 'Block'),
                                   ),
-                                  onPressed: () => toggleBlock(context, userId, shown),
-                                  icon: const Icon(Icons.block_rounded, size: 16),
-                                  label: Text(blocked.contains(userId) ? 'Unblock' : 'Block'),
-                                ),
+                                ],
                               ),
                             ),
                           if (verified == true) ...[

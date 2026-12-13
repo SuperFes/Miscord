@@ -424,6 +424,22 @@ impl MiscordClient {
         on_runtime(async move { session.cadence_settings().await }).await.into()
     }
 
+    /// The account's VIPs, who and where always gets through.
+    pub async fn vip_settings(&self) -> crate::api::types::VipSettings {
+        let session = self.session.clone();
+        let s = on_runtime(async move { session.vip_settings().await }).await;
+        crate::api::types::VipSettings {
+            people: s.people.into_iter().collect(),
+            rooms: s.rooms.into_iter().collect(),
+        }
+    }
+
+    /// Makes `id` (someone's user ID, or a room's ID) a VIP, or not.
+    pub async fn set_vip(&self, id: String, on: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_vip(&id, on).await }).await?)
+    }
+
     /// How often `target` alerts: "default" for channels, "direct" for DMs,
     /// or a server's (`server`) or room's ID; `None` takes a server's or
     /// room's own choice away.

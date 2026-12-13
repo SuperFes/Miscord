@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../vip.dart';
 import 'window_root.dart';
 
 /// What a channel or server menu can do about notifications.
@@ -76,6 +77,7 @@ List<Widget> notifyMenuItems(
   NotifyCadence? cadence,
   String inherited = 'As your default',
   ValueChanged<NotifyCadence?>? onCadence,
+  String? vipId,
 }) {
   final c = context.colors;
   Widget item(String label, VoidCallback? onPressed, {IconData? icon, bool checked = false}) => MenuItemButton(
@@ -97,6 +99,21 @@ List<Widget> notifyMenuItems(
       icon: muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
     ),
     if (onLinkPreviews != null) item('Link previews…', onLinkPreviews, icon: Icons.link_rounded),
+    if (vipId != null && vips.canSet(vipId))
+      MenuItemButton(
+        key: const ValueKey('vip-toggle'),
+        onPressed: () => toggleVip(context, vipId, 'This $noun'),
+        leadingIcon: SizedBox(
+          width: 18,
+          child: vips.has(vipId) ? Icon(Icons.check_rounded, size: 18, color: c.accent) : null,
+        ),
+        trailingIcon: Icon(Icons.star_rounded, size: 18, color: c.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+        child: Text(
+          'Always notify (VIP)',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+      ),
     Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Divider(height: 1, color: c.border),

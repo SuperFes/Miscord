@@ -1688,6 +1688,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoSize dco_decode_video_size(dynamic raw);
 
   @protected
+  VipSettings dco_decode_vip_settings(dynamic raw);
+
+  @protected
   VoiceClip dco_decode_voice_clip(dynamic raw);
 
   @protected
@@ -3484,6 +3487,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VideoSize sse_decode_video_size(SseDeserializer deserializer);
+
+  @protected
+  VipSettings sse_decode_vip_settings(SseDeserializer deserializer);
 
   @protected
   VoiceClip sse_decode_voice_clip(SseDeserializer deserializer);
@@ -5754,6 +5760,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_video_size(VideoSize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vip_settings(VipSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_voice_clip(VoiceClip self, SseSerializer serializer);

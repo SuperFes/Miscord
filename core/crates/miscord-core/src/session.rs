@@ -1570,6 +1570,7 @@ impl Session {
                         // A reply in a thread we don't follow, mentions aside.
                         if let Some(root) = &n.thread_root
                             && !n.highlight
+                            && !n.vip
                             && follows.overrules(&room, root, true).await
                         {
                             return;
@@ -4004,6 +4005,19 @@ impl Session {
         let mut settings = crate::cadence::load(&self.client).await;
         settings.set(target, server, cadence);
         crate::cadence::save(&self.client, &settings).await
+    }
+
+    /// The account's VIPs: people and conversations that always get through.
+    pub async fn vip_settings(&self) -> crate::vip::VipSettings {
+        crate::vip::load(&self.client).await
+    }
+
+    /// Makes `id`, a person's user ID or a room's ID, a VIP or not.
+    pub async fn set_vip(&self, id: &str, on: bool) -> Result<()> {
+        if Some(id) == self.client.user_id().map(|u| u.as_str()) {
+            return Err(Error::Invalid("you're always with yourself".into()));
+        }
+        crate::vip::set(&self.client, id, on).await
     }
 
     /// Blocks someone: Matrix's ignore list, so the homeserver stops

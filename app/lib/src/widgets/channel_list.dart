@@ -384,6 +384,7 @@ class _ChannelListState extends State<ChannelList> {
           cadence: notify.ownCadence(ch.roomId),
           inherited: 'As the server',
           onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),
+          vipId: ch.roomId,
         ),
       if (ch.joined && !ch.private && s.canInvite && actions?.inviteToChannel != null) ...[
         if (notify != null) menuDivider(context),

@@ -462,7 +462,9 @@ class SystemNotifier implements Notifier {
     String account = Accounts.first,
     String? label,
   }) async {
-    if ((await QuietHours.load()).covers(clock())) return;
+    // A VIP gets through quiet hours, and alerts each time.
+    final vip = n.vip == true && !n.invite;
+    if (!vip && (await QuietHours.load()).covers(clock())) return;
     final (:title, :body, :conversation) = notificationText(n, place);
     final sender = Person(
       key: n.senderId,
@@ -475,7 +477,7 @@ class SystemNotifier implements Notifier {
     if (recent.length > _keep) recent.removeRange(0, recent.length - _keep);
     // Whether this one alerts or only updates what's shown, as the
     // conversation's cadence says.
-    final alert = await _alerts(n, key, account);
+    final alert = vip || await _alerts(n, key, account);
     final count = _counts[key] = (_counts[key] ?? 0) + 1;
     // Desktops stack a conversation's latest in one notification.
     final desktop = desktopText(n, place, [
@@ -484,6 +486,8 @@ class SystemNotifier implements Notifier {
 
     final channel = n.invite
         ? _invites
+        : vip
+        ? _vip
         : n.isDirect
         ? _direct
         : n.highlight
@@ -543,6 +547,7 @@ class SystemNotifier implements Notifier {
         presentBanner: alert,
         presentList: true,
         presentSound: alert,
+        interruptionLevel: vip ? InterruptionLevel.timeSensitive : null,
       ),
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.imReceived,
@@ -1085,6 +1090,14 @@ const _Channel _mentions = (
   name: 'Mentions',
   description: 'Messages that mention you or your keywords',
   importance: Importance.high,
+);
+const _Channel _vip = (
+  id: 'vip',
+  name: 'VIPs',
+  description:
+      'People and conversations you made VIPs. To let them through Do Not Disturb too, allow this category '
+      'to override it',
+  importance: Importance.max,
 );
 const _Channel _messages = (
   id: 'messages',

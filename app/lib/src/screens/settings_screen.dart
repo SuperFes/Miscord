@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../blocking.dart';
+import '../vip.dart';
 import '../about.dart';
 import '../app_icon.dart';
 import '../downloads.dart';
@@ -448,6 +449,8 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const _QuietHoursSetting(),
         if (_supported) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
         const SizedBox(height: 24),
+        _VipList(client: widget.client),
+        const SizedBox(height: 24),
         _heading(context, 'When Miscord is closed', small: true),
         if (!_supported)
           Text(
@@ -763,6 +766,70 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
 
 /// Hours this device keeps notifications quiet.
 /// Quiet on this phone while the account's active on another device.
+/// People and conversations that always get through, each with its name.
+class _VipList extends StatelessWidget {
+  const _VipList({required this.client});
+
+  final MiscordClient client;
+
+  Future<String> _name(String id) async {
+    try {
+      if (id.startsWith('@')) return (await client.userCard(userId: id)).displayName ?? id;
+      return (await client.roomSettings(roomId: id)).name ?? id;
+    } catch (_) {
+      return id;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'VIPs', small: true),
+        Text(
+          'People and conversations that always notify you: even muted, in quiet hours, paused or set to Do Not '
+          'Disturb, and every message. Your homeserver pushes them to all your devices, and other Matrix apps let '
+          'them through too.',
+          style: TextStyle(color: c.textMuted, height: 1.4),
+        ),
+        const SizedBox(height: 8),
+        ValueListenableBuilder(
+          valueListenable: vips,
+          builder: (context, list, _) => list.isEmpty
+              ? Text(
+                  'Nobody yet. Make someone a VIP from their profile or the member list, or a channel or DM from '
+                  'its menu.',
+                  style: TextStyle(color: c.textFaint, height: 1.4),
+                )
+              : Column(
+                  children: [
+                    for (final id in [...list]..sort())
+                      FutureBuilder(
+                        key: ValueKey('vip-$id'),
+                        future: _name(id),
+                        builder: (context, name) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(id.startsWith('@') ? Icons.person_rounded : Icons.tag_rounded, color: c.accent),
+                          title: Text(name.data ?? id, style: TextStyle(color: c.text)),
+                          subtitle: name.data == null || name.data == id
+                              ? null
+                              : Text(id, style: TextStyle(color: c.textFaint, fontSize: 12)),
+                          trailing: TextButton(
+                            onPressed: () => toggleVip(context, id, name.data ?? id),
+                            child: const Text('Remove'),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
 class _QuietWhileActiveSetting extends StatefulWidget {
   const _QuietWhileActiveSetting();
 
