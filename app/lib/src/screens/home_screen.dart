@@ -260,7 +260,23 @@ class _HomeScreenState extends State<HomeScreen> {
     setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
     markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
     linkPreviews: (room, name) => _try(() => _chooseLinkPreviews(room, name)),
+    cadence: _cadence,
+    setCadence: (id, server, cadence) => _try(() async {
+      await widget.client.setCadence(target: id, server: server, cadence: cadence);
+      await _loadCadence();
+    }),
   );
+
+  /// How often conversations alert, as chosen; see [NotifyActions.cadence].
+  final _cadence = ValueNotifier<CadenceSettings?>(null);
+
+  Future<void> _loadCadence() async {
+    try {
+      _cadence.value = await widget.client.cadenceSettings();
+    } catch (e) {
+      debugPrint('cadence: $e');
+    }
+  }
 
   /// Asks whether to preview links in [room], and has open timelines follow.
   Future<void> _chooseLinkPreviews(String room, String name) async {
@@ -429,6 +445,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) setState(() => _handoffs = handoffs);
       });
       blocking.attach(widget.client);
+      unawaited(_loadCadence());
       _historyAskSub = widget.client.watchHistoryAsks().listen((asks) {
         if (mounted) setState(() => _historyAsks = asks);
       });

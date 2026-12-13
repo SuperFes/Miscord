@@ -34,6 +34,7 @@ pub mod call_links;
 pub mod call_video;
 pub mod camera;
 pub mod screen;
+pub mod cadence;
 pub mod calls;
 pub mod code_links;
 pub mod discord_bridge;

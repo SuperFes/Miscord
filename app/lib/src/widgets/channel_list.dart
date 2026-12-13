@@ -381,6 +381,9 @@ class _ChannelListState extends State<ChannelList> {
           onLinkPreviews: notify.linkPreviews == null || ch.kind != ChannelKind.text
               ? null
               : () => notify.linkPreviews!(ch.roomId, '#${ch.name ?? ch.roomId}'),
+          cadence: notify.ownCadence(ch.roomId),
+          inherited: 'As the server',
+          onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),
         ),
       if (ch.joined && !ch.private && s.canInvite && actions?.inviteToChannel != null) ...[
         if (notify != null) menuDivider(context),
@@ -879,6 +882,8 @@ class ServerHeader extends StatelessWidget {
                 server.unread.highlights > BigInt.zero,
             onMarkRead: () => notify.markServerRead(server.spaceId),
             onLevel: (level) => notify.setServerLevel(server.spaceId, level),
+            cadence: notify.ownCadence(server.spaceId, server: true),
+            onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(server.spaceId, true, c),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),

@@ -130,6 +130,59 @@ pub struct MessageNotification {
     /// The conversation's picture: the server's icon for a channel, the
     /// room's outside a server, none for a DM.
     pub conversation_avatar: Option<String>,
+    /// How often its conversation alerts; always there from the core.
+    pub cadence: Option<NotifyCadence>,
+}
+
+/// How often a conversation alerts; see `miscord_core::cadence`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotifyCadence {
+    EveryMessage,
+    OnceUntilLook,
+    Automatic,
+}
+
+impl From<miscord_core::cadence::Cadence> for NotifyCadence {
+    fn from(c: miscord_core::cadence::Cadence) -> Self {
+        use miscord_core::cadence::Cadence as C;
+        match c {
+            C::EveryMessage => Self::EveryMessage,
+            C::OnceUntilLook => Self::OnceUntilLook,
+            C::Automatic => Self::Automatic,
+        }
+    }
+}
+
+impl From<NotifyCadence> for miscord_core::cadence::Cadence {
+    fn from(c: NotifyCadence) -> Self {
+        match c {
+            NotifyCadence::EveryMessage => Self::EveryMessage,
+            NotifyCadence::OnceUntilLook => Self::OnceUntilLook,
+            NotifyCadence::Automatic => Self::Automatic,
+        }
+    }
+}
+
+/// Every cadence chosen; see `miscord_core::cadence::CadenceSettings`.
+#[derive(Debug, Clone)]
+pub struct CadenceSettings {
+    pub default: NotifyCadence,
+    pub direct: NotifyCadence,
+    /// By server (space ID).
+    pub servers: Vec<(String, NotifyCadence)>,
+    /// By room.
+    pub rooms: Vec<(String, NotifyCadence)>,
+}
+
+impl From<miscord_core::cadence::CadenceSettings> for CadenceSettings {
+    fn from(s: miscord_core::cadence::CadenceSettings) -> Self {
+        Self {
+            default: s.default.into(),
+            direct: s.direct.into(),
+            servers: s.servers.into_iter().map(|(k, v)| (k, v.into())).collect(),
+            rooms: s.rooms.into_iter().map(|(k, v)| (k, v.into())).collect(),
+        }
+    }
 }
 
 impl From<miscord_core::notifications::MessageNotification> for MessageNotification {
@@ -149,6 +202,7 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             thread_root: n.thread_root,
             server_name: n.server_name,
             conversation_avatar: n.conversation_avatar,
+            cadence: Some(n.cadence.into()),
         }
     }
 }

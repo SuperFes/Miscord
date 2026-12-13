@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
@@ -12,6 +13,8 @@ class NotifyActions {
     required this.setServerLevel,
     required this.markServerRead,
     this.linkPreviews,
+    this.cadence,
+    this.setCadence,
   });
 
   final void Function(String roomId, NotifyLevel level) setLevel;
@@ -21,7 +24,36 @@ class NotifyActions {
 
   /// Asks whether to preview links in a room, given its name as shown.
   final void Function(String roomId, String name)? linkPreviews;
+
+  /// How often conversations alert, as chosen, once loaded.
+  final ValueListenable<CadenceSettings?>? cadence;
+
+  /// Chooses how often a room, or a server ([server]), alerts; null
+  /// follows what's above it.
+  final void Function(String id, bool server, NotifyCadence? cadence)? setCadence;
+
+  /// The room's (or [server]'s) own cadence, if it has one.
+  NotifyCadence? ownCadence(String id, {bool server = false}) {
+    final settings = cadence?.value;
+    if (settings == null) return null;
+    for (final (key, value) in server ? settings.servers : settings.rooms) {
+      if (key == id) return value;
+    }
+    return null;
+  }
 }
+
+const cadenceLabels = {
+  NotifyCadence.everyMessage: 'Every message',
+  NotifyCadence.onceUntilLook: 'Once until I look',
+  NotifyCadence.automatic: 'Automatically',
+};
+
+const cadenceDetails = {
+  NotifyCadence.everyMessage: 'Each message alerts.',
+  NotifyCadence.onceUntilLook: 'The first alerts; the rest update it quietly until you\'ve read them.',
+  NotifyCadence.automatic: 'Each message while it\'s quiet; once it gets busy, once until you look, now and then.',
+};
 
 const notifyLevelLabels = {
   NotifyLevel.all: 'All messages',
@@ -41,6 +73,9 @@ List<Widget> notifyMenuItems(
   required VoidCallback onMarkRead,
   required ValueChanged<NotifyLevel> onLevel,
   VoidCallback? onLinkPreviews,
+  NotifyCadence? cadence,
+  String inherited = 'As your default',
+  ValueChanged<NotifyCadence?>? onCadence,
 }) {
   final c = context.colors;
   Widget item(String label, VoidCallback? onPressed, {IconData? icon, bool checked = false}) => MenuItemButton(
@@ -75,6 +110,21 @@ List<Widget> notifyMenuItems(
     ),
     for (final MapEntry(key: l, value: label) in notifyLevelLabels.entries)
       item(label, () => onLevel(l), checked: l == level),
+    if (onCadence != null && !muted)
+      SubmenuButton(
+        key: const ValueKey('cadence-menu'),
+        leadingIcon: const SizedBox(width: 18),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+        menuChildren: [
+          item(inherited, () => onCadence(null), checked: cadence == null),
+          for (final MapEntry(key: k, value: label) in cadenceLabels.entries)
+            item(label, () => onCadence(k), checked: k == cadence),
+        ],
+        child: Text(
+          'How often: ${cadence == null ? inherited.replaceFirst('As ', 'as ') : cadenceLabels[cadence]!.toLowerCase()}',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+      ),
   ];
 }
 

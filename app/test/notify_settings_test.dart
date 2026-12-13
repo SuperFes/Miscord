@@ -44,13 +44,27 @@ void main() {
 
   testWidgets('defaults for DMs and channels are chosen in settings', (tester) async {
     final client = await _pump(tester);
-    expect(find.text('Direct messages'), findsOneWidget);
+    expect(find.text('Direct messages'), findsWidgets);
     await tester.tap(find.text('All messages'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Only @mentions').last);
     await tester.pumpAndSettle();
     expect(client.notifyDefaultsNow.direct, NotifyLevel.mentions);
     expect(client.notifyDefaultsNow.group, NotifyLevel.mentions);
+  });
+
+  testWidgets('how often DMs and channels alert is chosen in settings', (tester) async {
+    final client = await _pump(tester);
+    expect(find.byKey(const ValueKey('cadence-default')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cadence-default')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Once until I look').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cadence-direct')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automatically').last);
+    await tester.pumpAndSettle();
+    expect(client.cadenceCalls, ['default room onceUntilLook', 'direct room automatic']);
   });
 
   testWidgets('keywords are added and removed', (tester) async {

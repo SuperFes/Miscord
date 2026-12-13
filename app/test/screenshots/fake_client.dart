@@ -1693,6 +1693,22 @@ class FakeClient implements MiscordClient {
   Future<void> answerHandoff({required String roomId, required String new_, required bool accept}) async =>
       answeredHandoffs.add((roomId, new_, accept));
 
+  /// How often conversations alert, as chosen here.
+  CadenceSettings cadence = const CadenceSettings(
+    default_: NotifyCadence.automatic,
+    direct: NotifyCadence.everyMessage,
+    servers: [],
+    rooms: [],
+  );
+  final cadenceCalls = <String>[];
+
+  @override
+  Future<CadenceSettings> cadenceSettings() async => cadence;
+
+  @override
+  Future<void> setCadence({required String target, required bool server, NotifyCadence? cadence}) async =>
+      cadenceCalls.add('$target ${server ? 'server' : 'room'} ${cadence?.name}');
+
   /// People blocked here.
   final blockedUsers = StreamController<List<String>>.broadcast();
   final blockCalls = <String>[];

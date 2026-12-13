@@ -449,6 +449,7 @@ mod tests {
             server_name: None,
             conversation_avatar: None,
             silent: false,
+            cadence: Default::default(),
         };
         let image = raw(r#"{"msgtype":"m.image","body":"cat.png"}"#);
         let text = raw(r#"{"msgtype":"m.text","body":"see https://example.org"}"#);

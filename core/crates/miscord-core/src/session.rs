@@ -3976,6 +3976,20 @@ impl Session {
 
     /// New accounts asking back into our direct messages: now, then every
     /// change.
+    /// Every notification cadence chosen; see [`crate::cadence`].
+    pub async fn cadence_settings(&self) -> crate::cadence::CadenceSettings {
+        crate::cadence::load(&self.client).await
+    }
+
+    /// Chooses how often `target` alerts: "default" (channels), "direct"
+    /// (DMs), a server's space ID (`server`) or a room's; `None` takes a
+    /// server's or room's choice away.
+    pub async fn set_cadence(&self, target: &str, server: bool, cadence: Option<crate::cadence::Cadence>) -> Result<()> {
+        let mut settings = crate::cadence::load(&self.client).await;
+        settings.set(target, server, cadence);
+        crate::cadence::save(&self.client, &settings).await
+    }
+
     /// Blocks someone: Matrix's ignore list, so the homeserver stops
     /// sending us their messages and invites, here and in every client.
     pub async fn block_user(&self, user_id: &str) -> Result<()> {

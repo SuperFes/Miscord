@@ -245,6 +245,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// servers', then the rest.
   Future<List<FoundPack>> browsePacks();
 
+  /// Every notification cadence chosen.
+  Future<CadenceSettings> cadenceSettings();
+
   /// Our calendar feed of a server's events; with `reset`, a new link,
   /// the old one ending.
   Future<CalendarFeed> calendarFeed({
@@ -1023,6 +1026,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The app went out of sight (`away`) or came back; online shows as idle
   /// while it's away.
   Future<void> setAway({required bool away});
+
+  /// How often `target` alerts: "default" for channels, "direct" for DMs,
+  /// or a server's (`server`) or room's ID; `None` takes a server's or
+  /// room's own choice away.
+  Future<void> setCadence({
+    required String target,
+    required bool server,
+    NotifyCadence? cadence,
+  });
 
   /// Deafens: nobody is heard, and our microphone is off too.
   void setCallDeafened({required bool deafened});

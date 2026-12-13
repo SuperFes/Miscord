@@ -99,6 +99,8 @@ void main() {
     await tester.tap(find.byTooltip('Show user profile'));
     await _settle(tester);
 
+    await tester.ensureVisible(find.text('Rustaceans'));
+    await _settle(tester);
     await tester.tap(find.text('Rustaceans'));
     await _settle(tester);
     expect(tester.widget<ChannelList>(find.byType(ChannelList)).server.spaceId, '!rust');

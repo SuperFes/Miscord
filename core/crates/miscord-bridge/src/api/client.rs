@@ -418,6 +418,25 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_notify_level(&room_id, level.into()).await }).await?)
     }
 
+    /// Every notification cadence chosen.
+    pub async fn cadence_settings(&self) -> crate::api::types::CadenceSettings {
+        let session = self.session.clone();
+        on_runtime(async move { session.cadence_settings().await }).await.into()
+    }
+
+    /// How often `target` alerts: "default" for channels, "direct" for DMs,
+    /// or a server's (`server`) or room's ID; `None` takes a server's or
+    /// room's own choice away.
+    pub async fn set_cadence(
+        &self,
+        target: String,
+        server: bool,
+        cadence: Option<crate::api::types::NotifyCadence>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_cadence(&target, server, cadence.map(Into::into)).await }).await?)
+    }
+
     /// Set every joined channel of a server to `level`.
     pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
         let session = self.session.clone();

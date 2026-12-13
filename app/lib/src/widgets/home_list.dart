@@ -12,6 +12,7 @@ import 'dm_actions.dart';
 import 'notify_menu.dart';
 import 'server_rail.dart' show MentionBadge, initials;
 import '../session_store.dart' show AccountInfo;
+
 import 'package:flutter/foundation.dart' show mergeSort;
 
 /// Home: invites, direct messages, and rooms that aren't in any server.
@@ -261,6 +262,8 @@ class HomeList extends StatelessWidget {
       onMarkRead: () => notify.markRead(r.roomId),
       onLevel: (level) => notify.setLevel(r.roomId, level),
       onLinkPreviews: notify.linkPreviews == null ? null : () => notify.linkPreviews!(r.roomId, r.name ?? r.roomId),
+      cadence: notify.ownCadence(r.roomId),
+      onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(r.roomId, false, c),
     ),
     if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
     if (onLeaveRoom case final leave? when noun == 'room') ...[

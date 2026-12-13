@@ -230,6 +230,7 @@ mod tests {
                     server_name: None,
                     conversation_avatar: None,
                     silent: false,
+                    cadence: Default::default(),
                 }]
             })
             .unwrap_or_default();

@@ -287,7 +287,7 @@ twenty seconds, when opening it goes to where you left off anyway
 (asked for 2026-12-13). ntfy/UnifiedPush only wakes the phone; what's
 shown is all ours, so none of this needs the server.
 
-- [ ] **Cadence**, a global default in Settings → Notifications and an
+- [x] **Cadence**, a global default in Settings → Notifications and an
       override per channel (and per server, between the two, as
       notification levels already are), kept in the account so every
       device does the same (`com.miscord.notify_cadence`; room account
@@ -300,12 +300,15 @@ shown is all ours, so none of this needs the server.
     one that gets busy (several messages in a few minutes) goes to once
     until I look, with at most one alert every couple of minutes even
     when dismissed, and back as it calms down
-- [ ] Silent updates per platform: Android's `onlyAlertOnce` (high
-      importance channels may still peek, so DMs and mentions are checked
-      on a device), Linux without sound, Windows silent audio and no popup
-      again (a toast's SuppressPopup, not in the plugin: a small native
-      addition)
-- [ ] **Mentions still get through**: a new mention in a quieted channel
+- [x] Silent updates per platform: Android's `silent` and
+      `onlyAlertOnce`, iOS without banner or sound, Linux without sound at
+      low urgency, Windows silent audio
+- [ ] Windows without the popup again (a toast's SuppressPopup, not in the
+      plugin: a small native addition); checked on a phone that a high
+      importance channel doesn't still peek
+- [ ] Android's background check knows what's showing (its active
+      notifications), so a quiet update there stays quiet too
+- [x] **Mentions still get through**: a new mention in a quieted channel
       alerts once more; DMs follow their own cadence (every message by
       default)
 - [ ] **Already talking there**: replies in a channel you posted in the

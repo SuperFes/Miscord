@@ -30,7 +30,7 @@ import '../themes.dart';
 import '../session_store.dart' show AccountInfo;
 import '../widgets/account_switcher.dart';
 import '../widgets/chat_preview.dart';
-import '../widgets/notify_menu.dart' show notifyLevelLabels;
+import '../widgets/notify_menu.dart' show cadenceDetails, cadenceLabels, notifyLevelLabels;
 import '../widgets/avatar.dart' show parseHexColor;
 import '../widgets/verify_session.dart' show RecoveryDialog;
 import 'profile_editor.dart' show AccentPicker;
@@ -555,12 +555,43 @@ class _NotifyDefaults extends StatefulWidget {
 
 class _NotifyDefaultsState extends State<_NotifyDefaults> {
   NotifyDefaults? _defaults;
+  CadenceSettings? _cadence;
   final _keyword = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadCadence();
+  }
+
+  Future<void> _loadCadence() async {
+    try {
+      final cadence = await widget.client.cadenceSettings();
+      if (mounted) setState(() => _cadence = cadence);
+    } catch (e) {
+      debugPrint('cadence: $e');
+    }
+  }
+
+  Future<void> _setCadence(bool direct, NotifyCadence cadence) async {
+    final before = _cadence;
+    if (before == null) return;
+    setState(
+      () => _cadence = CadenceSettings(
+        default_: direct ? before.default_ : cadence,
+        direct: direct ? cadence : before.direct,
+        servers: before.servers,
+        rooms: before.rooms,
+      ),
+    );
+    try {
+      await widget.client.setCadence(target: direct ? 'direct' : 'default', server: false, cadence: cadence);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _cadence = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+    }
   }
 
   @override
@@ -654,6 +685,48 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         level('Group DMs and channels', false, d.group),
         const SizedBox(height: 8),
         ReactionNotifySetting(account: ClientAccountSettings(widget.client, reactionNotifyKind)),
+        if (_cadence case final cadence?) ...[
+          const SizedBox(height: 24),
+          _sectionHeading(context, 'How often', small: true),
+          Text(
+            'Whether each message alerts, or a conversation\'s notification updates quietly once it\'s up. '
+            'Mentions always get through. Servers and channels can have their own, from their menus.',
+            style: TextStyle(color: c.textMuted, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          for (final (label, direct, value) in [
+            ('Direct messages', true, cadence.direct),
+            ('Group DMs and channels', false, cadence.default_),
+          ])
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                DropdownButton<NotifyCadence>(
+                  key: ValueKey('cadence-${direct ? 'direct' : 'default'}'),
+                  value: value,
+                  dropdownColor: c.panel,
+                  items: [
+                    for (final MapEntry(key: k, value: name) in cadenceLabels.entries)
+                      DropdownMenuItem(
+                        value: k,
+                        child: Tooltip(
+                          message: cadenceDetails[k]!,
+                          child: Text(name, style: TextStyle(color: c.text)),
+                        ),
+                      ),
+                  ],
+                  onChanged: (k) {
+                    if (k != null && k != value) _setCadence(direct, k);
+                  },
+                ),
+              ],
+            ),
+        ],
         const SizedBox(height: 24),
         _sectionHeading(context, 'Keywords', small: true),
         Text(

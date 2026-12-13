@@ -572,6 +572,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor dco_decode_box_autoadd_name_color(dynamic raw);
 
   @protected
+  NotifyCadence dco_decode_box_autoadd_notify_cadence(dynamic raw);
+
+  @protected
   NotifyLevel dco_decode_box_autoadd_notify_level(dynamic raw);
 
   @protected
@@ -660,6 +663,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
+
+  @protected
+  CadenceSettings dco_decode_cadence_settings(dynamic raw);
 
   @protected
   CalendarFeed dco_decode_calendar_feed(dynamic raw);
@@ -1086,6 +1092,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RecentEmoji> dco_decode_list_recent_emoji(dynamic raw);
 
   @protected
+  List<(String, NotifyCadence)> dco_decode_list_record_string_notify_cadence(
+    dynamic raw,
+  );
+
+  @protected
   List<(String, RoleMention)> dco_decode_list_record_string_role_mention(
     dynamic raw,
   );
@@ -1199,6 +1210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NewSession dco_decode_new_session(dynamic raw);
 
   @protected
+  NotifyCadence dco_decode_notify_cadence(dynamic raw);
+
+  @protected
   NotifyDefaults dco_decode_notify_defaults(dynamic raw);
 
   @protected
@@ -1283,6 +1297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor? dco_decode_opt_box_autoadd_name_color(dynamic raw);
+
+  @protected
+  NotifyCadence? dco_decode_opt_box_autoadd_notify_cadence(dynamic raw);
 
   @protected
   NotifyLevel? dco_decode_opt_box_autoadd_notify_level(dynamic raw);
@@ -1430,6 +1447,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecentEmoji dco_decode_recent_emoji(dynamic raw);
+
+  @protected
+  (String, NotifyCadence) dco_decode_record_string_notify_cadence(dynamic raw);
 
   @protected
   (String, RoleMention) dco_decode_record_string_role_mention(dynamic raw);
@@ -2198,6 +2218,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor sse_decode_box_autoadd_name_color(SseDeserializer deserializer);
 
   @protected
+  NotifyCadence sse_decode_box_autoadd_notify_cadence(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NotifyLevel sse_decode_box_autoadd_notify_level(SseDeserializer deserializer);
 
   @protected
@@ -2308,6 +2333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
+
+  @protected
+  CadenceSettings sse_decode_cadence_settings(SseDeserializer deserializer);
 
   @protected
   CalendarFeed sse_decode_calendar_feed(SseDeserializer deserializer);
@@ -2784,6 +2812,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RecentEmoji> sse_decode_list_recent_emoji(SseDeserializer deserializer);
 
   @protected
+  List<(String, NotifyCadence)> sse_decode_list_record_string_notify_cadence(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<(String, RoleMention)> sse_decode_list_record_string_role_mention(
     SseDeserializer deserializer,
   );
@@ -2915,6 +2948,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NewSession sse_decode_new_session(SseDeserializer deserializer);
 
   @protected
+  NotifyCadence sse_decode_notify_cadence(SseDeserializer deserializer);
+
+  @protected
   NotifyDefaults sse_decode_notify_defaults(SseDeserializer deserializer);
 
   @protected
@@ -3023,6 +3059,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor? sse_decode_opt_box_autoadd_name_color(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  NotifyCadence? sse_decode_opt_box_autoadd_notify_cadence(
     SseDeserializer deserializer,
   );
 
@@ -3198,6 +3239,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecentEmoji sse_decode_recent_emoji(SseDeserializer deserializer);
+
+  @protected
+  (String, NotifyCadence) sse_decode_record_string_notify_cadence(
+    SseDeserializer deserializer,
+  );
 
   @protected
   (String, RoleMention) sse_decode_record_string_role_mention(
@@ -4104,6 +4150,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_notify_cadence(
+    NotifyCadence self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_notify_level(
     NotifyLevel self,
     SseSerializer serializer,
@@ -4267,6 +4319,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_worn_tag(WornTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cadence_settings(
+    CadenceSettings self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_calendar_feed(CalendarFeed self, SseSerializer serializer);
@@ -4890,6 +4948,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_record_string_notify_cadence(
+    List<(String, NotifyCadence)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_record_string_role_mention(
     List<(String, RoleMention)> self,
     SseSerializer serializer,
@@ -5064,6 +5128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_new_session(NewSession self, SseSerializer serializer);
 
   @protected
+  void sse_encode_notify_cadence(NotifyCadence self, SseSerializer serializer);
+
+  @protected
   void sse_encode_notify_defaults(
     NotifyDefaults self,
     SseSerializer serializer,
@@ -5200,6 +5267,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_name_color(
     NameColor? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_notify_cadence(
+    NotifyCadence? self,
     SseSerializer serializer,
   );
 
@@ -5415,6 +5488,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recent_emoji(RecentEmoji self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_string_notify_cadence(
+    (String, NotifyCadence) self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_record_string_role_mention(

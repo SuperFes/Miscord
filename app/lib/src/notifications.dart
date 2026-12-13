@@ -17,6 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'clock.dart';
 import 'dirs.dart';
+import 'notify_cadence.dart';
 import 'quiet_hours.dart';
 import 'rust/api/calls.dart' show IncomingCall;
 import 'rust/api/client.dart' as rust;
@@ -281,6 +282,7 @@ class SystemNotifier implements Notifier {
 
   /// Recent messages per room, for Android's conversation style.
   final _recent = <String, List<Message>>{};
+  final _cadence = CadenceGate(clock: () => clock());
   static const _keep = 6;
 
   /// Null where notifications aren't set up (web, tests) or the system
@@ -471,6 +473,9 @@ class SystemNotifier implements Notifier {
     final recent = _recent.putIfAbsent(key, () => [])
       ..add(Message(body, DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()), sender));
     if (recent.length > _keep) recent.removeRange(0, recent.length - _keep);
+    // Whether this one alerts or only updates what's shown, as the
+    // conversation's cadence says.
+    final alert = _cadence.alerts(key, n.cadence, showing: _counts.containsKey(key), mention: n.highlight);
     final count = _counts[key] = (_counts[key] ?? 0) + 1;
     // Desktops stack a conversation's latest in one notification.
     final desktop = desktopText(n, place, [
@@ -494,6 +499,10 @@ class SystemNotifier implements Notifier {
         importance: channel.importance,
         priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
         category: AndroidNotificationCategory.message,
+        // A quiet update: the conversation's notification changes, without
+        // a sound, a buzz or peeking in again.
+        silent: !alert,
+        onlyAlertOnce: !alert,
         // A channel's picture, which Android shows for the conversation,
         // with who wrote beside it; without one, a blank stand-in.
         largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
@@ -525,16 +534,17 @@ class SystemNotifier implements Notifier {
         threadIdentifier: key,
         subtitle: label,
         categoryIdentifier: n.invite ? null : _darwinMessage,
-        presentBanner: true,
+        presentBanner: alert,
         presentList: true,
-        presentSound: true,
+        presentSound: alert,
       ),
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.imReceived,
         icon: avatar == null ? null : await linuxIcon(avatar),
         // Channel chatter waits its turn; DMs, mentions and invites don't.
-        urgency: channel == _messages ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
+        urgency: channel == _messages || !alert ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
         sound: ThemeLinuxSound('message-new-instant'),
+        suppressSound: !alert,
         customHints: [
           LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
           if (_inlineReply && !n.invite)
@@ -562,6 +572,7 @@ class SystemNotifier implements Notifier {
         ],
         // A conversation's notifications together in the Action Center.
         header: WindowsHeader(id: key.hashCode.toString(), title: conversation ?? n.senderName, arguments: payload),
+        audio: alert ? null : WindowsNotificationAudio.silent(),
         timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
         inputs: n.invite ? const [] : const [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],
         actions: n.invite
