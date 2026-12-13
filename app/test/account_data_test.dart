@@ -108,6 +108,7 @@ class _Client extends FakeClient {
     linkedTo.add((key, others));
     linkedToOld = true;
   }
+
   final steps = <String>[];
   final dms = <List<String>>[];
 
@@ -251,6 +252,48 @@ void main() {
     expect(done, contains('2 servers, 5 rooms, 3 direct messages'));
     expect(done, contains('14 settings'));
     expect(done, contains('the messages of 2 conversations (3,000)'));
+  });
+
+  testWidgets('an export finished after Settings was left waits there to be saved', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _Client();
+    final saved = <String>[];
+    Widget page() => _app(
+      AccountDataSection(
+        client: client,
+        newProgress: _Progress.new,
+        keys: IdentityKeys(read: () async => null, write: (_) async {}, make: () => '', publicOf: (k) => k),
+        save: (file, name) async {
+          saved.add(name);
+          return '/home/sam/$name';
+        },
+      ),
+    );
+    await tester.pumpWidget(page());
+    await tester.enterText(find.byKey(const ValueKey('export-passphrase')), 'a long passphrase');
+    await tester.enterText(find.byKey(const ValueKey('export-again')), 'a long passphrase');
+    await tester.pump();
+    await tester.runAsync(() async => tester.tap(find.byKey(const ValueKey('export-download'))));
+    // Left before it's done.
+    await tester.pumpWidget(_app(const Text('elsewhere')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    expect(client.exported, hasLength(1));
+    expect(saved, isEmpty);
+    expect(accountExport.result, isNotNull, reason: 'kept, not thrown away');
+
+    await tester.pumpWidget(page());
+    await tester.pump();
+    expect(find.text('Your export is ready.'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('export-save')));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    expect(saved.single, endsWith('.miscord'));
+    expect(accountExport.result, isNull);
+    expect(find.byKey(const ValueKey('export-done')), findsOneWidget);
   });
 
   testWidgets('with the accounts linked, a DM\'s person is asked to let the new account back in', (tester) async {
@@ -421,7 +464,9 @@ void main() {
       MaterialApp(
         theme: inter,
         home: Scaffold(
-          body: SingleChildScrollView(child: AccountDataSection(client: client, newProgress: _Progress.new)),
+          body: SingleChildScrollView(
+            child: AccountDataSection(client: client, newProgress: _Progress.new),
+          ),
         ),
       ),
     );

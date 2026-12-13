@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
+import '../jobs.dart';
 import '../rust/api/account_export.dart';
 import '../rust/api/account_handover.dart';
 import '../rust/api/client.dart';
@@ -100,7 +101,11 @@ class _HandoverSectionState extends State<HandoverSection> {
         if (_waiting > 0 || _accepted != null) ...[
           _heading(context, 'Invites from your other account'),
           if (_accepted case final accepted?)
-            Text(accepted, key: const ValueKey('handover-accepted'), style: TextStyle(color: c.text, height: 1.4))
+            Text(
+              accepted,
+              key: const ValueKey('handover-accepted'),
+              style: TextStyle(color: c.text, height: 1.4),
+            )
           else ...[
             Text(
               'Your other account on this device asked this one into ${_waiting == 1 ? '1 place' : '$_waiting places'}: '
@@ -190,10 +195,13 @@ class _HandoverScreenState extends State<HandoverScreen> {
   final Map<String, HandedOn> _done = {};
   final Map<String, String> _errors = {};
 
+  /// Told to stop, by leaving while it ran.
+  bool _stopped = false;
+
   Future<void> _run() async {
     setState(() => _stage = _Stage.running);
     for (final step in _steps.where((s) => _picked.contains(s.roomId))) {
-      if (!mounted) return;
+      if (_stopped) return;
       try {
         final result = await widget.client.handOnRoom(roomId: step.roomId, to: widget.to, give: _give);
         _done[step.roomId] = result;
@@ -226,7 +234,12 @@ class _HandoverScreenState extends State<HandoverScreen> {
       ExportedRoomKind.direct => Icons.person_rounded,
       ExportedRoomKind.room => Icons.tag_rounded,
     };
-    final title = Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text));
+    final title = Text(
+      s.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: c.text),
+    );
     final where = s.server == null ? null : Text(s.server!, style: TextStyle(color: c.textFaint, fontSize: 12));
     if (_stage == _Stage.choosing) {
       return CheckboxListTile(
@@ -261,7 +274,15 @@ class _HandoverScreenState extends State<HandoverScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LeaveGuard(
+    running: _stage == _Stage.running,
+    title: 'Stop moving?',
+    body: 'Rooms already handed on stay so. The rest stay with this account; you can move them later.',
+    onStop: () => _stopped = true,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final c = context.colors;
     final total = _picked.length;
     final finished = _done.length + _errors.length;

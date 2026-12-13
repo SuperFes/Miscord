@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../downloads.dart';
 import '../errors.dart';
+import '../jobs.dart';
 import '../rust/api/account_export.dart';
 import '../rust/api/client.dart';
 import '../share_origin.dart';
@@ -88,13 +89,27 @@ class AccountDataSection extends StatefulWidget {
   State<AccountDataSection> createState() => _AccountDataSectionState();
 }
 
+/// A finished export, waiting to be put where it's wanted.
+typedef ExportFile = ({String path, String name, ExportSummary summary});
+
+/// The account's export, carrying on when Settings is left: its file is
+/// kept until it's saved, from here on coming back.
+final accountExport = Job<ExportProgress, ExportFile>();
+
 class _AccountDataSectionState extends State<AccountDataSection> {
   final _passphrase = TextEditingController();
   final _again = TextEditingController();
   bool _keys = true;
-  bool _busy = false;
+  bool get _busy => accountExport.running;
   String? _done;
-  String? _error;
+  String? _ownError;
+  String? get _error =>
+      _ownError ??
+      switch (accountExport.error) {
+        final e? => errorText(e),
+        null => null,
+      };
+  set _error(String? e) => _ownError = e;
 
   /// The conversations whose messages can go in, and those picked: direct
   /// messages all at once, channels one by one.
@@ -107,12 +122,21 @@ class _AccountDataSectionState extends State<AccountDataSection> {
   }();
   bool _dms = true;
   final Set<String> _channels = {};
-  ExportProgress? _progress;
-  Timer? _ticker;
+  ExportProgress? get _progress => accountExport.progress;
+
+  @override
+  void initState() {
+    super.initState();
+    accountExport.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    accountExport.removeListener(_changed);
     _passphrase.dispose();
     _again.dispose();
     super.dispose();
@@ -129,9 +153,11 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       builder: (_) => _ChannelPicker(choices: _choices.where((c) => !c.direct).toList(), picked: _channels),
     );
     if (picked != null && mounted) {
-      setState(() => _channels
-        ..clear()
-        ..addAll(picked));
+      setState(
+        () => _channels
+          ..clear()
+          ..addAll(picked),
+      );
     }
   }
 
@@ -152,36 +178,55 @@ class _AccountDataSectionState extends State<AccountDataSection> {
 
   Future<void> _export() async {
     setState(() {
-      _busy = true;
       _done = null;
       _error = null;
     });
+    accountExport.clear();
     final name = 'miscord-export-${_today()}.miscord';
-    File? temp;
-    final progress = widget.newProgress();
-    _progress = progress;
-    _ticker = Timer.periodic(const Duration(milliseconds: 300), (_) {
-      if (mounted) setState(() {});
-    });
-    try {
-      temp = await _tempFile(name);
-      String? identityKey;
+    final (client, keys, passphrase, withKeys, history) = (
+      widget.client,
+      widget.keys,
+      _passphrase.text,
+      _keys,
+      _history,
+    );
+    final file = await accountExport.run(progress: widget.newProgress(), () async {
+      final temp = await _tempFile(name);
       try {
-        identityKey = await (widget.keys ?? IdentityKeys.device).read();
-      } catch (_) {}
-      final summary = await widget.client.exportAccount(
-        identityKey: identityKey,
-        path: temp.path,
-        passphrase: _passphrase.text,
-        keys: _keys,
-        history: _history,
-        progress: progress,
-      );
-      _ticker?.cancel();
-      if (!mounted) return;
-      final where = await _place(context, temp.path, name);
-      if (!mounted) return;
-      if (where == null) return;
+        String? identityKey;
+        try {
+          identityKey = await (keys ?? IdentityKeys.device).read();
+        } catch (_) {}
+        final summary = await client.exportAccount(
+          identityKey: identityKey,
+          path: temp.path,
+          passphrase: passphrase,
+          keys: withKeys,
+          history: history,
+          progress: accountExport.progress!,
+        );
+        return (path: temp.path, name: name, summary: summary);
+      } catch (_) {
+        _forget(temp.path);
+        rethrow;
+      }
+    });
+    if (file == null) return;
+    if (!mounted) {
+      tellApp('Your account export is ready. Save it from Settings → Account data.');
+      return;
+    }
+    await _save(file);
+  }
+
+  /// Puts [file] where it's wanted; until then it's kept, to save later.
+  Future<void> _save(ExportFile file) async {
+    final summary = file.summary;
+    try {
+      final where = await _place(context, file.path, file.name);
+      if (where == null || !mounted) return;
+      _forget(file.path);
+      accountExport.clear();
       final parts = [
         _count(summary.servers, 'server'),
         _count(summary.rooms, 'room'),
@@ -203,14 +248,14 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       });
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
-    } finally {
-      _ticker?.cancel();
-      _progress = null;
-      try {
-        if (temp != null && temp.existsSync()) temp.deleteSync();
-      } catch (_) {}
-      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  static void _forget(String path) {
+    try {
+      final file = File(path);
+      if (file.existsSync()) file.deleteSync();
+    } catch (_) {}
   }
 
   /// What the export is doing, while it runs.
@@ -328,7 +373,28 @@ class _AccountDataSectionState extends State<AccountDataSection> {
         ),
         if (_busy && _history.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(_status, key: const ValueKey('export-status'), style: TextStyle(color: c.textMuted, fontSize: 12)),
+          Text(
+            _status,
+            key: const ValueKey('export-status'),
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ],
+        if (accountExport.result case final file? when !_busy) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text('Your export is ready.', style: TextStyle(color: c.text)),
+              FilledButton.icon(
+                key: const ValueKey('export-save'),
+                onPressed: () => _save(file),
+                icon: const Icon(Icons.save_alt_rounded, size: 18),
+                label: const Text('Save it'),
+              ),
+            ],
+          ),
         ],
         if (_done case final done?) ...[
           const SizedBox(height: 12),
@@ -405,7 +471,12 @@ class _ChannelPickerState extends State<_ChannelPicker> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          title: Text(choice.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
+          title: Text(
+            choice.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: c.text),
+          ),
           value: _picked.contains(choice.roomId),
           onChanged: (on) => setState(() => on == true ? _picked.add(choice.roomId) : _picked.remove(choice.roomId)),
         ),
@@ -554,6 +625,9 @@ class _ImportScreenState extends State<ImportScreen> {
   String? _linkResult;
   _Stage _stage = _Stage.choosing;
 
+  /// Told to stop, by leaving while it ran.
+  bool _stopped = false;
+
   // What came of each part.
   String? _profileResult;
   String? _settingsResult;
@@ -601,7 +675,9 @@ class _ImportScreenState extends State<ImportScreen> {
       temp = await _tempFile(name);
       await widget.export.saveWebPage(path: temp.path);
       if (!mounted) return;
-      final where = widget.save != null ? await widget.save!(temp.path, name) : await placeFile(context, temp.path, name);
+      final where = widget.save != null
+          ? await widget.save!(temp.path, name)
+          : await placeFile(context, temp.path, name);
       if (where != null) messenger.showSnackBar(SnackBar(content: Text('Saved to $where')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
@@ -651,7 +727,7 @@ class _ImportScreenState extends State<ImportScreen> {
       if (mounted) setState(() {});
     }
     for (final room in _rooms.where((r) => _picked.contains(r.id))) {
-      if (!mounted) return;
+      if (_stopped) return;
       final outcome = await client.importAccountRoom(from: export, roomId: room.id);
       if (mounted) setState(() => _outcomes[room.id] = outcome);
     }
@@ -790,7 +866,17 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LeaveGuard(
+    running: _stage == _Stage.running,
+    title: 'Stop bringing it in?',
+    body:
+        'What\'s been brought in so far stays. The rest of the rooms you picked won\'t be, unless you open the '
+        'export again.',
+    onStop: () => _stopped = true,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final c = context.colors;
     final export = widget.export;
     final when = DateTime.fromMillisecondsSinceEpoch(export.exportedAtMs.toInt());
@@ -891,14 +977,21 @@ class _ImportScreenState extends State<ImportScreen> {
               key: ValueKey('import-history-${h.roomId}'),
               contentPadding: EdgeInsets.zero,
               leading: Icon(h.direct ? Icons.person_rounded : Icons.tag_rounded, color: c.textMuted, size: 20),
-              title: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
+              title: Text(
+                h.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.text),
+              ),
               subtitle: Text(
                 '${_count(h.messages, 'message').ifEmpty('No messages')}${h.complete ? '' : ', the later ones'}',
                 style: TextStyle(color: c.textMuted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => ArchiveReader(export: export, history: h)),
+                MaterialPageRoute<void>(
+                  builder: (_) => ArchiveReader(export: export, history: h),
+                ),
               ),
             ),
           const SizedBox(height: 8),

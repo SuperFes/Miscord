@@ -46,6 +46,7 @@ import 'src/theme.dart';
 import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
 import 'src/errors.dart';
+import 'src/jobs.dart' show appMessenger;
 
 Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
@@ -99,6 +100,7 @@ class MiscordApp extends StatelessWidget {
         return MaterialApp(
           title: 'Miscord',
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: appMessenger,
           theme: themes.light,
           darkTheme: themes.dark,
           themeMode: themes.mode,
