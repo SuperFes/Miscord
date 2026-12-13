@@ -329,9 +329,14 @@ every server at once.
       changes, and emptied when it ends or that server's turned off. Its
       members can set it at power 0: in servers made in Miscord from the
       start, as calls' member events are; in others an admin turns it on
-      in server settings. Seen in Miscord only
-- [ ] **Everyone** (the MSC4544 profile field, as today, which Element
-      and others show) becomes its own choice, off unless picked
+      in server settings. Seen in Miscord only, which is fine (agreed
+      2026-12-13)
+- [ ] **Your profile too** (the MSC4544 field, as today, which Element
+      and others show), on unless turned off (agreed 2026-12-13). While
+      server by server is in use, the profile also says so, and Miscord
+      then shows only what each server's own event says, so a server
+      left out sees nothing in Miscord; other apps still read the
+      profile, which anyone who looks you up can, and Settings says so
 - [ ] What you were playing on your messages follows the same choice:
       left off messages in servers and DMs it isn't shown in
 - [ ] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
