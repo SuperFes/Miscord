@@ -274,6 +274,44 @@ the homeserver; this is for what's on this computer only.
       launcher's right-click actions on Linux
 - [x] Inline replies in KDE's notifications (section 1)
 
+## Smarter notifications (for a coming release)
+
+Fewer, better notifications: a busy channel shouldn't send twelve in
+twenty seconds, when opening it goes to where you left off anyway
+(asked for 2026-12-13). ntfy/UnifiedPush only wakes the phone; what's
+shown is all ours, so none of this needs the server.
+
+- [ ] **Cadence**, a global default in Settings → Notifications and an
+      override per channel (and per server, between the two, as
+      notification levels already are), kept in the account so every
+      device does the same (`com.miscord.notify_cadence`; room account
+      data for a channel's):
+  - **Every message**, as today
+  - **Once until I look**: the first message alerts; after that the
+    channel's notification updates silently (count, latest lines) until
+    it's opened, read anywhere or dismissed, then the next alerts again
+  - **Automatic** (the default): a quiet channel alerts for each message;
+    one that gets busy (several messages in a few minutes) goes to once
+    until I look, with at most one alert every couple of minutes even
+    when dismissed, and back as it calms down
+- [ ] Silent updates per platform: Android's `onlyAlertOnce` (high
+      importance channels may still peek, so DMs and mentions are checked
+      on a device), Linux without sound, Windows silent audio and no popup
+      again (a toast's SuppressPopup, not in the plugin: a small native
+      addition)
+- [ ] **Mentions still get through**: a new mention in a quieted channel
+      alerts once more; DMs follow their own cadence (every message by
+      default)
+- [ ] **Already talking there**: replies in a channel you posted in the
+      last few minutes don't pop up
+- [ ] **Phone quiet while at the computer**, if chosen: a push that
+      arrives while you were active elsewhere in the last N minutes
+      (chosen, or Always notify) is shown silently, from our own presence
+      (`currently_active`, `last_active_ago`); locking the screen is away
+      at once (0.27). Servers with presence off notify as today
+- [ ] Tapping a quieted notification opens the channel at the first
+      unread, not the newest
+
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
