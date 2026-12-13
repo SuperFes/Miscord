@@ -7,6 +7,7 @@ import '../user_tags.dart' show UserTagScope, UserTagsSection;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show chatLook;
+import '../blocking.dart';
 import '../clock.dart';
 import '../message_header.dart' show Flair;
 import '../media.dart';
@@ -776,6 +777,23 @@ class ProfileCardView extends StatelessWidget {
                                     ),
                             ),
                           ],
+                          if (onEdit == null && blocking.canBlock(userId))
+                            ValueListenableBuilder(
+                              valueListenable: blocking,
+                              builder: (context, blocked, _) => Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  key: const ValueKey('profile-block'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: blocked.contains(userId) ? c.textMuted : c.mention,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () => toggleBlock(context, userId, shown),
+                                  icon: const Icon(Icons.block_rounded, size: 16),
+                                  label: Text(blocked.contains(userId) ? 'Unblock' : 'Block'),
+                                ),
+                              ),
+                            ),
                           if (verified == true) ...[
                             const SizedBox(height: 10),
                             Row(

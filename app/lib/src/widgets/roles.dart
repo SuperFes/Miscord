@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart' show Playing;
+import '../blocking.dart';
 import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
@@ -439,6 +440,7 @@ class _MemberRowState extends State<_MemberRow> {
     final onBan = widget.onBan;
     final onTimeout = widget.onTimeout;
     final hasMenu =
+        blocking.canBlock(m.userId) ||
         onMessage != null ||
         (roles != null && onSetRole != null) ||
         onKick != null ||
@@ -472,6 +474,20 @@ class _MemberRowState extends State<_MemberRow> {
             : danger('Remove timeout', Icons.timer_off_outlined, onTimeout),
       if (onKick != null) danger('Kick ${m.name}', Icons.person_remove_outlined, onKick),
       if (onBan != null) danger('Ban ${m.name}', Icons.block_rounded, onBan),
+      if (blocking.canBlock(m.userId)) ...[
+        Divider(height: 9, color: c.border),
+        blocking.has(m.userId)
+            ? MenuItemButton(
+                onPressed: () => toggleBlock(context, m.userId, m.name),
+                leadingIcon: Icon(Icons.block_rounded, size: 18, color: c.textMuted),
+                style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+                child: Text(
+                  'Unblock ${m.name}',
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                ),
+              )
+            : danger('Block ${m.name}', Icons.block_rounded, () => toggleBlock(context, m.userId, m.name)),
+      ],
     ]);
     final onShowProfile = widget.onShowProfile;
     return MouseRegion(

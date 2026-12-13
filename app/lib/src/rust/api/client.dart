@@ -234,6 +234,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? url,
   });
 
+  /// Blocks someone: the homeserver stops sending us their messages and
+  /// invites, and other clients block them too.
+  Future<void> blockUser({required String userId});
+
   /// Brings a Discord server over and joins it: its space's room ID.
   Future<String> bringOverDiscord({required String guildId});
 
@@ -1382,6 +1386,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Lifts someone's ban from a server and its channels.
   Future<void> unbanMember({required String serverId, required String userId});
 
+  Future<void> unblockUser({required String userId});
+
   /// Takes this account's claim down.
   Future<void> unlinkIdentity();
 
@@ -1433,6 +1439,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// data, as JSON: what's there now, if anything, then each change any
   /// of our devices makes.
   Stream<String> watchAccountSettings({required String kind});
+
+  /// Stream the people we've blocked: now, then every change.
+  Stream<List<String>> watchBlocked();
 
   /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
   /// watches: everything now, then every change.

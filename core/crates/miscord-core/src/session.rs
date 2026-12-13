@@ -3976,6 +3976,36 @@ impl Session {
 
     /// New accounts asking back into our direct messages: now, then every
     /// change.
+    /// Blocks someone: Matrix's ignore list, so the homeserver stops
+    /// sending us their messages and invites, here and in every client.
+    pub async fn block_user(&self, user_id: &str) -> Result<()> {
+        let user = OwnedUserId::try_from(user_id)?;
+        if Some(user.as_ref()) == self.client.user_id() {
+            return Err(Error::Invalid("you can't block yourself".into()));
+        }
+        Ok(self.client.account().ignore_user(&user).await?)
+    }
+
+    pub async fn unblock_user(&self, user_id: &str) -> Result<()> {
+        Ok(self.client.account().unignore_user(&OwnedUserId::try_from(user_id)?).await?)
+    }
+
+    /// The people we've blocked, now and as it changes. Call it within the
+    /// runtime: a task follows the changes.
+    pub fn blocked(&self) -> watch::Receiver<Vec<String>> {
+        let mut changes = self.client.subscribe_to_ignore_user_list_changes();
+        let ids = |list: Vec<OwnedUserId>| list.into_iter().map(|u| u.to_string()).collect::<Vec<_>>();
+        let (sender, receiver) = watch::channel(ids(changes.get()));
+        tokio::spawn(async move {
+            while let Some(list) = changes.next().await {
+                if sender.send(ids(list)).is_err() {
+                    break;
+                }
+            }
+        });
+        receiver
+    }
+
     /// A room's version, and its upgrades either way.
     pub async fn room_upgrade(&self, room_id: &str) -> Result<crate::upgrades::UpgradeInfo> {
         let room = self.joined_room(room_id)?;

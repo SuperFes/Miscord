@@ -1693,6 +1693,19 @@ class FakeClient implements MiscordClient {
   Future<void> answerHandoff({required String roomId, required String new_, required bool accept}) async =>
       answeredHandoffs.add((roomId, new_, accept));
 
+  /// People blocked here.
+  final blockedUsers = StreamController<List<String>>.broadcast();
+  final blockCalls = <String>[];
+
+  @override
+  Stream<List<String>> watchBlocked() => blockedUsers.stream;
+
+  @override
+  Future<void> blockUser({required String userId}) async => blockCalls.add('block $userId');
+
+  @override
+  Future<void> unblockUser({required String userId}) async => blockCalls.add('unblock $userId');
+
   /// Every room's version and upgrades, and upgrades and joins asked for,
   /// as "upgrade !room 12" and "join !room".
   RoomUpgrade roomUpgradeInfo = const RoomUpgrade(version: '10', canUpgrade: false, successorJoined: false);

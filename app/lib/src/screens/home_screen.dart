@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../blocking.dart';
 import '../call_window.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
@@ -427,6 +428,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _handoffSub = widget.client.watchHandoffs().listen((handoffs) {
         if (mounted) setState(() => _handoffs = handoffs);
       });
+      blocking.attach(widget.client);
       _historyAskSub = widget.client.watchHistoryAsks().listen((asks) {
         if (mounted) setState(() => _historyAsks = asks);
       });
@@ -1373,6 +1375,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _newSessionsSub?.cancel();
     _handoffSub?.cancel();
     _historyAskSub?.cancel();
+    blocking.detach(widget.client);
     mergedDms.removeListener(_mergedChanged);
     _updateTimer?.cancel();
     _supers.dispose();

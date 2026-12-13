@@ -8,6 +8,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
+import '../blocking.dart';
 import '../message_header.dart';
 import '../profiles.dart';
 import '../gifs.dart' show gifsEnabled;
@@ -624,6 +625,15 @@ class _MessageTileState extends State<MessageTile> {
       if (link != null)
         _MenuAction(Icons.link_rounded, 'Copy message link', () => Clipboard.setData(ClipboardData(text: link))),
       if (a.canReport(e)) _MenuAction(Icons.flag_outlined, 'Report message', () => a.onReport!(e), danger: true),
+      if (!e.isOwn && blocking.canBlock(e.sender))
+        _MenuAction(
+          Icons.block_rounded,
+          blocking.has(e.sender)
+              ? 'Unblock ${displayName(e.sender, e.senderName)}'
+              : 'Block ${displayName(e.sender, e.senderName)}',
+          () => toggleBlock(context, e.sender, displayName(e.sender, e.senderName)),
+          danger: !blocking.has(e.sender),
+        ),
       if (a.canDelete(e)) _MenuAction(Icons.delete_rounded, 'Delete', () => a.onDelete(e), danger: true),
     ];
   }

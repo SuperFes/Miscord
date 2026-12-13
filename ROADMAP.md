@@ -17,13 +17,13 @@ to install. Everything not listed here comes after.
 
 **Missing basics**
 
-- [ ] **Block someone** from their profile card, the member list and a
-      message's menu: their messages folded away ("Blocked message",
-      shown on a click), their DMs and invites to Message requests'
-      Delete, nothing of theirs notifying. Settings → Privacy lists the
-      people blocked, each with Unblock. Matrix's ignore list
-      (`m.ignored_user_list`), so other clients block them too; today it's
-      only used when a message request is reported as spam
+- [x] **Block someone** (0.28) from their profile card, the member list
+      and a message's menu, with Unblock in the same places and a list in
+      Settings → Privacy. Matrix's ignore list (`m.ignored_user_list`), so
+      the homeserver stops sending their messages and invites, nothing of
+      theirs notifies, and other clients block them too. Since their
+      messages never arrive, there's no "Blocked message" to unfold, as
+      Discord has; a DM with them says they're blocked
 - [x] **Room upgrades** (0.28): follow `m.room.tombstone` to the new room, with
       the old room's history above it, for channels, DMs and servers
       (a server's space upgraded keeps its channels), and an Upgrade in
@@ -366,7 +366,7 @@ there, and their Miscord answers, without anyone having to do anything.
 - [x] **Room upgrades**, as in the 1.0 list: follow `m.room.tombstone`
       to the new room with the old history above it, for channels, DMs
       and servers, and Upgrade in channel and server settings
-- [ ] **Block someone**, as in the 1.0 list: `m.ignored_user_list`, their
+- [x] **Block someone**, as in the 1.0 list: `m.ignored_user_list`, their
       messages folded away, nothing of theirs notifying, and a list in
       Settings → Privacy with Unblock
 

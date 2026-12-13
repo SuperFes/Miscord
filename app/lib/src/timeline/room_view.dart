@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../blocking.dart';
 import '../followed_threads.dart';
 import '../links.dart';
 import '../media.dart';
@@ -1076,6 +1077,38 @@ class _RoomViewState extends State<RoomView> {
                                   ),
                                 },
                               ),
+                              if (widget._oneToOne)
+                                if (_partner case final partner?)
+                                  ValueListenableBuilder(
+                                    valueListenable: blocking,
+                                    builder: (context, blocked, _) => !blocked.contains(partner.userId)
+                                        ? const SizedBox.shrink()
+                                        : Container(
+                                            key: const ValueKey('blocked-partner'),
+                                            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                                            padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                                            decoration: BoxDecoration(
+                                              color: c.elevated,
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.block_rounded, size: 18, color: c.textMuted),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Text(
+                                                    'You blocked ${partner.name}: their messages don\'t reach you.',
+                                                    style: TextStyle(color: c.textMuted),
+                                                  ),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () => toggleBlock(context, partner.userId, partner.name),
+                                                  child: const Text('Unblock'),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                  ),
                               if (_upgrade?.successor != null && !widget._activity)
                                 MovedBanner(
                                   what: widget.direct ? 'conversation' : 'channel',

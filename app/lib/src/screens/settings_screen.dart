@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../blocking.dart';
 import '../about.dart';
 import '../app_icon.dart';
 import '../downloads.dart';
@@ -1722,6 +1723,28 @@ class _PrivacySectionState extends State<PrivacySection> {
                 ),
             ],
           ),
+        ),
+        const SizedBox(height: 16),
+        _sectionHeading(context, 'Blocked people', small: true),
+        ValueListenableBuilder(
+          valueListenable: blocking,
+          builder: (context, blocked, _) => blocked.isEmpty
+              ? detail('Nobody. Block someone from their profile, the member list or one of their messages.')
+              : Column(
+                  children: [
+                    for (final userId in [...blocked]..sort())
+                      ListTile(
+                        key: ValueKey('blocked-$userId'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.block_rounded, color: c.textMuted),
+                        title: title(userId),
+                        trailing: TextButton(
+                          onPressed: () => toggleBlock(context, userId, userId),
+                          child: const Text('Unblock'),
+                        ),
+                      ),
+                  ],
+                ),
         ),
         const SizedBox(height: 16),
         _sectionHeading(context, 'History for newcomers', small: true),

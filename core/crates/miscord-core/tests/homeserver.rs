@@ -8331,3 +8331,43 @@ async fn upgraded_channels_and_servers_are_followed() {
     })
     .await;
 }
+
+/// Someone blocked is on the list, and what they say after doesn't reach
+/// us; unblocking takes them off it.
+#[tokio::test(flavor = "multi_thread")]
+async fn blocked_people_dont_reach_us() {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let (a, b) = (register(&hs, "blocker").await, register(&hs, "blocked").await);
+    let me = start(&hs, &localpart(&a), &scratch_dir(), false).await;
+    let room_id = create_room(&b, "shared", false, &[a.user_id().unwrap().to_owned()]).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while me.client().get_room(&room_id).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "never invited");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    me.join_room(room_id.as_str(), &[]).await.unwrap();
+    let them = b.user_id().unwrap().to_string();
+    let shared = b.get_room(&room_id).unwrap();
+    shared.send(RoomMessageEventContent::text_plain("before")).await.unwrap();
+    let timeline = me.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&timeline, "their message", |e| texts(e).contains(&"before")).await;
+
+    assert!(me.block_user(a.user_id().unwrap().as_str()).await.is_err(), "not ourselves");
+    me.block_user(&them).await.unwrap();
+    let mut blocked = me.blocked();
+    tokio::time::timeout(WAIT, blocked.wait_for(|list| list.contains(&them))).await.expect("never listed").unwrap();
+
+    shared.send(RoomMessageEventContent::text_plain("after")).await.unwrap();
+    shared.send(RoomMessageEventContent::text_plain("still after")).await.unwrap();
+    // Our own message after theirs: once it's here, theirs would be too.
+    me.client().get_room(&room_id).unwrap().send(RoomMessageEventContent::text_plain("mine")).await.unwrap();
+    let timeline = me.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&timeline, "our own message", |e| texts(e).contains(&"mine")).await;
+    let (entries, _) = timeline.subscribe().await;
+    assert!(!texts(&entries).iter().any(|t| t.contains("after")), "{:?}", texts(&entries));
+
+    me.unblock_user(&them).await.unwrap();
+    tokio::time::timeout(WAIT, blocked.wait_for(|list| !list.contains(&them))).await.expect("never unlisted").unwrap();
+}

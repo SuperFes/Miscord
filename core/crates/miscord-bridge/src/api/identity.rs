@@ -96,3 +96,32 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.answer_handoff(&room_id, &new, accept).await }).await?)
     }
 }
+
+impl MiscordClient {
+    /// Blocks someone: the homeserver stops sending us their messages and
+    /// invites, and other clients block them too.
+    pub async fn block_user(&self, user_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.block_user(&user_id).await }).await?)
+    }
+
+    pub async fn unblock_user(&self, user_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.unblock_user(&user_id).await }).await?)
+    }
+
+    /// Stream the people we've blocked: now, then every change.
+    #[frb(sync)]
+    pub fn watch_blocked(&self, sink: StreamSink<Vec<String>>) {
+        let session = self.session();
+        RUNTIME.spawn(async move {
+            let mut feed = session.blocked();
+            loop {
+                let list = feed.borrow_and_update().clone();
+                if sink.add(list).is_err() || feed.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+}
