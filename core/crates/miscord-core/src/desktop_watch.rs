@@ -283,19 +283,23 @@ mod windows_ {
     }
 
     /// Locked: there's no input desktop of ours to open.
+    fn locked() -> bool {
+        match unsafe { OpenInputDesktop(Default::default(), false, DESKTOP_SWITCHDESKTOP) } {
+            Ok(desk) => {
+                unsafe {
+                    let _ = CloseDesktop(desk);
+                }
+                false
+            }
+            Err(_) => true,
+        }
+    }
+
     pub async fn lock() {
         let mut teller = Teller::default();
         loop {
-            let open = unsafe { OpenInputDesktop(Default::default(), false, DESKTOP_SWITCHDESKTOP) };
-            let locked = match open {
-                Ok(desk) => {
-                    unsafe {
-                        let _ = CloseDesktop(desk);
-                    }
-                    false
-                }
-                Err(_) => true,
-            };
+            // Asked apart from the waiting: the handle can't be held across it.
+            let locked = locked();
             teller.tell(locked, |on| Command::Locked { on });
             tokio::time::sleep(Duration::from_secs(3)).await;
         }
