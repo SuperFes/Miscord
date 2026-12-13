@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
@@ -145,6 +147,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('general'), findsNothing);
     expect(find.text('memes'), findsOneWidget);
+  });
+
+  testWidgets('a collapsed category stays so when the list comes back, and after a restart', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    Widget list() =>
+        ChannelList(server: _server(), selected: null, onSelect: (_) {}, activitySelected: false, onActivity: () {});
+    await _pump(tester, list());
+    await tester.tap(find.text('TEXT'));
+    await tester.pumpAndSettle();
+    await _pump(tester, const SizedBox());
+    await _pump(tester, list());
+    await tester.pumpAndSettle();
+    expect(find.text('general'), findsNothing);
+    // A restart: read from the device.
+    resetCollapsedCategories();
+    await _pump(tester, const SizedBox());
+    await _pump(tester, list());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
+    expect(find.text('general'), findsNothing);
   });
 
   testWidgets('tapping a channel reports it', (tester) async {

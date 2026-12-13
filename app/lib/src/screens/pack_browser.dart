@@ -73,8 +73,17 @@ class PackBrowser extends StatefulWidget {
   State<PackBrowser> createState() => _PackBrowserState();
 }
 
+/// The packs found last, kept so the browser opens with them at once while
+/// it asks again: whether each is joined or used everywhere changes from
+/// other screens too.
+List<FoundPack>? _browsed;
+
+/// Forgets the packs found, for tests.
+@visibleForTesting
+void forgetBrowsedPacks() => _browsed = null;
+
 class _PackBrowserState extends State<PackBrowser> {
-  List<FoundPack>? _packs;
+  late List<FoundPack>? _packs = _browsed;
   List<FoundPack>? _linked;
   Object? _error;
   String _query = '';
@@ -97,6 +106,7 @@ class _PackBrowserState extends State<PackBrowser> {
   Future<void> _load() async {
     try {
       final packs = await widget.calls.browse();
+      _browsed = packs;
       if (mounted) setState(() => _packs = packs);
     } catch (e) {
       if (mounted) setState(() => _error = e);

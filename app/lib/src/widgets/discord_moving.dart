@@ -142,6 +142,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
     final c = context.colors;
     final moved = _moved;
     return SetupDialog(
+      busy: _working != null,
       title: 'Moving from Discord',
       subtitle: 'Who has come over to ${widget.serverName}, and getting the rest here.',
       error: _error,

@@ -289,3 +289,40 @@ Future<void> setFolderOpen(String id, bool open) async {
     debugPrint('server folders: $e');
   }
 }
+
+/// Which channel categories are collapsed on this device, kept so they stay
+/// that way when the list is left and after a restart.
+final collapsedCategories = ValueNotifier<Set<String>>(const {});
+
+const _collapsedKey = 'collapsed_categories';
+var _collapsedLoaded = false;
+
+/// Reads [collapsedCategories] once.
+Future<void> loadCollapsedCategories() async {
+  if (_collapsedLoaded) return;
+  _collapsedLoaded = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    collapsedCategories.value = {...?prefs.getStringList(_collapsedKey), ...collapsedCategories.value};
+  } catch (e) {
+    debugPrint('collapsed categories: $e');
+  }
+}
+
+Future<void> toggleCategory(String id) async {
+  final now = {...collapsedCategories.value};
+  if (!now.remove(id)) now.add(id);
+  collapsedCategories.value = now;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_collapsedKey, now.toList());
+  } catch (e) {
+    debugPrint('collapsed categories: $e');
+  }
+}
+
+@visibleForTesting
+void resetCollapsedCategories() {
+  _collapsedLoaded = false;
+  collapsedCategories.value = const {};
+}

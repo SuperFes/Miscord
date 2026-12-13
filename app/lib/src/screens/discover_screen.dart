@@ -39,6 +39,26 @@ class DiscoverScreen extends StatefulWidget {
 /// Where joining a server from Discover has got to.
 enum JoinState { busy, asked }
 
+/// What Discover showed last, per account, to come back to: the search, the
+/// homeserver, the servers loaded and those asked to join. Fetched again
+/// once it's older than [_DiscoverMemory.fresh].
+class _DiscoverMemory {
+  static const fresh = Duration(minutes: 10);
+  static final byAccount = <String, _DiscoverMemory>{};
+
+  String? homeserver;
+  String term = '';
+  List<PublicServer> servers = const [];
+  String? next;
+  Map<String, JoinState> asked = const {};
+  DateTime? at;
+
+  bool get isFresh => at != null && DateTime.now().difference(at!) < fresh;
+}
+
+/// Forgets what Discover showed, as on signing out, and for tests.
+void forgetDiscover() => _DiscoverMemory.byAccount.clear();
+
 class _DiscoverScreenState extends State<DiscoverScreen> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
@@ -57,17 +77,43 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   String get _own => widget.client.userId()?.split(':').skip(1).join(':') ?? 'your homeserver';
 
+  _DiscoverMemory get _memory => _DiscoverMemory.byAccount.putIfAbsent(_own, _DiscoverMemory.new);
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) _more();
     });
-    _load();
+    final memory = _memory;
+    _homeserver = memory.homeserver;
+    _search.text = memory.term;
+    _joining.addAll(memory.asked);
+    if (memory.isFresh) {
+      _servers.addAll(memory.servers);
+      _next = memory.next;
+    } else {
+      _load();
+    }
+  }
+
+  /// Keeps what's shown for next time.
+  void _remember({bool fetched = false}) {
+    final memory = _memory
+      ..homeserver = _homeserver
+      ..term = _search.text
+      ..servers = List.of(_servers)
+      ..next = _next
+      ..asked = {
+        for (final MapEntry(:key, :value) in _joining.entries)
+          if (value == JoinState.asked) key: value,
+      };
+    if (fetched) memory.at = DateTime.now();
   }
 
   @override
   void dispose() {
+    _remember();
     _timer?.cancel();
     _search.dispose();
     _scroll.dispose();
@@ -102,6 +148,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         _next = page.servers.isEmpty ? null : page.next;
         _loading = false;
       });
+      _remember(fetched: since == null);
     } catch (e) {
       if (!mounted || query != _query) return;
       setState(() {
@@ -138,6 +185,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     try {
       if (s.knock) {
         await knockOn(widget.client, address: s.roomId, roomId: s.roomId, via: via);
+        _memory.asked = {..._memory.asked, s.roomId: JoinState.asked};
         if (mounted) setState(() => _joining[s.roomId] = JoinState.asked);
         return;
       }

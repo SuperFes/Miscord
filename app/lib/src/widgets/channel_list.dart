@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../followed_threads.dart';
 import '../channel_symbols.dart';
 import '../media.dart';
+import '../server_folders.dart' show collapsedCategories, loadCollapsedCategories, toggleCategory;
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../themes.dart';
@@ -101,7 +102,24 @@ class ChannelList extends StatefulWidget {
 }
 
 class _ChannelListState extends State<ChannelList> {
-  final _collapsed = <String>{};
+  Set<String> get _collapsed => collapsedCategories.value;
+
+  @override
+  void initState() {
+    super.initState();
+    collapsedCategories.addListener(_collapsedChanged);
+    loadCollapsedCategories();
+  }
+
+  void _collapsedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    collapsedCategories.removeListener(_collapsedChanged);
+    super.dispose();
+  }
 
   /// The layout after drags still on their way to the server.
   Server? _moved;
@@ -276,9 +294,7 @@ class _ChannelListState extends State<ChannelList> {
                       name: cat.name ?? 'Unnamed',
                       private: cat.private,
                       collapsed: _collapsed.contains(cat.spaceId),
-                      onTap: () => setState(() {
-                        if (!_collapsed.remove(cat.spaceId)) _collapsed.add(cat.spaceId);
-                      }),
+                      onTap: () => toggleCategory(cat.spaceId),
                       onAdd: switch (widget.actions) {
                         final actions? when cat.canManage => () => actions.createChannel(s, cat),
                         _ => null,

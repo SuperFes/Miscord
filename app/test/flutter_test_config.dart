@@ -1,11 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/screens/discover_screen.dart' show forgetDiscover;
+import 'package:miscord/src/screens/pack_browser.dart' show forgetBrowsedPacks;
+import 'package:miscord/src/server_folders.dart';
+import 'package:miscord/src/widgets/gif_picker.dart' show forgetGifCategories;
 import 'package:miscord/src/timeline/drafts.dart';
 
-/// Every test starts with empty message boxes: drafts live for the app's
-/// run, which in tests is the whole file.
+/// Every test starts with empty message boxes and open categories: they
+/// live for the app's run, which in tests is the whole file.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  setUp(composerDrafts.clear);
+  setUp(() {
+    composerDrafts.clear();
+    resetCollapsedCategories();
+    forgetDiscover();
+    forgetGifCategories();
+    forgetBrowsedPacks();
+  });
   await testMain();
 }

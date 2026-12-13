@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../errors.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../jobs.dart' show LeaveGuard;
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
 
@@ -480,6 +481,17 @@ class _LastFmDialogState extends State<LastFmDialog> {
     final c = context.colors;
     Text note(String text) => Text(text, style: TextStyle(color: c.textMuted, height: 1.3));
     final page = _page;
+    // Waiting on the browser: closing by accident would lose the sign-in.
+    return LeaveGuard(
+      running: _working || page != null,
+      title: 'Stop connecting Last.fm?',
+      body: 'If you\'ve approved Miscord on Last.fm, it won\'t be connected; you\'ll have to start again.',
+      onStop: () => _looking?.cancel(),
+      child: _dialog(context, c, note, page),
+    );
+  }
+
+  Widget _dialog(BuildContext context, MiscordColors c, Text Function(String) note, Uri? page) {
     return SetupDialog(
       title: 'Connect Last.fm',
       subtitle: page == null ? 'With an API key of your own' : 'Approve Miscord on Last.fm',

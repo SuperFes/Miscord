@@ -44,7 +44,11 @@ class SessionsScreen extends StatefulWidget {
 }
 
 class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObserver {
-  List<DeviceInfo>? _devices;
+  /// The sessions listed last, per account, shown at once while they're
+  /// asked for again.
+  static final _lastSeen = <String, List<DeviceInfo>>{};
+
+  late List<DeviceInfo>? _devices = _lastSeen[widget.client.userId() ?? ''];
   String? _error;
   String? _accountPage;
 
@@ -97,6 +101,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
   Future<void> _load() async {
     try {
       final devices = await widget.client.devices();
+      _lastSeen[widget.client.userId() ?? ''] = devices;
       if (!mounted) return;
       setState(() {
         _devices = devices;

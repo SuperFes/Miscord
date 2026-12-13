@@ -145,15 +145,24 @@ class _BusyButtonState extends State<_BusyButton> {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: widget.tooltip,
-      visualDensity: VisualDensity.compact,
-      onPressed: _busy ? null : _run,
-      icon: _busy
-          ? SizedBox.square(dimension: 18, child: DownloadSpinner(progress: widget.progress, strokeWidth: 2))
-          : Icon(widget.icon, color: widget.color ?? context.colors.textMuted, size: 20),
+    final progress = widget.progress;
+    if (progress == null) return _button(context, _busy);
+    // A download under way, started from here before the message scrolled
+    // away or the room was left, or from the other button: busy too.
+    return ValueListenableBuilder(
+      valueListenable: progress,
+      builder: (context, download, _) => _button(context, _busy || download != null),
     );
   }
+
+  Widget _button(BuildContext context, bool busy) => IconButton(
+    tooltip: widget.tooltip,
+    visualDensity: VisualDensity.compact,
+    onPressed: busy ? null : _run,
+    icon: busy
+        ? SizedBox.square(dimension: 18, child: DownloadSpinner(progress: widget.progress, strokeWidth: 2))
+        : Icon(widget.icon, color: widget.color ?? context.colors.textMuted, size: 20),
+  );
 }
 
 /// Download and open-in-app buttons for an attachment.

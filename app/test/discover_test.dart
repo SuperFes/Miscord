@@ -60,6 +60,23 @@ void main() {
     expect(find.text('Bouldering Crew'), findsNothing);
   });
 
+  testWidgets('coming back to Discover shows the same search without asking again', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.enterText(find.byType(TextField), 'synth');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    final asked = client.discoverCalls.length;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'synth'), findsOneWidget);
+    expect(find.text('Synth Lab'), findsOneWidget);
+    expect(find.text('Bouldering Crew'), findsNothing);
+    expect(client.discoverCalls.length, asked, reason: 'fresh enough');
+  });
+
   testWidgets('joining closes Discover and opens the server', (tester) async {
     final client = FakeClient()..madeServer = '!synth';
     final opened = await _open(tester, client);

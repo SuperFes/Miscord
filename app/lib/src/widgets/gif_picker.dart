@@ -49,6 +49,10 @@ class GifPickerAnchor extends StatelessWidget {
   }
 }
 
+/// Forgets the GIF categories kept, for tests.
+@visibleForTesting
+void forgetGifCategories() => _GifPickerState._categories.clear();
+
 class GifPicker extends StatefulWidget {
   const GifPicker({
     super.key,
@@ -106,7 +110,11 @@ class _GifPickerState extends State<GifPicker> {
   _View _view = const _Browse();
   Timer? _typing;
 
-  final _categories = <GifKind, Future<List<GifCategory>>>{};
+  /// Each provider's categories, kept for the run: they change slowly, so
+  /// opening the picker again doesn't ask for them, for an hour.
+  static final _categories = <(String, GifKind), (Future<List<GifCategory>>, DateTime)>{};
+  static const _categoriesFor = Duration(hours: 1);
+
   List<FoundGif> _items = const [];
   int _page = 0;
   bool _more = false;
@@ -139,12 +147,17 @@ class _GifPickerState extends State<GifPicker> {
   void _toggleFavourite(FoundGif item) =>
       widget.favourites?.toggle(item.gif).catchError((Object e) => debugPrint('favourite GIF: $e'));
 
-  Future<List<GifCategory>> get _categoryList =>
-      _categories[_kind] ??= widget.search.categories(_kind).catchError((Object e) {
-        // Asked again next time rather than remembered broken.
-        _categories.remove(_kind);
-        throw e;
-      });
+  Future<List<GifCategory>> get _categoryList {
+    final key = (widget.search.name, _kind);
+    if (_categories[key] case (final list, final at) when DateTime.now().difference(at) < _categoriesFor) return list;
+    final list = widget.search.categories(_kind).catchError((Object e) {
+      // Asked again next time rather than remembered broken.
+      _categories.remove(key);
+      throw e;
+    });
+    _categories[key] = (list, DateTime.now());
+    return list;
+  }
 
   void _show(_View view) {
     _generation++;
