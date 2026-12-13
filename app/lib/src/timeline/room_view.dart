@@ -8,6 +8,7 @@ import '../followed_threads.dart';
 import '../links.dart';
 import '../media.dart';
 import '../presence.dart';
+import '../rust/api/upgrades.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../channel_symbols.dart';
@@ -19,6 +20,7 @@ import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/moderation.dart';
+import '../widgets/moved_banner.dart';
 import '../widgets/panel_sizes.dart';
 import '../widgets/roles.dart';
 import '../widgets/voice_widgets.dart' show DmCallButton, VoiceChannelCard;
@@ -67,6 +69,8 @@ class RoomView extends StatefulWidget {
     this.onOpenMessage,
     this.onOpenServer,
     this.onAuditLog,
+    this.onOpenNewVersion,
+    this.onOpenEarlierVersion,
   });
 
   final MiscordClient client;
@@ -133,6 +137,12 @@ class RoomView extends StatefulWidget {
 
   /// Opens a server's audit log, from its activity feed.
   final ValueChanged<String>? onAuditLog;
+
+  /// Opens the version an upgraded room carries on in, once joined.
+  final ValueChanged<String>? onOpenNewVersion;
+
+  /// Opens the version an upgraded room was before, for its messages.
+  final ValueChanged<String>? onOpenEarlierVersion;
 
   /// One-to-one DMs show the other person's profile instead of the member
   /// list; there's only the two of you.
@@ -268,9 +278,30 @@ class _RoomViewState extends State<RoomView> {
     super.dispose();
   }
 
+  /// The room's version, and its upgrades either way.
+  RoomUpgrade? _upgrade;
+
+  Future<void> _loadUpgrade(String roomId) async {
+    try {
+      final upgrade = await widget.client.roomUpgrade(roomId: roomId);
+      if (mounted && widget.roomId == roomId) setState(() => _upgrade = upgrade);
+    } catch (e) {
+      debugPrint('room upgrade: $e');
+    }
+  }
+
+  Future<void> _goToNewVersion() async {
+    final upgrade = _upgrade;
+    final successor = upgrade?.successor;
+    if (upgrade == null || successor == null) return;
+    final id = upgrade.successorJoined ? successor : await widget.client.joinNewVersion(roomId: widget.roomId);
+    widget.onOpenNewVersion?.call(id);
+  }
+
   Future<void> _open() async {
     final roomId = widget.roomId;
     setState(() {
+      _upgrade = null;
       _error = null;
       _members = null;
       _memberById = const {};
@@ -297,6 +328,7 @@ class _RoomViewState extends State<RoomView> {
     _watchPins(roomId);
     _loadMembers(roomId);
     _loadPacks(roomId);
+    unawaited(_loadUpgrade(roomId));
     await _openTimeline();
   }
 
@@ -1023,6 +1055,10 @@ class _RoomViewState extends State<RoomView> {
                                       voice: widget.voice,
                                       oneToOne: widget._oneToOne,
                                       symbol: _symbol,
+                                      onEarlierVersion: switch ((_upgrade?.predecessor, widget.onOpenEarlierVersion)) {
+                                        (final id?, final open?) => () => open(id),
+                                        _ => null,
+                                      },
                                       onNotLoaded: _openAround,
                                       onJumpToPresent: _backToLive,
                                       onShowProfile: _showProfile,
@@ -1040,6 +1076,12 @@ class _RoomViewState extends State<RoomView> {
                                   ),
                                 },
                               ),
+                              if (_upgrade?.successor != null && !widget._activity)
+                                MovedBanner(
+                                  what: widget.direct ? 'conversation' : 'channel',
+                                  joined: _upgrade!.successorJoined,
+                                  go: _goToNewVersion,
+                                ),
                               if (controller != null && !widget._activity) ...[
                                 Composer(
                                   key: ValueKey(widget.roomId),

@@ -132,6 +132,7 @@ mod tests {
             member_count: 2,
             dm_partner: None,
             pinned: false,
+            moved_to: None,
         }
     }
 

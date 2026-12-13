@@ -134,6 +134,9 @@ pub struct RoomSnapshot {
     /// space's room account data ([`SPACE_ORDER_EVENT`]).
     #[serde(default)]
     pub space_order: Option<String>,
+    /// Upgraded: the room its tombstone (`m.room.tombstone`) points to.
+    #[serde(default)]
+    pub successor: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -158,6 +161,9 @@ pub struct Channel {
     pub symbol: Option<String>,
     /// The symbol it was given itself, if any.
     pub own_symbol: Option<String>,
+    /// Upgraded to this room, which we haven't joined yet.
+    #[serde(default)]
+    pub moved_to: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -208,6 +214,9 @@ pub struct Server {
     /// Where the user put it in their server list; see [`SPACE_ORDER_EVENT`].
     #[serde(default)]
     pub order: Option<String>,
+    /// Upgraded to this space, which we haven't joined yet.
+    #[serde(default)]
+    pub moved_to: Option<String>,
 }
 
 impl Server {
@@ -309,6 +318,7 @@ impl<'a> Index<'a> {
                 avatar_url: room.avatar_url.clone(),
                 symbol: link.symbol.clone().or_else(|| room.announcement.then(|| ANNOUNCEMENT.to_owned())),
                 own_symbol: link.symbol.clone(),
+                moved_to: room.successor.clone(),
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -324,6 +334,7 @@ impl<'a> Index<'a> {
                 avatar_url: None,
                 symbol: link.symbol.clone(),
                 own_symbol: link.symbol.clone(),
+                moved_to: None,
             },
         }
     }
@@ -393,6 +404,7 @@ impl<'a> Index<'a> {
             has_guide: false,
             member_count: space.member_count,
             order: space.space_order.clone(),
+            moved_to: space.successor.clone(),
         }
     }
 
@@ -562,6 +574,83 @@ pub fn server_order_changes(servers: &[Server], moved: &str, before: Option<&str
         .collect()
 }
 
+/// Upgraded rooms stand for each other: of the versions a room has been
+/// through, the newest we're in takes the place of all the others. Links
+/// to any version lead to it, the others leave the list, a space's children
+/// carry over to it (its new version starts without), and so does being a
+/// DM. One upgraded to a version we haven't joined yet keeps its place,
+/// even where a space now links the new version, to be shown as moved.
+pub fn follow_upgrades(mut rooms: Vec<RoomSnapshot>) -> Vec<RoomSnapshot> {
+    const LONGEST_CHAIN: usize = 16;
+    let joined: BTreeSet<String> = rooms.iter().filter(|r| r.joined).map(|r| r.room_id.clone()).collect();
+    let next: BTreeMap<String, String> =
+        rooms.iter().filter_map(|r| Some((r.room_id.clone(), r.successor.clone()?))).collect();
+    if next.is_empty() {
+        return rooms;
+    }
+    let previous: BTreeMap<&str, &str> = next.iter().map(|(old, new)| (new.as_str(), old.as_str())).collect();
+    // Each version, to the newest joined one of its chain.
+    let mut shown: BTreeMap<String, String> = BTreeMap::new();
+    for start in next.keys().chain(next.values()) {
+        if shown.contains_key(start) {
+            continue;
+        }
+        let mut first = start.as_str();
+        for _ in 0..LONGEST_CHAIN {
+            match previous.get(first) {
+                Some(p) if *p != start => first = p,
+                _ => break,
+            }
+        }
+        let mut chain = vec![first.to_owned()];
+        while let Some(n) = next.get(chain.last().unwrap()) {
+            if chain.len() > LONGEST_CHAIN || chain.contains(n) {
+                break;
+            }
+            chain.push(n.clone());
+        }
+        let Some(newest) = chain.iter().rev().find(|id| joined.contains(*id)).cloned() else { continue };
+        for id in chain {
+            shown.insert(id, newest.clone());
+        }
+    }
+    shown.retain(|id, newest| id != newest);
+    if shown.is_empty() {
+        return rooms;
+    }
+    let carried: Vec<(String, RoomSnapshot)> =
+        rooms.iter().filter_map(|r| Some((shown.get(&r.room_id)?.clone(), r.clone()))).collect();
+    for (to, other) in carried {
+        let Some(kept) = rooms.iter_mut().find(|r| r.room_id == to) else { continue };
+        for link in other.children {
+            if !kept.children.iter().any(|c| c.room_id == link.room_id) {
+                kept.children.push(link);
+            }
+        }
+        if other.is_direct && !kept.is_direct {
+            kept.is_direct = true;
+            kept.dm_partner = kept.dm_partner.take().or(other.dm_partner);
+        }
+        kept.pinned |= other.pinned;
+    }
+    rooms.retain(|r| !shown.contains_key(&r.room_id));
+    for room in &mut rooms {
+        let mut seen = BTreeSet::new();
+        let own = room.room_id.clone();
+        room.children = std::mem::take(&mut room.children)
+            .into_iter()
+            .map(|mut link| {
+                if let Some(newest) = shown.get(&link.room_id) {
+                    link.room_id = newest.clone();
+                }
+                link
+            })
+            .filter(|link| link.room_id != own && seen.insert(link.room_id.clone()))
+            .collect();
+    }
+    rooms
+}
+
 /// Joined, non-DM, non-space rooms that no joined space contains.
 pub fn orphan_rooms(rooms: &[RoomSnapshot]) -> Vec<&RoomSnapshot> {
     let index = Index::new(rooms);
@@ -587,6 +676,94 @@ pub fn direct_messages(rooms: &[RoomSnapshot]) -> Vec<&RoomSnapshot> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn link(id: &str) -> ChildLink {
+        ChildLink { room_id: id.into(), via: vec!["x".into()], ..Default::default() }
+    }
+
+    #[test]
+    fn an_upgraded_channel_gives_way_to_its_new_version() {
+        let mut space = room("!s", RoomKind::Space);
+        space.children = vec![link("!old"), link("!other")];
+        let mut old = room("!old", RoomKind::Text);
+        old.successor = Some("!new".into());
+        let rooms = follow_upgrades(vec![space, old, room("!new", RoomKind::Text), room("!other", RoomKind::Text)]);
+        let servers = build_servers(&rooms);
+        let ids: Vec<_> = servers[0].all_channels().map(|c| c.room_id.as_str()).collect();
+        assert_eq!(ids, ["!new", "!other"]);
+        assert!(servers[0].all_channels().all(|c| c.moved_to.is_none()));
+    }
+
+    #[test]
+    fn a_space_linking_both_versions_lists_the_new_one_once() {
+        let mut space = room("!s", RoomKind::Space);
+        space.children = vec![link("!old"), link("!new")];
+        let mut old = room("!old", RoomKind::Text);
+        old.successor = Some("!new".into());
+        let rooms = follow_upgrades(vec![space, old, room("!new", RoomKind::Text)]);
+        let ids: Vec<_> = build_servers(&rooms)[0].all_channels().map(|c| c.room_id.clone()).collect();
+        assert_eq!(ids, ["!new"]);
+    }
+
+    #[test]
+    fn until_the_new_version_is_joined_the_old_one_shows_as_moved() {
+        let mut space = room("!s", RoomKind::Space);
+        space.children = vec![link("!old")];
+        let mut old = room("!old", RoomKind::Text);
+        old.successor = Some("!new".into());
+        let rooms = follow_upgrades(vec![space, old]);
+        let servers = build_servers(&rooms);
+        let channel = servers[0].all_channels().next().unwrap();
+        assert_eq!((channel.room_id.as_str(), channel.moved_to.as_deref()), ("!old", Some("!new")));
+    }
+
+    #[test]
+    fn an_upgraded_server_keeps_its_channels_in_its_new_version() {
+        let mut old = room("!s1", RoomKind::Space);
+        old.children = vec![link("!a"), link("!b")];
+        old.successor = Some("!s2".into());
+        let mut new = room("!s2", RoomKind::Space);
+        new.children = vec![link("!b")];
+        let rooms = follow_upgrades(vec![old, new, room("!a", RoomKind::Text), room("!b", RoomKind::Text)]);
+        let servers = build_servers(&rooms);
+        assert_eq!(servers.len(), 1);
+        assert_eq!(servers[0].space_id, "!s2");
+        let mut ids: Vec<_> = servers[0].all_channels().map(|c| c.room_id.as_str()).collect();
+        ids.sort();
+        assert_eq!(ids, ["!a", "!b"]);
+        assert!(orphan_rooms(&rooms).is_empty());
+    }
+
+    #[test]
+    fn a_member_keeps_the_old_channel_where_the_server_links_the_new() {
+        let mut space = room("!s", RoomKind::Space);
+        space.children = vec![link("!new")];
+        let mut old = room("!old", RoomKind::Text);
+        old.successor = Some("!new".into());
+        let mut new = room("!new", RoomKind::Text);
+        new.joined = false;
+        let rooms = follow_upgrades(vec![space, old, new]);
+        let servers = build_servers(&rooms);
+        let channels: Vec<_> = servers[0].all_channels().collect();
+        assert_eq!(channels.len(), 1);
+        assert_eq!((channels[0].room_id.as_str(), channels[0].moved_to.as_deref()), ("!old", Some("!new")));
+        assert!(orphan_rooms(&rooms).is_empty());
+    }
+
+    #[test]
+    fn upgrades_are_followed_to_the_newest_joined_version() {
+        let mut v1 = room("!v1", RoomKind::Text);
+        v1.successor = Some("!v2".into());
+        v1.is_direct = true;
+        v1.dm_partner = Some("@sam:x".into());
+        let mut v2 = room("!v2", RoomKind::Text);
+        v2.successor = Some("!v3".into());
+        let v3 = room("!v3", RoomKind::Text);
+        let rooms = follow_upgrades(vec![v1, v2, v3]);
+        let dms = direct_messages(&rooms);
+        assert_eq!(dms.len(), 1);
+        assert_eq!((dms[0].room_id.as_str(), dms[0].dm_partner.as_deref()), ("!v3", Some("@sam:x")));
+    }
 
     fn room(id: &str, kind: RoomKind) -> RoomSnapshot {
         RoomSnapshot {

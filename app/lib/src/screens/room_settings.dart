@@ -5,6 +5,7 @@ import '../channel_symbols.dart';
 import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../rust/api/upgrades.dart';
 import '../theme.dart';
 import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/avatar.dart';
@@ -219,6 +220,48 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       c.addListener(() => setState(() {}));
     }
     _load();
+    _loadUpgrade();
+  }
+
+  /// The room's version, and whether there's a newer one to move to.
+  RoomUpgrade? _roomUpgrade;
+  bool _upgrading = false;
+
+  Future<void> _loadUpgrade() async {
+    try {
+      final upgrade = await widget.client.roomUpgrade(roomId: widget.roomId);
+      if (mounted) setState(() => _roomUpgrade = upgrade);
+    } catch (e) {
+      debugPrint('room upgrade: $e');
+    }
+  }
+
+  Future<void> _upgrade(String version) async {
+    final what = switch (widget.kind) {
+      SettingsKind.server => 'server',
+      SettingsKind.category => 'category',
+      _ => 'channel',
+    };
+    final ok = await confirmDanger(
+      context,
+      title: 'Upgrade the $what',
+      action: 'Upgrade',
+      body:
+          'A new $what on room version $version takes this one\'s place, with its settings, roles and emoji'
+          '${what == 'server' ? ' and channels' : ''}. Everyone moves to it with one click; what was said '
+          'before stays readable from its start. This can\'t be undone.',
+    );
+    if (!ok || !mounted) return;
+    setState(() => _upgrading = true);
+    try {
+      await widget.client.upgradeRoom(roomId: widget.roomId, version: version);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _upgrading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t upgrade it: ${errorText(e)}')));
+      }
+    }
   }
 
   @override
@@ -1305,6 +1348,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
           trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
           onTap: _saving ? null : _handOver,
+        ),
+      ],
+      if (_roomUpgrade case RoomUpgrade(canUpgrade: true, recommended: final version?, successor: null)) ...[
+        gap(),
+        ListTile(
+          key: const ValueKey('upgrade-room'),
+          tileColor: c.sidebar,
+          shape: context.shapes.surface(8),
+          leading: Icon(Icons.upgrade_rounded, color: c.textMuted),
+          title: Text('Upgrade to room version $version', style: TextStyle(color: c.text)),
+          subtitle: Text(
+            'It\'s on version ${_roomUpgrade!.version}; your homeserver makes new rooms on $version.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+          trailing: _upgrading
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(Icons.chevron_right_rounded, color: c.textMuted),
+          onTap: _upgrading ? null : () => _upgrade(version),
         ),
       ],
       if (widget.onDelete case final onDelete? when !_server || saved.owner) ...[

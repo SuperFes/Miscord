@@ -24,7 +24,7 @@ to install. Everything not listed here comes after.
       people blocked, each with Unblock. Matrix's ignore list
       (`m.ignored_user_list`), so other clients block them too; today it's
       only used when a message request is reported as spam
-- [ ] **Room upgrades**: follow `m.room.tombstone` to the new room, with
+- [x] **Room upgrades** (0.28): follow `m.room.tombstone` to the new room, with
       the old room's history above it, for channels, DMs and servers
       (a server's space upgraded keeps its channels), and an Upgrade in
       channel and server settings for admins. matrix.org is moving rooms
@@ -363,7 +363,7 @@ there, and their Miscord answers, without anyone having to do anything.
 
 ### From 1.0
 
-- [ ] **Room upgrades**, as in the 1.0 list: follow `m.room.tombstone`
+- [x] **Room upgrades**, as in the 1.0 list: follow `m.room.tombstone`
       to the new room with the old history above it, for channels, DMs
       and servers, and Upgrade in channel and server settings
 - [ ] **Block someone**, as in the 1.0 list: `m.ignored_user_list`, their

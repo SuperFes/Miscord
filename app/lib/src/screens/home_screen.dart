@@ -1725,6 +1725,31 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Opens `roomId` once it's in the list: at once, if it is already.
+  void _openWhenListed(String roomId) {
+    _joining = (room: roomId, event: null);
+    _openJoined();
+  }
+
+  /// Opens an upgraded room's earlier version, which the list doesn't show
+  /// (its new version stands in for it), as the open room is shown.
+  void _openEarlierVersion(String roomId) {
+    final open = _room;
+    if (open == null) return;
+    _openRoom(
+      _OpenRoom(
+        roomId: roomId,
+        name: open.name,
+        kind: open.kind,
+        voice: open.voice,
+        topic: open.topic,
+        serverId: open.serverId,
+        direct: open.direct,
+        group: open.group,
+      ),
+    );
+  }
+
   /// A room just joined from a link, and the message it pointed at, to
   /// open once it's in the list.
   ({String room, String? event})? _joining;
@@ -2790,6 +2815,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onOpenMessage: _openMessage,
                                       onOpenServer: _openServer,
                                       onAuditLog: _auditLog,
+                                      onOpenNewVersion: _openWhenListed,
+                                      onOpenEarlierVersion: _openEarlierVersion,
                                       onBack: back,
                                       followed: _followed,
                                       threadRequests: _threadRequests,
@@ -3033,6 +3060,7 @@ class _HomeScreenState extends State<HomeScreen> {
         followed: _followed,
         shownThread: _shownThread,
         onOpenThread: (channel, rootId, title) => _openFollowedThread(channel.roomId, rootId, title),
+        onJoinNewVersion: () async => _openWhenListed(await widget.client.joinNewVersion(roomId: server.spaceId)),
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
@@ -3091,6 +3119,8 @@ class _Conversation extends StatelessWidget {
     this.onOpenMessage,
     this.onOpenServer,
     this.onAuditLog,
+    this.onOpenNewVersion,
+    this.onOpenEarlierVersion,
     this.packsVersion = 0,
     this.membersVersion = 0,
     this.followed,
@@ -3104,6 +3134,8 @@ class _Conversation extends StatelessWidget {
   final ValueNotifier<ShownThread?>? shownThread;
   final ValueChanged<String>? onOpenServer;
   final ValueChanged<String>? onAuditLog;
+  final ValueChanged<String>? onOpenNewVersion;
+  final ValueChanged<String>? onOpenEarlierVersion;
   final _OpenRoom? room;
   final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
@@ -3163,6 +3195,8 @@ class _Conversation extends StatelessWidget {
       onOpenMessage: onOpenMessage,
       onOpenServer: onOpenServer,
       onAuditLog: onAuditLog,
+      onOpenNewVersion: onOpenNewVersion,
+      onOpenEarlierVersion: onOpenEarlierVersion,
     );
   }
 }

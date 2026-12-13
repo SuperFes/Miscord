@@ -211,6 +211,8 @@ pub struct Channel {
     /// The symbol it was given itself, if any; [Self::symbol] can be an
     /// announcement channel's megaphone.
     pub own_symbol: Option<String>,
+    /// Upgraded to this room, which we haven't joined yet.
+    pub moved_to: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -258,6 +260,8 @@ pub struct Server {
     /// People in it.
     #[frb(default = 0)]
     pub member_count: u32,
+    /// Upgraded to this space, which we haven't joined yet.
+    pub moved_to: Option<String>,
 }
 
 /// The newest message in a DM.
@@ -287,6 +291,8 @@ pub struct RoomSummary {
     pub dm_partner: Option<String>,
     /// DMs only: pinned to the sidebar (the `m.favourite` tag).
     pub pinned: bool,
+    /// Upgraded to this room, which we haven't joined yet.
+    pub moved_to: Option<String>,
 }
 
 /// Where OBS sends a stream (WHIP), and the key it sends as its bearer token.
@@ -430,6 +436,7 @@ impl From<spaces::Channel> for Channel {
             avatar_url: c.avatar_url,
             symbol: c.symbol,
             own_symbol: c.own_symbol,
+            moved_to: c.moved_to,
         }
     }
 }
@@ -473,6 +480,7 @@ impl From<spaces::Server> for Server {
             tagline: s.tagline,
             has_guide: s.has_guide,
             member_count: s.member_count.try_into().unwrap_or(u32::MAX),
+            moved_to: s.moved_to,
         }
     }
 }
@@ -495,6 +503,7 @@ impl From<snapshot::RoomSummary> for RoomSummary {
             member_count: r.member_count,
             dm_partner: r.dm_partner,
             pinned: r.pinned,
+            moved_to: r.moved_to,
         }
     }
 }

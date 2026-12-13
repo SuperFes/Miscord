@@ -20,6 +20,7 @@ import 'server_events.dart';
 import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
+import 'upgrades.dart';
 import 'verification.dart';
 
 // These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
@@ -568,6 +569,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<PersonVolume> people,
   });
 
+  /// Joins the room `room_id` was upgraded to; returns its ID.
+  Future<String> joinNewVersion({required String roomId});
+
   /// Who's asking to join a server.
   Future<List<JoinRequest>> joinRequests({required String serverId});
 
@@ -860,6 +864,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// What a server's or channel's settings page shows.
   Future<RoomSettings> roomSettings({required String roomId});
+
+  /// `room_id`'s version, and its upgrades either way.
+  Future<RoomUpgrade> roomUpgrade({required String roomId});
 
   /// Says we're going, interested, or neither.
   Future<void> rsvpServerEvent({
@@ -1381,6 +1388,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Every unread channel and DM that isn't muted, with its unread
   /// messages oldest first; the room with the newest one leads.
   Future<List<UnreadRoom>> unreads();
+
+  /// Upgrades `room_id` to `version`, carrying Miscord's settings, its
+  /// place in its servers and, for a server, its channels along; returns
+  /// the new room's ID.
+  Future<String> upgradeRoom({required String roomId, required String version});
 
   /// Uploads image bytes, giving their `mxc://` URI.
   Future<String> uploadPicture({

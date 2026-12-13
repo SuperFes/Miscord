@@ -19,6 +19,7 @@ import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/rust/api/server_events.dart';
 import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/rust/api/upgrades.dart';
 import 'package:miscord/src/rust/api/voice_messages.dart';
 
 const me = '@sam:example.org';
@@ -1691,6 +1692,26 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> answerHandoff({required String roomId, required String new_, required bool accept}) async =>
       answeredHandoffs.add((roomId, new_, accept));
+
+  /// Every room's version and upgrades, and upgrades and joins asked for,
+  /// as "upgrade !room 12" and "join !room".
+  RoomUpgrade roomUpgradeInfo = const RoomUpgrade(version: '10', canUpgrade: false, successorJoined: false);
+  final upgradeCalls = <String>[];
+
+  @override
+  Future<RoomUpgrade> roomUpgrade({required String roomId}) async => roomUpgradeInfo;
+
+  @override
+  Future<String> upgradeRoom({required String roomId, required String version}) async {
+    upgradeCalls.add('upgrade $roomId $version');
+    return '!new';
+  }
+
+  @override
+  Future<String> joinNewVersion({required String roomId}) async {
+    upgradeCalls.add('join $roomId');
+    return roomUpgradeInfo.successor ?? '!new';
+  }
 
   /// Newcomers asking for a room's history, and our answers.
   List<HistoryAsk> historyAsks = const [];

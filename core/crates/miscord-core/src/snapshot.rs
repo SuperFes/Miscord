@@ -36,6 +36,8 @@ pub struct RoomSummary {
     pub dm_partner: Option<String>,
     /// DMs only: pinned to the sidebar (the `m.favourite` tag).
     pub pinned: bool,
+    /// Upgraded to this room, which we haven't joined yet.
+    pub moved_to: Option<String>,
 }
 
 impl From<&RoomSnapshot> for RoomSummary {
@@ -50,6 +52,7 @@ impl From<&RoomSnapshot> for RoomSummary {
             member_count: r.member_count,
             dm_partner: r.dm_partner.clone(),
             pinned: r.pinned,
+            moved_to: r.successor.clone(),
         }
     }
 }
@@ -218,6 +221,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         accent_color: look.accent_color,
         announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
         space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
+        successor: room.successor_room().map(|s| s.room_id.to_string()),
     }
 }
 
@@ -387,6 +391,7 @@ pub fn build_list(
 ) -> ServerList {
     let known: std::collections::BTreeSet<String> = snapshots.iter().map(|r| r.room_id.clone()).collect();
     snapshots.extend(extra.iter().filter(|r| !known.contains(&r.room_id)).cloned());
+    let snapshots = miscord_model::spaces::follow_upgrades(snapshots);
     ServerList {
         servers: build_servers_hiding(&snapshots, complete),
         orphans: orphan_rooms(&snapshots).into_iter().map(Into::into).collect(),
@@ -477,6 +482,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 accent_color: None,
                 announcement: false,
                 space_order: None,
+                successor: None,
             });
         }
         match response.next_batch {

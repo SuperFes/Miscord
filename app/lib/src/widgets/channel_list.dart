@@ -9,6 +9,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../themes.dart';
 import 'avatar.dart' show parseHexColor;
+import 'moved_banner.dart';
 import 'notify_menu.dart';
 import 'server_setup.dart';
 import 'server_rail.dart' show MentionBadge;
@@ -42,9 +43,13 @@ class ChannelList extends StatefulWidget {
     this.followed,
     this.shownThread,
     this.onOpenThread,
+    this.onJoinNewVersion,
   });
 
   final Server server;
+
+  /// The server was upgraded: joins its new version and opens it.
+  final Future<void> Function()? onJoinNewVersion;
 
   /// The threads we follow, listed under their channels.
   final FollowedThreads? followed;
@@ -205,6 +210,11 @@ class _ChannelListState extends State<ChannelList> {
               88 + (VoiceScope.maybeOf(context)?.state == null ? 0 : voicePanelSpace),
             ),
             children: [
+              if ((s.movedTo, widget.onJoinNewVersion) case (_?, final join?))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: MovedBanner(what: 'server', joined: false, go: join),
+                ),
               if (s.bannerUrl case final banner?) ServerBanner(mxc: banner),
               if (widget.onGuide case final onGuide? when s.hasGuide)
                 ShortcutRow(

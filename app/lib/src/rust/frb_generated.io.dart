@@ -21,6 +21,7 @@ import 'api/spelling.dart';
 import 'api/timeline.dart';
 import 'api/timeline_types.dart';
 import 'api/types.dart';
+import 'api/upgrades.dart';
 import 'api/verification.dart';
 import 'api/voice_messages.dart';
 
@@ -1471,6 +1472,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary dco_decode_room_summary(dynamic raw);
+
+  @protected
+  RoomUpgrade dco_decode_room_upgrade(dynamic raw);
 
   @protected
   ScheduledMessage dco_decode_scheduled_message(dynamic raw);
@@ -3240,6 +3244,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary sse_decode_room_summary(SseDeserializer deserializer);
+
+  @protected
+  RoomUpgrade sse_decode_room_upgrade(SseDeserializer deserializer);
 
   @protected
   ScheduledMessage sse_decode_scheduled_message(SseDeserializer deserializer);
@@ -5459,6 +5466,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_room_summary(RoomSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_room_upgrade(RoomUpgrade self, SseSerializer serializer);
 
   @protected
   void sse_encode_scheduled_message(

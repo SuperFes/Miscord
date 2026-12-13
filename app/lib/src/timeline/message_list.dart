@@ -99,10 +99,14 @@ class MessageList extends StatefulWidget {
     this.symbol,
     this.onWave,
     this.oneToOne = false,
+    this.onEarlierVersion,
   });
 
   final TimelineController controller;
   final String roomName;
+
+  /// Opens the version this room was upgraded from, at its start.
+  final VoidCallback? onEarlierVersion;
 
   /// Waves at someone who joined, from their join line.
   final void Function(String userId, String name)? onWave;
@@ -741,7 +745,12 @@ class _MessageListState extends State<MessageList> {
               TimelineEntry_TimelineStart() =>
                 widget.inThread
                     ? const SizedBox(height: 8)
-                    : _RoomStart(name: widget.roomName, voice: widget.voice, symbol: widget.symbol),
+                    : _RoomStart(
+                        name: widget.roomName,
+                        voice: widget.voice,
+                        symbol: widget.symbol,
+                        onEarlierVersion: widget.onEarlierVersion,
+                      ),
               TimelineEntry_Other() => const SizedBox.shrink(),
             };
           },
@@ -895,11 +904,14 @@ class _NewMarker extends StatelessWidget {
 }
 
 class _RoomStart extends StatelessWidget {
-  const _RoomStart({required this.name, required this.voice, this.symbol});
+  const _RoomStart({required this.name, required this.voice, this.symbol, this.onEarlierVersion});
 
   final String name;
   final bool voice;
   final String? symbol;
+
+  /// It was upgraded: what was said before is in the earlier version.
+  final VoidCallback? onEarlierVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -925,6 +937,16 @@ class _RoomStart extends StatelessWidget {
             voice ? 'This is the start of $name\'s chat.' : 'This is the start of the #$name channel.',
             style: TextStyle(color: c.textMuted),
           ),
+          if (onEarlierVersion case final open?) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              key: const ValueKey('earlier-version'),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+              onPressed: open,
+              icon: const Icon(Icons.history_rounded, size: 18),
+              label: const Text('It was upgraded: see the messages from before'),
+            ),
+          ],
         ],
       ),
     );

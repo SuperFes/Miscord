@@ -341,6 +341,8 @@ pub struct Session {
     /// History for newcomers, both ways; see [`crate::history_share`].
     history: Arc<crate::history_share::HistoryShare>,
     history_handler: AtomicBool,
+    /// The homeserver's version for new rooms, for upgrades.
+    default_version: crate::upgrades::DefaultVersion,
     /// The threads we follow; see [`crate::thread_follows`].
     follows: Arc<crate::thread_follows::ThreadFollows>,
     /// Our status, for our messages to carry; see [`crate::message_status`].
@@ -823,6 +825,7 @@ impl Session {
             privacy: privacy.clone(),
             history: Arc::new(crate::history_share::HistoryShare::new(data_dir, privacy)),
             history_handler: AtomicBool::new(false),
+            default_version: Default::default(),
             follows: Default::default(),
             own_status: Default::default(),
             activity: Arc::new(crate::activity::ActivityHub::new(data_dir)),
@@ -3973,6 +3976,25 @@ impl Session {
 
     /// New accounts asking back into our direct messages: now, then every
     /// change.
+    /// A room's version, and its upgrades either way.
+    pub async fn room_upgrade(&self, room_id: &str) -> Result<crate::upgrades::UpgradeInfo> {
+        let room = self.joined_room(room_id)?;
+        let default = self.default_version.get(&self.client).await;
+        Ok(crate::upgrades::info(&self.client, &room, default).await)
+    }
+
+    /// Upgrades a room to `version`; returns the new room's ID.
+    pub async fn upgrade_room(&self, room_id: &str, version: &str) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        Ok(crate::upgrades::upgrade(&self.client, &room, version).await?.to_string())
+    }
+
+    /// Joins the room an upgraded one was replaced by; returns its ID.
+    pub async fn join_new_version(&self, room_id: &str) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        Ok(crate::upgrades::join_new_version(&self.client, &room).await?.room_id().to_string())
+    }
+
     /// Newcomers asking for a room's history, waiting for our yes or no.
     pub fn history_asks(&self) -> watch::Receiver<Vec<crate::history_share::HistoryAsk>> {
         self.history.asks()

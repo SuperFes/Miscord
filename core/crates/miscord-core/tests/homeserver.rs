@@ -8225,3 +8225,109 @@ async fn history_reaches_newcomer(ask_first: bool) {
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
 }
+
+/// A channel and then its server upgraded: Miscord's own state goes along,
+/// the server lists the new channel in the old one's place, the server's
+/// new version keeps its channels, and a member sees each as moved until
+/// they join the new version.
+#[tokio::test(flavor = "multi_thread")]
+async fn upgraded_channels_and_servers_are_followed() {
+    use matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset;
+    use matrix_sdk::ruma::events::space::parent::SpaceParentEventContent;
+
+    let hs = homeserver_or_skip!();
+    let (a, b) = (register(&hs, "upgrader").await, register(&hs, "member").await);
+    let owner = start(&hs, &localpart(&a), &scratch_dir(), false).await;
+    let member = start(&hs, &localpart(&b), &scratch_dir(), false).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    // A server and two channels on an old room version, as on matrix.org.
+    let make = |name: &str, space: bool| {
+        let mut request = CreateRoom::new();
+        request.name = Some(name.to_owned());
+        request.preset = Some(RoomPreset::PublicChat);
+        request.room_version = Some(matrix_sdk::ruma::RoomVersionId::V10);
+        if space {
+            let mut content = CreationContent::new();
+            content.room_type = Some(RoomType::Space);
+            request.creation_content = Some(Raw::new(&content).unwrap());
+        }
+        let client = owner.client().clone();
+        async move { client.create_room(request).await.unwrap().room_id().to_owned() }
+    };
+    let space_id = make("Upgrades", true).await;
+    let space = space_id.to_string();
+    let mut channels = Vec::new();
+    for name in ["general", "chat"] {
+        let id = make(name, false).await;
+        add_child(owner.client(), &space_id, &id).await;
+        let server_name: OwnedServerName = a.user_id().unwrap().server_name().to_owned();
+        let mut parent = SpaceParentEventContent::new(vec![server_name]);
+        parent.canonical = true;
+        owner.client().get_room(&id).unwrap().send_state_event_for_key(&space_id, parent).await.unwrap();
+        channels.push(id);
+    }
+    member.join_room(&space, &[]).await.unwrap();
+    for id in &channels {
+        member.join_room(id.as_str(), &[]).await.unwrap();
+    }
+    wait_for(&member, "the server's channels", |list| {
+        server(list, &space).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+    let old = channels[0].to_string();
+    let old_room = owner.client().get_room(&channels[0]).unwrap();
+    old_room.send_state_event_raw("com.miscord.overrides", "", serde_json::json!({ "test": true })).await.unwrap();
+
+    let info = owner.room_upgrade(&old).await.unwrap();
+    assert!(info.can_upgrade && info.successor.is_none(), "{info:?}");
+    let version = info.recommended.expect("the homeserver's default is newer than 10");
+    assert!(!member.room_upgrade(&old).await.unwrap().can_upgrade);
+
+    // The channel.
+    let new = owner.upgrade_room(&old, &version).await.unwrap();
+    wait_for(&owner, "the new channel in the old one's place", |list| {
+        server(list, &space).is_some_and(|s| {
+            let ids: Vec<_> = s.all_channels().map(|c| c.room_id.as_str()).collect();
+            ids.contains(&new.as_str()) && !ids.contains(&old.as_str())
+        })
+    })
+    .await;
+    let new_room = owner.client().get_room(&OwnedRoomId::try_from(new.as_str()).unwrap()).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while new_room.get_state_event(matrix_sdk::ruma::events::StateEventType::from("com.miscord.overrides"), "").await.unwrap().is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "Miscord's state never went along");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let upgraded = owner.room_upgrade(&new).await.unwrap();
+    assert_eq!((upgraded.version.as_str(), upgraded.predecessor.as_deref()), (version.as_str(), Some(old.as_str())));
+
+    wait_for(&member, "the old channel shown as moved", |list| {
+        server(list, &space).is_some_and(|s| s.all_channels().any(|c| c.room_id == old && c.moved_to.as_deref() == Some(new.as_str())))
+    })
+    .await;
+    assert_eq!(member.join_new_version(&old).await.unwrap(), new);
+    wait_for(&member, "the new channel, joined", |list| {
+        server(list, &space).is_some_and(|s| {
+            s.all_channels().any(|c| c.room_id == new && c.joined) && !s.all_channels().any(|c| c.room_id == old)
+        })
+    })
+    .await;
+
+    // The server.
+    let new_space = owner.upgrade_room(&space, &version).await.unwrap();
+    wait_for(&owner, "the new server with its channels", |list| {
+        list.servers.len() == 1 && server(list, &new_space).is_some_and(|s| s.all_channels().count() == 2)
+    })
+    .await;
+    wait_for(&member, "the old server shown as moved", |list| {
+        server(list, &space).is_some_and(|s| s.moved_to.as_deref() == Some(new_space.as_str()))
+    })
+    .await;
+    assert_eq!(member.join_new_version(&space).await.unwrap(), new_space);
+    wait_for(&member, "the new server, with the channels still joined", |list| {
+        list.servers.len() == 1
+            && server(list, &new_space).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+}

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/rust/api/upgrades.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart' show ProfileEditor, UnsavedBar;
 import 'package:miscord/src/screens/roles_screen.dart';
@@ -485,6 +486,33 @@ Future<void> _settingsPage(
 }
 
 void settingsTests() {
+  testWidgets('a room on an older version can be upgraded, once confirmed', (tester) async {
+    final client = FakeClient()
+      ..roomUpgradeInfo = const RoomUpgrade(version: '10', recommended: '12', canUpgrade: true, successorJoined: false);
+    await _settingsPage(tester, client, SettingsKind.textChannel);
+    await tester.pumpAndSettle();
+    expect(find.text('Upgrade to room version 12'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('upgrade-room')));
+    await tester.tap(find.byKey(const ValueKey('upgrade-room')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Upgrade'));
+    await tester.pumpAndSettle();
+    expect(client.upgradeCalls, ['upgrade !haven 12']);
+  });
+
+  testWidgets('no upgrade is offered without the power, or a newer version', (tester) async {
+    final client = FakeClient()
+      ..roomUpgradeInfo = const RoomUpgrade(
+        version: '10',
+        recommended: '12',
+        canUpgrade: false,
+        successorJoined: false,
+      );
+    await _settingsPage(tester, client, SettingsKind.textChannel);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('upgrade-room')), findsNothing);
+  });
+
   testWidgets('a channel moves to the category picked in its settings', (tester) async {
     final moves = <String?>[];
     await _settingsPage(

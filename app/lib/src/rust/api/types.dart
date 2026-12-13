@@ -248,6 +248,9 @@ class Channel {
   /// announcement channel's megaphone.
   final String? ownSymbol;
 
+  /// Upgraded to this room, which we haven't joined yet.
+  final String? movedTo;
+
   const Channel({
     required this.roomId,
     this.name,
@@ -262,6 +265,7 @@ class Channel {
     this.avatarUrl,
     this.symbol,
     this.ownSymbol,
+    this.movedTo,
   });
 
   @override
@@ -278,7 +282,8 @@ class Channel {
       private.hashCode ^
       avatarUrl.hashCode ^
       symbol.hashCode ^
-      ownSymbol.hashCode;
+      ownSymbol.hashCode ^
+      movedTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -297,7 +302,8 @@ class Channel {
           private == other.private &&
           avatarUrl == other.avatarUrl &&
           symbol == other.symbol &&
-          ownSymbol == other.ownSymbol;
+          ownSymbol == other.ownSymbol &&
+          movedTo == other.movedTo;
 }
 
 enum ChannelKind { text, voice }
@@ -2009,6 +2015,9 @@ class RoomSummary {
   /// DMs only: pinned to the sidebar (the `m.favourite` tag).
   final bool pinned;
 
+  /// Upgraded to this room, which we haven't joined yet.
+  final String? movedTo;
+
   const RoomSummary({
     required this.roomId,
     this.name,
@@ -2019,6 +2028,7 @@ class RoomSummary {
     required this.memberCount,
     this.dmPartner,
     required this.pinned,
+    this.movedTo,
   });
 
   @override
@@ -2031,7 +2041,8 @@ class RoomSummary {
       lastMessage.hashCode ^
       memberCount.hashCode ^
       dmPartner.hashCode ^
-      pinned.hashCode;
+      pinned.hashCode ^
+      movedTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2046,7 +2057,8 @@ class RoomSummary {
           lastMessage == other.lastMessage &&
           memberCount == other.memberCount &&
           dmPartner == other.dmPartner &&
-          pinned == other.pinned;
+          pinned == other.pinned &&
+          movedTo == other.movedTo;
 }
 
 /// Where we scrobble, as this device sees it; see [`miscord_core::scrobble`].
@@ -2203,6 +2215,9 @@ class Server {
   /// People in it.
   final int memberCount;
 
+  /// Upgraded to this space, which we haven't joined yet.
+  final String? movedTo;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -2221,6 +2236,7 @@ class Server {
     this.tagline,
     this.hasGuide = false,
     this.memberCount = 0,
+    this.movedTo,
   });
 
   @override
@@ -2241,7 +2257,8 @@ class Server {
       welcomeChannel.hashCode ^
       tagline.hashCode ^
       hasGuide.hashCode ^
-      memberCount.hashCode;
+      memberCount.hashCode ^
+      movedTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2264,7 +2281,8 @@ class Server {
           welcomeChannel == other.welcomeChannel &&
           tagline == other.tagline &&
           hasGuide == other.hasGuide &&
-          memberCount == other.memberCount;
+          memberCount == other.memberCount &&
+          movedTo == other.movedTo;
 }
 
 /// Who can join a new server.

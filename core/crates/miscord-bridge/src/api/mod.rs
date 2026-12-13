@@ -16,5 +16,6 @@ pub mod spelling;
 pub mod timeline;
 pub mod timeline_types;
 pub mod types;
+pub mod upgrades;
 pub mod verification;
 pub mod voice_messages;
