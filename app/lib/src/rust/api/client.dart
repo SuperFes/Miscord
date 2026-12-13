@@ -132,6 +132,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Uploads pictures into a server we may change as a new pack named
+  /// `name`, saving it once. Returns those that couldn't be added.
+  Future<List<PackImageFailure>> addPackImagesAsPack({
+    required String roomId,
+    required String name,
+    required List<NewPackImage> images,
+    required bool emoticon,
+    required bool sticker,
+  });
+
   /// Agrees to a server's join gate.
   Future<void> agreeToRules({required String serverId});
 

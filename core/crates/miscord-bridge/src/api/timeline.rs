@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -212,6 +212,24 @@ impl MiscordClient {
         let session = self.session();
         let images = images.into_iter().map(|i| (i.shortcode, i.data, i.filename)).collect();
         let failed = on_runtime(async move { session.add_pack_images(&pack_id, images, emoticon, sticker).await }).await?;
+        Ok(failed.into_iter().map(|(shortcode, error)| PackImageFailure { shortcode, error }).collect())
+    }
+
+    /// Uploads pictures into a server we may change as a new pack named
+    /// `name`, saving it once. Returns those that couldn't be added.
+    pub async fn add_pack_images_as_pack(
+        &self,
+        room_id: String,
+        name: String,
+        images: Vec<NewPackImage>,
+        emoticon: bool,
+        sticker: bool,
+    ) -> anyhow::Result<Vec<PackImageFailure>> {
+        let session = self.session();
+        let images = images.into_iter().map(|i| (i.shortcode, i.data, i.filename)).collect();
+        let failed =
+            on_runtime(async move { session.add_pack_images_as_pack(&room_id, &name, images, emoticon, sticker).await })
+                .await?;
         Ok(failed.into_iter().map(|(shortcode, error)| PackImageFailure { shortcode, error }).collect())
     }
 
@@ -533,4 +551,10 @@ impl RoomTimeline {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.mark_read().await }).await?)
     }
+}
+
+/// Reads an emoji pack from elsewhere before it's added: a zip of pictures,
+/// Misskey's export, a Pleroma or Akkoma pack, or a pack's JSON from Matrix.
+pub fn read_pack_file(data: Vec<u8>, filename: String) -> anyhow::Result<PackFileRead> {
+    miscord_core::pack_import::read(&data, &filename).map(Into::into).map_err(anyhow::Error::msg)
 }

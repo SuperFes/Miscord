@@ -1973,6 +1973,18 @@ class FakeClient implements MiscordClient {
   }
 
   @override
+  Future<List<PackImageFailure>> addPackImagesAsPack({
+    required String roomId,
+    required String name,
+    required List<NewPackImage> images,
+    required bool emoticon,
+    required bool sticker,
+  }) async {
+    packCalls.add('new pack $roomId $name ${images.map((i) => i.shortcode).join(',')}');
+    return const [];
+  }
+
+  @override
   Future<List<PackImageFailure>> addPackImages({
     required String packId,
     required List<NewPackImage> images,

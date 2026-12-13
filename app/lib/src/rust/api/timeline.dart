@@ -13,6 +13,16 @@ import 'voice_messages.dart';
 
 // These functions are ignored because they are not marked as `pub`: `send_upload`
 
+/// Reads an emoji pack from elsewhere before it's added: a zip of pictures,
+/// Misskey's export, a Pleroma or Akkoma pack, or a pack's JSON from Matrix.
+Future<PackFileRead> readPackFile({
+  required List<int> data,
+  required String filename,
+}) => RustLib.instance.api.crateApiTimelineReadPackFile(
+  data: data,
+  filename: filename,
+);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>>
 abstract class RoomTimeline implements RustOpaqueInterface {
   /// Whether to show link previews the sender bundled in their message:

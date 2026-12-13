@@ -48,6 +48,8 @@ spellbook = "0.4"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 # The language of a message as it's sent; trigrams, no models to ship.
 whatlang = "0.18"
+# Emoji packs brought in as a zip: pictures, or Misskey's and Pleroma's exports.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
 [target.'cfg(target_os = "linux")'.dependencies]

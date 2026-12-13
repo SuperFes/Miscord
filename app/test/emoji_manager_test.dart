@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/theme.dart';
 
@@ -10,7 +12,12 @@ import 'screenshots/fake_client.dart';
 
 final _png = File('test/fixtures/avatar3.png').readAsBytesSync();
 
-Future<FakeClient> _open(WidgetTester tester, {int files = 1}) async {
+Future<FakeClient> _open(
+  WidgetTester tester, {
+  int files = 1,
+  List<(Uint8List, String)>? picked,
+  Future<PackFileRead> Function(Uint8List, String)? readPack,
+}) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -23,7 +30,8 @@ Future<FakeClient> _open(WidgetTester tester, {int files = 1}) async {
         child: EmojiManager(
           client: client,
           source: const ServerEmoji('!haven', 'Nerd Haven'),
-          pickImages: () async => [for (var i = 0; i < files; i++) (_png, 'Party Parrot $i.png')],
+          pickImages: () async => picked ?? [for (var i = 0; i < files; i++) (_png, 'Party Parrot $i.png')],
+          readPack: readPack,
           pickImage: () async => (_png, 'icon.png'),
         ),
       ),
@@ -91,5 +99,69 @@ void main() {
     await _settle(tester);
     expect(client.packCalls, ['everywhere !haven|m.room.image_pack| true']);
     expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value, isTrue);
+  });
+
+  testWidgets('a zip of pictures goes up as a pack of its own, named as it came', (tester) async {
+    final client = await _open(
+      tester,
+      picked: [
+        (Uint8List.fromList([0x50, 0x4B, 3, 4]), 'blobcats.zip'),
+      ],
+      readPack: (data, name) async => PackFileRead(
+        name: 'blobcats',
+        pictures: [
+          NewPackImage(shortcode: 'blobcat_heart', data: _png, filename: 'a1.png'),
+          NewPackImage(shortcode: 'blobcat_wave', data: _png, filename: 'a2.png'),
+        ],
+        skipped: const ['readme.md: not a PNG, JPEG, GIF or WebP picture'],
+      ),
+    );
+    await tester.tap(find.text('Upload'));
+    await _settle(tester);
+    expect(find.text('Add 2 emoji'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'blobcat_heart'), findsOneWidget);
+    expect(find.text('A new pack'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'blobcats'), 'Blob cats');
+    await tester.pump();
+    await tester.tap(find.text('Add 2'));
+    await _settle(tester);
+    expect(client.packCalls, ['new pack !haven Blob cats blobcat_heart,blobcat_wave']);
+    expect(find.textContaining('Left out readme.md'), findsOneWidget);
+  });
+
+  testWidgets('a pack already on Matrix is copied, not uploaded again', (tester) async {
+    final client = await _open(
+      tester,
+      picked: [(Uint8List.fromList('{}'.codeUnits), 'doggos.json')],
+      readPack: (data, name) async => const PackFileRead(
+        name: 'Doggos',
+        pictures: [],
+        onMatrix: ImagePack(
+          id: '',
+          name: 'Doggos',
+          stateKey: '',
+          images: [PackImage(shortcode: 'wave', url: 'mxc://a.b/1', emoticon: false, sticker: true)],
+        ),
+        skipped: [],
+      ),
+    );
+    await tester.tap(find.text('Upload'));
+    await _settle(tester);
+    expect(find.text('Add "Doggos"?'), findsOneWidget);
+    await tester.tap(find.text('Add'));
+    await _settle(tester);
+    expect(client.packCalls, ['copy pack !haven Doggos']);
+  });
+
+  testWidgets('a file that isn\'t a pack says so', (tester) async {
+    final client = await _open(
+      tester,
+      picked: [(Uint8List.fromList('{}'.codeUnits), 'notes.json')],
+      readPack: (data, name) async => throw Exception("notes.json isn't an emoji pack Miscord knows"),
+    );
+    await tester.tap(find.text('Upload'));
+    await _settle(tester);
+    expect(find.textContaining("Couldn't read notes.json"), findsOneWidget);
+    expect(client.packCalls, isEmpty);
   });
 }

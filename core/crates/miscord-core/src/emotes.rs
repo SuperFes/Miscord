@@ -756,6 +756,52 @@ pub async fn copy_pack_into(client: &Client, cache: &PackCache, room: &Room, pac
     Ok(pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key))
 }
 
+/// Uploads pictures into `room` (a server we may change) as a new pack
+/// named `name`, saved once at the end. The new pack's ID, and those that
+/// couldn't be added, with why; nothing's saved when none could.
+pub async fn add_images_as_pack(
+    client: &Client,
+    cache: &PackCache,
+    room: &Room,
+    name: &str,
+    images: Vec<(String, Vec<u8>, String)>,
+    wanted: (bool, bool),
+) -> Result<(String, Vec<(String, String)>)> {
+    let (existing, can_edit) = room_own_packs(client, room, cache, true).await;
+    if !can_edit {
+        return Err(Error::Media("you can't change this server's emoji".into()));
+    }
+    let mut meta = serde_json::json!({ "display_name": name });
+    // The pack says how its pictures are used, so each needn't.
+    if wanted != (true, true) {
+        let list: Vec<&str> =
+            [(wanted.0, "emoticon"), (wanted.1, "sticker")].iter().filter(|(on, _)| *on).map(|(_, u)| *u).collect();
+        meta["usage"] = list.into();
+    }
+    let mut content = serde_json::json!({ "pack": meta, "images": {} });
+    let mut failed = Vec::new();
+    for (shortcode, data, filename) in images {
+        let shortcode = shortcode.trim().trim_matches(':').to_owned();
+        match uploaded(client, &shortcode, data, &filename, wanted, wanted).await {
+            Ok(image) => content["images"][shortcode] = image,
+            Err(e) => failed.push((shortcode, e.to_string())),
+        }
+    }
+    if content["images"].as_object().is_none_or(|i| i.is_empty()) {
+        let why = failed.first().map_or_else(|| "no pictures".to_owned(), |(code, why)| format!(":{code}: {why}"));
+        return Err(Error::Media(why));
+    }
+    let taken: HashSet<String> = existing.iter().map(|p| p.state_key.clone()).collect();
+    let state_key = new_state_key(name, &taken);
+    let target = PackTarget::Room {
+        room_id: room.room_id().to_owned(),
+        event_type: LEGACY_ROOM_PACK.to_owned(),
+        state_key: state_key.clone(),
+    };
+    store(client, &target, content, cache).await?;
+    Ok((pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key), failed))
+}
+
 /// A pack found while browsing, with where it's from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FoundPack {

@@ -3914,6 +3914,7 @@ dependencies = [
  "whatlang",
  "windows",
  "zbus",
+ "zip",
  "zune-jpeg",
 ]
 

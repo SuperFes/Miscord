@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../media.dart';
 import '../widgets/fit_segments.dart';
 import '../rust/api/client.dart';
+import '../rust/api/timeline.dart' show readPackFile;
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import '../errors.dart';
@@ -50,6 +51,7 @@ class EmojiManager extends StatefulWidget {
     this.pickImage,
     this.pickImages,
     this.packCalls,
+    this.readPack,
   });
 
   final MiscordClient client;
@@ -61,6 +63,9 @@ class EmojiManager extends StatefulWidget {
   /// Overrides the file picker, for tests: one picture, or several.
   final Future<(Uint8List, String)?> Function()? pickImage;
   final Future<List<(Uint8List, String)>> Function()? pickImages;
+
+  /// Overrides reading a pack file (a zip or a pack's JSON), for tests.
+  final Future<PackFileRead> Function(Uint8List data, String filename)? readPack;
 
   @override
   State<EmojiManager> createState() => _EmojiManagerState();
@@ -127,11 +132,20 @@ class _EmojiManagerState extends State<EmojiManager> {
     uniformTypeIdentifiers: ['public.image'],
   );
 
-  /// Pictures to upload: one or many, as Discord's upload takes.
+  /// Pictures, and packs from elsewhere: a zip of pictures (a Discord
+  /// download, Misskey's export, a Pleroma pack) or a pack's JSON.
+  static const _picturesAndPacks = XTypeGroup(
+    label: 'Pictures and emoji packs',
+    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'zip', 'json'],
+    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/zip', 'application/json'],
+    uniformTypeIdentifiers: ['public.image', 'public.zip-archive', 'public.json'],
+  );
+
+  /// Pictures to upload, or packs: one or many, as Discord's upload takes.
   Future<List<(Uint8List, String)>> _pickMany() async {
     if (widget.pickImages case final pick?) return pick();
     if (widget.pickImage case final pick?) return [?await pick()];
-    final files = await openFiles(acceptedTypeGroups: const [_images]);
+    final files = await openFiles(acceptedTypeGroups: const [_picturesAndPacks]);
     return [for (final f in files) (await f.readAsBytes(), f.name)];
   }
 
@@ -149,8 +163,15 @@ class _EmojiManagerState extends State<EmojiManager> {
   ];
 
   Future<void> _upload() async {
-    final picked = await _pickMany();
-    if (picked.isEmpty || !mounted) return;
+    final all = await _pickMany();
+    if (all.isEmpty || !mounted) return;
+    // Packs one at a time, then any pictures picked with them.
+    for (final (bytes, name) in all.where(_isPackFile)) {
+      await _importPack(bytes, name);
+      if (!mounted) return;
+    }
+    final picked = [...all.where((f) => !_isPackFile(f))];
+    if (picked.isEmpty) return;
     if (picked.length > 1) return _uploadMany(picked);
     final packs = _uploadPacks;
     final result = await showDialog<_Upload>(
@@ -174,29 +195,111 @@ class _EmojiManagerState extends State<EmojiManager> {
     await _load();
   }
 
-  /// Several pictures at once, each named from its file, saved together.
-  Future<void> _uploadMany(List<(Uint8List, String)> picked) async {
+  /// A zip or a pack's JSON, by its name or its first bytes.
+  static bool _isPackFile((Uint8List, String) file) {
+    final (bytes, name) = file;
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.zip') || lower.endsWith('.json')) return true;
+    return bytes.length > 3 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 0x03 && bytes[3] == 0x04;
+  }
+
+  /// A pack from elsewhere: its pictures go up as a pack of their own (in a
+  /// server; into your own emoji otherwise), or one already on Matrix is
+  /// copied, its pictures re-used.
+  Future<void> _importPack(Uint8List bytes, String filename) async {
+    final PackFileRead read;
+    try {
+      read = await (widget.readPack ?? (data, name) => readPackFile(data: data, filename: name))(bytes, filename);
+    } catch (e) {
+      _toast('Couldn\'t read $filename: ${errorText(e)}');
+      return;
+    }
+    if (!mounted) return;
+    if (read.onMatrix case final pack?) return _addMatrixPack(pack);
+    await _uploadMany(
+      [for (final p in read.pictures) (p.data, p.filename)],
+      shortcodes: [for (final p in read.pictures) p.shortcode],
+      newPack: widget.source is ServerEmoji ? read.name : null,
+      skipped: read.skipped,
+    );
+  }
+
+  /// A pack already on Matrix, from its JSON: copied as it is.
+  Future<void> _addMatrixPack(ImagePack pack) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('Add "${pack.name}"?'),
+        content: Text(
+          '${pack.images.length} ${pack.images.length == 1 ? 'picture' : 'pictures'} already on Matrix, '
+          'added as they are, without uploading them again.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Add')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      switch (widget.source) {
+        case ServerEmoji(:final spaceId):
+          await widget.client.copyPackInto(roomId: spaceId, pack: pack);
+          _toast('${pack.name} added');
+        case PersonalEmoji():
+          final added = await widget.client.copyPackImages(packId: _newPackId, images: pack.images);
+          _toast(added == 0 ? 'You have all of them already' : '$added added');
+      }
+    } catch (e) {
+      _toast('Couldn\'t add ${pack.name}: ${errorText(e)}');
+    }
+    await _load();
+  }
+
+  /// Several pictures at once, each named from its file (or as a pack
+  /// named them), saved together; in a server, from a pack, as a new pack
+  /// named [newPack] unless another's picked.
+  Future<void> _uploadMany(
+    List<(Uint8List, String)> picked, {
+    List<String>? shortcodes,
+    String? newPack,
+    List<String> skipped = const [],
+  }) async {
     final packs = _uploadPacks;
     final result = await showDialog<_BulkUpload>(
       context: context,
-      builder: (_) => _BulkUploadDialog(files: picked, packs: packs),
+      builder: (_) => _BulkUploadDialog(files: picked, packs: packs, shortcodes: shortcodes, newPack: newPack),
     );
     if (result == null || !mounted) return;
+    final images = [
+      for (final (i, (bytes, filename)) in picked.indexed)
+        NewPackImage(shortcode: result.shortcodes[i], data: bytes, filename: filename),
+    ];
+    final emoticon = result.use != EmojiUse.sticker;
+    final sticker = result.use != EmojiUse.emoji;
     try {
-      final failed = await widget.client.addPackImages(
-        packId: result.packId ?? (packs.firstOrNull?.id ?? _newPackId),
-        images: [
-          for (final (i, (bytes, filename)) in picked.indexed)
-            NewPackImage(shortcode: result.shortcodes[i], data: bytes, filename: filename),
-        ],
-        emoticon: result.use != EmojiUse.sticker,
-        sticker: result.use != EmojiUse.emoji,
-      );
+      final failed = switch ((widget.source, result.newPack)) {
+        (ServerEmoji(:final spaceId), final String name) => await widget.client.addPackImagesAsPack(
+          roomId: spaceId,
+          name: name,
+          images: images,
+          emoticon: emoticon,
+          sticker: sticker,
+        ),
+        _ => await widget.client.addPackImages(
+          packId: result.packId ?? (packs.firstOrNull?.id ?? _newPackId),
+          images: images,
+          emoticon: emoticon,
+          sticker: sticker,
+        ),
+      };
       final added = picked.length - failed.length;
       _toast(
         [
           if (added > 0) '$added added',
           for (final f in failed) 'Couldn\'t add :${f.shortcode}:: ${f.error}',
+          ...skipped.take(3).map((s) => 'Left out $s'),
+          if (skipped.length > 3) 'and ${skipped.length - 3} more left out',
         ].join('\n'),
       );
     } catch (e) {
@@ -625,15 +728,22 @@ class _UploadDialogState extends State<_UploadDialog> {
   }
 }
 
-typedef _BulkUpload = ({List<String> shortcodes, EmojiUse use, String? packId});
+/// With [newPack], a new pack of that name rather than [packId].
+typedef _BulkUpload = ({List<String> shortcodes, EmojiUse use, String? packId, String? newPack});
 
 /// Several pictures to add at once: each named from its file, which can be
 /// changed, all for the same use and pack.
 class _BulkUploadDialog extends StatefulWidget {
-  const _BulkUploadDialog({required this.files, required this.packs});
+  const _BulkUploadDialog({required this.files, required this.packs, this.shortcodes, this.newPack});
 
   final List<(Uint8List, String)> files;
   final List<ImagePack> packs;
+
+  /// The names they came with, rather than their files'.
+  final List<String>? shortcodes;
+
+  /// A pack's name, offered as a new pack (first, and picked).
+  final String? newPack;
 
   @override
   State<_BulkUploadDialog> createState() => _BulkUploadDialogState();
@@ -641,10 +751,15 @@ class _BulkUploadDialog extends StatefulWidget {
 
 class _BulkUploadDialogState extends State<_BulkUploadDialog> {
   late final _names = [
-    for (final (_, filename) in widget.files) TextEditingController(text: shortcodeFromFilename(filename)),
+    for (final (i, (_, filename)) in widget.files.indexed)
+      TextEditingController(text: widget.shortcodes?[i] ?? shortcodeFromFilename(filename)),
   ];
   EmojiUse _use = EmojiUse.emoji;
-  late String? _packId = widget.packs.firstOrNull?.id;
+  late String? _packId = widget.newPack != null ? _newPackChoice : widget.packs.firstOrNull?.id;
+  late final _packName = TextEditingController(text: widget.newPack);
+
+  /// The dropdown's "new pack" entry.
+  static const _newPackChoice = '\u0000new';
 
   @override
   void initState() {
@@ -659,6 +774,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
     for (final n in _names) {
       n.dispose();
     }
+    _packName.dispose();
     super.dispose();
   }
 
@@ -668,7 +784,11 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final codes = _codes;
-    final valid = codes.every(_shortcode.hasMatch) && codes.toSet().length == codes.length;
+    final newPack = _packId == _newPackChoice;
+    final valid =
+        codes.every(_shortcode.hasMatch) &&
+        codes.toSet().length == codes.length &&
+        (!newPack || _packName.text.trim().isNotEmpty);
     return AlertDialog(
       title: Text('Add ${widget.files.length} emoji'),
       content: SizedBox(
@@ -721,13 +841,24 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
               selected: _use,
               onChanged: (u) => setState(() => _use = u),
             ),
-            if (widget.packs.length > 1) ...[
+            if (widget.packs.length > 1 || widget.newPack != null) ...[
               const SizedBox(height: 16),
               DropdownButton<String>(
                 value: _packId,
                 isExpanded: true,
-                items: [for (final p in widget.packs) DropdownMenuItem(value: p.id, child: Text(p.name))],
+                items: [
+                  if (widget.newPack != null) const DropdownMenuItem(value: _newPackChoice, child: Text('A new pack')),
+                  for (final p in widget.packs) DropdownMenuItem(value: p.id, child: Text(p.name)),
+                ],
                 onChanged: (id) => setState(() => _packId = id),
+              ),
+            ],
+            if (newPack) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _packName,
+                decoration: const InputDecoration(isDense: true, labelText: 'Pack name'),
+                onChanged: (_) => setState(() {}),
               ),
             ],
           ],
@@ -736,7 +867,14 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         TextButton(
-          onPressed: valid ? () => Navigator.pop(context, (shortcodes: codes, use: _use, packId: _packId)) : null,
+          onPressed: valid
+              ? () => Navigator.pop(context, (
+                  shortcodes: codes,
+                  use: _use,
+                  packId: newPack ? null : _packId,
+                  newPack: newPack ? _packName.text.trim() : null,
+                ))
+              : null,
           child: Text('Add ${widget.files.length}'),
         ),
       ],

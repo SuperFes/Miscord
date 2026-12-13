@@ -4638,6 +4638,23 @@ impl Session {
         crate::emotes::copy_pack_into(&self.client, &self.packs, &room, pack).await
     }
 
+    /// Uploads pictures into a server we may change as a new pack named
+    /// `name`: those that couldn't be added, with why.
+    pub async fn add_pack_images_as_pack(
+        &self,
+        room_id: &str,
+        name: &str,
+        images: Vec<(String, Vec<u8>, String)>,
+        emoticon: bool,
+        sticker: bool,
+    ) -> Result<Vec<(String, String)>> {
+        let room = self.joined_room(room_id)?;
+        let (_, failed) =
+            crate::emotes::add_images_as_pack(&self.client, &self.packs, &room, name, images, (emoticon, sticker))
+                .await?;
+        Ok(failed)
+    }
+
     pub async fn rename_pack_image(&self, pack_id: &str, old: &str, new: &str) -> Result<()> {
         crate::emotes::rename_image(&self.client, &self.packs, pack_id, old, new).await
     }

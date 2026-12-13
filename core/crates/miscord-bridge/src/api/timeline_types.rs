@@ -655,6 +655,44 @@ pub struct NewPackImage {
     pub filename: String,
 }
 
+/// What a pack file brought in from elsewhere holds: pictures to upload
+/// (a zip), or a pack already on Matrix (its JSON), whose pictures are
+/// re-used; see `miscord_core::pack_import`.
+#[derive(Debug, Clone)]
+pub struct PackFileRead {
+    /// The pack's name, from the file or what it says.
+    pub name: String,
+    /// Pictures to upload, each under the shortcode it came with.
+    pub pictures: Vec<NewPackImage>,
+    /// A pack on Matrix, to copy rather than upload.
+    pub on_matrix: Option<ImagePack>,
+    /// What was left out, and why.
+    pub skipped: Vec<String>,
+}
+
+impl From<miscord_core::pack_import::PackFile> for PackFileRead {
+    fn from(f: miscord_core::pack_import::PackFile) -> Self {
+        use miscord_core::pack_import::PackFile;
+        match f {
+            PackFile::Pictures { name, pictures, skipped } => Self {
+                name,
+                pictures: pictures
+                    .into_iter()
+                    .map(|p| NewPackImage { shortcode: p.shortcode, data: p.data, filename: p.filename })
+                    .collect(),
+                on_matrix: None,
+                skipped,
+            },
+            PackFile::OnMatrix(pack) => Self {
+                name: pack.name.clone(),
+                pictures: Vec::new(),
+                on_matrix: Some(pack.into()),
+                skipped: Vec::new(),
+            },
+        }
+    }
+}
+
 /// A picture that couldn't be added to a pack, and why.
 #[derive(Debug, Clone)]
 pub struct PackImageFailure {

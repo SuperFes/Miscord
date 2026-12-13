@@ -880,8 +880,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         homeserver). A pack up close: use it in all your rooms, copy it to
         your own emoji or into a server you run as a pack of its own, the
         pictures re-used by their mxc: links rather than uploaded again.
-        Still to come: a folder or zip of pictures (Discord-export style)
-        as a new pack
+        From a file too (Upload takes it): a zip of pictures, each named
+        from its file (a Discord download, any folder zipped), Misskey's
+        and Sharkey's emoji export (`meta.json`), a Pleroma or Akkoma pack
+        (`pack.json`), as a new pack in a server (named as it came) or
+        into your own; and a pack's JSON from Matrix (MSC2545's, or a
+        maunium stickerpicker pack), copied with its pictures re-used.
+        Zips are read with limits (2000 pictures, 16 MB each, 512 MB in
+        all). Still to come: Telegram's animated stickers (`.tgs`, Lottie)
 - [x] **GIF picker**, like Discord's: a GIF button beside stickers and emoji
       with GIFs and stickers from KLIPY (Tenor's API closed on 30 June 2026;
       GIPHY's production keys need approval and payment), browsed by

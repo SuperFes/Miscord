@@ -1252,6 +1252,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
+  ImagePack? dco_decode_opt_box_autoadd_image_pack(dynamic raw);
+
+  @protected
   LastMessage? dco_decode_opt_box_autoadd_last_message(dynamic raw);
 
   @protected
@@ -1330,6 +1333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OwnLinkPreviews dco_decode_own_link_previews(dynamic raw);
+
+  @protected
+  PackFileRead dco_decode_pack_file_read(dynamic raw);
 
   @protected
   PackImage dco_decode_pack_image(dynamic raw);
@@ -2961,6 +2967,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  ImagePack? sse_decode_opt_box_autoadd_image_pack(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LastMessage? sse_decode_opt_box_autoadd_last_message(
     SseDeserializer deserializer,
   );
@@ -3073,6 +3084,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OwnLinkPreviews sse_decode_own_link_previews(SseDeserializer deserializer);
+
+  @protected
+  PackFileRead sse_decode_pack_file_read(SseDeserializer deserializer);
 
   @protected
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
@@ -5103,6 +5117,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_image_pack(
+    ImagePack? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_last_message(
     LastMessage? self,
     SseSerializer serializer,
@@ -5251,6 +5271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     OwnLinkPreviews self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_pack_file_read(PackFileRead self, SseSerializer serializer);
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);

@@ -62,6 +62,7 @@ pub mod discover;
 pub mod dms;
 pub mod effects;
 pub mod emotes;
+pub mod pack_import;
 pub mod forward;
 pub mod gifs;
 pub mod link_preview;
