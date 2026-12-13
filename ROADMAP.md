@@ -312,6 +312,32 @@ shown is all ours, so none of this needs the server.
 - [ ] Tapping a quieted notification opens the channel at the first
       unread, not the newest
 
+## Activity, server by server (for a coming release)
+
+What you're playing and listening to, shown only where you choose
+(asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
+profile field, so everyone who can look up your profile sees it, on
+every server at once.
+
+- [ ] **Where it's shown**, in Settings → Activity and in each server's
+      menu (Privacy, as on Discord): each server on or off, DMs on or
+      off, and a default for servers joined later. Games and music each
+      on their own, as now
+- [ ] **Per server**, a state event of each member's own in the server's
+      space room (`com.miscord.activity`, the state key their user ID),
+      written by the device that publishes now, only when what's shown
+      changes, and emptied when it ends or that server's turned off. Its
+      members can set it at power 0: in servers made in Miscord from the
+      start, as calls' member events are; in others an admin turns it on
+      in server settings. Seen in Miscord only
+- [ ] **Everyone** (the MSC4544 profile field, as today, which Element
+      and others show) becomes its own choice, off unless picked
+- [ ] What you were playing on your messages follows the same choice:
+      left off messages in servers and DMs it isn't shown in
+- [ ] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
+      and stays as it is; what your scrobbler says, shared as playing,
+      follows the choice above
+
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
