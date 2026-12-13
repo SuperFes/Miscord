@@ -237,7 +237,7 @@ on, nor by a phone with a song paused.
       scrobbler on the phone, heard as above, does it instead). iOS
       doesn't let apps see it at all
 
-## Next: 0.27, Miscord on your desktop
+## 0.27, Miscord on your desktop (tagged 2026-12-13)
 
 Miscord talking with the rest of the computer, both ways (agreed
 2026-12-12). Messages, rooms and bots already have Matrix's own API on
@@ -274,7 +274,13 @@ the homeserver; this is for what's on this computer only.
       launcher's right-click actions on Linux
 - [x] Inline replies in KDE's notifications (section 1)
 
-## Smarter notifications (for a coming release)
+## Next: 0.28, quieter, and nothing locked away
+
+Fewer and better notifications, history that opens for whoever joins,
+and two of 1.0's basics that can't wait: rooms moving to version 12 on
+matrix.org, and blocking someone (picked 2026-12-13).
+
+### Smarter notifications
 
 Fewer, better notifications: a busy channel shouldn't send twelve in
 twenty seconds, when opening it goes to where you left off anyway
@@ -312,38 +318,7 @@ shown is all ours, so none of this needs the server.
 - [ ] Tapping a quieted notification opens the channel at the first
       unread, not the newest
 
-## Activity, server by server (for a coming release)
-
-What you're playing and listening to, shown only where you choose
-(asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
-profile field, so everyone who can look up your profile sees it, on
-every server at once.
-
-- [ ] **Where it's shown**, in Settings → Activity and in each server's
-      menu (Privacy, as on Discord): each server on or off, DMs on or
-      off, and a default for servers joined later. Games and music each
-      on their own, as now
-- [ ] **Per server**, a state event of each member's own in the server's
-      space room (`com.miscord.activity`, the state key their user ID),
-      written by the device that publishes now, only when what's shown
-      changes, and emptied when it ends or that server's turned off. Its
-      members can set it at power 0: in servers made in Miscord from the
-      start, as calls' member events are; in others an admin turns it on
-      in server settings. Seen in Miscord only, which is fine (agreed
-      2026-12-13)
-- [ ] **Your profile too** (the MSC4544 field, as today, which Element
-      and others show), on unless turned off (agreed 2026-12-13). While
-      server by server is in use, the profile also says so, and Miscord
-      then shows only what each server's own event says, so a server
-      left out sees nothing in Miscord; other apps still read the
-      profile, which anyone who looks you up can, and Settings says so
-- [ ] What you were playing on your messages follows the same choice:
-      left off messages in servers and DMs it isn't shown in
-- [ ] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
-      and stays as it is; what your scrobbler says, shared as playing,
-      follows the choice above
-
-## History for newcomers, asked for and sent on its own (for a coming release)
+### History for newcomers, asked for and sent on its own
 
 Joining a channel through its server (no invite to the channel itself)
 leaves everything said before as "Sent before you joined". The SDK
@@ -384,6 +359,46 @@ there, and their Miscord answers, without anyone having to do anything.
 - [ ] What can't be sent: messages from before the channel let newcomers
       see history, and anything the members asked no longer have the
       keys for. Their notice says which
+
+### From 1.0
+
+- [ ] **Room upgrades**, as in the 1.0 list: follow `m.room.tombstone`
+      to the new room with the old history above it, for channels, DMs
+      and servers, and Upgrade in channel and server settings
+- [ ] **Block someone**, as in the 1.0 list: `m.ignored_user_list`, their
+      messages folded away, nothing of theirs notifying, and a list in
+      Settings → Privacy with Unblock
+
+## Activity, server by server (for a coming release)
+
+What you're playing and listening to, shown only where you choose
+(asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
+profile field, so everyone who can look up your profile sees it, on
+every server at once.
+
+- [ ] **Where it's shown**, in Settings → Activity and in each server's
+      menu (Privacy, as on Discord): each server on or off, DMs on or
+      off, and a default for servers joined later. Games and music each
+      on their own, as now
+- [ ] **Per server**, a state event of each member's own in the server's
+      space room (`com.miscord.activity`, the state key their user ID),
+      written by the device that publishes now, only when what's shown
+      changes, and emptied when it ends or that server's turned off. Its
+      members can set it at power 0: in servers made in Miscord from the
+      start, as calls' member events are; in others an admin turns it on
+      in server settings. Seen in Miscord only, which is fine (agreed
+      2026-12-13)
+- [ ] **Your profile too** (the MSC4544 field, as today, which Element
+      and others show), on unless turned off (agreed 2026-12-13). While
+      server by server is in use, the profile also says so, and Miscord
+      then shows only what each server's own event says, so a server
+      left out sees nothing in Miscord; other apps still read the
+      profile, which anyone who looks you up can, and Settings says so
+- [ ] What you were playing on your messages follows the same choice:
+      left off messages in servers and DMs it isn't shown in
+- [ ] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
+      and stays as it is; what your scrobbler says, shared as playing,
+      follows the choice above
 
 ## From the feature audit (2026-12-13)
 
