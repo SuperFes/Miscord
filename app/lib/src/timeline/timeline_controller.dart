@@ -14,6 +14,7 @@ import 'emotes.dart';
 import 'uploads.dart';
 import '../rust/api/voice_messages.dart' show VoiceClip;
 import '../errors.dart';
+import '../jobs.dart' show tellApp;
 
 /// Applies a batch of timeline diffs to [entries] in place.
 ///
@@ -485,6 +486,34 @@ class TimelineController extends ChangeNotifier {
     }
     final failed = <PendingUpload>[];
     final errors = <String>[];
+    // Sending carries on if the room's left meanwhile: its timeline stays
+    // open till the last file's gone.
+    _sending++;
+    try {
+      await _sendFiles(files, caption, replyId, failed, errors);
+    } finally {
+      _sending--;
+      if (_disposed && _sending == 0) timeline.dispose();
+    }
+    if (failed.isEmpty) return;
+    if (_disposed) {
+      tellApp(errors.join('\n'));
+      return;
+    }
+    attach(failed);
+    throw UploadFailed(errors.join('\n'), captionLost: caption != null);
+  }
+
+  /// Files being sent, which keep the timeline open.
+  int _sending = 0;
+
+  Future<void> _sendFiles(
+    List<PendingUpload> files,
+    Draft? caption,
+    String? replyId,
+    List<PendingUpload> failed,
+    List<String> errors,
+  ) async {
     final options = UploadOptions(compress: await compressPictures());
     for (final file in files) {
       try {
@@ -505,10 +534,6 @@ class TimelineController extends ChangeNotifier {
         failed.add(file);
         errors.add('Couldn\'t send ${file.name}: ${errorText(e)}');
       }
-    }
-    if (failed.isNotEmpty) {
-      attach(failed);
-      throw UploadFailed(errors.join('\n'), captionLost: caption != null);
     }
   }
 
@@ -545,7 +570,7 @@ class TimelineController extends ChangeNotifier {
     _sub.cancel();
     _typingSub.cancel();
     effects.dispose();
-    timeline.dispose();
+    if (_sending == 0) timeline.dispose();
     super.dispose();
   }
 }

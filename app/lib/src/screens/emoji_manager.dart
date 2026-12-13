@@ -10,6 +10,7 @@ import '../rust/api/timeline.dart' show readPackFile;
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import '../errors.dart';
+import '../jobs.dart';
 import 'pack_browser.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
@@ -123,7 +124,10 @@ class _EmojiManagerState extends State<EmojiManager> {
     if (mounted) _load();
   }
 
-  void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  /// Here, or, once the page is left with an upload still going, in the
+  /// app's bar: what came of it isn't lost.
+  void _toast(String message) =>
+      mounted ? ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message))) : tellApp(message);
 
   static const _images = XTypeGroup(
     label: 'Images',
@@ -305,7 +309,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     } catch (e) {
       _toast('Couldn\'t add them: ${errorText(e)}');
     }
-    await _load();
+    if (mounted) await _load();
   }
 
   Future<void> _rename(ImagePack pack, PackImage image) async {

@@ -238,6 +238,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
     final bot = _status?.bot;
     final picked = _status?.guilds.where((g) => g.id == _picked).firstOrNull;
     return SetupDialog(
+      busy: _working,
       title: switch (_step) {
         _Step.loading || _Step.bot => 'Bring over a Discord server',
         _Step.pick => 'Pick the server',

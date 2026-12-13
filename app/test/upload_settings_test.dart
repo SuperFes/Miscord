@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Records the options files are sent with.
 class _Recorder implements RoomTimeline {
   final sent = <(String, bool)>[];
+
+  /// Each send waits for this, when set.
+  Future<void>? hold;
+  var disposed = false;
 
   @override
   Stream<List<TimelineDiff>> watch() => const Stream.empty();
@@ -33,10 +38,13 @@ class _Recorder implements RoomTimeline {
     Draft? caption,
     String? replyTo,
     required UploadOptions options,
-  }) async => sent.add((filename, options.compress));
+  }) async {
+    await hold;
+    sent.add((filename, options.compress));
+  }
 
   @override
-  void dispose() {}
+  void dispose() => disposed = true;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -66,5 +74,24 @@ void main() {
     await send('after.png');
     expect(timeline.sent, [('before.png', false), ('after.png', true)]);
     controller.dispose();
+  });
+
+  test('files being sent when the room\'s left are all sent, and only then is its timeline closed', () async {
+    final timeline = _Recorder();
+    final gate = Completer<void>();
+    timeline.hold = gate.future;
+    final controller = TimelineController(timeline);
+    controller.attach([
+      PendingUpload.bytes(Uint8List(4), name: 'a.png'),
+      PendingUpload.bytes(Uint8List(4), name: 'b.png'),
+    ]);
+    final sending = controller.submit('');
+    await Future<void>.delayed(Duration.zero);
+    controller.dispose();
+    expect(timeline.disposed, isFalse, reason: 'still sending');
+    gate.complete();
+    await sending;
+    expect([for (final (name, _) in timeline.sent) name], ['a.png', 'b.png']);
+    expect(timeline.disposed, isTrue);
   });
 }

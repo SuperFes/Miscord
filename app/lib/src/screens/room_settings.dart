@@ -19,6 +19,7 @@ import '../media.dart';
 import 'channel_permissions.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 import '../errors.dart';
+import '../jobs.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -221,11 +222,20 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     }
     _load();
     _loadUpgrade();
+    upgrading.addListener(_upgradesChanged);
+  }
+
+  void _upgradesChanged() {
+    if (mounted) setState(() {});
   }
 
   /// The room's version, and whether there's a newer one to move to.
   RoomUpgrade? _roomUpgrade;
-  bool _upgrading = false;
+
+  /// Rooms being upgraded, from any settings page, still while it's
+  /// closed: so it's not started twice.
+  static final upgrading = ValueNotifier<Set<String>>(const {});
+  bool get _upgrading => upgrading.value.contains(widget.roomId);
 
   Future<void> _loadUpgrade() async {
     try {
@@ -251,21 +261,28 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           '${what == 'server' ? ' and channels' : ''}. Everyone moves to it with one click; what was said '
           'before stays readable from its start. This can\'t be undone.',
     );
-    if (!ok || !mounted) return;
-    setState(() => _upgrading = true);
+    if (!ok || !mounted || _upgrading) return;
+    final roomId = widget.roomId;
+    final messenger = ScaffoldMessenger.of(context);
+    upgrading.value = {...upgrading.value, roomId};
     try {
-      await widget.client.upgradeRoom(roomId: widget.roomId, version: version);
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
+      await widget.client.upgradeRoom(roomId: roomId, version: version);
       if (mounted) {
-        setState(() => _upgrading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t upgrade it: ${errorText(e)}')));
+        Navigator.pop(context);
+      } else {
+        tellApp('The $what is upgraded. Its new version is in its place.');
       }
+    } catch (e) {
+      final text = 'Couldn\'t upgrade the $what: ${errorText(e)}';
+      mounted ? messenger.showSnackBar(SnackBar(content: Text(text))) : tellApp(text);
+    } finally {
+      upgrading.value = {...upgrading.value}..remove(roomId);
     }
   }
 
   @override
   void dispose() {
+    upgrading.removeListener(_upgradesChanged);
     _name.dispose();
     _topic.dispose();
     _accentText.dispose();

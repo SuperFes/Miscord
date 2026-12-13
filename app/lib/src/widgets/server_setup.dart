@@ -236,6 +236,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
 
   @override
   Widget build(BuildContext context) => SetupDialog(
+    busy: _working,
     title: switch (_step) {
       _Step.choose => 'Add a server',
       _Step.create => 'Customize your server',
@@ -501,6 +502,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     final c = context.colors;
     final text = _kind == ChannelKind.text;
     return SetupDialog(
+      busy: _working,
       title: 'Create channel',
       subtitle: widget.categoryName == null ? null : 'in ${widget.categoryName}',
       error: _error,
@@ -622,6 +624,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
 
   @override
   Widget build(BuildContext context) => SetupDialog(
+    busy: _working,
     title: 'Create category',
     error: _error,
     body: Column(
@@ -1046,6 +1049,7 @@ class SetupDialog extends StatelessWidget {
     required this.body,
     required this.actions,
     this.error,
+    this.busy = false,
   });
 
   final String title;
@@ -1054,8 +1058,14 @@ class SetupDialog extends StatelessWidget {
   final List<Widget> actions;
   final String? error;
 
+  /// Working on what it was asked: it stays open till that's done, so what
+  /// comes of it isn't lost.
+  final bool busy;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !busy, child: _dialog(context));
+
+  Widget _dialog(BuildContext context) {
     final c = context.colors;
     return Dialog(
       backgroundColor: c.sidebar,
