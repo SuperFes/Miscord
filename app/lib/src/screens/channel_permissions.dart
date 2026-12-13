@@ -242,7 +242,12 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
             left: 16,
             right: 16,
             bottom: _dirty ? 16 : -80,
-            child: UnsavedBar(saving: _saving, onReset: () => setState(() => _edited = _copy(_saved)), onSave: _save),
+            child: UnsavedBar(
+              dirty: _dirty,
+              saving: _saving,
+              onReset: () => setState(() => _edited = _copy(_saved)),
+              onSave: _save,
+            ),
           ),
         ],
       ),

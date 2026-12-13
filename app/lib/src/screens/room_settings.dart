@@ -696,7 +696,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             left: 16,
             right: 16,
             bottom: _dirty ? 16 : -80,
-            child: UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
+            child: UnsavedBar(dirty: _dirty, saving: _saving, onReset: () => setState(_reset), onSave: _save),
           ),
         ],
       ),

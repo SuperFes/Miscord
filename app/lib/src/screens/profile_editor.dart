@@ -374,7 +374,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             left: 16,
             right: 16,
             bottom: _dirty ? 16 : -80,
-            child: UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
+            child: UnsavedBar(dirty: _dirty, saving: _saving, onReset: () => setState(_reset), onSave: _save),
           ),
         ],
       ),
@@ -1294,14 +1294,57 @@ class NameplatePicker extends StatelessWidget {
 /// Discord's "Careful, you have unsaved changes!" bar.
 /// Discord's bar along the bottom of a settings page with unsaved edits.
 class UnsavedBar extends StatelessWidget {
-  const UnsavedBar({super.key, required this.saving, required this.onReset, required this.onSave});
+  const UnsavedBar({super.key, this.dirty = true, required this.saving, required this.onReset, required this.onSave});
 
+  /// Whether there are changes unsaved: then Back asks first.
+  final bool dirty;
   final bool saving;
   final VoidCallback onReset;
   final VoidCallback onSave;
 
+  /// Back, with changes unsaved: asks whether to throw them away, and
+  /// leaves only once they are.
+  Future<void> _leaving(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final discard =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            backgroundColor: dialog.colors.sidebar,
+            title: const Text('Discard your changes?'),
+            content: const SizedBox(width: 400, child: Text('You haven\'t saved them, and they\'ll be lost.')),
+            actions: [
+              TextButton(
+                key: const ValueKey('unsaved-keep'),
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Keep editing'),
+              ),
+              FilledButton(
+                key: const ValueKey('unsaved-discard'),
+                style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Discard'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!discard) return;
+    onReset();
+    // Once this bar, and with it what holds Back, has gone.
+    WidgetsBinding.instance.addPostFrameCallback((_) => navigator.maybePop());
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !dirty,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _leaving(context);
+    },
+    child: _bar(context),
+  );
+
+  Widget _bar(BuildContext context) {
     final c = context.colors;
     return Center(
       child: ConstrainedBox(

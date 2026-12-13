@@ -582,6 +582,29 @@ void settingsTests() {
     expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
   });
 
+  testWidgets('back with changes unsaved asks before throwing them away', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing, reason: 'nothing changed yet');
+    await tester.ensureVisible(find.widgetWithText(TextField, 'Nerd Haven'));
+    await tester.enterText(find.widgetWithText(TextField, 'Nerd Haven'), 'Nerd Heaven');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('unsaved-keep')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Nerd Heaven'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('unsaved-discard')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Nerd Haven'), findsOneWidget);
+    expect(client.dmCalls, isEmpty);
+  });
+
   testWidgets('a server\'s welcome channel and default notifications', (tester) async {
     final client = FakeClient();
     await _settingsPage(
