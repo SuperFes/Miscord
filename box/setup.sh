@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -44,6 +44,7 @@ case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false
 case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
 case "$CALENDAR" in true | false) ;; *) echo "CALENDAR must be true or false" >&2; exit 1 ;; esac
+case "$PROFILE_LOOKUP" in rooms | anyone) ;; *) echo "PROFILE_LOOKUP must be rooms or anyone" >&2; exit 1 ;; esac
 [ "$SIGNUP" = false ] || [ "$REGISTRATION" = token ] || { echo "SIGNUP=true needs REGISTRATION=token: the sign-up page takes invite codes" >&2; exit 1; }
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
@@ -188,6 +189,10 @@ url_preview_enabled: false
 # homeserver to message (a fresh account shares no rooms with anyone yet).
 room_list_publication_rules: [{action: allow}]
 user_directory: {enabled: true, search_all_users: true}
+# Profiles (and what's on them: status, what's playing) only for people
+# who share a room, signed in; or anyone's, with PROFILE_LOOKUP=anyone.
+require_auth_for_profile_requests: $([ "$PROFILE_LOOKUP" = rooms ] && echo true || echo false)
+limit_profile_requests_to_users_who_share_rooms: $([ "$PROFILE_LOOKUP" = rooms ] && echo true || echo false)
 
 # Calls (MatrixRTC): LiveKit as the focus, and delayed events so a crashed
 # client's membership goes away; delayed events also send messages later,
