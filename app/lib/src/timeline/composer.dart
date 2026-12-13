@@ -12,6 +12,7 @@ import '../emoji.dart';
 import '../favourite_gifs.dart';
 import '../gifs.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
+import 'drafts.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../spelling.dart';
@@ -60,9 +61,14 @@ class Composer extends StatefulWidget {
     this.memberOf,
     this.joinGate,
     this.onAgree,
+    this.draftKey,
   });
 
   final TimelineController controller;
+
+  /// Where what's left in the box is kept when it goes, to come back to:
+  /// the room's ID, or its thread's; see [composerDrafts].
+  final String? draftKey;
 
   /// For taking what was shared to the room from another app.
   final String? roomId;
@@ -151,6 +157,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   @override
   void initState() {
     super.initState();
+    // Before anything listens to the box.
+    _restoreDraft();
     _c.addListener(_onControllerChange);
     _text.addListener(_onTextChange);
     _focus.addListener(_updateSuggestions);
@@ -160,6 +168,57 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     WidgetsBinding.instance.addObserver(this);
     stagedShares.addListener(_takeShare);
     _takeShare();
+  }
+
+  /// What was in the box before an edit took it over, for after.
+  ComposerDraft? _beforeEdit;
+
+  ComposerDraft _draftNow() => ComposerDraft(
+    text: _text.value,
+    mentions: List.of(_mentions),
+    files: List.of(_c.attachments),
+    replyingTo: _c.replyingTo,
+  );
+
+  /// Puts back what was left here last time.
+  void _restoreDraft() {
+    final key = widget.draftKey;
+    if (key == null) return;
+    if (composerDrafts[key] case final draft?) {
+      _putBack(draft);
+      return;
+    }
+    // From before a restart: its text.
+    composerDrafts.stored(key).then((draft) {
+      if (draft == null || !mounted || _text.text.isNotEmpty) return;
+      _putBack(draft);
+    });
+  }
+
+  void _putBack(ComposerDraft draft) {
+    _text.value = draft.text;
+    _mentions
+      ..clear()
+      ..addAll(draft.mentions);
+    if (draft.files.isEmpty && draft.replyingTo == null) return;
+    // The timeline's listeners hear of these, so not while it's built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (draft.files.isNotEmpty && _c.attachments.isEmpty) _c.attach(draft.files);
+      if (draft.replyingTo case final reply? when _c.replyingTo == null && _c.editing == null) _c.replyTo(reply);
+    });
+  }
+
+  /// Keeps what's in the box, unless it's a message being edited: then
+  /// what was there before.
+  void _keepDraft() {
+    final key = widget.draftKey;
+    if (key == null) return;
+    if (_c.editing != null) {
+      if (_beforeEdit case final before?) composerDrafts.keep(key, before);
+      return;
+    }
+    composerDrafts.keep(key, _draftNow());
   }
 
   /// Puts what was shared to this room from another app in the box, to
@@ -205,6 +264,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     _measureTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _panelFocus.dispose();
+    _keepDraft();
     _c.removeListener(_onControllerChange);
     stagedShares.removeListener(_takeShare);
     _text.dispose();
@@ -304,8 +364,10 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   void _onControllerChange() {
     final editing = _c.editing;
     if (editing != _lastEditing) {
-      // Entering edit mode loads the message; leaving it clears the box.
+      // Entering edit mode loads the message; leaving it puts back what
+      // was there before.
       if (editing != null) {
+        if (_lastEditing == null) _beforeEdit = _draftNow();
         final (text: text, :mentions) = switch (editing.content) {
           EntryContent_Text(:final body, :final html) => editableText(body: body, html: html),
           _ => (text: '', mentions: const <String, String>{}),
@@ -325,6 +387,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         );
       } else if (_lastEditing != null) {
         _text.clear();
+        _mentions.clear();
+        if (_beforeEdit case final before?) {
+          _text.value = before.text;
+          _mentions.addAll(before.mentions);
+        }
+        _beforeEdit = null;
       }
       _lastEditing = editing;
     }
@@ -815,6 +883,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _refreshInsets();
+    // The app may not come back: what's in the box is kept on the device.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _keepDraft();
   }
 
   @override

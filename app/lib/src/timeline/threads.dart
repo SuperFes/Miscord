@@ -421,6 +421,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
             Composer(
               key: ValueKey(('thread', widget.rootId)),
               controller: controller,
+              draftKey: '${widget.roomId}/thread/${widget.rootId}',
               roomName: widget.roomName,
               hint: 'Reply in thread',
               onError: widget.onError,

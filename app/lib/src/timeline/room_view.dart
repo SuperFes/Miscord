@@ -1120,6 +1120,7 @@ class _RoomViewState extends State<RoomView> {
                                   key: ValueKey(widget.roomId),
                                   controller: controller,
                                   roomId: widget.roomId,
+                                  draftKey: widget.roomId,
                                   roomName: widget.name,
                                   roomPrefix: widget.direct ? (widget.group || widget.selfNote ? '' : '@') : '#',
                                   onError: _toast,
