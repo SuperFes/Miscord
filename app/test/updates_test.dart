@@ -35,7 +35,10 @@ class _GitHub {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    updateStatus.clear();
+  });
 
   test('which versions are newer', () {
     expect(isNewer('0.10.0', '0.9.1'), isTrue);
@@ -135,5 +138,38 @@ void main() {
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
     expect(await UpdateCheck.enabled(), isFalse);
+  });
+
+  testWidgets('leaving About and coming back keeps what the check found', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    AppVersion.debugCurrent = _current;
+    addTearDown(() => AppVersion.debugCurrent = null);
+    final github = _GitHub(_releases([('v0.10.0', draft: false)]));
+    Widget about(bool shown) => MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: Scaffold(
+        body: shown ? AboutSection(updates: UpdateCheck(fetch: github.call)) : const Text('elsewhere'),
+      ),
+    );
+    await tester.pumpWidget(about(true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(about(false));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(about(true));
+    await tester.pumpAndSettle();
+    expect(find.text('Miscord 0.10.0 is out.'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
+    expect(github.asked, 1, reason: 'not asked again');
+  });
+
+  test('the daily check\'s find is offered in About too', () {
+    const update = Update(version: '0.10.0', page: 'p', notes: '', assets: {});
+    updateStatus.heard(update);
+    expect(updateStatus.found?.version, '0.10.0');
+    expect(updateStatus.status, 'Miscord 0.10.0 is out.');
   });
 }

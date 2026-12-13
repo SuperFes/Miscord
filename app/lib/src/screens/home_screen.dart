@@ -1861,6 +1861,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _checkForUpdates() async {
     try {
       final update = await UpdateCheck().check(await AppVersion.current());
+      updateStatus.heard(update);
       if (mounted) setState(() => _update = update);
     } catch (e) {
       debugPrint('update check: $e');

@@ -95,6 +95,11 @@ class SelfUpdate extends ChangeNotifier {
   SelfUpdateState _state = const SelfUpdateIdle();
   SelfUpdateState get state => _state;
 
+  /// The release being put in place, or last tried: for a screen opened
+  /// meanwhile to show how it's going.
+  Update? get update => _update;
+  Update? _update;
+
   set _to(SelfUpdateState state) {
     _state = state;
     notifyListeners();
@@ -117,6 +122,7 @@ class SelfUpdate extends ChangeNotifier {
     final url = assetFor(update);
     if (target == null || url == null) return;
     final name = 'Miscord-${update.version}-$arch.AppImage';
+    _update = update;
     _to = SelfUpdateDownloading(update.version, null);
     // Over the file itself, not a link to it.
     final real = await File(target).resolveSymbolicLinks().catchError((Object _) => target);

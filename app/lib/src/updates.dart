@@ -318,6 +318,57 @@ Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<
   ),
 );
 
+/// Settings → About's last check, kept while About's closed: what it found
+/// stays, and a check under way carries on and is shown on coming back.
+class UpdateStatus extends ChangeNotifier {
+  bool get checking => _checking;
+  bool _checking = false;
+
+  /// What the last check said, if one's been made.
+  String? get status => _status;
+  String? _status;
+
+  /// The newer release it found.
+  Update? get found => _found;
+  Update? _found;
+
+  Future<void> checkNow(UpdateCheck check) async {
+    if (_checking) return;
+    _checking = true;
+    _status = null;
+    notifyListeners();
+    try {
+      final current = await AppVersion.current();
+      _found = await check.check(current, now: true);
+      _status = _found == null ? 'You have the latest version.' : 'Miscord ${_found!.version} is out.';
+    } catch (e) {
+      _found = null;
+      _status = 'Couldn\'t check: ${errorText(e)}';
+    }
+    _checking = false;
+    notifyListeners();
+  }
+
+  /// The daily check found [update], for About to offer as well.
+  void heard(Update? update) {
+    if (_checking || update == null || _found?.version == update.version) return;
+    _found = update;
+    _status = 'Miscord ${update.version} is out.';
+    notifyListeners();
+  }
+
+  /// Forgets it all, for tests.
+  @visibleForTesting
+  void clear() {
+    _checking = false;
+    _status = null;
+    _found = null;
+    notifyListeners();
+  }
+}
+
+final updateStatus = UpdateStatus();
+
 /// Settings → About's switch for the daily check, and a button to check now.
 class UpdateSettings extends StatefulWidget {
   const UpdateSettings({super.key, this.check});
@@ -332,11 +383,6 @@ class UpdateSettings extends StatefulWidget {
 class _UpdateSettingsState extends State<UpdateSettings> {
   late final _check = widget.check ?? UpdateCheck();
   bool? _enabled;
-  bool _checking = false;
-  String? _status;
-
-  /// The newer release the last check found, to download from here.
-  Update? _found;
 
   @override
   void initState() {
@@ -346,34 +392,22 @@ class _UpdateSettingsState extends State<UpdateSettings> {
     });
   }
 
-  Future<void> _checkNow() async {
-    setState(() {
-      _checking = true;
-      _status = null;
-      _found = null;
-    });
-    String status;
-    Update? found;
-    try {
-      final current = await AppVersion.current();
-      found = await _check.check(current, now: true);
-      status = found == null ? 'You have the latest version.' : 'Miscord ${found.version} is out.';
-    } catch (e) {
-      status = 'Couldn\'t check: ${errorText(e)}';
-    }
-    if (mounted) {
-      setState(() {
-        _checking = false;
-        _status = status;
-        _found = found;
-      });
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([updateStatus, selfUpdate]),
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final c = context.colors;
     final enabled = _enabled;
+    // Being put in place, or just tried, though About's been left since.
+    final busy = switch (selfUpdate.state) {
+      SelfUpdateIdle() => null,
+      _ => selfUpdate.update,
+    };
+    final found = updateStatus.found ?? busy;
+    final status = updateStatus.status ?? (found == null ? null : 'Miscord ${found.version} is out.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -398,19 +432,22 @@ class _UpdateSettingsState extends State<UpdateSettings> {
         ),
         Row(
           children: [
-            OutlinedButton(onPressed: _checking ? null : _checkNow, child: const Text('Check now')),
+            OutlinedButton(
+              onPressed: updateStatus.checking ? null : () => updateStatus.checkNow(_check),
+              child: const Text('Check now'),
+            ),
             const SizedBox(width: 12),
-            if (_checking)
+            if (updateStatus.checking)
               const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-            else if (_status case final status?)
+            else if (status != null)
               Expanded(
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 12,
                   runSpacing: 4,
                   children: [
-                    Text(status, style: TextStyle(color: _found == null ? c.textMuted : c.text)),
-                    if (_found case final update?) ...[
+                    Text(status, style: TextStyle(color: found == null ? c.textMuted : c.text)),
+                    if (found case final update?) ...[
                       if (update.notes.trim().isNotEmpty)
                         TextButton(
                           style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
