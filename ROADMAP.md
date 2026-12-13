@@ -343,6 +343,122 @@ every server at once.
       and stays as it is; what your scrobbler says, shared as playing,
       follows the choice above
 
+## From the feature audit (2026-12-13)
+
+What other apps have and Miscord had nowhere, nor on this list (each
+looked for in the code first), and what a chat app ahead of its time
+could do. All agreed as worth doing; releases not yet picked. First up,
+if nothing says otherwise: the everyday basics, app lock and NSFW
+channels; then friends, background blur and bot buttons.
+
+**Pictures, your way**
+
+- [ ] **Crop and rotate wherever a picture is picked**: your avatar and
+      banner (in the profile editor and each server profile), a server's
+      icon, banner and invite splash, a channel's icon, nameplate
+      pictures, emoji and stickers. Fit to the shape it's shown in
+      (round avatar, a banner's width, square emoji), drag and pinch to
+      place, rotate by quarters, flip; done on the device before
+      uploading, so the original never leaves it. Animated pictures
+      (GIF, WebP, APNG) crop with their frames, or pass through as they
+      are until that's done
+- [ ] **Edit a picture before sending**, the same editor from the
+      upload's preview: crop, rotate, draw on it, and blur or black out
+      a part (faces, a name, an address), as Signal and Telegram
+
+**Everyday basics**
+
+- [ ] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
+      which Miscord already reads from Element and clears)
+- [ ] **Edit history**: "(edited)" opens the message's earlier versions,
+      oldest first, for everyone who could see it
+- [ ] **Alt text on pictures you send**: a description field in the
+      upload's preview, sent as the spec's alt text and read by screen
+      readers; shown on hover or long press where it's there
+- [ ] **Math**: formulas Element sends (`data-mx-maths`) drawn as math,
+      and `$…$` / `$$…$$` in the message box sending them
+- [ ] **Hide message text in notifications**, if chosen: "New message
+      in #general", or only "New message", on the lock screen or
+      everywhere
+- [ ] **Folders for DMs and rooms**, as server folders are and as
+      Telegram's: filters of your own (Work, Family, Bots) on Home
+- [ ] **More than one window** on desktop: open a channel in a window of
+      its own, or two side by side, as Slack
+
+**Privacy and safety**
+
+- [ ] **App lock**: a PIN, fingerprint or face to open Miscord, after a
+      chosen time away; notifications say nothing while locked
+- [ ] **Screen security** on Android: no screenshots and a blank preview
+      in the app switcher (`FLAG_SECURE`), if chosen; an incognito
+      keyboard (no learning from what's typed)
+- [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
+      sends, for networks that block Matrix
+- [ ] **NSFW channels**: marked by the server's admins, behind a "you're
+      18 or over" the first time, media blurred until tapped; and a
+      setting to blur pictures in DMs from people you share no server
+      with, as Discord's sensitive media filter
+- [ ] **Lockdown during a raid**: one switch in server settings pausing
+      invites and joins (and knocking), and what newcomers can send,
+      until turned off or a chosen time
+- [ ] **Delete your account** from Settings, through MAS's account page
+      where it allows that, said plainly first (what goes, what stays
+      on others' screens)
+
+**Friends**
+
+- [ ] **Friends**, as Discord's: friend requests (a DM invite marked as
+      one), a friends list in account data, online friends first on
+      Home; Matrix has no friends of its own, so it's ours
+      (`com.miscord.friends`)
+- [ ] **Active now**: a panel on Home of what friends are playing and
+      listening to, from their activity (0.26), with the voice
+      channels they're in
+- [ ] **Join their game, listen along**: a button on someone's activity
+      where the game's rich presence offers joining (Discord RPC's join
+      secret) or the track can be opened in your own player
+
+**Calls**
+
+- [ ] **Background blur and virtual backgrounds** for cameras, done on
+      the device (a person-segmentation model), with a few pictures to
+      pick and your own
+- [ ] **Move a call to another device**: answer on the phone what the
+      desktop's in, and the desktop leaves quietly, with nobody seeing
+      you drop and rejoin
+- [ ] **Draw on a shared screen**: everyone in the call can point and
+      draw over it, gone after a few seconds
+
+**Bots and automation**
+
+- [ ] **Buttons, menus and forms in bots' messages**, as Discord's
+      components: none in Matrix yet, so ours (`com.miscord.components`)
+      written up as an MSC, with text other clients show in their place
+- [ ] **Workflows**, run by a service in the box: when someone joins,
+      send this; every Monday, post that; a form whose answers go to a
+      channel; set up from server settings, no code
+- [ ] **Out of office**: status from your calendar ("In a meeting" until
+      it ends), and an automatic reply to DMs while away, once a person
+
+**Ahead of its time**
+
+- [ ] **AI on the device, private by default and off until chosen**:
+      alt text written for pictures (you check it before sending),
+      search by meaning over the local index, notifications ranked by
+      what you open (with the cadence above), and the summaries,
+      translations and transcripts from section 7; on the device or
+      the box, never a third party's cloud
+- [ ] **One inbox**: more bridges in the box (Signal, WhatsApp,
+      Telegram, Slack, as mautrix makes them), so Miscord is where all
+      of someone's chats are, as Beeper; the Discord bridge shows how
+- [ ] **Carry on where you left off**: drafts (section 7), calls (above)
+      and where you were reading, from one device to the next
+- [ ] **Plugins, supported**: a sandboxed way to add to Miscord (WASM),
+      reviewed and listed in Settings, so nobody needs a modified client
+- [ ] **Offline and on the local network**: chat in the same house or at
+      a LAN party with no internet, synced to the server when it's back
+      (long term)
+
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
