@@ -343,6 +343,47 @@ every server at once.
       and stays as it is; what your scrobbler says, shared as playing,
       follows the choice above
 
+## History for newcomers, asked for and sent on its own (for a coming release)
+
+Joining a channel through its server (no invite to the channel itself)
+leaves everything said before as "Sent before you joined". The SDK
+already passes history on with an invite (MSC4268), but accepts it only
+from whoever invited you to that room, so it never applies to a server's
+channels, on our servers or anyone's. Miscord asks the members who were
+there, and their Miscord answers, without anyone having to do anything.
+
+- [ ] **Asking**: on joining a channel, or opening one with messages
+      locked like this, Miscord asks for their keys in an encrypted
+      to-device message (`com.miscord.history_request`: the room, and
+      which sessions are missing) to the members most likely to have
+      them: who sent the locked messages, then the server's admins.
+      If nobody answers, it asks again later, when someone comes online
+- [ ] **Answering**, by itself: a member's Miscord checks that whoever
+      asks is in the channel now, that the channel lets newcomers see
+      history (`shared` or `world_readable`), and that the asking device
+      is signed by its owner. It then sends what it holds for that room
+      and nothing else: only keys marked as shared history (MSC3061),
+      in an encrypted file, with the file's key in an encrypted
+      to-device message (`com.miscord.history_keys`). A short random
+      wait, and a "got it" from whoever asked, so the whole channel
+      doesn't answer at once
+- [ ] **Receiving**: keys are taken only for the channel asked about,
+      only from a member of it whose identity checks out, and the locked
+      messages open where they are. Like Element's shared history,
+      they're marked as passed on ("can't confirm who sent this")
+- [ ] **Settings → Privacy**: send history to newcomers automatically
+      (default), ask me first (a toast: "Nieminen asked for #general's
+      history. Send it?"), or never; and the same for DMs and group DMs,
+      where the default is ask me first
+- [ ] **Also with an invite**: inviting someone still uses MSC4268, so
+      Element users get history from us as well. Asking and answering
+      is Miscord to Miscord; with nobody on Miscord who was there, the
+      messages stay locked, and say so ("Nobody who was here could send
+      the history yet")
+- [ ] What can't be sent: messages from before the channel let newcomers
+      see history, and anything the members asked no longer have the
+      keys for. Their notice says which
+
 ## From the feature audit (2026-12-13)
 
 What other apps have and Miscord had nowhere, nor on this list (each
