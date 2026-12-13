@@ -446,6 +446,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         _NotifyDefaults(client: widget.client),
         const SizedBox(height: 24),
         const _QuietHoursSetting(),
+        if (_supported) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
         const SizedBox(height: 24),
         _heading(context, 'When Miscord is closed', small: true),
         if (!_supported)
@@ -761,6 +762,69 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
 }
 
 /// Hours this device keeps notifications quiet.
+/// Quiet on this phone while the account's active on another device.
+class _QuietWhileActiveSetting extends StatefulWidget {
+  const _QuietWhileActiveSetting();
+
+  @override
+  State<_QuietWhileActiveSetting> createState() => _QuietWhileActiveSettingState();
+}
+
+class _QuietWhileActiveSettingState extends State<_QuietWhileActiveSetting> {
+  int _minutes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    QuietWhileActive.load().then((m) {
+      if (mounted) setState(() => _minutes = m);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Quiet while I\'m at the computer',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+              ),
+              Text(
+                'Notifications here, while Miscord is closed, don\'t make a sound when you were just active '
+                'somewhere else. Needs your homeserver to share presence.',
+                style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        DropdownButton<int>(
+          key: const ValueKey('quiet-while-active'),
+          value: QuietWhileActive.choices.contains(_minutes) ? _minutes : 0,
+          dropdownColor: c.panel,
+          items: [
+            for (final m in QuietWhileActive.choices)
+              DropdownMenuItem(
+                value: m,
+                child: Text(m == 0 ? 'Off' : 'Active in the last $m min', style: TextStyle(color: c.text)),
+              ),
+          ],
+          onChanged: (m) {
+            if (m == null) return;
+            setState(() => _minutes = m);
+            QuietWhileActive.save(m).catchError((Object e) => debugPrint('quiet while active: $e'));
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _QuietHoursSetting extends StatefulWidget {
   const _QuietHoursSetting();
 

@@ -27646,6 +27646,8 @@ impl SseDecode for crate::api::types::MessageNotification {
         let mut var_serverName = <Option<String>>::sse_decode(deserializer);
         let mut var_conversationAvatar = <Option<String>>::sse_decode(deserializer);
         let mut var_cadence = <Option<crate::api::types::NotifyCadence>>::sse_decode(deserializer);
+        let mut var_talking = <Option<bool>>::sse_decode(deserializer);
+        let mut var_activeElsewhereMs = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::MessageNotification {
             room_id: var_roomId,
             event_id: var_eventId,
@@ -27662,6 +27664,8 @@ impl SseDecode for crate::api::types::MessageNotification {
             server_name: var_serverName,
             conversation_avatar: var_conversationAvatar,
             cadence: var_cadence,
+            talking: var_talking,
+            active_elsewhere_ms: var_activeElsewhereMs,
         };
     }
 }
@@ -34918,6 +34922,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::MessageNotification {
             self.server_name.into_into_dart().into_dart(),
             self.conversation_avatar.into_into_dart().into_dart(),
             self.cadence.into_into_dart().into_dart(),
+            self.talking.into_into_dart().into_dart(),
+            self.active_elsewhere_ms.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -40407,6 +40413,8 @@ impl SseEncode for crate::api::types::MessageNotification {
         <Option<String>>::sse_encode(self.server_name, serializer);
         <Option<String>>::sse_encode(self.conversation_avatar, serializer);
         <Option<crate::api::types::NotifyCadence>>::sse_encode(self.cadence, serializer);
+        <Option<bool>>::sse_encode(self.talking, serializer);
+        <Option<u64>>::sse_encode(self.active_elsewhere_ms, serializer);
     }
 }
 

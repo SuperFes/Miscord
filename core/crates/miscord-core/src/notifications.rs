@@ -64,6 +64,46 @@ pub struct MessageNotification {
     /// How often its conversation alerts; see [`crate::cadence`].
     #[serde(default)]
     pub cadence: crate::cadence::Cadence,
+    /// We posted there in the few minutes before it: we're in the
+    /// conversation, so it needn't pop up.
+    #[serde(default)]
+    pub talking: bool,
+    /// Found by a background check: how long ago our account was active
+    /// on another device, 0 for now; none where it isn't known.
+    #[serde(default)]
+    pub active_elsewhere_ms: Option<u64>,
+}
+
+/// How long after posting somewhere replies there stay quiet.
+const TALKING_MS: u64 = 5 * 60 * 1000;
+
+/// Whether we posted in `room` within [`TALKING_MS`] before `at`, from the
+/// messages it has in memory.
+async fn posted_lately(room: &Room, at: u64) -> bool {
+    let client = room.client();
+    let Some(me) = client.user_id().map(ToOwned::to_owned) else { return false };
+    let Some(cache) = client.event_cache() else { return false };
+    let Ok((events, _drop)) = cache.room(room.room_id()).await else { return false };
+    events
+        .rfind_map_event_in_memory_by(|event| {
+            let raw = event.raw();
+            let ts: u64 = raw.get_field("origin_server_ts").ok()??;
+            if ts > at {
+                return None;
+            }
+            if at - ts > TALKING_MS {
+                // Older than that, and so is all before it.
+                return Some(false);
+            }
+            let sender: String = raw.get_field("sender").ok()??;
+            let kind: String = raw.get_field("type").ok()??;
+            (sender == me.as_str() && matches!(kind.as_str(), "m.room.message" | "m.room.encrypted" | "m.sticker"))
+                .then_some(true)
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false)
 }
 
 fn level(mode: RoomNotificationMode) -> NotifyLevel {
@@ -543,6 +583,8 @@ pub(crate) async fn notification_for(
         conversation_avatar,
         silent: false,
         cadence,
+        talking: posted_lately(room, timestamp).await,
+        active_elsewhere_ms: None,
     }
 }
 

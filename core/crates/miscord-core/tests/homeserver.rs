@@ -8371,3 +8371,41 @@ async fn blocked_people_dont_reach_us() {
     me.unblock_user(&them).await.unwrap();
     tokio::time::timeout(WAIT, blocked.wait_for(|list| !list.contains(&them))).await.expect("never unlisted").unwrap();
 }
+
+/// A reply soon after we post in a conversation comes marked as us being
+/// in it, so it needn't pop up; the first message there isn't.
+#[tokio::test(flavor = "multi_thread")]
+async fn replies_just_after_we_post_come_marked() {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let (a, b) = (register(&hs, "talker").await, register(&hs, "replier").await);
+    let shared = create_room(&b, "chat", false, &[a.user_id().unwrap().to_owned()]).await;
+    a.join_room_by_id(&shared).await.unwrap();
+    let me = start(&hs, &localpart(&a), &scratch_dir(), false).await;
+    wait_for(&me, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let mut notes = me.notifications();
+    let next = |notes: &mut tokio::sync::broadcast::Receiver<miscord_core::notifications::MessageNotification>| {
+        let notes = notes.resubscribe();
+        async move {
+            let mut notes = notes;
+            tokio::time::timeout(WAIT, notes.recv()).await.expect("no notification").unwrap()
+        }
+    };
+    // Let the first sync settle, so only live messages notify.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let first = next(&mut notes);
+    b.get_room(&shared).unwrap().send(RoomMessageEventContent::text_plain("anyone here?")).await.unwrap();
+    let first = first.await;
+    assert_eq!(first.body, "anyone here?");
+    assert!(!first.talking);
+
+    let timeline = me.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    timeline.send(&Draft { text: "yes, me".into(), ..Default::default() }, None).await.unwrap();
+    wait_for_entries(&timeline, "our message", |e| texts(e).contains(&"yes, me")).await;
+    let reply = next(&mut notes);
+    b.get_room(&shared).unwrap().send(RoomMessageEventContent::text_plain("great")).await.unwrap();
+    let reply = reply.await;
+    assert_eq!(reply.body, "great");
+    assert!(reply.talking, "{reply:?}");
+}

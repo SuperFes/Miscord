@@ -1163,6 +1163,18 @@ impl Session {
     /// should notify. If this session is already syncing, returns what
     /// arrived while nobody was listening; nothing when the UI is.
     /// Rooms read since (on any device) are left out.
+    /// How long ago our account was last active, from the homeserver's
+    /// presence: 0 while it's active now. None where presence is off.
+    async fn active_elsewhere_ms(&self) -> Option<u64> {
+        use matrix_sdk::ruma::api::client::presence::get_presence;
+        let me = self.client.user_id()?.to_owned();
+        let response = self.client.send(get_presence::v3::Request::new(me)).await.ok()?;
+        if response.currently_active == Some(true) {
+            return Some(0);
+        }
+        response.last_active_ago.and_then(|d| u64::try_from(d.as_millis()).ok())
+    }
+
     pub async fn background_check(&self, timeout: Duration) -> Result<Vec<MessageNotification>> {
         if self.is_syncing() {
             if self.notify.sender.receiver_count() > 0 {
@@ -1245,8 +1257,12 @@ impl Session {
         let pending: Vec<_> = self.notify.pending.lock().unwrap().drain(..).collect();
         // A ringing call rings rather than saying it started.
         let ringing: HashSet<String> = self.ringing().into_iter().map(|r| r.room_id).collect();
+        // How lately we were active on another device: this one, checking in
+        // the background, says it's quiet.
+        let elsewhere = if pending.is_empty() { None } else { self.active_elsewhere_ms().await };
         Ok(pending
             .into_iter()
+            .map(|n| MessageNotification { active_elsewhere_ms: elsewhere, ..n })
             .filter(|n| !(ringing.contains(&n.room_id) && n.body == crate::notifications::STARTED_A_CALL))
             .filter(|n| {
                 let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(n.room_id.as_str()) else { return false };

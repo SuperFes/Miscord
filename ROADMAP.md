@@ -306,19 +306,20 @@ shown is all ours, so none of this needs the server.
 - [ ] Windows without the popup again (a toast's SuppressPopup, not in the
       plugin: a small native addition); checked on a phone that a high
       importance channel doesn't still peek
-- [ ] Android's background check knows what's showing (its active
-      notifications), so a quiet update there stays quiet too
+- [x] Android's background check knows what's showing (its active
+      notifications), and remembers how busy a conversation's been, so a
+      quiet update there stays quiet too
 - [x] **Mentions still get through**: a new mention in a quieted channel
       alerts once more; DMs follow their own cadence (every message by
       default)
-- [ ] **Already talking there**: replies in a channel you posted in the
+- [x] **Already talking there**: replies in a channel you posted in the
       last few minutes don't pop up
-- [ ] **Phone quiet while at the computer**, if chosen: a push that
+- [x] **Phone quiet while at the computer**, if chosen: a push that
       arrives while you were active elsewhere in the last N minutes
       (chosen, or Always notify) is shown silently, from our own presence
       (`currently_active`, `last_active_ago`); locking the screen is away
       at once (0.27). Servers with presence off notify as today
-- [ ] Tapping a quieted notification opens the channel at the first
+- [x] Tapping a quieted notification opens the channel at the first
       unread, not the newest
 
 ### History for newcomers, asked for and sent on its own

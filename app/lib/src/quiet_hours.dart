@@ -64,3 +64,30 @@ class QuietHours {
   @override
   int get hashCode => Object.hash(on, start, end);
 }
+
+/// On a phone: notifications found while Miscord is closed stay quiet if
+/// the account was active on another device within this many minutes (0
+/// for never), as you're at the computer. Kept on this device.
+abstract final class QuietWhileActive {
+  static const _key = 'notify.quietWhileActive';
+  static const choices = [0, 2, 5, 15];
+
+  static Future<int> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // A background check runs in its own isolate; see what the app saved.
+      await prefs.reload();
+      return prefs.getInt(_key) ?? 0;
+    } catch (e) {
+      debugPrint('quiet while active: $e');
+      return 0;
+    }
+  }
+
+  static Future<void> save(int minutes) async => (await SharedPreferences.getInstance()).setInt(_key, minutes);
+
+  /// Whether a notification stays quiet, our account having been active
+  /// elsewhere [activeAgoMs] ago, with [minutes] chosen.
+  static bool quiets(int minutes, int? activeAgoMs) =>
+      minutes > 0 && activeAgoMs != null && activeAgoMs <= minutes * 60 * 1000;
+}

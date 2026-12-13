@@ -21372,8 +21372,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MessageNotification dco_decode_message_notification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return MessageNotification(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_opt_String(arr[1]),
@@ -21390,6 +21390,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serverName: dco_decode_opt_String(arr[12]),
       conversationAvatar: dco_decode_opt_String(arr[13]),
       cadence: dco_decode_opt_box_autoadd_notify_cadence(arr[14]),
+      talking: dco_decode_opt_box_autoadd_bool(arr[15]),
+      activeElsewhereMs: dco_decode_opt_box_autoadd_u_64(arr[16]),
     );
   }
 
@@ -27145,6 +27147,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_serverName = sse_decode_opt_String(deserializer);
     var var_conversationAvatar = sse_decode_opt_String(deserializer);
     var var_cadence = sse_decode_opt_box_autoadd_notify_cadence(deserializer);
+    var var_talking = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_activeElsewhereMs = sse_decode_opt_box_autoadd_u_64(deserializer);
     return MessageNotification(
       roomId: var_roomId,
       eventId: var_eventId,
@@ -27161,6 +27165,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serverName: var_serverName,
       conversationAvatar: var_conversationAvatar,
       cadence: var_cadence,
+      talking: var_talking,
+      activeElsewhereMs: var_activeElsewhereMs,
     );
   }
 
@@ -33183,6 +33189,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.serverName, serializer);
     sse_encode_opt_String(self.conversationAvatar, serializer);
     sse_encode_opt_box_autoadd_notify_cadence(self.cadence, serializer);
+    sse_encode_opt_box_autoadd_bool(self.talking, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.activeElsewhereMs, serializer);
   }
 
   @protected

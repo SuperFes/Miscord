@@ -475,7 +475,7 @@ class SystemNotifier implements Notifier {
     if (recent.length > _keep) recent.removeRange(0, recent.length - _keep);
     // Whether this one alerts or only updates what's shown, as the
     // conversation's cadence says.
-    final alert = _cadence.alerts(key, n.cadence, showing: _counts.containsKey(key), mention: n.highlight);
+    final alert = await _alerts(n, key, account);
     final count = _counts[key] = (_counts[key] ?? 0) + 1;
     // Desktops stack a conversation's latest in one notification.
     final desktop = desktopText(n, place, [
@@ -489,7 +489,7 @@ class SystemNotifier implements Notifier {
         : n.highlight
         ? _mentions
         : _messages;
-    final payload = encodeTarget(n, account: account);
+    final payload = _firstPayload.putIfAbsent(key, () => encodeTarget(n, account: account));
     final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -779,10 +779,60 @@ class SystemNotifier implements Notifier {
   Future<void> clearFor(String roomId, String account) async {
     _recent.remove(_recentKey(roomId, account));
     _counts.remove(_recentKey(roomId, account));
+    _firstPayload.remove(_recentKey(roomId, account));
     await _plugin.cancel(id: notificationId(roomId, account: account));
   }
 
   static String _recentKey(String roomId, String account) => '$account $roomId';
+
+  /// Whether [n] alerts, as its cadence says. A background check is a new
+  /// run each time: what's showing it asks the system, and how busy the
+  /// conversation's been it keeps on the device.
+  Future<bool> _alerts(MessageNotification n, String key, String account) async {
+    final everyOne = (n.highlight || n.cadence == NotifyCadence.everyMessage) && n.talking != true;
+    var showing = _counts.containsKey(key);
+    SharedPreferences? prefs;
+    if (!_cadence.knows(key)) {
+      try {
+        if (!showing && (Platform.isAndroid || Platform.isIOS)) {
+          final id = notificationId(n.roomId, account: account);
+          for (final active in await _plugin.getActiveNotifications()) {
+            if (active.id != id) continue;
+            showing = true;
+            // Where its stack began, for tapping it to open there.
+            if (active.payload case final payload?) _firstPayload.putIfAbsent(key, () => payload);
+          }
+        }
+        if (!everyOne) {
+          prefs = await SharedPreferences.getInstance();
+          _cadence.recall(key, prefs.getString('$_cadencePrefix$key'));
+        }
+      } catch (e) {
+        debugPrint('notification cadence: $e');
+      }
+    }
+    // Found in the background while we're at another device: quiet, if chosen.
+    final elsewhere = n.activeElsewhereMs?.toInt();
+    final atComputer = elsewhere != null && QuietWhileActive.quiets(await QuietWhileActive.load(), elsewhere);
+    final alert =
+        _cadence.alerts(key, n.cadence, showing: showing, mention: n.highlight, talking: n.talking ?? false) &&
+        !atComputer;
+    if (!everyOne) {
+      try {
+        prefs ??= await SharedPreferences.getInstance();
+        if (_cadence.remember(key) case final saved?) await prefs.setString('$_cadencePrefix$key', saved);
+      } catch (e) {
+        debugPrint('notification cadence: $e');
+      }
+    }
+    return alert;
+  }
+
+  /// Each conversation's notification's target: its first message since it
+  /// went up, the first unread, where tapping it opens.
+  final _firstPayload = <String, String>{};
+
+  static const _cadencePrefix = 'notify.cadence.';
 }
 
 /// Does what a notification's action asks with [client]: marks the room

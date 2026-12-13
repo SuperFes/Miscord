@@ -132,6 +132,11 @@ pub struct MessageNotification {
     pub conversation_avatar: Option<String>,
     /// How often its conversation alerts; always there from the core.
     pub cadence: Option<NotifyCadence>,
+    /// We posted there just before: it needn't pop up.
+    pub talking: Option<bool>,
+    /// From a background check: how long ago (ms) our account was active
+    /// on another device, 0 for now.
+    pub active_elsewhere_ms: Option<u64>,
 }
 
 /// How often a conversation alerts; see `miscord_core::cadence`.
@@ -203,6 +208,8 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             server_name: n.server_name,
             conversation_avatar: n.conversation_avatar,
             cadence: Some(n.cadence.into()),
+            talking: Some(n.talking),
+            active_elsewhere_ms: n.active_elsewhere_ms,
         }
     }
 }

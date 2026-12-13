@@ -265,6 +265,8 @@ mod tests {
             conversation_avatar: None,
             silent: false,
             cadence: Default::default(),
+            talking: false,
+            active_elsewhere_ms: None,
         }
     }
 

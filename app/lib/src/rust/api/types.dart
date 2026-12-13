@@ -1103,6 +1103,13 @@ class MessageNotification {
   /// How often its conversation alerts; always there from the core.
   final NotifyCadence? cadence;
 
+  /// We posted there just before: it needn't pop up.
+  final bool? talking;
+
+  /// From a background check: how long ago (ms) our account was active
+  /// on another device, 0 for now.
+  final BigInt? activeElsewhereMs;
+
   const MessageNotification({
     required this.roomId,
     this.eventId,
@@ -1119,6 +1126,8 @@ class MessageNotification {
     this.serverName,
     this.conversationAvatar,
     this.cadence,
+    this.talking,
+    this.activeElsewhereMs,
   });
 
   @override
@@ -1137,7 +1146,9 @@ class MessageNotification {
       threadRoot.hashCode ^
       serverName.hashCode ^
       conversationAvatar.hashCode ^
-      cadence.hashCode;
+      cadence.hashCode ^
+      talking.hashCode ^
+      activeElsewhereMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1158,7 +1169,9 @@ class MessageNotification {
           threadRoot == other.threadRoot &&
           serverName == other.serverName &&
           conversationAvatar == other.conversationAvatar &&
-          cadence == other.cadence;
+          cadence == other.cadence &&
+          talking == other.talking &&
+          activeElsewhereMs == other.activeElsewhereMs;
 }
 
 /// A message by where it is.

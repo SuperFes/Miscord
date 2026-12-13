@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/notify_cadence.dart';
+import 'package:miscord/src/quiet_hours.dart';
 import 'package:miscord/src/rust/api/types.dart';
 
 void main() {
@@ -61,5 +62,37 @@ void main() {
       gate.alerts('busy', NotifyCadence.automatic, showing: i > 0, mention: false);
     }
     expect(gate.alerts('quiet', NotifyCadence.automatic, showing: false, mention: false), isTrue);
+  });
+
+  test('a later run carries on from what an earlier one remembered', () {
+    for (var i = 0; i < 4; i++) {
+      gate.alerts('room', NotifyCadence.automatic, showing: i > 0, mention: false);
+      now = now.add(const Duration(seconds: 10));
+    }
+    final saved = gate.remember('room');
+    // A background check, started afresh, sees it's busy and alerted lately.
+    final later = CadenceGate(clock: () => now)..recall('room', saved);
+    expect(later.knows('room'), isTrue);
+    expect(later.alerts('room', NotifyCadence.automatic, showing: false, mention: false), isFalse);
+    // Without what was remembered, it would have alerted.
+    expect(
+      CadenceGate(clock: () => now).alerts('room', NotifyCadence.automatic, showing: false, mention: false),
+      isTrue,
+    );
+    // Nonsense is ignored.
+    expect((CadenceGate()..recall('room', 'garbage')).knows('room'), isFalse);
+  });
+
+  test('while we\'re talking there, nothing pops up, a reply to us included', () {
+    expect(gate.alerts('room', NotifyCadence.everyMessage, showing: false, mention: true, talking: true), isFalse);
+    expect(gate.alerts('room', NotifyCadence.everyMessage, showing: false, mention: false), isTrue);
+  });
+
+  test('quiet on the phone while active at the computer, only if chosen', () {
+    expect(QuietWhileActive.quiets(5, 0), isTrue);
+    expect(QuietWhileActive.quiets(5, 4 * 60 * 1000), isTrue);
+    expect(QuietWhileActive.quiets(5, 6 * 60 * 1000), isFalse);
+    expect(QuietWhileActive.quiets(0, 0), isFalse);
+    expect(QuietWhileActive.quiets(5, null), isFalse);
   });
 }
