@@ -30089,11 +30089,15 @@ impl SseDecode for crate::api::timeline_types::Undecryptable {
         return match inner {
             0 => crate::api::timeline_types::Undecryptable::Waiting,
             1 => crate::api::timeline_types::Undecryptable::BeforeJoined,
-            2 => crate::api::timeline_types::Undecryptable::VerifyThisSession,
-            3 => crate::api::timeline_types::Undecryptable::NoBackup,
-            4 => crate::api::timeline_types::Undecryptable::WithheldUnverified,
-            5 => crate::api::timeline_types::Undecryptable::Withheld,
-            6 => crate::api::timeline_types::Undecryptable::UntrustedSender,
+            2 => crate::api::timeline_types::Undecryptable::NotMarkedShared,
+            3 => crate::api::timeline_types::Undecryptable::HistoryNotShared,
+            4 => crate::api::timeline_types::Undecryptable::NobodyHasKeys,
+            5 => crate::api::timeline_types::Undecryptable::NobodyToAsk,
+            6 => crate::api::timeline_types::Undecryptable::VerifyThisSession,
+            7 => crate::api::timeline_types::Undecryptable::NoBackup,
+            8 => crate::api::timeline_types::Undecryptable::WithheldUnverified,
+            9 => crate::api::timeline_types::Undecryptable::Withheld,
+            10 => crate::api::timeline_types::Undecryptable::UntrustedSender,
             _ => unreachable!("Invalid variant for Undecryptable: {}", inner),
         };
     }
@@ -37224,11 +37228,15 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Undecryptable
         match self {
             Self::Waiting => 0.into_dart(),
             Self::BeforeJoined => 1.into_dart(),
-            Self::VerifyThisSession => 2.into_dart(),
-            Self::NoBackup => 3.into_dart(),
-            Self::WithheldUnverified => 4.into_dart(),
-            Self::Withheld => 5.into_dart(),
-            Self::UntrustedSender => 6.into_dart(),
+            Self::NotMarkedShared => 2.into_dart(),
+            Self::HistoryNotShared => 3.into_dart(),
+            Self::NobodyHasKeys => 4.into_dart(),
+            Self::NobodyToAsk => 5.into_dart(),
+            Self::VerifyThisSession => 6.into_dart(),
+            Self::NoBackup => 7.into_dart(),
+            Self::WithheldUnverified => 8.into_dart(),
+            Self::Withheld => 9.into_dart(),
+            Self::UntrustedSender => 10.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -42300,11 +42308,15 @@ impl SseEncode for crate::api::timeline_types::Undecryptable {
             match self {
                 crate::api::timeline_types::Undecryptable::Waiting => 0,
                 crate::api::timeline_types::Undecryptable::BeforeJoined => 1,
-                crate::api::timeline_types::Undecryptable::VerifyThisSession => 2,
-                crate::api::timeline_types::Undecryptable::NoBackup => 3,
-                crate::api::timeline_types::Undecryptable::WithheldUnverified => 4,
-                crate::api::timeline_types::Undecryptable::Withheld => 5,
-                crate::api::timeline_types::Undecryptable::UntrustedSender => 6,
+                crate::api::timeline_types::Undecryptable::NotMarkedShared => 2,
+                crate::api::timeline_types::Undecryptable::HistoryNotShared => 3,
+                crate::api::timeline_types::Undecryptable::NobodyHasKeys => 4,
+                crate::api::timeline_types::Undecryptable::NobodyToAsk => 5,
+                crate::api::timeline_types::Undecryptable::VerifyThisSession => 6,
+                crate::api::timeline_types::Undecryptable::NoBackup => 7,
+                crate::api::timeline_types::Undecryptable::WithheldUnverified => 8,
+                crate::api::timeline_types::Undecryptable::Withheld => 9,
+                crate::api::timeline_types::Undecryptable::UntrustedSender => 10,
                 _ => {
                     unimplemented!("");
                 }

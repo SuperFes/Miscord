@@ -303,9 +303,12 @@ shown is all ours, so none of this needs the server.
 - [x] Silent updates per platform: Android's `silent` and
       `onlyAlertOnce`, iOS without banner or sound, Linux without sound at
       low urgency, Windows silent audio
-- [ ] Windows without the popup again (a toast's SuppressPopup, not in the
-      plugin: a small native addition); checked on a phone that a high
-      importance channel doesn't still peek
+- [x] Windows without the popup again: its text is bound, so a quiet
+      update changes the words of the notification showing (the toast's
+      data), which doesn't pop up; a new one only once it's gone (not yet
+      tried on a real Windows)
+- [ ] Checked on a phone that a high importance channel doesn't still
+      peek
 - [x] Android's background check knows what's showing (its active
       notifications), and remembers how busy a conversation's been, so a
       quiet update there stays quiet too
@@ -361,9 +364,13 @@ there, and their Miscord answers, without anyone having to do anything.
       is Miscord to Miscord; with nobody on Miscord who was there, the
       messages stay locked, and say so ("Nobody who was here could send
       the history yet")
-- [ ] What can't be sent: messages from before the channel let newcomers
-      see history, and anything the members asked no longer have the
-      keys for. Their notice says which
+- [x] What can't be sent: an answer names what its sender holds that
+      wasn't marked as history for newcomers, and what it doesn't have;
+      the locked messages say which ("not marked as history for
+      newcomers", "those who were here no longer have the keys"), and
+      that history here isn't shared, or that nobody who was here is
+      around. Tried on Synapse: the sender gone, the admin asked never
+      had it
 
 ### From 1.0
 

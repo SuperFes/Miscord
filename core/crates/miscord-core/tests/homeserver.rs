@@ -8226,6 +8226,93 @@ async fn history_reaches_newcomer(ask_first: bool) {
     }
 }
 
+/// When those asked don't have a message's keys, its notice says so: the
+/// sender has left, and the admin asked joined after it was sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn history_nobody_has_says_so() {
+    use matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind, Undecryptable};
+
+    let hs = homeserver_or_skip!();
+    let (a, b, c) = (register(&hs, "sentit").await, register(&hs, "adminlate").await, register(&hs, "newest").await);
+    let sender = start(&hs, &localpart(&a), &scratch_dir(), false).await;
+    let admin = start(&hs, &localpart(&b), &scratch_dir(), false).await;
+    let newcomer = start(&hs, &localpart(&c), &scratch_dir(), false).await;
+
+    let mut request = CreateRoom::new();
+    request.name = Some("gone".into());
+    request.preset = Some(RoomPreset::PublicChat);
+    let admin_id = b.user_id().unwrap().to_owned();
+    let levels = serde_json::json!({ "users": { admin_id.as_str(): 100 } });
+    request.power_level_content_override = Some(Raw::new(&levels).unwrap().cast_unchecked());
+    let room_id = sender.client().create_room(request).await.unwrap().room_id().to_owned();
+    let room = sender.client().get_room(&room_id).unwrap();
+    room.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !room.latest_encryption_state().await.unwrap().is_encrypted() {
+        assert!(tokio::time::Instant::now() < deadline, "the room never became encrypted");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    room.send(RoomMessageEventContent::text_plain("nobody kept this")).await.unwrap();
+
+    // The admin joins after it, never opens it, and the sender leaves.
+    admin.client().join_room_by_id(&room_id).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let synced = admin.client().get_room(&room_id);
+        let is_admin = match &synced {
+            Some(r) => r.power_levels().await.is_ok_and(|l| l.for_user(&admin_id) == matrix_sdk::ruma::events::room::power_levels::UserPowerLevel::Int(matrix_sdk::ruma::Int::new(100).unwrap())),
+            None => false,
+        };
+        if is_admin {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the admin never saw their power");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    room.leave().await.unwrap();
+
+    newcomer.client().join_room_by_id(&room_id).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let synced = newcomer.client().get_room(&room_id);
+        let ready = match &synced {
+            Some(r) => r.power_levels().await.is_ok_and(|l| l.for_user(&admin_id) == matrix_sdk::ruma::events::room::power_levels::UserPowerLevel::Int(matrix_sdk::ruma::Int::new(100).unwrap())),
+            None => false,
+        };
+        if ready {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the newcomer never saw the room");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let timeline = newcomer.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let (_, _stream) = timeline.subscribe().await;
+    let _ = timeline.paginate_back(20).await;
+    // Asking waits a moment to gather, the admin's answer up to fifteen
+    // seconds.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        let reasons: Vec<_> = entries
+            .iter()
+            .filter_map(|e| match e {
+                TimelineEntry::Event(e) => match e.content {
+                    EntryContent::UnableToDecrypt { reason } => Some(reason),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        if reasons.contains(&Undecryptable::NobodyHasKeys) {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never told nobody has it: {reasons:?}");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
 /// A channel and then its server upgraded: Miscord's own state goes along,
 /// the server lists the new channel in the old one's place, the server's
 /// new version keeps its channels, and a member sees each as moved until

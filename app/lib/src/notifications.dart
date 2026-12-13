@@ -490,6 +490,12 @@ class SystemNotifier implements Notifier {
         ? _mentions
         : _messages;
     final payload = _firstPayload.putIfAbsent(key, () => encodeTarget(n, account: account));
+    final id = notificationId(n.roomId, account: account);
+    final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
+    // Windows pops up whatever it's shown again, so its text is bound: a
+    // quiet update changes the words of the one showing, which doesn't.
+    final windowsText = {_windowsTitle: desktopTitle, _windowsBody: desktop.body};
+    if (Platform.isWindows && !alert && await _updateWindows(id, windowsText)) return;
     final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -561,6 +567,7 @@ class SystemNotifier implements Notifier {
               ],
       ),
       windows: WindowsNotificationDetails(
+        bindings: windowsText,
         images: [
           if (windowsAvatar != null)
             WindowsImage(
@@ -587,23 +594,39 @@ class SystemNotifier implements Notifier {
               ],
       ),
     );
-    final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
     await _plugin.show(
-      id: notificationId(n.roomId, account: account),
+      id: id,
       // Android and iOS say which account under the title; elsewhere, the title does.
       title: Platform.isAndroid || Platform.isIOS
           ? title
-          : Platform.isLinux || Platform.isWindows
+          : Platform.isWindows
+          ? '{$_windowsTitle}'
+          : Platform.isLinux
           ? desktopTitle
           : (label == null ? title : '$title · $label'),
       body: switch (Platform.operatingSystem) {
         'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
-        'windows' => desktop.body,
+        'windows' => '{$_windowsBody}',
         _ => body,
       },
       notificationDetails: details,
       payload: payload,
     );
+  }
+
+  static const _windowsTitle = 'title';
+  static const _windowsBody = 'body';
+
+  /// Changes the words of Windows notification [id], if it's still there,
+  /// without it popping up again.
+  Future<bool> _updateWindows(int id, Map<String, String> text) async {
+    try {
+      final windows = _plugin.resolvePlatformSpecificImplementation<FlutterLocalNotificationsWindows>();
+      return await windows?.updateBindings(id: id, bindings: text) == NotificationUpdateResult.success;
+    } catch (e) {
+      debugPrint('update notification: $e');
+      return false;
+    }
   }
 
   /// [avatar] as a file for a Windows notification, which takes pictures

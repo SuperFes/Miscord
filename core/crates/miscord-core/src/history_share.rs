@@ -12,6 +12,10 @@
 //! `shared_history`), in an encrypted file ([`KEYS`]). Whoever asked takes
 //! only that room's keys, and tells the others it has them ([`DONE`]), so
 //! the channel doesn't all answer at once.
+//!
+//! What can't be sent is said too: an answer names the sessions its sender
+//! holds that weren't meant for later members, and those it doesn't have,
+//! and the locked messages say why they stay locked ([`Unsendable`]).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -27,12 +31,12 @@ use matrix_sdk::ruma::events::room::history_visibility::HistoryVisibility;
 use matrix_sdk::ruma::events::room::member::MembershipState;
 use matrix_sdk::ruma::events::room::{EncryptedFile, MediaSource};
 use matrix_sdk::ruma::serde::Raw;
-use matrix_sdk::ruma::{OwnedDeviceId, OwnedRoomId, OwnedUserId, RoomId, UserId};
+use matrix_sdk::ruma::{EventId, OwnedDeviceId, OwnedRoomId, OwnedUserId, RoomId, UserId};
 use matrix_sdk::{Client, Room, RoomState};
 use matrix_sdk_base::crypto::CollectStrategy;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tokio::sync::watch;
+use tokio::sync::{broadcast, watch};
 use tracing::{debug, info, warn};
 
 use crate::privacy::{Privacy, SendHistory};
@@ -61,6 +65,8 @@ const MOST_WAIT_MS: u64 = 15_000;
 const ANSWERS_FOR: Duration = Duration::from_secs(30 * 60);
 /// Requests remembered as done.
 const MOST_DONE: usize = 256;
+/// Locked messages remembered per room, to say why they stay locked.
+const MOST_REMEMBERED: usize = 5_000;
 /// PBKDF2 rounds for the file sent, whose passphrase is random and travels
 /// Olm-encrypted, so it needn't be slow to guess.
 const SENT_ROUNDS: u32 = 10_000;
@@ -86,13 +92,48 @@ struct Request {
     asked: Vec<OwnedUserId>,
 }
 
+/// Why a message sent before we joined stays locked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Unsendable {
+    /// Not marked as history for later members (MSC3061) by whoever sent
+    /// it: the app they used doesn't, or the room didn't share history
+    /// then.
+    NotMarked,
+    /// The room doesn't share its history with later members now.
+    Closed,
+    /// Those asked don't have its keys any more.
+    NoKeys,
+    /// Nobody who was there to ask.
+    NobodyToAsk,
+}
+
+/// An answer: the keys we can send, if any, and what of the rest we can't.
 #[derive(Debug, Serialize, Deserialize)]
 struct Keys {
     request_id: String,
     room_id: OwnedRoomId,
-    file: EncryptedFile,
-    passphrase: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file: Option<EncryptedFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    passphrase: Option<String>,
     count: usize,
+    /// Sessions asked for that we hold, but weren't meant for later members.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    not_shared: Vec<String>,
+    /// Sessions asked for that we don't hold.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    missing: Vec<String>,
+}
+
+/// What's known of a room's locked messages.
+#[derive(Debug, Default)]
+struct Fates {
+    /// The session each locked message is in, by event ID.
+    events: HashMap<String, String>,
+    sessions: HashMap<String, Unsendable>,
+    /// What goes for them all: the room keeps history from newcomers, or
+    /// there's nobody to ask.
+    all: Option<Unsendable>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -141,6 +182,9 @@ pub struct HistoryShare {
     done: Mutex<VecDeque<String>>,
     held: Mutex<HashMap<String, Held>>,
     asks: watch::Sender<Vec<HistoryAsk>>,
+    fates: Mutex<HashMap<OwnedRoomId, Fates>>,
+    /// Rooms whose locked messages have a new reason to be.
+    changed: broadcast::Sender<OwnedRoomId>,
 }
 
 impl HistoryShare {
@@ -154,6 +198,46 @@ impl HistoryShare {
             done: Default::default(),
             held: Default::default(),
             asks: watch::Sender::new(Vec::new()),
+            fates: Default::default(),
+            changed: broadcast::Sender::new(16),
+        }
+    }
+
+    /// Why the locked message `event_id` in `room` stays so, once known.
+    pub fn unsendable(&self, room: &RoomId, event_id: &str) -> Option<Unsendable> {
+        let fates = self.fates.lock().unwrap();
+        let fates = fates.get(room)?;
+        let session = fates.events.get(event_id)?;
+        fates.sessions.get(session).copied().or(fates.all)
+    }
+
+    /// Rooms whose locked messages have a new reason to be, as it comes.
+    pub fn changes(&self) -> broadcast::Receiver<OwnedRoomId> {
+        self.changed.subscribe()
+    }
+
+    /// Says why sessions of `room` stay locked: `all` for every one, or
+    /// `sessions` each; [`Unsendable::NotMarked`] isn't taken back by
+    /// [`Unsendable::NoKeys`].
+    fn learn(&self, room: &RoomId, all: Option<Option<Unsendable>>, sessions: &[(String, Unsendable)]) {
+        let changed = {
+            let mut fates = self.fates.lock().unwrap();
+            let fates = fates.entry(room.to_owned()).or_default();
+            let mut changed = false;
+            if let Some(all) = all {
+                changed |= std::mem::replace(&mut fates.all, all) != all;
+            }
+            for (session, why) in sessions {
+                let was = fates.sessions.get(session).copied();
+                if was != Some(*why) && was != Some(Unsendable::NotMarked) {
+                    fates.sessions.insert(session.clone(), *why);
+                    changed = true;
+                }
+            }
+            changed
+        };
+        if changed {
+            let _ = self.changed.send(room.to_owned());
         }
     }
 
@@ -162,9 +246,25 @@ impl HistoryShare {
         self.asks.subscribe()
     }
 
-    /// A message in `room` sent before we joined, by `sender` with the
-    /// Megolm session `session_id`: asked for shortly, with any others.
-    pub fn locked(self: &Arc<Self>, client: &Client, room: &RoomId, sender: &UserId, session_id: &str) {
+    /// A message in `room` sent before we joined, `event_id` by `sender`
+    /// with the Megolm session `session_id`: asked for shortly, with any
+    /// others.
+    pub fn locked(
+        self: &Arc<Self>,
+        client: &Client,
+        room: &RoomId,
+        event_id: Option<&EventId>,
+        sender: &UserId,
+        session_id: &str,
+    ) {
+        if let Some(event_id) = event_id {
+            let mut fates = self.fates.lock().unwrap();
+            let events = &mut fates.entry(room.to_owned()).or_default().events;
+            if events.len() >= MOST_REMEMBERED {
+                events.clear();
+            }
+            events.insert(event_id.to_string(), session_id.to_owned());
+        }
         if self
             .last_asked
             .lock()
@@ -217,7 +317,11 @@ impl HistoryShare {
         let room = client
             .get_room(room_id)
             .ok_or_else(|| Error::UnknownRoom(room_id.to_string()))?;
-        if room.state() != RoomState::Joined || !shares_history(&room) {
+        if room.state() != RoomState::Joined {
+            return Ok(());
+        }
+        if !shares_history(&room) {
+            self.learn(room_id, Some(Some(Unsendable::Closed)), &[]);
             return Ok(());
         }
         let me = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
@@ -232,8 +336,10 @@ impl HistoryShare {
         }
         if users.is_empty() {
             debug!(%room_id, "nobody who was there to ask for the history");
+            self.learn(room_id, Some(Some(Unsendable::NobodyToAsk)), &[]);
             return Ok(());
         }
+        self.learn(room_id, Some(None), &[]);
         let mut devices = Vec::new();
         for user in &users {
             match client.encryption().get_user_devices(user).await {
@@ -340,30 +446,50 @@ impl HistoryShare {
         let passphrase = random_id();
         let path = self.data_dir.join(format!("history-{}.txt", random_id()));
         let mut count = 0;
+        let (mut held_ids, mut not_shared) = (HashSet::new(), Vec::new());
         let exported = client
             .encryption()
             .export_room_keys(path.clone(), &passphrase, |s| {
-                let take = s.room_id() == room_id
-                    && s.shared_history()
-                    && (wanted.is_empty() || wanted.contains(s.session_id()));
-                count += usize::from(take);
-                take
+                if s.room_id() != room_id || !(wanted.is_empty() || wanted.contains(s.session_id())) {
+                    return false;
+                }
+                held_ids.insert(s.session_id().to_owned());
+                if !s.shared_history() {
+                    not_shared.push(s.session_id().to_owned());
+                    return false;
+                }
+                count += 1;
+                true
             })
             .await;
+        let missing: Vec<String> = wanted
+            .iter()
+            .filter(|w| !held_ids.contains(**w))
+            .map(|w| (*w).to_owned())
+            .collect();
         let armored = exported.map_err(Error::from).and_then(|()| Ok(std::fs::read(&path)?));
         let _ = std::fs::remove_file(&path);
         let armored = armored?;
-        if count == 0 {
+        if count == 0 && not_shared.is_empty() && missing.is_empty() {
             debug!(room = %room_id, "none of what was asked is ours to send");
             return Ok(());
         }
-        let file = client.upload_encrypted_file(&mut armored.as_slice()).await?;
+        let (file, passphrase) = if count == 0 {
+            (None, None)
+        } else {
+            (
+                Some(client.upload_encrypted_file(&mut armored.as_slice()).await?),
+                Some(passphrase),
+            )
+        };
         let keys = Keys {
             request_id: request.request_id.clone(),
             room_id: room_id.clone(),
             file,
             passphrase,
             count,
+            not_shared,
+            missing,
         };
         let device = client
             .encryption()
@@ -381,6 +507,10 @@ impl HistoryShare {
                 CollectStrategy::AllDevices,
             )
             .await?;
+        if keys.count == 0 {
+            debug!(room = %room_id, to = %held.from, "told a newcomer what history can't be sent");
+            return Ok(());
+        }
         self.mark_done(&request.request_id);
         info!(room = %room_id, to = %held.from, count, "sent a newcomer the room's earlier history");
         Ok(())
@@ -405,12 +535,25 @@ impl HistoryShare {
             debug!(%from, "history keys from someone not in the room, or an unsigned device; ignored");
             return Ok(());
         }
+        let cant: Vec<_> = keys
+            .not_shared
+            .iter()
+            .map(|s| (s.clone(), Unsendable::NotMarked))
+            .chain(keys.missing.iter().map(|s| (s.clone(), Unsendable::NoKeys)))
+            .collect();
+        if !cant.is_empty() {
+            self.learn(&keys.room_id, None, &cant);
+        }
+        let (Some(file), Some(passphrase)) = (keys.file, keys.passphrase) else {
+            debug!(%from, not_shared = keys.not_shared.len(), missing = keys.missing.len(), "history that can't be sent");
+            return Ok(());
+        };
         let request = MediaRequestParameters {
-            source: MediaSource::Encrypted(Box::new(keys.file)),
+            source: MediaSource::Encrypted(Box::new(file)),
             format: MediaFormat::File,
         };
         let armored = client.media().get_media_content(&request, false).await?;
-        let exported = matrix_sdk_base::crypto::decrypt_room_key_export(armored.as_slice(), &keys.passphrase)
+        let exported = matrix_sdk_base::crypto::decrypt_room_key_export(armored.as_slice(), &passphrase)
             .map_err(|e| Error::Invalid(format!("history keys: {e}")))?;
         let found = exported.len();
         let ours: Vec<_> = exported
@@ -655,6 +798,55 @@ mod tests {
         }
         assert!(!share.is_done("0"));
         assert!(share.is_done(&(MOST_DONE + 9).to_string()));
+    }
+
+    #[test]
+    fn why_messages_stay_locked_is_kept_by_session() {
+        let dir = std::env::temp_dir();
+        let share = Arc::new(HistoryShare::new(
+            &dir,
+            Arc::new(Privacy::load(&dir.join("miscord-history-share-test"))),
+        ));
+        let room: OwnedRoomId = "!a:b.c".try_into().unwrap();
+        let client_less = |event: &str, session: &str| {
+            let mut fates = share.fates.lock().unwrap();
+            fates
+                .entry(room.clone())
+                .or_default()
+                .events
+                .insert(event.into(), session.into());
+        };
+        client_less("$1", "s1");
+        client_less("$2", "s2");
+        let mut changes = share.changes();
+        assert_eq!(share.unsendable(&room, "$1"), None);
+        share.learn(
+            &room,
+            None,
+            &[("s1".into(), Unsendable::NotMarked), ("s2".into(), Unsendable::NoKeys)],
+        );
+        assert_eq!(changes.try_recv().unwrap(), room);
+        // Someone else not having it doesn't make it shareable.
+        share.learn(&room, None, &[("s1".into(), Unsendable::NoKeys)]);
+        assert!(changes.try_recv().is_err());
+        assert_eq!(share.unsendable(&room, "$1"), Some(Unsendable::NotMarked));
+        assert_eq!(share.unsendable(&room, "$2"), Some(Unsendable::NoKeys));
+        // Nobody to ask goes for the rest.
+        client_less("$3", "s3");
+        share.learn(&room, Some(Some(Unsendable::NobodyToAsk)), &[]);
+        assert_eq!(share.unsendable(&room, "$3"), Some(Unsendable::NobodyToAsk));
+        assert_eq!(share.unsendable(&room, "$2"), Some(Unsendable::NoKeys));
+        share.learn(&room, Some(None), &[]);
+        assert_eq!(share.unsendable(&room, "$3"), None);
+    }
+
+    #[test]
+    fn answers_read_without_keys() {
+        let keys: Keys =
+            serde_json::from_value(json!({ "request_id": "r", "room_id": "!a:b.c", "count": 0, "missing": ["s"] }))
+                .unwrap();
+        assert!(keys.file.is_none() && keys.passphrase.is_none() && keys.not_shared.is_empty());
+        assert_eq!(keys.missing, ["s"]);
     }
 
     #[test]

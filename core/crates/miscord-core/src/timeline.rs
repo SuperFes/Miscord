@@ -196,8 +196,19 @@ pub enum SendState {
 pub enum Undecryptable {
     /// The key may still come, from the sender or our other sessions.
     Waiting,
-    /// Sent before we joined: never meant for us.
+    /// Sent before we joined: never meant for us, though someone who was
+    /// there may send it.
     BeforeJoined,
+    /// Sent before we joined, not marked as history for later members by
+    /// whoever sent it: nobody may send it.
+    NotMarkedShared,
+    /// Sent before we joined; the room doesn't share its history with
+    /// later members now.
+    HistoryNotShared,
+    /// Sent before we joined; those asked no longer have its keys.
+    NobodyHasKeys,
+    /// Sent before we joined, with nobody who was there to ask.
+    NobodyToAsk,
     /// Older history needs this session verified, to get keys from backup.
     VerifyThisSession,
     /// Older history needs a key backup, which the account doesn't have.
@@ -279,7 +290,40 @@ fn note_locked(history: &Arc<crate::history_share::HistoryShare>, room: &Room, i
         return;
     };
     if *cause == UtdCause::SentBeforeWeJoined {
-        history.locked(&room.client(), room.room_id(), event.sender(), session_id);
+        history.locked(&room.client(), room.room_id(), event.event_id(), event.sender(), session_id);
+    }
+}
+
+/// A message sent before we joined, with why it stays locked if that's
+/// known.
+fn with_unsendable(entry: &mut TimelineEntry, history: &crate::history_share::HistoryShare, room: &matrix_sdk::ruma::RoomId) {
+    use crate::history_share::Unsendable;
+    let TimelineEntry::Event(event) = entry else { return };
+    let EntryContent::UnableToDecrypt { reason } = &mut event.content else {
+        return;
+    };
+    let ItemId::Event(id) = &event.id else { return };
+    if *reason != Undecryptable::BeforeJoined {
+        return;
+    }
+    *reason = match history.unsendable(room, id) {
+        Some(Unsendable::NotMarked) => Undecryptable::NotMarkedShared,
+        Some(Unsendable::Closed) => Undecryptable::HistoryNotShared,
+        Some(Unsendable::NoKeys) => Undecryptable::NobodyHasKeys,
+        Some(Unsendable::NobodyToAsk) => Undecryptable::NobodyToAsk,
+        None => return,
+    };
+}
+
+impl EntryDiff {
+    fn entries_mut(&mut self) -> Vec<&mut TimelineEntry> {
+        match self {
+            Self::Append { values } | Self::Reset { values } => values.iter_mut().collect(),
+            Self::PushFront { value } | Self::PushBack { value } | Self::Insert { value, .. } | Self::Set { value, .. } => {
+                vec![value]
+            }
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -1349,17 +1393,43 @@ impl RoomTimeline {
         enum Update {
             Diffs(Vec<VectorDiff<Arc<TimelineItem>>>),
             Edited(OwnedEventId),
+            /// Why locked messages stay so, newly known.
+            Unsendable,
         }
         let (items, stream) = self.timeline.subscribe().await;
         let me = self.me.clone();
         let late = self.late.as_ref().map(|(l, _)| l.clone());
-        let first = entries(items.clone(), &me, late.as_deref());
         let locked = self.history.clone().map(|h| (h, self.timeline.room().clone()));
         if let Some((history, room)) = &locked {
             for item in &items {
                 note_locked(history, room, item);
             }
         }
+        let fix = {
+            let locked = locked.clone();
+            move |entry: &mut TimelineEntry| {
+                if let Some((history, room)) = &locked {
+                    with_unsendable(entry, history, room.room_id());
+                }
+            }
+        };
+        let mut first = entries(items.clone(), &me, late.as_deref());
+        first.iter_mut().for_each(&fix);
+        let room_id = self.timeline.room().room_id().to_owned();
+        let unsendable = futures_util::stream::unfold(locked.as_ref().map(|(h, _)| h.changes()), move |rx| {
+            let room_id = room_id.clone();
+            async move {
+                let mut rx = rx?;
+                loop {
+                    match rx.recv().await {
+                        Ok(room) if room == room_id => return Some((Update::Unsendable, Some(rx))),
+                        Ok(_) | Err(RecvError::Lagged(_)) => continue,
+                        Err(RecvError::Closed) => return None,
+                    }
+                }
+            }
+        });
+        let keep_shown = late.is_some() || locked.is_some();
         // Edits to messages it has, as they come: the item it's at, again.
         let edited = futures_util::stream::unfold(late.as_ref().map(|l| l.changed.subscribe()), |rx| async move {
             let mut rx = rx?;
@@ -1372,7 +1442,8 @@ impl RoomTimeline {
             }
         });
         let mut shown = items;
-        let stream = futures_util::stream::select(stream.map(Update::Diffs), edited)
+        let updates = futures_util::stream::select(stream.map(Update::Diffs), edited);
+        let stream = futures_util::stream::select(updates, unsendable)
             .map(move |update| match update {
                 Update::Diffs(diffs) => diffs
                     .into_iter()
@@ -1382,17 +1453,37 @@ impl RoomTimeline {
                                 note_locked(history, room, item);
                             }
                         }
-                        if late.is_some() {
+                        if keep_shown {
                             d.clone().apply(&mut shown);
                         }
-                        diff(d, &me, late.as_deref())
+                        let mut d = diff(d, &me, late.as_deref());
+                        d.entries_mut().into_iter().for_each(&fix);
+                        d
                     })
                     .collect(),
                 Update::Edited(id) => shown
                     .iter()
                     .position(|i| i.as_event().and_then(|e| e.event_id()) == Some(&id))
-                    .map(|index| EntryDiff::Set { index: index as u32, value: entry_with(&shown[index], &me, late.as_deref()) })
+                    .map(|index| {
+                        let mut value = entry_with(&shown[index], &me, late.as_deref());
+                        fix(&mut value);
+                        EntryDiff::Set { index: index as u32, value }
+                    })
                     .into_iter()
+                    .collect(),
+                // Each locked message again, with its reason.
+                Update::Unsendable => shown
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, item)| {
+                        let mut value = entry_with(item, &me, late.as_deref());
+                        let TimelineEntry::Event(e) = &value else { return None };
+                        if !matches!(e.content, EntryContent::UnableToDecrypt { reason: Undecryptable::BeforeJoined }) {
+                            return None;
+                        }
+                        fix(&mut value);
+                        Some(EntryDiff::Set { index: index as u32, value })
+                    })
                     .collect(),
             })
             .filter(|diffs: &Vec<EntryDiff>| std::future::ready(!diffs.is_empty()));

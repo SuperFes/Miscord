@@ -1490,6 +1490,22 @@ class _Content extends StatelessWidget {
             Icons.lock_rounded,
             'Sent before you joined. Waiting for someone who was here to share it',
           ),
+          Undecryptable.notMarkedShared => (
+            Icons.lock_rounded,
+            'Sent before you joined, and not marked as history for newcomers, so nobody can share it',
+          ),
+          Undecryptable.historyNotShared => (
+            Icons.lock_rounded,
+            'Sent before you joined. History here isn\'t shared with newcomers',
+          ),
+          Undecryptable.nobodyHasKeys => (
+            Icons.lock_rounded,
+            'Sent before you joined. Those who were here no longer have the keys to share it',
+          ),
+          Undecryptable.nobodyToAsk => (
+            Icons.lock_rounded,
+            'Sent before you joined. Nobody who was here is around to share it yet',
+          ),
           Undecryptable.verifyThisSession => (
             Icons.gpp_maybe_rounded,
             'Verify this session to read messages from before it signed in',

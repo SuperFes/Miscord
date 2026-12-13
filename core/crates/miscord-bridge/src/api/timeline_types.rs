@@ -36,6 +36,10 @@ impl From<TimelineKind> for core::TimelineKind {
 pub enum Undecryptable {
     Waiting,
     BeforeJoined,
+    NotMarkedShared,
+    HistoryNotShared,
+    NobodyHasKeys,
+    NobodyToAsk,
     VerifyThisSession,
     NoBackup,
     WithheldUnverified,
@@ -49,6 +53,10 @@ impl From<core::Undecryptable> for Undecryptable {
         match u {
             U::Waiting => Self::Waiting,
             U::BeforeJoined => Self::BeforeJoined,
+            U::NotMarkedShared => Self::NotMarkedShared,
+            U::HistoryNotShared => Self::HistoryNotShared,
+            U::NobodyHasKeys => Self::NobodyHasKeys,
+            U::NobodyToAsk => Self::NobodyToAsk,
             U::VerifyThisSession => Self::VerifyThisSession,
             U::NoBackup => Self::NoBackup,
             U::WithheldUnverified => Self::WithheldUnverified,

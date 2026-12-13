@@ -991,6 +991,10 @@ enum TimelineKind {
 enum Undecryptable {
   waiting,
   beforeJoined,
+  notMarkedShared,
+  historyNotShared,
+  nobodyHasKeys,
+  nobodyToAsk,
   verifyThisSession,
   noBackup,
   withheldUnverified,
