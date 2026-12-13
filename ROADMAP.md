@@ -372,9 +372,10 @@ there, and their Miscord answers, without anyone having to do anything.
       messages open where they are. Like Element's shared history,
       they're marked as passed on ("can't confirm who sent this")
 - [ ] **Settings → Privacy**: send history to newcomers automatically
-      (default), ask me first (a toast: "Nieminen asked for #general's
-      history. Send it?"), or never; and the same for DMs and group DMs,
-      where the default is ask me first
+      (on by default), ask me first (a toast: "Nieminen asked for
+      #general's history. Send it?"), or never. One setting for servers,
+      DMs and group DMs alike; someone added to a group DM is invited,
+      so they get its history through MSC4268 anyway
 - [ ] **Also with an invite**: inviting someone still uses MSC4268, so
       Element users get history from us as well. Asking and answering
       is Miscord to Miscord; with nobody on Miscord who was there, the
