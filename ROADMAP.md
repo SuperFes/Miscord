@@ -334,6 +334,23 @@ shown is all ours, so none of this needs the server.
       their own category, which can be let through Do Not Disturb; iOS
       marks them time sensitive
 
+### Nothing lost on leaving a screen
+
+From an audit (2026-12-13) of state kept only by a screen.
+
+- [x] About's update check and download, kept while About's closed
+- [x] Account export kept to save when Settings was left; import and
+      moving to another account ask before stopping on Back
+- [x] Message drafts per channel, DM and thread (text after a restart too)
+- [x] Unsaved settings ask before they're thrown away
+- [x] Files still sending finish after the room's left; upgrades, new
+      servers and Discord's bring-over can't be lost or started twice
+- [x] Collapsed categories, Discover, GIF categories, packs and sessions
+      come back as they were
+- [ ] The timeline's scroll position per room (opening around where it
+      was read, rather than at the bottom)
+- [ ] Search's scope and results kept while its panel's closed
+
 ### History for newcomers, asked for and sent on its own
 
 Joining a channel through its server (no invite to the channel itself)
