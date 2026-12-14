@@ -469,7 +469,7 @@ left (picked 2026-12-13).
       and setting a VIP room's level to all messages took its VIP rule
       away; both fixed, tried on Synapse
 
-## Next: 0.30, pictures your way, and catching up
+## 0.30, pictures your way, and catching up (tagged 2026-12-14)
 
 Pictures in any format and the whole history for newcomers, asked for
 on 2026-12-14; the picture editor, channel backgrounds and a place to
@@ -553,7 +553,13 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Activity, server by server (0.31)
+## Next: 0.31, what you're playing, and who with
+
+Picked on 2026-12-14: activity server by server, which friends and
+Active now build on; joining a friend's game; cards for app stores; and
+two smaller ones, a proxy and deleting your account.
+
+### Activity, server by server
 
 What you're playing and listening to, shown only where you choose
 (asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
@@ -584,58 +590,7 @@ every server at once.
       and stays as it is; what your scrobbler says, shared as playing,
       follows the choice above
 
-## From the feature audit (2026-12-13)
-
-What other apps have and Miscord had nowhere, nor on this list (each
-looked for in the code first), and what a chat app ahead of its time
-could do. All agreed as worth doing; releases not yet picked. The everyday basics, app lock and NSFW channels went to 0.29; next
-friends, background blur and bot buttons.
-
-**Pictures, your way**
-
-- [ ] **Crop and rotate wherever a picture is picked**: your avatar and
-      banner (in the profile editor and each server profile), a server's
-      icon, banner and invite splash, a channel's icon, nameplate
-      pictures, emoji and stickers. Fit to the shape it's shown in
-      (round avatar, a banner's width, square emoji), drag and pinch to
-      place, rotate by quarters, flip; done on the device before
-      uploading, so the original never leaves it. Animated pictures
-      (GIF, WebP, APNG) crop with their frames, or pass through as they
-      are until that's done
-- [ ] **Edit a picture before sending**, the same editor from the
-      upload's preview: crop, rotate, draw on it, and blur or black out
-      a part (faces, a name, an address), as Signal and Telegram
-- [ ] **Channel backgrounds** (asked for 2026-12-13): a picture behind a
-      channel's messages. Set by the server's admins for everyone (a
-      state event in the channel, with how it's toned), or by you for
-      yourself on any channel or DM (kept in your account, over the
-      server's); Settings → Appearance turns them all off, or only the
-      servers'. Text stays readable on it whatever the theme
-- [ ] **Toning a picture** in the same editor, for backgrounds first and
-      then banners and the rest: lighten, darken, blur, vignette,
-      saturation, contrast, a tint in the theme's colour, and a dim that
-      follows light and dark mode; done on the device, the original kept
-      to tone again later
-
-**Everyday basics**
-
-- [ ] **Folders for DMs and rooms**, as server folders are and as
-      Telegram's: filters of your own (Work, Family, Bots) on Home
-- [ ] **More than one window** on desktop: open a channel in a window of
-      its own, or two side by side, as Slack
-
-**Privacy and safety**
-
-- [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
-      sends, for networks that block Matrix
-- [ ] **Lockdown during a raid**: one switch in server settings pausing
-      invites and joins (and knocking), and what newcomers can send,
-      until turned off or a chosen time
-- [ ] **Delete your account** from Settings, through MAS's account page
-      where it allows that, said plainly first (what goes, what stays
-      on others' screens)
-
-**Friends**
+### Friends
 
 - [ ] **Friends**, as Discord's: friend requests (a DM invite marked as
       one), a friends list in account data, online friends first on
@@ -648,6 +603,45 @@ friends, background blur and bot buttons.
       where the game's rich presence offers joining (Discord RPC's join
       secret) or the track can be opened in your own player
 
+### App store cards
+
+Asked about on 2026-12-14, after the game stores.
+
+- [ ] **Apps from the Microsoft Store**, on the game stores' card
+- [ ] **App stores' cards**: the App Store, Flathub, Snap Store, F-Droid
+      and IzzyOnDroid, Homebrew, the AUR, Open VSX and JetBrains
+      Marketplace: the app's icon, who makes it, its version, rating,
+      price and screenshots, where the store gives them; one switch,
+      "App stores", in Settings → Privacy
+  - [ ] Maybe: Google Play (no API, so its page, and kept up with)
+
+### Smaller ones
+
+- [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
+      sends, for networks that block Matrix
+- [ ] **Delete your account** from Settings, through MAS's account page
+      where it allows that, said plainly first (what goes, what stays
+      on others' screens)
+
+## From the feature audit (2026-12-13)
+
+What other apps have and Miscord had nowhere, nor on this list (each
+looked for in the code first), and what a chat app ahead of its time
+could do. All agreed as worth doing; releases not yet picked. The everyday basics, app lock and NSFW channels went to 0.29; the
+pictures to 0.30; friends, the proxy and deleting your account to 0.31.
+
+**Everyday basics**
+
+- [ ] **Folders for DMs and rooms**, as server folders are and as
+      Telegram's: filters of your own (Work, Family, Bots) on Home
+- [ ] **More than one window** on desktop: open a channel in a window of
+      its own, or two side by side, as Slack
+
+**Privacy and safety**
+
+- [ ] **Lockdown during a raid**: one switch in server settings pausing
+      invites and joins (and knocking), and what newcomers can send,
+      until turned off or a chosen time
 **Calls**
 
 - [ ] **Background blur and virtual backgrounds** for cameras, done on
