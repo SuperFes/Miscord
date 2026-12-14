@@ -13,6 +13,15 @@
 //! only that room's keys, and tells the others it has them ([`DONE`]), so
 //! the channel doesn't all answer at once.
 //!
+//! Besides the messages on screen, a newcomer asks once for a room's whole
+//! history (`all`), and keeps asking about it every [`WHOLE_EVERY`] while
+//! anything's still locked: each member answers with every key they hold
+//! for it, from as far back as they were there, so it isn't closed by the
+//! first answer. Our requests are kept on disk and answers to them taken for
+//! [`ANSWERS_FOR`], so members who were away answer when their Miscord next
+//! starts (the server holds the request for them); a request waiting for
+//! our owner's yes is kept too.
+//!
 //! What can't be sent is said too: an answer names the sessions its sender
 //! holds that weren't meant for later members, and those it doesn't have,
 //! and the locked messages say why they stay locked ([`Unsendable`]).
@@ -20,7 +29,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
@@ -61,8 +70,14 @@ const MOST_SESSIONS: usize = 200;
 /// The longest an answer waits at random, so that whoever answers first
 /// can stop the rest.
 const MOST_WAIT_MS: u64 = 15_000;
-/// Answers to a request are taken for this long.
-const ANSWERS_FOR: Duration = Duration::from_secs(30 * 60);
+/// Answers to a request are taken for this long: whoever has the keys may
+/// be away for a while.
+const ANSWERS_FOR: Duration = Duration::from_secs(14 * 24 * 60 * 60);
+/// A room's whole history is asked for again after this, while any of it
+/// is still locked: someone who has it may have come since.
+const WHOLE_EVERY: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// Where what's kept across restarts goes, in the session's folder.
+const SAVED: &str = "history-share.json";
 /// Requests remembered as done.
 const MOST_DONE: usize = 256;
 /// Locked messages remembered per room, to say why they stay locked.
@@ -72,7 +87,7 @@ const MOST_REMEMBERED: usize = 5_000;
 const SENT_ROUNDS: u32 = 10_000;
 
 /// Someone asking for a room's history, waiting for our yes or no.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HistoryAsk {
     pub request_id: String,
     pub room_id: String,
@@ -90,6 +105,10 @@ struct Request {
     /// Everyone asked, for the newcomer's [`DONE`].
     #[serde(default)]
     asked: Vec<OwnedUserId>,
+    /// The room's whole history: every key the member holds for it that's
+    /// meant for later members. Older Miscords read no `session_ids` as all.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    all: bool,
 }
 
 /// Why a message sent before we joined stays locked.
@@ -142,13 +161,23 @@ struct Done {
 }
 
 /// A request of ours, still taking answers.
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Asked {
     room_id: OwnedRoomId,
     users: Vec<OwnedUserId>,
-    at: Instant,
+    /// When, in seconds since 1970.
+    at: u64,
     /// Whether the others have been told it's done.
     told: bool,
+    /// For the whole history: every answer is taken, none closes it.
+    #[serde(default)]
+    all: bool,
+}
+
+impl Asked {
+    fn open(&self) -> bool {
+        now().saturating_sub(self.at) < ANSWERS_FOR.as_secs()
+    }
 }
 
 /// Locked messages noticed in a room, not yet asked for.
@@ -161,7 +190,7 @@ struct Locked {
 }
 
 /// A request we were asked, held for our owner's answer.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Held {
     request: Request,
     from: OwnedUserId,
@@ -185,21 +214,78 @@ pub struct HistoryShare {
     fates: Mutex<HashMap<OwnedRoomId, Fates>>,
     /// Rooms whose locked messages have a new reason to be.
     changed: broadcast::Sender<OwnedRoomId>,
+    /// When each room's whole history was last asked for, in seconds since
+    /// 1970.
+    whole: Mutex<HashMap<OwnedRoomId, u64>>,
+}
+
+/// What's kept across restarts: our requests still open, those we were
+/// asked held for our owner, and when rooms' whole histories were asked for.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Saved {
+    #[serde(default)]
+    ours: HashMap<String, Asked>,
+    #[serde(default)]
+    held: Vec<(Held, HistoryAsk)>,
+    #[serde(default)]
+    whole: HashMap<OwnedRoomId, u64>,
 }
 
 impl HistoryShare {
     pub fn new(data_dir: &Path, privacy: Arc<Privacy>) -> Self {
+        let saved: Saved = std::fs::read(data_dir.join(SAVED))
+            .ok()
+            .and_then(|data| {
+                serde_json::from_slice(&data)
+                    .map_err(|e| warn!("history share: {e}"))
+                    .ok()
+            })
+            .unwrap_or_default();
+        let ours = saved.ours.into_iter().filter(|(_, a)| a.open()).collect();
+        let asks = saved.held.iter().map(|(_, ask)| ask.clone()).collect();
+        let held = saved
+            .held
+            .into_iter()
+            .map(|(held, _)| (held.request.request_id.clone(), held))
+            .collect();
         Self {
             data_dir: data_dir.to_owned(),
             privacy,
             locked: Default::default(),
             last_asked: Default::default(),
-            ours: Default::default(),
+            ours: Mutex::new(ours),
             done: Default::default(),
-            held: Default::default(),
-            asks: watch::Sender::new(Vec::new()),
+            held: Mutex::new(held),
+            asks: watch::Sender::new(asks),
             fates: Default::default(),
             changed: broadcast::Sender::new(16),
+            whole: Mutex::new(saved.whole),
+        }
+    }
+
+    /// Keeps what must outlast a restart; see [`Saved`].
+    fn save(&self) {
+        let held = {
+            let held = self.held.lock().unwrap();
+            let asks = self.asks.borrow();
+            held.values()
+                .filter_map(|h| {
+                    let ask = asks.iter().find(|a| a.request_id == h.request.request_id)?;
+                    Some((h.clone(), ask.clone()))
+                })
+                .collect()
+        };
+        let saved = Saved {
+            ours: self.ours.lock().unwrap().clone(),
+            held,
+            whole: self.whole.lock().unwrap().clone(),
+        };
+        let path = self.data_dir.join(SAVED);
+        let written = serde_json::to_vec(&saved)
+            .map_err(std::io::Error::other)
+            .and_then(|data| write_atomically(&path, &data));
+        if let Err(e) = written {
+            warn!("couldn't keep the history requests: {e}");
         }
     }
 
@@ -350,33 +436,54 @@ impl HistoryShare {
         if devices.is_empty() {
             return Ok(());
         }
+        self.last_asked
+            .lock()
+            .unwrap()
+            .insert(room_id.to_owned(), Instant::now());
+        let whole_due = self
+            .whole
+            .lock()
+            .unwrap()
+            .get(room_id)
+            .is_none_or(|at| now().saturating_sub(*at) >= WHOLE_EVERY.as_secs());
+        // One request: the sessions on screen, by name, so what can't be
+        // sent is said; and, when it's due, everything else as well.
         let request = Request {
             request_id: random_id(),
             room_id: room_id.to_owned(),
             session_ids: locked.sessions.into_iter().take(MOST_SESSIONS).collect(),
             asked: users.clone(),
+            all: whole_due,
         };
         let content = Raw::new(&request)?.cast_unchecked();
-        self.last_asked
-            .lock()
-            .unwrap()
-            .insert(room_id.to_owned(), Instant::now());
         client
             .encryption()
             .encrypt_and_send_raw_to_device(devices.iter().collect(), REQUEST, content, CollectStrategy::AllDevices)
             .await?;
-        info!(%room_id, people = users.len(), sessions = request.session_ids.len(), "asked for the room's earlier history");
+        info!(
+            %room_id,
+            people = users.len(),
+            sessions = request.session_ids.len(),
+            whole = request.all,
+            "asked for the room's earlier history"
+        );
+        if request.all {
+            self.whole.lock().unwrap().insert(room_id.to_owned(), now());
+        }
         let mut ours = self.ours.lock().unwrap();
-        ours.retain(|_, a| a.at.elapsed() < ANSWERS_FOR);
+        ours.retain(|_, a| a.open());
         ours.insert(
             request.request_id,
             Asked {
                 room_id: room_id.to_owned(),
                 users,
-                at: Instant::now(),
+                at: now(),
                 told: false,
+                all: request.all,
             },
         );
+        drop(ours);
+        self.save();
         Ok(())
     }
 
@@ -389,6 +496,7 @@ impl HistoryShare {
             asks.len() != before
         });
         let Some(held) = held else { return Ok(()) };
+        self.save();
         if send { self.send(client, &held).await } else { Ok(()) }
     }
 
@@ -426,7 +534,7 @@ impl HistoryShare {
             all.insert(ask.request_id.clone(), held);
             drop(all);
             self.asks.send_modify(|asks| asks.push(ask));
-            return;
+            return self.save();
         }
         // A wait at random, so whoever answers first can stop the others.
         tokio::time::sleep(Duration::from_millis(random_u64() % MOST_WAIT_MS)).await;
@@ -437,12 +545,16 @@ impl HistoryShare {
 
     async fn send(&self, client: &Client, held: &Held) -> Result<()> {
         let request = &held.request;
-        if self.is_done(&request.request_id) {
+        if !request.all && self.is_done(&request.request_id) {
             debug!(room = %request.room_id, "someone already sent this history");
             return Ok(());
         }
         let room_id = request.room_id.clone();
+        // Those named: each is sent, or said why not. With `all`, the rest
+        // of the room's keys go too; with nothing named, all of them did
+        // before `all` was.
         let wanted: HashSet<&str> = request.session_ids.iter().map(String::as_str).collect();
+        let everything = request.all || wanted.is_empty();
         let passphrase = random_id();
         let path = self.data_dir.join(format!("history-{}.txt", random_id()));
         let mut count = 0;
@@ -450,7 +562,7 @@ impl HistoryShare {
         let exported = client
             .encryption()
             .export_room_keys(path.clone(), &passphrase, |s| {
-                if s.room_id() != room_id || !(wanted.is_empty() || wanted.contains(s.session_id())) {
+                if s.room_id() != room_id || !(everything || wanted.contains(s.session_id())) {
                     return false;
                 }
                 held_ids.insert(s.session_id().to_owned());
@@ -518,16 +630,11 @@ impl HistoryShare {
 
     /// Keys for a request of ours: taken, for its room only.
     async fn take(&self, client: &Client, keys: Keys, from: OwnedUserId, device: OwnedDeviceId) -> Result<()> {
-        let fits = self
-            .ours
-            .lock()
-            .unwrap()
-            .get(&keys.request_id)
-            .is_some_and(|a| a.room_id == keys.room_id && a.at.elapsed() < ANSWERS_FOR);
-        if !fits {
+        let asked = self.ours.lock().unwrap().get(&keys.request_id).cloned();
+        let Some(asked) = asked.filter(|a| a.room_id == keys.room_id && a.open()) else {
             debug!(%from, "history keys for nothing we asked; ignored");
             return Ok(());
-        }
+        };
         let room = client
             .get_room(&keys.room_id)
             .ok_or_else(|| Error::UnknownRoom(keys.room_id.to_string()))?;
@@ -572,8 +679,19 @@ impl HistoryShare {
         let imported = client.encryption().import_room_keys(path.clone(), &passphrase).await;
         let _ = std::fs::remove_file(&path);
         let imported = imported.map_err(|e| Error::Invalid(format!("history keys: {e}")))?;
-        info!(room = %keys.room_id, %from, taken = imported.imported_count, of = found, "got the room's earlier history");
-        self.tell_done(client, &keys.request_id).await;
+        info!(
+            room = %keys.room_id,
+            %from,
+            taken = imported.imported_count,
+            of = found,
+            whole = asked.all,
+            "got the room's earlier history"
+        );
+        // Each member has the keys from their own time there: the whole
+        // history takes every answer.
+        if !asked.all {
+            self.tell_done(client, &keys.request_id).await;
+        }
         Ok(())
     }
 
@@ -589,6 +707,7 @@ impl HistoryShare {
                 _ => return,
             }
         };
+        self.save();
         let mut devices = Vec::new();
         for user in &users {
             if let Ok(found) = client.encryption().get_user_devices(user).await {
@@ -629,12 +748,15 @@ impl HistoryShare {
     /// Someone else answered a request: it's no longer ours to answer.
     fn answered(&self, request_id: &str) {
         self.mark_done(request_id);
-        self.held.lock().unwrap().remove(request_id);
+        let was_held = self.held.lock().unwrap().remove(request_id).is_some();
         self.asks.send_if_modified(|asks| {
             let before = asks.len();
             asks.retain(|a| a.request_id != request_id);
             asks.len() != before
         });
+        if was_held {
+            self.save();
+        }
     }
 }
 
@@ -757,6 +879,19 @@ async fn admins(room: &Room) -> Vec<OwnedUserId> {
     users.into_iter().map(|(user, _)| user.clone()).collect()
 }
 
+/// Writes `data` to `path` through a temporary file, so a crash halfway
+/// never leaves half of it.
+fn write_atomically(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let temporary = path.with_extension("json.new");
+    std::fs::write(&temporary, data)?;
+    std::fs::rename(&temporary, path)
+}
+
+/// Seconds since 1970.
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 fn random_bytes<const N: usize>() -> [u8; N] {
     let mut bytes = [0; N];
     getrandom::fill(&mut bytes).expect("the system's random numbers");
@@ -775,6 +910,82 @@ fn random_u64() -> u64 {
 mod tests {
     use super::*;
 
+    /// A folder of its own for each test, as a session has.
+    fn test_dir() -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("miscord-history-share-{}", random_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn requests_and_held_asks_outlast_a_restart() {
+        let dir = test_dir();
+        let privacy = || Arc::new(Privacy::load(&dir.join("privacy")));
+        let room: OwnedRoomId = "!a:b.c".try_into().unwrap();
+        {
+            let share = HistoryShare::new(&dir, privacy());
+            let asked = |at, all| Asked {
+                room_id: room.clone(),
+                users: vec![],
+                at,
+                told: false,
+                all,
+            };
+            let mut ours = share.ours.lock().unwrap();
+            ours.insert("open".into(), asked(now() - 3 * 24 * 60 * 60, true));
+            ours.insert("stale".into(), asked(now() - ANSWERS_FOR.as_secs() - 1, false));
+            drop(ours);
+            share.whole.lock().unwrap().insert(room.clone(), 42);
+            let request = Request {
+                request_id: "r".into(),
+                room_id: room.clone(),
+                session_ids: vec![],
+                asked: vec![],
+                all: true,
+            };
+            share.held.lock().unwrap().insert(
+                "r".into(),
+                Held {
+                    request,
+                    from: "@a:b.c".try_into().unwrap(),
+                    device: "D".into(),
+                },
+            );
+            share.asks.send_modify(|a| {
+                a.push(HistoryAsk {
+                    request_id: "r".into(),
+                    room_id: room.to_string(),
+                    room_name: Some("general".into()),
+                    user_id: "@a:b.c".into(),
+                    user_name: None,
+                })
+            });
+            share.save();
+        }
+        let again = HistoryShare::new(&dir, privacy());
+        let ours = again.ours.lock().unwrap();
+        // An answer days late still counts; one past the window doesn't.
+        assert!(ours.get("open").is_some_and(|a| a.all));
+        assert!(!ours.contains_key("stale"));
+        assert_eq!(again.whole.lock().unwrap().get(&room), Some(&42));
+        assert!(again.held.lock().unwrap().get("r").is_some_and(|h| h.request.all));
+        assert_eq!(again.asks().borrow()[0].room_name.as_deref(), Some("general"));
+    }
+
+    #[test]
+    fn whole_history_requests_say_so_and_older_ones_read() {
+        let whole = Request {
+            request_id: "r".into(),
+            room_id: "!a:b.c".try_into().unwrap(),
+            session_ids: vec![],
+            asked: vec![],
+            all: true,
+        };
+        assert_eq!(serde_json::to_value(&whole).unwrap()["all"], true);
+        let some = Request { all: false, ..whole };
+        assert!(serde_json::to_value(&some).unwrap().get("all").is_none());
+    }
+
     #[test]
     fn requests_read_without_their_optional_parts() {
         let request: Request = serde_json::from_value(json!({ "request_id": "r", "room_id": "!a:b.c" })).unwrap();
@@ -791,8 +1002,8 @@ mod tests {
 
     #[test]
     fn done_requests_are_remembered_a_while() {
-        let dir = std::env::temp_dir();
-        let share = HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("miscord-history-share-test"))));
+        let dir = test_dir();
+        let share = HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("privacy"))));
         for n in 0..MOST_DONE + 10 {
             share.mark_done(&n.to_string());
         }
@@ -802,11 +1013,8 @@ mod tests {
 
     #[test]
     fn why_messages_stay_locked_is_kept_by_session() {
-        let dir = std::env::temp_dir();
-        let share = Arc::new(HistoryShare::new(
-            &dir,
-            Arc::new(Privacy::load(&dir.join("miscord-history-share-test"))),
-        ));
+        let dir = test_dir();
+        let share = Arc::new(HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("privacy")))));
         let room: OwnedRoomId = "!a:b.c".try_into().unwrap();
         let client_less = |event: &str, session: &str| {
             let mut fates = share.fates.lock().unwrap();
@@ -851,13 +1059,14 @@ mod tests {
 
     #[test]
     fn an_answer_elsewhere_drops_a_held_request() {
-        let dir = std::env::temp_dir();
-        let share = HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("miscord-history-share-test"))));
+        let dir = test_dir();
+        let share = HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("privacy"))));
         let request = Request {
             request_id: "r".into(),
             room_id: "!a:b.c".try_into().unwrap(),
             session_ids: vec![],
             asked: vec![],
+            all: false,
         };
         share.held.lock().unwrap().insert(
             "r".into(),

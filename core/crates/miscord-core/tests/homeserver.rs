@@ -8270,6 +8270,118 @@ async fn history_reaches_newcomer(ask_first: bool) {
     }
 }
 
+/// Nobody needs to be online at once: the member with the keys is away
+/// when the newcomer asks, the newcomer has quit by the time the member's
+/// Miscord starts and answers, and the history opens when the newcomer's
+/// starts again, the request kept on disk.
+#[tokio::test(flavor = "multi_thread")]
+async fn history_reaches_newcomer_across_absences() {
+    use matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let (here, later) = (register(&hs, "wasaway").await, register(&hs, "cameafter").await);
+    let (owner_dir, newcomer_dir) = (scratch_dir(), scratch_dir());
+    let signed_in = |dir: std::path::PathBuf, user: String| {
+        let hs = hs.clone();
+        async move {
+            let (session, secret) = Session::login(&dir, &hs, &user, PASSWORD, None).await.unwrap();
+            let session = Arc::new(session);
+            session.disable_sliding_sync();
+            (session, secret)
+        }
+    };
+    let syncing = |session: &Arc<Session>| {
+        let session = session.clone();
+        tokio::spawn(async move { session.sync(|_| {}).await })
+    };
+    // Answers go only to, and are only taken from, devices their owner has
+    // signed: nobody leaves before theirs is.
+    let signed = |session: Arc<Session>| async move {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while !session.client().encryption().cross_signing_status().await.is_some_and(|s| s.is_complete()) {
+            assert!(tokio::time::Instant::now() < deadline, "cross-signing never came");
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    };
+
+    let (owner, owner_secret) = signed_in(owner_dir.clone(), localpart(&here)).await;
+    let owner_sync = syncing(&owner);
+    let mut request = CreateRoom::new();
+    request.name = Some("while away".into());
+    request.preset = Some(RoomPreset::PublicChat);
+    let room_id = owner.client().create_room(request).await.unwrap().room_id().to_owned();
+    let room = owner.client().get_room(&room_id).unwrap();
+    room.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !room.latest_encryption_state().await.unwrap().is_encrypted() {
+        assert!(tokio::time::Instant::now() < deadline, "the room never became encrypted");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    room.send(RoomMessageEventContent::text_plain("said long before")).await.unwrap();
+    signed(owner.clone()).await;
+    // The member goes away.
+    owner_sync.abort();
+    let _ = owner_sync.await;
+    drop((room, owner));
+
+    let (newcomer, newcomer_secret) = signed_in(newcomer_dir.clone(), localpart(&later)).await;
+    let newcomer_sync = syncing(&newcomer);
+    newcomer.client().join_room_by_id(&room_id).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while newcomer.client().get_room(&room_id).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "the newcomer never saw the room");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let timeline = newcomer.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let (_, stream) = timeline.subscribe().await;
+    let _ = timeline.paginate_back(20).await;
+    // Asked, a few seconds after the locked message was seen; kept on disk.
+    let saved = newcomer_dir.join("history-share.json");
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !std::fs::read_to_string(&saved).is_ok_and(|s| s.contains("\"all\":true")) {
+        // Looked at, as the app's screen does, so its locked message is noticed.
+        let (entries, _) = timeline.subscribe().await;
+        assert!(tokio::time::Instant::now() < deadline, "the newcomer never asked: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    signed(newcomer.clone()).await;
+    // And quits.
+    newcomer_sync.abort();
+    let _ = newcomer_sync.await;
+    drop((stream, timeline, newcomer));
+
+    // The member's Miscord starts, finds the request waiting, and answers.
+    let owner = Arc::new(Session::restore(&owner_dir, &owner_secret, None).await.unwrap());
+    owner.disable_sliding_sync();
+    let _owner_sync = syncing(&owner);
+    // Answering waits up to fifteen seconds, so whoever's first can stop the rest.
+    tokio::time::sleep(Duration::from_secs(20)).await;
+
+    // The newcomer's starts again, and takes the answer to the kept request.
+    let newcomer = Arc::new(Session::restore(&newcomer_dir, &newcomer_secret, None).await.unwrap());
+    newcomer.disable_sliding_sync();
+    let _newcomer_sync = syncing(&newcomer);
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while newcomer.client().get_room(&room_id).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "the newcomer's room never came back");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let timeline = newcomer.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let (_, _stream) = timeline.subscribe().await;
+    let _ = timeline.paginate_back(20).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        if texts(&entries).contains(&"said long before") {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the history never opened: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
 /// When those asked don't have a message's keys, its notice says so: the
 /// sender has left, and the admin asked joined after it was sent.
 #[tokio::test(flavor = "multi_thread")]
