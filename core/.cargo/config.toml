@@ -1,0 +1,5 @@
+[env]
+# rav1d (AVIF pictures) asks 32-bit ARM's CPU what it has through a std
+# macro only nightly Rust lets crates use: allowed for rav1d alone, so the
+# 32-bit Android APK can show AVIF too. Nothing else gets nightly features.
+RUSTC_BOOTSTRAP = "rav1d"

@@ -178,6 +178,8 @@ class RustBuilder {
         environment.targetTempDir,
       ],
       environment: await _buildEnvironment(),
+      // Miscord: from the crate, so cargo finds core/.cargo/config.toml.
+      workingDirectory: environment.manifestDir,
     );
     return path.join(
       environment.targetTempDir,
