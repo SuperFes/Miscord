@@ -8,6 +8,8 @@ import 'package:pasteboard/pasteboard.dart';
 
 import '../theme.dart';
 import '../picture_formats.dart';
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 /// A file waiting in the composer to be sent: one on disk, or bytes such as
 /// a pasted image.
@@ -18,9 +20,26 @@ class PendingUpload {
 
   PendingUpload.bytes(Uint8List this.bytes, {required this.name}) : path = null;
 
+  /// [from], edited in the picture editor: [bytes] go instead, its alt
+  /// text kept, and the original kept to edit again from.
+  PendingUpload.edited(PendingUpload from, EditedPicture edited)
+    : bytes = edited.bytes,
+      name = edited.filename,
+      path = null,
+      original = from.original ?? from,
+      edit = edited.edit {
+    altText = from.altText;
+  }
+
   final String? path;
   final Uint8List? bytes;
   final String name;
+
+  /// Before it was edited, and what was done to it.
+  PendingUpload? original;
+  PictureEdit? edit;
+
+  Future<Uint8List> read() async => bytes ?? await File(path!).readAsBytes();
 
   /// A picture's description for those who can't see it, sent as its alt
   /// text.
@@ -166,10 +185,13 @@ class _UploadDropTargetState extends State<UploadDropTarget> {
 
 /// The files about to be sent, as cards above the message box.
 class AttachmentTray extends StatelessWidget {
-  const AttachmentTray({super.key, required this.files, required this.onRemove});
+  const AttachmentTray({super.key, required this.files, required this.onRemove, this.onReplace});
 
   final List<PendingUpload> files;
   final ValueChanged<PendingUpload> onRemove;
+
+  /// A picture edited: the first goes, the second takes its place.
+  final void Function(PendingUpload old, PendingUpload edited)? onReplace;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +206,11 @@ class AttachmentTray extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
         itemCount: files.length,
         separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => _AttachmentCard(file: files[i], onRemove: () => onRemove(files[i])),
+        itemBuilder: (context, i) => _AttachmentCard(
+          file: files[i],
+          onRemove: () => onRemove(files[i]),
+          onReplace: onReplace == null ? null : (edited) => onReplace!(files[i], edited),
+        ),
       ),
     );
   }
@@ -262,10 +288,11 @@ class _AltTextDialogState extends State<_AltTextDialog> {
 }
 
 class _AttachmentCard extends StatefulWidget {
-  const _AttachmentCard({required this.file, required this.onRemove});
+  const _AttachmentCard({required this.file, required this.onRemove, this.onReplace});
 
   final PendingUpload file;
   final VoidCallback onRemove;
+  final ValueChanged<PendingUpload>? onReplace;
 
   @override
   State<_AttachmentCard> createState() => _AttachmentCardState();
@@ -273,6 +300,31 @@ class _AttachmentCard extends StatefulWidget {
 
 class _AttachmentCardState extends State<_AttachmentCard> {
   PendingUpload get file => widget.file;
+
+  /// Opens the editor on the picture as it was picked, with what was done
+  /// to it before.
+  Future<void> _edit() async {
+    final from = file.original ?? file;
+    final Uint8List bytes;
+    try {
+      bytes = await from.read();
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t open it: ${e.message}')));
+      return;
+    }
+    if (!mounted) return;
+    final edited = await editPicture(
+      context,
+      bytes,
+      from.name,
+      PictureFrame.message,
+      tools: const {EditTool.tone, EditTool.draw, EditTool.hide},
+      edit: file.edit,
+    );
+    if (edited == null || !mounted) return;
+    widget.onReplace?.call(PendingUpload.edited(file, edited));
+  }
 
   Widget _corner(
     BuildContext context, {
@@ -362,6 +414,16 @@ class _AttachmentCardState extends State<_AttachmentCard> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (file.isImage && widget.onReplace != null) ...[
+                  _corner(
+                    context,
+                    key: const ValueKey('edit-upload'),
+                    tip: 'Edit: crop, draw, hide a part',
+                    icon: Icon(Icons.edit_rounded, size: 17, color: file.edit == null ? c.textMuted : c.accent),
+                    onTap: _edit,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 if (file.isImage) ...[
                   _corner(
                     context,

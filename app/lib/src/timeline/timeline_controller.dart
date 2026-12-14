@@ -282,6 +282,14 @@ class TimelineController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [old] edited into [edited], in its place.
+  void replaceAttachment(PendingUpload old, PendingUpload edited) {
+    final at = attachments.indexOf(old);
+    if (at < 0) return;
+    attachments[at] = edited;
+    notifyListeners();
+  }
+
   /// Call as the message box changes: typing notices go out while there's
   /// text and stop on sending, clearing the box, or a few idle seconds.
   void composing(bool active) {

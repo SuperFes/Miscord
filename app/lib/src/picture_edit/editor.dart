@@ -32,6 +32,10 @@ Future<(Uint8List, String)?> _encode(Uint8List rgba, int width, int height) asyn
   return encoded == null ? null : (Uint8List.fromList(encoded.data), encoded.fileExtension);
 }
 
+/// The encoder edited pictures go through: the core's, or a test's.
+@visibleForTesting
+EncodePicture pictureEncoder = _encode;
+
 /// Whether pictures picked go through the editor first. Off in widget
 /// tests that only want a picture picked; the editor's own turn it on.
 bool editPickedPictures = true;
@@ -59,7 +63,7 @@ Future<EditedPicture?> editPicture(
   PictureFrame frame, {
   Set<EditTool> tools = const {},
   PictureEdit? edit,
-  EncodePicture encode = _encode,
+  EncodePicture? encode,
 }) async {
   final ui.Image image;
   try {
@@ -84,7 +88,7 @@ Future<EditedPicture?> editPicture(
     frame: frame,
     tools: tools,
     edit: edit,
-    encode: encode,
+    encode: encode ?? pictureEncoder,
   );
   // The editor lets the picture go once it's gone, its closing included.
   return await showDialog<EditedPicture>(

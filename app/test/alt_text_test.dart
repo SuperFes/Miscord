@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/picture_edit/editor.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/theme.dart';
@@ -103,5 +105,83 @@ void main() {
     expect(find.text('Description'), findsOneWidget);
     expect(find.text(alt), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a picture edited in the tray goes instead, its alt text kept, and edits again from the original', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final encoded = <(int, int)>[];
+    final before = pictureEncoder;
+    addTearDown(() => pictureEncoder = before);
+    pictureEncoder = (rgba, w, h) async {
+      encoded.add((w, h));
+      return (Uint8List.fromList([7, 7, 7]), 'jpg');
+    };
+    final timeline = _Recorder();
+    final controller = TimelineController(timeline);
+    addTearDown(controller.dispose);
+    final picture = PendingUpload.bytes(File('test/fixtures/landscape.png').readAsBytesSync(), name: 'view.png')
+      ..altText = 'Hills at dusk';
+    controller.attach([picture]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (_, _) => AttachmentTray(
+              files: controller.attachments,
+              onRemove: controller.detach,
+              onReplace: controller.replaceAttachment,
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> edit(Future<void> Function() inEditor) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('edit-upload')));
+        for (var i = 0; i < 40 && find.text('Edit picture').evaluate().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      await inEditor();
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('picture-done')));
+        for (var i = 0; i < 40 && find.text('Edit picture').evaluate().isNotEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await edit(() async {
+      await tester.tap(find.byTooltip('Turn right'));
+      await tester.pumpAndSettle();
+    });
+    final edited = controller.attachments.single;
+    expect(edited.name, 'view.jpg');
+    expect(edited.bytes, [7, 7, 7]);
+    expect(edited.altText, 'Hills at dusk');
+    expect(edited.edit!.quarterTurns, 1);
+    expect(encoded.single, (450, 800), reason: 'turned');
+
+    // Again: from the original, the turn still there.
+    await edit(() async {
+      await tester.tap(find.byTooltip('Turn right'));
+      await tester.pumpAndSettle();
+    });
+    expect(controller.attachments.single.edit!.quarterTurns, 2);
+    expect(controller.attachments.single.original, same(picture));
+    expect(encoded.last, (800, 450));
+
+    await controller.submit('');
+    expect(timeline.sent, [('view.jpg', 'Hills at dusk')]);
   });
 }

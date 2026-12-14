@@ -1205,7 +1205,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 children: [
                   ?banner,
                   if (_c.attachments.isNotEmpty && editing == null)
-                    AttachmentTray(files: _c.attachments, onRemove: _c.detach),
+                    AttachmentTray(files: _c.attachments, onRemove: _c.detach, onReplace: _c.replaceAttachment),
                   LayoutBuilder(
                     builder: (context, box) {
                       // 14 each side, and the cursor's 2.
@@ -1324,7 +1324,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           children: [
             ?banner,
             if (_c.attachments.isNotEmpty && editing == null)
-              AttachmentTray(files: _c.attachments, onRemove: _c.detach),
+              AttachmentTray(files: _c.attachments, onRemove: _c.detach, onReplace: _c.replaceAttachment),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
