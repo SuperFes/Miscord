@@ -11,6 +11,9 @@ on:
       platforms:
         description: Which to build (all, or one of appimage, android, windows, ios)
         default: all
+      version:
+        description: Build as this release (0.29.0) instead of a dev build, to add a platform to its draft
+        default: ''
 
 permissions:
   contents: read
@@ -18,6 +21,7 @@ permissions:
 env:
   FLUTTER_VERSION: 3.50.1
   CARGO_TERM_COLOR: always
+  RELEASE_VERSION: ${{ inputs.version }}
 
 jobs:
   # A release's notes are both its description here and What's new in the
