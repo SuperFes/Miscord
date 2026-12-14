@@ -1500,7 +1500,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final hasPicture = shown is _NewIcon || (shown is! _NoIcon && url != null);
     final allowed = saved.canChangeLook && !_saving;
     final picture = switch (shown) {
-      _NewIcon(:final bytes) => Image(image: AnyPicture.memory(bytes, maxSide: 512), fit: BoxFit.cover),
+      _NewIcon(:final bytes) => Image(
+        image: AnyPicture.memory(bytes, maxSide: 512),
+        fit: BoxFit.cover,
+        errorBuilder: brokenPicture(48),
+      ),
       _NoIcon() => null,
       null => switch (url) {
         final url? => MxcImage(
@@ -1562,7 +1566,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final picture = switch (shown) {
       _NewIcon(:final bytes) => ShapeClip(
         shape: iconShape,
-        child: Image(image: AnyPicture.memory(bytes, maxSide: 256), width: 88, height: 88, fit: BoxFit.cover),
+        child: Image(
+          image: AnyPicture.memory(bytes, maxSide: 256),
+          width: 88,
+          height: 88,
+          fit: BoxFit.cover,
+          errorBuilder: brokenPicture(88),
+        ),
       ),
       _ => Avatar(
         userId: widget.roomId,

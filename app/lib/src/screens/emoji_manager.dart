@@ -13,6 +13,7 @@ import '../errors.dart';
 import '../jobs.dart';
 import 'pack_browser.dart';
 import '../picture_formats.dart';
+import '../rust/api/pictures.dart' show pictureWebCopy;
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -54,6 +55,7 @@ class EmojiManager extends StatefulWidget {
     this.pickImages,
     this.packCalls,
     this.readPack,
+    this.webCopy,
   });
 
   final MiscordClient client;
@@ -68,6 +70,9 @@ class EmojiManager extends StatefulWidget {
 
   /// Overrides reading a pack file (a zip or a pack's JSON), for tests.
   final Future<PackFileRead> Function(Uint8List data, String filename)? readPack;
+
+  /// Overrides making a WebP copy of a picture, for tests.
+  final Future<Uint8List?> Function(Uint8List data)? webCopy;
 
   @override
   State<EmojiManager> createState() => _EmojiManagerState();
@@ -170,9 +175,11 @@ class _EmojiManagerState extends State<EmojiManager> {
       await _importPack(bytes, name);
       if (!mounted) return;
     }
-    final picked = [...all.where((f) => !_isPackFile(f))];
-    if (picked.isEmpty) return;
-    if (picked.length > 1) return _uploadMany(picked);
+    final chosen = [...all.where((f) => !_isPackFile(f))];
+    if (chosen.isEmpty) return;
+    final picked = await _offerWebCopies(chosen);
+    if (picked == null || !mounted) return;
+    if (picked.length > 1) return _uploadMany(picked, offered: true);
     final packs = _uploadPacks;
     final result = await showDialog<_Upload>(
       context: context,
@@ -193,6 +200,59 @@ class _EmojiManagerState extends State<EmojiManager> {
       _toast('Couldn\'t add :${result.shortcode}:: ${errorText(e)}');
     }
     await _load();
+  }
+
+  /// [picked], with WebP copies in place of the pictures other Matrix apps
+  /// may not show (JPEG XL, HEIC, TIFF…), if wanted; null when cancelled.
+  Future<List<(Uint8List, String)>?> _offerWebCopies(List<(Uint8List, String)> picked) async {
+    final odd = [
+      for (final (i, (bytes, _)) in picked.indexed)
+        if (!widelyShown(bytes)) i,
+    ];
+    if (odd.isEmpty) return picked;
+    final kinds = {for (final i in odd) picked[i].$2.split('.').last.toUpperCase()}.join(', ');
+    final one = odd.length == 1;
+    final which = switch ((picked.length, odd.length)) {
+      (1, _) => 'It\'s',
+      (_, 1) => '${picked[odd.single].$2} is',
+      _ => '${odd.length} of them are',
+    };
+    final choice = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(one ? 'Add a WebP copy instead?' : 'Add WebP copies instead?'),
+        content: Text(
+          '$which $kinds, which Miscord shows but some other Matrix apps '
+          'don\'t. A WebP copy shows everywhere; one that moves keeps only its first frame.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep as it is')),
+          TextButton(
+            key: const ValueKey('webp-copies'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(one ? 'Use a WebP copy' : 'Use WebP copies'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null) return null;
+    if (!choice) return picked;
+    final copy =
+        widget.webCopy ??
+        (data) async {
+          final webp = await pictureWebCopy(data: data);
+          return webp == null ? null : Uint8List.fromList(webp);
+        };
+    final out = [...picked];
+    for (final i in odd) {
+      final (bytes, name) = picked[i];
+      final webp = await copy(bytes);
+      if (webp == null) continue;
+      final stem = name.contains('.') ? name.substring(0, name.lastIndexOf('.')) : name;
+      out[i] = (webp, '$stem.webp');
+    }
+    return out;
   }
 
   /// A zip or a pack's JSON, by its name or its first bytes.
@@ -264,7 +324,13 @@ class _EmojiManagerState extends State<EmojiManager> {
     List<String>? shortcodes,
     String? newPack,
     List<String> skipped = const [],
+    bool offered = false,
   }) async {
+    if (!offered) {
+      final copies = await _offerWebCopies(picked);
+      if (copies == null || !mounted) return;
+      picked = copies;
+    }
     final packs = _uploadPacks;
     final result = await showDialog<_BulkUpload>(
       context: context,
@@ -685,6 +751,7 @@ class _UploadDialogState extends State<_UploadDialog> {
                   image: AnyPicture.memory(widget.bytes, maxSide: 256),
                   height: _use == EmojiUse.emoji ? 48 : 120,
                   fit: BoxFit.contain,
+                  errorBuilder: brokenPicture(_use == EmojiUse.emoji ? 48 : 120),
                 ),
               ),
             ),
@@ -818,6 +885,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                               width: 32,
                               height: 32,
                               fit: BoxFit.contain,
+                              errorBuilder: brokenPicture(32),
                             ),
                           ),
                           const SizedBox(width: 12),

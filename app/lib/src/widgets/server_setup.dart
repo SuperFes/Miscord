@@ -363,6 +363,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,
+                        errorBuilder: brokenPicture(80),
                       ),
                     ),
             ),

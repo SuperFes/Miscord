@@ -2036,7 +2036,13 @@ class FakeClient implements MiscordClient {
     required String filename,
     required bool emoticon,
     required bool sticker,
-  }) async => added.add((packId, shortcode, emoticon, sticker));
+  }) async {
+    added.add((packId, shortcode, emoticon, sticker));
+    addedFiles.add(filename);
+  }
+
+  /// The file names of [added]'s pictures.
+  final addedFiles = <String>[];
 
   /// Pack changes other than adding one picture, as "rename pack old new".
   final packCalls = <String>[];

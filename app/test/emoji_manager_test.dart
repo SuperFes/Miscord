@@ -17,6 +17,7 @@ Future<FakeClient> _open(
   int files = 1,
   List<(Uint8List, String)>? picked,
   Future<PackFileRead> Function(Uint8List, String)? readPack,
+  Future<Uint8List?> Function(Uint8List)? webCopy,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -32,6 +33,7 @@ Future<FakeClient> _open(
           source: const ServerEmoji('!haven', 'Nerd Haven'),
           pickImages: () async => picked ?? [for (var i = 0; i < files; i++) (_png, 'Party Parrot $i.png')],
           readPack: readPack,
+          webCopy: webCopy,
           pickImage: () async => (_png, 'icon.png'),
         ),
       ),
@@ -163,5 +165,48 @@ void main() {
     await _settle(tester);
     expect(find.textContaining("Couldn't read notes.json"), findsOneWidget);
     expect(client.packCalls, isEmpty);
+  });
+
+  group('pictures other apps may not show', () {
+    // A TIFF's first bytes: Miscord shows it, other apps mostly don't.
+    final tiff = Uint8List.fromList([0x49, 0x49, 0x2A, 0x00, ...List.filled(32, 0)]);
+
+    testWidgets('can go up as a WebP copy', (tester) async {
+      final copied = <Uint8List>[];
+      final client = await _open(
+        tester,
+        picked: [(tiff, 'Scan.tiff')],
+        webCopy: (data) async {
+          copied.add(data);
+          return _png;
+        },
+      );
+      await tester.tap(find.text('Upload'));
+      await _settle(tester);
+      expect(find.text('Add a WebP copy instead?'), findsOneWidget);
+      expect(find.textContaining('TIFF, which Miscord shows'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('webp-copies')));
+      await _settle(tester);
+      await tester.tap(find.text('Add'));
+      await _settle(tester);
+      expect(copied, [tiff]);
+      expect(client.addedFiles, ['Scan.webp']);
+    });
+
+    testWidgets('or as they are, and what every app shows isn\'t asked about', (tester) async {
+      final client = await _open(
+        tester,
+        picked: [(tiff, 'Scan.tiff'), (_png, 'Parrot.png')],
+        webCopy: (_) async => fail('no copy wanted'),
+      );
+      await tester.tap(find.text('Upload'));
+      await _settle(tester);
+      expect(find.textContaining('Scan.tiff is TIFF'), findsOneWidget);
+      await tester.tap(find.text('Keep as it is'));
+      await _settle(tester);
+      await tester.tap(find.text('Add 2'));
+      await _settle(tester);
+      expect(client.packCalls, ['add !haven|m.room.image_pack| scan,parrot']);
+    });
   });
 }

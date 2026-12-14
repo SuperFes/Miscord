@@ -204,6 +204,17 @@ fn to_png(data: &[u8], max_side: Option<u32>) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// A lossless WebP of the picture in `data`, for an emoji or sticker
+/// whose own format other Matrix apps may not show; its first frame, if it
+/// moves. `None` when it can't be decoded.
+pub fn web_copy(data: &[u8]) -> Option<Vec<u8>> {
+    let picture = decode(data)?;
+    let picture = DynamicImage::ImageRgba8(picture.to_rgba8());
+    let mut out = Vec::new();
+    picture.write_to(&mut Cursor::new(&mut out), ImageFormat::WebP).ok()?;
+    Some(out)
+}
+
 /// [`drawable`], off the async threads, remembered by `key` (what was
 /// fetched, and at what size) so a picture is converted once.
 pub async fn drawable_cached(key: String, data: Vec<u8>, max_side: Option<u32>) -> Vec<u8> {
@@ -348,6 +359,15 @@ mod tests {
             let (top, bottom) = (back.get_pixel(80, 1), back.get_pixel(80, 98));
             assert!(top[0] > 200 && top[2] < 60 && bottom[2] > 200, "{top:?} {bottom:?}");
         }
+    }
+
+    #[test]
+    fn emoji_get_a_webp_copy() {
+        let copy = web_copy(&encoded(ImageFormat::Tiff, &sample())).unwrap();
+        assert_eq!(Kind::of(&copy), Some(Kind::Webp));
+        let back = image::load_from_memory(&copy).unwrap().to_rgba8();
+        assert_eq!(back.get_pixel(3, 2), sample().to_rgba8().get_pixel(3, 2), "lossless");
+        assert!(web_copy(b"not a picture").is_none());
     }
 
     #[tokio::test]

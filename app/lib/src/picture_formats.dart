@@ -61,6 +61,15 @@ bool isHeifFamily(Uint8List data) {
   return brands.contains(String.fromCharCodes(data.sublist(8, 12)));
 }
 
+/// Whether other Matrix apps show the picture in [data] wherever they run:
+/// what Flutter draws itself, and AVIF, which every browser and Android 12
+/// show. JPEG XL, HEIC, TIFF and the rest only some do.
+bool widelyShown(Uint8List data) {
+  if (drawnAsIs(data)) return true;
+  if (data.length < 12 || String.fromCharCodes(data.sublist(4, 8)) != 'ftyp') return false;
+  return const {'avif', 'avis'}.contains(String.fromCharCodes(data.sublist(8, 12)));
+}
+
 const _pictures = MethodChannel('miscord/pictures');
 
 /// On iOS, a HEIF-family picture the core couldn't decode (HEIC: its codec
@@ -119,3 +128,10 @@ class AnyPicture extends ImageProvider<AnyPicture> {
   @override
   int get hashCode => Object.hash(bytes == null ? null : identityHashCode(bytes), path, maxSide);
 }
+
+/// For [Image.errorBuilder]: a picture that can't be drawn, [size] square.
+ImageErrorWidgetBuilder brokenPicture(double size) =>
+    (context, error, stack) => SizedBox.square(
+      dimension: size,
+      child: Icon(Icons.broken_image_outlined, size: size * 0.6, color: Theme.of(context).disabledColor),
+    );

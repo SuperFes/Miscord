@@ -15,3 +15,8 @@ Future<Uint8List> drawablePicture({required List<int> data, int? maxSide}) =>
       data: data,
       maxSide: maxSide,
     );
+
+/// A lossless WebP copy of the picture in `data`, for an emoji or sticker
+/// in a format other Matrix apps may not show; none when it can't be made.
+Future<Uint8List?> pictureWebCopy({required List<int> data}) =>
+    RustLib.instance.api.crateApiPicturesPictureWebCopy(data: data);
