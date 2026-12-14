@@ -1018,6 +1018,9 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<void> markRead() async {}
 
+  @override
+  Future<List<EditVersion>> editHistory({required String eventId}) async => const [];
+
   /// What was sent from the composer.
   final drafts = <Draft>[];
 

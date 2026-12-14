@@ -772,6 +772,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Draft dco_decode_draft(dynamic raw);
 
   @protected
+  EditVersion dco_decode_edit_version(dynamic raw);
+
+  @protected
   EntryContent dco_decode_entry_content(dynamic raw);
 
   @protected
@@ -947,6 +950,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordMover> dco_decode_list_discord_mover(dynamic raw);
+
+  @protected
+  List<EditVersion> dco_decode_list_edit_version(dynamic raw);
 
   @protected
   List<EventRsvp> dco_decode_list_event_rsvp(dynamic raw);
@@ -2449,6 +2455,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Draft sse_decode_draft(SseDeserializer deserializer);
 
   @protected
+  EditVersion sse_decode_edit_version(SseDeserializer deserializer);
+
+  @protected
   EntryContent sse_decode_entry_content(SseDeserializer deserializer);
 
   @protected
@@ -2640,6 +2649,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DiscordMover> sse_decode_list_discord_mover(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<EditVersion> sse_decode_list_edit_version(SseDeserializer deserializer);
 
   @protected
   List<EventRsvp> sse_decode_list_event_rsvp(SseDeserializer deserializer);
@@ -4467,6 +4479,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_draft(Draft self, SseSerializer serializer);
 
   @protected
+  void sse_encode_edit_version(EditVersion self, SseSerializer serializer);
+
+  @protected
   void sse_encode_entry_content(EntryContent self, SseSerializer serializer);
 
   @protected
@@ -4694,6 +4709,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_discord_mover(
     List<DiscordMover> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_edit_version(
+    List<EditVersion> self,
     SseSerializer serializer,
   );
 

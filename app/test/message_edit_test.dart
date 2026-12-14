@@ -44,4 +44,52 @@ void main() {
     expect(find.textContaining('my first draft', findRichText: true), findsOneWidget);
     expect(find.textContaining('my frist draft', findRichText: true), findsNothing);
   });
+
+  testWidgets('"(edited)" opens what the message said before, oldest first', (tester) async {
+    final asked = <String>[];
+    EntryContent text(String body) =>
+        EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false);
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      editHistory: (e) async {
+        asked.add((e.id as ItemId_Event).field0);
+        return [
+          EditVersion(timestampMs: BigInt.from(1000), content: text('my frist draft')),
+          EditVersion(timestampMs: BigInt.from(2000), content: text('my first draft')),
+          EditVersion(timestampMs: BigInt.from(3000), content: text('my first draft, fixed')),
+        ];
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Material(
+          child: MessageTile(event: _message('my first draft, fixed', edited: true), grouped: false, actions: actions),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('edited')));
+    await tester.pumpAndSettle();
+    expect(asked, [r'$edited']);
+    expect(find.text('Edit history'), findsOneWidget);
+    expect(find.text('Original'), findsOneWidget);
+    expect(find.text('Edit 1'), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
+    final dialog = find.byType(Dialog);
+    expect(
+      find.descendant(of: dialog, matching: find.textContaining('my frist draft', findRichText: true)),
+      findsOneWidget,
+    );
+    // An earlier version doesn't say it was edited.
+    expect(find.descendant(of: dialog, matching: find.byKey(const ValueKey('edited'))), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('version-0'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('version-2'))).dy),
+    );
+  });
 }

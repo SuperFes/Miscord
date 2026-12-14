@@ -6143,6 +6143,26 @@ async fn edits_show(sliding: bool, encrypted: bool) {
     timeline.edit(&sent_as(&entries, "my second draft"), &Draft::from("my first draft")).await.unwrap();
     follow(&mut stream, &mut entries, &case, "my third edit", &|e| texts(e).contains(&"my first draft") && !texts(e).contains(&"my second draft"))
         .await;
+    // What they said before, oldest first; someone else's "edit" isn't one.
+    let theirs = original_id(&entries, "their first draft");
+    owner.sync_once(Default::default()).await.unwrap();
+    let imposter = RoomMessageEventContentWithoutRelation::text_plain("not what they said")
+        .make_replacement(ReplacementMetadata::new(theirs.as_str().try_into().unwrap(), None));
+    owner.get_room(&shared).unwrap().send(imposter).await.unwrap();
+    let said = |versions: Vec<miscord_core::timeline::EditVersion>| -> Vec<String> {
+        versions
+            .into_iter()
+            .map(|v| match v.content {
+                EntryContent::Text { body, .. } => body,
+                other => panic!("{other:?}"),
+            })
+            .collect()
+    };
+    assert_eq!(said(timeline.edit_history(&theirs).await.unwrap()), ["their frist draft", "their first draft"], "{case}");
+    let mine = original_id(&entries, "my first draft");
+    let history = timeline.edit_history(&mine).await.unwrap();
+    assert!(history.windows(2).all(|w| w[0].timestamp_ms <= w[1].timestamp_ms), "{case}");
+    assert_eq!(said(history), ["my frist draft", "my first draft", "my second draft", "my first draft"], "{case}");
     // Sent and edited at once, before the server's had it back.
     timeline.send(&Draft::from("quick frist"), None).await.unwrap();
     follow(&mut stream, &mut entries, &case, "quick message", &|e| texts(e).contains(&"quick frist")).await;

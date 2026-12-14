@@ -371,6 +371,18 @@ impl From<core::MediaKind> for MediaKind {
     }
 }
 
+/// One version of an edited message: the original or an edit.
+pub struct EditVersion {
+    pub timestamp_ms: u64,
+    pub content: EntryContent,
+}
+
+impl From<core::EditVersion> for EditVersion {
+    fn from(v: core::EditVersion) -> Self {
+        Self { timestamp_ms: v.timestamp_ms, content: v.content.into() }
+    }
+}
+
 impl From<core::EntryContent> for EntryContent {
     fn from(c: core::EntryContent) -> Self {
         use core::EntryContent as C;

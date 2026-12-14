@@ -415,7 +415,7 @@ left (picked 2026-12-13).
 
 - [x] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
       which Miscord already reads from Element and clears)
-- [ ] **Edit history**: "(edited)" opens the message's earlier versions,
+- [x] **Edit history**: "(edited)" opens the message's earlier versions,
       oldest first, for everyone who could see it
 - [ ] **Alt text on pictures you send**: a description field in the
       upload's preview, sent as the spec's alt text and read by screen

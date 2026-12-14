@@ -31,6 +31,7 @@ import '../widgets/server_tags.dart';
 import '../links.dart';
 import '../favourite_gifs.dart';
 import 'attachments.dart';
+import 'edit_history.dart';
 import 'emotes.dart';
 import 'swipe_to_reply.dart';
 import 'code_block.dart';
@@ -92,7 +93,12 @@ class MessageActions {
     this.eventCard,
     this.verificationCard,
     this.onEmote,
+    this.editHistory,
   });
+
+  /// Fetches an edited message's versions, oldest first; null leaves
+  /// "(edited)" a plain mark.
+  final Future<List<EditVersion>> Function(EventEntry event)? editHistory;
 
   /// Opens a custom emoji's or sticker's card, to see its pack and take
   /// it for your own; null leaves them plain pictures.
@@ -190,13 +196,22 @@ class MessageActions {
   /// Takes the previews off one of our messages, for everyone.
   final ValueChanged<EventEntry>? onRemovePreviews;
 
+  /// No previews at all, as an earlier version of a message shows.
+  static const noPreviews = (
+    bundled: <LinkPreview>[],
+    urls: <String>[],
+    code: <String>[],
+    media: <String>[],
+    posts: <String>[],
+  );
+
   /// The previews [event] shows: the ones its sender bundled, or else the
   /// pages it links to, fetched by the homeserver; its links to code, which
   /// get cards of their own instead; and its links straight to videos and
   /// songs, which get players.
   ({List<LinkPreview> bundled, List<String> urls, List<String> code, List<String> media, List<String> posts})
   previewsOf(EventEntry event) {
-    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[], media: <String>[], posts: <String>[]);
+    const none = noPreviews;
     if (event.content case EntryContent_Text(:final body, :final html)) {
       final links = previewUrls(
         body,
@@ -1260,12 +1275,29 @@ class _Scaled extends TextScaler {
   int get hashCode => Object.hash(base, factor);
 }
 
+/// One earlier version of [event], as its edit history shows it: [content]
+/// drawn as the message is, without its link previews.
+class MessageVersion extends StatelessWidget {
+  const MessageVersion({super.key, required this.event, required this.content, required this.actions});
+
+  final EventEntry event;
+  final EntryContent content;
+  final MessageActions actions;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Content(event: event, name: displayName(event.sender, event.senderName), actions: actions, version: content);
+}
+
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.name, required this.actions, this.selectionMenu});
+  const _Content({required this.event, required this.name, required this.actions, this.selectionMenu, this.version});
 
   final EventEntry event;
   final String name;
   final MessageActions actions;
+
+  /// An earlier version's content to draw instead of what [event] says now.
+  final EntryContent? version;
 
   /// Selected text's menu, with the message's actions.
   final EditableTextContextMenuBuilder? selectionMenu;
@@ -1344,9 +1376,25 @@ class _Content extends StatelessWidget {
     final base = DefaultTextStyle.of(context).style.merge(TextStyle(color: c.text, fontSize: 15, height: 1.375));
     final faint = TextStyle(color: c.textFaint, fontStyle: FontStyle.italic, fontSize: 14);
 
-    switch (event.content) {
+    final content = version ?? event.content;
+    switch (content) {
       case EntryContent_Text(:final body, :final html, :final emote, :final notice, :final edited, :final emojiOnly):
-        final edit = edited ? Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)) : null;
+        final edit = !edited || version != null
+            ? null
+            : switch (actions.editHistory) {
+                null => Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                _ => MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    key: const ValueKey('edited'),
+                    onTap: () => showEditHistory(context, event, actions),
+                    child: Tooltip(
+                      message: 'See earlier versions',
+                      child: Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                    ),
+                  ),
+                ),
+              };
         if (emojiOnly) {
           return Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
@@ -1356,7 +1404,7 @@ class _Content extends StatelessWidget {
             ],
           );
         }
-        final previews = actions.previewsOf(event);
+        final previews = version != null ? MessageActions.noPreviews : actions.previewsOf(event);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1419,7 +1467,7 @@ class _Content extends StatelessWidget {
                 animated: animated,
                 sent: event.sendState is SendState_Sent,
               )
-            : mediaAttachment(event.content as EntryContent_Media, sent: event.sendState is SendState_Sent);
+            : mediaAttachment(content, sent: event.sendState is SendState_Sent);
         if (caption == null || caption.trim().isEmpty) return attachment;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

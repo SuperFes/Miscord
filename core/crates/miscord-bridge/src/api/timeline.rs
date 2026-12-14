@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, EditVersion, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -526,6 +526,14 @@ impl RoomTimeline {
     pub async fn report(&self, item: ItemId, reason: Option<String>) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.report(&item.into(), reason.as_deref()).await }).await?)
+    }
+
+    /// What a message said before each of its edits, oldest first, ending
+    /// with what it says now.
+    pub async fn edit_history(&self, event_id: String) -> anyhow::Result<Vec<EditVersion>> {
+        let inner = self.inner.clone();
+        let versions = on_runtime(async move { inner.edit_history(&event_id).await }).await?;
+        Ok(versions.into_iter().map(Into::into).collect())
     }
 
     pub async fn fetch_reply(&self, event_id: String) -> anyhow::Result<()> {

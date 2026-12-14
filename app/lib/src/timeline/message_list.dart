@@ -579,6 +579,10 @@ class _MessageListState extends State<MessageList> {
     onReport: _report,
     onWave: widget.onWave,
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
+    editHistory: (e) => switch (e.id) {
+      ItemId_Event(:final field0) => _c.timeline.editHistory(eventId: field0),
+      _ => Future.value(const []),
+    },
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,
     onMatrixLink: widget.onMatrixLink,

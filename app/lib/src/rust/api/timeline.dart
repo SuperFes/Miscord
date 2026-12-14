@@ -31,6 +31,10 @@ abstract class RoomTimeline implements RustOpaqueInterface {
 
   Future<void> edit({required ItemId item, required Draft draft});
 
+  /// What a message said before each of its edits, oldest first, ending
+  /// with what it says now.
+  Future<List<EditVersion>> editHistory({required String eventId});
+
   /// Ends a poll now.
   Future<void> endPoll({required ItemId item});
 

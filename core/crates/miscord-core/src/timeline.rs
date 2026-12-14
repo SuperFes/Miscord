@@ -1237,6 +1237,8 @@ pub struct RoomTimeline {
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
     /// Super reactions found per message, with how many reactions it had then.
     supers: std::sync::Mutex<std::collections::HashMap<OwnedEventId, (usize, Vec<crate::super_reactions::SuperReaction>)>>,
+    /// Edit histories asked for, with the latest edit each was found with.
+    edit_histories: std::sync::Mutex<std::collections::HashMap<OwnedEventId, EditHistory>>,
     privacy: Arc<crate::privacy::Privacy>,
     /// The threads we follow: replying in one follows it.
     follows: Option<Arc<crate::thread_follows::ThreadFollows>>,
@@ -1248,6 +1250,28 @@ pub struct RoomTimeline {
     activity: Option<Arc<crate::activity::ActivityHub>>,
     /// Told of messages sent before we joined, to ask for their keys.
     history: Option<Arc<crate::history_share::HistoryShare>>,
+}
+
+/// A message's versions, with the latest edit they were found with.
+type EditHistory = (Option<String>, Vec<EditVersion>);
+
+/// One version of an edited message: the original or an edit.
+#[derive(Clone, Debug)]
+pub struct EditVersion {
+    pub timestamp_ms: u64,
+    pub content: EntryContent,
+}
+
+impl EditVersion {
+    /// The version `event` gives, with `content` what it says (an edit's
+    /// new content); none for one that isn't a message, or was undecryptable.
+    fn of(event: &serde_json::Value, content: &serde_json::Value) -> Option<Self> {
+        let msgtype: MessageType = serde_json::from_value(content.clone()).ok()?;
+        Some(Self {
+            timestamp_ms: event["origin_server_ts"].as_u64().unwrap_or_default(),
+            content: message_content(&msgtype, false, false),
+        })
+    }
 }
 
 /// Stops a task when dropped.
@@ -1349,6 +1373,7 @@ impl RoomTimeline {
             focused,
             last_read: std::sync::Mutex::new(None),
             supers: Default::default(),
+            edit_histories: Default::default(),
             privacy: Default::default(),
             follows: None,
             late: None,
@@ -1930,6 +1955,67 @@ impl RoomTimeline {
             .await
             .map(|_| ())
             .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// What a message said before each of its edits, oldest first, ending
+    /// with what it says now. Only its sender's own edits count, as the spec
+    /// has it. Kept till the message is edited again.
+    pub async fn edit_history(&self, event_id: &str) -> Result<Vec<EditVersion>> {
+        let event_id = OwnedEventId::try_from(event_id)?;
+        let latest = self
+            .timeline
+            .item_by_event_id(&event_id)
+            .await
+            .and_then(|item| item.latest_edit_json().and_then(|raw| raw.get_field::<String>("event_id").ok().flatten()));
+        if let Some((seen, versions)) = self.edit_histories.lock().unwrap().get(&event_id)
+            && *seen == latest
+        {
+            return Ok(versions.clone());
+        }
+        let room = self.timeline.room();
+        let original = room
+            .load_or_fetch_event(&event_id, None)
+            .await
+            .map_err(|e| Error::Timeline(e.to_string()))?;
+        let original: serde_json::Value =
+            original.raw().deserialize_as().map_err(|e| Error::Timeline(e.to_string()))?;
+        let sender = original["sender"].as_str().unwrap_or_default().to_owned();
+        let mut versions: Vec<EditVersion> = EditVersion::of(&original, &original["content"]).into_iter().collect();
+        let mut edits = Vec::new();
+        let mut from = None;
+        // A message edited hundreds of times shows its first hundreds.
+        for _ in 0..10 {
+            let page = room
+                .relations(
+                    event_id.clone(),
+                    matrix_sdk::room::RelationsOptions {
+                        from,
+                        dir: matrix_sdk::ruma::api::Direction::Forward,
+                        limit: Some(UInt::from(50u32)),
+                        include_relations: matrix_sdk::room::IncludeRelations::RelationsOfType(
+                            matrix_sdk::ruma::events::relation::RelationType::Replacement,
+                        ),
+                        recurse: false,
+                    },
+                )
+                .await
+                .map_err(|e| Error::Timeline(e.to_string()))?;
+            for event in page.chunk {
+                let Ok(json) = event.raw().deserialize_as::<serde_json::Value>() else { continue };
+                if json["sender"].as_str() != Some(sender.as_str()) {
+                    continue;
+                }
+                edits.extend(EditVersion::of(&json, &json["content"]["m.new_content"]));
+            }
+            from = page.next_batch_token;
+            if from.is_none() {
+                break;
+            }
+        }
+        edits.sort_by_key(|v| v.timestamp_ms);
+        versions.extend(edits);
+        self.edit_histories.lock().unwrap().insert(event_id, (latest, versions.clone()));
+        Ok(versions)
     }
 
     /// Load the event a reply points at, so its preview fills in.
