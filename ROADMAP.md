@@ -639,6 +639,10 @@ Asked about on 2026-12-14, after the game stores.
 
 ### Smaller ones
 
+- [x] **AVIF on iPhone and iPad** (asked for 2026-12-14, after 0.30's
+      iOS build had to leave rav1d out): the core decodes it, and HEIC,
+      through ImageIO there (iOS 16 on), so they're shown, sent with a
+      thumbnail and blurhash, and edited like any other picture
 - [x] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
       sends, for networks that block Matrix. Settings → Proxy, and on the
       sign-in screen before any account: off, Tor on this device (9050,

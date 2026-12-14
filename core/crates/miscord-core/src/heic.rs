@@ -1,18 +1,23 @@
 //! HEIC, the iPhone's photos, through the system's own decoder: its HEVC
 //! codec isn't ours to ship. On Linux that's libheif, loaded when first
 //! needed (most desktops have it, for their image viewers); on Windows,
-//! WIC, with Microsoft's HEIF extension installed. Elsewhere the app's own
-//! platform decodes it: Android's ImageDecoder through Flutter, iOS's
-//! ImageIO.
+//! WIC, with Microsoft's HEIF extension installed; on iOS and macOS,
+//! ImageIO, which reads AVIF too (iOS 16, macOS 13), so AVIF goes this way
+//! there (see Cargo.toml for why). On Android, Flutter's ImageDecoder.
 
 use image::{DynamicImage, RgbaImage};
 
 /// The picture in the HEIC `data`, the right way up, if the system can
 /// decode it.
 pub fn decode(data: &[u8]) -> Option<DynamicImage> {
+    system_decode(data)
+}
+
+/// Any picture the system's decoder reads, the right way up.
+pub fn system_decode(data: &[u8]) -> Option<DynamicImage> {
     let picture = system::decode(data);
     if picture.is_none() {
-        tracing::debug!("this system can't decode HEIC");
+        tracing::debug!("the system can't decode this picture");
     }
     picture.map(DynamicImage::ImageRgba8)
 }
@@ -172,7 +177,163 @@ mod system {
     }
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+/// ImageIO, which reads HEIC everywhere and AVIF from iOS 16 and macOS 13:
+/// decoded upright and drawn into RGBA.
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+mod system {
+    use std::ffi::c_void;
+
+    use super::RgbaImage;
+
+    type CFTypeRef = *const c_void;
+    type CFIndex = isize;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGPoint {
+        x: f64,
+        y: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGSize {
+        width: f64,
+        height: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGRect {
+        origin: CGPoint,
+        size: CGSize,
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        static kCFBooleanTrue: CFTypeRef;
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        fn CFDataCreate(allocator: CFTypeRef, bytes: *const u8, length: CFIndex) -> CFTypeRef;
+        fn CFNumberCreate(allocator: CFTypeRef, kind: CFIndex, value: *const c_void) -> CFTypeRef;
+        fn CFDictionaryCreate(
+            allocator: CFTypeRef,
+            keys: *const CFTypeRef,
+            values: *const CFTypeRef,
+            count: CFIndex,
+            key_callbacks: *const c_void,
+            value_callbacks: *const c_void,
+        ) -> CFTypeRef;
+        fn CFRelease(cf: CFTypeRef);
+    }
+
+    #[link(name = "ImageIO", kind = "framework")]
+    unsafe extern "C" {
+        static kCGImageSourceCreateThumbnailFromImageAlways: CFTypeRef;
+        static kCGImageSourceCreateThumbnailWithTransform: CFTypeRef;
+        static kCGImageSourceThumbnailMaxPixelSize: CFTypeRef;
+        fn CGImageSourceCreateWithData(data: CFTypeRef, options: CFTypeRef) -> CFTypeRef;
+        fn CGImageSourceCreateThumbnailAtIndex(source: CFTypeRef, index: usize, options: CFTypeRef) -> CFTypeRef;
+    }
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGImageGetWidth(image: CFTypeRef) -> usize;
+        fn CGImageGetHeight(image: CFTypeRef) -> usize;
+        fn CGColorSpaceCreateDeviceRGB() -> CFTypeRef;
+        fn CGBitmapContextCreate(
+            data: *mut c_void,
+            width: usize,
+            height: usize,
+            bits_per_component: usize,
+            bytes_per_row: usize,
+            space: CFTypeRef,
+            bitmap_info: u32,
+        ) -> CFTypeRef;
+        fn CGContextDrawImage(context: CFTypeRef, rect: CGRect, image: CFTypeRef);
+    }
+
+    /// kCFNumberSInt64Type.
+    const NUMBER_I64: CFIndex = 4;
+    /// kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big: R, G, B, A.
+    const RGBA: u32 = 1 | (4 << 12);
+    /// No bigger than this a side; a phone's photos fit.
+    const MAX_SIDE: i64 = 8192;
+
+    /// Releases what Core Foundation made, when it goes.
+    struct Owned(CFTypeRef);
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            // SAFETY: only made from a Create function's non-null result.
+            unsafe { CFRelease(self.0) }
+        }
+    }
+    fn owned(cf: CFTypeRef) -> Option<Owned> {
+        (!cf.is_null()).then_some(Owned(cf))
+    }
+
+    pub fn decode(data: &[u8]) -> Option<RgbaImage> {
+        // SAFETY: the functions are called as Apple's headers declare them,
+        // with every object made here released by `Owned`, and the bitmap
+        // drawn into a buffer of exactly height × width × 4 bytes.
+        unsafe {
+            let bytes = owned(CFDataCreate(std::ptr::null(), data.as_ptr(), data.len() as CFIndex))?;
+            let source = owned(CGImageSourceCreateWithData(bytes.0, std::ptr::null()))?;
+            let max = owned(CFNumberCreate(std::ptr::null(), NUMBER_I64, (&MAX_SIDE as *const i64).cast()))?;
+            let keys = [
+                kCGImageSourceCreateThumbnailFromImageAlways,
+                kCGImageSourceCreateThumbnailWithTransform,
+                kCGImageSourceThumbnailMaxPixelSize,
+            ];
+            let values = [kCFBooleanTrue, kCFBooleanTrue, max.0];
+            let options = owned(CFDictionaryCreate(
+                std::ptr::null(),
+                keys.as_ptr(),
+                values.as_ptr(),
+                keys.len() as CFIndex,
+                &kCFTypeDictionaryKeyCallBacks,
+                &kCFTypeDictionaryValueCallBacks,
+            ))?;
+            let image = owned(CGImageSourceCreateThumbnailAtIndex(source.0, 0, options.0))?;
+            let (width, height) = (CGImageGetWidth(image.0), CGImageGetHeight(image.0));
+            if width == 0 || height == 0 {
+                return None;
+            }
+            let mut pixels = vec![0u8; width * height * 4];
+            let space = owned(CGColorSpaceCreateDeviceRGB())?;
+            let context = owned(CGBitmapContextCreate(
+                pixels.as_mut_ptr().cast(),
+                width,
+                height,
+                8,
+                width * 4,
+                space.0,
+                RGBA,
+            ))?;
+            let rect = CGRect {
+                origin: CGPoint { x: 0.0, y: 0.0 },
+                size: CGSize { width: width as f64, height: height as f64 },
+            };
+            CGContextDrawImage(context.0, rect, image.0);
+            drop(context);
+            unpremultiply(&mut pixels);
+            RgbaImage::from_raw(width as u32, height as u32, pixels)
+        }
+    }
+
+    /// Core Graphics draws with the colour multiplied by alpha; the image
+    /// crate keeps them apart.
+    fn unpremultiply(pixels: &mut [u8]) {
+        for px in pixels.as_chunks_mut::<4>().0 {
+            let a = px[3] as u32;
+            if a != 0 && a != 255 {
+                for c in &mut px[..3] {
+                    *c = ((*c as u32 * 255 + a / 2) / a).min(255) as u8;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows, target_os = "ios", target_os = "macos")))]
 mod system {
     pub fn decode(_: &[u8]) -> Option<super::RgbaImage> {
         None

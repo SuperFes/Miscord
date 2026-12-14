@@ -119,9 +119,9 @@ pub fn decode(data: &[u8]) -> Option<DynamicImage> {
         #[cfg(not(target_os = "ios"))]
         Kind::Avif => decode_avif(data),
         // See Cargo.toml: rav1d and the calls' WebRTC can't both be in the
-        // iOS build.
+        // iOS build, so ImageIO decodes it there (iOS 16 on).
         #[cfg(target_os = "ios")]
-        Kind::Avif => None,
+        Kind::Avif => crate::heic::system_decode(data),
         Kind::Jxl => {
             let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data)).ok()?;
             from_decoder(decoder)

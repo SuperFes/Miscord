@@ -65,7 +65,7 @@ tokio-socks = "0.5"
 
 # AVIF through rav1d, everywhere but iOS: rav1d exports dav1d's C API by
 # its names, which the WebRTC build for calls has inside it too, and iOS
-# links both into the one static library.
+# links both into the one static library. There, ImageIO decodes it (heic.rs).
 [target.'cfg(not(target_os = "ios"))'.dependencies]
 avif-decode = { version = "3", default-features = false }
 
