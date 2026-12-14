@@ -406,7 +406,7 @@ there, and their Miscord answers, without anyone having to do anything.
       messages folded away, nothing of theirs notifying, and a list in
       Settings → Privacy with Unblock
 
-## Next: 0.29, the everyday basics, kept private
+## 0.29, the everyday basics, kept private (released 2026-12-14)
 
 The audit's everyday basics, app lock and NSFW channels, and what 0.28
 left (picked 2026-12-13).
@@ -469,7 +469,72 @@ left (picked 2026-12-13).
       and setting a VIP room's level to all messages took its VIP rule
       away; both fixed, tried on Synapse
 
-## Activity, server by server (for a coming release)
+## Next: 0.30, pictures your way, and catching up
+
+Pictures in any format and the whole history for newcomers, asked for
+on 2026-12-14; the picture editor, channel backgrounds and a place to
+catch up picked the same day. Activity server by server moved to 0.31.
+
+### Pictures in any format
+
+- [x] **Every format, recognised by its bytes**: AVIF (rav1d), JPEG XL
+      (jxl-oxide), TIFF, TGA, QOI, PNM, OpenEXR, HDR, DDS, ICO and BMP,
+      in messages, emoji, stickers, avatars, icons, pickers and keyboard
+      inserts; sent as they are, with a thumbnail and blurhash; what
+      Flutter can't draw turned into PNG by the core, kept in memory
+- [x] **HEIC through the system**: libheif on Linux when installed, WIC
+      on Windows with Microsoft's HEIF extension, ImageIO on iOS;
+      Android's Flutter decodes it already
+  - [ ] Tried on a real Windows with the extension, and on an iPhone
+  - [ ] Later: a thumbnail for a HEIC sent from a phone, and moving AVIFs
+        that move
+- [x] **Emoji and stickers in formats some apps don't show** can go up as
+      a lossless WebP copy instead, asked once for all of them
+
+### History for newcomers, all of it
+
+- [x] The first ask in a channel, and one a week while anything's
+      locked, asks for every key members hold for it, not only what's on
+      screen, and each member's answer is taken; requests kept on disk
+      and answers taken for two weeks, so members who were away answer
+      when their Miscord next starts; a request waiting for its owner's
+      yes outlasts a restart. Tried on Synapse with nobody online at
+      once
+
+### The picture editor
+
+- [ ] **Crop, rotate and flip wherever a picture is picked**, fitted to
+      the shape it's shown in (round avatar, a banner's width, square
+      emoji), drag and pinch to place; done on the device, so the
+      original never leaves it; moving pictures go up as they are
+- [ ] **Edit a picture before sending**, from the upload's card: the
+      same, and drawing on it, and blurring or blacking out a part
+- [ ] **Toning**: lighten, darken, blur, vignette, saturation,
+      contrast, a tint in the theme's colour, and a dim that follows
+      light and dark mode; the original kept to tone again
+- [ ] **Channel backgrounds**: set by admins for everyone (a state event
+      in the channel, with its toning), or by you on any channel or DM
+      (account data, over the server's); Settings → Appearance turns all
+      off, or only the servers'; text stays readable in either theme
+
+### Catch up
+
+Home's Unreads (0.21) grown into a place to catch up.
+
+- [ ] **Messages as they look in the channel**: pictures, embeds,
+      replies, reactions and formatting; react, reply or open the thread
+      in place; tapping one jumps to it in context
+- [ ] **Most important first**: DMs and mentions, VIPs, followed threads
+      with new replies, then channels by server; chips for one server,
+      DMs only or mentions only
+- [ ] **A channel at a time**: "Done" marks it read and moves on, with
+      Undo; swipe on phones, J / K / E on desktop; marking read as you
+      scroll past, if chosen
+- [ ] **Welcome back**: after a long time away, Home says how much is new
+      and where, with a way in; Catch up is on Home in place of Unreads,
+      and in the title bar
+
+## Activity, server by server (0.31)
 
 What you're playing and listening to, shown only where you choose
 (asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
