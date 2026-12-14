@@ -1073,6 +1073,9 @@ pub struct RoomSettings {
     /// (`org.matrix.room.preview_urls`).
     pub link_previews: bool,
     pub can_change_link_previews: bool,
+    /// Whether we can set the channel's background for everyone
+    /// ([`crate::backgrounds`]).
+    pub can_change_background: bool,
     /// Its address, like `#haven:example.org` (`m.room.canonical_alias`).
     pub address: Option<String>,
     pub can_change_address: bool,
@@ -1120,6 +1123,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_look: can(StateEventType::from(LOOK_EVENT)) && can(StateEventType::from(BANNER_EVENT)),
         link_previews: !crate::link_preview::room_disabled(room).await,
         can_change_link_previews: can(StateEventType::from("org.matrix.room.preview_urls")),
+        can_change_background: can(StateEventType::from(crate::backgrounds::EVENT)),
         address: room.canonical_alias().map(|a| a.to_string()),
         can_change_address: can(StateEventType::RoomCanonicalAlias),
         slow_mode: slow_mode(room).await,

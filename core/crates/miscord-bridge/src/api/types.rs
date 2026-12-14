@@ -974,6 +974,8 @@ pub struct RoomSettings {
     /// Links are previewed here unless people choose otherwise.
     pub link_previews: bool,
     pub can_change_link_previews: bool,
+    /// Whether we can set the channel's background for everyone.
+    pub can_change_background: bool,
     /// Its address, like `#haven:example.org`.
     pub address: Option<String>,
     pub can_change_address: bool,
@@ -1021,6 +1023,7 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_look: s.can_change_look,
             link_previews: s.link_previews,
             can_change_link_previews: s.can_change_link_previews,
+            can_change_background: s.can_change_background,
             address: s.address,
             can_change_address: s.can_change_address,
             slow_mode: s.slow_mode,
@@ -2301,4 +2304,20 @@ impl From<miscord_core::user_tags::TagsView> for UserTagsView {
             locked: v.locked,
         }
     }
+}
+
+/// A picture behind a channel's messages.
+#[derive(Debug, Clone)]
+pub struct ChannelBackground {
+    /// `mxc://`, cropped and turned but not toned.
+    pub url: String,
+    /// How it's toned as it's shown, as JSON (`null` for not at all).
+    pub tone_json: String,
+}
+
+/// A channel's backgrounds: our own, which goes over the server's.
+#[derive(Debug, Clone)]
+pub struct ChannelBackgrounds {
+    pub own: Option<ChannelBackground>,
+    pub server: Option<ChannelBackground>,
 }

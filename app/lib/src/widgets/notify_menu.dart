@@ -15,6 +15,7 @@ class NotifyActions {
     required this.markServerRead,
     this.markUnread,
     this.linkPreviews,
+    this.background,
     this.cadence,
     this.setCadence,
   });
@@ -29,6 +30,9 @@ class NotifyActions {
 
   /// Asks whether to preview links in a room, given its name as shown.
   final void Function(String roomId, String name)? linkPreviews;
+
+  /// Chooses a picture behind a room's messages, for yourself.
+  final void Function(String roomId, String name)? background;
 
   /// How often conversations alert, as chosen, once loaded.
   final ValueListenable<CadenceSettings?>? cadence;
@@ -80,6 +84,7 @@ List<Widget> notifyMenuItems(
   VoidCallback? onMarkUnread,
   required ValueChanged<NotifyLevel> onLevel,
   VoidCallback? onLinkPreviews,
+  VoidCallback? onBackground,
   NotifyCadence? cadence,
   String inherited = 'As your default',
   ValueChanged<NotifyCadence?>? onCadence,
@@ -108,6 +113,7 @@ List<Widget> notifyMenuItems(
       icon: muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
     ),
     if (onLinkPreviews != null) item('Link previews…', onLinkPreviews, icon: Icons.link_rounded),
+    if (onBackground != null) item('Background…', onBackground, icon: Icons.wallpaper_rounded),
     if (vipId != null && vips.canSet(vipId))
       MenuItemButton(
         key: const ValueKey('vip-toggle'),

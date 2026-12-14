@@ -14,6 +14,19 @@ import 'edit.dart';
 /// What the editor offers besides cropping, turning and flipping.
 enum EditTool { tone, draw, hide }
 
+/// What Done gives back.
+enum EditOutput {
+  /// The picture as edited, encoded.
+  rendered,
+
+  /// Encoded cropped, turned and drawn on, but not toned: the toning's kept
+  /// beside it and applied as it's shown (channel backgrounds).
+  untoned,
+
+  /// Nothing encoded: only the edit, for a picture toned again.
+  editOnly,
+}
+
 /// A picture as edited: its bytes and name, and the edit (for pictures
 /// toned again later, such as backgrounds).
 class EditedPicture {
@@ -64,6 +77,7 @@ Future<EditedPicture?> editPicture(
   Set<EditTool> tools = const {},
   PictureEdit? edit,
   EncodePicture? encode,
+  EditOutput output = EditOutput.rendered,
 }) async {
   final ui.Image image;
   try {
@@ -89,6 +103,8 @@ Future<EditedPicture?> editPicture(
     tools: tools,
     edit: edit,
     encode: encode ?? pictureEncoder,
+    output: output,
+    bytes: bytes,
   );
   // The editor lets the picture go once it's gone, its closing included.
   return await showDialog<EditedPicture>(
@@ -115,6 +131,8 @@ class PictureEditor extends StatefulWidget {
     this.tools = const {},
     this.edit,
     this.encode = _encode,
+    this.output = EditOutput.rendered,
+    this.bytes,
   });
 
   /// Let go of when the editor is.
@@ -126,6 +144,10 @@ class PictureEditor extends StatefulWidget {
   /// Where to start: an earlier edit, toned again.
   final PictureEdit? edit;
   final EncodePicture encode;
+  final EditOutput output;
+
+  /// The picture as it came, handed back for [EditOutput.editOnly].
+  final Uint8List? bytes;
 
   @override
   State<PictureEditor> createState() => _PictureEditorState();
@@ -212,7 +234,12 @@ class _PictureEditorState extends State<PictureEditor> {
       _error = null;
     });
     try {
-      final rendered = await renderEdited(widget.image, _edit, widget.frame, colors: colors);
+      if (widget.output == EditOutput.editOnly) {
+        Navigator.pop(context, EditedPicture(widget.bytes ?? Uint8List(0), widget.filename, _edit));
+        return;
+      }
+      final baked = widget.output == EditOutput.untoned ? _edit.copyWith(tone: Tone.none) : _edit;
+      final rendered = await renderEdited(widget.image, baked, widget.frame, colors: colors);
       final rgba = await rendered.toByteData(format: ui.ImageByteFormat.rawRgba);
       final width = rendered.width, height = rendered.height;
       rendered.dispose();
@@ -459,13 +486,18 @@ class _PictureEditorState extends State<PictureEditor> {
     return Rect.fromLTWH((size.width - w) / 2, (size.height - h) / 2, w, h);
   }
 
+  /// [edit] as it's shown here: a background as it will be behind
+  /// messages, dimmed to read.
+  PictureEdit _asShown(PictureEdit edit) =>
+      widget.frame == PictureFrame.background ? edit.copyWith(tone: readableBackground(edit.tone)) : edit;
+
   Widget _stage(BuildContext context, Size size) {
     final colors = _toneColors(context);
     if (_tab == _Tab.crop) {
       final whole = _shown(size, _turned);
       return _CropStage(
         image: widget.image,
-        edit: _edit,
+        edit: _asShown(_edit),
         colors: colors,
         picture: whole,
         aspect: _aspect,
@@ -541,7 +573,7 @@ class _PictureEditorState extends State<PictureEditor> {
         children: [
           Positioned.fromRect(
             rect: shown,
-            child: CustomPaint(painter: _EditedPainter(widget.image, preview, colors)),
+            child: CustomPaint(painter: _EditedPainter(widget.image, _asShown(preview), colors)),
           ),
           if (widget.frame.round)
             Positioned.fromRect(

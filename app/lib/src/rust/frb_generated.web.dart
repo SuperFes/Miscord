@@ -497,6 +497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  ChannelBackground dco_decode_box_autoadd_channel_background(dynamic raw);
+
+  @protected
   CodeCard dco_decode_box_autoadd_code_card(dynamic raw);
 
   @protected
@@ -699,6 +702,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Channel dco_decode_channel(dynamic raw);
+
+  @protected
+  ChannelBackground dco_decode_channel_background(dynamic raw);
+
+  @protected
+  ChannelBackgrounds dco_decode_channel_backgrounds(dynamic raw);
 
   @protected
   ChannelKind dco_decode_channel_kind(dynamic raw);
@@ -1253,6 +1262,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  ChannelBackground? dco_decode_opt_box_autoadd_channel_background(dynamic raw);
 
   @protected
   CodeCard? dco_decode_opt_box_autoadd_code_card(dynamic raw);
@@ -2147,6 +2159,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  ChannelBackground sse_decode_box_autoadd_channel_background(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CodeCard sse_decode_box_autoadd_code_card(SseDeserializer deserializer);
 
   @protected
@@ -2389,6 +2406,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Channel sse_decode_channel(SseDeserializer deserializer);
+
+  @protected
+  ChannelBackground sse_decode_channel_background(SseDeserializer deserializer);
+
+  @protected
+  ChannelBackgrounds sse_decode_channel_backgrounds(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ChannelKind sse_decode_channel_kind(SseDeserializer deserializer);
@@ -3013,6 +3038,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  ChannelBackground? sse_decode_opt_box_autoadd_channel_background(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CodeCard? sse_decode_opt_box_autoadd_code_card(SseDeserializer deserializer);
@@ -4049,6 +4079,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_channel_background(
+    ChannelBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_code_card(
     CodeCard self,
     SseSerializer serializer,
@@ -4404,6 +4440,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_channel(Channel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_background(
+    ChannelBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_channel_backgrounds(
+    ChannelBackgrounds self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_channel_kind(ChannelKind self, SseSerializer serializer);
@@ -5228,6 +5276,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_channel_background(
+    ChannelBackground? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_code_card(

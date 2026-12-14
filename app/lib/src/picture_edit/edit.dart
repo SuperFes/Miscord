@@ -299,6 +299,10 @@ class PictureEdit {
   }
 }
 
+/// Toning as a channel background's shown: dimmed toward the theme's
+/// background at least enough for text on it to read, its own dim on top.
+Tone readableBackground(Tone tone) => tone.copyWith(dim: 0.7 + tone.dim * 0.3);
+
 /// The colours toning takes from the theme: the accent a tint is, and the
 /// background a dim fades toward.
 @immutable

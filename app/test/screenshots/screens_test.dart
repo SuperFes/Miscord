@@ -65,6 +65,8 @@ import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
     show
+        ChannelBackground,
+        ChannelBackgrounds,
         CodeCard,
         CodeCardKind,
         CodeCardState,
@@ -110,6 +112,7 @@ import 'package:miscord/src/screens/handover.dart';
 import 'package:miscord/src/rust/api/account_handover.dart';
 import 'package:miscord/src/picture_edit/edit.dart';
 import 'package:miscord/src/picture_edit/editor.dart';
+import 'package:miscord/src/channel_backgrounds.dart';
 
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
@@ -155,6 +158,14 @@ ThemeData _withFonts(ThemeData theme) {
   return theme.copyWith(
     textTheme: theme.textTheme.apply(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Color Emoji']),
   );
+}
+
+/// Lets a channel's background decode, outside the fake clock.
+Future<void> _settleBackground(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 /// Pumps until images have decoded. Decoding is real async work, so it has
@@ -644,6 +655,7 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       canChangeLook: true,
       linkPreviews: true,
       canChangeLinkPreviews: true,
+      canChangeBackground: true,
       canChangeAddress: true,
       slowMode: 0,
       canChangeSlowMode: true,
@@ -1168,6 +1180,35 @@ void main() {
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
+  });
+
+  testWidgets('desktop: a channel with a background', (tester) async {
+    channelBackgrounds.clear();
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'channel_background.png',
+      beforeCapture: _settleBackground,
+      client: FakeClient()
+        ..backgrounds['!miscord'] = const ChannelBackgrounds(
+          server: ChannelBackground(url: 'mxc://example.org/landscape', toneJson: '{"blur":0.2,"vignette":0.4}'),
+        ),
+    );
+  });
+
+  testWidgets('desktop: a channel with a background, light', (tester) async {
+    channelBackgrounds.clear();
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'channel_background_light.png',
+      beforeCapture: _settleBackground,
+      appTheme: AppTheme.miscordLight,
+      client: FakeClient()
+        ..backgrounds['!miscord'] = const ChannelBackgrounds(
+          own: ChannelBackground(url: 'mxc://example.org/landscape', toneJson: 'null'),
+        ),
+    );
   });
 
   testWidgets('desktop: server folders, one closed and one open', (tester) async {

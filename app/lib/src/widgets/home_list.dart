@@ -264,6 +264,7 @@ class HomeList extends StatelessWidget {
       onMarkUnread: notify.markUnread == null ? null : () => notify.markUnread!(r.roomId),
       onLevel: (level) => notify.setLevel(r.roomId, level),
       onLinkPreviews: notify.linkPreviews == null ? null : () => notify.linkPreviews!(r.roomId, r.name ?? r.roomId),
+      onBackground: notify.background == null ? null : () => notify.background!(r.roomId, r.name ?? r.roomId),
       cadence: notify.ownCadence(r.roomId),
       onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(r.roomId, false, c),
       vipId: r.roomId,

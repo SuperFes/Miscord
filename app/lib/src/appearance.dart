@@ -30,6 +30,7 @@ const _clockKey = 'appearance.clock';
 const _secondsKey = 'appearance.clock_seconds';
 const _hiddenFlairKey = 'appearance.hidden_flair';
 const _otherHeadersKey = 'appearance.headers_other';
+const _backgroundsKey = 'appearance.channel_backgrounds';
 
 /// How messages are laid out: Discord's cozy (avatars, names above the
 /// text) or compact (one line each, name beside the text).
@@ -62,6 +63,10 @@ const syncTheme = 'sync';
 /// Where the accent colour comes from.
 enum AccentSource { theme, desktop, custom }
 
+/// Which channel backgrounds are shown: all, only those set for yourself,
+/// or none.
+enum ShownBackgrounds { all, mine, none }
+
 /// How the app looks on this device.
 @immutable
 class AppearanceSettings {
@@ -83,6 +88,7 @@ class AppearanceSettings {
     this.compactHeader = HeaderLayout.compact,
     this.clock = const ClockLook(),
     this.hiddenFlair = const {},
+    this.backgrounds = ShownBackgrounds.all,
   });
 
   final ShapeStyle shape;
@@ -125,6 +131,9 @@ class AppearanceSettings {
   /// The flair other people chose that isn't shown here.
   final Set<Flair> hiddenFlair;
 
+  /// Which channel backgrounds are shown.
+  final ShownBackgrounds backgrounds;
+
   /// The header for the [density] in use.
   HeaderLayout get header => density == MessageDensity.compact ? compactHeader : cozyHeader;
 
@@ -148,6 +157,7 @@ class AppearanceSettings {
     HeaderLayout? compactHeader,
     ClockLook? clock,
     Set<Flair>? hiddenFlair,
+    ShownBackgrounds? backgrounds,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -166,6 +176,7 @@ class AppearanceSettings {
     compactHeader: compactHeader ?? this.compactHeader,
     clock: clock ?? this.clock,
     hiddenFlair: hiddenFlair ?? this.hiddenFlair,
+    backgrounds: backgrounds ?? this.backgrounds,
   );
 }
 
@@ -229,6 +240,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
           seconds: prefs.getBool(_secondsKey) ?? false,
         ),
         hiddenFlair: decodeFlair(prefs.getString(_hiddenFlairKey)),
+        backgrounds: ShownBackgrounds.values.asNameMap()[prefs.getString(_backgroundsKey)] ?? ShownBackgrounds.all,
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -348,6 +360,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       compactHeader: value.compactHeader,
       clock: value.clock,
       hiddenFlair: value.hiddenFlair,
+      backgrounds: value.backgrounds,
     );
     final saved = source == AccentSource.custom && settings.customAccent != null
         ? hexColor(settings.customAccent!)
@@ -403,6 +416,9 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
     return _save(value.copyWith(hiddenFlair: hidden), _hiddenFlairKey, encodeFlair(hidden));
   }
 
+  Future<void> setBackgrounds(ShownBackgrounds shown) =>
+      _save(value.copyWith(backgrounds: shown), _backgroundsKey, shown.name);
+
   /// What follows the account to our other devices: the look, not what
   /// suits one screen (text size, density, spacing stay with the device).
   /// Message headers go to the devices of the same kind, phones or
@@ -425,6 +441,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       'clock': v.clock.style.key,
       'clock_seconds': v.clock.seconds,
       'hidden_flair': [for (final f in v.hiddenFlair) f.key],
+      'channel_backgrounds': v.backgrounds.name,
     };
   }
 
@@ -473,6 +490,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         seconds: seconds is bool ? seconds : v.clock.seconds,
       ),
       hiddenFlair: json.containsKey('hidden_flair') ? decodeFlair(json['hidden_flair']) : v.hiddenFlair,
+      backgrounds: ShownBackgrounds.values.asNameMap()[json['channel_backgrounds']] ?? v.backgrounds,
     );
     value = next;
     try {
@@ -496,6 +514,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       await prefs.setString(_clockKey, next.clock.style.key);
       await prefs.setBool(_secondsKey, next.clock.seconds);
       await prefs.setString(_hiddenFlairKey, encodeFlair(next.hiddenFlair));
+      await prefs.setString(_backgroundsKey, next.backgrounds.name);
     } catch (e) {
       debugPrint('save appearance: $e');
     }

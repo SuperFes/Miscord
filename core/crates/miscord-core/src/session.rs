@@ -3336,6 +3336,29 @@ impl Session {
         crate::link_preview::set_own_choice(&self.joined_room(room_id)?, on).await
     }
 
+    /// A channel's or DM's backgrounds: our own, and the server's; see
+    /// [`crate::backgrounds`].
+    pub async fn channel_backgrounds(
+        &self,
+        room_id: &str,
+    ) -> Result<(Option<crate::backgrounds::Background>, Option<crate::backgrounds::Background>)> {
+        Ok(crate::backgrounds::of(&self.joined_room(room_id)?).await)
+    }
+
+    /// Sets a channel's background for everyone, or one of our own, toned
+    /// as `tone_json` says; no `url` clears it.
+    pub async fn set_channel_background(
+        &self,
+        room_id: &str,
+        everyone: bool,
+        url: Option<String>,
+        tone_json: &str,
+    ) -> Result<()> {
+        let tone = serde_json::from_str(tone_json).unwrap_or(serde_json::Value::Null);
+        let background = url.map(|url| crate::backgrounds::Background { url, tone });
+        crate::backgrounds::set(&self.joined_room(room_id)?, everyone, background).await
+    }
+
     /// A room's topic, or a server's description; empty clears it.
     pub async fn set_topic(&self, room_id: &str, topic: &str) -> Result<()> {
         self.joined_room(room_id)?.set_room_topic(topic.trim()).await?;

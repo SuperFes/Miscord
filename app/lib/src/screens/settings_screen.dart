@@ -82,6 +82,7 @@ import 'handover.dart';
 import 'linked_accounts.dart';
 import '../merged_dms.dart';
 import '../share_origin.dart';
+import '../widgets/fit_segments.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
@@ -1442,6 +1443,27 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             '/confetti or a 🎉. Never while motion is reduced.',
             style: TextStyle(color: c.textMuted),
           ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Channel backgrounds',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Pictures behind channels\' messages: set by a server\'s admins, or by you from a channel\'s menu.',
+          style: TextStyle(color: c.textMuted),
+        ),
+        const SizedBox(height: 8),
+        FitSegments<ShownBackgrounds>(
+          key: const ValueKey('shown-backgrounds'),
+          segments: const [
+            (value: ShownBackgrounds.all, label: 'All', icon: null),
+            (value: ShownBackgrounds.mine, label: 'Only mine', icon: null),
+            (value: ShownBackgrounds.none, label: 'None', icon: null),
+          ],
+          selected: s.backgrounds,
+          onChanged: appearance.setBackgrounds,
         ),
       ],
     );

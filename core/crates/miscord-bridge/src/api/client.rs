@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{ScrobbleView, UserTag, UserTagsView, KeptCard,
+use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -1532,6 +1532,28 @@ impl MiscordClient {
     pub async fn set_own_link_previews(&self, room_id: String, enabled: Option<bool>) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_own_link_previews(&room_id, enabled).await }).await?)
+    }
+
+    /// A channel's or DM's backgrounds: our own, and the server's.
+    pub async fn channel_backgrounds(&self, room_id: String) -> anyhow::Result<ChannelBackgrounds> {
+        let session = self.session.clone();
+        let (own, server) = on_runtime(async move { session.channel_backgrounds(&room_id).await }).await?;
+        let shown = |b: miscord_core::backgrounds::Background| ChannelBackground { url: b.url, tone_json: b.tone.to_string() };
+        Ok(ChannelBackgrounds { own: own.map(shown), server: server.map(shown) })
+    }
+
+    /// Sets a channel's background for everyone (needs the power to change
+    /// its settings), or our own; no `url` clears it. `tone_json` is the
+    /// toning, applied as it's shown.
+    pub async fn set_channel_background(
+        &self,
+        room_id: String,
+        everyone: bool,
+        url: Option<String>,
+        tone_json: String,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_channel_background(&room_id, everyone, url, &tone_json).await }).await?)
     }
 
     /// A channel's topic, or a server's description; empty clears it.

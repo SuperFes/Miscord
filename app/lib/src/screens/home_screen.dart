@@ -108,6 +108,7 @@ import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
 import '../favourite_gifs.dart';
 import '../errors.dart';
+import '../channel_backgrounds.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -262,6 +263,13 @@ class _HomeScreenState extends State<HomeScreen> {
     setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
     markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
     linkPreviews: (room, name) => _try(() => _chooseLinkPreviews(room, name)),
+    background: (room, name) => editBackground(
+      context,
+      roomId: room,
+      roomName: name,
+      everyone: false,
+      calls: BackgroundCalls.of(widget.client),
+    ),
     cadence: _cadence,
     setCadence: (id, server, cadence) => _try(() async {
       await widget.client.setCadence(target: id, server: server, cadence: cadence);

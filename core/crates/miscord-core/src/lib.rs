@@ -47,6 +47,7 @@ pub mod account_history;
 pub mod identity;
 pub mod anonymous_polls;
 pub mod audit;
+pub mod backgrounds;
 pub mod automod;
 pub mod desktop;
 pub mod desktop_awake;

@@ -23,6 +23,7 @@ import '../jobs.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../channel_backgrounds.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -656,6 +657,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeLook: saved.canChangeLook,
         linkPreviews: previews,
         canChangeLinkPreviews: saved.canChangeLinkPreviews,
+        canChangeBackground: saved.canChangeBackground,
         address: address,
         canChangeAddress: saved.canChangeAddress,
         slowMode: slowMode,
@@ -1006,6 +1008,32 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeLinkPreviews),
+        gap(),
+        ListTile(
+          key: const ValueKey('channel-background'),
+          tileColor: c.sidebar,
+          enabled: saved.canChangeBackground,
+          leading: Icon(Icons.wallpaper_rounded, color: c.textMuted),
+          title: Text(
+            'Background',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'A picture behind the channel\'s messages, for everyone in Miscord. Anyone can set their own instead '
+            'from the channel\'s menu, or turn them off in Settings → Appearance.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+          trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+          onTap: () => editBackground(
+            context,
+            roomId: widget.roomId,
+            roomName: '#${saved.name ?? 'this channel'}',
+            everyone: true,
+            calls: BackgroundCalls.of(widget.client),
+            pickImage: widget.pickImage,
+          ),
+        ),
+        why(saved.canChangeBackground),
         gap(),
         FieldLabel('Slow mode'),
         DropdownButtonFormField<int>(

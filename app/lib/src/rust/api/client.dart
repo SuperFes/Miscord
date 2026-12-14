@@ -298,6 +298,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String id,
   });
 
+  /// A channel's or DM's backgrounds: our own, and the server's.
+  Future<ChannelBackgrounds> channelBackgrounds({required String roomId});
+
   /// The server's link, landing in one of its channels in Miscord; none
   /// when the server is invite-only.
   Future<String?> channelInviteLink({
@@ -1051,6 +1054,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sends our camera in the call, or takes it out. It has to be filming,
   /// with [crate::api::camera::start_camera] or Android's own.
   Future<void> setCamera({required bool sending});
+
+  /// Sets a channel's background for everyone (needs the power to change
+  /// its settings), or our own; no `url` clears it. `tone_json` is the
+  /// toning, applied as it's shown.
+  Future<void> setChannelBackground({
+    required String roomId,
+    required bool everyone,
+    String? url,
+    required String toneJson,
+  });
 
   /// How a channel is listed in `parent_id`, its category or server:
   /// whether new members join it straight away, and the symbol it's shown

@@ -398,6 +398,9 @@ class _ChannelListState extends State<ChannelList> {
           onLinkPreviews: notify.linkPreviews == null || ch.kind != ChannelKind.text
               ? null
               : () => notify.linkPreviews!(ch.roomId, '#${ch.name ?? ch.roomId}'),
+          onBackground: notify.background == null || ch.kind != ChannelKind.text
+              ? null
+              : () => notify.background!(ch.roomId, '#${ch.name ?? ch.roomId}'),
           cadence: notify.ownCadence(ch.roomId),
           inherited: 'As the server',
           onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),

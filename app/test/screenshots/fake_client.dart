@@ -2025,6 +2025,24 @@ class FakeClient implements MiscordClient {
     return '$roomId|im.ponies.room_emotes|copy';
   }
 
+  /// Channels' backgrounds, by room.
+  final backgrounds = <String, ChannelBackgrounds>{};
+
+  @override
+  Future<ChannelBackgrounds> channelBackgrounds({required String roomId}) async =>
+      backgrounds[roomId] ?? const ChannelBackgrounds();
+
+  /// Backgrounds set: room, for everyone, picture and toning.
+  final backgroundsSet = <(String, bool, String?, String)>[];
+
+  @override
+  Future<void> setChannelBackground({
+    required String roomId,
+    required bool everyone,
+    String? url,
+    required String toneJson,
+  }) async => backgroundsSet.add((roomId, everyone, url, toneJson));
+
   /// Pictures added through the emoji manager: pack, shortcode, emoji, sticker.
   final added = <(String, String, bool, bool)>[];
 
@@ -2471,6 +2489,7 @@ class FakeClient implements MiscordClient {
     canChangeLook: true,
     linkPreviews: true,
     canChangeLinkPreviews: true,
+    canChangeBackground: true,
     canChangeAddress: true,
     slowMode: 0,
     canChangeSlowMode: true,
@@ -2735,7 +2754,8 @@ class FakeClient implements MiscordClient {
 class FixtureMedia implements MediaLoader {
   // Synchronous on purpose: real file IO never completes under the test's fake clock.
   Future<Uint8List> _file(String mxc) async {
-    final name = mxc.split('/').last.replaceAll('"', '');
+    // A bare address, or one in a media source's JSON.
+    final name = RegExp(r'mxc://[^/]+/([\w.-]+)').firstMatch(mxc)?.group(1) ?? mxc.split('/').last;
     return File('test/fixtures/$name.png').readAsBytesSync();
   }
 
