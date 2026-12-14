@@ -23,7 +23,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 mod sites;
+mod stores;
 pub use sites::*;
+pub use stores::*;
 
 const KEEP_FOR: Duration = Duration::from_secs(10 * 60);
 const KEEP_MISSING_FOR: Duration = Duration::from_secs(2 * 60);
@@ -93,6 +95,13 @@ pub enum PostLink {
     Pixiv { id: String },
     /// A Tumblr post, by its blog and ID.
     Tumblr { blog: String, id: String },
+    /// A game on a store besides Steam: what the store knows it by, and
+    /// what else the link says (a locale, an itch.io creator).
+    GameStore {
+        store: GameStore,
+        id: String,
+        extra: Option<String>,
+    },
 }
 
 /// The sites whose links get a card from their oEmbed.
@@ -449,7 +458,7 @@ pub fn parse(url: &str) -> Option<PostLink> {
         let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
         return ok.then(|| PostLink::Streamable { code: code.to_owned() });
     }
-    if let Some(link) = site_link(&url, &host, &parts) {
+    if let Some(link) = site_link(&url, &host, &parts).or_else(|| stores::store_link(&host, &parts)) {
         return Some(link);
     }
     let code = |s: &str| (5..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
@@ -604,6 +613,8 @@ pub enum PostNetwork {
     Bandcamp,
     Pixiv,
     Tumblr,
+    /// A game on a store besides Steam: `site` says which.
+    GameStore,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1926,6 +1937,19 @@ pub struct SiteKeys {
     /// Show pixiv's pictures through pixiv.re, which fetches them as pixiv's
     /// site does (pixiv shows them only on its own pages).
     pub pixiv_proxy: bool,
+    /// Where the user is, as an ISO 3166 code ("US"), for the stores that
+    /// price a game by country rather than by where the device seems to be.
+    pub country: Option<String>,
+}
+
+impl SiteKeys {
+    fn country(&self) -> String {
+        self.country
+            .as_deref()
+            .filter(|c| c.len() == 2 && c.chars().all(|c| c.is_ascii_alphabetic()))
+            .unwrap_or("US")
+            .to_ascii_uppercase()
+    }
 }
 
 /// What Reddit asks every app to send: what it is, and its version.
@@ -1984,6 +2008,7 @@ impl PostCards {
             PostLink::Imgur { .. } => Some(keys.imgur_client_id.clone()?),
             PostLink::X { .. } if keys.fx_twitter => Some("fx".to_owned()),
             PostLink::Pixiv { .. } if keys.pixiv_proxy => Some("pixiv.re".to_owned()),
+            PostLink::GameStore { .. } => Some(keys.country()),
             _ => None,
         };
         // A link asked about with one key is asked again with another.
@@ -2177,6 +2202,9 @@ impl PostCards {
                     proxy,
                 )
             }
+            PostLink::GameStore { store, id, extra } => {
+                self.game_store(url, *store, id, extra.as_deref(), key.unwrap_or("US")).await
+            }
             PostLink::Tumblr { blog, id } => {
                 let page = self.page(&format!("https://www.tumblr.com/{blog}/{id}")).await?;
                 tumblr_card(url, &tumblr_post(&page, id)?)
@@ -2251,6 +2279,119 @@ impl PostCards {
             ))
             .await;
         steam_card(url, app, item.as_ref().and_then(|i| i.pointer("/response/store_items/0")))
+    }
+
+    /// A game on a store besides Steam, priced in `country` where the store
+    /// asks which.
+    async fn game_store(&self, url: &str, store: GameStore, id: &str, extra: Option<&str>, country: &str) -> Option<PostCard> {
+        match store {
+            GameStore::Epic => {
+                let answer = self
+                    .send(
+                        self.http
+                            .post("https://store.epicgames.com/graphql")
+                            .header("content-type", "application/json")
+                            .body(epic_query(id, country).to_string()),
+                    )
+                    .await?;
+                epic_card(url, &answer)
+            }
+            GameStore::Gog => {
+                let page = self.page_following(&format!("https://www.gog.com/en/game/{id}"), "www.gog.com").await?;
+                gog_card(url, &page)
+            }
+            GameStore::Microsoft => {
+                let answer = self
+                    .json(&format!(
+                        "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market={country}&languages=en-us"
+                    ))
+                    .await?;
+                microsoft_card(url, answer.pointer("/Products/0")?)
+            }
+            GameStore::PlayStation => {
+                let mine = format!("en-{}", country.to_ascii_lowercase());
+                let mut tried = Vec::new();
+                for locale in [Some(mine.as_str()), extra, Some("en-us")].into_iter().flatten() {
+                    if tried.contains(&locale) {
+                        continue;
+                    }
+                    tried.push(locale);
+                    if let Some(page) = self.page(&format!("https://store.playstation.com/{locale}/{id}")).await
+                        && let Some(card) = playstation_card(url, id, &page)
+                    {
+                        return Some(card);
+                    }
+                }
+                None
+            }
+            GameStore::NintendoUs => {
+                let page = self.page(&format!("https://www.nintendo.com/us/store/products/{id}/")).await?;
+                let (mut card, nsuid) = nintendo_us_card(url, id, &page, None)?;
+                if let Some(nsuid) = nsuid.filter(|n| n.chars().all(|c| c.is_ascii_digit())) {
+                    let prices = self
+                        .json(&format!("https://api.ec.nintendo.com/v1/price?country=US&lang=en&ids={nsuid}"))
+                        .await;
+                    if let Some(prices) = prices
+                        && let Some((priced, _)) = nintendo_us_card(url, id, &page, Some(&prices))
+                    {
+                        card = priced;
+                    }
+                }
+                Some(card)
+            }
+            GameStore::NintendoEu => {
+                let locale = extra.unwrap_or("en-gb").to_ascii_lowercase();
+                let (lang, region) = locale.split_once('-').unwrap_or(("en", "gb"));
+                let answer = self
+                    .json(&format!(
+                        "https://searching.nintendo-europe.com/{lang}/select?q=fs_id:{id}&wt=json&rows=1"
+                    ))
+                    .await?;
+                let doc = answer.pointer("/response/docs/0")?;
+                let prices = match doc.pointer("/nsuid_txt/0").and_then(Value::as_str) {
+                    Some(nsuid) if nsuid.chars().all(|c| c.is_ascii_digit()) => {
+                        let region = region.to_ascii_uppercase();
+                        self.json(&format!(
+                            "https://api.ec.nintendo.com/v1/price?country={region}&lang={lang}&ids={nsuid}"
+                        ))
+                        .await
+                    }
+                    _ => None,
+                };
+                nintendo_eu_card(url, doc, prices.as_ref())
+            }
+            GameStore::Humble => {
+                let page = self.page(&format!("https://www.humblebundle.com/store/{id}")).await?;
+                humble_card(url, &humble_payload(&page))
+            }
+            GameStore::HumbleBundle => {
+                let page = self.page(&format!("https://www.humblebundle.com/games/{id}")).await?;
+                humble_bundle_card(url, &humble_payload(&page))
+            }
+            GameStore::Itch => {
+                let user = extra?;
+                let data = self.json(&format!("https://{user}.itch.io/{id}/data.json")).await?;
+                let page = self.page(&format!("https://{user}.itch.io/{id}")).await;
+                itch_card(url, &data, page.as_deref())
+            }
+            GameStore::GamersGate => {
+                let page = self.page(&format!("https://www.gamersgate.com/product/{id}/")).await?;
+                gamersgate_card(url, &page)
+            }
+        }
+    }
+
+    /// A page, following its redirects (up to three) while they stay on `host`.
+    async fn page_following(&self, link: &str, host: &str) -> Option<String> {
+        let mut at = link.to_owned();
+        for _ in 0..3 {
+            match self.redirect(&at).await {
+                Some(next) if next.scheme() == "https" && next.host_str() == Some(host) => at = next.to_string(),
+                Some(_) => return None,
+                None => break,
+            }
+        }
+        self.page(&at).await
     }
 
     /// Where a link redirects, read rather than followed.

@@ -2127,6 +2127,8 @@ pub enum PostNetwork {
     Bandcamp,
     Pixiv,
     Tumblr,
+    /// A game on a store besides Steam: `site` says which.
+    GameStore,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -2139,6 +2141,8 @@ pub struct SiteKeys {
     pub fx_twitter: bool,
     /// Show pixiv's pictures through pixiv.re, a third party.
     pub pixiv_proxy: bool,
+    /// Where the user is ("US"), for the stores that price by country.
+    pub country: Option<String>,
 }
 
 impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
@@ -2148,6 +2152,7 @@ impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
             reddit_client_id: k.reddit_client_id,
             fx_twitter: k.fx_twitter,
             pixiv_proxy: k.pixiv_proxy,
+            country: k.country,
         }
     }
 }
@@ -2213,6 +2218,7 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::Bandcamp => PostNetwork::Bandcamp,
                 N::Pixiv => PostNetwork::Pixiv,
                 N::Tumblr => PostNetwork::Tumblr,
+                N::GameStore => PostNetwork::GameStore,
             },
             site: c.site,
             author_name: c.author_name,

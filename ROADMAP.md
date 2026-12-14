@@ -503,19 +503,38 @@ catch up picked the same day. Activity server by server moved to 0.31.
 
 ### The picture editor
 
-- [ ] **Crop, rotate and flip wherever a picture is picked**, fitted to
+- [x] **Crop, rotate and flip wherever a picture is picked**, fitted to
       the shape it's shown in (round avatar, a banner's width, square
       emoji), drag and pinch to place; done on the device, so the
       original never leaves it; moving pictures go up as they are
-- [ ] **Edit a picture before sending**, from the upload's card: the
+- [x] **Edit a picture before sending**, from the upload's card: the
       same, and drawing on it, and blurring or blacking out a part
-- [ ] **Toning**: lighten, darken, blur, vignette, saturation,
+- [x] **Toning**: lighten, darken, blur, vignette, saturation,
       contrast, a tint in the theme's colour, and a dim that follows
       light and dark mode; the original kept to tone again
-- [ ] **Channel backgrounds**: set by admins for everyone (a state event
+- [x] **Channel backgrounds**: set by admins for everyone (a state event
       in the channel, with its toning), or by you on any channel or DM
       (account data, over the server's); Settings → Appearance turns all
       off, or only the servers'; text stays readable in either theme
+
+### More link cards
+
+Asked for on 2026-12-14: Instagram, and whatever else could work.
+
+- [x] **Instagram posts and reels**, from the page Instagram makes for
+      other sites to show a post on: who posted, the caption, pictures,
+      albums and reels playing in place, likes and comments
+- [x] **Pinterest, DeviantArt and pixiv** (pixiv's pictures through
+      pixiv.re, a third party, with its own switch), **Tumblr** posts,
+      **Medal** clips playing in place, **Twitch** clips and videos and
+      **Bandcamp** albums in their own players
+- [x] **Game stores**: Steam (its trailer, reviews and Deck rating, and
+      Workshop items), Epic, GOG, Xbox and the Microsoft Store,
+      PlayStation, Nintendo, Humble (and its bundles), itch.io and
+      GamersGate, each with the price where you are, a sale and when it
+      ends
+  - [ ] Later: Fanatical and Green Man Gaming turn plain apps away; the
+        Ubisoft and EA stores have no sale's end to show
 
 ### Catch up
 

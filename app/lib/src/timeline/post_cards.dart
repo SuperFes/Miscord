@@ -188,6 +188,22 @@ final _tumblr = RegExp(
   caseSensitive: false,
 );
 
+/// The game stores besides Steam: Epic, GOG, Xbox and the Microsoft Store,
+/// PlayStation, Nintendo, Humble, itch.io and GamersGate.
+final _gameStore = RegExp(
+  r'^https://(store\.epicgames\.com/([a-zA-Z-]{2,8}/)?p/[a-z0-9._-]{1,120}'
+  r'|(www\.)?gog\.com/([a-z]{2}/)?game/[a-z0-9._-]{1,120}'
+  r'|(www\.)?xbox\.com/([a-zA-Z-]{2,8}/)?games/store/[^/\s]+/[A-Za-z0-9]{12}'
+  r'|apps\.microsoft\.com/detail/[A-Za-z0-9]{12}'
+  r'|store\.playstation\.com/([a-zA-Z-]{2,8}/)?(concept|product)/[A-Za-z0-9._-]{1,60}'
+  r'|(www\.)?nintendo\.com/([a-zA-Z-]{2,8}/)?store/products/[A-Za-z0-9._-]{1,120}'
+  r'|(www\.)?nintendo\.com/[a-zA-Z-]{2,8}/Games/[^\s]*-\d{1,12}\.html'
+  r'|(www\.)?humblebundle\.com/(store/(?!search/?$|promo/?$|api/?$)|games/)[A-Za-z0-9._-]{1,120}'
+  r'|(?!www\.)[A-Za-z0-9-]{1,63}\.itch\.io/[A-Za-z0-9._-]{1,120}'
+  r'|(www\.)?gamersgate\.com/product/[A-Za-z0-9._-]{1,120}'
+  r')/?([?#].*)?$',
+);
+
 final _youtube = RegExp(
   r'^https://((www|m|music)\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)[A-Za-z0-9_-]{11}([?&#/].*)?$|^https://youtu\.be/[A-Za-z0-9_-]{11}([?#].*)?$',
 );
@@ -255,6 +271,7 @@ PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
   if (_instagram.hasMatch(url)) return PostNetwork.instagram;
   if (_steam.hasMatch(url)) return PostNetwork.steam;
+  if (_gameStore.hasMatch(url)) return PostNetwork.gameStore;
   if (_pinterest.hasMatch(url)) return PostNetwork.pinterest;
   if (_deviantArt.hasMatch(url)) return PostNetwork.deviantArt;
   if (_medal.hasMatch(url)) return PostNetwork.medal;
@@ -304,7 +321,7 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.instagram => instagramPostsEnabled.value,
   PostNetwork.tumblr => tumblrPostsEnabled.value,
   PostNetwork.pinterest || PostNetwork.deviantArt || PostNetwork.pixiv => artCardsEnabled.value,
-  PostNetwork.steam => storeCardsEnabled.value,
+  PostNetwork.steam || PostNetwork.gameStore => storeCardsEnabled.value,
   null => false,
 };
 
@@ -389,6 +406,20 @@ class PostCardView extends StatefulWidget {
   static const bandcampTeal = Color(0xFF1DA0C3);
   static const pixivBlue = Color(0xFF0096FA);
   static const tumblrNavy = Color(0xFF5A7FA8);
+
+  /// The stores' own colours, where one of the themes wouldn't lose them.
+  static Color storeColor(String site) => switch (site) {
+    'Epic Games Store' => const Color(0xFF8A8A8A),
+    'GOG' => const Color(0xFF8B3FC6),
+    'Xbox' => const Color(0xFF107C10),
+    'Microsoft Store' => const Color(0xFF0078D4),
+    'PlayStation Store' => const Color(0xFF0070D1),
+    'Nintendo eShop' => const Color(0xFFE60012),
+    'Humble Store' || 'Humble Bundle' => const Color(0xFFCB272C),
+    'itch.io' => const Color(0xFFFA5C5C),
+    'GamersGate' => const Color(0xFF1E88E5),
+    _ => const Color(0xFF66C0F4),
+  };
   static const maxWidth = 520.0;
 
   @override
@@ -433,6 +464,7 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.bandcamp => PostCardView.bandcampTeal,
       PostNetwork.pixiv => PostCardView.pixivBlue,
       PostNetwork.tumblr => PostCardView.tumblrNavy,
+      PostNetwork.gameStore => PostCardView.storeColor(card.site),
     };
     final title = card.title;
     final warning = card.warning;
@@ -583,6 +615,9 @@ class GameDetails extends StatelessWidget {
   /// For tests: the time sales are counted down from.
   final DateTime? now;
 
+  /// The systems shown as icons; consoles are named.
+  static const _computers = {'Windows', 'macOS', 'Linux'};
+
   static const saleGreen = Color(0xFF4C6B22);
   static const saleGreenText = Color(0xFFBEEE11);
   static const positiveBlue = Color(0xFF66C0F4);
@@ -686,7 +721,9 @@ class GameDetails extends StatelessWidget {
                       null => '  $p% positive',
                     },
                     style: muted,
-                  ),
+                  )
+                else if (game.reviewCount case final n?)
+                  TextSpan(text: '  ${compactCount(n)} ${n == 1 ? 'rating' : 'ratings'}', style: muted),
               ],
             ),
           ),
@@ -699,13 +736,15 @@ class GameDetails extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (about.isNotEmpty) Text(about, style: muted),
-              if (game.platforms.isNotEmpty)
+              if (game.platforms.any((p) => !_computers.contains(p)))
+                Text(game.platforms.where((p) => !_computers.contains(p)).join(' · '), style: muted),
+              if (game.platforms.any(_computers.contains))
                 Tooltip(
-                  message: game.platforms.join(', '),
+                  message: game.platforms.where(_computers.contains).join(', '),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final p in game.platforms)
+                      for (final p in game.platforms.where(_computers.contains))
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: Icon(

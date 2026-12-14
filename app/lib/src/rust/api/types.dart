@@ -1765,6 +1765,9 @@ enum PostNetwork {
   bandcamp,
   pixiv,
   tumblr,
+
+  /// A game on a store besides Steam: `site` says which.
+  gameStore,
 }
 
 /// What we may post in a room: whether at all, and how long to wait
@@ -2917,11 +2920,15 @@ class SiteKeys {
   /// Show pixiv's pictures through pixiv.re, a third party.
   final bool pixivProxy;
 
+  /// Where the user is ("US"), for the stores that price by country.
+  final String? country;
+
   const SiteKeys({
     this.imgurClientId,
     this.redditClientId,
     required this.fxTwitter,
     required this.pixivProxy,
+    this.country,
   });
 
   static Future<SiteKeys> default_() =>
@@ -2932,7 +2939,8 @@ class SiteKeys {
       imgurClientId.hashCode ^
       redditClientId.hashCode ^
       fxTwitter.hashCode ^
-      pixivProxy.hashCode;
+      pixivProxy.hashCode ^
+      country.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2942,7 +2950,8 @@ class SiteKeys {
           imgurClientId == other.imgurClientId &&
           redditClientId == other.redditClientId &&
           fxTwitter == other.fxTwitter &&
-          pixivProxy == other.pixivProxy;
+          pixivProxy == other.pixivProxy &&
+          country == other.country;
 }
 
 /// Where OBS sends a stream (WHIP), and the key it sends as its bearer token.

@@ -436,6 +436,39 @@ void main() {
     }
   });
 
+  test('links to games on the other stores get cards unless switched off', () {
+    for (final url in [
+      'https://store.epicgames.com/en-US/p/cyberpunk-2077',
+      'https://www.gog.com/en/game/the_witcher_3_wild_hunt',
+      'https://www.xbox.com/en-US/games/store/ark-survival-ascended/9P33VJGVPHVP',
+      'https://apps.microsoft.com/detail/9NBLGGH4R32N?hl=en',
+      'https://store.playstation.com/en-us/concept/10001080',
+      'https://www.nintendo.com/us/store/products/hades-ii-switch/',
+      'https://www.nintendo.com/en-gb/Games/Nintendo-Switch-download-software/Hades-1821819.html',
+      'https://www.humblebundle.com/store/hollow-knight',
+      'https://www.humblebundle.com/games/award-nomination-bundle-2026',
+      'https://turkraftgames.itch.io/trench-engr',
+      'https://www.gamersgate.com/product/airship-climber/',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.gameStore, reason: url);
+      expect(wantsPostCard(url), isTrue, reason: url);
+    }
+    for (final url in [
+      'https://www.humblebundle.com/store/search',
+      'https://itch.io/games',
+      'https://www.gog.com/en/games',
+    ]) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
+    storeCardsEnabled.value = false;
+    addTearDown(() => storeCardsEnabled.value = true);
+    expect(wantsPostCard('https://www.gog.com/en/game/hades'), isFalse);
+  });
+
+  test('the stores are told the device\'s country', () {
+    expect(currentSiteKeys().country, 'US');
+  });
+
   test('pixiv.re is asked for pixiv\'s pictures unless switched off', () {
     expect(currentSiteKeys().pixivProxy, isTrue);
     pixivViaProxy.value = false;

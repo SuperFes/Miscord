@@ -994,7 +994,7 @@ Future<void> _renderPostCards(WidgetTester tester) async {
 }
 
 Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async {
-  tester.view.physicalSize = const Size(600, 1350);
+  tester.view.physicalSize = const Size(600, 1560);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final cards = [
@@ -1033,6 +1033,31 @@ Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async
         genres: const ['Adventure', 'Indie', 'Simulation'],
         developers: const ['Tidewater Games'],
         metacritic: 86,
+      ),
+    ),
+    PostCard(
+      url: 'https://store.playstation.com/en-us/concept/1',
+      network: PostNetwork.gameStore,
+      site: 'PlayStation Store',
+      authorName: '',
+      authorHandle: '',
+      title: 'Harbour Lights',
+      text: 'Build bridges across a city of canals.',
+      sensitive: false,
+      media: const [],
+      game: GameInfo(
+        price: r'$0.99',
+        originalPrice: r'$9.99',
+        discountPercent: 90,
+        saleEndsMs: BigInt.from(DateTime.now().add(const Duration(hours: 20, minutes: 30)).millisecondsSinceEpoch),
+        release: 'Nov 19, 2020',
+        comingSoon: false,
+        earlyAccess: false,
+        reviews: '3.2 ★',
+        reviewCount: 153,
+        platforms: const ['PS4', 'PS5'],
+        genres: const ['Puzzle'],
+        developers: const ['Headup Games'],
       ),
     ),
     PostCard(

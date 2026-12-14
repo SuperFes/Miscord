@@ -2109,9 +2109,9 @@ class _PrivacySectionState extends State<PrivacySection> {
             onChanged: (on) => setStoreCardsEnabled(on),
             title: title('Game stores'),
             subtitle: detail(
-              'Links to games on Steam show the price where you are, a sale and when it ends, the reviews and where '
-              'it plays; Workshop items show too. Miscord asks the store about each link itself, so it sees your '
-              'device\'s address and the link.',
+              'Links to games on Steam, Epic, GOG, Xbox, PlayStation, Nintendo, Humble, itch.io and GamersGate show '
+              'the price where you are, a sale and when it ends, the reviews and where it plays. Miscord asks the '
+              'store about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),

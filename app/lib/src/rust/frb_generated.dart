@@ -23403,13 +23403,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SiteKeys dco_decode_site_keys(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return SiteKeys(
       imgurClientId: dco_decode_opt_String(arr[0]),
       redditClientId: dco_decode_opt_String(arr[1]),
       fxTwitter: dco_decode_bool(arr[2]),
       pixivProxy: dco_decode_bool(arr[3]),
+      country: dco_decode_opt_String(arr[4]),
     );
   }
 
@@ -29725,11 +29726,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_redditClientId = sse_decode_opt_String(deserializer);
     var var_fxTwitter = sse_decode_bool(deserializer);
     var var_pixivProxy = sse_decode_bool(deserializer);
+    var var_country = sse_decode_opt_String(deserializer);
     return SiteKeys(
       imgurClientId: var_imgurClientId,
       redditClientId: var_redditClientId,
       fxTwitter: var_fxTwitter,
       pixivProxy: var_pixivProxy,
+      country: var_country,
     );
   }
 
@@ -35550,6 +35553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.redditClientId, serializer);
     sse_encode_bool(self.fxTwitter, serializer);
     sse_encode_bool(self.pixivProxy, serializer);
+    sse_encode_opt_String(self.country, serializer);
   }
 
   @protected

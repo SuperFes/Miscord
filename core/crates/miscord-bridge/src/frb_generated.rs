@@ -29342,6 +29342,7 @@ impl SseDecode for crate::api::types::PostNetwork {
             20 => crate::api::types::PostNetwork::Bandcamp,
             21 => crate::api::types::PostNetwork::Pixiv,
             22 => crate::api::types::PostNetwork::Tumblr,
+            23 => crate::api::types::PostNetwork::GameStore,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -30481,11 +30482,13 @@ impl SseDecode for crate::api::types::SiteKeys {
         let mut var_redditClientId = <Option<String>>::sse_decode(deserializer);
         let mut var_fxTwitter = <bool>::sse_decode(deserializer);
         let mut var_pixivProxy = <bool>::sse_decode(deserializer);
+        let mut var_country = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::SiteKeys {
             imgur_client_id: var_imgurClientId,
             reddit_client_id: var_redditClientId,
             fx_twitter: var_fxTwitter,
             pixiv_proxy: var_pixivProxy,
+            country: var_country,
         };
     }
 }
@@ -36443,6 +36446,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::Bandcamp => 20.into_dart(),
             Self::Pixiv => 21.into_dart(),
             Self::Tumblr => 22.into_dart(),
+            Self::GameStore => 23.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -37790,6 +37794,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SiteKeys {
             self.reddit_client_id.into_into_dart().into_dart(),
             self.fx_twitter.into_into_dart().into_dart(),
             self.pixiv_proxy.into_into_dart().into_dart(),
+            self.country.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -42222,6 +42227,7 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::Bandcamp => 20,
                 crate::api::types::PostNetwork::Pixiv => 21,
                 crate::api::types::PostNetwork::Tumblr => 22,
+                crate::api::types::PostNetwork::GameStore => 23,
                 _ => {
                     unimplemented!("");
                 }
@@ -43095,6 +43101,7 @@ impl SseEncode for crate::api::types::SiteKeys {
         <Option<String>>::sse_encode(self.reddit_client_id, serializer);
         <bool>::sse_encode(self.fx_twitter, serializer);
         <bool>::sse_encode(self.pixiv_proxy, serializer);
+        <Option<String>>::sse_encode(self.country, serializer);
     }
 }
 

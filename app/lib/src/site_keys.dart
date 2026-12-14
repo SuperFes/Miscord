@@ -50,4 +50,6 @@ SiteKeys currentSiteKeys() => SiteKeys(
   redditClientId: redditClientId.value,
   fxTwitter: xViaFxTwitter.value,
   pixivProxy: pixivViaProxy.value,
+  // For the stores that price a game by country: the one the device is set to.
+  country: PlatformDispatcher.instance.locale.countryCode,
 );
