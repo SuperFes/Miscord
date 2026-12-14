@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/active_now.dart';
 import 'package:miscord/src/widgets/friends_view.dart';
 import 'package:miscord/src/widgets/home_list.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
@@ -169,5 +170,54 @@ void main() {
     expect(find.text('Friends'), findsOneWidget);
     expect(find.textContaining('Message requests'), findsNothing);
     expect(find.textContaining('Invites'), findsNothing);
+  });
+
+  group('Active now', () {
+    final friends = friendRows(
+      _list(
+        friends: [
+          _friend('@mira:x', '!mira', FriendStanding.friends),
+          _friend('@ash:x', '!ash', FriendStanding.friends),
+          _friend('@lee:x', '!lee', FriendStanding.friends),
+        ],
+      ),
+    );
+    const track = PlayingNow(game: false, name: 'Oxygène', artist: 'Jarre');
+    final cards = {
+      '@mira:x': const UserCard(playing: [track], userId: '@mira:x', themeColors: []),
+      '@ash:x': const UserCard(playing: [], userId: '@ash:x', themeColors: []),
+    };
+
+    test('who plays, listens or is in a call', () {
+      final active = activeFriends(friends, cards, {
+        '!voice': ['@ash:x', '@someone:x'],
+      });
+      expect(
+        [for (final a in active) (a.friend.name, a.playing.length, a.voiceRoom)],
+        [('Mira', 1, null), ('Ash', 0, '!voice')],
+      );
+    });
+
+    testWidgets('asks their profiles and shows what they\'re up to', (tester) async {
+      final asked = <String>[];
+      await tester.pumpWidget(
+        _app(
+          ActiveNow(
+            friends: friends,
+            card: (u) async {
+              asked.add(u);
+              return cards[u] ?? UserCard(playing: const [], userId: u, themeColors: const []);
+            },
+            roomName: (_) => null,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(asked, unorderedEquals(['@mira:x', '@ash:x', '@lee:x']));
+      expect(find.text('Listening to Oxygène by Jarre'), findsOneWidget);
+      // Asked again a minute on.
+      await tester.pump(const Duration(minutes: 1));
+      expect(asked, hasLength(6));
+    });
   });
 }

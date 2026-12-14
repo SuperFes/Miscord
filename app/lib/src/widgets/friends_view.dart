@@ -103,7 +103,7 @@ class FriendsView extends StatefulWidget {
     required this.calls,
     required this.onMessage,
     this.onBack,
-    this.side,
+    this.activeNow,
   });
 
   final ServerList list;
@@ -113,8 +113,9 @@ class FriendsView extends StatefulWidget {
   final void Function(String roomId, String name) onMessage;
   final VoidCallback? onBack;
 
-  /// Beside the list on wide screens, such as what friends are up to.
-  final Widget? side;
+  /// What friends are up to: beside the list on wide screens, over who's
+  /// online on narrow ones.
+  final Widget Function({required bool inline})? activeNow;
 
   @override
   State<FriendsView> createState() => _FriendsViewState();
@@ -226,6 +227,8 @@ class _FriendsViewState extends State<FriendsView> {
       ],
       _Tab.add => const <FriendRow>[],
     };
+    final wide = MediaQuery.sizeOf(context).width >= 1100;
+    final inline = wide || _tab != _Tab.online ? null : widget.activeNow?.call(inline: true);
     final body = _tab == _Tab.add
         ? _AddFriend(calls: widget.calls, rows: rows)
         : list.isEmpty
@@ -233,6 +236,7 @@ class _FriendsViewState extends State<FriendsView> {
         : ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              ?inline,
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                 child: Text(
@@ -293,13 +297,13 @@ class _FriendsViewState extends State<FriendsView> {
             ),
           ),
           Expanded(
-            child: switch (widget.side) {
-              final side? when MediaQuery.sizeOf(context).width >= 1100 => Row(
+            child: switch (widget.activeNow) {
+              final activeNow? when wide => Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: body),
                   VerticalDivider(width: 1, color: c.border),
-                  SizedBox(width: 340, child: side),
+                  SizedBox(width: 340, child: activeNow(inline: false)),
                 ],
               ),
               _ => body,

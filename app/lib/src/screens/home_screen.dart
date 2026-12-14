@@ -105,6 +105,7 @@ import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
+import '../widgets/active_now.dart';
 import '../widgets/friends_view.dart';
 import '../widgets/catch_up.dart';
 import '../widgets/forward_dialog.dart';
@@ -197,6 +198,17 @@ class _OpenRoom {
   final bool unreads;
   final bool friends;
 }
+
+/// Before the server list's in.
+const _noServers = ServerList(
+  servers: [],
+  orphans: [],
+  directMessages: [],
+  closedDirectMessages: [],
+  pinnedDms: [],
+  invites: [],
+  friends: [],
+);
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
 const _allMentions = '';
@@ -2928,6 +2940,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                       calls: FriendCalls.of(widget.client),
                                       onMessage: _openDm,
+                                      activeNow: ({required inline}) => ActiveNow(
+                                        inline: inline,
+                                        friends: [
+                                          for (final r in friendRows(_list ?? _noServers))
+                                            if (r.standing == FriendStanding.friends) r,
+                                        ],
+                                        card: (userId) => widget.client.userCard(userId: userId),
+                                        roomName: _roomName,
+                                        onOpenRoom: (room) => _openFromDesktop(room),
+                                      ),
                                       onBack: back,
                                     )
                                   : room != null && room.saved

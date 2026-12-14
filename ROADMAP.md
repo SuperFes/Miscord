@@ -607,9 +607,11 @@ every server at once.
   - Sliding sync doesn't bring room state of ours, so it's asked for
     once and then followed (`room_state.rs`); activity server by server
     reads the same way
-- [ ] **Active now**: a panel on Home of what friends are playing and
+- [x] **Active now**: a panel on Home of what friends are playing and
       listening to, from their activity (0.26), with the voice
       channels they're in
+  - Beside Friends on wide screens, over who's online on narrow ones;
+    friends' profiles are asked again every minute while it shows
 - [ ] **Join their game, listen along**: a button on someone's activity
       where the game's rich presence offers joining (Discord RPC's join
       secret) or the track can be opened in your own player
