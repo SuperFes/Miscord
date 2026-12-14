@@ -14,7 +14,7 @@ pub mod activity_players;
 pub mod activity_games;
 #[cfg(target_os = "linux")]
 pub mod activity_mpris;
-#[cfg(any(target_os = "linux", windows))]
+// Everywhere, for its reports, which only fill on Linux and Windows.
 pub mod activity_rpc;
 pub mod activity_servers;
 #[cfg(windows)]

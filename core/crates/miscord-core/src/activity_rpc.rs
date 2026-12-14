@@ -12,6 +12,10 @@
 //! itself is used: never Discord's list of games, and nothing is asked of
 //! Discord's servers. What's heard is kept per connection, as `Report`s,
 //! for the games watcher to name (by the process that sent it) and show.
+//!
+//! Elsewhere (phones) only the reports are kept, always empty: no game
+//! talks to a socket there, and joins ask nothing of them.
+#![cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code, unused_imports))]
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -496,6 +500,7 @@ fn is_ours(name: &str) -> bool {
     OURS.lock().unwrap().as_ref().is_some_and(|s| s.contains(name))
 }
 
+#[cfg(any(target_os = "linux", windows))]
 /// Whether a Discord, or something answering games as it would, is open.
 async fn discord_open() -> bool {
     tokio::task::spawn_blocking(|| {
@@ -507,6 +512,7 @@ async fn discord_open() -> bool {
     .unwrap_or(true)
 }
 
+#[cfg(any(target_os = "linux", windows))]
 /// Whether to listen: games are shared, and no Discord is there to, or
 /// it's chosen to pass games on to it.
 async fn should_listen(hub: &ActivityHub) -> bool {
@@ -711,6 +717,7 @@ async fn listen_once(hub: &ActivityHub, reports: Arc<Reports>, until: impl Futur
 /// Answers games that talk to Discord while games are shared and no
 /// Discord is open (or passes them on to it, if chosen), for as long as
 /// the session lasts.
+#[cfg(any(target_os = "linux", windows))]
 pub async fn listen(hub: Arc<ActivityHub>, reports: Arc<Reports>) {
     loop {
         if !should_listen(&hub).await {
