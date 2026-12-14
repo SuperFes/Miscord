@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../proxy.dart' show proxyPlayer;
 import '../theme.dart';
 
 /// One attachment being played. Its player outlives the message it's in,
@@ -67,6 +68,7 @@ class NowPlaying extends ChangeNotifier {
       if (on) _started(playing);
     });
     try {
+      await proxyPlayer(player);
       await player.open(await media());
     } catch (_) {
       _drop(playing);

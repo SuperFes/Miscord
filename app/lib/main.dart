@@ -51,6 +51,7 @@ import 'src/theme.dart';
 import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
 import 'src/errors.dart';
+import 'src/proxy.dart' show startProxy;
 import 'src/jobs.dart' show appMessenger;
 
 Future<void> main(List<String> args) async {
@@ -58,6 +59,8 @@ Future<void> main(List<String> args) async {
   CallWindow.enable();
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
+  // Before anything is sent.
+  await startProxy();
   await useDirs();
   startAppLog();
   await initBackgroundDelivery();

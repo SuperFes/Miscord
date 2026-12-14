@@ -77,7 +77,7 @@ pub async fn offered(client: &Client) -> Vec<Bot> {
         return Vec::new();
     };
     let json = async {
-        let response = matrix_sdk::reqwest::Client::new().get(&url).send().await.ok()?;
+        let response = crate::net::http().get(&url).send().await.ok()?;
         if !response.status().is_success() {
             return None;
         }

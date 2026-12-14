@@ -748,7 +748,7 @@ impl Session {
         passphrase: Option<&str>,
         discover: bool,
     ) -> Result<Client> {
-        let builder = Client::builder();
+        let builder = crate::net::matrix_builder();
         let builder = if discover {
             builder.server_name_or_homeserver_url(homeserver)
         } else {
@@ -948,7 +948,7 @@ impl Session {
             return Err(Error::OAuth("this session signs in through the browser".into()));
         };
         // This client can't sign in again; one with no store makes the request.
-        let asker = Client::builder().homeserver_url(self.client.homeserver()).build().await?;
+        let asker = crate::net::matrix_builder().homeserver_url(self.client.homeserver()).build().await?;
         let user = UserIdentifier::from(&old.meta.user_id);
         let mut request = Request::new(LoginInfo::Password(Password::new(user, password.to_owned())));
         request.device_id = Some(old.meta.device_id.clone());

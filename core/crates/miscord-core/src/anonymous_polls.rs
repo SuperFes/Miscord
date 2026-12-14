@@ -95,7 +95,7 @@ impl Tokens {
         body["event_id"] = json!(event_id);
         body["openid_token"] = self.get(client).await?;
         let failed = |e: matrix_sdk::reqwest::Error| Error::Timeline(format!("the poll's counter: {e}"));
-        let response = matrix_sdk::reqwest::Client::new()
+        let response = crate::net::http()
             .post(format!("{}/{action}", url.trim_end_matches('/')))
             .header("Content-Type", "application/json")
             .timeout(Duration::from_secs(15))

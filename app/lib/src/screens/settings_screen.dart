@@ -30,6 +30,7 @@ import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
 import '../session_store.dart' show AccountInfo;
 import '../widgets/account_switcher.dart';
+import '../widgets/proxy_settings.dart';
 import '../widgets/delete_account.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show cadenceDetails, cadenceLabels, notifyLevelLabels;
@@ -268,6 +269,12 @@ class SettingsScreen extends StatelessWidget {
           title: 'Privacy',
           subtitle: 'Typing, read receipts and link previews',
           onTap: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
+        ),
+        _LinkTile(
+          icon: Icons.vpn_lock_outlined,
+          title: 'Proxy',
+          subtitle: 'A SOCKS or HTTP proxy, or Tor, for networks that block Matrix',
+          onTap: () => _open(context, 'Proxy', [ProxySection(server: serverNameOf(client.userId() ?? ''))]),
         ),
         if (voice case final voice?)
           _LinkTile(

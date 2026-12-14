@@ -37,7 +37,7 @@ async fn ask(client: &Client, action: &str, mut body: Value) -> Result<Value> {
         "expires_in": openid.expires_in.as_secs(),
     });
     let failed = |e: matrix_sdk::reqwest::Error| Error::Timeline(format!("calendar feeds: {e}"));
-    let response = matrix_sdk::reqwest::Client::new()
+    let response = crate::net::http()
         .post(format!("{}/{action}", url.trim_end_matches('/')))
         .header("Content-Type", "application/json")
         .body(body.to_string())

@@ -78,6 +78,7 @@ pub mod history_share;
 pub mod link_preview;
 pub mod live;
 pub mod mentions;
+pub mod net;
 pub mod resume_sends;
 pub mod message_status;
 pub mod message_lang;

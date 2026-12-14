@@ -18,6 +18,8 @@ import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/proxy.dart' show ProxySettings;
+import 'package:miscord/src/widgets/proxy_settings.dart';
 import 'package:miscord/src/widgets/account_switcher.dart';
 import 'package:miscord/src/merged_dms.dart';
 import 'package:miscord/src/app_icon.dart';
@@ -1695,6 +1697,38 @@ void main() {
     await tester.enterText(find.byType(TextField), 'kai');
     await tester.pump();
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/delete_account.png'));
+  });
+
+  testWidgets('proxy: Tor on this device, tried', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Scaffold(
+          body: SettingsPage(
+            title: 'Proxy',
+            children: [
+              ProxySection(
+                server: 'miscord.me',
+                inUse: const ProxySettings(),
+                load: () async => const ProxySettings(),
+                save: (_, {required now}) async {},
+                check: (_, _) async => const Duration(milliseconds: 840),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('proxy-tor')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/proxy.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {

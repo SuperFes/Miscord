@@ -639,8 +639,16 @@ Asked about on 2026-12-14, after the game stores.
 
 ### Smaller ones
 
-- [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
-      sends, for networks that block Matrix
+- [x] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
+      sends, for networks that block Matrix. Settings → Proxy, and on the
+      sign-in screen before any account: off, Tor on this device (9050,
+      or Tor Browser's 9150) or a SOCKS5 or HTTP proxy with a login, tried
+      against the homeserver before it's saved, put in place as the app
+      starts. The SDK and every other client in the core go through it,
+      names resolved by the proxy; the app's own requests and the media
+      player through a local relay in the core that carries them on.
+      Calls can't (WebRTC), so they don't connect unless allowed, and the
+      sites' own players don't play in place while it's on
 - [x] **Delete your account** from Settings, through MAS's account page
       where it allows that, said plainly first (what goes, what stays
       on others' screens). Settings → Delete account says what goes and

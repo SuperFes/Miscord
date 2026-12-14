@@ -145,7 +145,7 @@ async fn fetch(art: &Art) -> Result<Vec<u8>, String> {
             .map_err(|e| e.to_string())?
         }
         Art::Web(url) => {
-            let client = matrix_sdk::reqwest::Client::builder()
+            let client = crate::net::builder()
                 .timeout(Duration::from_secs(15))
                 .build()
                 .map_err(|e| e.to_string())?;

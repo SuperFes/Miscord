@@ -26,6 +26,7 @@ import 'rust/api/types.dart';
 import 'rust/frb_generated.dart' show RustLib;
 import 'app_lock.dart';
 import 'notification_privacy.dart';
+import 'proxy.dart' show startProxy;
 import 'session_store.dart';
 
 /// Where a room sits, for a notification's title.
@@ -966,6 +967,8 @@ Future<void> _answerInBackground(NotificationResponse response) async {
       await RustLib.init();
       await useDirs();
     }
+    // This isolate's own requests too.
+    await startProxy();
     // The account the notification was for.
     final store = SessionStore(payloadAccount(response.payload));
     final client = await store.restore();

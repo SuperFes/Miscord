@@ -1980,7 +1980,7 @@ pub struct PostCards {
 impl Default for PostCards {
     fn default() -> Self {
         Self {
-            http: reqwest::Client::builder()
+            http: crate::net::builder()
                 .user_agent("Miscord")
                 .timeout(Duration::from_secs(10))
                 // A server's answer is its own: not wherever it points.

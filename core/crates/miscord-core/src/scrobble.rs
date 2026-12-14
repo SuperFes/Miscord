@@ -334,7 +334,7 @@ impl Scrobbling {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         Self {
-            http: reqwest::Client::builder()
+            http: crate::net::builder()
                 .user_agent(concat!("Miscord/", env!("CARGO_PKG_VERSION")))
                 .timeout(Duration::from_secs(20))
                 .build()

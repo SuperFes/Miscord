@@ -63,7 +63,7 @@ pub struct SsoProvider {
 
 /// Asks the server how to sign in. Doesn't touch the local store.
 pub async fn login_options(server: &str) -> Result<LoginOptions> {
-    let client = Client::builder().server_name_or_homeserver_url(server).build().await?;
+    let client = crate::net::matrix_builder().server_name_or_homeserver_url(server).build().await?;
     let (oauth, oauth_register) = match client.oauth().server_metadata().await {
         Ok(metadata) => {
             use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata::v1::Prompt;
@@ -310,7 +310,7 @@ fn doable(stage: &matrix_sdk::ruma::api::client::uiaa::AuthType) -> bool {
 /// Asks the server what signing up takes. Doesn't touch the local store.
 pub async fn registration(homeserver: &str) -> Result<Registration> {
     use matrix_sdk::ruma::api::client::account::register;
-    let client = Client::builder().server_name_or_homeserver_url(homeserver).build().await?;
+    let client = crate::net::matrix_builder().server_name_or_homeserver_url(homeserver).build().await?;
     let info = match client.matrix_auth().register(register::v3::Request::new()).await {
         Err(e) => match e.as_uiaa_response() {
             Some(info) => info.clone(),

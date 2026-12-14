@@ -127,7 +127,7 @@ async fn authed(
         .homeserver()
         .join(&format!("_matrix/client/v3/{path}"))
         .map_err(|e| Error::Devices(e.to_string()))?;
-    let mut request = matrix_sdk::reqwest::Client::new().request(method, url).bearer_auth(token);
+    let mut request = crate::net::http().request(method, url).bearer_auth(token);
     if let Some(body) = body {
         request = request.header("Content-Type", "application/json").body(serde_json::to_vec(body)?);
     }

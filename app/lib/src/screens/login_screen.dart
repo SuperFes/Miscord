@@ -12,6 +12,8 @@ import '../rust/api/client.dart';
 import '../session_store.dart';
 import '../theme.dart';
 import '../errors.dart';
+import '../proxy.dart' show proxyInUse;
+import '../widgets/proxy_settings.dart';
 import '../widgets/discord_moving.dart';
 
 /// Waits for the browser to send the app back after signing in; null on
@@ -514,7 +516,37 @@ class _LoginScreenState extends State<LoginScreen> {
           child: const Text('Create an account'),
         ),
       ],
+      // Before any account's signed in: with one, Settings has it.
+      if (widget.onCancel == null) ...[
+        const SizedBox(height: 4),
+        TextButton.icon(
+          key: const ValueKey('login-proxy'),
+          onPressed: _busy ? null : _proxy,
+          icon: const Icon(Icons.vpn_lock_outlined, size: 18),
+          label: Text(proxyInUse.on ? 'Proxy: on' : 'Use a proxy or Tor'),
+        ),
+      ],
     ];
+  }
+
+  Future<void> _proxy() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Proxy'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: ProxySection(server: _server.isEmpty ? 'matrix.org' : _server, appliesNow: true),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      ),
+    );
+    if (!mounted) return;
+    setState(() {});
+    // Asked again, the way it goes now.
+    _probeNow();
   }
 
   /// Making an account on a server without OAuth: a username and password,

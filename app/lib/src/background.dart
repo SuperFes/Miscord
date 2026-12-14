@@ -12,6 +12,7 @@ import 'notifications.dart';
 import 'dirs.dart';
 import 'rust/api/client.dart' as rust;
 import 'rust/frb_generated.dart';
+import 'proxy.dart' show startProxy;
 import 'session_store.dart';
 
 /// How notifications reach an Android phone while Miscord is closed.
@@ -305,7 +306,10 @@ Future<void> _check(String account, String? label) async {
 const _followRingsAtMost = Duration(minutes: 3);
 
 Future<void> _ensureRust() async {
-  if (RustLib.instance.initialized) return;
-  await RustLib.init();
-  await useDirs();
+  if (!RustLib.instance.initialized) {
+    await RustLib.init();
+    await useDirs();
+  }
+  // This isolate's own requests too.
+  await startProxy();
 }

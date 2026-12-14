@@ -122,7 +122,7 @@ pub async fn save_with_progress(
     };
     let (url, authorization) = download_url(client, &uri).await?;
     let failed = |e: matrix_sdk::reqwest::Error| Error::Media(e.to_string());
-    let mut request = matrix_sdk::reqwest::Client::new().get(&url);
+    let mut request = crate::net::http().get(&url);
     if let Some(authorization) = authorization {
         request = request.header("Authorization", authorization);
     }

@@ -43,7 +43,7 @@ async fn ask(client: &Client, method: &str, mut body: Value) -> Result<Value> {
         "matrix_server_name": openid.matrix_server_name,
         "expires_in": openid.expires_in.as_secs(),
     });
-    let http = matrix_sdk::reqwest::Client::new();
+    let http = crate::net::http();
     let target = format!("{}/create", url.trim_end_matches('/'));
     let request = match method {
         "DELETE" => http.delete(target),

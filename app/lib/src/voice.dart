@@ -26,6 +26,7 @@ import 'rust/api/screen.dart'
         SoundApp;
 import 'rust/api/client.dart';
 import 'errors.dart';
+import 'proxy.dart' show callsAllowed, callsBlockedByProxy;
 
 const _prefsKey = 'voice.settings';
 const _peopleKey = 'voice.people';
@@ -564,6 +565,13 @@ class Voice extends ChangeNotifier {
   /// the phone's notification.
   void join(String roomId, {String place = ''}) {
     if (this.roomId == roomId) return;
+    // Calls are WebRTC, which no proxy carries: the call server would see
+    // the device's address.
+    if (!callsAllowed) {
+      _state = _ended(roomId, CallPhase.failed, callsBlockedByProxy);
+      notifyListeners();
+      return;
+    }
     _stateSub?.cancel();
     _stateSub = null;
     _state = CallState(

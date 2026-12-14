@@ -3,6 +3,7 @@ pub mod account_handover;
 pub mod activity;
 pub mod history;
 pub mod identity;
+pub mod net;
 pub mod auth;
 pub mod calls;
 pub mod camera;

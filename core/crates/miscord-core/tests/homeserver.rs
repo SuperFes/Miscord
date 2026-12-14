@@ -8956,3 +8956,68 @@ async fn friends_join_each_others_games() {
     // A game they're not in: no.
     assert!(a.ask_to_join(&b_id, "999").await.is_err());
 }
+
+/// A SOCKS5 server of the test's own, no auth: each name it's asked for is
+/// noted, and `proxied.test` is taken to [to] (the homeserver's host).
+async fn socks_server(to: String) -> (u16, Arc<std::sync::Mutex<Vec<String>>>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let noted = asked.clone();
+    tokio::spawn(async move {
+        loop {
+            let (mut s, _) = listener.accept().await.unwrap();
+            let (noted, to) = (noted.clone(), to.clone());
+            tokio::spawn(async move {
+                let mut b = [0u8; 2];
+                s.read_exact(&mut b).await.ok()?;
+                let mut methods = vec![0u8; b[1] as usize];
+                s.read_exact(&mut methods).await.ok()?;
+                s.write_all(&[5, 0]).await.ok()?;
+                let mut head = [0u8; 4];
+                s.read_exact(&mut head).await.ok()?;
+                // Names only: nothing resolved on the device.
+                assert_eq!(head[3], 3, "the name goes to the proxy");
+                let mut len = [0u8; 1];
+                s.read_exact(&mut len).await.ok()?;
+                let mut name = vec![0u8; len[0] as usize];
+                s.read_exact(&mut name).await.ok()?;
+                let name = String::from_utf8(name).ok()?;
+                let mut port = [0u8; 2];
+                s.read_exact(&mut port).await.ok()?;
+                let port = u16::from_be_bytes(port);
+                noted.lock().unwrap().push(format!("{name}:{port}"));
+                let host = if name == "proxied.test" { to.as_str() } else { name.as_str() };
+                let mut far = tokio::net::TcpStream::connect((host, port)).await.ok()?;
+                s.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 0, 0]).await.ok()?;
+                tokio::io::copy_bidirectional(&mut s, &mut far).await.ok()
+            });
+        }
+    });
+    (port, asked)
+}
+
+/// Through a SOCKS proxy, as Tor is used: the SDK's client signs in and
+/// syncs by a name only the proxy knows, and the check before saving one
+/// gets an answer the same way.
+#[tokio::test(flavor = "multi_thread")]
+async fn everything_goes_through_a_socks_proxy() {
+    use miscord_core::net::{self, Proxy};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "proxied").await;
+    let url = matrix_sdk::reqwest::Url::parse(&hs).unwrap();
+    let (port, asked) = socks_server(url.host_str().unwrap().to_owned()).await;
+    let proxy = Proxy::parse(&format!("127.0.0.1:{port}")).unwrap();
+    let hidden = format!("http://proxied.test:{}", url.port_or_known_default().unwrap());
+
+    net::check(&proxy, &hidden).await.unwrap();
+    assert!(net::check(&proxy, "http://proxied.test:1").await.is_err());
+
+    let client = Client::builder().homeserver_url(&hidden).proxy(proxy.url()).build().await.unwrap();
+    client.matrix_auth().login_username(localpart(&me), PASSWORD).send().await.unwrap();
+    client.sync_once(Default::default()).await.unwrap();
+    assert_eq!(client.whoami().await.unwrap().user_id, me.user_id().unwrap());
+    let port = url.port_or_known_default().unwrap();
+    assert!(asked.lock().unwrap().iter().filter(|a| **a == format!("proxied.test:{port}")).count() >= 2);
+}

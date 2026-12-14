@@ -451,7 +451,7 @@ pub struct CodeCards {
 impl Default for CodeCards {
     fn default() -> Self {
         Self {
-            http: reqwest::Client::builder()
+            http: crate::net::builder()
                 .user_agent("Miscord")
                 .timeout(Duration::from_secs(10))
                 .build()

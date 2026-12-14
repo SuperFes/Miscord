@@ -48,7 +48,7 @@ async fn ask(client: &Client, method: &str, room_id: &str, reset: bool) -> Resul
             "expires_in": openid.expires_in.as_secs(),
         },
     });
-    let http = matrix_sdk::reqwest::Client::new();
+    let http = crate::net::http();
     let request = match method {
         "DELETE" => http.delete(&url),
         _ => http.post(&url),

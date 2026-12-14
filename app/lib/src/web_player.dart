@@ -12,6 +12,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'proxy.dart' show proxyInUse;
 import 'theme.dart';
 import 'web_player_platforms.dart';
 
@@ -209,6 +210,8 @@ class WebPages {
   }();
 
   Future<bool> _check() async {
+    // They'd go around it.
+    if (proxyInUse.on) return false;
     if (Platform.isAndroid || Platform.isIOS) return true;
     if (Platform.isWindows) return windowsWebViewAvailable();
     if (!Platform.isLinux) return false;

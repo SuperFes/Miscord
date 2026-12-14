@@ -57,6 +57,11 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 whatlang = "0.18"
 # Emoji packs brought in as a zip: pictures, or Misskey's and Pleroma's exports.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# A proxy for everything sent: SOCKS for the SDK's client (and every other
+# one, the same reqwest), and tokio-socks for the relay that carries the
+# app's own requests and the media player's.
+reqwest = { version = "0.13", default-features = false, features = ["socks"] }
+tokio-socks = "0.5"
 
 # AVIF through rav1d, everywhere but iOS: rav1d exports dav1d's C API by
 # its names, which the WebRTC build for calls has inside it too, and iOS

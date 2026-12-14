@@ -16,6 +16,7 @@ import 'api/client.dart';
 import 'api/desktop.dart';
 import 'api/history.dart';
 import 'api/identity.dart';
+import 'api/net.dart';
 import 'api/pictures.dart';
 import 'api/scheduled.dart';
 import 'api/screen.dart';

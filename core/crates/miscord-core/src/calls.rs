@@ -90,7 +90,7 @@ fn failed(what: &str) -> impl Fn(matrix_sdk::reqwest::Error) -> Error + '_ {
 /// The first thing `find` finds in the homeserver's client well-known: the
 /// one at the user's server name, else at the homeserver's address.
 pub(crate) async fn from_well_known(client: &Client, find: impl Fn(&Value) -> Option<String>) -> Option<String> {
-    let http = matrix_sdk::reqwest::Client::new();
+    let http = crate::net::http();
     let homeserver = client.homeserver();
     let base = homeserver.as_str().trim_end_matches('/');
     let server = client.user_id().map(|u| u.server_name().to_string());
@@ -150,7 +150,7 @@ async fn sfu_token_as(client: &Client, service_url: &str, room_id: &str, device:
             "expires_in": openid.expires_in.as_secs(),
         },
     });
-    let response = matrix_sdk::reqwest::Client::new()
+    let response = crate::net::http()
         .post(format!("{service_url}/sfu/get"))
         .header("Content-Type", "application/json")
         .body(body.to_string())
@@ -903,7 +903,7 @@ async fn delayed(
         url.query_pairs_mut().append_pair(k, v);
     }
     let token = client.access_token().ok_or(Error::NotLoggedIn)?;
-    let http = matrix_sdk::reqwest::Client::new();
+    let http = crate::net::http();
     let request = match method {
         "PUT" => http.put(url),
         _ => http.post(url),

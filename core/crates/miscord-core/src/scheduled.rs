@@ -310,7 +310,7 @@ async fn request(client: &Client, method: &str, path: &[&str], body: Option<Valu
         .extend(["_matrix", "client", "unstable", UNSTABLE, "delayed_events"])
         .extend(path);
     let token = client.access_token().ok_or(Error::NotLoggedIn)?;
-    let http = matrix_sdk::reqwest::Client::new();
+    let http = crate::net::http();
     let request = match method {
         "GET" => http.get(url),
         _ => http.post(url).header("Content-Type", "application/json").body(body.unwrap_or(json!({})).to_string()),

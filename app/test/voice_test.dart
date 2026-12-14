@@ -8,6 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowExcepti
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/call_platform.dart';
 import 'package:miscord/src/global_shortcut.dart';
+import 'package:miscord/src/proxy.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
@@ -270,6 +271,24 @@ void main() {
     expect(voice.roomId, isNull);
     expect(voice.state, isNull);
     expect(backend.log.last, 'leave');
+  });
+
+  test('behind a proxy, calls wait for a yes: they\'d go around it', () async {
+    addTearDown(() => proxyInUse = const ProxySettings());
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    proxyInUse = const ProxySettings(mode: ProxyMode.tor);
+    voice.join('!a');
+    expect(backend.log.where((l) => l.startsWith('join')), isEmpty);
+    expect(voice.roomId, isNull);
+    expect(voice.state!.phase, CallPhase.failed);
+    expect(voice.state!.message, callsBlockedByProxy);
+
+    proxyInUse = const ProxySettings(mode: ProxyMode.tor, callsDirect: true);
+    voice.join('!a');
+    expect(backend.log.where((l) => l.startsWith('join')), hasLength(1));
+    expect(voice.roomId, '!a');
   });
 
   test('soundboard clips play while connected and heard, never muted or deafened', () async {

@@ -11,6 +11,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../proxy.dart' show proxyPlayer;
 import '../downloads.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
@@ -478,6 +479,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
       _previewVideo = VideoController(preview);
     });
     try {
+      await proxyPlayer(preview);
       await preview.setVolume(0);
       await preview.setPlaylistMode(PlaylistMode.loop);
       await preview.open(Media(link));
