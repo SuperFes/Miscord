@@ -1757,6 +1757,25 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.report_invite(&room_id, &reason).await }).await?)
     }
 
+    /// Ask someone to be friends, or accept their asking. Returns the DM
+    /// it's in.
+    pub async fn add_friend(&self, user_id: String) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.add_friend(&user_id).await }).await?)
+    }
+
+    /// Accept a friend request that came as an invite.
+    pub async fn accept_friend_invite(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.accept_friend_invite(&room_id).await }).await?)
+    }
+
+    /// Remove a friend, decline their request or cancel ours.
+    pub async fn remove_friend(&self, user_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.remove_friend(&user_id).await }).await?)
+    }
+
     /// Close a DM: it leaves the list until someone writes in it again.
     pub async fn close_dm(&self, room_id: String) -> anyhow::Result<()> {
         let session = self.session.clone();

@@ -6,7 +6,11 @@ import 'home_list.dart' show isGroupDm;
 
 /// What a DM's menu can do besides notifications.
 class DmActions {
-  const DmActions({required this.close, required this.leave, required this.rename, required this.pin});
+  const DmActions({required this.close, required this.leave, required this.rename, required this.pin, this.friend});
+
+  /// Asks the other person in a one-to-one DM to be friends, or accepts
+  /// (`true`); removes, declines or cancels (`false`).
+  final void Function(RoomSummary dm, bool add)? friend;
 
   /// Takes it off the list until someone writes again.
   final void Function(RoomSummary dm) close;
@@ -21,7 +25,14 @@ class DmActions {
 
 /// Menu entries for a DM: pin it to the sidebar, close it, or for a group
 /// rename or leave it. A pinned DM stays in the list, so it has no Close.
-List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions) {
+/// With [friend], where we stand with the other person in a one-to-one DM:
+/// adding, accepting, cancelling or removing them as a friend.
+List<Widget> dmMenuItems(
+  BuildContext context,
+  RoomSummary dm,
+  DmActions actions, {
+  ({FriendStanding? standing})? friend,
+}) {
   final c = context.colors;
   Widget item(String label, VoidCallback onPressed, IconData icon, {bool danger = false}) => MenuItemButton(
     onPressed: onPressed,
@@ -39,6 +50,18 @@ List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Divider(height: 1, color: c.border),
     ),
+    if ((actions.friend, friend) case (final act?, (:final standing)?))
+      ...switch (standing) {
+        null => [item('Add friend', () => act(dm, true), Icons.person_add_alt_1_rounded)],
+        FriendStanding.received => [
+          item('Accept friend request', () => act(dm, true), Icons.how_to_reg_rounded),
+          item('Ignore friend request', () => act(dm, false), Icons.person_off_rounded),
+        ],
+        FriendStanding.sent => [item('Cancel friend request', () => act(dm, false), Icons.person_remove_rounded)],
+        FriendStanding.friends => [
+          item('Remove friend', () => act(dm, false), Icons.person_remove_rounded, danger: true),
+        ],
+      },
     if (group) item('Rename group', () => actions.rename(dm), Icons.edit_rounded),
     if (dm.pinned)
       item('Unpin from sidebar', () => actions.pin(dm, false), Icons.push_pin_outlined)

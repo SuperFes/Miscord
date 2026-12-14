@@ -22,7 +22,7 @@
 //! it, as its status is.
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use matrix_sdk::Client;
@@ -53,7 +53,7 @@ const DEVICES_EVERY: Duration = Duration::from_secs(10 * 60);
 /// The longest name, artist or detail kept.
 const TEXT_MAX: usize = 128;
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into()
 }
 
@@ -577,6 +577,8 @@ pub struct ActivityHub {
     wake: Notify,
     run: tokio::sync::Mutex<Run>,
     art: crate::activity_art::ArtCache,
+    /// Servers' events of ours, which sliding sync doesn't bring.
+    room_state: std::sync::OnceLock<Arc<crate::room_state::RoomState>>,
     /// The answer as last worked out, for our messages, while they carry it.
     for_messages: Mutex<Option<Shown>>,
     /// Whether this device scrobbles, so music is looked for even when it
@@ -730,7 +732,13 @@ impl ActivityHub {
 
     /// Keeps this device's record and what's published up to date, for as
     /// long as the session lasts.
-    pub async fn run(&self, client: &Client, servers: tokio::sync::watch::Receiver<crate::snapshot::ServerList>) {
+    pub async fn run(
+        &self,
+        client: &Client,
+        servers: tokio::sync::watch::Receiver<crate::snapshot::ServerList>,
+        room_state: Arc<crate::room_state::RoomState>,
+    ) {
+        let _ = self.room_state.set(room_state);
         loop {
             let spaces: Vec<String> = servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
             if let Err(e) = self.tick(client, &spaces).await {
@@ -917,7 +925,10 @@ impl ActivityHub {
             let want = (ours && settings.in_server(space_id)).then(|| servers::content(shown, me, now));
             let current = match run.servers.get(space_id) {
                 Some(c) => Some(c.clone()),
-                None => servers::event_in(&space, user.as_str()).await.map(|e| e["content"].clone()),
+                None => match self.room_state.get() {
+                    Some(state) => servers::event_in(state, client, &space, user.as_str()).await.map(|e| e["content"].clone()),
+                    None => None,
+                },
             };
             let step = servers::step(want, current.as_ref(), others_publish, now);
             let content = match step {
@@ -929,7 +940,12 @@ impl ActivityHub {
                 continue;
             }
             match space.send_state_event_raw(servers::EVENT, user.as_str(), content.clone()).await {
-                Ok(_) => run.servers.put(space_id, content),
+                Ok(_) => {
+                    if let Some(state) = self.room_state.get() {
+                        state.wrote(space_id, servers::EVENT, user.as_str(), user.as_str(), content.clone());
+                    }
+                    run.servers.put(space_id, content)
+                }
                 Err(e) => debug!(space_id, "activity: couldn't say it in the server: {e}"),
             }
         }

@@ -350,6 +350,10 @@ pub struct Session {
     /// What we're playing; see [`crate::activity`].
     activity: Arc<crate::activity::ActivityHub>,
     closed_dms: crate::dms::ClosedDms,
+    /// Friends, ours in the account; see [`crate::friends`].
+    friends: crate::friends::Friends,
+    /// Room state of ours that sliding sync doesn't bring.
+    room_state: Arc<crate::room_state::RoomState>,
     /// DMs pinned or unpinned here (their order, or None), until sync brings
     /// the tag back.
     written_pins: Mutex<std::collections::BTreeMap<String, (Option<f64>, std::time::Instant)>>,
@@ -835,6 +839,8 @@ impl Session {
             own_status: Default::default(),
             activity: Arc::new(crate::activity::ActivityHub::new(data_dir)),
             closed_dms: Default::default(),
+            friends: Default::default(),
+            room_state: Default::default(),
             written_pins: Mutex::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
@@ -1896,6 +1902,10 @@ impl Session {
         self.let_in(&all, &mut list);
         self.apply_pins(&mut list).await;
         crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
+        if let Some(me) = self.client.user_id() {
+            let ours = self.friends.get(&self.client).await;
+            list.friends = crate::friends::friends(&self.client, &self.room_state, me.as_str(), &ours, &list);
+        }
         self.servers.send_if_modified(|current| {
             let changed = *current != list;
             *current = list;
@@ -1942,7 +1952,7 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
-            () = self.activity.run(&self.client, self.servers.subscribe()) => Ok(()),
+            () = self.activity.run(&self.client, self.servers.subscribe(), self.room_state.clone()) => Ok(()),
             () = crate::activity::watch_sources(self.activity.clone()) => Ok(()),
             () = self.scrobbling.run(&self.client, &self.activity, &self.tag_keys) => Ok(()),
             () = self.follow_hierarchies() => Ok(()),
@@ -2018,9 +2028,12 @@ impl Session {
         use matrix_sdk::ruma::serde::Raw;
         let (looks, roles, supers) = (self.looks.clone(), self.roles.clone(), self.super_reactions.clone());
         let profiles = self.profile_cache.clone();
+        let room_state = self.room_state.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
             let (looks, roles, supers, profiles) = (looks.clone(), roles.clone(), supers.clone(), profiles.clone());
+            let room_state = room_state.clone();
             async move {
+                room_state.handle_event(room.room_id().as_str(), event.json().get());
                 profile_changed(&profiles, &room, event.json().get());
                 let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
                 if let Some(reaction) = crate::super_reactions::parse(room.room_id().as_str(), event.json().get(), now) {
@@ -2058,9 +2071,12 @@ impl Session {
         let (looks, roles) = (self.looks.clone(), self.roles.clone());
         let servers = self.servers.subscribe();
         let profiles = self.profile_cache.clone();
+        let room_state = self.room_state.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
             let (looks, roles, servers, profiles) = (looks.clone(), roles.clone(), servers.clone(), profiles.clone());
+            let room_state = room_state.clone();
             async move {
+                room_state.handle_event(room.room_id().as_str(), event.json().get());
                 profile_changed(&profiles, &room, event.json().get());
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
@@ -2263,6 +2279,15 @@ impl Session {
         tokio::select! {
             () = self.room_updates() => {}
             () = self.retry_hierarchies() => {}
+            () = self.room_state_filled() => {}
+        }
+    }
+
+    /// Room state asked for in the background came in.
+    async fn room_state_filled(&self) {
+        loop {
+            self.room_state.filled().await;
+            self.refresh_servers().await;
         }
     }
 
@@ -3729,6 +3754,76 @@ impl Session {
         if block && let Some(inviter) = inviter {
             self.client.account().ignore_user(&inviter).await?;
         }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Asks `user_id` to be friends, or accepts their asking: in our DM
+    /// with them, or a new one whose invite is marked as a friend request.
+    /// Returns the DM's room ID.
+    pub async fn add_friend(&self, user_id: &str) -> Result<String> {
+        let user = OwnedUserId::try_from(user_id)?;
+        let ours = self.friends.get(&self.client).await;
+        let known = {
+            let list = self.servers.borrow();
+            let named = ours.people.get(user_id).map(|o| o.room.clone());
+            let listed = list.friends.iter().find(|f| f.user_id == user_id).map(|f| f.room_id.clone());
+            let any_dm = list
+                .direct_messages
+                .iter()
+                .chain(&list.closed_direct_messages)
+                .find(|dm| dm.dm_partner.as_deref() == Some(user_id))
+                .map(|dm| dm.room_id.clone());
+            [named, listed, any_dm]
+                .into_iter()
+                .flatten()
+                .find(|id| self.joined_room(id).is_ok_and(|r| r.state() == matrix_sdk::RoomState::Joined))
+        };
+        let room = match known {
+            Some(id) => {
+                let room = self.joined_room(&id)?;
+                // They left it: asked back in, marked.
+                if !crate::friends::present(&room, &user).await {
+                    crate::friends::invite(&room, &user).await?;
+                }
+                room
+            }
+            None => crate::friends::start_dm_for(&self.client, &user).await?,
+        };
+        self.friends.say(&self.client, &self.room_state, &room, user_id, true).await?;
+        self.refresh_servers().await;
+        Ok(room.room_id().to_string())
+    }
+
+    /// Accepts a friend request that came as an invite: joins the DM and
+    /// says yes in it.
+    pub async fn accept_friend_invite(&self, room_id: &str) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        let inviter = room.invite_details().await.ok().map(|d| d.inviter_id);
+        self.accept_invite(room_id).await?;
+        if let Some(inviter) = inviter {
+            if let Err(e) = self.client.account().mark_as_dm(room.room_id(), std::slice::from_ref(&inviter)).await {
+                warn!(%room_id, "couldn't mark the DM as direct: {e}");
+            }
+            self.friends.say(&self.client, &self.room_state, &room, inviter.as_str(), true).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Removes a friend, declines their request or cancels ours: no, said
+    /// in our DM, which ends it for both.
+    pub async fn remove_friend(&self, user_id: &str) -> Result<()> {
+        let room_id = self.servers.borrow().friends.iter().find(|f| f.user_id == user_id).map(|f| f.room_id.clone());
+        let room_id = match room_id {
+            Some(id) => id,
+            None => match self.friends.get(&self.client).await.people.remove(user_id) {
+                Some(ours) => ours.room,
+                None => return Ok(()),
+            },
+        };
+        let room = self.joined_room(&room_id)?;
+        self.friends.say(&self.client, &self.room_state, &room, user_id, false).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -5505,7 +5600,7 @@ impl Session {
         let Ok(space) = self.joined_room(server_id) else { return Ok(card) };
         if card.activity_by_server {
             let now = crate::model::roles::now_ms();
-            (card.activity, card.activity_until) = crate::activity_servers::shown_in(&space, user_id, now).await;
+            (card.activity, card.activity_until) = crate::activity_servers::shown_in(&self.room_state, &self.client, &space, user_id, now).await;
         }
         let Ok(Some(RawAnySyncOrStrippedState::Sync(raw))) =
             space.get_state_event(StateEventType::RoomMember, user_id).await

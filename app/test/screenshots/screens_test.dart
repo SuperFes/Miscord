@@ -2047,6 +2047,21 @@ void main() {
     );
   });
 
+  testWidgets('friends, online first', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'friends_desktop.png',
+      server: null,
+      room: null,
+      then: (t) async {
+        await t.tap(find.text('Friends'));
+        await t.pump();
+        await t.tap(find.text('All'));
+      },
+    );
+  });
+
   testWidgets('unreads, everywhere', (tester) async {
     await _render(
       tester,
@@ -2104,7 +2119,8 @@ void main() {
       ],
       closedDirectMessages: const [],
       pinnedDms: const [],
-      invites: const [],
+      friends: const [],
+invites: const [],
     );
     await _render(
       tester,

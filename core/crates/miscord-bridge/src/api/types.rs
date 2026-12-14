@@ -424,6 +424,28 @@ pub struct Invite {
     pub inviter_avatar: Option<String>,
     /// From someone we share no room with: a message request.
     pub request: bool,
+    /// Marked as a friend request.
+    pub friend_request: bool,
+}
+
+/// Where we stand with someone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FriendStanding {
+    Friends,
+    /// We asked; they haven't answered.
+    Sent,
+    /// They asked; we haven't answered.
+    Received,
+}
+
+/// A friend, or a request either way, in a one-to-one DM.
+#[derive(Debug, Clone)]
+pub struct Friend {
+    pub user_id: String,
+    pub room_id: String,
+    pub standing: FriendStanding,
+    /// Since when (ms).
+    pub since: u64,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -437,6 +459,9 @@ pub struct ServerList {
     /// Pinned DMs' room IDs, in the order they're pinned in.
     pub pinned_dms: Vec<String>,
     pub invites: Vec<Invite>,
+    /// Friends and requests either way in DMs we're in; a request that
+    /// came as an invite is among [`Self::invites`].
+    pub friends: Vec<Friend>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -629,6 +654,7 @@ impl From<snapshot::Invite> for Invite {
             inviter_name: i.inviter_name,
             inviter_avatar: i.inviter_avatar,
             request: i.request,
+            friend_request: i.friend_request,
         }
     }
 }
@@ -642,6 +668,20 @@ impl From<snapshot::ServerList> for ServerList {
             closed_direct_messages: l.closed_direct_messages.into_iter().map(Into::into).collect(),
             pinned_dms: l.pinned_dms,
             invites: l.invites.into_iter().map(Into::into).collect(),
+            friends: l
+                .friends
+                .into_iter()
+                .map(|f| Friend {
+                    user_id: f.user_id,
+                    room_id: f.room_id,
+                    standing: match f.standing {
+                        miscord_core::friends::Standing::Friends => FriendStanding::Friends,
+                        miscord_core::friends::Standing::Sent => FriendStanding::Sent,
+                        miscord_core::friends::Standing::Received => FriendStanding::Received,
+                    },
+                    since: f.since,
+                })
+                .collect(),
         }
     }
 }

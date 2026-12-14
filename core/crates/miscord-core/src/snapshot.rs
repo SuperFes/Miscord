@@ -74,6 +74,8 @@ pub struct Invite {
     /// with their picture hidden, as Signal and Discord do, and not
     /// notified of.
     pub request: bool,
+    /// Marked as a friend request; see [`crate::friends`].
+    pub friend_request: bool,
 }
 
 /// Everything the main window's left side needs.
@@ -89,6 +91,8 @@ pub struct ServerList {
     /// Pinned DMs' room IDs, in the order they're pinned in.
     pub pinned_dms: Vec<String>,
     pub invites: Vec<Invite>,
+    /// Friends and friend requests in DMs we're in; see [`crate::friends`].
+    pub friends: Vec<crate::friends::Friend>,
 }
 
 fn kind(room_type: Option<RoomType>) -> RoomKind {
@@ -342,6 +346,20 @@ pub async fn shares_a_room(client: &Client, user: &matrix_sdk::ruma::UserId) -> 
     false
 }
 
+/// Whether our invite to `room` is marked as a friend request: a field
+/// of the invite's own event, which typed events leave out.
+async fn marked_friend_request(room: &Room, client: &Client) -> bool {
+    use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+    use matrix_sdk::ruma::events::StateEventType;
+    let Some(me) = client.user_id() else { return false };
+    let json = match room.get_state_event(StateEventType::RoomMember, me.as_str()).await {
+        Ok(Some(RawAnySyncOrStrippedState::Sync(raw))) => raw.json().get().to_owned(),
+        Ok(Some(RawAnySyncOrStrippedState::Stripped(raw))) => raw.json().get().to_owned(),
+        _ => return false,
+    };
+    serde_json::from_str(&json).is_ok_and(|e| crate::friends::invite_is_request(&e))
+}
+
 /// Rooms we're invited to, newest first as far as the server's order goes.
 pub async fn invites(client: &Client) -> Vec<Invite> {
     let mut invites = Vec::new();
@@ -373,6 +391,7 @@ pub async fn invites(client: &Client) -> Vec<Invite> {
                 Some(id) => Some(id.as_ref()) != client.user_id() && !shares_a_room(client, id).await,
                 None => false,
             },
+            friend_request: is_direct && marked_friend_request(&room, client).await,
         });
     }
     invites.reverse();
@@ -408,6 +427,7 @@ pub fn build_list(
         closed_direct_messages: Vec::new(),
         pinned_dms: Vec::new(),
         invites: Vec::new(),
+        friends: Vec::new(),
     }
 }
 

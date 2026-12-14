@@ -38,6 +38,7 @@ const _invite = Invite(
   inviterId: '@mira:example.org',
   inviterName: 'Mira',
   request: false,
+  friendRequest: false,
 );
 
 Widget _app(Widget child) => MaterialApp(
@@ -116,6 +117,7 @@ void main() {
               directMessages: const [],
               closedDirectMessages: const [],
               pinnedDms: const [],
+              friends: const [],
               invites: const [_invite],
             ),
             selected: null,

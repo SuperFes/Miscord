@@ -594,10 +594,19 @@ every server at once.
 
 ### Friends
 
-- [ ] **Friends**, as Discord's: friend requests (a DM invite marked as
+- [x] **Friends**, as Discord's: friend requests (a DM invite marked as
       one), a friends list in account data, online friends first on
       Home; Matrix has no friends of its own, so it's ours
       (`com.miscord.friends`)
+  - Each side says yes or no in their one-to-one DM
+    (`com.miscord.friend`, the state key their user ID); both yes are
+    friends, a later no from either ends it for both. A request to
+    someone without a DM starts one, its invite marked
+    (`com.miscord.friend_request`). Friends on Home opens Online, All,
+    Pending and Add friend; DMs' menus add, accept or remove
+  - Sliding sync doesn't bring room state of ours, so it's asked for
+    once and then followed (`room_state.rs`); activity server by server
+    reads the same way
 - [ ] **Active now**: a panel on Home of what friends are playing and
       listening to, from their activity (0.26), with the voice
       channels they're in

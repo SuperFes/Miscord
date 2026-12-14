@@ -192,6 +192,15 @@ final sampleServers = ServerList(
     _dm('!dm4', 'Theo', last: _last('@theo:example.org', 'Theo', 'Thanks for the review!', -7 * 24 * 60)),
   ],
   pinnedDms: const [],
+  friends: [
+    for (final (user, room, standing) in [
+      ('@mira:example.org', '!dm1', FriendStanding.friends),
+      ('@jonas:example.org', '!dm2', FriendStanding.friends),
+      ('@theo:example.org', '!dm4', FriendStanding.friends),
+      ('@uma:example.org', '!dm3', FriendStanding.received),
+    ])
+      Friend(userId: user, roomId: room, standing: standing, since: BigInt.from(_base)),
+  ],
   invites: const [
     Invite(
       roomId: '!cafe',
@@ -203,6 +212,7 @@ final sampleServers = ServerList(
       inviterId: '@mira:example.org',
       inviterName: 'Mira',
       request: false,
+      friendRequest: false,
     ),
     Invite(
       roomId: '!noor',
@@ -213,6 +223,7 @@ final sampleServers = ServerList(
       inviterName: 'Noor',
       // A stranger: a message request.
       request: true,
+      friendRequest: false,
     ),
   ],
 );

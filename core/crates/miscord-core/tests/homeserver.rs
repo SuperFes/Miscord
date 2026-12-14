@@ -8724,8 +8724,8 @@ async fn activity_is_shown_server_by_server() {
     let hs = homeserver_or_skip!();
     let player = register(&hs, "player").await;
     let watcher = register(&hs, "watcher").await;
-    let player = start(&hs, &localpart(&player), &scratch_dir(), false).await;
-    let watcher = start(&hs, &localpart(&watcher), &scratch_dir(), false).await;
+    let player = start(&hs, &localpart(&player), &scratch_dir(), true).await;
+    let watcher = start(&hs, &localpart(&watcher), &scratch_dir(), true).await;
     let me = player.client().user_id().unwrap().to_string();
 
     // Two servers made in Miscord, where members may say what they play.
@@ -8801,4 +8801,40 @@ async fn activity_is_shown_server_by_server() {
         assert!(tries < 120, "it stayed after the server was turned off");
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn friends_ask_accept_and_remove() {
+    use miscord_core::friends::Standing;
+    let hs = homeserver_or_skip!();
+    let a = register(&hs, "asker").await;
+    let b = register(&hs, "asked").await;
+    let a = start(&hs, &localpart(&a), &scratch_dir(), true).await;
+    let b = start(&hs, &localpart(&b), &scratch_dir(), true).await;
+    let a_id = a.client().user_id().unwrap().to_string();
+    let b_id = b.client().user_id().unwrap().to_string();
+    let standing = |l: &ServerList, who: &str| l.friends.iter().find(|f| f.user_id == who).map(|f| f.standing);
+
+    // No DM yet: one's started, its invite marked as a friend request.
+    let room = a.add_friend(&b_id).await.unwrap();
+    wait_for(&a, "our request", |l| standing(l, &b_id) == Some(Standing::Sent)).await;
+    wait_for(&b, "the marked invite", |l| l.invites.iter().any(|i| i.room_id == room && i.friend_request)).await;
+
+    b.accept_friend_invite(&room).await.unwrap();
+    wait_for(&b, "friends on their side", |l| standing(l, &a_id) == Some(Standing::Friends)).await;
+    wait_for(&a, "friends on ours", |l| standing(l, &b_id) == Some(Standing::Friends)).await;
+
+    // Removed by one: gone for both.
+    b.remove_friend(&a_id).await.unwrap();
+    wait_for(&b, "removed on their side", |l| standing(l, &a_id).is_none()).await;
+    wait_for(&a, "removed on ours", |l| standing(l, &b_id).is_none()).await;
+
+    // Asked again in the same DM, from a fresh start of theirs, which has
+    // to ask the homeserver for it: a request again.
+    assert_eq!(a.add_friend(&b_id).await.unwrap(), room);
+    wait_for(&b, "asked again", |l| standing(l, &a_id) == Some(Standing::Received)).await;
+    let again = start(&hs, &localpart(b.client()), &scratch_dir(), true).await;
+    wait_for(&again, "the request, fetched", |l| standing(l, &a_id) == Some(Standing::Received)).await;
+    b.add_friend(&a_id).await.unwrap();
+    wait_for(&a, "friends again", |l| standing(l, &b_id) == Some(Standing::Friends)).await;
 }

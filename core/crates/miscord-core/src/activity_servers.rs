@@ -14,12 +14,13 @@
 
 use std::collections::BTreeMap;
 
-use matrix_sdk::Room;
+use matrix_sdk::{Client, Room};
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
 use matrix_sdk::ruma::events::StateEventType;
 use serde_json::{Value, json};
 
 use crate::activity::{Activity, Shown, from_profile, to_rpc};
+use crate::room_state::RoomState;
 
 /// Each member's own event in a server's space room.
 pub const EVENT: &str = "com.miscord.activity";
@@ -126,19 +127,15 @@ pub fn by_server(get: impl Fn(&str) -> Option<Value>) -> bool {
     get(WHERE_FIELD).is_some_and(|v| v["by_server"].as_bool() == Some(true))
 }
 
-/// `user_id`'s event in `space`, as synced.
-pub async fn event_in(space: &Room, user_id: &str) -> Option<Value> {
-    let Ok(Some(RawAnySyncOrStrippedState::Sync(raw))) =
-        space.get_state_event(StateEventType::from(EVENT), user_id).await
-    else {
-        return None;
-    };
-    serde_json::from_str(raw.json().get()).ok()
+/// `user_id`'s event in `space`: sliding sync doesn't bring it, so it's
+/// asked for the first time; see [`crate::room_state`].
+pub async fn event_in(state: &RoomState, client: &Client, space: &Room, user_id: &str) -> Option<Value> {
+    state.get_now(client, space.room_id().as_str(), EVENT, user_id).await
 }
 
 /// What `user_id` shows in `space` at `now`; see [`read`].
-pub async fn shown_in(space: &Room, user_id: &str, now: u64) -> (Vec<Activity>, Option<u64>) {
-    match event_in(space, user_id).await {
+pub async fn shown_in(state: &RoomState, client: &Client, space: &Room, user_id: &str, now: u64) -> (Vec<Activity>, Option<u64>) {
+    match event_in(state, client, space, user_id).await {
         Some(event) => read(&event, user_id, now),
         None => (Vec::new(), None),
     }

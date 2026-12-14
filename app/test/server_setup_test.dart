@@ -435,7 +435,8 @@ class _NoInvitesClient extends FakeClient {
         directMessages: sampleServers.directMessages,
         closedDirectMessages: sampleServers.closedDirectMessages,
         pinnedDms: sampleServers.pinnedDms,
-        invites: sampleServers.invites,
+        friends: const [],
+invites: sampleServers.invites,
       ),
     );
   }

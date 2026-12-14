@@ -105,6 +105,7 @@ import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
+import '../widgets/friends_view.dart';
 import '../widgets/catch_up.dart';
 import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
@@ -139,7 +140,11 @@ class _OpenRoom {
     this.events = false,
     this.upcoming = false,
     this.unreads = false,
+    this.friends = false,
   });
+
+  /// Friends, from Home.
+  const _OpenRoom.friends() : this(roomId: '', name: 'Friends', kind: TimelineKind.standalone, friends: true);
 
   /// Every server's events, from Home.
   const _OpenRoom.upcoming() : this(roomId: '', name: 'Upcoming', kind: TimelineKind.standalone, upcoming: true);
@@ -190,6 +195,7 @@ class _OpenRoom {
   final bool guide;
   final bool saved;
   final bool unreads;
+  final bool friends;
 }
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
@@ -1377,6 +1383,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _try(() => widget.client.closeDm(roomId: dm.roomId));
     },
     pin: (dm, pinned) => _try(() => widget.client.pinDm(roomId: dm.roomId, pinned: pinned)),
+    friend: (dm, add) {
+      final partner = dm.dmPartner;
+      if (partner == null) return;
+      _try(() => add ? widget.client.addFriend(userId: partner) : widget.client.removeFriend(userId: partner));
+    },
     rename: (dm) async {
       final name = await askGroupName(context, dm.name ?? '');
       if (name == null) return;
@@ -2901,6 +2912,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onOpenRoom: _openAt,
                                       onBack: back,
                                     )
+                                  : room != null && room.friends
+                                  ? FriendsView(
+                                      key: const ValueKey('friends'),
+                                      list:
+                                          _list ??
+                                          const ServerList(
+                                            servers: [],
+                                            orphans: [],
+                                            directMessages: [],
+                                            closedDirectMessages: [],
+                                            pinnedDms: [],
+                                            invites: [],
+                                            friends: [],
+                                          ),
+                                      calls: FriendCalls.of(widget.client),
+                                      onMessage: _openDm,
+                                      onBack: back,
+                                    )
                                   : room != null && room.saved
                                   ? SavedView(
                                       key: const ValueKey('saved'),
@@ -3197,7 +3226,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return HomeList(
       list: list,
       me: widget.client.userId(),
-      selected: mentions || (_room?.saved ?? false) || (_room?.unreads ?? false) ? null : _inviteId ?? _room?.roomId,
+      selected: mentions || (_room?.saved ?? false) || (_room?.unreads ?? false) || (_room?.friends ?? false)
+          ? null
+          : _inviteId ?? _room?.roomId,
+      friendsSelected: _room?.friends ?? false,
+      onFriends: () => _openRoom(const _OpenRoom.friends()),
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),

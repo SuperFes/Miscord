@@ -85,6 +85,9 @@ void logApp({required String line}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
+  /// Accept a friend request that came as an invite.
+  Future<void> acceptFriendInvite({required String roomId});
+
   /// Accepts every invite from `from`.
   Future<AcceptedHandover> acceptHandover({required List<String> from});
 
@@ -112,6 +115,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String serverId,
     required String userId,
   });
+
+  /// Ask someone to be friends, or accept their asking. Returns the DM
+  /// it's in.
+  Future<String> addFriend({required String userId});
 
   /// Adds people to a private channel or category.
   Future<void> addMembers({
@@ -818,6 +825,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String userId,
     required List<String> channels,
   });
+
+  /// Remove a friend, decline their request or cancel ours.
+  Future<void> removeFriend({required String userId});
 
   Future<void> removePackImage({
     required String packId,

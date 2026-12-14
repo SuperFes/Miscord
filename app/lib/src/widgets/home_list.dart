@@ -10,6 +10,7 @@ import 'avatar.dart';
 import 'catch_up.dart' show catchUpIcon;
 import 'channel_list.dart';
 import 'dm_actions.dart';
+import 'friends_view.dart' show friendsIcon, friendRequestsWaiting, friendStanding;
 import 'notify_menu.dart';
 import 'server_rail.dart' show MentionBadge, initials;
 import '../session_store.dart' show AccountInfo;
@@ -47,7 +48,13 @@ class HomeList extends StatelessWidget {
     this.onLeaveRoom,
     this.otherDms = const [],
     this.onOpenOther,
+    this.friendsSelected = false,
+    this.onFriends,
   });
+
+  /// Opens Friends; no shortcut without it.
+  final VoidCallback? onFriends;
+  final bool friendsSelected;
 
   final ServerList list;
 
@@ -126,9 +133,20 @@ class HomeList extends StatelessWidget {
             ),
             children: [
               ?banner,
-              if (onMentions case final onMentions?)
+              if (onFriends case final onFriends?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
+                  child: ShortcutRow(
+                    icon: friendsIcon,
+                    label: 'Friends',
+                    selected: friendsSelected,
+                    onTap: onFriends,
+                    badge: friendRequestsWaiting(list),
+                  ),
+                ),
+              if (onMentions case final onMentions?)
+                Padding(
+                  padding: EdgeInsets.only(top: onFriends == null ? 8 : 0),
                   child: ShortcutRow(
                     icon: Icons.alternate_email_rounded,
                     label: 'Mentions',
@@ -156,7 +174,8 @@ class HomeList extends StatelessWidget {
                 ),
               if (onSearch case final onSearch?)
                 ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
-              if (list.invites.where((i) => !i.request).toList() case final invites when invites.isNotEmpty) ...[
+              if (list.invites.where((i) => !i.request && !_inFriends(i)).toList() case final invites
+                  when invites.isNotEmpty) ...[
                 SectionTitle(title: 'Invites — ${invites.length}'),
                 for (final invite in invites)
                   InviteRow(
@@ -167,7 +186,8 @@ class HomeList extends StatelessWidget {
                     onDecline: () => onDecline(invite),
                   ),
               ],
-              if (list.invites.where((i) => i.request).toList() case final requests when requests.isNotEmpty) ...[
+              if (list.invites.where((i) => i.request && !_inFriends(i)).toList() case final requests
+                  when requests.isNotEmpty) ...[
                 SectionTitle(title: 'Message requests — ${requests.length}'),
                 for (final invite in requests)
                   InviteRow(
@@ -244,6 +264,9 @@ class HomeList extends StatelessWidget {
     );
   }
 
+  /// A friend request waits in Friends, when it's there.
+  bool _inFriends(Invite i) => onFriends != null && i.friendRequest;
+
   void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(context, position, [
     if (onAddPeople case final add? when noun == 'room' || isGroupDm(r)) ...[
       MenuItemButton(
@@ -275,7 +298,16 @@ class HomeList extends StatelessWidget {
       onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(r.roomId, false, c),
       vipId: r.roomId,
     ),
-    if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
+    if (dmActions case final actions? when noun == 'conversation')
+      ...dmMenuItems(
+        context,
+        r,
+        actions,
+        friend: switch (r.dmPartner) {
+          final partner? when !isGroupDm(r) && partner != me => (standing: friendStanding(list, partner)),
+          _ => null,
+        },
+      ),
     if (onLeaveRoom case final leave? when noun == 'room') ...[
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

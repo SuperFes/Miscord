@@ -840,6 +840,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FoundPack dco_decode_found_pack(dynamic raw);
 
   @protected
+  Friend dco_decode_friend(dynamic raw);
+
+  @protected
+  FriendStanding dco_decode_friend_standing(dynamic raw);
+
+  @protected
   GameInfo dco_decode_game_info(dynamic raw);
 
   @protected
@@ -988,6 +994,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FoundPack> dco_decode_list_found_pack(dynamic raw);
+
+  @protected
+  List<Friend> dco_decode_list_friend(dynamic raw);
 
   @protected
   List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
@@ -2564,6 +2573,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FoundPack sse_decode_found_pack(SseDeserializer deserializer);
 
   @protected
+  Friend sse_decode_friend(SseDeserializer deserializer);
+
+  @protected
+  FriendStanding sse_decode_friend_standing(SseDeserializer deserializer);
+
+  @protected
   GameInfo sse_decode_game_info(SseDeserializer deserializer);
 
   @protected
@@ -2732,6 +2747,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FoundPack> sse_decode_list_found_pack(SseDeserializer deserializer);
+
+  @protected
+  List<Friend> sse_decode_list_friend(SseDeserializer deserializer);
 
   @protected
   List<GuideChannel> sse_decode_list_guide_channel(
@@ -4653,6 +4671,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_found_pack(FoundPack self, SseSerializer serializer);
 
   @protected
+  void sse_encode_friend(Friend self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_friend_standing(
+    FriendStanding self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_game_info(GameInfo self, SseSerializer serializer);
 
   @protected
@@ -4861,6 +4888,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<FoundPack> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_friend(List<Friend> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_guide_channel(
