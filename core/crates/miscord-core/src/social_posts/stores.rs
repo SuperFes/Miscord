@@ -76,9 +76,12 @@ pub(super) fn store_link(host: &str, parts: &[&str]) -> Option<PostLink> {
             _ => None,
         },
         "xbox.com" | "www.xbox.com" | "apps.microsoft.com" | "www.microsoft.com" => {
-            let big_id = |s: &str| s.len() == 12 && s.chars().all(|c| c.is_ascii_alphanumeric());
+            // 9NBLGGH4NNS1, and desktop apps' XP89DCGQ3K6VLD.
+            let big_id = |s: &str| matches!(s.len(), 12 | 14) && s.chars().all(|c| c.is_ascii_alphanumeric());
             match parts {
-                [.., "games", "store", _, id] | [.., "detail", id] | [.., "p", _, id] if big_id(id) => {
+                [.., "games", "store", _, id] | [.., "detail", id] | [.., "detail", _, id] | [.., "p", _, id]
+                    if big_id(id) =>
+                {
                     link(GameStore::Microsoft, &id.to_ascii_uppercase(), None)
                 }
                 _ => None,
@@ -156,18 +159,18 @@ pub fn money(amount: f64, currency: &str) -> String {
     }
 }
 
-fn ms_of(date: &str) -> Option<u64> {
+pub(super) fn ms_of(date: &str) -> Option<u64> {
     let ts: jiff::Timestamp = date.parse().ok()?;
     u64::try_from(ts.as_millisecond()).ok()
 }
 
 /// "2020-12-10T00:00:00.000Z" → "Dec 10, 2020".
-fn day(date: &str) -> Option<String> {
+pub(super) fn day(date: &str) -> Option<String> {
     let ts: jiff::Timestamp = date.parse().ok()?;
     Some(ts.strftime("%b %-d, %Y").to_string())
 }
 
-fn short(s: &str) -> String {
+pub(super) fn short(s: &str) -> String {
     match s.char_indices().nth(MAX_DESCRIPTION) {
         Some((end, _)) => format!("{}…", s[..end].trim_end()),
         None => s.to_owned(),
@@ -213,6 +216,7 @@ fn store_card(
         title: Some(title),
         views: None,
         game: Some(game),
+        app: None,
     }
 }
 
@@ -368,7 +372,7 @@ fn object_at(s: &str, marker: &str) -> Option<Value> {
         .ok()
 }
 
-fn number(v: Option<&Value>) -> Option<f64> {
+pub(super) fn number(v: Option<&Value>) -> Option<f64> {
     match v? {
         Value::Number(n) => n.as_f64(),
         Value::String(s) => s.trim().parse().ok(),

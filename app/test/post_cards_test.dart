@@ -465,6 +465,75 @@ void main() {
     expect(wantsPostCard('https://www.gog.com/en/game/hades'), isFalse);
   });
 
+  test('links to apps on the app stores get cards unless switched off', () {
+    for (final url in [
+      'https://apps.apple.com/us/app/whatsapp-messenger/id310633997',
+      'https://flathub.org/apps/org.mozilla.firefox',
+      'https://flathub.org/en/apps/org.gimp.GIMP',
+      'https://snapcraft.io/vlc',
+      'https://f-droid.org/en/packages/org.fdroid.fdroid/',
+      'https://apt.izzysoft.de/fdroid/index/apk/in.sunilpaulmathew.izzyondroid',
+      'https://formulae.brew.sh/formula/wget',
+      'https://formulae.brew.sh/cask/firefox',
+      'https://aur.archlinux.org/packages/yay',
+      'https://open-vsx.org/extension/redhat/java',
+      'https://plugins.jetbrains.com/plugin/164-ideavim',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.appStore, reason: url);
+      expect(wantsPostCard(url), isTrue, reason: url);
+    }
+    // The Microsoft Store's apps come with the game stores.
+    expect(postLinkNetwork('https://apps.microsoft.com/detail/XP89DCGQ3K6VLD'), PostNetwork.gameStore);
+    expect(postLinkNetwork('https://apps.microsoft.com/store/detail/netflix/9WZDNCRFJ3TJ'), PostNetwork.gameStore);
+    expect(postLinkNetwork('https://flathub.org/apps'), isNull);
+    appCardsEnabled.value = false;
+    addTearDown(() => appCardsEnabled.value = true);
+    expect(wantsPostCard('https://snapcraft.io/vlc'), isFalse);
+  });
+
+  testWidgets('an app shows its price, rating, version and how to install it', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: AppDetails(
+            app: AppInfo(
+              developer: 'Mozilla',
+              verified: true,
+              version: '162.0',
+              updated: 'Dec 2, 2026',
+              price: 'Free',
+              ratingTenths: 47,
+              ratingCount: 1200,
+              installs: BigInt.from(12820561),
+              license: 'MPL-2.0',
+              categories: const ['Network'],
+              platforms: const [],
+              install: 'flatpak install flathub org.mozilla.firefox',
+              ageRating: '12+',
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Free'), findsOneWidget);
+    expect(find.textContaining('★ 4.7'), findsOneWidget);
+    expect(find.textContaining('1.2K ratings'), findsOneWidget);
+    expect(find.text('12.8M installs'), findsOneWidget);
+    expect(find.text('12+'), findsOneWidget);
+    expect(find.text('Version 162.0 · Dec 2, 2026 · MPL-2.0 · Network'), findsOneWidget);
+    await tester.tap(find.byTooltip('Copy'));
+    await tester.pump();
+    expect(copied, ['flatpak install flathub org.mozilla.firefox']);
+    expect(find.byTooltip('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   test('the stores are told the device\'s country', () {
     expect(currentSiteKeys().country, 'US');
   });

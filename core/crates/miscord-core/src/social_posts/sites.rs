@@ -61,6 +61,7 @@ fn card(url: &str, network: PostNetwork, site: &str) -> PostCard {
         title: None,
         views: None,
         game: None,
+        app: None,
     }
 }
 

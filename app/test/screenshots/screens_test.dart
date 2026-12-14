@@ -68,6 +68,7 @@ import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
     show
+        AppInfo,
         ChannelBackground,
         ChannelBackgrounds,
         SignOut,
@@ -998,7 +999,7 @@ Future<void> _renderPostCards(WidgetTester tester) async {
 }
 
 Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async {
-  tester.view.physicalSize = const Size(600, 1560);
+  tester.view.physicalSize = const Size(600, 2120);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final cards = [
@@ -1062,6 +1063,32 @@ Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async
         platforms: const ['PS4', 'PS5'],
         genres: const ['Puzzle'],
         developers: const ['Headup Games'],
+      ),
+    ),
+    PostCard(
+      url: 'https://flathub.org/apps/org.example.Lighthouse',
+      network: PostNetwork.appStore,
+      site: 'Flathub',
+      authorName: '',
+      authorHandle: '',
+      title: 'Lighthouse',
+      text: 'Keep notes in plain text, synced between your devices.',
+      sensitive: false,
+      media: const [
+        PostMedia(kind: PostMediaKind.image, url: 'https://example.org/landscape', width: 1280, height: 853),
+      ],
+      app: AppInfo(
+        icon: 'mxc://example.org/avatar2',
+        developer: 'Tidewater',
+        verified: true,
+        version: '2.4.1',
+        updated: 'Dec 2, 2026',
+        price: 'Free',
+        installs: BigInt.from(184200),
+        license: 'GPL-3.0-or-later',
+        categories: const ['Office'],
+        platforms: const [],
+        install: 'flatpak install flathub org.example.Lighthouse',
       ),
     ),
     PostCard(

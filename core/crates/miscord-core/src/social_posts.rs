@@ -22,8 +22,10 @@ use matrix_sdk::reqwest::{self, Url, redirect};
 use serde::Serialize;
 use serde_json::Value;
 
+mod apps;
 mod sites;
 mod stores;
+pub use apps::*;
 pub use sites::*;
 pub use stores::*;
 
@@ -99,6 +101,13 @@ pub enum PostLink {
     /// what else the link says (a locale, an itch.io creator).
     GameStore {
         store: GameStore,
+        id: String,
+        extra: Option<String>,
+    },
+    /// An app on an app store: what the store knows it by, and what else
+    /// the link says (the App Store's country).
+    AppStore {
+        store: AppStore,
         id: String,
         extra: Option<String>,
     },
@@ -458,7 +467,7 @@ pub fn parse(url: &str) -> Option<PostLink> {
         let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
         return ok.then(|| PostLink::Streamable { code: code.to_owned() });
     }
-    if let Some(link) = site_link(&url, &host, &parts).or_else(|| stores::store_link(&host, &parts)) {
+    if let Some(link) = site_link(&url, &host, &parts).or_else(|| stores::store_link(&host, &parts)).or_else(|| apps::app_link(&host, &parts)) {
         return Some(link);
     }
     let code = |s: &str| (5..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
@@ -615,6 +624,8 @@ pub enum PostNetwork {
     Tumblr,
     /// A game on a store besides Steam: `site` says which.
     GameStore,
+    /// An app on an app store: `site` says which.
+    AppStore,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -679,6 +690,8 @@ pub struct PostCard {
     pub views: Option<u32>,
     /// A game's store details: its price, sale and reviews (Steam).
     pub game: Option<GameInfo>,
+    /// An app's store details: who makes it, its version, rating and installs.
+    pub app: Option<AppInfo>,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -830,6 +843,7 @@ pub fn bluesky_card(url: &str, post: &Value) -> Option<PostCard> {
         title: None,
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1014,6 +1028,7 @@ pub fn fediverse_card(url: &str, host: &str, status: &Value) -> Option<PostCard>
         title: None,
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1105,6 +1120,7 @@ pub fn peertube_card(url: &str, host: &str, video: &Value) -> Option<PostCard> {
         title: Some(title),
         views: count(video, "views"),
         game: None,
+        app: None,
     })
 }
 
@@ -1157,6 +1173,7 @@ pub fn streamable_card(url: &str, video: &Value) -> Option<PostCard> {
         title,
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1287,6 +1304,7 @@ pub fn reddit_card(url: &str, post: &Value) -> Option<PostCard> {
         title: Some(title),
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1352,6 +1370,7 @@ pub fn imgur_card(url: &str, data: &Value) -> Option<PostCard> {
         title: text(data, "title"),
         views: count(data, "views"),
         game: None,
+        app: None,
     })
 }
 
@@ -1408,6 +1427,7 @@ pub fn embed_card(url: &str, link: &str, site: EmbedSite, oembed: &Value) -> Opt
         title: Some(title),
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1469,6 +1489,7 @@ pub fn x_card(url: &str, id: &str, oembed: &Value) -> Option<PostCard> {
         title: None,
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1600,6 +1621,7 @@ pub fn fx_twitter_card(url: &str, status: &Value) -> Option<PostCard> {
         title: None,
         views: count(status, "views"),
         game: None,
+        app: None,
     })
 }
 
@@ -1678,6 +1700,7 @@ pub fn misskey_card(url: &str, host: &str, note: &Value) -> Option<PostCard> {
         title: None,
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1777,6 +1800,7 @@ pub fn lemmy_card(url: &str, host: &str, view: &Value) -> Option<PostCard> {
         title: Some(title),
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1807,6 +1831,7 @@ pub fn lemmy_comment_card(url: &str, host: &str, view: &Value) -> Option<PostCar
         title: text(post, "name").or_else(|| text(post, "title")),
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -1920,6 +1945,7 @@ pub fn activity_pub_card(url: &str, object: &Value, actor: &Value) -> Option<Pos
         title: if note_like { None } else { text(object, "name") },
         views: None,
         game: None,
+        app: None,
     })
 }
 
@@ -2009,6 +2035,10 @@ impl PostCards {
             PostLink::X { .. } if keys.fx_twitter => Some("fx".to_owned()),
             PostLink::Pixiv { .. } if keys.pixiv_proxy => Some("pixiv.re".to_owned()),
             PostLink::GameStore { .. } => Some(keys.country()),
+            // Priced in the link's country, or the device's.
+            PostLink::AppStore { store: AppStore::AppStore, extra, .. } => {
+                Some(extra.clone().map(|c| c.to_ascii_uppercase()).unwrap_or_else(|| keys.country()))
+            }
             _ => None,
         };
         // A link asked about with one key is asked again with another.
@@ -2205,6 +2235,7 @@ impl PostCards {
             PostLink::GameStore { store, id, extra } => {
                 self.game_store(url, *store, id, extra.as_deref(), key.unwrap_or("US")).await
             }
+            PostLink::AppStore { store, id, .. } => self.app_store(url, *store, id, key.unwrap_or("US")).await,
             PostLink::Tumblr { blog, id } => {
                 let page = self.page(&format!("https://www.tumblr.com/{blog}/{id}")).await?;
                 tumblr_card(url, &tumblr_post(&page, id)?)
@@ -2305,8 +2336,13 @@ impl PostCards {
                     .json(&format!(
                         "https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={id}&market={country}&languages=en-us"
                     ))
-                    .await?;
-                microsoft_card(url, answer.pointer("/Products/0")?)
+                    .await;
+                match answer.as_ref().and_then(|a| a.pointer("/Products/0")) {
+                    Some(product) if !microsoft_is_app(product) => microsoft_card(url, product),
+                    // Apps, and the desktop apps (XP…) the catalog doesn't
+                    // hold: the Store's own API.
+                    _ => self.microsoft_app(url, id, country).await,
+                }
             }
             GameStore::PlayStation => {
                 let mine = format!("en-{}", country.to_ascii_lowercase());
@@ -2382,6 +2418,65 @@ impl PostCards {
     }
 
     /// A page, following its redirects (up to three) while they stay on `host`.
+    /// An app on the Microsoft Store.
+    async fn microsoft_app(&self, url: &str, id: &str, country: &str) -> Option<PostCard> {
+        let answer = self
+            .json(&format!(
+                "https://storeedgefd.dsx.mp.microsoft.com/v9.0/products/{id}?market={country}&locale=en-us&deviceFamily=Windows.Desktop"
+            ))
+            .await?;
+        microsoft_app_card(url, id, &answer)
+    }
+
+    /// An app on an app store; the App Store's priced in `country`.
+    async fn app_store(&self, url: &str, store: AppStore, id: &str, country: &str) -> Option<PostCard> {
+        match store {
+            AppStore::AppStore => {
+                let answer = self.json(&format!("https://itunes.apple.com/lookup?id={id}&country={country}")).await?;
+                apple_card(url, &answer)
+            }
+            AppStore::Flathub => {
+                let (appstream, stats) = (
+                    format!("https://flathub.org/api/v2/appstream/{id}"),
+                    format!("https://flathub.org/api/v2/stats/{id}"),
+                );
+                let (appstream, stats) = tokio::join!(self.json(&appstream), self.json(&stats));
+                flathub_card(url, id, &appstream?, stats.as_ref())
+            }
+            AppStore::Snap => {
+                let answer = self
+                    .send(
+                        self.http
+                            .get(format!("https://api.snapcraft.io/v2/snaps/info/{id}?fields={SNAP_FIELDS}"))
+                            .header("Snap-Device-Series", "16"),
+                    )
+                    .await?;
+                snap_card(url, id, &answer)
+            }
+            AppStore::FDroid => fdroid_card(url, &self.page(&format!("https://f-droid.org/en/packages/{id}/")).await?),
+            AppStore::IzzyOnDroid => {
+                izzy_card(url, &self.page(&format!("https://apt.izzysoft.de/fdroid/index/apk/{id}")).await?)
+            }
+            AppStore::Homebrew | AppStore::HomebrewCask => {
+                let cask = store == AppStore::HomebrewCask;
+                let kind = if cask { "cask" } else { "formula" };
+                homebrew_card(url, cask, &self.json(&format!("https://formulae.brew.sh/api/{kind}/{id}.json")).await?)
+            }
+            AppStore::Aur => {
+                aur_card(url, &self.json(&format!("https://aur.archlinux.org/rpc/v5/info?arg[]={}", encode(id))).await?)
+            }
+            AppStore::OpenVsx => open_vsx_card(url, &self.json(&format!("https://open-vsx.org/api/{id}")).await?),
+            AppStore::JetBrains => {
+                let base = format!("https://plugins.jetbrains.com/api/plugins/{id}");
+                let (rating, updates) = (format!("{base}/rating"), format!("{base}/updates?size=1"));
+                let (plugin, rating, updates) =
+                    tokio::join!(self.json(&base), self.json(&rating), self.json(&updates));
+                jetbrains_card(url, &plugin?, rating.as_ref(), updates.as_ref().and_then(|u| u.get(0)))
+            }
+            AppStore::Microsoft => self.microsoft_app(url, id, country).await,
+        }
+    }
+
     async fn page_following(&self, link: &str, host: &str) -> Option<String> {
         let mut at = link.to_owned();
         for _ in 0..3 {

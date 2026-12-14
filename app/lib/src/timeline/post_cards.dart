@@ -43,6 +43,9 @@ final tumblrPostsEnabled = ValueNotifier(true);
 final artCardsEnabled = ValueNotifier(true);
 final storeCardsEnabled = ValueNotifier(true);
 
+/// Cards for apps on the app stores.
+final appCardsEnabled = ValueNotifier(true);
+
 /// Whether pixiv's pictures are shown through pixiv.re, a third party:
 /// pixiv only shows them on its own pages.
 final pixivViaProxy = ValueNotifier(true);
@@ -64,6 +67,7 @@ const _instagramKey = 'instagram_posts_enabled';
 const _tumblrKey = 'tumblr_posts_enabled';
 const _artKey = 'art_cards_enabled';
 const _storeKey = 'store_cards_enabled';
+const _appKey = 'app_cards_enabled';
 const _pixivProxyKey = 'pixiv_via_proxy';
 
 Future<void> loadPostCardSettings() async {
@@ -81,6 +85,7 @@ Future<void> loadPostCardSettings() async {
     tumblrPostsEnabled.value = prefs.getBool(_tumblrKey) ?? true;
     artCardsEnabled.value = prefs.getBool(_artKey) ?? true;
     storeCardsEnabled.value = prefs.getBool(_storeKey) ?? true;
+    appCardsEnabled.value = prefs.getBool(_appKey) ?? true;
     pixivViaProxy.value = prefs.getBool(_pixivProxyKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
@@ -149,6 +154,8 @@ Future<void> setArtCardsEnabled(bool on) => _setBool(artCardsEnabled, _artKey, o
 
 Future<void> setStoreCardsEnabled(bool on) => _setBool(storeCardsEnabled, _storeKey, on);
 
+Future<void> setAppCardsEnabled(bool on) => _setBool(appCardsEnabled, _appKey, on);
+
 Future<void> setPixivViaProxy(bool on) => _setBool(pixivViaProxy, _pixivProxyKey, on);
 
 final _instagram = RegExp(
@@ -194,7 +201,7 @@ final _gameStore = RegExp(
   r'^https://(store\.epicgames\.com/([a-zA-Z-]{2,8}/)?p/[a-z0-9._-]{1,120}'
   r'|(www\.)?gog\.com/([a-z]{2}/)?game/[a-z0-9._-]{1,120}'
   r'|(www\.)?xbox\.com/([a-zA-Z-]{2,8}/)?games/store/[^/\s]+/[A-Za-z0-9]{12}'
-  r'|apps\.microsoft\.com/detail/[A-Za-z0-9]{12}'
+  r'|apps\.microsoft\.com/(store/)?detail/([^/\s]+/)?([A-Za-z0-9]{12}|[A-Za-z0-9]{14})'
   r'|store\.playstation\.com/([a-zA-Z-]{2,8}/)?(concept|product)/[A-Za-z0-9._-]{1,60}'
   r'|(www\.)?nintendo\.com/([a-zA-Z-]{2,8}/)?store/products/[A-Za-z0-9._-]{1,120}'
   r'|(www\.)?nintendo\.com/[a-zA-Z-]{2,8}/Games/[^\s]*-\d{1,12}\.html'
@@ -263,6 +270,20 @@ final _x = RegExp(
   r'^https://(((www|mobile)\.)?(x|twitter)\.com|fxtwitter\.com|fixupx\.com|vxtwitter\.com|fixvx\.com|twittpr\.com|xcancel\.com|nitter\.(net|poast\.org|privacydev\.net|space))/([A-Za-z0-9_]{1,15}/status(es)?|i/web/status)/\d{1,20}(/[^?#\s]*)?([?#].*)?$',
   caseSensitive: false,
 );
+
+/// Apps on the app stores; see the core's social_posts/apps.rs.
+final _appStore = RegExp(
+  r'^https://(apps\.apple\.com/([a-z]{2}/)?app/([^/\s]+/)?id\d{1,12}'
+  r'|(www\.)?flathub\.org/([a-zA-Z_-]{2,8}/)?apps/(details/)?[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+'
+  r'|snapcraft\.io/(install/)?[a-z0-9-]{1,40}(/[a-z0-9-]+)?'
+  r'|(www\.)?f-droid\.org/([a-zA-Z_-]{2,8}/)?packages/[A-Za-z0-9._]+\.[A-Za-z0-9._]+'
+  r'|apt\.izzysoft\.de/fdroid/index/apk/[A-Za-z0-9._]+\.[A-Za-z0-9._]+'
+  r'|formulae\.brew\.sh/(formula|cask)/[A-Za-z0-9._@+-]{1,100}'
+  r'|aur\.archlinux\.org/packages/[A-Za-z0-9._@+-]{1,100}'
+  r'|open-vsx\.org/extension/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}'
+  r'|plugins\.jetbrains\.com/([a-zA-Z_-]{2,8}/)?plugin/\d{1,9}(-[A-Za-z0-9._-]*)?'
+  r')/?([?#].*)?$',
+);
 final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-9]{3,12}/?$');
 
 /// The network [url] links to a post on, when it's one the core makes a
@@ -272,6 +293,7 @@ PostNetwork? postLinkNetwork(String url) {
   if (_instagram.hasMatch(url)) return PostNetwork.instagram;
   if (_steam.hasMatch(url)) return PostNetwork.steam;
   if (_gameStore.hasMatch(url)) return PostNetwork.gameStore;
+  if (_appStore.hasMatch(url)) return PostNetwork.appStore;
   if (_pinterest.hasMatch(url)) return PostNetwork.pinterest;
   if (_deviantArt.hasMatch(url)) return PostNetwork.deviantArt;
   if (_medal.hasMatch(url)) return PostNetwork.medal;
@@ -322,6 +344,7 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.tumblr => tumblrPostsEnabled.value,
   PostNetwork.pinterest || PostNetwork.deviantArt || PostNetwork.pixiv => artCardsEnabled.value,
   PostNetwork.steam || PostNetwork.gameStore => storeCardsEnabled.value,
+  PostNetwork.appStore => appCardsEnabled.value,
   null => false,
 };
 
@@ -418,6 +441,15 @@ class PostCardView extends StatefulWidget {
     'Humble Store' || 'Humble Bundle' => const Color(0xFFCB272C),
     'itch.io' => const Color(0xFFFA5C5C),
     'GamersGate' => const Color(0xFF1E88E5),
+    'App Store' => const Color(0xFF0D96F6),
+    'Flathub' => const Color(0xFF4A86CF),
+    'Snap Store' => const Color(0xFFE95420),
+    'F-Droid' => const Color(0xFF1976D2),
+    'IzzyOnDroid' => const Color(0xFF7CB342),
+    'Homebrew' => const Color(0xFFFBB040),
+    'AUR' => const Color(0xFF1793D1),
+    'Open VSX' => const Color(0xFFA60EE5),
+    'JetBrains Marketplace' => const Color(0xFFFC801D),
     _ => const Color(0xFF66C0F4),
   };
   static const maxWidth = 520.0;
@@ -464,7 +496,7 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.bandcamp => PostCardView.bandcampTeal,
       PostNetwork.pixiv => PostCardView.pixivBlue,
       PostNetwork.tumblr => PostCardView.tumblrNavy,
-      PostNetwork.gameStore => PostCardView.storeColor(card.site),
+      PostNetwork.gameStore || PostNetwork.appStore => PostCardView.storeColor(card.site),
     };
     final title = card.title;
     final warning = card.warning;
@@ -511,7 +543,9 @@ class _PostCardViewState extends State<PostCardView> {
                       ],
                     ),
                   ),
-                if (title != null) ...[
+                if (card.app case final app? when title != null)
+                  AppHeader(app: app, title: title, onOpen: _open)
+                else if (title != null) ...[
                   if (card.authorName.isNotEmpty) const SizedBox(height: 6),
                   InkWell(
                     onTap: _open,
@@ -555,6 +589,7 @@ class _PostCardViewState extends State<PostCardView> {
                 ],
                 if (showText && card.quote != null) ...[const SizedBox(height: 8), _Quote(quote: card.quote!)],
                 if (card.game case final game?) ...[const SizedBox(height: 10), GameDetails(game: game)],
+                if (card.app case final app?) ...[const SizedBox(height: 10), AppDetails(app: app)],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
@@ -857,11 +892,181 @@ class _Stat extends StatelessWidget {
 }
 
 /// A profile picture from the web, or the name's first letter.
+/// An app's card's top: its icon, name and who makes it.
+class AppHeader extends StatelessWidget {
+  const AppHeader({super.key, required this.app, required this.title, required this.onOpen});
+
+  final AppInfo app;
+  final String title;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(6),
+      child: Row(
+        children: [
+          _WebAvatar(url: app.icon, name: title, size: 44, radius: 10),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.link, fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+                if (app.developer case final developer?)
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          developer,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textMuted, fontSize: 13),
+                        ),
+                      ),
+                      if (app.verified) ...[
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: 'Verified by the store',
+                          child: Icon(Icons.verified_rounded, size: 14, color: c.accent),
+                        ),
+                      ],
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An app's store details on its card: the price, rating and installs; its
+/// version and when it came out, licence, where it runs and what it is; and
+/// how to install it from a terminal, to copy.
+class AppDetails extends StatefulWidget {
+  const AppDetails({super.key, required this.app});
+
+  final AppInfo app;
+
+  @override
+  State<AppDetails> createState() => _AppDetailsState();
+}
+
+class _AppDetailsState extends State<AppDetails> {
+  bool _copied = false;
+
+  Future<void> _copy(String command) async {
+    await Clipboard.setData(ClipboardData(text: command));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (mounted) setState(() => _copied = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final app = widget.app;
+    final muted = TextStyle(color: c.textMuted, fontSize: 13);
+    final rating = app.ratingTenths;
+    final installs = app.installs?.toInt();
+    final about = [
+      if (app.version case final v?) 'Version $v',
+      ?app.updated,
+      ?app.license,
+      ...app.platforms,
+      ...app.categories,
+    ].join(' · ');
+    return Column(
+      key: const ValueKey('app-details'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (app.price case final price?)
+              Text(
+                price,
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+            if (rating != null)
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '★ ${(rating / 10).toStringAsFixed(1)}',
+                      style: TextStyle(color: c.warning, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    if (app.ratingCount case final n?)
+                      TextSpan(text: '  ${compactCount(n)} ${n == 1 ? 'rating' : 'ratings'}', style: muted),
+                  ],
+                ),
+              ),
+            if (installs != null) Text('${compactCount(installs)} installs', style: muted),
+            if (app.votes case final n?) Text('${compactCount(n)} ${n == 1 ? 'vote' : 'votes'}', style: muted),
+            if (app.ageRating case final age?)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  border: Border.all(color: c.textMuted),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text(age, style: muted.copyWith(fontSize: 11.5)),
+              ),
+          ],
+        ),
+        if (about.isNotEmpty) ...[const SizedBox(height: 6), Text(about, style: muted)],
+        if (app.install case final command?) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: const ValueKey('app-install'),
+            padding: const EdgeInsets.only(left: 10),
+            decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    command,
+                    maxLines: 1,
+                    style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 12.5),
+                  ),
+                ),
+                IconButton(
+                  tooltip: _copied ? 'Copied' : 'Copy',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 16,
+                  onPressed: () => _copy(command),
+                  icon: Icon(_copied ? Icons.check_rounded : Icons.content_copy_rounded, color: c.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _WebAvatar extends StatefulWidget {
-  const _WebAvatar({required this.url, required this.name});
+  const _WebAvatar({required this.url, required this.name, this.size = 24, this.radius});
 
   final String? url;
   final String name;
+  final double size;
+
+  /// A rounded square this round, as apps' icons are; round otherwise.
+  final double? radius;
 
   @override
   State<_WebAvatar> createState() => _WebAvatarState();
@@ -885,12 +1090,16 @@ class _WebAvatarState extends State<_WebAvatar> {
       alignment: Alignment.center,
       child: Text(
         widget.name.isEmpty ? '?' : widget.name.characters.first.toUpperCase(),
-        style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
+        style: TextStyle(color: c.text, fontSize: widget.size / 2, fontWeight: FontWeight.w600),
       ),
     );
-    return ClipOval(
-      child: SizedBox.square(
-        dimension: 24,
+    final clip = switch (widget.radius) {
+      final r? => (Widget child) => ClipRRect(borderRadius: BorderRadius.circular(r), child: child),
+      null => (Widget child) => ClipOval(child: child),
+    };
+    return clip(
+      SizedBox.square(
+        dimension: widget.size,
         child: FutureBuilder<ImageProvider?>(
           future: _image,
           builder: (context, snap) => switch (snap.data) {

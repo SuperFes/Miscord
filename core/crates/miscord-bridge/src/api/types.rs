@@ -2151,6 +2151,33 @@ pub struct PostCard {
     pub views: Option<u32>,
     /// A game's store details: its price, sale and reviews (Steam).
     pub game: Option<GameInfo>,
+    /// An app's store details: who makes it, its version, rating and installs.
+    pub app: Option<AppInfo>,
+}
+
+/// An app's store details; see `miscord_core::social_posts::AppInfo`.
+#[derive(Debug, Clone)]
+pub struct AppInfo {
+    pub icon: Option<String>,
+    pub developer: Option<String>,
+    /// The store vouches for who `developer` is.
+    pub verified: bool,
+    pub version: Option<String>,
+    /// When the version came out: "Dec 10, 2026".
+    pub updated: Option<String>,
+    pub price: Option<String>,
+    /// Out of five, in tenths: 47 is 4.7.
+    pub rating_tenths: Option<u32>,
+    pub rating_count: Option<u32>,
+    pub installs: Option<u64>,
+    /// The AUR's votes.
+    pub votes: Option<u32>,
+    pub license: Option<String>,
+    pub categories: Vec<String>,
+    pub platforms: Vec<String>,
+    /// How to install it from a terminal.
+    pub install: Option<String>,
+    pub age_rating: Option<String>,
 }
 
 /// A game's store details; see `miscord_core::social_posts::GameInfo`.
@@ -2208,6 +2235,8 @@ pub enum PostNetwork {
     Tumblr,
     /// A game on a store besides Steam: `site` says which.
     GameStore,
+    /// An app on an app store: `site` says which.
+    AppStore,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -2298,6 +2327,7 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::Pixiv => PostNetwork::Pixiv,
                 N::Tumblr => PostNetwork::Tumblr,
                 N::GameStore => PostNetwork::GameStore,
+                N::AppStore => PostNetwork::AppStore,
             },
             site: c.site,
             author_name: c.author_name,
@@ -2352,6 +2382,23 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 genres: g.genres,
                 developers: g.developers,
                 metacritic: g.metacritic,
+            }),
+            app: c.app.map(|a| AppInfo {
+                icon: a.icon,
+                developer: a.developer,
+                verified: a.verified,
+                version: a.version,
+                updated: a.updated,
+                price: a.price,
+                rating_tenths: a.rating_tenths,
+                rating_count: a.rating_count,
+                installs: a.installs,
+                votes: a.votes,
+                license: a.license,
+                categories: a.categories,
+                platforms: a.platforms,
+                install: a.install,
+                age_rating: a.age_rating,
             }),
         }
     }

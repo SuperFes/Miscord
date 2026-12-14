@@ -78,7 +78,9 @@ import '../timeline/post_cards.dart'
         pixivViaProxy,
         setPixivViaProxy,
         storeCardsEnabled,
-        setStoreCardsEnabled;
+        setStoreCardsEnabled,
+        appCardsEnabled,
+        setAppCardsEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -2127,6 +2129,22 @@ class _PrivacySectionState extends State<PrivacySection> {
               'Links to games on Steam, Epic, GOG, Xbox, PlayStation, Nintendo, Humble, itch.io and GamersGate show '
               'the price where you are, a sale and when it ends, the reviews and where it plays. Miscord asks the '
               'store about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: appCardsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            key: const ValueKey('app-cards'),
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setAppCardsEnabled(on),
+            title: title('App stores'),
+            subtitle: detail(
+              'Links to apps on the App Store, Flathub, the Snap Store, F-Droid, IzzyOnDroid, Homebrew, the AUR, '
+              'Open VSX and JetBrains Marketplace show the app\'s icon, who makes it, its version, rating and '
+              'screenshots, and how to install it. Miscord asks the store about each link itself, so it sees your '
+              'device\'s address and the link. Microsoft Store apps come with the game stores.',
             ),
           ),
         ),

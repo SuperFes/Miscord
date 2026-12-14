@@ -453,6 +453,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Activity dco_decode_activity(dynamic raw);
 
   @protected
+  AppInfo dco_decode_app_info(dynamic raw);
+
+  @protected
   AudioDevice dco_decode_audio_device(dynamic raw);
 
   @protected
@@ -493,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     dynamic raw,
   );
+
+  @protected
+  AppInfo dco_decode_box_autoadd_app_info(dynamic raw);
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
@@ -1275,6 +1281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     dynamic raw,
   );
+
+  @protected
+  AppInfo? dco_decode_opt_box_autoadd_app_info(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -2136,6 +2145,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Activity sse_decode_activity(SseDeserializer deserializer);
 
   @protected
+  AppInfo sse_decode_app_info(SseDeserializer deserializer);
+
+  @protected
   AudioDevice sse_decode_audio_device(SseDeserializer deserializer);
 
   @protected
@@ -2176,6 +2188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SseDeserializer deserializer,
   );
+
+  @protected
+  AppInfo sse_decode_box_autoadd_app_info(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -3072,6 +3087,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SseDeserializer deserializer,
   );
+
+  @protected
+  AppInfo? sse_decode_opt_box_autoadd_app_info(SseDeserializer deserializer);
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
@@ -4072,6 +4090,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_activity(Activity self, SseSerializer serializer);
 
   @protected
+  void sse_encode_app_info(AppInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_audio_device(AudioDevice self, SseSerializer serializer);
 
   @protected
@@ -4117,6 +4138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SessionVerification self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_app_info(AppInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
@@ -5335,6 +5359,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SessionVerification? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_app_info(
+    AppInfo? self,
     SseSerializer serializer,
   );
 

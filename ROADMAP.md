@@ -629,12 +629,15 @@ every server at once.
 
 Asked about on 2026-12-14, after the game stores.
 
-- [ ] **Apps from the Microsoft Store**, on the game stores' card
-- [ ] **App stores' cards**: the App Store, Flathub, Snap Store, F-Droid
+- [x] **Apps from the Microsoft Store**, on the game stores' card: apps
+      and desktop apps (XP…) through the API the Store's app and winget
+      ask, as an app's card, with `winget install` to copy
+- [x] **App stores' cards**: the App Store, Flathub, Snap Store, F-Droid
       and IzzyOnDroid, Homebrew, the AUR, Open VSX and JetBrains
       Marketplace: the app's icon, who makes it, its version, rating,
       price and screenshots, where the store gives them; one switch,
-      "App stores", in Settings → Privacy
+      "App stores", in Settings → Privacy. Installs, votes, licence and
+      the command to install it (flatpak, snap, brew, yay, codium) too
   - [ ] Maybe: Google Play (no API, so its page, and kept up with)
 
 ### Smaller ones

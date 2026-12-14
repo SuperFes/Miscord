@@ -25848,6 +25848,44 @@ impl SseDecode for crate::api::types::Activity {
     }
 }
 
+impl SseDecode for crate::api::types::AppInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_icon = <Option<String>>::sse_decode(deserializer);
+        let mut var_developer = <Option<String>>::sse_decode(deserializer);
+        let mut var_verified = <bool>::sse_decode(deserializer);
+        let mut var_version = <Option<String>>::sse_decode(deserializer);
+        let mut var_updated = <Option<String>>::sse_decode(deserializer);
+        let mut var_price = <Option<String>>::sse_decode(deserializer);
+        let mut var_ratingTenths = <Option<u32>>::sse_decode(deserializer);
+        let mut var_ratingCount = <Option<u32>>::sse_decode(deserializer);
+        let mut var_installs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_votes = <Option<u32>>::sse_decode(deserializer);
+        let mut var_license = <Option<String>>::sse_decode(deserializer);
+        let mut var_categories = <Vec<String>>::sse_decode(deserializer);
+        let mut var_platforms = <Vec<String>>::sse_decode(deserializer);
+        let mut var_install = <Option<String>>::sse_decode(deserializer);
+        let mut var_ageRating = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::AppInfo {
+            icon: var_icon,
+            developer: var_developer,
+            verified: var_verified,
+            version: var_version,
+            updated: var_updated,
+            price: var_price,
+            rating_tenths: var_ratingTenths,
+            rating_count: var_ratingCount,
+            installs: var_installs,
+            votes: var_votes,
+            license: var_license,
+            categories: var_categories,
+            platforms: var_platforms,
+            install: var_install,
+            age_rating: var_ageRating,
+        };
+    }
+}
+
 impl SseDecode for crate::api::calls::AudioDevice {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -29158,6 +29196,17 @@ impl SseDecode for Option<SessionVerification> {
     }
 }
 
+impl SseDecode for Option<crate::api::types::AppInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::AppInfo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -29929,6 +29978,7 @@ impl SseDecode for crate::api::types::PostCard {
         let mut var_title = <Option<String>>::sse_decode(deserializer);
         let mut var_views = <Option<u32>>::sse_decode(deserializer);
         let mut var_game = <Option<crate::api::types::GameInfo>>::sse_decode(deserializer);
+        let mut var_app = <Option<crate::api::types::AppInfo>>::sse_decode(deserializer);
         return crate::api::types::PostCard {
             url: var_url,
             network: var_network,
@@ -29948,6 +29998,7 @@ impl SseDecode for crate::api::types::PostCard {
             title: var_title,
             views: var_views,
             game: var_game,
+            app: var_app,
         };
     }
 }
@@ -30018,6 +30069,7 @@ impl SseDecode for crate::api::types::PostNetwork {
             21 => crate::api::types::PostNetwork::Pixiv,
             22 => crate::api::types::PostNetwork::Tumblr,
             23 => crate::api::types::PostNetwork::GameStore,
+            24 => crate::api::types::PostNetwork::AppStore,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -34248,6 +34300,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Activity>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::AppInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.icon.into_into_dart().into_dart(),
+            self.developer.into_into_dart().into_dart(),
+            self.verified.into_into_dart().into_dart(),
+            self.version.into_into_dart().into_dart(),
+            self.updated.into_into_dart().into_dart(),
+            self.price.into_into_dart().into_dart(),
+            self.rating_tenths.into_into_dart().into_dart(),
+            self.rating_count.into_into_dart().into_dart(),
+            self.installs.into_into_dart().into_dart(),
+            self.votes.into_into_dart().into_dart(),
+            self.license.into_into_dart().into_dart(),
+            self.categories.into_into_dart().into_dart(),
+            self.platforms.into_into_dart().into_dart(),
+            self.install.into_into_dart().into_dart(),
+            self.age_rating.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::AppInfo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::AppInfo> for crate::api::types::AppInfo {
+    fn into_into_dart(self) -> crate::api::types::AppInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::calls::AudioDevice {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -37150,6 +37231,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostCard {
             self.title.into_into_dart().into_dart(),
             self.views.into_into_dart().into_dart(),
             self.game.into_into_dart().into_dart(),
+            self.app.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -37237,6 +37319,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::Pixiv => 21.into_dart(),
             Self::Tumblr => 22.into_dart(),
             Self::GameStore => 23.into_dart(),
+            Self::AppStore => 24.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -39928,6 +40011,27 @@ impl SseEncode for crate::api::types::Activity {
     }
 }
 
+impl SseEncode for crate::api::types::AppInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.icon, serializer);
+        <Option<String>>::sse_encode(self.developer, serializer);
+        <bool>::sse_encode(self.verified, serializer);
+        <Option<String>>::sse_encode(self.version, serializer);
+        <Option<String>>::sse_encode(self.updated, serializer);
+        <Option<String>>::sse_encode(self.price, serializer);
+        <Option<u32>>::sse_encode(self.rating_tenths, serializer);
+        <Option<u32>>::sse_encode(self.rating_count, serializer);
+        <Option<u64>>::sse_encode(self.installs, serializer);
+        <Option<u32>>::sse_encode(self.votes, serializer);
+        <Option<String>>::sse_encode(self.license, serializer);
+        <Vec<String>>::sse_encode(self.categories, serializer);
+        <Vec<String>>::sse_encode(self.platforms, serializer);
+        <Option<String>>::sse_encode(self.install, serializer);
+        <Option<String>>::sse_encode(self.age_rating, serializer);
+    }
+}
+
 impl SseEncode for crate::api::calls::AudioDevice {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -42409,6 +42513,16 @@ impl SseEncode for Option<SessionVerification> {
     }
 }
 
+impl SseEncode for Option<crate::api::types::AppInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::AppInfo>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -43021,6 +43135,7 @@ impl SseEncode for crate::api::types::PostCard {
         <Option<String>>::sse_encode(self.title, serializer);
         <Option<u32>>::sse_encode(self.views, serializer);
         <Option<crate::api::types::GameInfo>>::sse_encode(self.game, serializer);
+        <Option<crate::api::types::AppInfo>>::sse_encode(self.app, serializer);
     }
 }
 
@@ -43085,6 +43200,7 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::Pixiv => 21,
                 crate::api::types::PostNetwork::Tumblr => 22,
                 crate::api::types::PostNetwork::GameStore => 23,
+                crate::api::types::PostNetwork::AppStore => 24,
                 _ => {
                     unimplemented!("");
                 }
