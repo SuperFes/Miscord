@@ -7,6 +7,7 @@ import '../presence.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'catch_up.dart' show catchUpIcon;
 import 'channel_list.dart';
 import 'dm_actions.dart';
 import 'notify_menu.dart';
@@ -34,6 +35,7 @@ class HomeList extends StatelessWidget {
     this.unreadsSelected = false,
     this.unreadRooms = 0,
     this.onUnreads,
+    this.banner,
     this.savedSelected = false,
     this.upcomingSelected = false,
     this.onUpcoming,
@@ -66,6 +68,9 @@ class HomeList extends StatelessWidget {
 
   /// Opens every unread message; no shortcut without it.
   final VoidCallback? onUnreads;
+
+  /// Above everything, such as the welcome back after a long time away.
+  final Widget? banner;
   final bool unreadsSelected;
 
   /// How many conversations are unread, beside the shortcut.
@@ -120,6 +125,7 @@ class HomeList extends StatelessWidget {
               88 + (VoiceScope.maybeOf(context)?.state == null ? 0 : voicePanelSpace),
             ),
             children: [
+              ?banner,
               if (onMentions case final onMentions?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -133,8 +139,8 @@ class HomeList extends StatelessWidget {
                 ),
               if (onUnreads case final onUnreads?)
                 ShortcutRow(
-                  icon: Icons.mark_chat_unread_rounded,
-                  label: 'Unreads',
+                  icon: catchUpIcon,
+                  label: 'Catch up',
                   selected: unreadsSelected,
                   onTap: onUnreads,
                   note: unreadRooms == 0 ? null : '$unreadRooms',

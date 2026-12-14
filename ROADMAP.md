@@ -540,16 +540,16 @@ Asked for on 2026-12-14: Instagram, and whatever else could work.
 
 Home's Unreads (0.21) grown into a place to catch up.
 
-- [ ] **Messages as they look in the channel**: pictures, embeds,
+- [x] **Messages as they look in the channel**: pictures, embeds,
       replies, reactions and formatting; react, reply or open the thread
       in place; tapping one jumps to it in context
-- [ ] **Most important first**: DMs and mentions, VIPs, followed threads
+- [x] **Most important first**: DMs and mentions, VIPs, followed threads
       with new replies, then channels by server; chips for one server,
       DMs only or mentions only
-- [ ] **A channel at a time**: "Done" marks it read and moves on, with
+- [x] **A channel at a time**: "Done" marks it read and moves on, with
       Undo; swipe on phones, J / K / E on desktop; marking read as you
       scroll past, if chosen
-- [ ] **Welcome back**: after a long time away, Home says how much is new
+- [x] **Welcome back**: after a long time away, Home says how much is new
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 

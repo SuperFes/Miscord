@@ -17,6 +17,7 @@ import '../channel_symbols.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../voice.dart' show Voice, VoiceScope;
+import '../widgets/catch_up.dart' show CatchUpButton;
 import '../widgets/call_stage.dart';
 import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
@@ -1039,6 +1040,7 @@ class _RoomViewState extends State<RoomView> {
                     if ((widget.direct || widget.group) && !widget.selfNote)
                       DmCallButton(roomId: widget.roomId, name: widget.name),
                     if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
+                    if (column) const CatchUpButton(),
                     if (widget._activity && widget.onAuditLog != null && widget.serverId != null)
                       IconButton(
                         tooltip: 'Audit log',

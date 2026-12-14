@@ -23667,16 +23667,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UnreadReason dco_decode_unread_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return UnreadReason.values[raw as int];
+  }
+
+  @protected
   UnreadRoom dco_decode_unread_room(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return UnreadRoom(
       roomId: dco_decode_String(arr[0]),
       messages: dco_decode_list_message_notification(arr[1]),
       more: dco_decode_bool(arr[2]),
       marked: dco_decode_bool(arr[3]),
+      reason: dco_decode_unread_reason(arr[4]),
     );
   }
 
@@ -29981,17 +29988,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UnreadReason sse_decode_unread_reason(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return UnreadReason.values[inner];
+  }
+
+  @protected
   UnreadRoom sse_decode_unread_room(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_roomId = sse_decode_String(deserializer);
     var var_messages = sse_decode_list_message_notification(deserializer);
     var var_more = sse_decode_bool(deserializer);
     var var_marked = sse_decode_bool(deserializer);
+    var var_reason = sse_decode_unread_reason(deserializer);
     return UnreadRoom(
       roomId: var_roomId,
       messages: var_messages,
       more: var_more,
       marked: var_marked,
+      reason: var_reason,
     );
   }
 
@@ -35754,12 +35770,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_unread_reason(UnreadReason self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_unread_room(UnreadRoom self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.roomId, serializer);
     sse_encode_list_message_notification(self.messages, serializer);
     sse_encode_bool(self.more, serializer);
     sse_encode_bool(self.marked, serializer);
+    sse_encode_unread_reason(self.reason, serializer);
   }
 
   @protected
@@ -38389,7 +38412,8 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
       .crateApiClientMiscordClientUnlinkIdentity(that: this);
 
   /// Every unread channel and DM that isn't muted, with its unread
-  /// messages oldest first; the room with the newest one leads.
+  /// messages oldest first; the most important first, as Catch up
+  /// shows them.
   Future<List<UnreadRoom>> unreads() =>
       RustLib.instance.api.crateApiClientMiscordClientUnreads(that: this);
 

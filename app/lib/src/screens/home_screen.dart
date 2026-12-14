@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../blocking.dart';
 import '../vip.dart';
@@ -103,7 +104,7 @@ import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
-import '../widgets/unreads_view.dart';
+import '../widgets/catch_up.dart';
 import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
 import '../favourite_gifs.dart';
@@ -147,7 +148,7 @@ class _OpenRoom {
     : this(roomId: server, name: 'Events', kind: TimelineKind.standalone, serverId: server, events: true);
 
   /// Every unread message, from Home.
-  const _OpenRoom.unreads() : this(roomId: '', name: 'Unreads', kind: TimelineKind.standalone, unreads: true);
+  const _OpenRoom.unreads() : this(roomId: '', name: 'Catch up', kind: TimelineKind.standalone, unreads: true);
 
   /// Messages saved for later.
   const _OpenRoom.saved() : this(roomId: '', name: 'Saved', kind: TimelineKind.standalone, saved: true);
@@ -254,6 +255,67 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Whether Miscord is in front: focused on desktop, open on a phone.
   bool _foreground = true;
+
+  /// How long we were away, while Home welcomes us back.
+  Duration? _welcomeAway;
+  Timer? _hereTimer;
+  static const _lastHereKey = 'last_here_ms';
+
+  /// Notes that we're here; after a long time away, Home welcomes us back.
+  Future<void> _checkAway() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final last = prefs.getInt(_lastHereKey);
+      final now = clock();
+      await prefs.setInt(_lastHereKey, now.millisecondsSinceEpoch);
+      if (last == null || !mounted) return;
+      final away = now.difference(DateTime.fromMillisecondsSinceEpoch(last));
+      if (away >= welcomeBackAfter) setState(() => _welcomeAway = away);
+    } catch (e) {
+      debugPrint('away: $e');
+    }
+  }
+
+  Future<void> _stillHere() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_lastHereKey, clock().millisecondsSinceEpoch);
+    } catch (e) {
+      debugPrint('here: $e');
+    }
+  }
+
+  /// What's new, for the welcome back: DMs, channels and the servers with
+  /// the most of them first.
+  NewSince get _newSince {
+    final list = _list;
+    if (list == null) return (dms: 0, channels: 0, mentions: 0, servers: const []);
+    var channels = 0;
+    final servers = <(String, int)>[];
+    for (final s in list.servers) {
+      final n = [
+        ...s.channels,
+        ...s.categories.expand((c) => c.channels),
+      ].where((ch) => isUnread(ch.joined, ch.unread, ch.notify)).length;
+      if (n == 0) continue;
+      channels += n;
+      servers.add((s.name ?? 'a server', n));
+    }
+    channels += list.orphans.where((r) => isUnread(true, r.unread, r.notify)).length;
+    servers.sort((a, b) => b.$2.compareTo(a.$2));
+    return (
+      dms: list.directMessages.where((r) => isUnread(true, r.unread, r.notify)).length,
+      channels: channels,
+      mentions: _unreadMentions,
+      servers: [for (final (name, _) in servers) name],
+    );
+  }
+
+  void _openCatchUp() {
+    _welcomeAway = null;
+    _openRoom(const _OpenRoom.unreads());
+  }
+
   late final AppLifecycleListener _lifecycle;
 
   late final _notify = NotifyActions(
@@ -545,10 +607,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _savePositionsNow();
         _hidden = true;
         _setAway();
+        unawaited(_stillHere());
       },
       onShow: () {
         _hidden = false;
         _setAway();
+        unawaited(_checkAway());
         // Paused, resumed or busy from another device meanwhile.
         unawaited(_presence.reload());
       },
@@ -558,6 +622,11 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
     _idle = InputIdle(onChange: (_) => _setAway());
+    unawaited(_checkAway());
+    // Killed rather than closed, the app still knows roughly when it was last used.
+    _hereTimer = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (_foreground) unawaited(_stillHere());
+    });
     _startNotifications();
     _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
     _syncSub = widget.client.startSync().listen((status) {
@@ -1408,6 +1477,7 @@ class _HomeScreenState extends State<HomeScreen> {
     vips.detach(widget.client);
     mergedDms.removeListener(_mergedChanged);
     _updateTimer?.cancel();
+    _hereTimer?.cancel();
     _supers.dispose();
     // Another account's screen, or none: its verifications go with it.
     verificationDock.clear();
@@ -2598,7 +2668,11 @@ class _HomeScreenState extends State<HomeScreen> {
       favourites: _favouriteGifs,
       child: ForwardScope(
         forward: _forward,
-        child: Builder(builder: _build),
+        child: CatchUpScope(
+          rooms: _unreadRooms.length,
+          onOpen: _openCatchUp,
+          child: Builder(builder: _build),
+        ),
       ),
     ),
   );
@@ -2805,11 +2879,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onBack: back,
                                     )
                                   : room != null && room.unreads
-                                  ? UnreadsView(
+                                  ? CatchUpView(
                                       key: const ValueKey('unreads'),
-                                      calls: UnreadsCalls.of(widget.client),
+                                      calls: CatchUpCalls.of(widget.client),
                                       place: _unreadPlace,
                                       refreshKey: _unreadKey,
+                                      roomName: _roomName,
+                                      onMatrixLink: _openMatrixLink,
                                       onOpen: _openMessage,
                                       onOpenRoom: _openAt,
                                       onBack: back,
@@ -3116,7 +3192,16 @@ class _HomeScreenState extends State<HomeScreen> {
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
       unreadsSelected: _room?.unreads ?? false,
       unreadRooms: _unreadRooms.length,
-      onUnreads: () => _openRoom(const _OpenRoom.unreads()),
+      onUnreads: _openCatchUp,
+      banner: switch (_welcomeAway) {
+        final away? when _unreadRooms.isNotEmpty => WelcomeBack(
+          away: away,
+          news: _newSince,
+          onCatchUp: _openCatchUp,
+          onDismiss: () => setState(() => _welcomeAway = null),
+        ),
+        _ => null,
+      },
       savedSelected: _room?.saved ?? false,
       onSaved: () => _openRoom(const _OpenRoom.saved()),
       upcomingSelected: _room?.upcoming ?? false,

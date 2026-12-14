@@ -30832,6 +30832,22 @@ impl SseDecode for crate::api::types::Unread {
     }
 }
 
+impl SseDecode for crate::api::types::UnreadReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::UnreadReason::Direct,
+            1 => crate::api::types::UnreadReason::Mention,
+            2 => crate::api::types::UnreadReason::Vip,
+            3 => crate::api::types::UnreadReason::Thread,
+            4 => crate::api::types::UnreadReason::Channel,
+            5 => crate::api::types::UnreadReason::Marked,
+            _ => unreachable!("Invalid variant for UnreadReason: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::UnreadRoom {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -30840,11 +30856,13 @@ impl SseDecode for crate::api::types::UnreadRoom {
             <Vec<crate::api::types::MessageNotification>>::sse_decode(deserializer);
         let mut var_more = <bool>::sse_decode(deserializer);
         let mut var_marked = <bool>::sse_decode(deserializer);
+        let mut var_reason = <crate::api::types::UnreadReason>::sse_decode(deserializer);
         return crate::api::types::UnreadRoom {
             room_id: var_roomId,
             messages: var_messages,
             more: var_more,
             marked: var_marked,
+            reason: var_reason,
         };
     }
 }
@@ -38175,6 +38193,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Unread> for crate::api
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::UnreadReason {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Direct => 0.into_dart(),
+            Self::Mention => 1.into_dart(),
+            Self::Vip => 2.into_dart(),
+            Self::Thread => 3.into_dart(),
+            Self::Channel => 4.into_dart(),
+            Self::Marked => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::UnreadReason
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::UnreadReason>
+    for crate::api::types::UnreadReason
+{
+    fn into_into_dart(self) -> crate::api::types::UnreadReason {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::UnreadRoom {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -38182,6 +38225,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UnreadRoom {
             self.messages.into_into_dart().into_dart(),
             self.more.into_into_dart().into_dart(),
             self.marked.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -43379,6 +43423,26 @@ impl SseEncode for crate::api::types::Unread {
     }
 }
 
+impl SseEncode for crate::api::types::UnreadReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::UnreadReason::Direct => 0,
+                crate::api::types::UnreadReason::Mention => 1,
+                crate::api::types::UnreadReason::Vip => 2,
+                crate::api::types::UnreadReason::Thread => 3,
+                crate::api::types::UnreadReason::Channel => 4,
+                crate::api::types::UnreadReason::Marked => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::types::UnreadRoom {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -43386,6 +43450,7 @@ impl SseEncode for crate::api::types::UnreadRoom {
         <Vec<crate::api::types::MessageNotification>>::sse_encode(self.messages, serializer);
         <bool>::sse_encode(self.more, serializer);
         <bool>::sse_encode(self.marked, serializer);
+        <crate::api::types::UnreadReason>::sse_encode(self.reason, serializer);
     }
 }
 

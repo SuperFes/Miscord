@@ -249,6 +249,38 @@ pub struct UnreadRoom {
     pub more: bool,
     /// Marked unread by hand, with nothing new in it.
     pub marked: bool,
+    pub reason: UnreadReason,
+}
+
+/// Why a room comes where it does in Catch up, most important first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnreadReason {
+    /// A DM.
+    Direct,
+    /// A message that mentions us.
+    Mention,
+    /// From a VIP, or a VIP conversation.
+    Vip,
+    /// New replies in a thread we follow.
+    Thread,
+    /// Anything else, grouped by server.
+    Channel,
+    /// Marked unread by hand, with nothing new in it.
+    Marked,
+}
+
+impl From<miscord_core::unreads::UnreadReason> for UnreadReason {
+    fn from(r: miscord_core::unreads::UnreadReason) -> Self {
+        use miscord_core::unreads::UnreadReason as R;
+        match r {
+            R::Direct => Self::Direct,
+            R::Mention => Self::Mention,
+            R::Vip => Self::Vip,
+            R::Thread => Self::Thread,
+            R::Channel => Self::Channel,
+            R::Marked => Self::Marked,
+        }
+    }
 }
 
 impl From<miscord_core::unreads::UnreadRoom> for UnreadRoom {
@@ -258,6 +290,7 @@ impl From<miscord_core::unreads::UnreadRoom> for UnreadRoom {
             messages: r.messages.into_iter().map(Into::into).collect(),
             more: r.more,
             marked: r.marked,
+            reason: r.reason.into(),
         }
     }
 }

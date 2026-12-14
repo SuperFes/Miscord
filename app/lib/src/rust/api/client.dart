@@ -1429,7 +1429,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> unlinkIdentity();
 
   /// Every unread channel and DM that isn't muted, with its unread
-  /// messages oldest first; the room with the newest one leads.
+  /// messages oldest first; the most important first, as Catch up
+  /// shows them.
   Future<List<UnreadRoom>> unreads();
 
   /// Upgrades `room_id` to `version`, carrying Miscord's settings, its

@@ -996,15 +996,26 @@ impl Session {
     }
 
     /// Every unread channel and DM that isn't muted, with its unread
-    /// messages; the one with the newest first.
+    /// messages; the most important first ([`crate::unreads::sort`]).
     pub async fn unreads(&self) -> Vec<crate::unreads::UnreadRoom> {
         let settings = self.notification_settings().await;
         let mut out = Vec::new();
         for room in self.client.joined_rooms() {
             let level = crate::notifications::room_level(settings, &room).await;
             if crate::unreads::counts(&room, level)
-                && let Some(unread) = crate::unreads::unread_in(&room).await
+                && let Some(mut unread) = crate::unreads::unread_in(&room).await
             {
+                let mut followed = Vec::new();
+                let roots: std::collections::BTreeSet<_> =
+                    unread.messages.iter().filter_map(|m| m.thread_root.clone()).collect();
+                for root in roots {
+                    if let Ok(id) = matrix_sdk::ruma::OwnedEventId::try_from(root.as_str())
+                        && self.follows.following(&room, &id).await.unwrap_or(false)
+                    {
+                        followed.push(root);
+                    }
+                }
+                unread.reason = crate::unreads::reason(&unread, &followed);
                 out.push(unread);
             }
         }

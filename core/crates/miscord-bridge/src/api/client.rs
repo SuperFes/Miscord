@@ -696,7 +696,8 @@ impl MiscordClient {
     }
 
     /// Every unread channel and DM that isn't muted, with its unread
-    /// messages oldest first; the room with the newest one leads.
+    /// messages oldest first; the most important first, as Catch up
+    /// shows them.
     pub async fn unreads(&self) -> Vec<UnreadRoom> {
         let session = self.session.clone();
         let rooms = on_runtime(async move { session.unreads().await }).await;

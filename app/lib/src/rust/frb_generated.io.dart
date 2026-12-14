@@ -1687,6 +1687,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Unread dco_decode_unread(dynamic raw);
 
   @protected
+  UnreadReason dco_decode_unread_reason(dynamic raw);
+
+  @protected
   UnreadRoom dco_decode_unread_room(dynamic raw);
 
   @protected
@@ -3532,6 +3535,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unread sse_decode_unread(SseDeserializer deserializer);
+
+  @protected
+  UnreadReason sse_decode_unread_reason(SseDeserializer deserializer);
 
   @protected
   UnreadRoom sse_decode_unread_room(SseDeserializer deserializer);
@@ -5865,6 +5871,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unread(Unread self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unread_reason(UnreadReason self, SseSerializer serializer);
 
   @protected
   void sse_encode_unread_room(UnreadRoom self, SseSerializer serializer);

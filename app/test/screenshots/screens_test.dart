@@ -2054,7 +2054,7 @@ void main() {
       'unreads_desktop.png',
       server: null,
       room: null,
-      then: (t) => t.tap(find.text('Unreads')),
+      then: (t) => t.tap(find.text('Catch up')),
     );
   });
 

@@ -1,5 +1,5 @@
-//! The unreads view: every unread message across your channels and DMs in
-//! one scroll, grouped by where it was, as Slack's Unreads.
+//! Catch up: every unread message across your channels and DMs in one
+//! scroll, grouped by where it was, the most important first.
 //!
 //! A room is unread as the sidebar says (the SDK's count, worked out on the
 //! device so encrypted rooms count too, or marked unread by hand); muted
@@ -26,6 +26,23 @@ pub const MAX_PER_ROOM: usize = 30;
 /// Events asked for when the device has none of a room's in memory.
 const PAGE: u16 = 30;
 
+/// Why a room comes where it does in Catch up, most important first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum UnreadReason {
+    /// A DM, or a message that mentions us.
+    Direct,
+    Mention,
+    /// From a VIP, or a VIP conversation.
+    Vip,
+    /// New replies in a thread we follow.
+    Thread,
+    /// Anything else, grouped by server.
+    #[default]
+    Channel,
+    /// Marked unread by hand, with nothing new in it.
+    Marked,
+}
+
 /// One room's unread messages, oldest first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnreadRoom {
@@ -36,6 +53,7 @@ pub struct UnreadRoom {
     pub more: bool,
     /// Marked unread by hand, with nothing new in it.
     pub marked: bool,
+    pub reason: UnreadReason,
 }
 
 /// Where we've read to in a room.
@@ -168,12 +186,55 @@ pub async fn unread_in(room: &Room) -> Option<UnreadRoom> {
     if messages.is_empty() && !marked {
         return None;
     }
-    Some(UnreadRoom { room_id: room.room_id().to_string(), messages, more, marked })
+    let mut out = UnreadRoom { room_id: room.room_id().to_string(), messages, more, marked, reason: Default::default() };
+    out.reason = reason(&out, &[]);
+    Some(out)
 }
 
-/// Newest first: the room with the latest unread message leads.
+/// Why `room` comes where it does; `followed` are the thread roots among
+/// its messages that we follow.
+pub fn reason(room: &UnreadRoom, followed: &[String]) -> UnreadReason {
+    let m = &room.messages;
+    if m.is_empty() {
+        UnreadReason::Marked
+    } else if m.iter().any(|m| m.is_direct) {
+        UnreadReason::Direct
+    } else if m.iter().any(|m| m.highlight) {
+        UnreadReason::Mention
+    } else if m.iter().any(|m| m.vip) {
+        UnreadReason::Vip
+    } else if m.iter().any(|m| m.thread_root.as_ref().is_some_and(|r| followed.contains(r))) {
+        UnreadReason::Thread
+    } else {
+        UnreadReason::Channel
+    }
+}
+
+fn newest(room: &UnreadRoom) -> u64 {
+    room.messages.last().map(|m| m.timestamp).unwrap_or(0)
+}
+
+/// The most important first (DMs and mentions, VIPs, followed threads,
+/// then channels a server at a time, the server with the newest message
+/// first), and within each the newest first; marked by hand last.
 pub fn sort(rooms: &mut [UnreadRoom]) {
-    rooms.sort_by_key(|r| std::cmp::Reverse(r.messages.last().map(|m| m.timestamp).unwrap_or(0)));
+    let mut server_newest: HashMap<Option<String>, u64> = HashMap::new();
+    for r in rooms.iter().filter(|r| r.reason == UnreadReason::Channel) {
+        let server = r.messages.last().and_then(|m| m.server_name.clone());
+        let at = server_newest.entry(server).or_default();
+        *at = (*at).max(newest(r));
+    }
+    rooms.sort_by_key(|r| {
+        let server = match r.reason {
+            UnreadReason::Channel => r.messages.last().and_then(|m| m.server_name.clone()),
+            _ => None,
+        };
+        let server_at = match r.reason {
+            UnreadReason::Channel => server_newest.get(&server).copied().unwrap_or(0),
+            _ => 0,
+        };
+        (r.reason, std::cmp::Reverse(server_at), server, std::cmp::Reverse(newest(r)))
+    });
 }
 
 #[cfg(test)]
@@ -237,11 +298,49 @@ mod tests {
                 }]
             })
             .unwrap_or_default();
-        UnreadRoom { room_id: id.into(), messages, more: false, marked: last.is_none() }
+        let mut r = UnreadRoom { room_id: id.into(), messages, more: false, marked: last.is_none(), reason: Default::default() };
+        r.reason = reason(&r, &[]);
+        r
+    }
+
+    fn with(mut r: UnreadRoom, f: impl Fn(&mut MessageNotification), followed: &[String]) -> UnreadRoom {
+        r.messages.iter_mut().for_each(f);
+        r.reason = reason(&r, followed);
+        r
+    }
+
+    fn server(r: UnreadRoom, name: &str) -> UnreadRoom {
+        let name = name.to_owned();
+        with(r, move |m| m.server_name = Some(name.clone()), &[])
+    }
+
+    #[test]
+    fn most_important_first() {
+        let followed = ["$root".to_owned()];
+        let mut rooms = vec![
+            server(room("!games-old", Some(5)), "Games"),
+            server(room("!art", Some(40)), "Art"),
+            with(room("!thread", Some(1)), |m| m.thread_root = Some("$root".into()), &followed),
+            with(room("!unfollowed", Some(50)), |m| m.thread_root = Some("$other".into()), &followed),
+            server(room("!games-new", Some(60)), "Games"),
+            with(room("!vip", Some(2)), |m| m.vip = true, &[]),
+            with(room("!mention", Some(3)), |m| m.highlight = true, &[]),
+            with(room("!dm", Some(4)), |m| m.is_direct = true, &[]),
+            room("!marked", None),
+        ];
+        sort(&mut rooms);
+        let ids: Vec<_> = rooms.iter().map(|r| r.room_id.as_str()).collect();
+        // Games has the newest message, so its channels come first; rooms
+        // in no server are a group of their own.
+        assert_eq!(
+            ids,
+            ["!dm", "!mention", "!vip", "!thread", "!games-new", "!games-old", "!unfollowed", "!art", "!marked"]
+        );
     }
 
     #[test]
     fn newest_room_first_marked_last() {
+        // All plain channels in no server: newest first.
         let mut rooms = vec![room("!old", Some(10)), room("!marked", None), room("!new", Some(30))];
         sort(&mut rooms);
         let ids: Vec<_> = rooms.iter().map(|r| r.room_id.as_str()).collect();

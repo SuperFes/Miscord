@@ -1184,9 +1184,27 @@ class FakeSearch implements MessageSearch {
 /// Mira's "can you review" message in the sample timeline, which mentions Sam.
 const reviewRequestId = r'$review-request';
 
-/// What Unreads shows: a server's channel with a few new messages, a DM,
-/// and a room marked unread by hand.
+/// What Catch up shows: a DM, a server's channel with a few new messages,
+/// and a room marked unread by hand, in the order the core puts them.
 final sampleUnreads = [
+  UnreadRoom(
+    roomId: '!dm2',
+    messages: [
+      _mention(
+        '!dm2',
+        'Jonas',
+        '@jonas:example.org',
+        'Jonas',
+        -8,
+        'Did you see the patch notes?',
+        avatar: 1,
+        direct: true,
+      ).message,
+    ],
+    more: false,
+    marked: false,
+    reason: UnreadReason.direct,
+  ),
   UnreadRoom(
     roomId: '!general',
     messages: [
@@ -1220,25 +1238,9 @@ final sampleUnreads = [
     ],
     more: true,
     marked: false,
+    reason: UnreadReason.channel,
   ),
-  UnreadRoom(
-    roomId: '!dm2',
-    messages: [
-      _mention(
-        '!dm2',
-        'Jonas',
-        '@jonas:example.org',
-        'Jonas',
-        -8,
-        'Did you see the patch notes?',
-        avatar: 1,
-        direct: true,
-      ).message,
-    ],
-    more: false,
-    marked: false,
-  ),
-  const UnreadRoom(roomId: '!showcase', messages: [], more: false, marked: true),
+  const UnreadRoom(roomId: '!showcase', messages: [], more: false, marked: true, reason: UnreadReason.marked),
 ];
 
 final sampleMentions = [
