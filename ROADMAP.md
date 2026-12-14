@@ -521,6 +521,17 @@ friends, background blur and bot buttons.
 - [ ] **Edit a picture before sending**, the same editor from the
       upload's preview: crop, rotate, draw on it, and blur or black out
       a part (faces, a name, an address), as Signal and Telegram
+- [ ] **Channel backgrounds** (asked for 2026-12-13): a picture behind a
+      channel's messages. Set by the server's admins for everyone (a
+      state event in the channel, with how it's toned), or by you for
+      yourself on any channel or DM (kept in your account, over the
+      server's); Settings → Appearance turns them all off, or only the
+      servers'. Text stays readable on it whatever the theme
+- [ ] **Toning a picture** in the same editor, for backgrounds first and
+      then banners and the rest: lighten, darken, blur, vignette,
+      saturation, contrast, a tint in the theme's colour, and a dim that
+      follows light and dark mode; done on the device, the original kept
+      to tone again later
 
 **Everyday basics**
 
