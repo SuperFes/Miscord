@@ -2070,6 +2070,33 @@ pub struct PostCard {
     /// A video's title, over its description in `text`.
     pub title: Option<String>,
     pub views: Option<u32>,
+    /// A game's store details: its price, sale and reviews (Steam).
+    pub game: Option<GameInfo>,
+}
+
+/// A game's store details; see `miscord_core::social_posts::GameInfo`.
+#[derive(Debug, Clone)]
+pub struct GameInfo {
+    /// What it costs now, in the store's words ("$19.99", "Free to Play").
+    pub price: Option<String>,
+    /// What it cost before the sale.
+    pub original_price: Option<String>,
+    pub discount_percent: Option<u32>,
+    /// When the sale ends.
+    pub sale_ends_ms: Option<u64>,
+    pub release: Option<String>,
+    pub coming_soon: bool,
+    pub early_access: bool,
+    /// "Overwhelmingly Positive".
+    pub reviews: Option<String>,
+    pub review_count: Option<u32>,
+    pub review_percent: Option<u32>,
+    pub platforms: Vec<String>,
+    /// "Verified", "Playable" or "Unsupported" on the Steam Deck.
+    pub deck: Option<String>,
+    pub genres: Vec<String>,
+    pub developers: Vec<String>,
+    pub metacritic: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2090,6 +2117,16 @@ pub enum PostNetwork {
     Lemmy,
     /// Misskey and its forks.
     Misskey,
+    Instagram,
+    /// Steam's store and Workshop.
+    Steam,
+    Pinterest,
+    DeviantArt,
+    Medal,
+    Twitch,
+    Bandcamp,
+    Pixiv,
+    Tumblr,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -2100,6 +2137,8 @@ pub struct SiteKeys {
     pub reddit_client_id: Option<String>,
     /// Ask FxTwitter, a third party, about X posts before X itself.
     pub fx_twitter: bool,
+    /// Show pixiv's pictures through pixiv.re, a third party.
+    pub pixiv_proxy: bool,
 }
 
 impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
@@ -2108,6 +2147,7 @@ impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
             imgur_client_id: k.imgur_client_id,
             reddit_client_id: k.reddit_client_id,
             fx_twitter: k.fx_twitter,
+            pixiv_proxy: k.pixiv_proxy,
         }
     }
 }
@@ -2164,6 +2204,15 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::X => PostNetwork::X,
                 N::Lemmy => PostNetwork::Lemmy,
                 N::Misskey => PostNetwork::Misskey,
+                N::Instagram => PostNetwork::Instagram,
+                N::Steam => PostNetwork::Steam,
+                N::Pinterest => PostNetwork::Pinterest,
+                N::DeviantArt => PostNetwork::DeviantArt,
+                N::Medal => PostNetwork::Medal,
+                N::Twitch => PostNetwork::Twitch,
+                N::Bandcamp => PostNetwork::Bandcamp,
+                N::Pixiv => PostNetwork::Pixiv,
+                N::Tumblr => PostNetwork::Tumblr,
             },
             site: c.site,
             author_name: c.author_name,
@@ -2202,6 +2251,23 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
             likes: c.likes,
             title: c.title,
             views: c.views,
+            game: c.game.map(|g| GameInfo {
+                price: g.price,
+                original_price: g.original_price,
+                discount_percent: g.discount_percent,
+                sale_ends_ms: g.sale_ends_ms,
+                release: g.release,
+                coming_soon: g.coming_soon,
+                early_access: g.early_access,
+                reviews: g.reviews,
+                review_count: g.review_count,
+                review_percent: g.review_percent,
+                platforms: g.platforms,
+                deck: g.deck,
+                genres: g.genres,
+                developers: g.developers,
+                metacritic: g.metacritic,
+            }),
         }
     }
 }

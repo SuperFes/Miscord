@@ -71,6 +71,7 @@ import 'package:miscord/src/rust/api/types.dart'
         CodeCardKind,
         CodeCardState,
         CodeLabel,
+        GameInfo,
         DeviceInfo,
         LastMessage,
         PostCard,
@@ -992,6 +993,102 @@ Future<void> _renderPostCards(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/post_cards.png'));
 }
 
+Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async {
+  tester.view.physicalSize = const Size(600, 1350);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final cards = [
+    PostCard(
+      url: 'https://store.steampowered.com/app/1/',
+      network: PostNetwork.steam,
+      site: 'Steam',
+      authorName: '',
+      authorHandle: '',
+      title: 'Lighthouse Keeper',
+      text: 'Keep the light burning through a winter of storms, ships and strange visitors on a rock at the end of the world.',
+      sensitive: false,
+      media: const [
+        PostMedia(
+          kind: PostMediaKind.video,
+          url: 'https://example.org/trailer.m3u8',
+          preview: 'https://example.org/landscape',
+          width: 1280,
+          height: 720,
+        ),
+      ],
+      game: GameInfo(
+        price: r'$9.99',
+        originalPrice: r'$24.99',
+        discountPercent: 60,
+        // Counted from now, so the golden reads the same any day.
+        saleEndsMs: BigInt.from(DateTime.now().add(const Duration(days: 3, hours: 2)).millisecondsSinceEpoch),
+        release: 'Sep 17, 2025',
+        comingSoon: false,
+        earlyAccess: false,
+        reviews: 'Very Positive',
+        reviewCount: 12480,
+        reviewPercent: 91,
+        platforms: const ['Windows', 'macOS', 'Linux'],
+        deck: 'Verified',
+        genres: const ['Adventure', 'Indie', 'Simulation'],
+        developers: const ['Tidewater Games'],
+        metacritic: 86,
+      ),
+    ),
+    PostCard(
+      url: 'https://www.instagram.com/p/abc/',
+      network: PostNetwork.instagram,
+      site: 'Instagram',
+      authorName: 'sunset.club',
+      authorHandle: '@sunset.club',
+      authorAvatar: 'mxc://example.org/avatar2',
+      text: 'Golden hour from the pier tonight 🌅 #sunset',
+      sensitive: false,
+      media: const [
+        PostMedia(kind: PostMediaKind.image, url: 'https://example.org/landscape', width: 1280, height: 853),
+      ],
+      replies: 214,
+      likes: 18342,
+    ),
+    const PostCard(
+      url: 'https://clips.twitch.tv/Slug',
+      network: PostNetwork.twitch,
+      site: 'Twitch',
+      authorName: 'speedrunner',
+      authorHandle: '',
+      title: 'Twitch clip',
+      text: '',
+      sensitive: false,
+      media: [PostMedia(kind: PostMediaKind.embed, url: 'https://clips.twitch.tv/Slug', width: 1280, height: 720)],
+    ),
+  ];
+  final theme = brightness == Brightness.dark ? _theme() : _theme(ShapeStyle.rounded, AppTheme.miscordLight);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: theme,
+      home: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.colors.chat,
+          body: MediaScope(
+            cache: MediaCache(FixtureMedia()),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [for (final card in cards) PostCardView(card: card, onOpen: (_) {})],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pump();
+  await expectLater(
+    find.byType(MaterialApp),
+    fitsAndMatchesGolden(brightness == Brightness.dark ? 'goldens/store_cards.png' : 'goldens/store_cards_light.png'),
+  );
+}
+
 Future<void> _renderCodeCards(WidgetTester tester) async {
   tester.view.physicalSize = const Size(600, 640);
   tester.view.devicePixelRatio = 1;
@@ -1177,6 +1274,10 @@ void main() {
   testWidgets('cards for links to code', _renderCodeCards);
 
   testWidgets('cards for links to posts', _renderPostCards);
+
+  testWidgets('cards for games, Instagram and Twitch', (tester) => _renderStoreCards(tester, Brightness.dark));
+
+  testWidgets('cards for games, light', (tester) => _renderStoreCards(tester, Brightness.light));
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');

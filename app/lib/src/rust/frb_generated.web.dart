@@ -545,6 +545,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded dco_decode_box_autoadd_forwarded(dynamic raw);
 
   @protected
+  GameInfo dco_decode_box_autoadd_game_info(dynamic raw);
+
+  @protected
   GateStatus dco_decode_box_autoadd_gate_status(dynamic raw);
 
   @protected
@@ -837,6 +840,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FoundPack dco_decode_found_pack(dynamic raw);
+
+  @protected
+  GameInfo dco_decode_game_info(dynamic raw);
 
   @protected
   GateStatus dco_decode_gate_status(dynamic raw);
@@ -1295,6 +1301,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
+
+  @protected
+  GameInfo? dco_decode_opt_box_autoadd_game_info(dynamic raw);
 
   @protected
   GateStatus? dco_decode_opt_box_autoadd_gate_status(dynamic raw);
@@ -2221,6 +2230,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
+  GameInfo sse_decode_box_autoadd_game_info(SseDeserializer deserializer);
+
+  @protected
   GateStatus sse_decode_box_autoadd_gate_status(SseDeserializer deserializer);
 
   @protected
@@ -2549,6 +2561,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FoundPack sse_decode_found_pack(SseDeserializer deserializer);
+
+  @protected
+  GameInfo sse_decode_game_info(SseDeserializer deserializer);
 
   @protected
   GateStatus sse_decode_gate_status(SseDeserializer deserializer);
@@ -3087,6 +3102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
+
+  @protected
+  GameInfo? sse_decode_opt_box_autoadd_game_info(SseDeserializer deserializer);
 
   @protected
   GateStatus? sse_decode_opt_box_autoadd_gate_status(
@@ -4172,6 +4190,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_game_info(
+    GameInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_gate_status(
     GateStatus self,
     SseSerializer serializer,
@@ -4623,6 +4647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_found_pack(FoundPack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_info(GameInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_gate_status(GateStatus self, SseSerializer serializer);
@@ -5337,6 +5364,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_game_info(
+    GameInfo? self,
     SseSerializer serializer,
   );
 

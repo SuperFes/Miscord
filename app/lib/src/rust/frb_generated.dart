@@ -19757,6 +19757,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameInfo dco_decode_box_autoadd_game_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_game_info(raw);
+  }
+
+  @protected
   GateStatus dco_decode_box_autoadd_gate_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_gate_status(raw);
@@ -20891,6 +20897,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canEdit: dco_decode_bool(arr[3]),
       everywhere: dco_decode_bool(arr[4]),
       joined: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  GameInfo dco_decode_game_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    return GameInfo(
+      price: dco_decode_opt_String(arr[0]),
+      originalPrice: dco_decode_opt_String(arr[1]),
+      discountPercent: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      saleEndsMs: dco_decode_opt_box_autoadd_u_64(arr[3]),
+      release: dco_decode_opt_String(arr[4]),
+      comingSoon: dco_decode_bool(arr[5]),
+      earlyAccess: dco_decode_bool(arr[6]),
+      reviews: dco_decode_opt_String(arr[7]),
+      reviewCount: dco_decode_opt_box_autoadd_u_32(arr[8]),
+      reviewPercent: dco_decode_opt_box_autoadd_u_32(arr[9]),
+      platforms: dco_decode_list_String(arr[10]),
+      deck: dco_decode_opt_String(arr[11]),
+      genres: dco_decode_list_String(arr[12]),
+      developers: dco_decode_list_String(arr[13]),
+      metacritic: dco_decode_opt_box_autoadd_u_32(arr[14]),
     );
   }
 
@@ -22111,6 +22142,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameInfo? dco_decode_opt_box_autoadd_game_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_game_info(raw);
+  }
+
+  @protected
   GateStatus? dco_decode_opt_box_autoadd_gate_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_gate_status(raw);
@@ -22488,8 +22525,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PostCard dco_decode_post_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return PostCard(
       url: dco_decode_String(arr[0]),
       network: dco_decode_post_network(arr[1]),
@@ -22508,6 +22545,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       likes: dco_decode_opt_box_autoadd_u_32(arr[14]),
       title: dco_decode_opt_String(arr[15]),
       views: dco_decode_opt_box_autoadd_u_32(arr[16]),
+      game: dco_decode_opt_box_autoadd_game_info(arr[17]),
     );
   }
 
@@ -23365,12 +23403,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SiteKeys dco_decode_site_keys(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return SiteKeys(
       imgurClientId: dco_decode_opt_String(arr[0]),
       redditClientId: dco_decode_opt_String(arr[1]),
       fxTwitter: dco_decode_bool(arr[2]),
+      pixivProxy: dco_decode_bool(arr[3]),
     );
   }
 
@@ -24854,6 +24893,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameInfo sse_decode_box_autoadd_game_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_game_info(deserializer));
+  }
+
+  @protected
   GateStatus sse_decode_box_autoadd_gate_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_gate_status(deserializer));
@@ -26157,6 +26202,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canEdit: var_canEdit,
       everywhere: var_everywhere,
       joined: var_joined,
+    );
+  }
+
+  @protected
+  GameInfo sse_decode_game_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_price = sse_decode_opt_String(deserializer);
+    var var_originalPrice = sse_decode_opt_String(deserializer);
+    var var_discountPercent = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_saleEndsMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_release = sse_decode_opt_String(deserializer);
+    var var_comingSoon = sse_decode_bool(deserializer);
+    var var_earlyAccess = sse_decode_bool(deserializer);
+    var var_reviews = sse_decode_opt_String(deserializer);
+    var var_reviewCount = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_reviewPercent = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_platforms = sse_decode_list_String(deserializer);
+    var var_deck = sse_decode_opt_String(deserializer);
+    var var_genres = sse_decode_list_String(deserializer);
+    var var_developers = sse_decode_list_String(deserializer);
+    var var_metacritic = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return GameInfo(
+      price: var_price,
+      originalPrice: var_originalPrice,
+      discountPercent: var_discountPercent,
+      saleEndsMs: var_saleEndsMs,
+      release: var_release,
+      comingSoon: var_comingSoon,
+      earlyAccess: var_earlyAccess,
+      reviews: var_reviews,
+      reviewCount: var_reviewCount,
+      reviewPercent: var_reviewPercent,
+      platforms: var_platforms,
+      deck: var_deck,
+      genres: var_genres,
+      developers: var_developers,
+      metacritic: var_metacritic,
     );
   }
 
@@ -28068,6 +28150,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameInfo? sse_decode_opt_box_autoadd_game_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_game_info(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   GateStatus? sse_decode_opt_box_autoadd_gate_status(
     SseDeserializer deserializer,
   ) {
@@ -28650,6 +28743,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_likes = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_title = sse_decode_opt_String(deserializer);
     var var_views = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_game = sse_decode_opt_box_autoadd_game_info(deserializer);
     return PostCard(
       url: var_url,
       network: var_network,
@@ -28668,6 +28762,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       likes: var_likes,
       title: var_title,
       views: var_views,
+      game: var_game,
     );
   }
 
@@ -29629,10 +29724,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_imgurClientId = sse_decode_opt_String(deserializer);
     var var_redditClientId = sse_decode_opt_String(deserializer);
     var var_fxTwitter = sse_decode_bool(deserializer);
+    var var_pixivProxy = sse_decode_bool(deserializer);
     return SiteKeys(
       imgurClientId: var_imgurClientId,
       redditClientId: var_redditClientId,
       fxTwitter: var_fxTwitter,
+      pixivProxy: var_pixivProxy,
     );
   }
 
@@ -31426,6 +31523,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_game_info(
+    GameInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_game_info(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_gate_status(
     GateStatus self,
     SseSerializer serializer,
@@ -32526,6 +32632,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.canEdit, serializer);
     sse_encode_bool(self.everywhere, serializer);
     sse_encode_bool(self.joined, serializer);
+  }
+
+  @protected
+  void sse_encode_game_info(GameInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.price, serializer);
+    sse_encode_opt_String(self.originalPrice, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.discountPercent, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.saleEndsMs, serializer);
+    sse_encode_opt_String(self.release, serializer);
+    sse_encode_bool(self.comingSoon, serializer);
+    sse_encode_bool(self.earlyAccess, serializer);
+    sse_encode_opt_String(self.reviews, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reviewCount, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reviewPercent, serializer);
+    sse_encode_list_String(self.platforms, serializer);
+    sse_encode_opt_String(self.deck, serializer);
+    sse_encode_list_String(self.genres, serializer);
+    sse_encode_list_String(self.developers, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.metacritic, serializer);
   }
 
   @protected
@@ -34187,6 +34313,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_game_info(
+    GameInfo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_game_info(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_gate_status(
     GateStatus? self,
     SseSerializer serializer,
@@ -34718,6 +34857,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_32(self.likes, serializer);
     sse_encode_opt_String(self.title, serializer);
     sse_encode_opt_box_autoadd_u_32(self.views, serializer);
+    sse_encode_opt_box_autoadd_game_info(self.game, serializer);
   }
 
   @protected
@@ -35409,6 +35549,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.imgurClientId, serializer);
     sse_encode_opt_String(self.redditClientId, serializer);
     sse_encode_bool(self.fxTwitter, serializer);
+    sse_encode_bool(self.pixivProxy, serializer);
   }
 
   @protected

@@ -1,5 +1,5 @@
 /// The official players of the sites that only allow their own (YouTube,
-/// Vimeo, TikTok, Spotify, SoundCloud), played in place in a web page the
+/// Vimeo, TikTok, Twitch, Spotify, SoundCloud, Bandcamp), played in place in a web page the
 /// platform draws into a texture: WPE WebKit on Linux (linux/web). Where
 /// there's none, the cards open the site instead.
 library;
@@ -109,6 +109,9 @@ final _spotify = RegExp(
   r'^https://open\.spotify\.com/(track|album|playlist|episode|show|artist)/([A-Za-z0-9]{10,40})$',
 );
 final _soundCloud = RegExp(r'^https://soundcloud\.com/[A-Za-z0-9_-]+/(?:sets/)?[A-Za-z0-9_-]+$');
+final _twitchClip = RegExp(r'^https://clips\.twitch\.tv/([A-Za-z0-9_-]{1,100})$');
+final _twitchVideo = RegExp(r'^https://www\.twitch\.tv/videos/(\d{1,20})$');
+final _bandcamp = RegExp(r'^https://bandcamp\.com/EmbeddedPlayer/((?:v=2/)?(?:album|track)=\d{1,20})/');
 
 /// The site's own player for a video or song, from the link its card has
 /// (the core's tidied form of it); null for one it has none for.
@@ -120,6 +123,17 @@ String? playerUrl(String url) {
   if (_vimeo.firstMatch(url) case final m?) return 'https://player.vimeo.com/video/${m[1]}?autoplay=1&dnt=1';
   if (_tikTok.firstMatch(url) case final m?) return 'https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&rel=0';
   if (_spotify.firstMatch(url) case final m?) return 'https://open.spotify.com/embed/${m[1]}/${m[2]}';
+  // Twitch's players only play on the site they're told they're on.
+  final parent = Uri.parse(playerBase).host;
+  if (_twitchClip.firstMatch(url) case final m?) {
+    return 'https://clips.twitch.tv/embed?clip=${m[1]}&parent=$parent&autoplay=true';
+  }
+  if (_twitchVideo.firstMatch(url) case final m?) {
+    return 'https://player.twitch.tv/?video=${m[1]}&parent=$parent&autoplay=true';
+  }
+  if (_bandcamp.firstMatch(url) case final m?) {
+    return 'https://bandcamp.com/EmbeddedPlayer/${m[1]}/size=large/bgcol=333333/linkcol=0f91ff/tracklist=false/artwork=small/transparent=true/';
+  }
   if (_soundCloud.hasMatch(url)) {
     return 'https://w.soundcloud.com/player/?url=${Uri.encodeComponent(url)}&auto_play=true&visual=true';
   }
@@ -135,6 +149,8 @@ Size playerSize(String url, Size poster) {
     return Size(poster.width < 300 ? 300 : poster.width, strip ? 152 : 352);
   }
   if (_tikTok.hasMatch(url)) return Size(poster.height * 9 / 16 < 325 ? 325 : poster.height * 9 / 16, 578);
+  // Bandcamp's large player with a small cover is a strip.
+  if (_bandcamp.hasMatch(url)) return Size(poster.width < 350 ? 350 : poster.width, 120);
   return poster;
 }
 

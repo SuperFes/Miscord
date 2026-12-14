@@ -95,6 +95,23 @@ void main() {
       playerUrl('https://soundcloud.com/forss/sets/soulhack'),
       'https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fforss%2Fsets%2Fsoulhack&auto_play=true&visual=true',
     );
+    expect(
+      playerUrl('https://clips.twitch.tv/AwkwardHelplessSalamander-abc'),
+      'https://clips.twitch.tv/embed?clip=AwkwardHelplessSalamander-abc&parent=miscord.me&autoplay=true',
+    );
+    expect(
+      playerUrl('https://www.twitch.tv/videos/123456'),
+      'https://player.twitch.tv/?video=123456&parent=miscord.me&autoplay=true',
+    );
+    expect(
+      playerUrl('https://bandcamp.com/EmbeddedPlayer/v=2/album=1349219244/size=large/linkcol=0084B4/'),
+      'https://bandcamp.com/EmbeddedPlayer/v=2/album=1349219244/size=large/bgcol=333333/linkcol=0f91ff/'
+      'tracklist=false/artwork=small/transparent=true/',
+    );
+    expect(
+      playerSize('https://bandcamp.com/EmbeddedPlayer/v=2/album=1/size=large/', const Size(320, 320)),
+      const Size(350, 120),
+    );
     expect(playerUrl('https://example.org/watch?v=jNQXAC9IVRw'), isNull);
     expect(playerUrl('https://www.youtube.com/watch?v=jNQXAC9IVRw&list=x'), isNull, reason: 'only the tidied form');
   });

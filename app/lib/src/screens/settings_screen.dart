@@ -66,7 +66,17 @@ import '../timeline/post_cards.dart'
         setXViaFxTwitter,
         streamableEnabled,
         xPostsEnabled,
-        xViaFxTwitter;
+        xViaFxTwitter,
+        instagramPostsEnabled,
+        setInstagramPostsEnabled,
+        tumblrPostsEnabled,
+        setTumblrPostsEnabled,
+        artCardsEnabled,
+        setArtCardsEnabled,
+        pixivViaProxy,
+        setPixivViaProxy,
+        storeCardsEnabled,
+        setStoreCardsEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1973,7 +1983,7 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setEmbedCardsEnabled(on),
-            title: title('YouTube, Vimeo, TikTok, Spotify and SoundCloud'),
+            title: title('YouTube, Vimeo, TikTok, Twitch, Medal, Spotify, SoundCloud and Bandcamp'),
             subtitle: detail(
               'Links show the video or song\'s picture, title and who made it; play opens it on the site. '
               'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
@@ -2029,6 +2039,79 @@ class _PrivacySectionState extends State<PrivacySection> {
                 'X only shares a post\'s text for free. FxTwitter, a third-party service, has its pictures, video and '
                 'counts, so Miscord asks it first; off, only X is asked.',
               ),
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: instagramPostsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            key: const ValueKey('instagram-posts'),
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setInstagramPostsEnabled(on),
+            title: title('Instagram posts'),
+            subtitle: detail(
+              'Links to Instagram posts and reels show who posted them, the caption, pictures and video, from the page '
+              'Instagram makes for other sites to show a post on. Miscord asks Instagram about each link itself, so '
+              'Instagram sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: tumblrPostsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setTumblrPostsEnabled(on),
+            title: title('Tumblr posts'),
+            subtitle: detail(
+              'Links to Tumblr posts show the post, its pictures and video. '
+              'Miscord asks Tumblr about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: artCardsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setArtCardsEnabled(on),
+            title: title('Pinterest, DeviantArt and pixiv'),
+            subtitle: detail(
+              'Links to pins and artwork show the picture, its title and who made it. '
+              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: artCardsEnabled,
+          builder: (context, artOn, _) => ValueListenableBuilder(
+            valueListenable: pixivViaProxy,
+            builder: (context, on, _) => SwitchListTile(
+              key: const ValueKey('pixiv-proxy'),
+              contentPadding: const EdgeInsets.only(left: 16),
+              value: on,
+              onChanged: artOn ? (on) => setPixivViaProxy(on) : null,
+              title: title('pixiv pictures through pixiv.re'),
+              subtitle: detail(
+                'pixiv only shows its pictures on its own pages. pixiv.re, a third-party service, fetches them for '
+                'other apps, so it sees your device\'s address and the picture; off, pixiv cards have no pictures.',
+              ),
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: storeCardsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            key: const ValueKey('store-cards'),
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setStoreCardsEnabled(on),
+            title: title('Game stores'),
+            subtitle: detail(
+              'Links to games on Steam show the price where you are, a sale and when it ends, the reviews and where '
+              'it plays; Workshop items show too. Miscord asks the store about each link itself, so it sees your '
+              'device\'s address and the link.',
             ),
           ),
         ),

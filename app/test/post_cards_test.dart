@@ -382,4 +382,117 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PictureGallery), findsNothing);
   });
+
+  test('Instagram, Steam, art, clip, Bandcamp and Tumblr links get cards, each kind unless switched off', () {
+    const links = {
+      'https://www.instagram.com/p/BsOGulcndj-/?utm_source=ig_web_copy_link': PostNetwork.instagram,
+      'https://instagram.com/reel/DgvENhohMuK/': PostNetwork.instagram,
+      'https://www.ddinstagram.com/someone/p/Abc_12/': PostNetwork.instagram,
+      'https://store.steampowered.com/app/1145360/Hades/': PostNetwork.steam,
+      'https://steamcommunity.com/sharedfiles/filedetails/?id=2503622437': PostNetwork.steam,
+      'https://www.pinterest.co.uk/pin/99360735500167749/': PostNetwork.pinterest,
+      'https://de.pinterest.com/pin/1/': PostNetwork.pinterest,
+      'https://www.deviantart.com/relhom/art/Flourish-1360476946': PostNetwork.deviantArt,
+      'https://relhom.deviantart.com/art/Flourish-1360476946': PostNetwork.deviantArt,
+      'https://medal.tv/games/valorant/clips/o2sfmH8b27G6h9Fgc/xyz?invite=1': PostNetwork.medal,
+      'https://medal.tv/clips/o2sfmH8b27G6h9Fgc': PostNetwork.medal,
+      'https://clips.twitch.tv/AwkwardHelplessSalamander-abc': PostNetwork.twitch,
+      'https://www.twitch.tv/twitch/clip/AwkwardHelplessSalamander-abc': PostNetwork.twitch,
+      'https://www.twitch.tv/videos/123456': PostNetwork.twitch,
+      'https://c418.bandcamp.com/album/minecraft-volume-alpha': PostNetwork.bandcamp,
+      'https://www.pixiv.net/en/artworks/153120524': PostNetwork.pixiv,
+      'https://www.pixiv.net/member_illust.php?mode=medium&illust_id=42': PostNetwork.pixiv,
+      'https://www.tumblr.com/staff/832577330595643392/a-title': PostNetwork.tumblr,
+      'https://staff.tumblr.com/post/832577330595643392': PostNetwork.tumblr,
+    };
+    for (final MapEntry(key: url, value: network) in links.entries) {
+      expect(postLinkNetwork(url), network, reason: url);
+      expect(wantsPostCard(url), isTrue, reason: url);
+    }
+    for (final url in [
+      'https://www.instagram.com/someone/',
+      'https://www.pinterest.com/kentbrew/',
+      'https://www.deviantart.com/relhom/art/Flourish',
+      'https://www.twitch.tv/somechannel',
+      'https://clips.twitch.tv/embed',
+      'https://bandcamp.com/discover',
+      'https://store.steampowered.com/search/?term=hades',
+    ]) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
+    final switches = <ValueNotifier<bool>, List<String>>{
+      instagramPostsEnabled: ['https://instagram.com/reel/DgvENhohMuK/'],
+      storeCardsEnabled: ['https://store.steampowered.com/app/1145360/Hades/'],
+      artCardsEnabled: ['https://de.pinterest.com/pin/1/', 'https://www.pixiv.net/en/artworks/1'],
+      tumblrPostsEnabled: ['https://staff.tumblr.com/post/832577330595643392'],
+      embedCardsEnabled: ['https://clips.twitch.tv/Slug', 'https://medal.tv/clips/o2sfmH8b27G6h9Fgc'],
+    };
+    for (final MapEntry(key: on, value: urls) in switches.entries) {
+      on.value = false;
+      for (final url in urls) {
+        expect(wantsPostCard(url), isFalse, reason: url);
+      }
+      on.value = true;
+    }
+  });
+
+  test('pixiv.re is asked for pixiv\'s pictures unless switched off', () {
+    expect(currentSiteKeys().pixivProxy, isTrue);
+    pixivViaProxy.value = false;
+    addTearDown(() => pixivViaProxy.value = true);
+    expect(currentSiteKeys().pixivProxy, isFalse);
+  });
+
+  test('a sale counts down to its end', () {
+    final now = DateTime(2026, 12, 14, 12);
+    expect(saleEnds(now.add(const Duration(minutes: 20)), now), 'ends in 20 min');
+    expect(saleEnds(now.add(const Duration(hours: 1, minutes: 5)), now), 'ends in 1 hour');
+    expect(saleEnds(now.add(const Duration(hours: 30)), now), 'ends in 30 hours');
+    expect(saleEnds(now.add(const Duration(days: 4)), now), 'ends in 4 days');
+    expect(saleEnds(DateTime(2027, 1, 7, 16), now), 'ends Jan 7, 2027');
+    expect(saleEnds(DateTime(2026, 12, 30), now), 'ends Dec 30');
+    expect(saleEnds(now.subtract(const Duration(hours: 1)), now), 'ended');
+  });
+
+  testWidgets('a game shows its sale, reviews, where it plays and its genres', (tester) async {
+    final now = DateTime(2026, 12, 14, 12);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: GameDetails(
+            now: now,
+            game: GameInfo(
+              price: r'$9.99',
+              originalPrice: r'$24.99',
+              discountPercent: 60,
+              saleEndsMs: BigInt.from(now.add(const Duration(days: 3)).millisecondsSinceEpoch),
+              release: 'Sep 17, 2020',
+              comingSoon: false,
+              earlyAccess: false,
+              reviews: 'Overwhelmingly Positive',
+              reviewCount: 288958,
+              reviewPercent: 97,
+              platforms: const ['Windows', 'macOS', 'Linux'],
+              deck: 'Verified',
+              genres: const ['Action', 'Indie'],
+              developers: const ['Supergiant Games'],
+              metacritic: 93,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('-60%'), findsOneWidget);
+    expect(find.text(r'$24.99'), findsOneWidget);
+    expect(find.text(r'$9.99'), findsOneWidget);
+    expect(find.text('Sale ends in 3 days'), findsOneWidget);
+    expect(find.textContaining('Overwhelmingly Positive'), findsOneWidget);
+    expect(find.textContaining('97% of 289K reviews'), findsOneWidget);
+    expect(find.text('Sep 17, 2020 · Supergiant Games'), findsOneWidget);
+    expect(find.text('Steam Deck: Verified'), findsOneWidget);
+    expect(find.text('Metacritic 93'), findsOneWidget);
+    expect(find.text('Indie'), findsOneWidget);
+    expect(find.byTooltip('Windows, macOS, Linux'), findsOneWidget);
+  });
 }

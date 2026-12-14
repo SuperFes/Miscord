@@ -22,6 +22,9 @@ use matrix_sdk::reqwest::{self, Url, redirect};
 use serde::Serialize;
 use serde_json::Value;
 
+mod sites;
+pub use sites::*;
+
 const KEEP_FOR: Duration = Duration::from_secs(10 * 60);
 const KEEP_MISSING_FOR: Duration = Duration::from_secs(2 * 60);
 
@@ -65,6 +68,31 @@ pub enum PostLink {
     /// A post anywhere else on the fediverse (Pixelfed's, say), asked for as
     /// ActivityPub, the way servers ask each other.
     ActivityPub { url: String },
+    /// An Instagram post or reel, by its short code.
+    Instagram { code: String, reel: bool },
+    /// A game on Steam's store, by its app ID.
+    SteamApp { id: String },
+    /// A Steam Workshop item, by its ID.
+    SteamWorkshop { id: String },
+    /// A pin, by its ID.
+    Pinterest { id: String },
+    /// A deviation, as DeviantArt's oEmbed wants its link.
+    DeviantArt { url: String },
+    /// A Medal clip: its link, or a short one Medal redirects to it.
+    Medal { url: String, short: bool },
+    /// A Twitch clip or video: the link its player knows it by, and the
+    /// channel, when the link says.
+    Twitch {
+        link: String,
+        channel: Option<String>,
+        clip: bool,
+    },
+    /// An album or track on Bandcamp.
+    Bandcamp { url: String },
+    /// A pixiv work, by its ID.
+    Pixiv { id: String },
+    /// A Tumblr post, by its blog and ID.
+    Tumblr { blog: String, id: String },
 }
 
 /// The sites whose links get a card from their oEmbed.
@@ -239,6 +267,140 @@ const X_MIRRORS: [&str; 10] = [
     "nitter.space",
 ];
 
+/// Links to Instagram, Steam, Pinterest, DeviantArt, Medal, Twitch,
+/// Bandcamp, pixiv and Tumblr.
+fn site_link(url: &Url, host: &str, parts: &[&str]) -> Option<PostLink> {
+    let digits = |s: &str, max: usize| (1..=max).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
+    let word = |s: &str, max: usize| {
+        (1..=max).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+    };
+    let query = |key: &str| url.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned());
+    match host {
+        "instagram.com" | "www.instagram.com" | "m.instagram.com" | "ddinstagram.com" | "www.ddinstagram.com"
+        | "d.ddinstagram.com" | "kkinstagram.com" | "www.kkinstagram.com" => {
+            let (kind, code) = match parts {
+                [kind @ ("p" | "reel" | "reels" | "tv"), code, ..] | [_, kind @ ("p" | "reel"), code, ..] => (*kind, *code),
+                _ => return None,
+            };
+            word(code, 40).then(|| PostLink::Instagram {
+                code: code.to_owned(),
+                reel: kind != "p",
+            })
+        }
+        "store.steampowered.com" => match parts {
+            ["app", id, ..] if digits(id, 10) => Some(PostLink::SteamApp { id: (*id).to_owned() }),
+            _ => None,
+        },
+        "steamcommunity.com" => match parts {
+            ["sharedfiles" | "workshop", "filedetails"] => {
+                let id = query("id")?;
+                digits(&id, 20).then_some(PostLink::SteamWorkshop { id })
+            }
+            _ => None,
+        },
+        "medal.tv" | "www.medal.tv" => match parts {
+            ["games", game, "clips" | "clip", id, ..] if word(game, 80) && word(id, 40) => Some(PostLink::Medal {
+                url: format!("https://medal.tv/games/{game}/clips/{id}"),
+                short: false,
+            }),
+            ["clips" | "clip", id, ..] if word(id, 40) => Some(PostLink::Medal {
+                url: format!("https://medal.tv/clips/{id}"),
+                short: true,
+            }),
+            _ => None,
+        },
+        "clips.twitch.tv" => match parts {
+            [slug] if word(slug, 100) && *slug != "embed" => Some(PostLink::Twitch {
+                link: format!("https://clips.twitch.tv/{slug}"),
+                channel: None,
+                clip: true,
+            }),
+            _ => None,
+        },
+        "twitch.tv" | "www.twitch.tv" | "m.twitch.tv" => match parts {
+            [channel, "clip", slug] if word(channel, 25) && word(slug, 100) => Some(PostLink::Twitch {
+                link: format!("https://clips.twitch.tv/{slug}"),
+                channel: Some((*channel).to_owned()),
+                clip: true,
+            }),
+            ["videos", id] if digits(id, 20) => Some(PostLink::Twitch {
+                link: format!("https://www.twitch.tv/videos/{id}"),
+                channel: None,
+                clip: false,
+            }),
+            _ => None,
+        },
+        "pixiv.net" | "www.pixiv.net" | "phixiv.net" | "www.phixiv.net" | "ppxiv.net" | "www.ppxiv.net" => {
+            let id = match parts {
+                ["artworks", id] | [_, "artworks", id] => (*id).to_owned(),
+                ["member_illust.php"] => query("illust_id")?,
+                _ => return None,
+            };
+            digits(&id, 12).then_some(PostLink::Pixiv { id })
+        }
+        "tumblr.com" | "www.tumblr.com" => match parts {
+            [blog, id, ..] | ["blog", "view", blog, id, ..] if word(blog, 32) && digits(id, 24) && id.len() >= 6 => {
+                Some(PostLink::Tumblr {
+                    blog: (*blog).to_owned(),
+                    id: (*id).to_owned(),
+                })
+            }
+            _ => None,
+        },
+        "deviantart.com" | "www.deviantart.com" | "fxdeviantart.com" | "www.fxdeviantart.com" => match parts {
+            [user, "art", slug] if word(user, 40) && word(slug, 200) && slug.rsplit('-').next().is_some_and(|i| digits(i, 12)) => {
+                Some(PostLink::DeviantArt {
+                    url: format!("https://www.deviantart.com/{user}/art/{slug}"),
+                })
+            }
+            _ => None,
+        },
+        _ => {
+            let sub = |suffix: &str| host.strip_suffix(suffix).filter(|s| word(s, 63));
+            if let Some(blog) = sub(".tumblr.com") {
+                return match parts {
+                    ["post", id, ..] if digits(id, 24) => Some(PostLink::Tumblr {
+                        blog: blog.to_owned(),
+                        id: (*id).to_owned(),
+                    }),
+                    _ => None,
+                };
+            }
+            if let Some(artist) = sub(".bandcamp.com") {
+                return match parts {
+                    [kind @ ("album" | "track"), slug] if word(slug, 200) && artist != "www" => Some(PostLink::Bandcamp {
+                        url: format!("https://{artist}.bandcamp.com/{kind}/{slug}"),
+                    }),
+                    _ => None,
+                };
+            }
+            if let Some(user) = sub(".deviantart.com") {
+                return match parts {
+                    ["art", slug] if word(slug, 200) && slug.rsplit('-').next().is_some_and(|i| digits(i, 12)) => {
+                        Some(PostLink::DeviantArt {
+                            url: format!("https://www.deviantart.com/{user}/art/{slug}"),
+                        })
+                    }
+                    _ => None,
+                };
+            }
+            // Pinterest's countries: pinterest.co.uk, de.pinterest.com, ….
+            let labels: Vec<&str> = host.split('.').collect();
+            let pinterest = labels.iter().position(|l| *l == "pinterest").is_some_and(|at| {
+                let rest = labels.len() - at - 1;
+                (1..=2).contains(&rest) && at <= 1
+            });
+            if pinterest {
+                return match parts {
+                    ["pin", id, ..] if word(id, 40) => Some(PostLink::Pinterest { id: (*id).to_owned() }),
+                    _ => None,
+                };
+            }
+            None
+        }
+    }
+}
+
 /// The post a link points at, when it's one Miscord makes a card for.
 pub fn parse(url: &str) -> Option<PostLink> {
     let url = Url::parse(url).ok()?;
@@ -286,6 +448,9 @@ pub fn parse(url: &str) -> Option<PostLink> {
         };
         let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
         return ok.then(|| PostLink::Streamable { code: code.to_owned() });
+    }
+    if let Some(link) = site_link(&url, &host, &parts) {
+        return Some(link);
     }
     let code = |s: &str| (5..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
     if host == "v.redd.it" {
@@ -430,6 +595,15 @@ pub enum PostNetwork {
     X,
     Lemmy,
     Misskey,
+    Instagram,
+    Steam,
+    Pinterest,
+    DeviantArt,
+    Medal,
+    Twitch,
+    Bandcamp,
+    Pixiv,
+    Tumblr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -492,6 +666,8 @@ pub struct PostCard {
     /// A video's title, over its description in `text`.
     pub title: Option<String>,
     pub views: Option<u32>,
+    /// A game's store details: its price, sale and reviews (Steam).
+    pub game: Option<GameInfo>,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -642,6 +818,7 @@ pub fn bluesky_card(url: &str, post: &Value) -> Option<PostCard> {
         likes: count(post, "likeCount"),
         title: None,
         views: None,
+        game: None,
     })
 }
 
@@ -825,6 +1002,7 @@ pub fn fediverse_card(url: &str, host: &str, status: &Value) -> Option<PostCard>
         likes: count(status, "favourites_count"),
         title: None,
         views: None,
+        game: None,
     })
 }
 
@@ -915,6 +1093,7 @@ pub fn peertube_card(url: &str, host: &str, video: &Value) -> Option<PostCard> {
         likes: count(video, "likes"),
         title: Some(title),
         views: count(video, "views"),
+        game: None,
     })
 }
 
@@ -966,6 +1145,7 @@ pub fn streamable_card(url: &str, video: &Value) -> Option<PostCard> {
         likes: None,
         title,
         views: None,
+        game: None,
     })
 }
 
@@ -1095,6 +1275,7 @@ pub fn reddit_card(url: &str, post: &Value) -> Option<PostCard> {
             .and_then(|n| u32::try_from(n).ok()),
         title: Some(title),
         views: None,
+        game: None,
     })
 }
 
@@ -1159,6 +1340,7 @@ pub fn imgur_card(url: &str, data: &Value) -> Option<PostCard> {
         likes: None,
         title: text(data, "title"),
         views: count(data, "views"),
+        game: None,
     })
 }
 
@@ -1214,6 +1396,7 @@ pub fn embed_card(url: &str, link: &str, site: EmbedSite, oembed: &Value) -> Opt
         likes: None,
         title: Some(title),
         views: None,
+        game: None,
     })
 }
 
@@ -1274,6 +1457,7 @@ pub fn x_card(url: &str, id: &str, oembed: &Value) -> Option<PostCard> {
         likes: None,
         title: None,
         views: None,
+        game: None,
     })
 }
 
@@ -1404,6 +1588,7 @@ pub fn fx_twitter_card(url: &str, status: &Value) -> Option<PostCard> {
         likes: count(status, "likes"),
         title: None,
         views: count(status, "views"),
+        game: None,
     })
 }
 
@@ -1481,6 +1666,7 @@ pub fn misskey_card(url: &str, host: &str, note: &Value) -> Option<PostCard> {
         likes: count(note, "reactionCount"),
         title: None,
         views: None,
+        game: None,
     })
 }
 
@@ -1579,6 +1765,7 @@ pub fn lemmy_card(url: &str, host: &str, view: &Value) -> Option<PostCard> {
         likes: non_negative(view, "post"),
         title: Some(title),
         views: None,
+        game: None,
     })
 }
 
@@ -1608,6 +1795,7 @@ pub fn lemmy_comment_card(url: &str, host: &str, view: &Value) -> Option<PostCar
         likes: non_negative(view, "comment"),
         title: text(post, "name").or_else(|| text(post, "title")),
         views: None,
+        game: None,
     })
 }
 
@@ -1720,6 +1908,7 @@ pub fn activity_pub_card(url: &str, object: &Value, actor: &Value) -> Option<Pos
         likes: ap_total(object, "likes"),
         title: if note_like { None } else { text(object, "name") },
         views: None,
+        game: None,
     })
 }
 
@@ -1734,6 +1923,9 @@ pub struct SiteKeys {
     /// Ask FxTwitter about X posts (it has their pictures and video), before
     /// X's own oEmbed (which only has the text).
     pub fx_twitter: bool,
+    /// Show pixiv's pictures through pixiv.re, which fetches them as pixiv's
+    /// site does (pixiv shows them only on its own pages).
+    pub pixiv_proxy: bool,
 }
 
 /// What Reddit asks every app to send: what it is, and its version.
@@ -1791,6 +1983,7 @@ impl PostCards {
             PostLink::Reddit { .. } | PostLink::RedditShare { .. } => Some(keys.reddit_client_id.clone()?),
             PostLink::Imgur { .. } => Some(keys.imgur_client_id.clone()?),
             PostLink::X { .. } if keys.fx_twitter => Some("fx".to_owned()),
+            PostLink::Pixiv { .. } if keys.pixiv_proxy => Some("pixiv.re".to_owned()),
             _ => None,
         };
         // A link asked about with one key is asked again with another.
@@ -1913,6 +2106,81 @@ impl PostCards {
                     .await?;
                 x_card(url, id, &oembed)
             }
+            PostLink::Instagram { code, reel } => self.instagram(url, code, *reel).await,
+            PostLink::SteamApp { id } => self.steam(url, id).await,
+            PostLink::SteamWorkshop { id } => {
+                let answer = self
+                    .send(
+                        self.http
+                            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
+                            .header("content-type", "application/x-www-form-urlencoded")
+                            .body(format!("itemcount=1&publishedfileids%5B0%5D={id}")),
+                    )
+                    .await?;
+                steam_workshop_card(url, answer.pointer("/response/publishedfiledetails/0")?)
+            }
+            PostLink::Pinterest { id } => {
+                let pin = format!("https://www.pinterest.com/pin/{id}/");
+                let oembed = self
+                    .json(&format!("https://www.pinterest.com/oembed.json?url={}", encode(&pin)))
+                    .await?;
+                pinterest_card(url, &oembed)
+            }
+            PostLink::DeviantArt { url: link } => {
+                let oembed = self
+                    .json(&format!("https://backend.deviantart.com/oembed?url={}", encode(link)))
+                    .await?;
+                deviantart_card(url, &oembed)
+            }
+            PostLink::Medal { url: link, short } => {
+                let link = if *short {
+                    // medal.tv/clips/… redirects to the clip under its game.
+                    let next = self.redirect(link).await?;
+                    match parse(next.as_str()) {
+                        Some(PostLink::Medal { url, short: false }) => url,
+                        _ => return None,
+                    }
+                } else {
+                    link.clone()
+                };
+                let oembed = self
+                    .json(&format!("https://medal.tv/api/oembed?url={}", encode(&link)))
+                    .await?;
+                let video = match self.page(&link).await {
+                    Some(page) => meta(&page, "og:video:secure_url").or_else(|| meta(&page, "og:video")),
+                    None => None,
+                };
+                medal_card(url, &oembed, video)
+            }
+            PostLink::Twitch { link, channel, clip } => Some(twitch_card(url, link, channel.as_deref(), *clip)),
+            PostLink::Bandcamp { url: link } => bandcamp_card(url, &self.page(link).await?),
+            PostLink::Pixiv { id } => {
+                let proxy = key == Some("pixiv.re");
+                let illust = self.json(&format!("https://www.pixiv.net/ajax/illust/{id}?lang=en")).await?;
+                let illust = illust.get("body")?;
+                let pages = if proxy && count(illust, "pageCount").is_some_and(|n| n > 1) {
+                    self.json(&format!("https://www.pixiv.net/ajax/illust/{id}/pages?lang=en")).await
+                } else {
+                    None
+                };
+                let user = match (proxy, text(illust, "userId")) {
+                    (true, Some(user)) if user.chars().all(|c| c.is_ascii_digit()) => {
+                        self.json(&format!("https://www.pixiv.net/ajax/user/{user}?lang=en")).await
+                    }
+                    _ => None,
+                };
+                pixiv_card(
+                    url,
+                    illust,
+                    pages.as_ref().and_then(|p| p.get("body")),
+                    user.as_ref().and_then(|u| u.get("body")),
+                    proxy,
+                )
+            }
+            PostLink::Tumblr { blog, id } => {
+                let page = self.page(&format!("https://www.tumblr.com/{blog}/{id}")).await?;
+                tumblr_card(url, &tumblr_post(&page, id)?)
+            }
             PostLink::Imgur { id, album } => {
                 let kind = if *album { "album" } else { "image" };
                 let answer = self
@@ -1925,6 +2193,97 @@ impl PostCards {
                 imgur_card(url, answer.get("data")?)
             }
         }
+    }
+
+    /// An Instagram post from its public embed page: a reel's carries the
+    /// post as JSON; a photo's only its HTML; a video's, asked for as a post,
+    /// only its picture, so it's asked for again as a reel.
+    async fn instagram(&self, url: &str, code: &str, reel: bool) -> Option<PostCard> {
+        let kind = if reel { "reel" } else { "p" };
+        let page = self
+            .page(&format!("https://www.instagram.com/{kind}/{code}/embed/captioned/"))
+            .await?;
+        if let Some(post) = instagram_context(&page) {
+            return instagram_card(url, &post);
+        }
+        if !reel
+            && instagram_page_is_video(&page)
+            && let Some(again) = self
+                .page(&format!("https://www.instagram.com/reel/{code}/embed/captioned/"))
+                .await
+            && let Some(post) = instagram_context(&again)
+        {
+            return instagram_card(url, &post);
+        }
+        instagram_page_card(url, &page)
+    }
+
+    /// A game on Steam from its store details, priced where this device is,
+    /// and its store item, asked for in the country of that price, for the
+    /// sale's end, the reviews and the Deck.
+    async fn steam(&self, url: &str, id: &str) -> Option<PostCard> {
+        let answer = self
+            .json(&format!("https://store.steampowered.com/api/appdetails?appids={id}&l=english"))
+            .await?;
+        let app = answer.get(id)?;
+        if app.get("success").and_then(Value::as_bool) != Some(true) {
+            return None;
+        }
+        let app = app.get("data")?;
+        let currency = app
+            .pointer("/price_overview/currency")
+            .and_then(Value::as_str)
+            .unwrap_or("USD");
+        let request = serde_json::json!({
+            "ids": [{ "appid": id.parse::<u64>().ok()? }],
+            "context": { "language": "english", "country_code": steam_country(currency) },
+            "data_request": {
+                "include_all_purchase_options": true,
+                "include_reviews": true,
+                "include_platforms": true,
+                "include_basic_info": true,
+            },
+        });
+        let item = self
+            .json(&format!(
+                "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json={}",
+                encode(&request.to_string())
+            ))
+            .await;
+        steam_card(url, app, item.as_ref().and_then(|i| i.pointer("/response/store_items/0")))
+    }
+
+    /// Where a link redirects, read rather than followed.
+    async fn redirect(&self, link: &str) -> Option<Url> {
+        let at = Url::parse(link).ok()?;
+        let response = self.http.head(at.clone()).send().await.ok()?;
+        if !response.status().is_redirection() {
+            return None;
+        }
+        at.join(response.headers().get("location")?.to_str().ok()?).ok()
+    }
+
+    /// A page's HTML, for the sites whose pages carry what their cards need.
+    async fn page(&self, url: &str) -> Option<String> {
+        let mut response = match self.http.get(url).header("accept", "text/html").send().await {
+            Ok(response) if response.status().is_success() => response,
+            Ok(response) => {
+                tracing::debug!("post card page {}: {}", response.url().path(), response.status());
+                return None;
+            }
+            Err(e) => {
+                tracing::debug!("post card page: {e}");
+                return None;
+            }
+        };
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.ok()? {
+            body.extend_from_slice(&chunk);
+            if body.len() > MAX_BYTES {
+                return None;
+            }
+        }
+        String::from_utf8(body).ok()
     }
 
     async fn reddit(&self, url: &str, id: &str, client_id: &str) -> Option<PostCard> {

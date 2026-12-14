@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `from_warnings`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -672,6 +672,91 @@ class DownloadProgress {
           received == other.received &&
           total == other.total &&
           done == other.done;
+}
+
+/// A game's store details; see `miscord_core::social_posts::GameInfo`.
+class GameInfo {
+  /// What it costs now, in the store's words ("$19.99", "Free to Play").
+  final String? price;
+
+  /// What it cost before the sale.
+  final String? originalPrice;
+  final int? discountPercent;
+
+  /// When the sale ends.
+  final BigInt? saleEndsMs;
+  final String? release;
+  final bool comingSoon;
+  final bool earlyAccess;
+
+  /// "Overwhelmingly Positive".
+  final String? reviews;
+  final int? reviewCount;
+  final int? reviewPercent;
+  final List<String> platforms;
+
+  /// "Verified", "Playable" or "Unsupported" on the Steam Deck.
+  final String? deck;
+  final List<String> genres;
+  final List<String> developers;
+  final int? metacritic;
+
+  const GameInfo({
+    this.price,
+    this.originalPrice,
+    this.discountPercent,
+    this.saleEndsMs,
+    this.release,
+    required this.comingSoon,
+    required this.earlyAccess,
+    this.reviews,
+    this.reviewCount,
+    this.reviewPercent,
+    required this.platforms,
+    this.deck,
+    required this.genres,
+    required this.developers,
+    this.metacritic,
+  });
+
+  @override
+  int get hashCode =>
+      price.hashCode ^
+      originalPrice.hashCode ^
+      discountPercent.hashCode ^
+      saleEndsMs.hashCode ^
+      release.hashCode ^
+      comingSoon.hashCode ^
+      earlyAccess.hashCode ^
+      reviews.hashCode ^
+      reviewCount.hashCode ^
+      reviewPercent.hashCode ^
+      platforms.hashCode ^
+      deck.hashCode ^
+      genres.hashCode ^
+      developers.hashCode ^
+      metacritic.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GameInfo &&
+          runtimeType == other.runtimeType &&
+          price == other.price &&
+          originalPrice == other.originalPrice &&
+          discountPercent == other.discountPercent &&
+          saleEndsMs == other.saleEndsMs &&
+          release == other.release &&
+          comingSoon == other.comingSoon &&
+          earlyAccess == other.earlyAccess &&
+          reviews == other.reviews &&
+          reviewCount == other.reviewCount &&
+          reviewPercent == other.reviewPercent &&
+          platforms == other.platforms &&
+          deck == other.deck &&
+          genres == other.genres &&
+          developers == other.developers &&
+          metacritic == other.metacritic;
 }
 
 /// Where we stand with a server's join gate.
@@ -1519,6 +1604,9 @@ class PostCard {
   final String? title;
   final int? views;
 
+  /// A game's store details: its price, sale and reviews (Steam).
+  final GameInfo? game;
+
   const PostCard({
     required this.url,
     required this.network,
@@ -1537,6 +1625,7 @@ class PostCard {
     this.likes,
     this.title,
     this.views,
+    this.game,
   });
 
   @override
@@ -1557,7 +1646,8 @@ class PostCard {
       reposts.hashCode ^
       likes.hashCode ^
       title.hashCode ^
-      views.hashCode;
+      views.hashCode ^
+      game.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1580,7 +1670,8 @@ class PostCard {
           reposts == other.reposts &&
           likes == other.likes &&
           title == other.title &&
-          views == other.views;
+          views == other.views &&
+          game == other.game;
 }
 
 class PostMedia {
@@ -1663,6 +1754,17 @@ enum PostNetwork {
 
   /// Misskey and its forks.
   misskey,
+  instagram,
+
+  /// Steam's store and Workshop.
+  steam,
+  pinterest,
+  deviantArt,
+  medal,
+  twitch,
+  bandcamp,
+  pixiv,
+  tumblr,
 }
 
 /// What we may post in a room: whether at all, and how long to wait
@@ -2812,10 +2914,14 @@ class SiteKeys {
   /// Ask FxTwitter, a third party, about X posts before X itself.
   final bool fxTwitter;
 
+  /// Show pixiv's pictures through pixiv.re, a third party.
+  final bool pixivProxy;
+
   const SiteKeys({
     this.imgurClientId,
     this.redditClientId,
     required this.fxTwitter,
+    required this.pixivProxy,
   });
 
   static Future<SiteKeys> default_() =>
@@ -2823,7 +2929,10 @@ class SiteKeys {
 
   @override
   int get hashCode =>
-      imgurClientId.hashCode ^ redditClientId.hashCode ^ fxTwitter.hashCode;
+      imgurClientId.hashCode ^
+      redditClientId.hashCode ^
+      fxTwitter.hashCode ^
+      pixivProxy.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2832,7 +2941,8 @@ class SiteKeys {
           runtimeType == other.runtimeType &&
           imgurClientId == other.imgurClientId &&
           redditClientId == other.redditClientId &&
-          fxTwitter == other.fxTwitter;
+          fxTwitter == other.fxTwitter &&
+          pixivProxy == other.pixivProxy;
 }
 
 /// Where OBS sends a stream (WHIP), and the key it sends as its bearer token.

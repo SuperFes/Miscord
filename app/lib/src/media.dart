@@ -10,7 +10,7 @@ import 'picture_formats.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'site_keys.dart';
-import 'timeline/post_cards.dart' show xViaFxTwitter;
+import 'timeline/post_cards.dart' show pixivViaProxy, xViaFxTwitter;
 
 /// Fetches image bytes for avatars, server icons and attachments.
 ///
@@ -254,7 +254,8 @@ class MediaCache {
   Future<PostCard?> postCard(String url) {
     // A link asked about without a key is asked again once there's one, and
     // an X post again once FxTwitter is let in or out.
-    final key = '${imgurClientId.value != null}${redditClientId.value != null}${xViaFxTwitter.value}|$url';
+    final key =
+        '${imgurClientId.value != null}${redditClientId.value != null}${xViaFxTwitter.value}${pixivViaProxy.value}|$url';
     final hit = _postCards.remove(key);
     if (hit != null) return _postCards[key] = hit;
     final future = loader.postCard(url).catchError((Object e) {

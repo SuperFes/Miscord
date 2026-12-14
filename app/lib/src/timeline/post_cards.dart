@@ -35,6 +35,18 @@ final embedPlayers = ValueNotifier(true);
 final xPostsEnabled = ValueNotifier(true);
 final xViaFxTwitter = ValueNotifier(true);
 
+/// Whether links to Instagram posts get cards, from Instagram's public
+/// embed page; Tumblr posts, from their page; Pinterest, DeviantArt and
+/// pixiv, the art sites; and game stores (Steam's, its Workshop).
+final instagramPostsEnabled = ValueNotifier(true);
+final tumblrPostsEnabled = ValueNotifier(true);
+final artCardsEnabled = ValueNotifier(true);
+final storeCardsEnabled = ValueNotifier(true);
+
+/// Whether pixiv's pictures are shown through pixiv.re, a third party:
+/// pixiv only shows them on its own pages.
+final pixivViaProxy = ValueNotifier(true);
+
 /// Whether the videos and GIFs in cards play by themselves, without sound,
 /// while they're on screen (a tap gives the sound and controls); otherwise
 /// nothing is fetched until play is pressed.
@@ -48,6 +60,11 @@ const _xKey = 'x_posts_enabled';
 const _fxTwitterKey = 'x_via_fxtwitter';
 const _autoplayKey = 'card_videos_autoplay';
 const _embedPlayersKey = 'embed_players';
+const _instagramKey = 'instagram_posts_enabled';
+const _tumblrKey = 'tumblr_posts_enabled';
+const _artKey = 'art_cards_enabled';
+const _storeKey = 'store_cards_enabled';
+const _pixivProxyKey = 'pixiv_via_proxy';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -60,6 +77,11 @@ Future<void> loadPostCardSettings() async {
     xViaFxTwitter.value = prefs.getBool(_fxTwitterKey) ?? true;
     cardVideosAutoplay.value = prefs.getBool(_autoplayKey) ?? true;
     embedPlayers.value = prefs.getBool(_embedPlayersKey) ?? true;
+    instagramPostsEnabled.value = prefs.getBool(_instagramKey) ?? true;
+    tumblrPostsEnabled.value = prefs.getBool(_tumblrKey) ?? true;
+    artCardsEnabled.value = prefs.getBool(_artKey) ?? true;
+    storeCardsEnabled.value = prefs.getBool(_storeKey) ?? true;
+    pixivViaProxy.value = prefs.getBool(_pixivProxyKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -112,6 +134,59 @@ Future<void> setXViaFxTwitter(bool on) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_fxTwitterKey, on);
 }
+
+Future<void> _setBool(ValueNotifier<bool> notifier, String key, bool on) async {
+  notifier.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(key, on);
+}
+
+Future<void> setInstagramPostsEnabled(bool on) => _setBool(instagramPostsEnabled, _instagramKey, on);
+
+Future<void> setTumblrPostsEnabled(bool on) => _setBool(tumblrPostsEnabled, _tumblrKey, on);
+
+Future<void> setArtCardsEnabled(bool on) => _setBool(artCardsEnabled, _artKey, on);
+
+Future<void> setStoreCardsEnabled(bool on) => _setBool(storeCardsEnabled, _storeKey, on);
+
+Future<void> setPixivViaProxy(bool on) => _setBool(pixivViaProxy, _pixivProxyKey, on);
+
+final _instagram = RegExp(
+  r'^https://((www|m|d)\.)?(instagram|ddinstagram|kkinstagram)\.com/([A-Za-z0-9._]+/)?(p|reel|reels|tv)/[A-Za-z0-9_-]{1,40}/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _steam = RegExp(
+  r'^https://(store\.steampowered\.com/app/\d{1,10}(/[^\s]*)?|steamcommunity\.com/(sharedfiles|workshop)/filedetails/?\?([^\s]*&)?id=\d{1,20}([&#][^\s]*)?)$',
+  caseSensitive: false,
+);
+final _pinterest = RegExp(
+  r'^https://([a-z]{2,3}\.|www\.)?pinterest\.[a-z]{2,3}(\.[a-z]{2})?/pin/[A-Za-z0-9_-]{1,40}/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _deviantArt = RegExp(
+  r'^https://(((www\.)?(fx)?deviantart\.com/[A-Za-z0-9_-]{1,40})|[A-Za-z0-9_-]{1,40}\.deviantart\.com)/art/[A-Za-z0-9_-]*-\d{1,12}/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _medal = RegExp(
+  r'^https://(www\.)?medal\.tv/(games/[A-Za-z0-9_-]{1,80}/)?clips?/[A-Za-z0-9_-]{1,40}(/[^\s]*)?$',
+  caseSensitive: false,
+);
+final _twitch = RegExp(
+  r'^https://(clips\.twitch\.tv/(?!embed[/?#]|embed$)[A-Za-z0-9_-]{1,100}|((www|m)\.)?twitch\.tv/([A-Za-z0-9_]{1,25}/clip/[A-Za-z0-9_-]{1,100}|videos/\d{1,20}))/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _bandcamp = RegExp(
+  r'^https://(?!www\.)[A-Za-z0-9-]{1,63}\.bandcamp\.com/(album|track)/[A-Za-z0-9_-]{1,200}/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _pixiv = RegExp(
+  r'^https://(www\.)?(pixiv|phixiv|ppxiv)\.net/(([a-z]{2}/)?artworks/\d{1,12}|member_illust\.php\?([^\s]*&)?illust_id=\d{1,12}[^\s]*)/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _tumblr = RegExp(
+  r'^https://((www\.)?tumblr\.com/(blog/view/)?[A-Za-z0-9_-]{1,32}/\d{6,24}|[A-Za-z0-9_-]{1,63}\.tumblr\.com/post/\d{1,24})(/[^\s]*)?$',
+  caseSensitive: false,
+);
 
 final _youtube = RegExp(
   r'^https://((www|m|music)\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)[A-Za-z0-9_-]{11}([?&#/].*)?$|^https://youtu\.be/[A-Za-z0-9_-]{11}([?#].*)?$',
@@ -178,6 +253,15 @@ final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-
 /// card for (it has the last word: an address, or this machine, gets none).
 PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_instagram.hasMatch(url)) return PostNetwork.instagram;
+  if (_steam.hasMatch(url)) return PostNetwork.steam;
+  if (_pinterest.hasMatch(url)) return PostNetwork.pinterest;
+  if (_deviantArt.hasMatch(url)) return PostNetwork.deviantArt;
+  if (_medal.hasMatch(url)) return PostNetwork.medal;
+  if (_twitch.hasMatch(url)) return PostNetwork.twitch;
+  if (_bandcamp.hasMatch(url)) return PostNetwork.bandcamp;
+  if (_pixiv.hasMatch(url)) return PostNetwork.pixiv;
+  if (_tumblr.hasMatch(url)) return PostNetwork.tumblr;
   if (_x.hasMatch(url)) return PostNetwork.x;
   if (_youtube.hasMatch(url)) return PostNetwork.youTube;
   if (_vimeo.hasMatch(url)) return PostNetwork.vimeo;
@@ -212,8 +296,15 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.vimeo ||
   PostNetwork.tikTok ||
   PostNetwork.spotify ||
-  PostNetwork.soundCloud => embedCardsEnabled.value,
+  PostNetwork.soundCloud ||
+  PostNetwork.medal ||
+  PostNetwork.twitch ||
+  PostNetwork.bandcamp => embedCardsEnabled.value,
   PostNetwork.x => xPostsEnabled.value,
+  PostNetwork.instagram => instagramPostsEnabled.value,
+  PostNetwork.tumblr => tumblrPostsEnabled.value,
+  PostNetwork.pinterest || PostNetwork.deviantArt || PostNetwork.pixiv => artCardsEnabled.value,
+  PostNetwork.steam => storeCardsEnabled.value,
   null => false,
 };
 
@@ -289,6 +380,15 @@ class PostCardView extends StatefulWidget {
   static const xGrey = Color(0xFF71767B);
   static const lemmyGreen = Color(0xFF00BC8C);
   static const misskeyGreen = Color(0xFF86B300);
+  static const instagramPink = Color(0xFFE1306C);
+  static const steamBlue = Color(0xFF66C0F4);
+  static const pinterestRed = Color(0xFFE60023);
+  static const deviantArtGreen = Color(0xFF05CC47);
+  static const medalGold = Color(0xFFFFB800);
+  static const twitchPurple = Color(0xFF9146FF);
+  static const bandcampTeal = Color(0xFF1DA0C3);
+  static const pixivBlue = Color(0xFF0096FA);
+  static const tumblrNavy = Color(0xFF5A7FA8);
   static const maxWidth = 520.0;
 
   @override
@@ -324,6 +424,15 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.x => PostCardView.xGrey,
       PostNetwork.lemmy => PostCardView.lemmyGreen,
       PostNetwork.misskey => PostCardView.misskeyGreen,
+      PostNetwork.instagram => PostCardView.instagramPink,
+      PostNetwork.steam => PostCardView.steamBlue,
+      PostNetwork.pinterest => PostCardView.pinterestRed,
+      PostNetwork.deviantArt => PostCardView.deviantArtGreen,
+      PostNetwork.medal => PostCardView.medalGold,
+      PostNetwork.twitch => PostCardView.twitchPurple,
+      PostNetwork.bandcamp => PostCardView.bandcampTeal,
+      PostNetwork.pixiv => PostCardView.pixivBlue,
+      PostNetwork.tumblr => PostCardView.tumblrNavy,
     };
     final title = card.title;
     final warning = card.warning;
@@ -413,6 +522,7 @@ class _PostCardViewState extends State<PostCardView> {
                   ),
                 ],
                 if (showText && card.quote != null) ...[const SizedBox(height: 8), _Quote(quote: card.quote!)],
+                if (card.game case final game?) ...[const SizedBox(height: 10), GameDetails(game: game)],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
@@ -429,6 +539,9 @@ class _PostCardViewState extends State<PostCardView> {
                           PostNetwork.peerTube => Icons.thumb_up_outlined,
                           PostNetwork.reddit || PostNetwork.lemmy => Icons.arrow_upward_rounded,
                           PostNetwork.misskey => Icons.add_reaction_outlined,
+                          PostNetwork.instagram ||
+                          PostNetwork.tumblr ||
+                          PostNetwork.pixiv => Icons.favorite_border_rounded,
                           _ => Icons.star_border_rounded,
                         },
                         count: n,
@@ -442,6 +555,232 @@ class _PostCardViewState extends State<PostCardView> {
           Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: edge)),
         ],
       ),
+    );
+  }
+}
+
+/// "ends in 5 hours", "ends in 3 days", "ends Jan 7": when a sale ends,
+/// from [now].
+String saleEnds(DateTime end, DateTime now) {
+  final left = end.difference(now);
+  if (left.isNegative) return 'ended';
+  if (left.inMinutes < 60) return 'ends in ${left.inMinutes < 1 ? 1 : left.inMinutes} min';
+  if (left.inHours < 48) return 'ends in ${left.inHours} ${left.inHours == 1 ? 'hour' : 'hours'}';
+  if (left.inDays < 7) return 'ends in ${left.inDays} days';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final local = end.toLocal();
+  return 'ends ${months[local.month - 1]} ${local.day}${local.year != now.year ? ', ${local.year}' : ''}';
+}
+
+/// A game's store details on its card: the price, and a sale's discount and
+/// end; the reviews; when it came out, who made it, where it plays; and its
+/// genres.
+class GameDetails extends StatelessWidget {
+  const GameDetails({super.key, required this.game, this.now});
+
+  final GameInfo game;
+
+  /// For tests: the time sales are counted down from.
+  final DateTime? now;
+
+  static const saleGreen = Color(0xFF4C6B22);
+  static const saleGreenText = Color(0xFFBEEE11);
+  static const positiveBlue = Color(0xFF66C0F4);
+  static const mixedAmber = Color(0xFFB9A074);
+  static const negativeRed = Color(0xFFC35C2C);
+
+  /// Steam's colours for how a game's reviews go, darker where the card is
+  /// light.
+  Color _reviewColor(int? percent, bool dark) => switch (percent) {
+    null || >= 70 => dark ? positiveBlue : const Color(0xFF1A6FA8),
+    >= 40 => dark ? mixedAmber : const Color(0xFF8A6D2F),
+    _ => negativeRed,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final muted = TextStyle(color: c.textMuted, fontSize: 13);
+    final discount = game.discountPercent;
+    final price = game.price;
+    final ends = game.saleEndsMs;
+    final release = game.release;
+    final about = [
+      ?(release == null ? null : (game.comingSoon ? 'Coming $release' : release)),
+      if (game.developers.isNotEmpty) game.developers.join(', '),
+    ].join(' · ');
+    return Column(
+      key: const ValueKey('game-details'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (price != null || game.comingSoon)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (discount != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: saleGreen, borderRadius: BorderRadius.circular(3)),
+                  child: Text(
+                    '-$discount%',
+                    style: const TextStyle(color: saleGreenText, fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                ),
+              if (game.originalPrice case final was?)
+                Text(
+                  was,
+                  style: muted.copyWith(decoration: TextDecoration.lineThrough, decorationColor: c.textMuted),
+                ),
+              if (price != null)
+                Text(
+                  price,
+                  style: TextStyle(
+                    // Steam's sale green, darker where the card is light.
+                    color: discount == null
+                        ? c.text
+                        : Theme.of(context).brightness == Brightness.dark
+                        ? saleGreenText
+                        : const Color(0xFF3D6B00),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                )
+              else
+                Text(
+                  'Coming soon',
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+              if (discount != null && ends != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.schedule_rounded, size: 14, color: c.warning),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Sale ${saleEnds(DateTime.fromMillisecondsSinceEpoch(ends.toInt()), now ?? DateTime.now())}',
+                      style: TextStyle(color: c.warning, fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        if (game.reviews case final reviews?) ...[
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: reviews,
+                  style: TextStyle(
+                    color: _reviewColor(game.reviewPercent, Theme.of(context).brightness == Brightness.dark),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                if (game.reviewPercent case final p?)
+                  TextSpan(
+                    text: switch (game.reviewCount) {
+                      final n? => '  $p% of ${compactCount(n)} reviews',
+                      null => '  $p% positive',
+                    },
+                    style: muted,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (about.isNotEmpty || game.platforms.isNotEmpty || game.deck != null) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (about.isNotEmpty) Text(about, style: muted),
+              if (game.platforms.isNotEmpty)
+                Tooltip(
+                  message: game.platforms.join(', '),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final p in game.platforms)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(
+                            switch (p) {
+                              'Windows' => Icons.window_rounded,
+                              'macOS' => Icons.laptop_mac_rounded,
+                              'Linux' => Icons.terminal_rounded,
+                              _ => Icons.devices_rounded,
+                            },
+                            size: 15,
+                            color: c.textMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              if (game.deck case final deck?)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      switch (deck) {
+                        'Verified' => Icons.check_circle_rounded,
+                        'Playable' => Icons.info_rounded,
+                        _ => Icons.block_rounded,
+                      },
+                      size: 14,
+                      color: switch (deck) {
+                        'Verified' => const Color(0xFF59BF40),
+                        'Playable' => const Color(0xFFD7B700),
+                        _ => c.textMuted,
+                      },
+                    ),
+                    const SizedBox(width: 3),
+                    Text('Steam Deck: $deck', style: muted),
+                  ],
+                ),
+              if (game.metacritic case final score?)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: score >= 75
+                        ? const Color(0xFF66CC33)
+                        : score >= 50
+                        ? const Color(0xFFFFCC33)
+                        : const Color(0xFFFF0000),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    'Metacritic $score',
+                    style: const TextStyle(color: Colors.black, fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (game.genres.isNotEmpty || game.earlyAccess) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final g in [
+                if (game.earlyAccess && !game.genres.contains('Early Access')) 'Early Access',
+                ...game.genres,
+              ])
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: c.hover, borderRadius: BorderRadius.circular(10)),
+                  child: Text(g, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
@@ -934,7 +1273,19 @@ class _EmbedPosterState extends State<_EmbedPoster> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: c.chat),
+                  // Twitch's players come without a picture: its colours.
+                  if (media.preview == null && widget.site == 'Twitch')
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF9146FF), Color(0xFF3A1C70)],
+                        ),
+                      ),
+                    )
+                  else
+                    ColoredBox(color: c.chat),
                   FutureBuilder<ImageProvider?>(
                     future: _image,
                     builder: (context, snap) => switch (snap.data) {

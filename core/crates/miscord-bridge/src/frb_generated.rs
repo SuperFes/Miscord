@@ -26580,6 +26580,44 @@ impl SseDecode for crate::api::timeline_types::FoundPack {
     }
 }
 
+impl SseDecode for crate::api::types::GameInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_price = <Option<String>>::sse_decode(deserializer);
+        let mut var_originalPrice = <Option<String>>::sse_decode(deserializer);
+        let mut var_discountPercent = <Option<u32>>::sse_decode(deserializer);
+        let mut var_saleEndsMs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_release = <Option<String>>::sse_decode(deserializer);
+        let mut var_comingSoon = <bool>::sse_decode(deserializer);
+        let mut var_earlyAccess = <bool>::sse_decode(deserializer);
+        let mut var_reviews = <Option<String>>::sse_decode(deserializer);
+        let mut var_reviewCount = <Option<u32>>::sse_decode(deserializer);
+        let mut var_reviewPercent = <Option<u32>>::sse_decode(deserializer);
+        let mut var_platforms = <Vec<String>>::sse_decode(deserializer);
+        let mut var_deck = <Option<String>>::sse_decode(deserializer);
+        let mut var_genres = <Vec<String>>::sse_decode(deserializer);
+        let mut var_developers = <Vec<String>>::sse_decode(deserializer);
+        let mut var_metacritic = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::types::GameInfo {
+            price: var_price,
+            original_price: var_originalPrice,
+            discount_percent: var_discountPercent,
+            sale_ends_ms: var_saleEndsMs,
+            release: var_release,
+            coming_soon: var_comingSoon,
+            early_access: var_earlyAccess,
+            reviews: var_reviews,
+            review_count: var_reviewCount,
+            review_percent: var_reviewPercent,
+            platforms: var_platforms,
+            deck: var_deck,
+            genres: var_genres,
+            developers: var_developers,
+            metacritic: var_metacritic,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::GateStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -28597,6 +28635,17 @@ impl SseDecode for Option<crate::api::timeline_types::Forwarded> {
     }
 }
 
+impl SseDecode for Option<crate::api::types::GameInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::GameInfo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::GateStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -29204,6 +29253,7 @@ impl SseDecode for crate::api::types::PostCard {
         let mut var_likes = <Option<u32>>::sse_decode(deserializer);
         let mut var_title = <Option<String>>::sse_decode(deserializer);
         let mut var_views = <Option<u32>>::sse_decode(deserializer);
+        let mut var_game = <Option<crate::api::types::GameInfo>>::sse_decode(deserializer);
         return crate::api::types::PostCard {
             url: var_url,
             network: var_network,
@@ -29222,6 +29272,7 @@ impl SseDecode for crate::api::types::PostCard {
             likes: var_likes,
             title: var_title,
             views: var_views,
+            game: var_game,
         };
     }
 }
@@ -29282,6 +29333,15 @@ impl SseDecode for crate::api::types::PostNetwork {
             11 => crate::api::types::PostNetwork::X,
             12 => crate::api::types::PostNetwork::Lemmy,
             13 => crate::api::types::PostNetwork::Misskey,
+            14 => crate::api::types::PostNetwork::Instagram,
+            15 => crate::api::types::PostNetwork::Steam,
+            16 => crate::api::types::PostNetwork::Pinterest,
+            17 => crate::api::types::PostNetwork::DeviantArt,
+            18 => crate::api::types::PostNetwork::Medal,
+            19 => crate::api::types::PostNetwork::Twitch,
+            20 => crate::api::types::PostNetwork::Bandcamp,
+            21 => crate::api::types::PostNetwork::Pixiv,
+            22 => crate::api::types::PostNetwork::Tumblr,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -30420,10 +30480,12 @@ impl SseDecode for crate::api::types::SiteKeys {
         let mut var_imgurClientId = <Option<String>>::sse_decode(deserializer);
         let mut var_redditClientId = <Option<String>>::sse_decode(deserializer);
         let mut var_fxTwitter = <bool>::sse_decode(deserializer);
+        let mut var_pixivProxy = <bool>::sse_decode(deserializer);
         return crate::api::types::SiteKeys {
             imgur_client_id: var_imgurClientId,
             reddit_client_id: var_redditClientId,
             fx_twitter: var_fxTwitter,
+            pixiv_proxy: var_pixivProxy,
         };
     }
 }
@@ -35081,6 +35143,37 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::FoundPack>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::GameInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.price.into_into_dart().into_dart(),
+            self.original_price.into_into_dart().into_dart(),
+            self.discount_percent.into_into_dart().into_dart(),
+            self.sale_ends_ms.into_into_dart().into_dart(),
+            self.release.into_into_dart().into_dart(),
+            self.coming_soon.into_into_dart().into_dart(),
+            self.early_access.into_into_dart().into_dart(),
+            self.reviews.into_into_dart().into_dart(),
+            self.review_count.into_into_dart().into_dart(),
+            self.review_percent.into_into_dart().into_dart(),
+            self.platforms.into_into_dart().into_dart(),
+            self.deck.into_into_dart().into_dart(),
+            self.genres.into_into_dart().into_dart(),
+            self.developers.into_into_dart().into_dart(),
+            self.metacritic.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::GameInfo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GameInfo>
+    for crate::api::types::GameInfo
+{
+    fn into_into_dart(self) -> crate::api::types::GameInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::GateStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -36263,6 +36356,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostCard {
             self.likes.into_into_dart().into_dart(),
             self.title.into_into_dart().into_dart(),
             self.views.into_into_dart().into_dart(),
+            self.game.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -36340,6 +36434,15 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::X => 11.into_dart(),
             Self::Lemmy => 12.into_dart(),
             Self::Misskey => 13.into_dart(),
+            Self::Instagram => 14.into_dart(),
+            Self::Steam => 15.into_dart(),
+            Self::Pinterest => 16.into_dart(),
+            Self::DeviantArt => 17.into_dart(),
+            Self::Medal => 18.into_dart(),
+            Self::Twitch => 19.into_dart(),
+            Self::Bandcamp => 20.into_dart(),
+            Self::Pixiv => 21.into_dart(),
+            Self::Tumblr => 22.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -37686,6 +37789,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SiteKeys {
             self.imgur_client_id.into_into_dart().into_dart(),
             self.reddit_client_id.into_into_dart().into_dart(),
             self.fx_twitter.into_into_dart().into_dart(),
+            self.pixiv_proxy.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -39984,6 +40088,27 @@ impl SseEncode for crate::api::timeline_types::FoundPack {
     }
 }
 
+impl SseEncode for crate::api::types::GameInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.price, serializer);
+        <Option<String>>::sse_encode(self.original_price, serializer);
+        <Option<u32>>::sse_encode(self.discount_percent, serializer);
+        <Option<u64>>::sse_encode(self.sale_ends_ms, serializer);
+        <Option<String>>::sse_encode(self.release, serializer);
+        <bool>::sse_encode(self.coming_soon, serializer);
+        <bool>::sse_encode(self.early_access, serializer);
+        <Option<String>>::sse_encode(self.reviews, serializer);
+        <Option<u32>>::sse_encode(self.review_count, serializer);
+        <Option<u32>>::sse_encode(self.review_percent, serializer);
+        <Vec<String>>::sse_encode(self.platforms, serializer);
+        <Option<String>>::sse_encode(self.deck, serializer);
+        <Vec<String>>::sse_encode(self.genres, serializer);
+        <Vec<String>>::sse_encode(self.developers, serializer);
+        <Option<u32>>::sse_encode(self.metacritic, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::GateStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -41544,6 +41669,16 @@ impl SseEncode for Option<crate::api::timeline_types::Forwarded> {
     }
 }
 
+impl SseEncode for Option<crate::api::types::GameInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::GameInfo>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::GateStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -42023,6 +42158,7 @@ impl SseEncode for crate::api::types::PostCard {
         <Option<u32>>::sse_encode(self.likes, serializer);
         <Option<String>>::sse_encode(self.title, serializer);
         <Option<u32>>::sse_encode(self.views, serializer);
+        <Option<crate::api::types::GameInfo>>::sse_encode(self.game, serializer);
     }
 }
 
@@ -42077,6 +42213,15 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::X => 11,
                 crate::api::types::PostNetwork::Lemmy => 12,
                 crate::api::types::PostNetwork::Misskey => 13,
+                crate::api::types::PostNetwork::Instagram => 14,
+                crate::api::types::PostNetwork::Steam => 15,
+                crate::api::types::PostNetwork::Pinterest => 16,
+                crate::api::types::PostNetwork::DeviantArt => 17,
+                crate::api::types::PostNetwork::Medal => 18,
+                crate::api::types::PostNetwork::Twitch => 19,
+                crate::api::types::PostNetwork::Bandcamp => 20,
+                crate::api::types::PostNetwork::Pixiv => 21,
+                crate::api::types::PostNetwork::Tumblr => 22,
                 _ => {
                     unimplemented!("");
                 }
@@ -42949,6 +43094,7 @@ impl SseEncode for crate::api::types::SiteKeys {
         <Option<String>>::sse_encode(self.imgur_client_id, serializer);
         <Option<String>>::sse_encode(self.reddit_client_id, serializer);
         <bool>::sse_encode(self.fx_twitter, serializer);
+        <bool>::sse_encode(self.pixiv_proxy, serializer);
     }
 }
 
