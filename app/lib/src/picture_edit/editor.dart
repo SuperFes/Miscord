@@ -47,7 +47,7 @@ Future<(Uint8List, String)?> fitPicture(
   BuildContext context,
   (Uint8List, String)? picked,
   PictureFrame frame, {
-  Set<EditTool> tools = const {},
+  Set<EditTool> tools = const {EditTool.tone},
 }) async {
   if (picked == null || !editPickedPictures) return picked;
   final edited = await editPicture(context, picked.$1, picked.$2, frame, tools: tools);
@@ -397,7 +397,7 @@ class _PictureEditorState extends State<PictureEditor> {
 
   Widget _tonePanel(MiscordColors c) {
     final tone = _edit.tone;
-    Widget slider(String label, double value, double min, ValueChanged<double> set) => Row(
+    Widget slider(String label, double value, double min, Tone Function(double) set) => Row(
       children: [
         SizedBox(
           width: 92,
@@ -408,39 +408,45 @@ class _PictureEditorState extends State<PictureEditor> {
             value: value,
             min: min,
             max: 1,
-            label: label,
+            semanticFormatterCallback: (v) => '$label ${(v * 100).round()}',
             onChangeStart: (_) => _undo.add(_edit),
-            onChanged: (v) => setState(() => _edit = _edit.copyWith(tone: _toneWith(label, v))),
+            onChanged: (v) => setState(() => _edit = _edit.copyWith(tone: set(v))),
+          ),
+        ),
+        SizedBox(
+          width: 36,
+          child: Text(
+            value == 0 ? '' : '${value > 0 && min < 0 ? '+' : ''}${(value * 100).round()}',
+            textAlign: TextAlign.end,
+            style: TextStyle(color: c.textFaint, fontSize: 12),
           ),
         ),
       ],
     );
-    final rows = [
-      slider('Brightness', tone.brightness, -1, (_) {}),
-      slider('Contrast', tone.contrast, -1, (_) {}),
-      slider('Saturation', tone.saturation, -1, (_) {}),
-      slider('Blur', tone.blur, 0, (_) {}),
-      slider('Vignette', tone.vignette, 0, (_) {}),
-      slider('Tint', tone.tint, 0, (_) {}),
-      if (widget.frame == PictureFrame.background) slider('Dim', tone.dim, 0, (_) {}),
-    ];
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 180, maxWidth: 560),
-      child: ListView(shrinkWrap: true, children: rows),
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          slider('Brightness', tone.brightness, -1, (v) => tone.copyWith(brightness: v)),
+          slider('Contrast', tone.contrast, -1, (v) => tone.copyWith(contrast: v)),
+          slider('Saturation', tone.saturation, -1, (v) => tone.copyWith(saturation: v)),
+          slider('Blur', tone.blur, 0, (v) => tone.copyWith(blur: v)),
+          slider('Vignette', tone.vignette, 0, (v) => tone.copyWith(vignette: v)),
+          slider('Tint', tone.tint, 0, (v) => tone.copyWith(tint: v)),
+          // A dim follows light and dark mode as it's shown, so it's only
+          // for what's toned as it's shown: backgrounds.
+          if (widget.frame == PictureFrame.background) slider('Dim', tone.dim, 0, (v) => tone.copyWith(dim: v)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: tone.isNone ? null : () => _change(_edit.copyWith(tone: Tone.none)),
+              child: const Text('Reset tone'),
+            ),
+          ),
+        ],
+      ),
     );
-  }
-
-  Tone _toneWith(String label, double v) {
-    final t = _edit.tone;
-    return switch (label) {
-      'Brightness' => t.copyWith(brightness: v),
-      'Contrast' => t.copyWith(contrast: v),
-      'Saturation' => t.copyWith(saturation: v),
-      'Blur' => t.copyWith(blur: v),
-      'Vignette' => t.copyWith(vignette: v),
-      'Tint' => t.copyWith(tint: v),
-      _ => t.copyWith(dim: v),
-    };
   }
 
   /// Where the turned picture (cropping) or the crop (the rest) is shown in

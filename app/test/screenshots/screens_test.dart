@@ -2179,6 +2179,21 @@ void main() {
     await _renderEditor(tester, const Size(900, 700), PictureFrame.avatar, 'picture_editor_avatar.png');
   });
 
+  testWidgets('picture editor: toning a banner', (tester) async {
+    await _renderEditor(
+      tester,
+      const Size(900, 760),
+      PictureFrame.serverBanner,
+      'picture_editor_tone.png',
+      tools: {EditTool.tone},
+      edit: PictureEdit(
+        crop: PictureEdit.fitted(const Size(800, 450), 16 / 9),
+        tone: const Tone(brightness: -0.2, contrast: 0.3, saturation: 0.4, vignette: 0.6),
+      ),
+      tab: 'Tone',
+    );
+  });
+
   testWidgets('picture editor: before sending, on a phone', (tester) async {
     await _renderEditor(
       tester,
