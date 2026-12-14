@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/pictures.dart' as rust;
@@ -52,16 +53,40 @@ bool drawnAsIs(Uint8List data) {
       at(0, const [0x00, 0x00, 0x01, 0x00]); // ICO
 }
 
-/// [data] as the app can draw it: as it is, or converted by the core, no
-/// bigger than [maxSide].
-Future<Uint8List> drawablePicture(Uint8List data, {int? maxSide}) async {
-  if (drawnAsIs(data)) return data;
+/// Whether [data] is in HEIF's box format (HEIC, AVIF and their kin), by
+/// its `ftyp` brand.
+bool isHeifFamily(Uint8List data) {
+  if (data.length < 12 || String.fromCharCodes(data.sublist(4, 8)) != 'ftyp') return false;
+  const brands = {'heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'avif', 'avis'};
+  return brands.contains(String.fromCharCodes(data.sublist(8, 12)));
+}
+
+const _pictures = MethodChannel('miscord/pictures');
+
+/// On iOS, a HEIF-family picture the core couldn't decode (HEIC: its codec
+/// isn't ours to ship), drawn by ImageIO; [data] as it was elsewhere, or
+/// when ImageIO can't either. Android's Flutter decodes HEIC itself.
+Future<Uint8List> systemDrawable(Uint8List data, {int? maxSide}) async {
+  if (kIsWeb || !Platform.isIOS || !isHeifFamily(data)) return data;
   try {
-    return Uint8List.fromList(await rust.drawablePicture(data: data, maxSide: maxSide));
+    return await _pictures.invokeMethod<Uint8List>('png', {'data': data, 'maxSide': ?maxSide}) ?? data;
   } catch (e) {
     debugPrint('picture: $e');
     return data;
   }
+}
+
+/// [data] as the app can draw it: as it is, or converted by the core (or
+/// the system, for HEIC on iOS), no bigger than [maxSide].
+Future<Uint8List> drawablePicture(Uint8List data, {int? maxSide}) async {
+  if (drawnAsIs(data)) return data;
+  var shown = data;
+  try {
+    shown = Uint8List.fromList(await rust.drawablePicture(data: data, maxSide: maxSide));
+  } catch (e) {
+    debugPrint('picture: $e');
+  }
+  return drawnAsIs(shown) ? shown : systemDrawable(shown, maxSide: maxSide);
 }
 
 /// A picture not yet sent, from its bytes or file, in any format.

@@ -29,4 +29,13 @@ void main() {
     final png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     expect(identical(await drawablePicture(png), png), isTrue);
   });
+
+  test('HEIC and AVIF are told by their ftyp brand, MP4 videos aren\'t', () {
+    Uint8List box(String brand) => Uint8List.fromList([0, 0, 0, 0x18, ...'ftyp'.codeUnits, ...brand.codeUnits, 0, 0]);
+    expect(isHeifFamily(box('heic')), isTrue);
+    expect(isHeifFamily(box('mif1')), isTrue);
+    expect(isHeifFamily(box('avif')), isTrue);
+    expect(isHeifFamily(box('isom')), isFalse);
+    expect(isHeifFamily(Uint8List.fromList([1, 2, 3])), isFalse);
+  });
 }

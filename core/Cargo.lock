@@ -4223,6 +4223,7 @@ dependencies = [
  "jiff",
  "jni 0.21.1",
  "jxl-oxide",
+ "libloading",
  "libpulse-binding",
  "libpulse-simple-binding",
  "libsqlite3-sys",

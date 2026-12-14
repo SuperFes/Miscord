@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dirs.dart';
+import 'picture_formats.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'site_keys.dart';
@@ -45,13 +46,18 @@ class ClientMediaLoader implements MediaLoader {
 
   final MiscordClient client;
 
+  // The core hands pictures over drawable, but for HEIC, which iOS draws.
   @override
-  Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false}) async =>
-      Uint8List.fromList(await client.thumbnail(mxc: mxc, size: size, animated: animated));
+  Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false}) async => systemDrawable(
+    Uint8List.fromList(await client.thumbnail(mxc: mxc, size: size, animated: animated)),
+    maxSide: size * 2,
+  );
 
   @override
-  Future<Uint8List> attachment(String sourceJson, int? maxSize) async =>
-      Uint8List.fromList(await client.attachment(sourceJson: sourceJson, maxSize: maxSize));
+  Future<Uint8List> attachment(String sourceJson, int? maxSize) async => systemDrawable(
+    Uint8List.fromList(await client.attachment(sourceJson: sourceJson, maxSize: maxSize)),
+    maxSide: maxSize,
+  );
 
   @override
   Future<void> save(String sourceJson, String path, {void Function(int received, int? total)? onProgress}) async {

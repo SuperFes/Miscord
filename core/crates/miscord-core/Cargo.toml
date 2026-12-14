@@ -68,6 +68,8 @@ v4l = "0.14"
 zune-jpeg = "0.5"
 # What's playing, from players' MPRIS on the session bus.
 zbus = { version = "5", default-features = false, features = ["tokio"] }
+# HEIC pictures through the system's libheif, when it has one.
+libloading = "0.8"
 
 # Microphones and speakers on Windows: WASAPI, through cpal.
 [target.'cfg(windows)'.dependencies]
@@ -80,6 +82,7 @@ windows = { version = "0.62", features = [
     "Media_Control",
     "Storage_Streams",
     "Win32_Foundation",
+    "Win32_Graphics_Imaging",
     "Win32_Media_MediaFoundation",
     "Win32_System_Com",
     "Win32_System_Diagnostics_ToolHelp",

@@ -1,6 +1,7 @@
 import AVFoundation
 import AudioToolbox
 import Flutter
+import ImageIO
 import UIKit
 
 @main
@@ -34,6 +35,9 @@ import UIKit
 /// - "miscord/call": the microphone permission, the audio session set for
 ///   a call while one's on (so it goes on with the screen locked, with the
 ///   "audio" background mode), and buzzing while a call rings.
+/// - "miscord/pictures": a HEIC (or other picture ImageIO reads that
+///   Flutter can't) as a PNG to show ("png"), the right way up, no bigger
+///   than asked. The core can't ship HEIC's codec; iOS has one.
 class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   static let redirectScheme = "com.github.superfes.miscord"
 
@@ -97,9 +101,35 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
         result(FlutterMethodNotImplemented)
       }
     }
+    let pictures = FlutterMethodChannel(name: "miscord/pictures", binaryMessenger: registrar.messenger())
+    pictures.setMethodCallHandler { call, result in
+      guard call.method == "png", let args = call.arguments as? [String: Any],
+        let data = args["data"] as? FlutterStandardTypedData
+      else { return result(FlutterMethodNotImplemented) }
+      let side = (args["maxSide"] as? Int) ?? 4096
+      DispatchQueue.global(qos: .userInitiated).async {
+        let png = MiscordPlugin.png(data.data, maxSide: side)
+        DispatchQueue.main.async { result(png.map { FlutterStandardTypedData(bytes: $0) }) }
+      }
+    }
     registrar.addApplicationDelegate(plugin)
     registrar.addSceneDelegate(plugin)
     registrar.publish(plugin)
+  }
+
+  // MARK: Pictures
+
+  /// `data` decoded by ImageIO and drawn upright into a PNG no bigger than
+  /// `maxSide`; nil when ImageIO can't read it.
+  static func png(_ data: Data, maxSide: Int) -> Data? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: max(1, min(maxSide, 4096)),
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    return UIImage(cgImage: image).pngData()
   }
 
   // MARK: Sign-in redirects

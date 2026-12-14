@@ -108,8 +108,8 @@ pub fn mime_of(data: &[u8]) -> Option<mime::Mime> {
 }
 
 /// Decodes the picture in `data`, the right way up: any format [`Kind`]
-/// knows but HEIC, whose codec isn't ours to ship. `None` when it can't be,
-/// or it's too big to bother.
+/// knows, HEIC where the system can (see [`crate::heic`]). `None` when it
+/// can't be, or it's too big to bother.
 pub fn decode(data: &[u8]) -> Option<DynamicImage> {
     let size = imagesize::blob_size(data).ok()?;
     if size.width as u64 * size.height as u64 > MAX_PIXELS {
@@ -121,7 +121,7 @@ pub fn decode(data: &[u8]) -> Option<DynamicImage> {
             let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data)).ok()?;
             from_decoder(decoder)
         }
-        Kind::Heic => None,
+        Kind::Heic => crate::heic::decode(data),
         kind => {
             // TGA has no signature to guess it by, so it's named.
             let mut reader = ImageReader::new(Cursor::new(data));
