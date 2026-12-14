@@ -197,11 +197,25 @@ fn compose(
     (content, mentions)
 }
 
+/// A formula as Element sends it, in a `span` or (on a line of its own) a
+/// `div`.
+fn maths(tag: &str, tex: &str) -> String {
+    // Quotes too, for the attribute.
+    let escaped = tex
+        .trim()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;");
+    format!(r#"<{tag} data-mx-maths="{escaped}"><code>{escaped}</code></{tag}>"#)
+}
+
 /// The Markdown's events, each with where it is in `text`. Line breaks are
 /// kept, as ruma's `TextMessageEventContent::markdown` keeps them, and
 /// strong text written with underscores is underlined.
 fn parse(text: &str) -> Vec<(Event<'_>, Range<usize>)> {
-    const OPTIONS: Options = Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH);
+    const OPTIONS: Options =
+        Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH).union(Options::ENABLE_MATH);
 
     let mut underlined = Vec::new();
     let mut parsed = Vec::new();
@@ -219,6 +233,14 @@ fn parse(text: &str) -> Vec<(Event<'_>, Range<usize>)> {
                 Some(true) => Event::InlineHtml("</u>".into()),
                 _ => Event::End(TagEnd::Strong),
             },
+            // Prices aren't formulas: "$5/$6" is text.
+            Event::InlineMath(_) if text[range.end..].starts_with(|c: char| c.is_ascii_digit()) => {
+                Event::Text(text[range.clone()].to_owned().into())
+            }
+            // As Element sends formulas: the TeX in an attribute, and as code
+            // for apps that don't draw it.
+            Event::InlineMath(tex) => Event::InlineHtml(maths("span", &tex).into()),
+            Event::DisplayMath(tex) => Event::InlineHtml(maths("div", &tex).into()),
             event => event,
         };
         parsed.push((event, range));
@@ -540,6 +562,24 @@ mod tests {
 
     fn html_of(content: TextMessageEventContent) -> String {
         content.formatted.expect("html").body
+    }
+
+    #[test]
+    fn formulas_go_as_element_sends_them_and_prices_stay_text() {
+        let (content, _) = plain("so $e^{i\\pi} + 1 = 0$, see");
+        assert_eq!(content.body, "so $e^{i\\pi} + 1 = 0$, see");
+        assert_eq!(
+            html_of(content),
+            r#"so <span data-mx-maths="e^{i\pi} + 1 = 0"><code>e^{i\pi} + 1 = 0</code></span>, see"#
+        );
+        let (content, _) = plain("$$\\frac{a<b}{2}$$");
+        assert_eq!(
+            html_of(content),
+            r#"<div data-mx-maths="\frac{a&lt;b}{2}"><code>\frac{a&lt;b}{2}</code></div>"#
+        );
+        for prices in ["it's $5 or $6", "$5/$6 each", "a $ sign"] {
+            assert!(plain(prices).0.formatted.is_none(), "{prices}");
+        }
     }
 
     #[test]

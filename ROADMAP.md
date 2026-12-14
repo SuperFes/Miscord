@@ -429,8 +429,10 @@ left (picked 2026-12-13).
       lock screen altogether (Android has no "redacted only when locked"
       for apps without a public version, which the plugin can't send;
       iOS has its own Show Previews setting)
-- [ ] **Math**: formulas Element sends (`data-mx-maths`) drawn as math,
-      and `$…$` / `$$…$$` in the message box sending them
+- [x] **Math**: formulas Element sends (`data-mx-maths`) drawn as math
+      (flutter_math_fork; TeX it can't read shows as code), and `$…$` /
+      `$$…$$` in the message box sending them, prices ("$5/$6") left as
+      text; edits give the formula back as typed
 
 ### Privacy and safety
 

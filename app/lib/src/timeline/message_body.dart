@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:flutter_math_fork/flutter_math.dart' show Math, MathStyle;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:markdown/markdown.dart' as md;
@@ -193,6 +194,11 @@ class _Converter {
 
   List<md.Node> _block(dom.Element e) {
     final tag = e.localName!;
+    if (_math(e) case final math?) {
+      return [
+        md.Element('p', [math]),
+      ];
+    }
     switch (tag) {
       case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
         final inline = _trimmed(_inlineOf(e.nodes));
@@ -343,6 +349,7 @@ class _Converter {
     if (_skipped.contains(tag)) return const [];
     List<md.Node> children({bool linkify = true}) => [for (final c in n.nodes) ...inline(c, linkify: linkify)];
     List<md.Node> wrap(String tag, List<md.Node> inner) => inner.isEmpty ? const [] : [md.Element(tag, inner)];
+    if (_math(n) case final math?) return [math];
     switch (tag) {
       case 'br':
         return [md.Element.empty('br')];
@@ -402,6 +409,16 @@ class _Converter {
         }
         return children(linkify: linkify);
     }
+  }
+
+  /// A formula, as Element sends them: a `span` (in a line) or `div` (on
+  /// its own) with its TeX in `data-mx-maths`.
+  static md.Element? _math(dom.Element e) {
+    final tex = e.attributes['data-mx-maths']?.trim();
+    if (tex == null || tex.isEmpty || (e.localName != 'span' && e.localName != 'div')) return null;
+    return md.Element.text('math', tex)
+      ..attributes['tex'] = tex
+      ..attributes['display'] = e.localName == 'div' ? 'true' : 'false';
   }
 
   List<md.Node> _anchor(dom.Element a, List<md.Node> inner) {
@@ -581,6 +598,41 @@ class FormattingBuilder extends MarkdownElementBuilder {
   static Color? _color(String? hex) => hex == null ? null : Color(0xFF000000 | int.parse(hex, radix: 16));
 }
 
+/// Draws `math` elements: TeX laid out as formulas, inline or on a line of
+/// their own; TeX that can't be read shows as code.
+class MathBuilder extends MarkdownElementBuilder {
+  MathBuilder({required this.code});
+
+  /// Inline code's style, for what can't be drawn.
+  final TextStyle code;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final tex = element.attributes['tex'] ?? element.textContent;
+    final display = element.attributes['display'] == 'true';
+    final style = parentStyle ?? preferredStyle ?? DefaultTextStyle.of(context).style;
+    final math = Math.tex(
+      tex,
+      key: ValueKey('math:$tex'),
+      mathStyle: display ? MathStyle.display : MathStyle.text,
+      textStyle: style.copyWith(fontSize: (style.fontSize ?? 15) * (display ? 1.15 : 1.05)),
+      onErrorFallback: (_) => Text(tex, style: style.merge(code)),
+    );
+    final drawn = Semantics(label: tex, excludeSemantics: true, child: math);
+    if (!display) return Text.rich(WidgetSpan(alignment: PlaceholderAlignment.middle, child: drawn));
+    // A long one scrolls rather than overflowing the message.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: drawn),
+    );
+  }
+}
+
 /// The tags [FormattingBuilder] draws.
 const formattingTags = ['u', 'color', 'sup', 'sub', 'spoiler'];
 
@@ -710,6 +762,9 @@ class _MarkdownWriter {
         return typed;
       case 'emote':
         return n.attributes['alt'] ?? n.textContent;
+      case 'math':
+        final tex = n.attributes['tex'] ?? n.textContent;
+        return n.attributes['display'] == 'true' ? '\$\$$tex\$\$' : '\$$tex\$';
       default:
         return inline(children);
     }
@@ -725,10 +780,16 @@ class _MarkdownWriter {
       if (c.allMatches(out).length >= 2) out = out.replaceAll(c, '\\$c');
     }
     if ('||'.allMatches(out).length >= 2) out = out.replaceAll('|', r'\|');
+    // Two dollar signs could make a formula of what's between them.
+    if (_formula.hasMatch(out)) out = out.replaceAll(r'$', r'\$');
     final edges = RegExp(r'(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])', unicode: true);
     if (edges.allMatches(out).length >= 2) out = out.replaceAllMapped(edges, (m) => r'\_');
     return out;
   }
+
+  /// What would be sent as a formula: `$`, then something not starting or
+  /// ending with a space, then `$` not followed by a digit.
+  static final _formula = RegExp(r'\$(?=[^\s$])[^$]*(?<=[^\s$])\$(?!\d)|\$[^\s$]\$(?!\d)');
 
   static int _longestRun(String text, String c) {
     var longest = 0;

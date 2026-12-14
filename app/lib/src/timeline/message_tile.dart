@@ -1384,6 +1384,7 @@ class _Content extends StatelessWidget {
           final open => (url, alt) => open(context, emoteImage(actions.packs, url: url, alt: alt)),
         },
       ),
+      'math': MathBuilder(code: styleSheet.code ?? const TextStyle(fontFamily: 'monospace')),
       'mention': MentionBuilder(
         colors: c,
         userName: (id) => actions.memberOf?.call(id)?.name,

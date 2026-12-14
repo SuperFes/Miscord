@@ -247,6 +247,48 @@ void main() {
     });
   });
 
+  test('formulas Element sends come through as math, inline or on their own, and edit back as typed', () {
+    const html =
+        'so <span data-mx-maths="e^{i\\pi}"><code>e^{i\\pi}</code></span>, and'
+        '<div data-mx-maths="\\frac{a}{b}"><code>\\frac{a}{b}</code></div>';
+    final doc = messageDoc(body: '', html: html);
+    final maths = <md.Element>[];
+    void walk(md.Node n) {
+      if (n is! md.Element) return;
+      if (n.tag == 'math') maths.add(n);
+      n.children?.forEach(walk);
+    }
+
+    doc.blocks.forEach(walk);
+    expect(
+      [for (final m in maths) (m.attributes['tex'], m.attributes['display'])],
+      [('e^{i\\pi}', 'false'), ('\\frac{a}{b}', 'true')],
+    );
+    expect(editableText(body: '', html: html).text, 'so \$e^{i\\pi}\$, and\n\n\$\$\\frac{a}{b}\$\$');
+    // Dollars that only look like a formula are kept as typed.
+    expect(editableText(body: 'from \$5 to \$6').text, 'from \$5 to \$6');
+    // And text that would, isn't.
+    expect(editableText(body: r'costs $x$ each').text, r'costs \$x\$ each');
+  });
+
+  testWidgets('a formula is drawn, and TeX that can\'t be read shows as code', (tester) async {
+    await _open(
+      tester,
+      _FormattedClient(
+        'x^2 and bad',
+        'area <span data-mx-maths="\\pi r^2"><code>\\pi r^2</code></span>, '
+            'broken <span data-mx-maths="\\frac{"><code>\\frac{</code></span>',
+      ),
+    );
+    expect(find.byKey(const ValueKey('math:\\pi r^2')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '\\pi r^2'),
+      findsOneWidget,
+      reason: 'screen readers read the TeX',
+    );
+    expect(find.text('\\frac{'), findsOneWidget, reason: 'the TeX itself, as code');
+  });
+
   test('a role mention edits as it was picked', () {
     final edit = editableText(
       body: 'ping @Moderators',
