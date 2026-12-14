@@ -258,6 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final _notify = NotifyActions(
     setLevel: (room, level) => _try(() => widget.client.setNotifyLevel(roomId: room, level: level)),
     markRead: (room) => _try(() => widget.client.markRead(roomId: room)),
+    markUnread: (room) => _try(() => widget.client.markUnread(roomId: room)),
     setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
     markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
     linkPreviews: (room, name) => _try(() => _chooseLinkPreviews(room, name)),

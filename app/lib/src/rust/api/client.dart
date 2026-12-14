@@ -650,6 +650,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Mark every unread channel of a server read.
   Future<void> markServerRead({required String spaceId});
 
+  /// Flag a room unread by hand, on every device, till it's read again.
+  Future<void> markUnread({required String roomId});
+
   /// When they joined the server, in milliseconds since the epoch; none
   /// when it can't be told.
   Future<BigInt?> memberSince({

@@ -591,6 +591,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.mark_read(&room_id).await }).await?)
     }
 
+    /// Flag a room unread by hand, on every device, till it's read again.
+    pub async fn mark_unread(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.mark_unread(&room_id).await }).await?)
+    }
+
     /// Mark every unread channel of a server read.
     pub async fn mark_server_read(&self, space_id: String) -> anyhow::Result<()> {
         let session = self.session.clone();

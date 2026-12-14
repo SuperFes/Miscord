@@ -13,6 +13,7 @@ class NotifyActions {
     required this.markRead,
     required this.setServerLevel,
     required this.markServerRead,
+    this.markUnread,
     this.linkPreviews,
     this.cadence,
     this.setCadence,
@@ -22,6 +23,9 @@ class NotifyActions {
   final void Function(String roomId) markRead;
   final void Function(String spaceId, NotifyLevel level) setServerLevel;
   final void Function(String spaceId) markServerRead;
+
+  /// Flags a room unread by hand; no "Mark as unread" without it.
+  final void Function(String roomId)? markUnread;
 
   /// Asks whether to preview links in a room, given its name as shown.
   final void Function(String roomId, String name)? linkPreviews;
@@ -62,7 +66,8 @@ const notifyLevelLabels = {
   NotifyLevel.mute: 'Nothing',
 };
 
-/// Menu entries for one channel or a whole server: mark read, mute, link
+/// Menu entries for one channel or a whole server: mark read (or unread,
+/// given [onMarkUnread] and nothing unread), mute, link
 /// previews for a channel, and the three notification levels with the
 /// current one ticked. [level] is
 /// null for a server whose channels differ.
@@ -72,6 +77,7 @@ List<Widget> notifyMenuItems(
   required NotifyLevel? level,
   required bool unread,
   required VoidCallback onMarkRead,
+  VoidCallback? onMarkUnread,
   required ValueChanged<NotifyLevel> onLevel,
   VoidCallback? onLinkPreviews,
   NotifyCadence? cadence,
@@ -92,7 +98,10 @@ List<Widget> notifyMenuItems(
   );
   final muted = level == NotifyLevel.mute;
   return [
-    item('Mark as read', unread ? onMarkRead : null, icon: Icons.done_all_rounded),
+    if (!unread && onMarkUnread != null)
+      item('Mark as unread', onMarkUnread, icon: Icons.mark_chat_unread_outlined)
+    else
+      item('Mark as read', unread ? onMarkRead : null, icon: Icons.done_all_rounded),
     item(
       muted ? 'Unmute $noun' : 'Mute $noun',
       () => onLevel(muted ? NotifyLevel.all : NotifyLevel.mute),

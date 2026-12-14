@@ -187,6 +187,7 @@ void main() {
                 markRead: (room) => calls.add('read $room'),
                 setServerLevel: (space, level) => calls.add('server level $space ${level.name}'),
                 markServerRead: (space) => calls.add('server read $space'),
+                markUnread: (room) => calls.add('unread $room'),
               ),
             ),
           ),
@@ -213,7 +214,13 @@ void main() {
     await tester.tap(find.text('Only @mentions'));
     await tester.pumpAndSettle();
 
-    expect(calls, ['read !general', 'level !general mute', 'level !quiet mentions']);
+    // Nothing unread there: it can be flagged unread instead.
+    await menu('quiet');
+    expect(find.text('Mark as read'), findsNothing);
+    await tester.tap(find.text('Mark as unread'));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['read !general', 'level !general mute', 'level !quiet mentions', 'unread !quiet']);
   });
 
   testWidgets('a Linux notification shows the sender\'s avatar as pixels', (tester) async {

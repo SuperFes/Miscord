@@ -413,7 +413,7 @@ left (picked 2026-12-13).
 
 ### Everyday basics
 
-- [ ] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
+- [x] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
       which Miscord already reads from Element and clears)
 - [ ] **Edit history**: "(edited)" opens the message's earlier versions,
       oldest first, for everyone who could see it

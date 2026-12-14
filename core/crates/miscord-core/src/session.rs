@@ -1501,6 +1501,14 @@ impl Session {
         Ok(())
     }
 
+    /// Flag a room unread by hand (MSC2867), as Element does: it shows as
+    /// unread on every device till it's read again.
+    pub async fn mark_unread(&self, room_id: &str) -> Result<()> {
+        self.joined_room(room_id)?.set_unread_flag(true).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
     /// Mark every unread channel of a server read.
     pub async fn mark_server_read(&self, space_id: &str) -> Result<()> {
         for room in self.server_rooms(space_id) {

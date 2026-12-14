@@ -393,6 +393,7 @@ class _ChannelListState extends State<ChannelList> {
           level: ch.notify,
           unread: _isUnread(ch) || ch.unread.highlights > BigInt.zero,
           onMarkRead: () => notify.markRead(ch.roomId),
+          onMarkUnread: notify.markUnread == null ? null : () => notify.markUnread!(ch.roomId),
           onLevel: (level) => notify.setLevel(ch.roomId, level),
           onLinkPreviews: notify.linkPreviews == null || ch.kind != ChannelKind.text
               ? null
