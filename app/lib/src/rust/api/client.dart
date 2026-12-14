@@ -412,6 +412,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Decline while Miscord was closed; the caller is told.
   Future<void> declineRing({required String roomId, required String eventId});
 
+  /// Deletes the account for good: signed out everywhere and out of every
+  /// room. `erase` also asks the homeserver to keep its messages from
+  /// anyone who hadn't seen them. As with signing out, this may come back
+  /// asking for the password, or with the account page to finish on.
+  Future<SignOut> deleteAccount({String? password, required bool erase});
+
   /// Deletes a category; its channels move to the top of the server.
   Future<void> deleteCategory({
     required String serverId,

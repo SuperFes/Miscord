@@ -1984,6 +1984,45 @@ async fn sessions_are_listed_renamed_and_signed_out() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn accounts_are_deleted_with_their_password() {
+    use miscord_core::devices::SignOut;
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "leaving").await;
+    let friend = register(&hs, "stays").await;
+    let user = localpart(&me);
+    let room = create_room(&friend, "Hangout", false, &[me.user_id().unwrap().to_owned()]).await;
+    me.join_room_by_id(&room).await.unwrap();
+    let session = start(&hs, &user, &scratch_dir(), false).await;
+
+    assert_eq!(session.delete_account(None, true).await.unwrap(), SignOut::NeedsPassword);
+    assert_eq!(session.delete_account(Some("nope"), true).await.unwrap(), SignOut::WrongPassword);
+    // Still there after a wrong password.
+    assert!(me.whoami().await.is_ok());
+    assert_eq!(session.delete_account(Some(PASSWORD), true).await.unwrap(), SignOut::Done);
+
+    // Gone: signed out everywhere, out of the room, and no signing in again.
+    assert!(me.whoami().await.is_err());
+    // The homeserver takes it out of rooms in the background.
+    let membership = || async {
+        let request = matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request::new(
+            room.clone(),
+            matrix_sdk::ruma::events::StateEventType::RoomMember,
+            me.user_id().unwrap().to_string(),
+        );
+        let state: serde_json::Value =
+            serde_json::from_str(friend.send(request).await.unwrap().event_or_content.get()).unwrap();
+        state["membership"].as_str().unwrap_or_default().to_owned()
+    };
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while membership().await != "leave" {
+        assert!(tokio::time::Instant::now() < deadline, "still in the room");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let again = Client::builder().homeserver_url(&hs).build().await.unwrap();
+    assert!(again.matrix_auth().login_username(&user, PASSWORD).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn presence_is_followed_and_chosen() {
     use matrix_sdk::ruma::api::client::presence::get_presence;
     use matrix_sdk::ruma::presence::PresenceState;

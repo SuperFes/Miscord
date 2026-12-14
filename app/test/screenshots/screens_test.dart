@@ -30,6 +30,7 @@ import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/widgets/emoji_verification.dart';
 import 'package:miscord/src/widgets/verify_session.dart' show RecoveryDialog;
+import 'package:miscord/src/widgets/delete_account.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
@@ -67,6 +68,7 @@ import 'package:miscord/src/rust/api/types.dart'
     show
         ChannelBackground,
         ChannelBackgrounds,
+        SignOut,
         CodeCard,
         CodeCardKind,
         CodeCardState,
@@ -1673,6 +1675,28 @@ void main() {
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/recovery_key.png'));
   });
 
+  testWidgets('deleting the account: what goes and what stays', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Scaffold(
+          body: DeleteAccountDialog(
+            userId: '@kai:miscord.me',
+            delete: (_, _) async => const SignOut.done(),
+            open: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'kai');
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/delete_account.png'));
+  });
+
   testWidgets('narrow desktop: member list collapses', (tester) async {
     await _render(tester, const Size(860, 760), 'home_narrow.png');
   });
@@ -2120,7 +2144,7 @@ void main() {
       closedDirectMessages: const [],
       pinnedDms: const [],
       friends: const [],
-invites: const [],
+      invites: const [],
     );
     await _render(
       tester,

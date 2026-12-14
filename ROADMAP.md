@@ -641,9 +641,15 @@ Asked about on 2026-12-14, after the game stores.
 
 - [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
       sends, for networks that block Matrix
-- [ ] **Delete your account** from Settings, through MAS's account page
+- [x] **Delete your account** from Settings, through MAS's account page
       where it allows that, said plainly first (what goes, what stays
-      on others' screens)
+      on others' screens). Settings → Delete account says what goes and
+      what stays and asks for the username typed; a password account
+      confirms with its password (and can ask the homeserver to hide its
+      messages from those who hadn't seen them), an account on an
+      authentication service finishes on its deactivate page (its
+      account page if it doesn't list one), and Miscord signs out when
+      the service ends the session
 
 ## From the feature audit (2026-12-13)
 

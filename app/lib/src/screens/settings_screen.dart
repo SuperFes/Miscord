@@ -30,6 +30,7 @@ import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
 import '../session_store.dart' show AccountInfo;
 import '../widgets/account_switcher.dart';
+import '../widgets/delete_account.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show cadenceDetails, cadenceLabels, notifyLevelLabels;
 import '../widgets/avatar.dart' show parseHexColor;
@@ -105,7 +106,12 @@ class SettingsScreen extends StatelessWidget {
     this.voice,
     this.recovery,
     this.accounts,
+    this.onAccountDeleted,
   });
+
+  /// The account's deleted: Miscord forgets it here. No way to delete it
+  /// without this.
+  final VoidCallback? onAccountDeleted;
 
   /// The accounts signed in here, first on the page so switching is where
   /// you'd look.
@@ -239,6 +245,7 @@ class SettingsScreen extends StatelessWidget {
               ]),
             ),
             _AccountPageTile(client: client),
+            if (onAccountDeleted case final deleted?) _DeleteAccountTile(client: client, onDeleted: deleted),
           ]),
         ),
         const SizedBox(height: 16),
@@ -2770,11 +2777,54 @@ class _AccountPageTileState extends State<_AccountPageTile> {
     return _LinkTile(
       icon: Icons.manage_accounts_outlined,
       title: 'Account',
-      subtitle: 'Email, password and deleting your account, on your homeserver\'s page',
+      subtitle: 'Email and password, on your homeserver\'s page',
       external: true,
       onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
     );
   }
+}
+
+/// Deleting the account, said plainly first.
+class _DeleteAccountTile extends StatelessWidget {
+  const _DeleteAccountTile({required this.client, required this.onDeleted});
+
+  final MiscordClient client;
+  final VoidCallback onDeleted;
+
+  Future<void> _delete(BuildContext context) async {
+    final page = await client.accountPage(page: AccountPage.account);
+    if (!context.mounted) return;
+    final outcome = await showDialog<DeleteAccountOutcome>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DeleteAccountDialog(
+        userId: client.userId() ?? '',
+        onServicePage: page != null,
+        delete: (password, erase) => client.deleteAccount(password: password, erase: erase),
+        open: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+      ),
+    );
+    if (!context.mounted) return;
+    switch (outcome) {
+      case DeleteAccountOutcome.deleted:
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        onDeleted();
+      case DeleteAccountOutcome.onAccountPage:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Finish on your account page. Miscord signs out once it\'s done.')),
+        );
+      case null:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _LinkTile(
+    icon: Icons.person_remove_outlined,
+    title: 'Delete account',
+    subtitle: 'For good: what goes and what stays is said first',
+    onTap: () => _delete(context),
+  );
 }
 
 Widget _sectionHeading(BuildContext context, String text, {bool small = false}) {

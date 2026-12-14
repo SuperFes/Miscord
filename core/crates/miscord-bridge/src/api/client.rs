@@ -743,6 +743,16 @@ impl MiscordClient {
         Ok(result.into())
     }
 
+    /// Deletes the account for good: signed out everywhere and out of every
+    /// room. `erase` also asks the homeserver to keep its messages from
+    /// anyone who hadn't seen them. As with signing out, this may come back
+    /// asking for the password, or with the account page to finish on.
+    pub async fn delete_account(&self, password: Option<String>, erase: bool) -> anyhow::Result<SignOut> {
+        let session = self.session.clone();
+        let result = on_runtime(async move { session.delete_account(password.as_deref(), erase).await }).await?;
+        Ok(result.into())
+    }
+
     /// The address of a page of the account's website, for accounts signed in
     /// through an authentication service; `None` for password accounts.
     pub async fn account_page(&self, page: AccountPage) -> Option<String> {

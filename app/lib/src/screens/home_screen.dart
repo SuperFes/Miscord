@@ -220,6 +220,7 @@ class HomeScreen extends StatefulWidget {
     required this.client,
     required this.onSessionChanged,
     required this.onLogout,
+    this.onAccountDeleted,
     this.media,
     this.initialServer,
     this.initialRoom,
@@ -237,6 +238,9 @@ class HomeScreen extends StatefulWidget {
   /// Tokens may have rotated; save the session again.
   final VoidCallback onSessionChanged;
   final VoidCallback onLogout;
+
+  /// The account's been deleted, from Settings.
+  final VoidCallback? onAccountDeleted;
 
   /// Where images come from; defaults to the client.
   final MediaLoader? media;
@@ -2874,6 +2878,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               onVerify: _verify,
                                               recovery: _security?.recovery,
                                               accounts: widget.accounts,
+                                              onAccountDeleted: widget.onAccountDeleted,
                                             ),
                                           ),
                                         ),

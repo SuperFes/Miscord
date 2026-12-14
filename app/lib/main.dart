@@ -601,6 +601,7 @@ class _AuthGateState extends State<AuthGate> {
       client: client,
       onSessionChanged: () => _store.save(client),
       onLogout: _logout,
+      onAccountDeleted: () => _logout(notice: 'Your account is deleted.'),
       notifications: _hub.homeNotifier(_store.account),
       places: PrefsPlaceStore(client.userId() ?? ''),
       accounts: AccountChoices(

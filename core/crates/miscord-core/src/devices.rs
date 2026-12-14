@@ -10,12 +10,14 @@
 //! the session itself heeds, and its pusher switched off (MSC3881) where
 //! the homeserver can, so a phone isn't woken at all.
 
+use std::collections::BTreeSet;
+
 use matrix_sdk::Client;
 use matrix_sdk::authentication::AuthApi;
 use matrix_sdk::ruma::OwnedDeviceId;
 use matrix_sdk::ruma::api::error::ErrorKind;
 use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata::v1::{
-    AccountManagementActionData, DeviceDeleteData,
+    AccountManagementAction, AccountManagementActionData, DeviceDeleteData,
 };
 use matrix_sdk::ruma::api::client::uiaa::{self, AuthType, MatrixUserIdentifier, UserIdentifier};
 use matrix_sdk::ruma::events::GlobalAccountDataEventType;
@@ -279,10 +281,62 @@ pub async fn sign_out(client: &Client, device_ids: &[String], password: Option<&
     }
 }
 
+/// Deletes the account for good (deactivates it): signed out everywhere,
+/// out of every room, and its name can't be taken again. `erase` also asks
+/// the homeserver to keep its messages from anyone who hadn't seen them.
+/// Like [`sign_out`]: a password account is asked for it first, and an
+/// account on an authentication service is deleted on its page.
+pub async fn delete_account(client: &Client, password: Option<&str>, erase: bool) -> Result<SignOut> {
+    if matches!(client.auth_api(), Some(AuthApi::OAuth(_)))
+        && let Some(url) = account_page(client, Page::Delete).await
+    {
+        return Ok(SignOut::AccountPage(url));
+    }
+    let account = client.account();
+    let info = match account.deactivate(None, None, erase).await {
+        Ok(_) => return Ok(SignOut::Done),
+        Err(e) => match e.as_uiaa_response() {
+            Some(info) => info.clone(),
+            None if matches!(e.client_api_error_kind(), Some(ErrorKind::Unrecognized)) => {
+                return match account_page(client, Page::Delete).await {
+                    Some(url) => Ok(SignOut::AccountPage(url)),
+                    None => Err(Error::Devices("the homeserver doesn't let apps delete accounts".into())),
+                };
+            }
+            None => return Err(e.into()),
+        },
+    };
+    if !info.flows.iter().any(|f| f.stages == [AuthType::Password]) {
+        return match account_page(client, Page::Delete).await {
+            Some(url) => Ok(SignOut::AccountPage(url)),
+            None => Err(Error::Devices(
+                "the homeserver asks for a kind of sign-in Miscord can't do yet".into(),
+            )),
+        };
+    }
+    let Some(password) = password else {
+        return Ok(SignOut::NeedsPassword);
+    };
+    let user_id = client.user_id().ok_or(Error::NotLoggedIn)?;
+    let mut auth = uiaa::Password::new(
+        UserIdentifier::Matrix(MatrixUserIdentifier::new(user_id.to_string())),
+        password.to_owned(),
+    );
+    auth.session = info.session;
+    match account.deactivate(None, Some(uiaa::AuthData::Password(auth)), erase).await {
+        Ok(_) => Ok(SignOut::Done),
+        Err(e) if e.as_uiaa_response().is_some() => Ok(SignOut::WrongPassword),
+        Err(e) => Err(e.into()),
+    }
+}
+
 /// A page of the account's website.
 pub enum Page<'a> {
     /// The account as a whole: name, email, password.
     Account,
+    /// Deleting the account, where the service has a page for it; the
+    /// account's page otherwise.
+    Delete,
     /// The list of sessions.
     Sessions,
     /// Signing these sessions out (one goes straight to it, several to the
@@ -303,10 +357,22 @@ pub async fn account_page(client: &Client, page: Page<'_>) -> Option<String> {
             AccountManagementActionData::DeviceDelete(DeviceDeleteData::new(&one))
         }
         Page::SignOut(_) => AccountManagementActionData::DevicesList,
+        Page::Delete => delete_action(&metadata.account_management_actions_supported),
     };
     metadata
         .account_management_url_with_action(action)
         .map(|url| url.to_string())
+}
+
+/// Where an authentication service deletes accounts: its own page for it,
+/// unless it lists what it can and leaves that out, when it's the
+/// account's page, if anywhere.
+fn delete_action(supported: &BTreeSet<AccountManagementAction>) -> AccountManagementActionData<'static> {
+    if supported.is_empty() || supported.contains(&AccountManagementAction::AccountDeactivate) {
+        AccountManagementActionData::AccountDeactivate
+    } else {
+        AccountManagementActionData::Profile
+    }
 }
 
 /// The name a new session gets: which app, on what.
@@ -320,4 +386,22 @@ pub fn new_device_name() -> String {
         other => other,
     };
     format!("Miscord on {os}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accounts_are_deleted_where_the_service_says() {
+        use AccountManagementAction as A;
+        let deactivate = |s: &[A]| {
+            matches!(delete_action(&s.iter().cloned().collect()), AccountManagementActionData::AccountDeactivate)
+        };
+        // Says nothing, or lists it: its own page.
+        assert!(deactivate(&[]));
+        assert!(deactivate(&[A::Profile, A::AccountDeactivate]));
+        // Lists others only: the account's page.
+        assert!(!deactivate(&[A::Profile, A::DevicesList]));
+    }
 }

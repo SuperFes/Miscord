@@ -5187,6 +5187,11 @@ impl Session {
         crate::devices::sign_out(&self.client, device_ids, password).await
     }
 
+    /// Deletes the account for good; see [`crate::devices::delete_account`].
+    pub async fn delete_account(&self, password: Option<&str>, erase: bool) -> Result<crate::devices::SignOut> {
+        crate::devices::delete_account(&self.client, password, erase).await
+    }
+
     /// A page of the account's website, for accounts on an authentication
     /// service.
     pub async fn account_page(&self, page: crate::devices::Page<'_>) -> Option<String> {

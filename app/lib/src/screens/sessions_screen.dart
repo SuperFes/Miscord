@@ -196,8 +196,8 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
         result =
             await showDialog<SignOut>(
               context: context,
-              builder: (_) => _PasswordDialog(
-                signOut: (password) => widget.client.signOutDevices(deviceIds: ids, password: password),
+              builder: (_) => PasswordDialog(
+                attempt: (password) => widget.client.signOutDevices(deviceIds: ids, password: password),
               ),
             ) ??
             result;
@@ -544,18 +544,29 @@ class _RenameSessionDialogState extends State<_RenameSessionDialog> {
   );
 }
 
-/// Asks for the account's password to sign sessions out, and tries it;
-/// a wrong one keeps the dialog open.
-class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog({required this.signOut});
+/// Asks for the account's password, to sign sessions out or for [action],
+/// and tries it; a wrong one keeps the dialog open.
+class PasswordDialog extends StatefulWidget {
+  const PasswordDialog({
+    super.key,
+    required this.attempt,
+    this.prompt = 'Enter your account password to sign out.',
+    this.action = 'Sign out',
+    this.danger = false,
+  });
 
-  final Future<SignOut> Function(String password) signOut;
+  final Future<SignOut> Function(String password) attempt;
+  final String prompt;
+  final String action;
+
+  /// The button's red, for what can't be undone.
+  final bool danger;
 
   @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
+  State<PasswordDialog> createState() => _PasswordDialogState();
 }
 
-class _PasswordDialogState extends State<_PasswordDialog> {
+class _PasswordDialogState extends State<PasswordDialog> {
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -573,7 +584,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       _error = null;
     });
     try {
-      final result = await widget.signOut(_password.text);
+      final result = await widget.attempt(_password.text);
       if (!mounted) return;
       if (result is SignOut_WrongPassword) {
         setState(() {
@@ -599,7 +610,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Enter your account password to sign out.'),
+        Text(widget.prompt),
         const SizedBox(height: 12),
         TextField(
           controller: _password,
@@ -613,7 +624,11 @@ class _PasswordDialogState extends State<_PasswordDialog> {
     ),
     actions: [
       TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: _busy ? null : _submit, child: const Text('Sign out')),
+      FilledButton(
+        style: widget.danger ? FilledButton.styleFrom(backgroundColor: context.colors.mention) : null,
+        onPressed: _busy ? null : _submit,
+        child: Text(widget.action),
+      ),
     ],
   );
 }
