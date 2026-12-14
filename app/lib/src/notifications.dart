@@ -183,7 +183,13 @@ IncomingCall? decodeRing(String? payload) {
   if (parts.length < 4) return null;
   final until = int.tryParse(parts[3]);
   if (until == null) return null;
-  return IncomingCall(roomId: parts[0], eventId: parts[1].isEmpty ? null : parts[1], caller: parts[2], untilMs: until);
+  return IncomingCall(
+    roomId: parts[0],
+    eventId: parts[1].isEmpty ? null : parts[1],
+    caller: parts[2],
+    vip: false,
+    untilMs: until,
+  );
 }
 
 RingAction ringAction(String? actionId) => switch (actionId) {
@@ -706,8 +712,9 @@ class SystemNotifier implements Notifier {
   /// closed, its ringtone over and over, full screen over the lock screen
   /// where Android lets us; on a desktop while Miscord isn't in front, a
   /// call notification that stays up. Both with Accept and Decline, until
-  /// the ring's over. Quiet hours keep it quiet, as they do messages; a
-  /// desktop's own ringtone is [quiet] when the app already plays one.
+  /// the ring's over. Quiet hours keep it quiet, as they do messages, but
+  /// for a VIP's call; a desktop's own ringtone is [quiet] when the app
+  /// already plays one.
   @override
   Future<void> ring(
     IncomingCall call,
@@ -718,7 +725,8 @@ class SystemNotifier implements Notifier {
     bool quiet = false,
   }) async {
     if (!(Platform.isAndroid || Platform.isIOS || Platform.isLinux || Platform.isWindows)) return;
-    if ((await QuietHours.load()).covers(clock())) return;
+    // A VIP's call rings through them.
+    if (!call.vip && (await QuietHours.load()).covers(clock())) return;
     final left = call.untilMs - clock().millisecondsSinceEpoch;
     if (left <= 0) return;
     final payload = encodeRing(call, account: account);

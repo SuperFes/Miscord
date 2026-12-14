@@ -20829,13 +20829,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   IncomingCall dco_decode_incoming_call(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return IncomingCall(
       roomId: dco_decode_String(arr[0]),
       caller: dco_decode_String(arr[1]),
       eventId: dco_decode_opt_String(arr[2]),
       untilMs: dco_decode_i_64(arr[3]),
+      vip: dco_decode_bool(arr[4]),
     );
   }
 
@@ -26042,11 +26043,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_caller = sse_decode_String(deserializer);
     var var_eventId = sse_decode_opt_String(deserializer);
     var var_untilMs = sse_decode_i_64(deserializer);
+    var var_vip = sse_decode_bool(deserializer);
     return IncomingCall(
       roomId: var_roomId,
       caller: var_caller,
       eventId: var_eventId,
       untilMs: var_untilMs,
+      vip: var_vip,
     );
   }
 
@@ -32282,6 +32285,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.caller, serializer);
     sse_encode_opt_String(self.eventId, serializer);
     sse_encode_i_64(self.untilMs, serializer);
+    sse_encode_bool(self.vip, serializer);
   }
 
   @protected

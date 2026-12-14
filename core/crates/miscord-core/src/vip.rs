@@ -94,7 +94,8 @@ pub async fn set(client: &Client, id: &str, on: bool) -> Result<()> {
 /// Puts the VIP rules back at the top, where a rule added since (a
 /// conversation muted) would otherwise outrank them.
 pub async fn raise(client: &Client) {
-    let settings = load(client).await;
+    // From the homeserver: one taken away a moment ago may not have synced.
+    let settings = fetch(client).await;
     for id in settings.people.iter().chain(&settings.rooms) {
         if let Err(e) = put_rule(client, id).await {
             debug!(%id, "couldn't raise a VIP push rule: {e}");

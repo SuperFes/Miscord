@@ -435,8 +435,13 @@ const MAX_DECIDED: usize = 500;
 /// disturbing, or keeps it for [`Session::background_check`] when nothing
 /// listens.
 async fn deliver(state: &NotifyState, client: &Client, n: MessageNotification, live: bool) {
-    // Sent silently: a mention still reaches the inbox, before this.
-    if n.silent || !live || crate::presence::do_not_disturb(client).await || crate::devices::silenced(client).await {
+    // Sent silently: a mention still reaches the inbox, before this. A VIP
+    // gets through that, Do Not Disturb and a pause; not a device silenced
+    // by hand.
+    if !live || crate::devices::silenced(client).await {
+        return;
+    }
+    if !n.vip && (n.silent || crate::presence::do_not_disturb(client).await) {
         return;
     }
     if state.sender.receiver_count() > 0 {

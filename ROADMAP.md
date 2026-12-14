@@ -459,8 +459,11 @@ left (picked 2026-12-13).
 
 - [ ] The timeline's scroll position per room, and search's scope and
       results while its panel's closed (moved from 0.28)
-- [ ] VIPs' calls ring through quiet hours, and their silent messages
-      still notify
+- [x] VIPs' calls ring through quiet hours, and their silent messages
+      still notify. Found on the way: a VIP's message never got past Do
+      Not Disturb or a pause (the core held it before the app's check),
+      and setting a VIP room's level to all messages took its VIP rule
+      away; both fixed, tried on Synapse
 
 ## Activity, server by server (for a coming release)
 

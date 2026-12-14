@@ -282,7 +282,10 @@ impl MiscordClient {
             let found = session.background_check(Duration::from_secs(25)).await?;
             Ok::<_, miscord_core::Error>(BackgroundFound {
                 notifications: found.into_iter().map(Into::into).collect(),
-                rings: session.ringing().iter().map(Into::into).collect(),
+                rings: crate::api::calls::IncomingCall::marked(
+                    session.ringing().iter().map(Into::into),
+                    &session.vip_settings().await,
+                ),
             })
         })
         .await

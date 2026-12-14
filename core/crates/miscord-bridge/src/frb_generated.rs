@@ -26535,11 +26535,13 @@ impl SseDecode for crate::api::calls::IncomingCall {
         let mut var_caller = <String>::sse_decode(deserializer);
         let mut var_eventId = <Option<String>>::sse_decode(deserializer);
         let mut var_untilMs = <i64>::sse_decode(deserializer);
+        let mut var_vip = <bool>::sse_decode(deserializer);
         return crate::api::calls::IncomingCall {
             room_id: var_roomId,
             caller: var_caller,
             event_id: var_eventId,
             until_ms: var_untilMs,
+            vip: var_vip,
         };
     }
 }
@@ -34967,6 +34969,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::IncomingCall {
             self.caller.into_into_dart().into_dart(),
             self.event_id.into_into_dart().into_dart(),
             self.until_ms.into_into_dart().into_dart(),
+            self.vip.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -39750,6 +39753,7 @@ impl SseEncode for crate::api::calls::IncomingCall {
         <String>::sse_encode(self.caller, serializer);
         <Option<String>>::sse_encode(self.event_id, serializer);
         <i64>::sse_encode(self.until_ms, serializer);
+        <bool>::sse_encode(self.vip, serializer);
     }
 }
 

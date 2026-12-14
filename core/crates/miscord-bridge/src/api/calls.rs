@@ -38,6 +38,15 @@ pub struct IncomingCall {
     pub event_id: Option<String>,
     /// When it stops ringing, in ms since the epoch.
     pub until_ms: i64,
+    /// From a VIP, or in a VIP's conversation: it rings through quiet hours.
+    pub vip: bool,
+}
+
+impl IncomingCall {
+    /// `rings` marked as from VIPs or not, as `vips` has it.
+    pub(crate) fn marked(rings: impl IntoIterator<Item = Self>, vips: &miscord_core::vip::VipSettings) -> Vec<Self> {
+        rings.into_iter().map(|r| Self { vip: vips.covers(&r.room_id, &r.caller), ..r }).collect()
+    }
 }
 
 impl From<&miscord_core::calls::Ring> for IncomingCall {
@@ -47,6 +56,7 @@ impl From<&miscord_core::calls::Ring> for IncomingCall {
             caller: r.caller.clone(),
             event_id: r.event_id.clone(),
             until_ms: r.until_ms as i64,
+            vip: false,
         }
     }
 }
@@ -534,10 +544,12 @@ impl MiscordClient {
     /// Stream the calls ringing us: now, then every change.
     #[frb(sync)]
     pub fn watch_rings(&self, sink: StreamSink<Vec<IncomingCall>>) {
-        let mut rx = self.session().rings();
+        let session = self.session();
+        let mut rx = session.rings();
         RUNTIME.spawn(async move {
             loop {
                 let rings: Vec<IncomingCall> = rx.borrow_and_update().values().map(Into::into).collect();
+                let rings = IncomingCall::marked(rings, &session.vip_settings().await);
                 if sink.add(rings).is_err() || rx.changed().await.is_err() {
                     break;
                 }

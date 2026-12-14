@@ -153,16 +153,26 @@ pub async fn set_room_level(
     new: NotifyLevel,
     keep_rule: bool,
 ) -> Result<()> {
-    let result = if !keep_rule && mode(new) == default_mode(settings, room).await {
-        settings.delete_user_defined_room_rules(room.room_id()).await
-    } else {
-        settings.set_room_notification_mode(room.room_id(), mode(new)).await
+    let mut changes = settings.subscribe_to_changes();
+    let apply = async || {
+        if !keep_rule && mode(new) == default_mode(settings, room).await {
+            settings.delete_user_defined_room_rules(room.room_id()).await
+        } else {
+            settings.set_room_notification_mode(room.room_id(), mode(new)).await
+        }
     };
-    result.map_err(|e| Error::Notifications(e.to_string()))?;
-    // A room's new rule goes above the VIPs': they go back on top.
-    if new != NotifyLevel::All {
-        crate::vip::raise(&room.client()).await;
+    let mut result = apply().await;
+    // A rule taken away a moment ago (a VIP's) that the SDK hasn't heard
+    // of yet: once it has, again.
+    if matches!(result, Err(matrix_sdk::NotificationSettingsError::UnableToRemovePushRule)) {
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(5), changes.recv()).await;
+        result = apply().await;
     }
+    result.map_err(|e| Error::Notifications(e.to_string()))?;
+    // The SDK takes a VIP room's rule as one of the room's own and may take
+    // it away; and a room's new rule goes above the VIPs'. They go back,
+    // on top.
+    crate::vip::raise(&room.client()).await;
     Ok(())
 }
 

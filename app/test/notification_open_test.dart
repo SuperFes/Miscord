@@ -175,16 +175,16 @@ void main() {
   });
 
   test('a ring\'s payload carries its room, event, caller and end, and is no message\'s', () {
-    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 1234);
+    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', vip: false, untilMs: 1234);
     expect(decodeRing(encodeRing(call)), call);
-    const old = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', untilMs: 1234);
+    const old = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', vip: false, untilMs: 1234);
     expect(decodeRing(encodeRing(old)), old, reason: 'the older form has no event');
     expect(decodeTarget(encodeRing(call)), isNull);
     expect(decodeRing(encodeTarget(_n())), isNull);
     expect(ringNotificationId('!dm1'), isNot(notificationId('!dm1')));
   });
 
-  const ring = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 1234);
+  const ring = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', vip: false, untilMs: 1234);
 
   testWidgets('a ring that launched the app rings on in it, in its DM', (tester) async {
     final client = FakeClient();
@@ -277,7 +277,13 @@ void main() {
     final client = _Notifying();
     final notifier = _Notifier(null);
     await _home(tester, client: client, notifier: notifier);
-    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 99999999999999);
+    const call = IncomingCall(
+      roomId: '!dm1',
+      caller: '@kai:example.org',
+      eventId: r'$ring',
+      vip: false,
+      untilMs: 99999999999999,
+    );
     client.ringing.add(const [call]);
     await tester.pump(const Duration(milliseconds: 200));
     expect(notifier.rang, isEmpty, reason: 'in front, the incoming call card is enough');

@@ -1958,7 +1958,8 @@ void main() {
   });
 
   testWidgets('phone: someone calling, over the DMs', (tester) async {
-    final client = FakeClient()..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org', untilMs: 0)];
+    final client = FakeClient()
+      ..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org', vip: false, untilMs: 0)];
     await _render(tester, const Size(400, 860), 'call_incoming_phone.png', server: null, room: null, client: client);
   });
 

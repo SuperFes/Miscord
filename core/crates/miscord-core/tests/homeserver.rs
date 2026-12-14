@@ -8548,6 +8548,23 @@ async fn vips_get_through_a_muted_channel() {
     assert_eq!(n.body, "in a VIP channel");
     assert!(n.vip);
     assert!(me.set_vip(a.user_id().unwrap().as_str(), true).await.is_err());
+
+    // Through Do Not Disturb, and sent silently, still.
+    me.set_presence_status(miscord_core::presence::Status::Busy).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    send("while busy").await;
+    let n = body_of(&mut notes, WAIT).await.expect("the VIP didn't get through Do Not Disturb");
+    assert_eq!(n.body, "while busy");
+    let silent = serde_json::json!({ "msgtype": "m.text", "body": "shh, but it's a VIP", "com.miscord.silent": true });
+    room.send_raw("m.room.message", silent).await.unwrap();
+    let n = body_of(&mut notes, WAIT).await.expect("the VIP's silent message didn't get through");
+    assert_eq!(n.body, "shh, but it's a VIP");
+    // Not a VIP: Do Not Disturb holds.
+    me.set_vip(shared.as_str(), false).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    me.set_notify_level(shared.as_str(), NotifyLevel::All).await.unwrap();
+    send("busy, so quiet").await;
+    assert_eq!(body_of(&mut notes, Duration::from_secs(4)).await, None);
 }
 
 /// A reply soon after we post in a conversation comes marked as us being
