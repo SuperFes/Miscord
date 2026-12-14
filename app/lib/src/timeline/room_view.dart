@@ -558,6 +558,8 @@ class _RoomViewState extends State<RoomView> {
   Widget _searchPanel({required VoidCallback onClose, required ValueChanged<MessageNotification> onOpen}) =>
       SearchPanel(
         key: ValueKey(('search', widget.serverId ?? widget.roomId)),
+        // Per account: two can be in the same server.
+        memoryKey: '${widget.client.userId()}/${widget.serverId ?? widget.roomId}',
         client: widget.client,
         scopes: _searchScopes,
         query: _searchQuery,

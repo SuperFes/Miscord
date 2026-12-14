@@ -74,6 +74,51 @@ class SearchButton extends StatelessWidget {
   }
 }
 
+/// A search as its panel left it: what was searched, where, what came
+/// back and how far it had paged.
+class _KeptSearch {
+  _KeptSearch({
+    required this.query,
+    required this.scope,
+    required this.results,
+    required this.more,
+    required this.search,
+    required this.problem,
+    required this.at,
+  });
+
+  final String query;
+  final int scope;
+  final List<MessageNotification> results;
+  final bool more;
+  final MessageSearch? search;
+  final String? problem;
+  final DateTime at;
+}
+
+/// The last few searches, by [SearchPanel.memoryKey], newest last.
+final _kept = <String, _KeptSearch>{};
+
+/// How long a kept search's results are shown as they were, before it's
+/// searched again for what's come in since.
+const _keptFor = Duration(minutes: 5);
+
+void _keep(String key, _KeptSearch search) {
+  _kept.remove(key)?.search?.dispose();
+  _kept[key] = search;
+  while (_kept.length > 5) {
+    _kept.remove(_kept.keys.first)?.search?.dispose();
+  }
+}
+
+/// Forgets every kept search.
+void forgetSearches() {
+  for (final kept in _kept.values) {
+    kept.search?.dispose();
+  }
+  _kept.clear();
+}
+
 /// Searches messages in one of [scopes] and lists what it finds, newest
 /// first; tapping one opens it.
 class SearchPanel extends StatefulWidget {
@@ -88,7 +133,12 @@ class SearchPanel extends StatefulWidget {
     this.onQueryChanged,
     this.members = const [],
     this.channels = const {},
+    this.memoryKey,
   });
+
+  /// Where its search is kept while the panel's closed: the scope picked,
+  /// and the results, for a few minutes.
+  final String? memoryKey;
 
   /// Who `from:` can name.
   final List<Member> members;
@@ -143,9 +193,22 @@ class _SearchPanelState extends State<SearchPanel> {
     super.initState();
     // Suggestions follow the box's focus and text.
     _focus.addListener(() => setState(() {}));
-    if (widget.query.trim().isNotEmpty) {
+    final kept = switch (widget.memoryKey) {
+      final key? => _kept.remove(key),
+      null => null,
+    };
+    if (kept != null && kept.scope < widget.scopes.length) _scope = kept.scope;
+    if (kept != null && kept.query == widget.query.trim() && clock().difference(kept.at) < _keptFor) {
+      _searched = kept.query;
+      _results = kept.results;
+      _more = kept.more;
+      _search = kept.search;
+      _problem = kept.problem;
+    } else if (widget.query.trim().isNotEmpty) {
+      kept?.search?.dispose();
       _run();
     } else {
+      kept?.search?.dispose();
       WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
     }
   }
@@ -165,7 +228,22 @@ class _SearchPanelState extends State<SearchPanel> {
   @override
   void dispose() {
     _pause?.cancel();
-    _search?.dispose();
+    if (widget.memoryKey case final key? when _searched.isNotEmpty || _scope != 0) {
+      _keep(
+        key,
+        _KeptSearch(
+          query: _searched,
+          scope: _scope,
+          results: _results,
+          more: _more,
+          search: _search,
+          problem: _problem,
+          at: clock(),
+        ),
+      );
+    } else {
+      _search?.dispose();
+    }
     _field.dispose();
     _focus.dispose();
     super.dispose();

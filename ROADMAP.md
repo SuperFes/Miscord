@@ -457,8 +457,12 @@ left (picked 2026-12-13).
 
 ### Left from 0.28
 
-- [ ] The timeline's scroll position per room, and search's scope and
-      results while its panel's closed (moved from 0.28)
+- [x] The timeline's scroll position per room, and search's scope and
+      results while its panel's closed (moved from 0.28). The scroll
+      position turned out to be there already (cce919f, kept across
+      restarts too); search now keeps the last five searches, by server
+      or room and account, their scope, results and paging, shown as
+      they were for five minutes and searched again after
 - [x] VIPs' calls ring through quiet hours, and their silent messages
       still notify. Found on the way: a VIP's message never got past Do
       Not Disturb or a pause (the core held it before the app's check),

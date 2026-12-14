@@ -116,6 +116,28 @@ void main() {
     expect(_inPanel(find.text('2 results')), findsOneWidget);
   });
 
+  testWidgets('closed and opened again, search comes back with its scope and results, not searching again', (
+    tester,
+  ) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space');
+    await tester.tap(_inPanel(find.text('#miscord-dev')).first);
+    await _settle(tester);
+    final searched = client.searches.length;
+    expect(_inPanel(find.text('2 results')), findsOneWidget);
+
+    await tester.tap(_inPanel(find.byTooltip('Close')));
+    await _settle(tester);
+    expect(find.byType(SearchPanel), findsNothing);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    expect(_inPanel(find.text('2 results')), findsOneWidget);
+    expect(client.searches.length, searched, reason: 'the results were kept');
+    expect(tester.widget<TextField>(_inPanel(find.byType(TextField))).controller!.text, 'space');
+  });
+
   testWidgets('on a phone, search is a page that closes on opening a result', (tester) async {
     await _channel(tester, size: const Size(400, 860));
     await tester.tap(find.byTooltip('Search'));

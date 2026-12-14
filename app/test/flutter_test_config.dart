@@ -6,6 +6,7 @@ import 'package:miscord/src/screens/pack_browser.dart' show forgetBrowsedPacks;
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/widgets/gif_picker.dart' show forgetGifCategories;
 import 'package:miscord/src/timeline/drafts.dart';
+import 'package:miscord/src/timeline/search.dart' show forgetSearches;
 
 /// Every test starts with empty message boxes and open categories: they
 /// live for the app's run, which in tests is the whole file.
@@ -16,6 +17,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     forgetDiscover();
     forgetGifCategories();
     forgetBrowsedPacks();
+    forgetSearches();
   });
   await testMain();
 }
