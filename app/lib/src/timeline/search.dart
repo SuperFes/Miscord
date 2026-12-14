@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show KeyUpEvent, LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../screen_security.dart';
 import '../rust/api/client.dart';
 import '../rust/api/search.dart';
 import '../rust/api/types.dart';
@@ -256,6 +257,7 @@ class _SearchPanelState extends State<SearchPanel> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
+              enableIMEPersonalizedLearning: !incognitoKeyboard.value,
               controller: _field,
               focusNode: _focus,
               autofocus: widget.query.isEmpty,

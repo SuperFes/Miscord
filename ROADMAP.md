@@ -443,9 +443,10 @@ left (picked 2026-12-13).
       a fragment activity now, for the biometric prompt
   - [ ] Tried on a real phone: the fingerprint prompt, and locking on
         leaving
-- [ ] **Screen security** on Android: no screenshots and a blank preview
+- [x] **Screen security** on Android: no screenshots and a blank preview
       in the app switcher (`FLAG_SECURE`), if chosen; an incognito
-      keyboard (no learning from what's typed)
+      keyboard (no learning from what's typed) in the message box and
+      search, on Android and iOS
 - [ ] **NSFW channels**: marked by the server's admins, behind a "you're
       18 or over" the first time, media blurred until tapped; and a
       setting to blur pictures in DMs from people you share no server

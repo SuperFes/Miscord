@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/app_lock.dart';
+import 'src/screen_security.dart';
 import 'src/widgets/lock_screen.dart';
 import 'src/about.dart';
 import 'src/account_prefs.dart';
@@ -81,6 +82,7 @@ Future<void> main(List<String> args) async {
   unawaited(desktop.start());
   // Before the first frame, so nothing shows unlocked.
   unawaited(AppLock.instance.load());
+  unawaited(loadScreenSecurity());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
   if (Platform.isLinux) unawaited(AppImageEntry().refresh());
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));

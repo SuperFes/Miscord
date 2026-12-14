@@ -9,6 +9,7 @@ import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -87,6 +88,15 @@ class MainActivity : FlutterFragmentActivity() {
                 // chosen one enabled. Some launchers move or drop a home
                 // screen shortcut when this changes.
                 "appIcon" -> result.success(ICONS.firstOrNull { aliasEnabled(it) } ?: "default")
+                // No screenshots, recordings or app switcher preview, if chosen.
+                "secure" -> {
+                    if (call.arguments == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(null)
+                }
                 // The keyboard's insets sent again, as they can go stale when
                 // it's put away while Miscord isn't listening (paused, between
                 // screens): Flutter keeps room for a keyboard that's gone.

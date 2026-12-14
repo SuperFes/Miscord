@@ -40,6 +40,7 @@ import '../call_platform.dart' show allowRingingFullScreen, canRingFullScreen;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../notification_privacy.dart';
+import '../screen_security.dart';
 import '../widgets/app_lock_settings.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
@@ -1750,6 +1751,35 @@ class _PrivacySectionState extends State<PrivacySection> {
       children: [
         _sectionHeading(context, 'Privacy'),
         AppLockSettings(),
+        if (Theme.of(context).platform == TargetPlatform.android)
+          ValueListenableBuilder(
+            valueListenable: secureScreen,
+            builder: (context, on, _) => SwitchListTile(
+              key: const ValueKey('secure-screen'),
+              contentPadding: EdgeInsets.zero,
+              value: on,
+              onChanged: (on) => setSecureScreen(on),
+              title: title('Screen security'),
+              subtitle: detail(
+                'No screenshots or screen recordings of Miscord, and a blank card for it in the app switcher.',
+              ),
+            ),
+          ),
+        if (Theme.of(context).platform case TargetPlatform.android || TargetPlatform.iOS)
+          ValueListenableBuilder(
+            valueListenable: incognitoKeyboard,
+            builder: (context, on, _) => SwitchListTile(
+              key: const ValueKey('incognito-keyboard'),
+              contentPadding: EdgeInsets.zero,
+              value: on,
+              onChanged: (on) => setIncognitoKeyboard(on),
+              title: title('Incognito keyboard'),
+              subtitle: detail(
+                'Asks the keyboard not to learn from or suggest what you type in messages and searches. Most '
+                'keyboards go along with it.',
+              ),
+            ),
+          ),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

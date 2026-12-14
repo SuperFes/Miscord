@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/gifs.dart';
 import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/screen_security.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
@@ -52,6 +53,44 @@ void main() {
     expect(client.privacySettings.sendHistory, SendHistory.askFirst);
   });
 
+  testWidgets('on a phone, screen security and an incognito keyboard are kept on this device', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() {
+      secureScreen.value = false;
+      incognitoKeyboard.value = false;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ListView(children: [PrivacySection(client: FakeClient())]),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('secure-screen')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('incognito-keyboard')));
+    await tester.pump();
+    expect((secureScreen.value, incognitoKeyboard.value), (true, true));
+    secureScreen.value = false;
+    incognitoKeyboard.value = false;
+    await loadScreenSecurity();
+    expect((secureScreen.value, incognitoKeyboard.value), (true, true), reason: 'read back');
+  });
+
+  testWidgets('on a desktop, neither is offered', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: ListView(children: [PrivacySection(client: FakeClient())]),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('secure-screen')), findsNothing);
+    expect(find.byKey(const ValueKey('incognito-keyboard')), findsNothing);
+  });
+
   testWidgets('with keys for more than one, the GIF search can be picked', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final keys = gifKeys;
@@ -59,6 +98,10 @@ void main() {
       gifKeys = keys;
       chosenGifProvider.value = null;
     });
+    // Tall enough for the whole section: a dropdown's menu opens in view.
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     Future<void> show() async {
       await tester.pumpWidget(
         MaterialApp(

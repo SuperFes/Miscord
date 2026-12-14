@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../screen_security.dart';
 import '../clock.dart';
 import 'message_tile.dart' show formatStamp;
 
@@ -792,6 +793,9 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         onTap: onTap,
         keyboardType: TextInputType.multiline,
         textCapitalization: TextCapitalization.sentences,
+        // An incognito keyboard, if chosen: no learning from what's typed.
+        enableIMEPersonalizedLearning: !incognitoKeyboard.value,
+        enableSuggestions: !incognitoKeyboard.value,
         // Phones check with the keyboard's checker; desktop
         // underlines through the controller.
         spellCheckConfiguration: checksHere || !spellingSettings.value.spelling
