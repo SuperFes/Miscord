@@ -274,7 +274,7 @@ the homeserver; this is for what's on this computer only.
       launcher's right-click actions on Linux
 - [x] Inline replies in KDE's notifications (section 1)
 
-## Next: 0.28, quieter, and nothing locked away
+## 0.28, quieter, and nothing locked away (released 2026-12-13)
 
 Fewer and better notifications, history that opens for whoever joins,
 and two of 1.0's basics that can't wait: rooms moving to version 12 on
@@ -347,9 +347,8 @@ From an audit (2026-12-13) of state kept only by a screen.
       servers and Discord's bring-over can't be lost or started twice
 - [x] Collapsed categories, Discover, GIF categories, packs and sessions
       come back as they were
-- [ ] The timeline's scroll position per room (opening around where it
-      was read, rather than at the bottom)
-- [ ] Search's scope and results kept while its panel's closed
+- [ ] Moved to 0.29: the timeline's scroll position per room, and
+      search's scope and results while its panel's closed
 
 ### History for newcomers, asked for and sent on its own
 
@@ -407,6 +406,45 @@ there, and their Miscord answers, without anyone having to do anything.
       messages folded away, nothing of theirs notifying, and a list in
       Settings → Privacy with Unblock
 
+## Next: 0.29, the everyday basics, kept private
+
+The audit's everyday basics, app lock and NSFW channels, and what 0.28
+left (picked 2026-12-13).
+
+### Everyday basics
+
+- [ ] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
+      which Miscord already reads from Element and clears)
+- [ ] **Edit history**: "(edited)" opens the message's earlier versions,
+      oldest first, for everyone who could see it
+- [ ] **Alt text on pictures you send**: a description field in the
+      upload's preview, sent as the spec's alt text and read by screen
+      readers; shown on hover or long press where it's there
+- [ ] **Hide message text in notifications**, if chosen: "New message
+      in #general", or only "New message", on the lock screen or
+      everywhere
+- [ ] **Math**: formulas Element sends (`data-mx-maths`) drawn as math,
+      and `$…$` / `$$…$$` in the message box sending them
+
+### Privacy and safety
+
+- [ ] **App lock**: a PIN, fingerprint or face to open Miscord, after a
+      chosen time away; notifications say nothing while locked
+- [ ] **Screen security** on Android: no screenshots and a blank preview
+      in the app switcher (`FLAG_SECURE`), if chosen; an incognito
+      keyboard (no learning from what's typed)
+- [ ] **NSFW channels**: marked by the server's admins, behind a "you're
+      18 or over" the first time, media blurred until tapped; and a
+      setting to blur pictures in DMs from people you share no server
+      with, as Discord's sensitive media filter
+
+### Left from 0.28
+
+- [ ] The timeline's scroll position per room, and search's scope and
+      results while its panel's closed (moved from 0.28)
+- [ ] VIPs' calls ring through quiet hours, and their silent messages
+      still notify
+
 ## Activity, server by server (for a coming release)
 
 What you're playing and listening to, shown only where you choose
@@ -442,9 +480,8 @@ every server at once.
 
 What other apps have and Miscord had nowhere, nor on this list (each
 looked for in the code first), and what a chat app ahead of its time
-could do. All agreed as worth doing; releases not yet picked. First up,
-if nothing says otherwise: the everyday basics, app lock and NSFW
-channels; then friends, background blur and bot buttons.
+could do. All agreed as worth doing; releases not yet picked. The everyday basics, app lock and NSFW channels went to 0.29; next
+friends, background blur and bot buttons.
 
 **Pictures, your way**
 
@@ -463,18 +500,6 @@ channels; then friends, background blur and bot buttons.
 
 **Everyday basics**
 
-- [ ] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
-      which Miscord already reads from Element and clears)
-- [ ] **Edit history**: "(edited)" opens the message's earlier versions,
-      oldest first, for everyone who could see it
-- [ ] **Alt text on pictures you send**: a description field in the
-      upload's preview, sent as the spec's alt text and read by screen
-      readers; shown on hover or long press where it's there
-- [ ] **Math**: formulas Element sends (`data-mx-maths`) drawn as math,
-      and `$…$` / `$$…$$` in the message box sending them
-- [ ] **Hide message text in notifications**, if chosen: "New message
-      in #general", or only "New message", on the lock screen or
-      everywhere
 - [ ] **Folders for DMs and rooms**, as server folders are and as
       Telegram's: filters of your own (Work, Family, Bots) on Home
 - [ ] **More than one window** on desktop: open a channel in a window of
@@ -482,17 +507,8 @@ channels; then friends, background blur and bot buttons.
 
 **Privacy and safety**
 
-- [ ] **App lock**: a PIN, fingerprint or face to open Miscord, after a
-      chosen time away; notifications say nothing while locked
-- [ ] **Screen security** on Android: no screenshots and a blank preview
-      in the app switcher (`FLAG_SECURE`), if chosen; an incognito
-      keyboard (no learning from what's typed)
 - [ ] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
       sends, for networks that block Matrix
-- [ ] **NSFW channels**: marked by the server's admins, behind a "you're
-      18 or over" the first time, media blurred until tapped; and a
-      setting to blur pictures in DMs from people you share no server
-      with, as Discord's sensitive media filter
 - [ ] **Lockdown during a raid**: one switch in server settings pausing
       invites and joins (and knocking), and what newcomers can send,
       until turned off or a chosen time
