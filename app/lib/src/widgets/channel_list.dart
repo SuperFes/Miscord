@@ -1233,6 +1233,23 @@ class ChannelRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (ch.nsfw)
+              Tooltip(
+                message: 'Age-restricted',
+                child: Container(
+                  key: ValueKey('nsfw-${ch.roomId}'),
+                  margin: const EdgeInsets.only(left: 4, right: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: c.textFaint),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    '18+',
+                    style: TextStyle(color: c.textFaint, fontSize: 10, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
             if (!ch.joined && hover)
               Text(
                 'Join',

@@ -93,6 +93,9 @@ pub struct ChildLink {
     /// The symbol the channel is shown with (`com.miscord.symbol`), by name.
     #[serde(default)]
     pub symbol: Option<String>,
+    /// Marked by the server's admins as for adults (`com.miscord.nsfw`).
+    #[serde(default)]
+    pub nsfw: bool,
 }
 
 /// Everything the tree builder needs to know about one room.
@@ -164,6 +167,10 @@ pub struct Channel {
     /// Upgraded to this room, which we haven't joined yet.
     #[serde(default)]
     pub moved_to: Option<String>,
+    /// Marked by the server's admins as for adults: behind an "18 or over"
+    /// the first time, its pictures blurred till tapped.
+    #[serde(default)]
+    pub nsfw: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -319,6 +326,7 @@ impl<'a> Index<'a> {
                 symbol: link.symbol.clone().or_else(|| room.announcement.then(|| ANNOUNCEMENT.to_owned())),
                 own_symbol: link.symbol.clone(),
                 moved_to: room.successor.clone(),
+                nsfw: link.nsfw,
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -335,6 +343,7 @@ impl<'a> Index<'a> {
                 symbol: link.symbol.clone(),
                 own_symbol: link.symbol.clone(),
                 moved_to: None,
+                nsfw: link.nsfw,
             },
         }
     }

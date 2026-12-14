@@ -41,6 +41,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../notification_privacy.dart';
 import '../screen_security.dart';
+import '../sensitive.dart';
 import '../widgets/app_lock_settings.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
@@ -1780,6 +1781,20 @@ class _PrivacySectionState extends State<PrivacySection> {
               ),
             ),
           ),
+        ValueListenableBuilder(
+          valueListenable: blurStrangerPictures,
+          builder: (context, on, _) => SwitchListTile(
+            key: const ValueKey('blur-strangers'),
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setBlurStrangerPictures(on),
+            title: title('Blur pictures from strangers'),
+            subtitle: detail(
+              'In DMs from people you share no server with, pictures and videos stay blurred till you tap them. '
+              'Kept on this device.',
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

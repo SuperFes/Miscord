@@ -2721,19 +2721,37 @@ impl Session {
     }
 
     /// How a channel is listed in `parent_id`, its category or server:
-    /// whether new members join it straight away, and the symbol it's shown
-    /// with, `None` for its kind's own.
+    /// whether new members join it straight away, the symbol it's shown
+    /// with (`None` for its kind's own), and whether it's for adults.
     pub async fn set_channel_listing(
         &self,
         parent_id: &str,
         channel_id: &str,
         suggested: bool,
         symbol: Option<&str>,
+        nsfw: bool,
     ) -> Result<()> {
         let channel = matrix_sdk::ruma::OwnedRoomId::try_from(channel_id)?;
-        crate::servers::set_channel_listing(&self.joined_room(parent_id)?, &channel, suggested, symbol).await?;
+        crate::servers::set_channel_listing(&self.joined_room(parent_id)?, &channel, suggested, symbol, nsfw).await?;
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// Whether `user_id` is in any server we're in, as far as this device
+    /// knows its members: for blurring pictures in DMs from strangers.
+    pub async fn shares_server(&self, user_id: &str) -> Result<bool> {
+        let user = OwnedUserId::try_from(user_id)?;
+        for room in self.client.joined_rooms() {
+            if !room.is_space() {
+                continue;
+            }
+            if let Ok(Some(member)) = room.get_member_no_sync(&user).await
+                && *member.membership() == matrix_sdk::ruma::events::room::member::MembershipState::Join
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// A channel's permission overrides for roles, and whether we may change

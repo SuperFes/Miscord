@@ -283,6 +283,8 @@ pub struct Channel {
     /// The symbol it was given itself, if any; [Self::symbol] can be an
     /// announcement channel's megaphone.
     pub own_symbol: Option<String>,
+    /// For adults: behind an "18 or over" the first time, pictures blurred.
+    pub nsfw: bool,
     /// Upgraded to this room, which we haven't joined yet.
     pub moved_to: Option<String>,
 }
@@ -508,6 +510,7 @@ impl From<spaces::Channel> for Channel {
             avatar_url: c.avatar_url,
             symbol: c.symbol,
             own_symbol: c.own_symbol,
+            nsfw: c.nsfw,
             moved_to: c.moved_to,
         }
     }

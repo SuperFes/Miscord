@@ -447,10 +447,13 @@ left (picked 2026-12-13).
       in the app switcher (`FLAG_SECURE`), if chosen; an incognito
       keyboard (no learning from what's typed) in the message box and
       search, on Android and iOS
-- [ ] **NSFW channels**: marked by the server's admins, behind a "you're
+- [x] **NSFW channels**: marked by the server's admins, behind a "you're
       18 or over" the first time, media blurred until tapped; and a
       setting to blur pictures in DMs from people you share no server
-      with, as Discord's sensitive media filter
+      with, as Discord's sensitive media filter. The mark is
+      `com.miscord.nsfw` on the channel's `m.space.child` link (the spec
+      has none), so it's known before joining; "18 or over" is kept per
+      account on the device
 
 ### Left from 0.28
 

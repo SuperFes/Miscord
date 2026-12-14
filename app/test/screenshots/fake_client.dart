@@ -37,6 +37,7 @@ Channel _ch(
   bool joined = true,
   NotifyLevel notify = NotifyLevel.all,
   bool private = false,
+  bool nsfw = false,
 }) => Channel(
   roomId: id,
   name: name,
@@ -48,6 +49,7 @@ Channel _ch(
   unread: unread ?? _none,
   notify: notify,
   private: private,
+  nsfw: nsfw,
 );
 
 final sampleServers = ServerList(
@@ -2317,8 +2319,8 @@ class FakeClient implements MiscordClient {
   @override
   void serverOpened({required String spaceId}) {}
 
-  /// Listings set, as (parent, channel, joins new members, symbol).
-  final listings = <(String, String, bool, String?)>[];
+  /// Listings set, as (parent, channel, joins new members, symbol, for adults).
+  final listings = <(String, String, bool, String?, bool)>[];
 
   @override
   Future<void> setChannelListing({
@@ -2326,7 +2328,14 @@ class FakeClient implements MiscordClient {
     required String channelId,
     required bool suggested,
     String? symbol,
-  }) async => listings.add((parentId, channelId, suggested, symbol));
+    required bool nsfw,
+  }) async => listings.add((parentId, channelId, suggested, symbol, nsfw));
+
+  /// Who's in a server with us, for blurring strangers' pictures.
+  var serverPeople = <String>{};
+
+  @override
+  Future<bool> sharesServer({required String userId}) async => serverPeople.contains(userId);
 
   @override
   Future<void> setSlowMode({required String roomId, required int seconds}) async =>

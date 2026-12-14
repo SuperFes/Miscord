@@ -5740,8 +5740,10 @@ async fn channels_are_listed_with_symbols_and_joined_as_set() {
     let rules = session.create_channel(&server_id, Some(&category), "rules", ChannelKind::Text, false).await.unwrap();
     let news = session.create_channel(&server_id, Some(&category), "news", ChannelKind::Text, false).await.unwrap();
 
-    session.set_channel_listing(&category, &rules, false, Some("rules")).await.unwrap();
-    assert!(session.set_channel_listing(&category, &rules, false, Some("Not A Symbol")).await.is_err());
+    session.set_channel_listing(&category, &rules, false, Some("rules"), false).await.unwrap();
+    assert!(session.set_channel_listing(&category, &rules, false, Some("Not A Symbol"), false).await.is_err());
+    // Marked for adults, which the newcomer knows before joining.
+    session.set_channel_listing(&category, &news, true, None, true).await.unwrap();
     let announcing = ChannelOverrides {
         overrides: vec![Override { role_id: EVERYONE.into(), allow: Permissions::empty(), deny: Permissions::SEND_MESSAGES }],
     };
@@ -5750,8 +5752,8 @@ async fn channels_are_listed_with_symbols_and_joined_as_set() {
         list.servers.iter().find(|s| s.space_id == server_id).and_then(|s| s.all_channels().find(|c| c.room_id == id).cloned())
     };
     wait_for(&session, "the owner sees both symbols", |list| {
-        channel(list, &rules).is_some_and(|c| c.symbol.as_deref() == Some("rules") && !c.suggested)
-            && channel(list, &news).is_some_and(|c| c.symbol.as_deref() == Some(ANNOUNCEMENT))
+        channel(list, &rules).is_some_and(|c| c.symbol.as_deref() == Some("rules") && !c.suggested && !c.nsfw)
+            && channel(list, &news).is_some_and(|c| c.symbol.as_deref() == Some(ANNOUNCEMENT) && c.nsfw)
     })
     .await;
 
@@ -5760,12 +5762,13 @@ async fn channels_are_listed_with_symbols_and_joined_as_set() {
     wait_for(&second, "news joined with its megaphone, rules left with its symbol", |list| {
         channel(list, &news).is_some_and(|c| c.joined && c.symbol.as_deref() == Some(ANNOUNCEMENT))
             && channel(list, &rules).is_some_and(|c| !c.joined && c.symbol.as_deref() == Some("rules"))
+            && channel(list, &news).is_some_and(|c| c.nsfw)
     })
     .await;
 
     // Back to joined by newcomers, with its kind's own symbol.
     // The newcomer isn't in the category itself: opening the server asks again.
-    session.set_channel_listing(&category, &rules, true, None).await.unwrap();
+    session.set_channel_listing(&category, &rules, true, None, false).await.unwrap();
     tokio::time::sleep(Duration::from_secs(10)).await;
     second.server_opened(&server_id);
     wait_for(&second, "rules plain again", |list| {

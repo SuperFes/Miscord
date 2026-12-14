@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../sensitive.dart';
 import '../blocking.dart';
 import '../followed_threads.dart';
 import '../links.dart';
@@ -159,6 +160,41 @@ class _RoomViewState extends State<RoomView> {
   /// This channel's symbol, from the server's channels.
   String? get _symbol => widget.channels.where((c) => c.roomId == widget.roomId).firstOrNull?.symbol;
 
+  /// Marked by the server's admins as for adults.
+  bool get _nsfw => widget.channels.where((c) => c.roomId == widget.roomId).firstOrNull?.nsfw ?? false;
+
+  /// Whether we've said we're 18 or over; null till known.
+  bool? _adultOk;
+
+  /// A DM from someone we share no server with, whose pictures are blurred
+  /// if that's chosen.
+  bool _strangerDm = false;
+
+  /// Waiting on "18 or over" before an age-restricted channel opens.
+  bool get _gated => _nsfw && _adultOk != true;
+
+  Future<void> _checkAdults() async {
+    final me = widget.client.userId();
+    final ok = me != null && await AdultsOnly.agreed(me);
+    if (mounted) setState(() => _adultOk = ok);
+  }
+
+  Future<void> _agreeAdults() async {
+    if (widget.client.userId() case final me?) await AdultsOnly.agree(me);
+    if (mounted) setState(() => _adultOk = true);
+  }
+
+  Future<void> _checkStranger(String roomId) async {
+    final partner = _partner;
+    if (!widget._oneToOne || !blurStrangerPictures.value || partner == null) return;
+    try {
+      final shares = await widget.client.sharesServer(userId: partner.userId);
+      if (mounted && widget.roomId == roomId) setState(() => _strangerDm = !shares);
+    } catch (e) {
+      debugPrint('shares a server: $e');
+    }
+  }
+
   TimelineController? _controller;
 
   /// Which of this room's threads have replies we haven't read.
@@ -311,7 +347,9 @@ class _RoomViewState extends State<RoomView> {
       _threadsOpen = false;
       _pinsOpen = false;
       _packs = const [];
+      _strangerDm = false;
     });
+    _checkAdults();
     if (widget.followed case final followed?) {
       // Shared with the channel list, read again as the channel opens.
       _threadReads = followed.readsFor(roomId)..reload();
@@ -600,6 +638,7 @@ class _RoomViewState extends State<RoomView> {
         };
       });
       _presence = PresenceScope.read(context)?..follow(this, [..._memberById.keys]);
+      _checkStranger(roomId);
     } catch (e) {
       debugPrint('members of $roomId: $e');
       if (mounted && widget.roomId == roomId) setState(() => _members = const []);
@@ -1037,6 +1076,14 @@ class _RoomViewState extends State<RoomView> {
                                       style: TextStyle(color: c.textMuted),
                                     ),
                                   ),
+                                  (_, _) when _gated =>
+                                    _adultOk == null
+                                        ? const SizedBox()
+                                        : AdultsOnlyGate(
+                                            name: widget.name,
+                                            onAgree: _agreeAdults,
+                                            onBack: widget.onBack,
+                                          ),
                                   (null, _) => const Center(child: CircularProgressIndicator()),
                                   (final TimelineController controller, _) => EffectOverlay(
                                     effects: controller.effects,
@@ -1056,6 +1103,7 @@ class _RoomViewState extends State<RoomView> {
                                       voice: widget.voice,
                                       oneToOne: widget._oneToOne,
                                       symbol: _symbol,
+                                      blurMedia: _nsfw || _strangerDm,
                                       onEarlierVersion: switch ((_upgrade?.predecessor, widget.onOpenEarlierVersion)) {
                                         (final id?, final open?) => () => open(id),
                                         _ => null,
@@ -1115,7 +1163,7 @@ class _RoomViewState extends State<RoomView> {
                                   joined: _upgrade!.successorJoined,
                                   go: _goToNewVersion,
                                 ),
-                              if (controller != null && !widget._activity) ...[
+                              if (controller != null && !widget._activity && !_gated) ...[
                                 Composer(
                                   key: ValueKey(widget.roomId),
                                   controller: controller,

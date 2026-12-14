@@ -281,6 +281,9 @@ class Channel {
   /// announcement channel's megaphone.
   final String? ownSymbol;
 
+  /// For adults: behind an "18 or over" the first time, pictures blurred.
+  final bool nsfw;
+
   /// Upgraded to this room, which we haven't joined yet.
   final String? movedTo;
 
@@ -298,6 +301,7 @@ class Channel {
     this.avatarUrl,
     this.symbol,
     this.ownSymbol,
+    required this.nsfw,
     this.movedTo,
   });
 
@@ -316,6 +320,7 @@ class Channel {
       avatarUrl.hashCode ^
       symbol.hashCode ^
       ownSymbol.hashCode ^
+      nsfw.hashCode ^
       movedTo.hashCode;
 
   @override
@@ -336,6 +341,7 @@ class Channel {
           avatarUrl == other.avatarUrl &&
           symbol == other.symbol &&
           ownSymbol == other.ownSymbol &&
+          nsfw == other.nsfw &&
           movedTo == other.movedTo;
 }
 

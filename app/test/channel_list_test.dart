@@ -24,6 +24,7 @@ Channel _channel(String id, {bool unread = false, int mentions = 0, bool joined 
   unread: Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: unread),
   notify: NotifyLevel.all,
   private: false,
+  nsfw: false,
 );
 
 Server _server({bool manage = false}) => Server(

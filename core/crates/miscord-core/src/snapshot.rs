@@ -127,6 +127,14 @@ fn symbol_of(event: &str) -> Option<String> {
     crate::servers::valid_symbol(event.get("content")?.get(crate::servers::SYMBOL_FIELD)?.as_str()?)
 }
 
+/// Whether a child link marks its channel for adults (`com.miscord.nsfw`).
+fn nsfw_of(event: &str) -> bool {
+    // Most links aren't: skip parsing them.
+    event.contains(crate::servers::NSFW_FIELD)
+        && serde_json::from_str::<serde_json::Value>(event)
+            .is_ok_and(|e| e["content"][crate::servers::NSFW_FIELD].as_bool() == Some(true))
+}
+
 /// Whether only those with a role may post in `room`, as in an
 /// announcement channel, whose @everyone may not.
 async fn announcement(room: &Room) -> bool {
@@ -153,6 +161,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     suggested: ev.content.suggested,
                     origin_server_ts: ev.origin_server_ts.0.into(),
                     symbol: symbol_of(raw.json().get()),
+                    nsfw: nsfw_of(raw.json().get()),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -448,15 +457,18 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
             let children = chunk
                 .children_state
                 .iter()
-                .filter_map(|raw| Some((raw.deserialize().ok()?, symbol_of(raw.json().get()))))
-                .filter(|(ev, _)| !ev.content.via.is_empty())
-                .map(|(ev, symbol)| ChildLink {
+                .filter_map(|raw| {
+                    Some((raw.deserialize().ok()?, symbol_of(raw.json().get()), nsfw_of(raw.json().get())))
+                })
+                .filter(|(ev, _, _)| !ev.content.via.is_empty())
+                .map(|(ev, symbol, nsfw)| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
                     suggested: ev.content.suggested,
                     origin_server_ts: ev.origin_server_ts.0.into(),
                     symbol,
+                    nsfw,
                 })
                 .collect();
             rooms.push(RoomSnapshot {

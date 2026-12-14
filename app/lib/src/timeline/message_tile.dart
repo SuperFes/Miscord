@@ -7,6 +7,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import '../sensitive.dart';
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
 import '../blocking.dart';
 import '../message_header.dart';
@@ -94,7 +95,12 @@ class MessageActions {
     this.verificationCard,
     this.onEmote,
     this.editHistory,
+    this.blurMedia = false,
   });
+
+  /// Pictures and videos blurred till tapped: in a channel for adults, or
+  /// a DM from someone you share no server with, if chosen.
+  final bool blurMedia;
 
   /// Fetches an edited message's versions, oldest first; null leaves
   /// "(edited)" a plain mark.
@@ -1528,11 +1534,14 @@ class _Content extends StatelessWidget {
                 sent: event.sendState is SendState_Sent,
               )
             : null;
-        final attachment = switch ((picture, alt)) {
+        var attachment = switch ((picture, alt)) {
           (final picture?, final alt?) => AltText(alt: alt, child: picture),
           (final picture?, null) => picture,
           _ => mediaAttachment(content, sent: event.sendState is SendState_Sent),
         };
+        if (actions.blurMedia && version == null && (kind == MediaKind.image || kind == MediaKind.video)) {
+          attachment = SensitiveMedia(id: '${event.id}', child: attachment);
+        }
         if (caption == null || caption.trim().isEmpty) return attachment;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1565,8 +1574,11 @@ class _Content extends StatelessWidget {
       case EntryContent_Gif(field0: final gif):
         return ValueListenableBuilder(
           valueListenable: gifsEnabled,
-          builder: (context, shown, _) =>
-              shown ? ExternalGifView(gif: gif) : _text(context, body: gif.link, style: base),
+          builder: (context, shown, _) => switch (shown) {
+            false => _text(context, body: gif.link, style: base),
+            true when actions.blurMedia => SensitiveMedia(id: '${event.id}', child: ExternalGifView(gif: gif)),
+            true => ExternalGifView(gif: gif),
+          },
         );
       case EntryContent_EventAnnouncement(:final serverId, event: final id, :final body):
         return actions.eventCard?.call(serverId, id, body) ?? _text(context, body: body, style: base);

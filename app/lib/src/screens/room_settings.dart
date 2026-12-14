@@ -74,7 +74,13 @@ class ChannelPlaces {
 /// How a channel is listed in its category or server, which keeps it:
 /// whether new members join it straight away, and its symbol.
 class ChannelListing {
-  const ChannelListing({required this.parentId, required this.joinsNew, this.symbol, required this.canEdit});
+  const ChannelListing({
+    required this.parentId,
+    required this.joinsNew,
+    this.symbol,
+    this.nsfw = false,
+    required this.canEdit,
+  });
 
   /// Its category, or its server when it's loose at the top.
   final String parentId;
@@ -82,6 +88,9 @@ class ChannelListing {
 
   /// Its symbol's name (see [channelSymbols]); none for its kind's own.
   final String? symbol;
+
+  /// For adults: behind an "18 or over" the first time, pictures blurred.
+  final bool nsfw;
 
   /// We may change how its category or server lists it.
   final bool canEdit;
@@ -178,9 +187,14 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   int _slowMode = 0;
 
   /// How a channel is listed, as saved and as changed here.
-  late (bool, String?) _savedListing = (widget.listing?.joinsNew ?? true, widget.listing?.symbol);
+  late (bool, String?, bool) _savedListing = (
+    widget.listing?.joinsNew ?? true,
+    widget.listing?.symbol,
+    widget.listing?.nsfw ?? false,
+  );
   bool _joinsNew = true;
   String? _symbol;
+  bool _nsfw = false;
 
   /// A channel's overrides, when it's in a server: kept as they are, but
   /// for @everyone's posting, which the announcement switch changes.
@@ -345,6 +359,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _slowMode = saved?.slowMode ?? 0;
     _joinsNew = _savedListing.$1;
     _symbol = _savedListing.$2;
+    _nsfw = _savedListing.$3;
     _announcement = _savedAnnouncement;
     _defaultNotify = saved?.defaultNotify;
   }
@@ -388,7 +403,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
-  bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol) != _savedListing;
+  bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol, _nsfw) != _savedListing;
   bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
   bool get _announcementChanged => _overrides != null && _announcement != _savedAnnouncement;
   bool get _defaultNotifyChanged => _server && _defaultNotify != _saved?.defaultNotify;
@@ -595,12 +610,18 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     }
     // Before moving it, as where it's listed is where it moves from.
     if (widget.listing case final listing? when _listingChanged) {
-      final (joinsNew, symbol) = (_joinsNew, _symbol);
+      final (joinsNew, symbol, nsfw) = (_joinsNew, _symbol, _nsfw);
       if (await attempt(
         'Channel list',
-        () => client.setChannelListing(parentId: listing.parentId, channelId: id, suggested: joinsNew, symbol: symbol),
+        () => client.setChannelListing(
+          parentId: listing.parentId,
+          channelId: id,
+          suggested: joinsNew,
+          symbol: symbol,
+          nsfw: nsfw,
+        ),
       )) {
-        _savedListing = (joinsNew, symbol);
+        _savedListing = (joinsNew, symbol, nsfw);
       }
     }
     final places = widget.places;
@@ -806,6 +827,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           subtitle: Text(
             'Newcomers are in it as soon as they join the server. Turned off, it waits in the channel list for them '
             'to join themselves. The welcome channel is always joined.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ),
+        why(listing.canEdit),
+        gap(),
+        SwitchListTile(
+          key: const ValueKey('channel-nsfw'),
+          value: _nsfw,
+          onChanged: listing.canEdit && !_saving ? (v) => setState(() => _nsfw = v) : null,
+          tileColor: c.sidebar,
+          secondary: Icon(Icons.eighteen_up_rating_outlined, color: c.textMuted),
+          title: Text(
+            'Age-restricted channel',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'For adults: members say they\'re 18 or over before it opens the first time, and its pictures and '
+            'videos are blurred till tapped. Shown in Miscord; other Matrix apps don\'t know the mark.',
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
         ),

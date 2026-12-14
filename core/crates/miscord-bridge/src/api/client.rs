@@ -1240,19 +1240,28 @@ impl MiscordClient {
 
     /// How a channel is listed in `parent_id`, its category or server:
     /// whether new members join it straight away, and the symbol it's shown
-    /// with (a name, as `announcement`), `None` for its kind's own.
+    /// with (a name, as `announcement`), `None` for its kind's own, and
+    /// whether it's for adults.
     pub async fn set_channel_listing(
         &self,
         parent_id: String,
         channel_id: String,
         suggested: bool,
         symbol: Option<String>,
+        nsfw: bool,
     ) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move {
-            session.set_channel_listing(&parent_id, &channel_id, suggested, symbol.as_deref()).await
+            session.set_channel_listing(&parent_id, &channel_id, suggested, symbol.as_deref(), nsfw).await
         })
         .await?)
+    }
+
+    /// Whether `user_id` is in any server we're in, as far as this device
+    /// knows.
+    pub async fn shares_server(&self, user_id: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.shares_server(&user_id).await }).await?)
     }
 
     /// A channel's permission overrides for roles, and whether we may change

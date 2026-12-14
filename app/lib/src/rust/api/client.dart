@@ -1054,12 +1054,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// How a channel is listed in `parent_id`, its category or server:
   /// whether new members join it straight away, and the symbol it's shown
-  /// with (a name, as `announcement`), `None` for its kind's own.
+  /// with (a name, as `announcement`), `None` for its kind's own, and
+  /// whether it's for adults.
   Future<void> setChannelListing({
     required String parentId,
     required String channelId,
     required bool suggested,
     String? symbol,
+    required bool nsfw,
   });
 
   /// Sets a channel's permission overrides, written into its power levels.
@@ -1321,6 +1323,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
   Future<void> setWelcomeChannel({required String serverId, String? channelId});
+
+  /// Whether `user_id` is in any server we're in, as far as this device
+  /// knows.
+  Future<bool> sharesServer({required String userId});
 
   /// Shows the video `track_sid` of the call we're in on `view`, a video
   /// texture the platform made, replacing what it showed. `sizes` hears

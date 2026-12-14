@@ -13,6 +13,9 @@ import 'screenshots/fake_client.dart';
 
 void main() {
   testWidgets('privacy switches and link previews are saved as they change', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final client = FakeClient();
     await tester.pumpWidget(
       MaterialApp(

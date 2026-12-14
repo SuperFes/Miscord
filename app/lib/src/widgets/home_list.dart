@@ -223,6 +223,7 @@ class HomeList extends StatelessWidget {
                       unread: r.unread,
                       notify: r.notify,
                       private: false,
+                      nsfw: false,
                     ),
                     selected: r.roomId == selected,
                     unread: isUnread(true, r.unread, r.notify),

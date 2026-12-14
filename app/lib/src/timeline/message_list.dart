@@ -97,6 +97,7 @@ class MessageList extends StatefulWidget {
     this.deleteOthers = false,
     this.voice = false,
     this.symbol,
+    this.blurMedia = false,
     this.onWave,
     this.oneToOne = false,
     this.onEarlierVersion,
@@ -162,6 +163,9 @@ class MessageList extends StatefulWidget {
   /// The channel's symbol (see [channelSymbols]), welcomed with in place
   /// of either.
   final String? symbol;
+
+  /// Pictures and videos blurred till tapped.
+  final bool blurMedia;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -579,6 +583,7 @@ class _MessageListState extends State<MessageList> {
     onReport: _report,
     onWave: widget.onWave,
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
+    blurMedia: widget.blurMedia,
     editHistory: (e) => switch (e.id) {
       ItemId_Event(:final field0) => _c.timeline.editHistory(eventId: field0),
       _ => Future.value(const []),

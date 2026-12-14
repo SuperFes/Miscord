@@ -352,6 +352,10 @@ async fn link(parent: &Room, child: &RoomId, via: Vec<OwnedServerName>) -> Resul
 /// Where a child link keeps the symbol its channel is shown with.
 pub const SYMBOL_FIELD: &str = "com.miscord.symbol";
 
+/// Where a child link marks its channel for adults. The spec has no such
+/// mark; Miscord's own, on the link so it's known before joining.
+pub const NSFW_FIELD: &str = "com.miscord.nsfw";
+
 /// `name` as a symbol's name: a short word of lowercase letters, digits
 /// and `_`. Which ones are drawn is up to the app; others show as `#`.
 pub fn valid_symbol(name: &str) -> Option<String> {
@@ -374,13 +378,23 @@ fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>
     if let Some(symbol) = &link.symbol {
         content[SYMBOL_FIELD] = symbol.clone().into();
     }
+    if link.nsfw {
+        content[NSFW_FIELD] = true.into();
+    }
     content
 }
 
 /// How a channel is listed in `parent`: whether new members join it
 /// straight away (`suggested`, the spec's own), and the symbol it's shown
-/// with (`com.miscord.symbol`), `None` for its kind's own.
-pub async fn set_channel_listing(parent: &Room, child: &RoomId, suggested: bool, symbol: Option<&str>) -> Result<()> {
+/// with (`com.miscord.symbol`), `None` for its kind's own; and whether
+/// it's for adults (`com.miscord.nsfw`).
+pub async fn set_channel_listing(
+    parent: &Room,
+    child: &RoomId,
+    suggested: bool,
+    symbol: Option<&str>,
+    nsfw: bool,
+) -> Result<()> {
     let symbol = match symbol {
         Some(name) => Some(valid_symbol(name).ok_or_else(|| Error::Invalid(format!("not a symbol: {name}")))?),
         None => None,
@@ -392,7 +406,7 @@ pub async fn set_channel_listing(parent: &Room, child: &RoomId, suggested: bool,
         .ok_or_else(|| Error::Invalid(format!("{child} isn't in {}", parent.room_id())))?;
     let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
     let order = link.order.clone();
-    let link = ChildLink { suggested, symbol, ..link };
+    let link = ChildLink { suggested, symbol, nsfw, ..link };
     parent
         .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
         .await?;

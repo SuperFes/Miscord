@@ -2455,6 +2455,7 @@ class _HomeScreenState extends State<HomeScreen> {
         parentId: category?.spaceId ?? server.spaceId,
         joinsNew: channel.suggested,
         symbol: channel.ownSymbol,
+        nsfw: channel.nsfw,
         canEdit: category?.canManage ?? server.canManage,
       ),
     ),
