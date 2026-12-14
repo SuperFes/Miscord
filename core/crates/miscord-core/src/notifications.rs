@@ -533,7 +533,7 @@ async fn has_child(space: &Room, child: &matrix_sdk::ruma::RoomId) -> bool {
 /// The server a room is a channel of, its name and icon: the topmost joined
 /// space above it, through categories. Works from what's stored, so a
 /// background check, which has no server list, can name it too.
-async fn server_of(room: &Room) -> Option<(String, Option<String>, Option<String>)> {
+pub(crate) async fn server_of(room: &Room) -> Option<(String, Option<String>, Option<String>)> {
     let spaces: Vec<Room> = room.client().joined_rooms().into_iter().filter(|r| r.is_space()).collect();
     let mut top: Option<&Room> = None;
     let mut current = room.room_id().to_owned();

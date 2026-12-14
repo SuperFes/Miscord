@@ -1942,7 +1942,7 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
-            () = self.activity.run(&self.client) => Ok(()),
+            () = self.activity.run(&self.client, self.servers.subscribe()) => Ok(()),
             () = crate::activity::watch_sources(self.activity.clone()) => Ok(()),
             () = self.scrobbling.run(&self.client, &self.activity, &self.tag_keys) => Ok(()),
             () = self.follow_hierarchies() => Ok(()),
@@ -5503,6 +5503,10 @@ impl Session {
 
         let mut card = self.user_card(user_id).await?;
         let Ok(space) = self.joined_room(server_id) else { return Ok(card) };
+        if card.activity_by_server {
+            let now = crate::model::roles::now_ms();
+            (card.activity, card.activity_until) = crate::activity_servers::shown_in(&space, user_id, now).await;
+        }
         let Ok(Some(RawAnySyncOrStrippedState::Sync(raw))) =
             space.get_state_event(StateEventType::RoomMember, user_id).await
         else {
@@ -5517,6 +5521,27 @@ impl Session {
         card.bio = extras.bio.or(card.bio);
         card.banner_url = extras.banner_url.or(card.banner_url);
         Ok(card)
+    }
+
+    /// Whether members of `server_id` may show what they're playing there
+    /// (server by server), as its power levels say.
+    pub async fn activity_allowed(&self, server_id: &str) -> Result<bool> {
+        Ok(crate::activity_servers::allowed(&self.joined_room(server_id)?).await)
+    }
+
+    /// Whether we may show what we're playing in `server_id`.
+    pub async fn may_show_activity_in(&self, server_id: &str) -> Result<bool> {
+        let space = self.joined_room(server_id)?;
+        let user = self.client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
+        Ok(crate::activity_servers::may_set(&space, &user).await)
+    }
+
+    /// Lets members of `server_id` show what they're playing there, or
+    /// takes that back.
+    pub async fn allow_activity(&self, server_id: &str, on: bool) -> Result<()> {
+        crate::activity_servers::allow(&self.joined_room(server_id)?, on).await?;
+        self.activity.wake();
+        Ok(())
     }
 
     /// When `user_id` joined the server, in milliseconds since the epoch.

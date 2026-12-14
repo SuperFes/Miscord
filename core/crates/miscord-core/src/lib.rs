@@ -16,6 +16,7 @@ pub mod activity_games;
 pub mod activity_mpris;
 #[cfg(any(target_os = "linux", windows))]
 pub mod activity_rpc;
+pub mod activity_servers;
 #[cfg(windows)]
 pub mod activity_smtc;
 pub mod audio;

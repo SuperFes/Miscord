@@ -40,7 +40,11 @@ class ServerActions {
     this.joinRequests,
     this.share,
     this.editGuide,
+    this.privacy,
   });
+
+  /// What of ours the server's shown: what we're playing.
+  final void Function(Server server)? privacy;
 
   final void Function(Server server) invite;
 

@@ -8716,3 +8716,89 @@ async fn replies_just_after_we_post_come_marked() {
     assert_eq!(reply.body, "great");
     assert!(reply.talking, "{reply:?}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn activity_is_shown_server_by_server() {
+    use miscord_core::activity::{Activity, Kind, Seen};
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let player = register(&hs, "player").await;
+    let watcher = register(&hs, "watcher").await;
+    let player = start(&hs, &localpart(&player), &scratch_dir(), false).await;
+    let watcher = start(&hs, &localpart(&watcher), &scratch_dir(), false).await;
+    let me = player.client().user_id().unwrap().to_string();
+
+    // Two servers made in Miscord, where members may say what they play.
+    let shown = player.create_server("Arcade", None, Access::Link, false).await.unwrap();
+    let hidden = player.create_server("Office", None, Access::Link, false).await.unwrap();
+    for server in [&shown, &hidden] {
+        let mut link = None;
+        for _ in 0..100 {
+            link = player.server_invite_link(server).await.unwrap();
+            if link.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let link = link.expect("an open server's link");
+        watcher.join_server(&link, &[]).await.unwrap();
+        assert!(player.activity_allowed(server).await.unwrap());
+    }
+    let settings = serde_json::json!({
+        "enabled": true,
+        "by_server": true,
+        "profile": false,
+        "servers": { &shown: true, &hidden: false },
+    });
+    player.set_account_settings(miscord_core::activity::SETTINGS, &settings.to_string()).await.unwrap();
+    player.set_activity_here(
+        Kind::Game,
+        Some(Seen {
+            activity: Activity {
+                kind: Kind::Game,
+                name: "Factorio".into(),
+                artist: None,
+                album: None,
+                app: Some("Steam".into()),
+                details: None,
+                since: Some(1),
+                ends: None,
+                picture: None,
+            },
+            playing: true,
+            heard: false,
+            art: None,
+        }),
+    );
+
+    let playing_in = |server: String| {
+        let (watcher, me) = (watcher.clone(), me.clone());
+        async move { watcher.user_card_in(&me, &server).await.unwrap().activity }
+    };
+    let mut tries = 0;
+    while playing_in(shown.clone()).await.is_empty() {
+        tries += 1;
+        assert!(tries < 120, "the chosen server never saw it");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    assert_eq!(playing_in(shown.clone()).await[0].name, "Factorio");
+    assert!(playing_in(hidden.clone()).await.is_empty(), "a server left out sees nothing");
+    let card = watcher.user_card(&me).await.unwrap();
+    assert!(card.activity_by_server);
+    assert!(card.activity.is_empty(), "nor does the profile, turned off");
+
+    // Turned off there too: it's emptied.
+    let settings = serde_json::json!({
+        "enabled": true,
+        "by_server": true,
+        "profile": false,
+        "servers": { &shown: false, &hidden: false },
+    });
+    player.set_account_settings(miscord_core::activity::SETTINGS, &settings.to_string()).await.unwrap();
+    let mut tries = 0;
+    while !playing_in(shown.clone()).await.is_empty() {
+        tries += 1;
+        assert!(tries < 120, "it stayed after the server was turned off");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}

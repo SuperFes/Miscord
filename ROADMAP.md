@@ -562,31 +562,33 @@ two smaller ones, a proxy and deleting your account.
 ### Activity, server by server
 
 What you're playing and listening to, shown only where you choose
-(asked for 2026-12-13). Today it goes out as MSC4544 rich presence, a
-profile field, so everyone who can look up your profile sees it, on
+(asked for 2026-12-13). Until now it went out as MSC4544 rich presence,
+a profile field, so everyone who can look up your profile saw it, on
 every server at once.
 
-- [ ] **Where it's shown**, in Settings → Activity and in each server's
-      menu (Privacy, as on Discord): each server on or off, DMs on or
-      off, and a default for servers joined later. Games and music each
-      on their own, as now
-- [ ] **Per server**, a state event of each member's own in the server's
-      space room (`com.miscord.activity`, the state key their user ID),
-      written by the device that publishes now, only when what's shown
-      changes, and emptied when it ends or that server's turned off. Its
-      members can set it at power 0: in servers made in Miscord from the
-      start, as calls' member events are; in others an admin turns it on
-      in server settings. Seen in Miscord only, which is fine (agreed
-      2026-12-13)
-- [ ] **Your profile too** (the MSC4544 field, as today, which Element
-      and others show), on unless turned off (agreed 2026-12-13). While
-      server by server is in use, the profile also says so, and Miscord
-      then shows only what each server's own event says, so a server
-      left out sees nothing in Miscord; other apps still read the
-      profile, which anyone who looks you up can, and Settings says so
-- [ ] What you were playing on your messages follows the same choice:
-      left off messages in servers and DMs it isn't shown in
-- [ ] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
+- [x] **Where it's shown**, in Settings → Activity (everywhere, or
+      servers you choose: each server on or off, and whether servers
+      joined later are) and in each server's menu (Privacy, as on
+      Discord). Games and music each on their own, as before
+- [x] **Per server**, a state event of each member's own in the server's
+      space room (`com.miscord.activity`, the state key their user ID,
+      read only when they sent it themselves), written by the device
+      that publishes, when what's shown changes and every ten minutes
+      while it lasts (it counts for fifteen, so a computer put to sleep
+      drops out), and emptied when it ends or that server's turned off.
+      Members may set it in servers made in Miscord from now on; in
+      others an admin turns it on in server settings. Seen in Miscord
+      only, which is fine (agreed 2026-12-13)
+- [x] **Your profile too** (the MSC4544 field, as before, which Element
+      and others show), on unless turned off; it's what DMs show. While
+      server by server is in use, the profile says so
+      (`com.miscord.activity_where`), and Miscord then shows in each
+      server only what its own event says; Settings says other apps see
+      only the profile
+- [x] What you were playing on your messages follows the same choice:
+      left off messages in servers it isn't shown in, and in DMs while
+      the profile's off
+- [x] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
       and stays as it is; what your scrobbler says, shared as playing,
       follows the choice above
 

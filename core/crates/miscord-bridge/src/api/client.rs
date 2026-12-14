@@ -1091,8 +1091,29 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.member_since(&server_id, &user_id).await }).await?)
     }
 
+    /// Whether members of the server may show what they're playing there,
+    /// when theirs is shown server by server.
+    pub async fn activity_allowed(&self, server_id: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.activity_allowed(&server_id).await }).await?)
+    }
+
+    /// Whether we may show what we're playing in the server.
+    pub async fn may_show_activity_in(&self, server_id: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.may_show_activity_in(&server_id).await }).await?)
+    }
+
+    /// Lets the server's members show what they're playing there, or takes
+    /// that back (for admins).
+    pub async fn allow_activity(&self, server_id: String, on: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.allow_activity(&server_id, on).await }).await?)
+    }
+
     /// Someone's profile card as a server shows it: the bio and banner they
-    /// set for that server over their profile's.
+    /// set for that server over their profile's, and what they're playing as
+    /// that server's shown when they choose server by server.
     pub async fn user_card_in(&self, user_id: String, server_id: String) -> anyhow::Result<UserCard> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.user_card_in(&user_id, &server_id).await }).await?.into())

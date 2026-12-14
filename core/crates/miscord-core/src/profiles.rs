@@ -153,6 +153,9 @@ pub struct UserCard {
     pub activity: Vec<crate::activity::Activity>,
     /// When `activity` stops counting, if it says.
     pub activity_until: Option<u64>,
+    /// They show it server by server: in a server, only what their event
+    /// there says counts ([`crate::activity_servers`]).
+    pub activity_by_server: bool,
 }
 
 fn text(value: Option<&Value>) -> Option<String> {
@@ -555,6 +558,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         time_zone,
         activity: crate::activity::from_profile(&get, now_ms()),
         activity_until: crate::activity::profile_until(&get, now_ms()),
+        activity_by_server: crate::activity_servers::by_server(&get),
     }
 }
 

@@ -1619,8 +1619,17 @@ impl RoomTimeline {
         if let Some(time) = self.own_status.local_time(&self.timeline.room().client()).await {
             extra.insert(crate::message_time::FIELD.to_owned(), time);
         }
-        if let Some(playing) = self.activity.as_ref().and_then(|a| a.message_stamp()) {
-            extra.insert(crate::activity::MESSAGE_FIELD.to_owned(), playing);
+        if let Some(activity) = &self.activity
+            && let Some(playing) = activity.message_stamp()
+        {
+            // Server by server, only where it's shown.
+            let shown = !activity.stamps_by_server() || {
+                let server = crate::notifications::server_of(self.timeline.room()).await.map(|s| s.0);
+                activity.stamps_in(server.as_deref())
+            };
+            if shown {
+                extra.insert(crate::activity::MESSAGE_FIELD.to_owned(), playing);
+            }
         }
         extra
     }

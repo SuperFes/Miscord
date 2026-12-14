@@ -95,6 +95,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// through an authentication service; `None` for password accounts.
   Future<String?> accountPage({required AccountPage page});
 
+  /// Whether members of the server may show what they're playing there,
+  /// when theirs is shown server by server.
+  Future<bool> activityAllowed({required String serverId});
+
   /// Adds an offered bot to channels of a server: raised to the level it
   /// needs there, and invited.
   Future<void> addBot({
@@ -146,6 +150,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Agrees to a server's join gate.
   Future<void> agreeToRules({required String serverId});
+
+  /// Lets the server's members show what they're playing there, or takes
+  /// that back (for admins).
+  Future<void> allowActivity({required String serverId, required bool on_});
 
   /// Says which app and system this session is, for the account's
   /// sessions lists (ours and Element's).
@@ -655,6 +663,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Flag a room unread by hand, on every device, till it's read again.
   Future<void> markUnread({required String roomId});
+
+  /// Whether we may show what we're playing in the server.
+  Future<bool> mayShowActivityIn({required String serverId});
 
   /// When they joined the server, in milliseconds since the epoch; none
   /// when it can't be told.
@@ -1452,7 +1463,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<UserCard> userCard({required String userId});
 
   /// Someone's profile card as a server shows it: the bio and banner they
-  /// set for that server over their profile's.
+  /// set for that server over their profile's, and what they're playing as
+  /// that server's shown when they choose server by server.
   Future<UserCard> userCardIn({
     required String userId,
     required String serverId,

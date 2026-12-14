@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance_sync.dart' show AccountSettings;
+import '../errors.dart';
+import '../rust/api/client.dart';
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
 
@@ -51,6 +53,10 @@ class ActivityChoices {
     this.hidden = const [],
     this.own = const [],
     this.withDiscord = false,
+    this.byServer = false,
+    this.profile = true,
+    this.servers = const {},
+    this.newServers = false,
   });
 
   final bool enabled;
@@ -70,6 +76,34 @@ class ActivityChoices {
   /// Games that talk to Discord heard while it's open, passed on to it.
   final bool withDiscord;
 
+  /// Shown only in the servers chosen, rather than everywhere through the
+  /// profile.
+  final bool byServer;
+
+  /// While it's server by server: on the profile too.
+  final bool profile;
+
+  /// Servers chosen, by space ID: shown or not.
+  final Map<String, bool> servers;
+
+  /// Whether servers not in [servers] (joined later) are shown.
+  final bool newServers;
+
+  /// Whether it's shown in the server [spaceId].
+  bool shownIn(String spaceId) => !byServer || (servers[spaceId] ?? newServers);
+
+  /// Shown in [spaceId] or not, from here on server by server: every other
+  /// server in [all] kept as it was.
+  ActivityChoices showingIn(String spaceId, bool show, Iterable<String> all) => copyWith(
+    byServer: true,
+    servers: {
+      if (!byServer)
+        for (final id in all) id: true,
+      ...servers,
+      spaceId: show,
+    },
+  );
+
   static ActivityChoices of(String json) {
     try {
       final d = jsonDecode(json);
@@ -82,6 +116,14 @@ class ActivityChoices {
         browsers: flag('browsers', false),
         messages: flag('messages', false),
         withDiscord: flag('with_discord', false),
+        byServer: flag('by_server', false),
+        profile: flag('profile', true),
+        newServers: flag('new_servers', false),
+        servers: {
+          if (d['servers'] is Map)
+            for (final e in (d['servers'] as Map).entries)
+              if (e.key is String && e.value is bool) e.key as String: e.value as bool,
+        },
         hidden: [
           for (final h in d['hidden'] is List ? d['hidden'] as List : const [])
             if (h is String && h.trim().isNotEmpty) h.trim(),
@@ -106,6 +148,10 @@ class ActivityChoices {
     'hidden': hidden,
     'own': [for (final g in own) g.toJson()],
     'with_discord': withDiscord,
+    'by_server': byServer,
+    'profile': profile,
+    'servers': servers,
+    'new_servers': newServers,
   });
 
   ActivityChoices copyWith({
@@ -117,6 +163,10 @@ class ActivityChoices {
     List<String>? hidden,
     List<OwnGame>? own,
     bool? withDiscord,
+    bool? byServer,
+    bool? profile,
+    Map<String, bool>? servers,
+    bool? newServers,
   }) => ActivityChoices(
     enabled: enabled ?? this.enabled,
     music: music ?? this.music,
@@ -126,6 +176,10 @@ class ActivityChoices {
     hidden: hidden ?? this.hidden,
     own: own ?? this.own,
     withDiscord: withDiscord ?? this.withDiscord,
+    byServer: byServer ?? this.byServer,
+    profile: profile ?? this.profile,
+    servers: servers ?? this.servers,
+    newServers: newServers ?? this.newServers,
   );
 
   @override
@@ -135,10 +189,30 @@ class ActivityChoices {
   int get hashCode => toJson().hashCode;
 }
 
+/// A server it can be shown in: whether we may show it there, which its
+/// admins choose.
+typedef ActivityServer = ({String id, String name, bool may});
+
+/// The servers [client] is in, for [ActivitySettings.servers].
+Future<List<ActivityServer>> activityServers(MiscordClient client) async {
+  final list = await client.watchServers().first.timeout(const Duration(seconds: 10));
+  return [
+    for (final server in list.servers)
+      (
+        id: server.spaceId,
+        name: server.name ?? server.spaceId,
+        may: await client.mayShowActivityIn(serverId: server.spaceId).catchError((_) => false),
+      ),
+  ];
+}
+
 class ActivitySettings extends StatefulWidget {
-  const ActivitySettings({super.key, required this.account, this.programs});
+  const ActivitySettings({super.key, required this.account, this.programs, this.servers});
 
   final AccountSettings account;
+
+  /// The servers we're in, to choose where it's shown.
+  final Future<List<ActivityServer>> Function()? servers;
 
   /// The programs running here, newest first, to add a game from; games
   /// can't be added where nothing's looked for (phones).
@@ -152,10 +226,16 @@ class _ActivitySettingsState extends State<ActivitySettings> {
   ActivityChoices _choices = const ActivityChoices();
   late final StreamSubscription<String> _sub;
   final _adding = TextEditingController();
+  List<ActivityServer> _servers = const [];
 
   @override
   void initState() {
     super.initState();
+    if (widget.servers case final servers?) {
+      Future.sync(servers).then((list) {
+        if (mounted) setState(() => _servers = list);
+      }, onError: (Object e) => debugPrint('activity servers: $e'));
+    }
     _sub = widget.account.watch().listen((json) {
       final choices = ActivityChoices.of(json);
       if (mounted && choices != _choices) setState(() => _choices = choices);
@@ -227,7 +307,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           subtitle: detail(
             'Your computers say what music or game is on, beside your status, on your profile and in other apps that '
             'show rich presence. Each device says only what it sees: a song paused on one doesn\'t hide one '
-            'playing on another. It\'s the same in every server.',
+            'playing on another.',
           ),
         ),
         toggle(
@@ -269,6 +349,58 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           _choices.messages,
           (v) => _choices.copyWith(messages: v),
         ),
+        const SizedBox(height: 16),
+        title('Where it\'s shown'),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Everywhere')),
+            ButtonSegment(value: true, label: Text('Servers you choose')),
+          ],
+          selected: {_choices.byServer},
+          onSelectionChanged: on
+              ? (v) => _set(
+                  v.first
+                      ? _choices.copyWith(
+                          byServer: true,
+                          // Nothing changes until a server's turned off.
+                          servers: {for (final s in _servers) s.id: true, ..._choices.servers},
+                        )
+                      : _choices.copyWith(byServer: false),
+                )
+              : null,
+        ),
+        const SizedBox(height: 6),
+        detail(
+          _choices.byServer
+              ? 'Each server turned on below sees it, in Miscord. Other apps, such as Element, see only your profile.'
+              : 'On your profile, which everyone in a server or DM with you can see, in Miscord and in other apps '
+                    'such as Element.',
+        ),
+        if (_choices.byServer) ...[
+          toggle(
+            'Your profile',
+            'For DMs, and anyone who looks you up, in any app. Off, other apps don\'t see it at all',
+            _choices.profile,
+            (v) => _choices.copyWith(profile: v),
+          ),
+          toggle(
+            'Servers you join later',
+            'Whether a server you join is shown it until you choose',
+            _choices.newServers,
+            (v) => _choices.copyWith(newServers: v),
+          ),
+          for (final server in _servers)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.only(left: 16),
+              value: _choices.shownIn(server.id),
+              onChanged: on ? (v) => _set(_choices.copyWith(servers: {..._choices.servers, server.id: v})) : null,
+              title: title(server.name),
+              subtitle: server.may
+                  ? null
+                  : detail('Its admins haven\'t let members show this there yet: it\'s in its server settings'),
+            ),
+        ],
         const SizedBox(height: 16),
         title('Never show'),
         const SizedBox(height: 2),
@@ -464,6 +596,150 @@ class _AddGameDialogState extends State<AddGameDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         WorkingButton(label: 'Add', working: false, onPressed: _ready ? _add : null),
       ],
+    );
+  }
+}
+
+/// Whether what we're playing is shown in one server: the server menu's
+/// Privacy, as Discord's.
+class ServerActivityDialog extends StatefulWidget {
+  const ServerActivityDialog({
+    super.key,
+    required this.account,
+    required this.serverId,
+    required this.serverName,
+    required this.allServers,
+    required this.may,
+  });
+
+  final AccountSettings account;
+  final String serverId;
+  final String serverName;
+
+  /// Every server we're in, kept as it was when this one alone changes.
+  final List<String> allServers;
+
+  /// Whether its admins let members show it there.
+  final Future<bool> Function() may;
+
+  @override
+  State<ServerActivityDialog> createState() => _ServerActivityDialogState();
+}
+
+class _ServerActivityDialogState extends State<ServerActivityDialog> {
+  ActivityChoices? _choices;
+  bool? _may;
+  late final StreamSubscription<String> _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.account.watch().listen((json) {
+      if (mounted) setState(() => _choices = ActivityChoices.of(json));
+    }, onError: (Object e) => debugPrint('activity settings: $e'));
+    Future.sync(widget.may).then((may) {
+      if (mounted) setState(() => _may = may);
+    }, onError: (Object e) => debugPrint('activity here: $e'));
+  }
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+
+  Future<void> _set(bool show) async {
+    final before = _choices;
+    if (before == null) return;
+    final next = before.showingIn(widget.serverId, show, widget.allServers);
+    setState(() => _choices = next);
+    try {
+      await widget.account.save(next.toJson());
+    } catch (e) {
+      debugPrint('activity settings: $e');
+      if (mounted) setState(() => _choices = before);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final choices = _choices;
+    final enabled = choices?.enabled ?? false;
+    return SetupDialog(
+      title: 'Privacy in ${widget.serverName}',
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      body: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: enabled && choices!.shownIn(widget.serverId),
+        onChanged: enabled ? _set : null,
+        title: Text(
+          'Show what you\'re playing',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+        subtitle: Text(
+          !enabled
+              ? 'You don\'t share what you\'re playing: that\'s in Settings → Activity'
+              : _may == false
+              ? 'Its admins haven\'t let members show this here yet: it\'s in its server settings'
+              : choices!.byServer
+              ? 'Music and games, to this server\'s members, in Miscord'
+              : 'Turning it off here shows it only in the servers you choose, from Settings → Activity',
+          style: TextStyle(color: c.textMuted, height: 1.3),
+        ),
+      ),
+    );
+  }
+}
+
+/// Whether a server's members may show what they're playing there, for
+/// its admins: on at once, not waiting for the page's Save.
+class ServerActivitySwitch extends StatefulWidget {
+  const ServerActivitySwitch({super.key, required this.load, required this.set});
+
+  final Future<bool> Function() load;
+  final Future<void> Function(bool on) set;
+
+  @override
+  State<ServerActivitySwitch> createState() => _ServerActivitySwitchState();
+}
+
+class _ServerActivitySwitchState extends State<ServerActivitySwitch> {
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.sync(widget.load).then((on) {
+      if (mounted) setState(() => _on = on);
+    }, onError: (Object e) => debugPrint('activity allowed: $e'));
+  }
+
+  Future<void> _set(bool on) async {
+    final before = _on;
+    setState(() => _on = on);
+    try {
+      await widget.set(on);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _on = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: _on ?? false,
+      onChanged: _on == null ? null : _set,
+      title: Text('Members can show what they\'re playing', style: TextStyle(color: c.text)),
+      subtitle: Text(
+        'For members who choose server by server which servers see their music and games. Others show it on '
+        'their profile, whatever this says',
+        style: TextStyle(color: c.textFaint, fontSize: 12),
+      ),
     );
   }
 }

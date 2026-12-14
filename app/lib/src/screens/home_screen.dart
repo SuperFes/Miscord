@@ -19,6 +19,7 @@ import '../server_folders.dart';
 import '../share_accounts.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
+import '../widgets/activity_settings.dart' show ServerActivityDialog, activitySettingsKind;
 import '../widgets/account_switcher.dart';
 import '../widgets/verification_dock.dart';
 import '../widgets/server_counts.dart';
@@ -2503,6 +2504,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final ServerActions _serverActions = ServerActions(
     editGuide: _editGuide,
+    privacy: (server) => showDialog<void>(
+      context: context,
+      builder: (_) => ServerActivityDialog(
+        account: ClientAccountSettings(widget.client, activitySettingsKind),
+        serverId: server.spaceId,
+        serverName: server.name ?? 'the server',
+        allServers: [for (final s in _list?.servers ?? const <Server>[]) s.spaceId],
+        may: () => widget.client.mayShowActivityIn(serverId: server.spaceId),
+      ),
+    ),
     joinRequests: (server) => showJoinRequestsDialog(context, widget.client, server),
     settings: (server) => _settingsPage(
       server.spaceId,

@@ -130,6 +130,79 @@ void main() {
     expect(find.text('Hear games while Discord is open too'), findsNothing);
   });
 
+  testWidgets('shown everywhere, or in the servers chosen', (tester) async {
+    final account = _Account();
+    await tester.pumpWidget(
+      _app(
+        ActivitySettings(
+          account: account,
+          servers: () async => [(id: '!a:x', name: 'Alpha', may: true), (id: '!b:x', name: 'Beta', may: false)],
+        ),
+      ),
+    );
+    account.incoming.add('{"enabled": true}');
+    await tester.pump();
+    expect(find.text('Alpha'), findsNothing, reason: 'servers listed only when it\'s server by server');
+
+    await tester.ensureVisible(find.text('Servers you choose'));
+    await tester.tap(find.text('Servers you choose'));
+    await tester.pump();
+    expect(account.saved.last['by_server'], isTrue);
+    expect(account.saved.last['servers'], {'!a:x': true, '!b:x': true}, reason: 'nothing changes till one is off');
+    expect(account.saved.last['new_servers'], isFalse, reason: 'servers joined later don\'t see it');
+    expect(account.saved.last['profile'], isTrue);
+    expect(find.textContaining('admins haven\'t let members'), findsOneWidget, reason: 'Beta\'s admins');
+
+    final alpha = find.widgetWithText(SwitchListTile, 'Alpha');
+    await tester.ensureVisible(alpha);
+    await tester.tap(alpha);
+    await tester.pump();
+    expect(account.saved.last['servers'], {'!a:x': false, '!b:x': true});
+
+    final profile = find.widgetWithText(SwitchListTile, 'Your profile');
+    await tester.ensureVisible(profile);
+    await tester.tap(profile);
+    await tester.pump();
+    expect(account.saved.last['profile'], isFalse);
+  });
+
+  test('one server turned off keeps the others as they were', () {
+    final everywhere = ActivityChoices.of('{"enabled": true}');
+    expect(everywhere.shownIn('!a:x'), isTrue);
+    final next = everywhere.showingIn('!a:x', false, ['!a:x', '!b:x']);
+    expect(next.byServer, isTrue);
+    expect(next.shownIn('!a:x'), isFalse);
+    expect(next.shownIn('!b:x'), isTrue);
+    expect(next.shownIn('!later:x'), isFalse, reason: 'servers joined later aren\'t shown unless chosen');
+    final back = ActivityChoices.of(next.toJson());
+    expect(back, next);
+  });
+
+  testWidgets('a server\'s Privacy turns it off there alone', (tester) async {
+    final account = _Account();
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => ServerActivityDialog(
+            account: account,
+            serverId: '!a:x',
+            serverName: 'Alpha',
+            allServers: const ['!a:x', '!b:x'],
+            may: () async => true,
+          ),
+        ),
+      ),
+    );
+    account.incoming.add('{"enabled": true}');
+    await tester.pump();
+    final show = find.widgetWithText(SwitchListTile, 'Show what you\'re playing');
+    expect(tester.widget<SwitchListTile>(show).value, isTrue);
+    await tester.tap(show);
+    await tester.pump();
+    expect(account.saved.last['by_server'], isTrue);
+    expect(account.saved.last['servers'], {'!a:x': false, '!b:x': true});
+  });
+
   test('programs go by their files\' names', () {
     expect(programKey(r'C:\Games\Hades\Hades.EXE'), 'hades');
     expect(programKey(' /usr/bin/factorio '), 'factorio');

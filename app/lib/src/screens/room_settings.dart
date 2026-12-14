@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../rust/api/upgrades.dart';
 import '../theme.dart';
+import '../widgets/activity_settings.dart' show ServerActivitySwitch;
 import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
@@ -1308,6 +1309,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeLook),
+        if (saved.canChangeLook) ...[
+          gap(),
+          ServerActivitySwitch(
+            load: () => widget.client.activityAllowed(serverId: widget.roomId),
+            set: (on) => widget.client.allowActivity(serverId: widget.roomId, on_: on),
+          ),
+        ],
         if (widget.onRoles case final onRoles?) ...[
           gap(),
           ListTile(

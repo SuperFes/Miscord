@@ -397,6 +397,21 @@ pub struct Settings {
     /// on to it as they are; see [`crate::activity_rpc`].
     #[serde(default)]
     pub with_discord: bool,
+    /// Shown only in the servers chosen, each in an event of ours there
+    /// that Miscord reads ([`crate::activity_servers`]), rather than on
+    /// every server at once through the profile.
+    #[serde(default)]
+    pub by_server: bool,
+    /// While it's server by server: on the profile too, for DMs and anyone
+    /// who looks us up, in any app.
+    #[serde(default = "yes")]
+    pub profile: bool,
+    /// Servers chosen, by space ID: shown or not.
+    #[serde(default)]
+    pub servers: BTreeMap<String, bool>,
+    /// Whether servers not chosen either way (joined later) are shown.
+    #[serde(default)]
+    pub new_servers: bool,
 }
 
 /// A game added by hand: the program that's it, and what to call it.
@@ -422,6 +437,10 @@ impl Default for Settings {
             messages: false,
             own: Vec::new(),
             with_discord: false,
+            by_server: false,
+            profile: true,
+            servers: BTreeMap::new(),
+            new_servers: false,
         }
     }
 }
@@ -444,6 +463,30 @@ impl Settings {
         };
         let browser = a.app.as_deref().is_some_and(is_browser);
         self.enabled && kind && !hidden(&Some(a.name.clone())) && !hidden(&a.app) && (self.browsers || !browser)
+    }
+
+    /// Whether it's shown in the server `space_id`, in an event there of
+    /// its own: only server by server.
+    pub fn in_server(&self, space_id: &str) -> bool {
+        self.enabled && self.by_server && self.servers.get(space_id).copied().unwrap_or(self.new_servers)
+    }
+
+    /// Whether it's on the profile, which every server sees unless it's
+    /// server by server.
+    pub fn on_profile(&self) -> bool {
+        self.enabled && (!self.by_server || self.profile)
+    }
+
+    /// Whether a message in the server `server` (None for a DM or a room
+    /// outside servers) may say what we were playing.
+    pub fn on_messages_in(&self, server: Option<&str>) -> bool {
+        self.enabled
+            && self.messages
+            && match server {
+                _ if !self.by_server => true,
+                Some(space) => self.in_server(space),
+                None => self.profile,
+            }
     }
 
     /// Whether anything of `kind` is shared, so its source should look.
@@ -518,6 +561,10 @@ struct Run {
     devices_at: Option<Instant>,
     /// The music our other devices see for themselves, as last read.
     others_music: Vec<Activity>,
+    /// What we last wrote in each server, server by server.
+    servers: crate::activity_servers::Written,
+    /// Whether the profile says it's server by server, as last written.
+    where_written: Option<bool>,
 }
 
 /// This device's side: what its sources see, written to its record, and
@@ -664,6 +711,18 @@ impl ActivityHub {
         message_stamp(&shown, now_ms())
     }
 
+    /// Whether what's playing may go on our messages only in some places:
+    /// then [`Self::stamps_in`] says where.
+    pub fn stamps_by_server(&self) -> bool {
+        self.settings.lock().unwrap().by_server
+    }
+
+    /// Whether our message in the server `server` (None outside servers)
+    /// may say what we're playing.
+    pub fn stamps_in(&self, server: Option<&str>) -> bool {
+        self.settings.lock().unwrap().on_messages_in(server)
+    }
+
     /// Looks again now: the settings changed, or another device's record.
     pub fn wake(&self) {
         self.wake.notify_one();
@@ -671,9 +730,10 @@ impl ActivityHub {
 
     /// Keeps this device's record and what's published up to date, for as
     /// long as the session lasts.
-    pub async fn run(&self, client: &Client) {
+    pub async fn run(&self, client: &Client, servers: tokio::sync::watch::Receiver<crate::snapshot::ServerList>) {
         loop {
-            if let Err(e) = self.tick(client).await {
+            let spaces: Vec<String> = servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
+            if let Err(e) = self.tick(client, &spaces).await {
                 debug!("activity: {e}");
             }
             // Changes in a burst (a track skipped twice) are written once.
@@ -682,7 +742,7 @@ impl ActivityHub {
         }
     }
 
-    async fn tick(&self, client: &Client) -> crate::session::Result<()> {
+    async fn tick(&self, client: &Client, spaces: &[String]) -> crate::session::Result<()> {
         let Some(me) = client.device_id().map(|d| d.to_string()) else {
             return Ok(());
         };
@@ -769,7 +829,8 @@ impl ActivityHub {
         let nothing = shown.is_empty();
         *self.for_messages.lock().unwrap() = (settings.enabled && settings.messages).then(|| shown.clone());
 
-        if shown.publisher.as_deref() == Some(me.as_str()) {
+        let on_profile = settings.on_profile();
+        if on_profile && shown.publisher.as_deref() == Some(me.as_str()) {
             let renew = match &run.published {
                 Some((was, at)) => {
                     let same = was.game == shown.game && was.music == shown.music;
@@ -779,9 +840,9 @@ impl ActivityHub {
             };
             if renew {
                 crate::profiles::set_raw(client, RPC_FIELD, Some(Value::Array(to_rpc(&shown)))).await?;
-                run.published = Some((shown, now));
+                run.published = Some((shown.clone(), now));
             }
-        } else if shown.is_empty() && run.published.is_some() {
+        } else if (shown.is_empty() || !on_profile) && run.published.is_some() {
             crate::profiles::set_raw(client, RPC_FIELD, None).await?;
             run.published = None;
         } else if shown.publisher.is_some() {
@@ -791,7 +852,7 @@ impl ActivityHub {
 
         // What a device put to sleep while it won left behind: gone at its
         // expiry for those who read it, and taken off here.
-        if !run.checked_leftover && nothing {
+        if !run.checked_leftover && (nothing || !on_profile) {
             run.checked_leftover = true;
             if let Some(user) = client.user_id().map(|u| u.to_owned())
                 && let Ok(profile) = client.account().fetch_user_profile_of(&user).await
@@ -800,7 +861,78 @@ impl ActivityHub {
                 crate::profiles::set_raw(client, RPC_FIELD, None).await?;
             }
         }
+
+        self.servers(client, &mut run, &settings, &shown, &me, spaces, now).await;
         Ok(())
+    }
+
+    /// Server by server: our event in each server, and the profile saying
+    /// so; see [`crate::activity_servers`].
+    #[allow(clippy::too_many_arguments)]
+    async fn servers(
+        &self,
+        client: &Client,
+        run: &mut Run,
+        settings: &Settings,
+        shown: &Shown,
+        me: &str,
+        spaces: &[String],
+        now: u64,
+    ) {
+        use crate::activity_servers as servers;
+        let by_server = settings.enabled && settings.by_server;
+        if run.where_written != Some(by_server) {
+            let said = match run.where_written {
+                Some(was) => Some(was),
+                None => match client.user_id() {
+                    Some(user) => client
+                        .account()
+                        .fetch_user_profile_of(user)
+                        .await
+                        .ok()
+                        .map(|p| p.get(servers::WHERE_FIELD).is_some_and(|v| v["by_server"].as_bool() == Some(true))),
+                    None => None,
+                },
+            };
+            let value = by_server.then(|| json!({ "by_server": true }));
+            if said == Some(by_server) {
+                run.where_written = Some(by_server);
+            } else if let Err(e) = crate::profiles::set_raw(client, servers::WHERE_FIELD, value).await {
+                debug!("activity: couldn't say where it's shown: {e}");
+            } else {
+                run.where_written = Some(by_server);
+            }
+        }
+        let Some(user) = client.user_id().map(|u| u.to_owned()) else { return };
+        let ours = shown.publisher.as_deref() == Some(me);
+        let others_publish = shown.publisher.is_some() && !ours;
+        if others_publish {
+            // What another device writes is read from the room from now on.
+            run.servers = Default::default();
+        }
+        for space_id in spaces {
+            let Some(space) = matrix_sdk::ruma::RoomId::parse(space_id).ok().and_then(|id| client.get_room(&id)) else {
+                continue;
+            };
+            let want = (ours && settings.in_server(space_id)).then(|| servers::content(shown, me, now));
+            let current = match run.servers.get(space_id) {
+                Some(c) => Some(c.clone()),
+                None => servers::event_in(&space, user.as_str()).await.map(|e| e["content"].clone()),
+            };
+            let step = servers::step(want, current.as_ref(), others_publish, now);
+            let content = match step {
+                servers::Step::Leave => continue,
+                servers::Step::Write(content) => content,
+                servers::Step::Empty => json!({}),
+            };
+            if !servers::may_set(&space, &user).await {
+                continue;
+            }
+            match space.send_state_event_raw(servers::EVENT, user.as_str(), content.clone()).await {
+                Ok(_) => run.servers.put(space_id, content),
+                Err(e) => debug!(space_id, "activity: couldn't say it in the server: {e}"),
+            }
+        }
     }
 }
 
