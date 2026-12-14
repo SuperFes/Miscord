@@ -642,6 +642,7 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 - [ ] **Lockdown during a raid**: one switch in server settings pausing
       invites and joins (and knocking), and what newcomers can send,
       until turned off or a chosen time
+
 **Calls**
 
 - [ ] **Background blur and virtual backgrounds** for cameras, done on

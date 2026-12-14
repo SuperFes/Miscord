@@ -166,7 +166,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+      # Gradle's downloads, kept even when the build fails (setup-java's
+      # cache saves only on success, so one refusal from Maven Central left
+      # the next run downloading everything again), and restored from the
+      # nearest older one when the build files change.
+      - name: Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}
+          restore-keys: gradle-
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -222,8 +233,21 @@ jobs:
           args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")")
           # One APK per CPU, small downloads; and one for every CPU, for
           # anyone who doesn't know which they have.
-          flutter build apk "${args[@]}" --split-per-abi
-          flutter build apk "${args[@]}"
+          # Maven Central sometimes turns runners away (429, Too Many
+          # Requests); a build failing on a download is tried again after a
+          # wait, any other failure isn't.
+          build() {
+            for wait in 60 180 0; do
+              flutter build apk "$@" 2>&1 | tee "$RUNNER_TEMP/build.log" && return 0
+              grep -qE 'Received status code (429|5[0-9][0-9])|Could not (GET|HEAD|resolve)|downloading artifacts from the network' "$RUNNER_TEMP/build.log" || return 1
+              (( wait )) || return 1
+              echo "::warning::A download failed; trying again in $wait s"
+              sleep "$wait"
+            done
+          }
+          set -o pipefail
+          build "${args[@]}" --split-per-abi
+          build "${args[@]}"
           out=build/app/outputs/flutter-apk
           mkdir -p build/apk
           for abi in arm64-v8a armeabi-v7a x86_64; do
@@ -231,6 +255,15 @@ jobs:
           done
           mv "$out/app-release.apk" "build/apk/Miscord-$VERSION-android-universal.apk"
           rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Save Gradle cache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-artifact@v7
         with:
