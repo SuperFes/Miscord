@@ -139,7 +139,9 @@ impl RoomState {
         if !TYPES.iter().any(|t| json.contains(t)) {
             return;
         }
-        let Ok(event) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(event) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let (Some(event_type), Some(state_key)) = (event["type"].as_str(), event["state_key"].as_str()) else {
             return;
         };
@@ -159,7 +161,10 @@ impl RoomState {
             "content": content,
             "origin_server_ts": crate::activity::now_ms(),
         });
-        self.known.lock().unwrap().insert(key(room, event_type, state_key), Some(event));
+        self.known
+            .lock()
+            .unwrap()
+            .insert(key(room, event_type, state_key), Some(event));
     }
 }
 
@@ -179,9 +184,7 @@ async fn fetch(client: &Client, (room, event_type, state_key): &Key) -> crate::s
                 serde_json::json!({ "type": event_type, "state_key": state_key, "content": value })
             }))
         }
-        Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => {
-            Ok(None)
-        }
+        Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => Ok(None),
         Err(e) => Err(e.into()),
     }
 }

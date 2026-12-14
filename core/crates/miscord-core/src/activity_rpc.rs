@@ -64,6 +64,11 @@ pub struct Report {
     pub image: Option<String>,
     /// When it was said (ms since the epoch), the newest winning.
     pub at: u64,
+    /// The Discord application it says it is, from its handshake.
+    pub app_id: Option<String>,
+    /// What lets others join it, when it offers that: kept here, given
+    /// only to friends who ask ([`crate::join`]).
+    pub join: Option<String>,
 }
 
 /// What each connected game has said, shared with the games watcher.
@@ -71,7 +76,17 @@ pub struct Report {
 pub struct Reports {
     by_conn: Mutex<HashMap<u64, Report>>,
     changed: Notify,
+    /// Games answered here, not passed on: each one's application ID.
+    served: Mutex<HashMap<u64, Option<String>>>,
+    /// Joins handed over for a game to take, by application ID.
+    joins: Mutex<HashMap<String, (String, std::time::Instant)>>,
+    join_waiting: Notify,
+    /// Games are being answered here now.
+    listening: std::sync::atomic::AtomicBool,
 }
+
+/// How long a join handed over waits for its game to start.
+const JOIN_WAITS: Duration = Duration::from_secs(5 * 60);
 
 impl Reports {
     /// Each game's report, newest first.
@@ -79,6 +94,43 @@ impl Reports {
         let mut all: Vec<Report> = self.by_conn.lock().unwrap().values().cloned().collect();
         all.sort_by_key(|r| std::cmp::Reverse(r.at));
         all
+    }
+
+    /// What lets others join the game `app`, if one here offers it.
+    pub fn join_secret(&self, app: &str) -> Option<String> {
+        self.newest_first()
+            .into_iter()
+            .find(|r| r.app_id.as_deref() == Some(app) && r.join.is_some())
+            .and_then(|r| r.join)
+    }
+
+    /// Says games are answered here, for tests that serve them by hand.
+    #[doc(hidden)]
+    pub fn set_listening(&self, on: bool) {
+        self.listening.store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// Whether games are answered here now, so a join can be handed over.
+    pub fn listening(&self) -> bool {
+        self.listening.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Hands `secret` to the game `app` as Discord would, once it's
+    /// connected and listens for joins. Returns whether it's connected
+    /// already; if not, it's to be started.
+    pub fn hand_join(&self, app: &str, secret: String) -> bool {
+        self.joins
+            .lock()
+            .unwrap()
+            .insert(app.to_owned(), (secret, std::time::Instant::now()));
+        self.join_waiting.notify_waiters();
+        self.served.lock().unwrap().values().any(|a| a.as_deref() == Some(app))
+    }
+
+    fn take_join(&self, app: &str) -> Option<String> {
+        let mut joins = self.joins.lock().unwrap();
+        joins.retain(|_, (_, at)| at.elapsed() < JOIN_WAITS);
+        joins.remove(app).map(|(secret, _)| secret)
     }
 
     /// Waits for a game to say something new.
@@ -176,6 +228,8 @@ pub fn report_of(args: &Value, pid: Option<u32>, now: u64) -> Option<Report> {
             .iter()
             .find_map(|k| image_of(assets?.get(k)?.as_str()?)),
         at: now,
+        app_id: None,
+        join: text(a.get("secrets").and_then(|s| s.get("join"))),
     };
     Some(report)
 }
@@ -285,39 +339,83 @@ async fn write_frame<S: AsyncWrite + Unpin>(s: &mut S, op: u32, value: &Value) -
 }
 
 /// One game's connection, for as long as it stays: what it says is kept
-/// as `conn`'s report, and forgotten when it goes.
-pub async fn serve<S: AsyncRead + AsyncWrite + Unpin>(mut s: S, conn: u64, pid: Option<u32>, reports: Arc<Reports>) {
+/// as `conn`'s report, and forgotten when it goes. A join handed over for
+/// it ([`Reports::hand_join`]) is passed on once it listens for joins.
+pub async fn serve<S: AsyncRead + AsyncWrite + Unpin>(s: S, conn: u64, pid: Option<u32>, reports: Arc<Reports>) {
     struct Gone<'a>(&'a Reports, u64);
     impl Drop for Gone<'_> {
         fn drop(&mut self) {
+            self.0.served.lock().unwrap().remove(&self.1);
             self.0.set(self.1, None);
         }
     }
     let _gone = Gone(&reports, conn);
-    let talk = async {
-        let (op, _) = read_frame(&mut s).await?;
-        if op != HANDSHAKE {
-            return Ok(());
-        }
-        write_frame(&mut s, FRAME, &ready()).await?;
+    let (mut r, mut w) = tokio::io::split(s);
+    // Read on its own, as reading isn't safe to break off.
+    let (frames, mut incoming) = tokio::sync::mpsc::channel(8);
+    let reader = async move {
         loop {
-            let (op, msg) = read_frame(&mut s).await?;
+            let frame = read_frame(&mut r).await;
+            let end = frame.is_err();
+            if frames.send(frame).await.is_err() || end {
+                return;
+            }
+        }
+    };
+    let talk = async {
+        let Some(Ok((HANDSHAKE, hello))) = incoming.recv().await else {
+            return Ok(());
+        };
+        let app = hello.get("client_id").and_then(Value::as_str).map(str::to_owned);
+        reports.served.lock().unwrap().insert(conn, app.clone());
+        write_frame(&mut w, FRAME, &ready()).await?;
+        let mut joins_heard = false;
+        loop {
+            // Listening before looking, so a join handed over between
+            // isn't missed.
+            let waiting = reports.join_waiting.notified();
+            tokio::pin!(waiting);
+            waiting.as_mut().enable();
+            if joins_heard
+                && let Some(app) = &app
+                && let Some(secret) = reports.take_join(app)
+            {
+                write_frame(&mut w, FRAME, &json!({
+                    "cmd": "DISPATCH", "evt": "ACTIVITY_JOIN", "nonce": null, "data": { "secret": secret },
+                }))
+                .await?;
+            }
+            let frame = tokio::select! {
+                frame = incoming.recv() => frame,
+                () = &mut waiting => continue,
+            };
+            let Some(frame) = frame else { return Ok(()) };
+            let (op, msg) = frame?;
             match op {
                 FRAME => {
+                    if msg.get("cmd").and_then(Value::as_str) == Some("SUBSCRIBE")
+                        && msg.get("evt").and_then(Value::as_str) == Some("ACTIVITY_JOIN")
+                    {
+                        joins_heard = true;
+                    }
                     let (reply, said) = answer(&msg, pid, crate::activity_players::now_ms());
                     if let Some(report) = said {
-                        reports.set(conn, report);
+                        reports.set(conn, report.map(|r| Report { app_id: app.clone(), ..r }));
                     }
-                    write_frame(&mut s, FRAME, &reply).await?;
+                    write_frame(&mut w, FRAME, &reply).await?;
                 }
-                PING => write_frame(&mut s, PONG, &msg).await?,
+                PING => write_frame(&mut w, PONG, &msg).await?,
                 CLOSE => return Ok(()),
                 // Something we don't know: as Discord does, goodbye.
                 _ => return Ok::<(), std::io::Error>(()),
             }
         }
     };
-    if let Err(e) = talk.await
+    let ended = tokio::select! {
+        () = reader => Ok(()),
+        r = talk => r,
+    };
+    if let Err(e) = ended
         && e.kind() != std::io::ErrorKind::UnexpectedEof
     {
         tracing::debug!("rpc: {e}");
@@ -628,7 +726,9 @@ pub async fn listen(hub: Arc<ActivityHub>, reports: Arc<Reports>) {
                 }
             }
         };
+        reports.listening.store(true, std::sync::atomic::Ordering::SeqCst);
         listen_once(&hub, reports.clone(), until).await;
+        reports.listening.store(false, std::sync::atomic::Ordering::SeqCst);
         reports.clear();
     }
 }
@@ -714,6 +814,22 @@ mod tests {
         let (_, reply) = read_frame(&mut game).await.unwrap();
         assert_eq!(reply["data"]["evt"], "ACTIVITY_JOIN");
         assert_eq!(reply["evt"], Value::Null);
+
+        // It offers joining: kept, under its application.
+        let set = json!({ "cmd": "SET_ACTIVITY", "nonce": "n3",
+            "args": { "activity": { "details": "Level 3", "secrets": { "join": "host-secret" } } } });
+        write_frame(&mut game, FRAME, &set).await.unwrap();
+        read_frame(&mut game).await.unwrap();
+        assert_eq!(reports.join_secret("123").as_deref(), Some("host-secret"));
+        assert_eq!(reports.join_secret("456"), None);
+
+        // A friend's handed over: passed on as Discord would.
+        assert!(reports.hand_join("123", "their-secret".into()));
+        let (_, join) = read_frame(&mut game).await.unwrap();
+        assert_eq!(join["evt"], "ACTIVITY_JOIN");
+        assert_eq!(join["data"]["secret"], "their-secret");
+        // Not for a game that isn't here.
+        assert!(!reports.hand_join("456", "x".into()));
 
         // Gone, and forgotten.
         drop(game);

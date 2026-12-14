@@ -612,9 +612,18 @@ every server at once.
       channels they're in
   - Beside Friends on wide screens, over who's online on narrow ones;
     friends' profiles are asked again every minute while it shows
-- [ ] **Join their game, listen along**: a button on someone's activity
+- [x] **Join their game, listen along**: a button on someone's activity
       where the game's rich presence offers joining (Discord RPC's join
       secret) or the track can be opened in your own player
+  - The profile says only which game can be joined
+    (`com.miscord.join`); a friend asks in the DM and the host's
+    Miscord answers there with the secret, only to friends and only
+    while the game's on; ours starts the game (`discord-<app>://`) and
+    hands it over as Discord would. Needs Miscord answering games (games
+    shown, Discord closed) on both sides
+  - Tracks carry their page on a music site (`com.miscord.link`, from
+    MPRIS's `xesam:url`, music sites only) for Listen along; others get
+    Find it on Spotify or YouTube Music
 
 ### App store cards
 

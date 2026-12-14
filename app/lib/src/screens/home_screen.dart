@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../blocking.dart';
@@ -1451,6 +1452,24 @@ class _HomeScreenState extends State<HomeScreen> {
       _room = null;
       _mobileChat = false;
     });
+  }
+
+  /// Asks a friend to let us join their game, then starts ours if it
+  /// isn't open: it's handed the join as it connects.
+  Future<void> _joinGame(String userId, String app) async {
+    _toast('Asking to join…');
+    try {
+      final open = await widget.client.askToJoin(userId: userId, app: app);
+      if (open) {
+        _toast('Joining in your game');
+      } else if (await launchUrl(Uri.parse('discord-$app://'))) {
+        _toast('Starting the game to join them');
+      } else {
+        _toast('Start the game to join them: it\'s waiting for it');
+      }
+    } catch (e) {
+      _toast('Couldn\'t join: ${errorText(e)}');
+    }
   }
 
   Future<void> _messageMember(Member member) async {
@@ -2949,6 +2968,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         card: (userId) => widget.client.userCard(userId: userId),
                                         roomName: _roomName,
                                         onOpenRoom: (room) => _openFromDesktop(room),
+                                        onJoin: desktopSupported ? _joinGame : null,
                                       ),
                                       onBack: back,
                                     )

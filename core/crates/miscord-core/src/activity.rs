@@ -93,6 +93,14 @@ pub struct Activity {
     /// An `mxc://` picture: the game's, or the cover.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
+    /// The track on the web, to listen along: only a music site's page
+    /// ([`listen_link`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// The game's Discord application, when it can be joined; friends ask
+    /// to ([`crate::join`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub join: Option<String>,
 }
 
 impl Activity {
@@ -237,6 +245,7 @@ pub fn to_rpc(shown: &Shown) -> Vec<Value> {
             e.insert("since".into(), since.into());
         }
         put(&mut e, "large_icon_url", &game.picture);
+        put(&mut e, JOIN_FIELD, &game.join);
         entries.push(Value::Object(e));
     }
     if let Some(music) = &shown.music {
@@ -249,12 +258,58 @@ pub fn to_rpc(shown: &Shown) -> Vec<Value> {
         put(&mut e, "album", &music.album);
         put(&mut e, "player_name", &music.app);
         put(&mut e, "cover_url", &music.picture);
+        put(&mut e, LINK_FIELD, &music.link);
         if let (Some(since), Some(until)) = (music.since, music.ends) {
             e.insert("progress".into(), json!({ "since": since, "until": until }));
         }
         entries.push(Value::Object(e));
     }
     entries
+}
+
+/// On a game's entry: its Discord application, when it can be joined.
+pub const JOIN_FIELD: &str = "com.miscord.join";
+/// On a track's entry: its page on a music site.
+pub const LINK_FIELD: &str = "com.miscord.link";
+
+/// Music sites whose track pages are shared to listen along, and nothing
+/// else: a player's address can be a file, or a stream with a key in it.
+const LISTEN_SITES: [&str; 12] = [
+    "open.spotify.com",
+    "music.youtube.com",
+    "www.youtube.com",
+    "youtube.com",
+    "youtu.be",
+    "soundcloud.com",
+    "music.apple.com",
+    "tidal.com",
+    "listen.tidal.com",
+    "www.deezer.com",
+    "deezer.com",
+    "bandcamp.com",
+];
+
+/// `url` as shared to listen along: a music site's page over https, its
+/// query left off but for YouTube's video, or None.
+pub fn listen_link(url: &str) -> Option<String> {
+    let parsed = matrix_sdk::reqwest::Url::parse(url.trim()).ok()?;
+    if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.port().is_some() {
+        return None;
+    }
+    let host = parsed.host_str()?.to_ascii_lowercase();
+    let known = LISTEN_SITES.contains(&host.as_str()) || host.ends_with(".bandcamp.com");
+    if !known {
+        return None;
+    }
+    let mut link = format!("https://{host}{}", parsed.path());
+    if let Some(v) = parsed.query_pairs().find(|(k, _)| k == "v").map(|(_, v)| v.into_owned())
+        && host.contains("youtube.com")
+        && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        link.push_str("?v=");
+        link.push_str(&v);
+    }
+    Some(link)
 }
 
 /// What someone's profile says they're playing at `now`: MSC4544's
@@ -305,6 +360,8 @@ fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
             since: number(e.get("since")),
             ends: number(e.get("until")),
             picture: text("large_icon_url"),
+            link: None,
+            join: text(JOIN_FIELD).filter(|a| !a.is_empty() && a.len() <= 24 && a.bytes().all(|b| b.is_ascii_digit())),
         },
         ".music" => Activity {
             kind: Kind::Music,
@@ -316,6 +373,8 @@ fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
             since: number(e.get("progress").and_then(|p| p.get("since"))),
             ends: number(e.get("progress").and_then(|p| p.get("until"))),
             picture: text("cover_url"),
+            link: text(LINK_FIELD).as_deref().and_then(listen_link),
+            join: None,
         },
         _ => return None,
     };
@@ -339,6 +398,8 @@ pub fn message_stamp(shown: &Shown, now: u64) -> Option<Value> {
         since: None,
         ends: None,
         picture: None,
+        link: None,
+        join: None,
     };
     let list: Vec<Activity> = shown.game.iter().chain(shown.music.iter()).map(plain).collect();
     (!list.is_empty()).then(|| serde_json::to_value(list).ok()).flatten()
@@ -361,6 +422,8 @@ pub fn on_message(content: &Value) -> Vec<Activity> {
                 since: None,
                 ends: None,
                 picture: None,
+                link: None,
+                join: None,
                 ..a
             }
             .tidy()
@@ -579,6 +642,8 @@ pub struct ActivityHub {
     art: crate::activity_art::ArtCache,
     /// Servers' events of ours, which sliding sync doesn't bring.
     room_state: std::sync::OnceLock<Arc<crate::room_state::RoomState>>,
+    /// What games that talk to Discord say, and joins handed to them.
+    rpc: Arc<crate::activity_rpc::Reports>,
     /// The answer as last worked out, for our messages, while they carry it.
     for_messages: Mutex<Option<Shown>>,
     /// Whether this device scrobbles, so music is looked for even when it
@@ -592,6 +657,11 @@ pub struct ActivityHub {
 
 impl ActivityHub {
     /// A hub keeping its pictures' uploads in `data_dir`.
+    /// What games that talk to Discord say; see [`crate::join`].
+    pub fn rpc(&self) -> Arc<crate::activity_rpc::Reports> {
+        self.rpc.clone()
+    }
+
     pub fn new(data_dir: &std::path::Path) -> Self {
         Self {
             art: crate::activity_art::ArtCache::new(data_dir),
@@ -958,7 +1028,7 @@ impl ActivityHub {
 /// Discord.
 pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
     #[cfg(any(target_os = "linux", windows))]
-    let reports = std::sync::Arc::new(crate::activity_rpc::Reports::default());
+    let reports = hub.rpc.clone();
     #[cfg(target_os = "linux")]
     tokio::join!(
         crate::activity_mpris::watch(hub.clone()),
@@ -982,6 +1052,25 @@ pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn only_music_sites_pages_are_shared_to_listen_along() {
+        let link = |u: &str| listen_link(u);
+        assert_eq!(
+            link("https://open.spotify.com/track/abc?si=tracking").as_deref(),
+            Some("https://open.spotify.com/track/abc")
+        );
+        assert_eq!(
+            link("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x").as_deref(),
+            Some("https://music.youtube.com/watch?v=dQw4w9WgXcQ")
+        );
+        assert_eq!(link("https://artist.bandcamp.com/track/song").as_deref(), Some("https://artist.bandcamp.com/track/song"));
+        // A file, a stream with a key, or plain http: never.
+        assert_eq!(link("file:///home/me/Music/song.flac"), None);
+        assert_eq!(link("https://jellyfin.local/Audio/1/stream?api_key=secret"), None);
+        assert_eq!(link("http://open.spotify.com/track/abc"), None);
+        assert_eq!(link("https://user:pw@open.spotify.com/track/abc"), None);
+    }
+
     fn music(name: &str, since: u64) -> Activity {
         Activity {
             kind: Kind::Music,
@@ -993,6 +1082,8 @@ mod tests {
             since: Some(since),
             ends: Some(since + 200_000),
             picture: None,
+            link: None,
+            join: None,
         }
     }
 
@@ -1007,6 +1098,8 @@ mod tests {
             since: Some(since),
             ends: None,
             picture: None,
+            link: None,
+            join: None,
         }
     }
 

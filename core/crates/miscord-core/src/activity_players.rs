@@ -32,6 +32,8 @@ pub struct Player {
     pub position: Option<u64>,
     /// Where the track's cover is.
     pub art: Option<crate::activity_art::Art>,
+    /// The track's address, as the player gives it.
+    pub url: Option<String>,
 }
 
 /// When each player's track started, kept steady across asks.
@@ -76,6 +78,8 @@ pub fn pick(players: &[Player], starts: &mut Starts, now: u64) -> Option<Seen> {
                 since: Some(since),
                 ends: p.length.filter(|l| *l > 0).map(|l| since + l),
                 picture: None,
+                link: p.url.as_deref().and_then(crate::activity::listen_link),
+                join: None,
             },
             playing,
             heard: false,
@@ -107,6 +111,7 @@ mod tests {
             length: Some(200_000),
             position: Some(position),
             art: None,
+            url: None,
         }
     }
 

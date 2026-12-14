@@ -222,6 +222,8 @@ mod tests {
                 since: Some(1000),
                 ends: None,
                 picture: None,
+                link: None,
+                join: None,
             }),
             music: None,
             publisher: Some("DEV".into()),

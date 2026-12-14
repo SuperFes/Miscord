@@ -8764,6 +8764,8 @@ async fn activity_is_shown_server_by_server() {
                 since: Some(1),
                 ends: None,
                 picture: None,
+                link: None,
+                join: None,
             },
             playing: true,
             heard: false,
@@ -8837,4 +8839,81 @@ async fn friends_ask_accept_and_remove() {
     wait_for(&again, "the request, fetched", |l| standing(l, &a_id) == Some(Standing::Received)).await;
     b.add_friend(&a_id).await.unwrap();
     wait_for(&a, "friends again", |l| standing(l, &b_id) == Some(Standing::Friends)).await;
+}
+
+/// A game talking to Discord's protocol, as far as joining goes.
+mod fake_game {
+    use serde_json::Value;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
+
+    pub async fn send(s: &mut DuplexStream, op: u32, v: Value) {
+        let body = serde_json::to_vec(&v).unwrap();
+        s.write_all(&op.to_le_bytes()).await.unwrap();
+        s.write_all(&(body.len() as u32).to_le_bytes()).await.unwrap();
+        s.write_all(&body).await.unwrap();
+    }
+
+    pub async fn read(s: &mut DuplexStream) -> Value {
+        let mut head = [0u8; 8];
+        s.read_exact(&mut head).await.unwrap();
+        let len = u32::from_le_bytes(head[4..].try_into().unwrap()) as usize;
+        let mut body = vec![0u8; len];
+        s.read_exact(&mut body).await.unwrap();
+        serde_json::from_slice(&body).unwrap()
+    }
+
+    /// Connects to `reports` as Discord application `app`, and says `activity`.
+    pub async fn connect(reports: std::sync::Arc<miscord_core::activity_rpc::Reports>, conn: u64, app: &str, activity: Value) -> DuplexStream {
+        let (mut game, ours) = tokio::io::duplex(8192);
+        tokio::spawn(miscord_core::activity_rpc::serve(ours, conn, None, reports));
+        send(&mut game, 0, serde_json::json!({ "v": 1, "client_id": app })).await;
+        read(&mut game).await;
+        send(&mut game, 1, serde_json::json!({ "cmd": "SUBSCRIBE", "evt": "ACTIVITY_JOIN", "nonce": "1" })).await;
+        read(&mut game).await;
+        send(&mut game, 1, serde_json::json!({ "cmd": "SET_ACTIVITY", "nonce": "2", "args": { "activity": activity } })).await;
+        read(&mut game).await;
+        game
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn friends_join_each_others_games() {
+    use miscord_core::friends::Standing;
+    let hs = homeserver_or_skip!();
+    let a = register(&hs, "joiner").await;
+    let b = register(&hs, "host").await;
+    let a = start(&hs, &localpart(&a), &scratch_dir(), true).await;
+    let b = start(&hs, &localpart(&b), &scratch_dir(), true).await;
+    let a_id = a.client().user_id().unwrap().to_string();
+    let b_id = b.client().user_id().unwrap().to_string();
+
+    // The host's game offers joining.
+    let _hosting = fake_game::connect(
+        b.game_reports(),
+        1,
+        "4242",
+        serde_json::json!({ "details": "In a party", "secrets": { "join": "party-7" } }),
+    )
+    .await;
+    // Ours is open too, listening for a join.
+    a.game_reports().set_listening(true);
+    let mut ours = fake_game::connect(a.game_reports(), 1, "4242", serde_json::json!({ "details": "Menu" })).await;
+
+    // Not friends yet: nothing's asked.
+    assert!(a.ask_to_join(&b_id, "4242").await.is_err());
+
+    let room = a.add_friend(&b_id).await.unwrap();
+    wait_for(&b, "the request", |l| l.invites.iter().any(|i| i.room_id == room)).await;
+    b.accept_friend_invite(&room).await.unwrap();
+    let friends = |who: String| move |l: &ServerList| l.friends.iter().any(|f| f.user_id == who && f.standing == Standing::Friends);
+    wait_for(&a, "friends", friends(b_id.clone())).await;
+    wait_for(&b, "friends", friends(a_id.clone())).await;
+
+    assert!(a.ask_to_join(&b_id, "4242").await.unwrap(), "our game's open");
+    let join = tokio::time::timeout(Duration::from_secs(5), fake_game::read(&mut ours)).await.unwrap();
+    assert_eq!(join["evt"], "ACTIVITY_JOIN");
+    assert_eq!(join["data"]["secret"], "party-7");
+
+    // A game they're not in: no.
+    assert!(a.ask_to_join(&b_id, "999").await.is_err());
 }

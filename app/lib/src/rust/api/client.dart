@@ -217,6 +217,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> people,
   });
 
+  /// Ask a friend to let us join their game `app`, and hand their answer
+  /// to our copy of it. Returns whether the game's open here already; if
+  /// not, start it with `discord-<app>://`.
+  Future<bool> askToJoin({required String userId, required String app});
+
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});

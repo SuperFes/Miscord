@@ -42,6 +42,7 @@ class ActiveNow extends StatefulWidget {
     required this.card,
     required this.roomName,
     this.onOpenRoom,
+    this.onJoin,
     this.inline = false,
     this.every = const Duration(minutes: 1),
   });
@@ -55,6 +56,9 @@ class ActiveNow extends StatefulWidget {
   /// A voice channel's name.
   final String? Function(String roomId) roomName;
   final ValueChanged<String>? onOpenRoom;
+
+  /// Asks a friend to join their game (a Discord application).
+  final void Function(String userId, String app)? onJoin;
 
   /// Among other things on a narrow screen: a few cards, nothing when
   /// nobody's up to anything. Otherwise a panel of its own.
@@ -124,6 +128,10 @@ class _ActiveNowState extends State<ActiveNow> {
           active: a,
           roomName: widget.roomName,
           onOpenRoom: widget.onOpenRoom,
+          onJoin: switch (widget.onJoin) {
+            final join? => (app) => join(a.friend.userId, app),
+            null => null,
+          },
         ),
     ];
     if (widget.inline) {
@@ -174,11 +182,12 @@ class _ActiveNowState extends State<ActiveNow> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({super.key, required this.active, required this.roomName, this.onOpenRoom});
+  const _Card({super.key, required this.active, required this.roomName, this.onOpenRoom, this.onJoin});
 
   final ActiveFriend active;
   final String? Function(String roomId) roomName;
   final ValueChanged<String>? onOpenRoom;
+  final void Function(String app)? onJoin;
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +229,13 @@ class _Card extends StatelessWidget {
           for (final p in active.playing) ...[
             const SizedBox(height: 10),
             PlayingNowView(key: ValueKey('${f.userId}-${p.name}'), playing: p),
+            PlayingActions(
+              playing: p,
+              onJoin: switch ((onJoin, p.join)) {
+                (final join?, final app?) => () => join(app),
+                _ => null,
+              },
+            ),
           ],
           if (room != null) ...[
             const SizedBox(height: 10),

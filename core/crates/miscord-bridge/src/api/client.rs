@@ -836,6 +836,8 @@ impl MiscordClient {
             since: None,
             ends: None,
             picture: None,
+            link: None,
+            join: None,
         }));
     }
 
@@ -1768,6 +1770,14 @@ impl MiscordClient {
     pub async fn accept_friend_invite(&self, room_id: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.accept_friend_invite(&room_id).await }).await?)
+    }
+
+    /// Ask a friend to let us join their game `app`, and hand their answer
+    /// to our copy of it. Returns whether the game's open here already; if
+    /// not, start it with `discord-<app>://`.
+    pub async fn ask_to_join(&self, user_id: String, app: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.ask_to_join(&user_id, &app).await }).await?)
     }
 
     /// Remove a friend, decline their request or cancel ours.

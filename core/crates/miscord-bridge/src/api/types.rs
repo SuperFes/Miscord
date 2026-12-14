@@ -883,6 +883,10 @@ pub struct PlayingNow {
     pub picture: Option<String>,
     /// When it stops counting, unless it's said again (ms since the epoch).
     pub until: Option<u64>,
+    /// The track's page on a music site, to listen along.
+    pub link: Option<String>,
+    /// The game's Discord application, when friends can ask to join.
+    pub join: Option<String>,
 }
 
 impl From<miscord_core::activity::Activity> for PlayingNow {
@@ -898,6 +902,8 @@ impl From<miscord_core::activity::Activity> for PlayingNow {
             ends: a.ends,
             picture: a.picture,
             until: None,
+            link: a.link,
+            join: a.join,
         }
     }
 }

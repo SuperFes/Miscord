@@ -123,13 +123,7 @@ pub fn invite_is_request(member_event: &Value) -> bool {
 /// Everyone we're friends with or have a request with, from the DMs in
 /// `list`, ours from `ours` and theirs from `state`. One per person: the
 /// DM ours names, or else the furthest along.
-pub fn friends(
-    client: &Client,
-    state: &Arc<RoomState>,
-    me: &str,
-    ours: &List,
-    list: &ServerList,
-) -> Vec<Friend> {
+pub fn friends(client: &Client, state: &Arc<RoomState>, me: &str, ours: &List, list: &ServerList) -> Vec<Friend> {
     let dms: Vec<(&str, &str)> = list
         .direct_messages
         .iter()
@@ -143,7 +137,9 @@ pub fn friends(
         let named = ours.people.get(partner).filter(|o| o.room == room);
         let mine = named.map(Ours::mark);
         let theirs = event.as_ref().and_then(|e| mark_of(e, partner));
-        let Some((standing, since)) = standing(mine, theirs) else { continue };
+        let Some((standing, since)) = standing(mine, theirs) else {
+            continue;
+        };
         let friend = Friend {
             user_id: partner.to_owned(),
             room_id: room.to_owned(),
@@ -232,8 +228,9 @@ pub async fn start_dm_for(client: &Client, user: &UserId) -> Result<Room> {
     let mut request = Request::new();
     request.is_direct = true;
     request.preset = Some(RoomPreset::TrustedPrivateChat);
-    request.initial_state =
-        vec![InitialStateEvent::with_empty_state_key(RoomEncryptionEventContent::with_recommended_defaults()).to_raw_any()];
+    request.initial_state = vec![
+        InitialStateEvent::with_empty_state_key(RoomEncryptionEventContent::with_recommended_defaults()).to_raw_any(),
+    ];
     let room = client.create_room(request).await?;
     client.account().mark_as_dm(room.room_id(), &[user.to_owned()]).await?;
     // As high as us, which the preset gives only whoever's invited with
@@ -304,9 +301,7 @@ mod tests {
 
     #[test]
     fn only_their_own_event_counts() {
-        let event = |sender: &str, key: &str| {
-            json!({ "type": EVENT, "sender": sender, "state_key": key, "content": { "want": true, "at": 7 } })
-        };
+        let event = |sender: &str, key: &str| json!({ "type": EVENT, "sender": sender, "state_key": key, "content": { "want": true, "at": 7 } });
         assert_eq!(mark_of(&event("@b:x", "@b:x"), "@b:x"), yes(7));
         assert_eq!(mark_of(&event("@a:x", "@b:x"), "@b:x"), None);
         assert_eq!(mark_of(&event("@b:x", "@a:x"), "@b:x"), None);
@@ -316,7 +311,9 @@ mod tests {
 
     #[test]
     fn invites_marked_as_requests() {
-        assert!(invite_is_request(&json!({ "content": { "membership": "invite", REQUEST_FIELD: true } })));
+        assert!(invite_is_request(
+            &json!({ "content": { "membership": "invite", REQUEST_FIELD: true } })
+        ));
         assert!(!invite_is_request(&json!({ "content": { "membership": "invite" } })));
     }
 }

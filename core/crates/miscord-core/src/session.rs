@@ -354,6 +354,8 @@ pub struct Session {
     friends: crate::friends::Friends,
     /// Room state of ours that sliding sync doesn't bring.
     room_state: Arc<crate::room_state::RoomState>,
+    /// Asks to join friends' games, waiting for answers.
+    join_waits: Arc<crate::join::Waits>,
     /// DMs pinned or unpinned here (their order, or None), until sync brings
     /// the tag back.
     written_pins: Mutex<std::collections::BTreeMap<String, (Option<f64>, std::time::Instant)>>,
@@ -841,6 +843,7 @@ impl Session {
             closed_dms: Default::default(),
             friends: Default::default(),
             room_state: Default::default(),
+            join_waits: Default::default(),
             written_pins: Mutex::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
@@ -2045,6 +2048,37 @@ impl Session {
                     tokio::spawn(crate::roles::apply_brought(room, config));
                 } else if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
                     tokio::spawn(crate::roles::follow_power_levels(room, config));
+                }
+            }
+        });
+        // Friends asking to join our game, and answers to our asks.
+        let (activity, waits, friends) = (self.activity.clone(), self.join_waits.clone(), self.servers.subscribe());
+        self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
+            let (activity, waits, friends) = (activity.clone(), waits.clone(), friends.clone());
+            async move {
+                let Some(me) = room.client().user_id().map(|u| u.to_string()) else { return };
+                let now = crate::activity::now_ms();
+                match crate::join::heard(event.json().get(), &me, now) {
+                    Some(crate::join::Heard::Ask { from, app }) => {
+                        let friend = friends.borrow().friends.iter().any(|f| {
+                            f.user_id == from
+                                && f.room_id == room.room_id().as_str()
+                                && f.standing == crate::friends::Standing::Friends
+                        });
+                        if !friend {
+                            return;
+                        }
+                        let secret = activity.rpc().join_secret(&app);
+                        let mut content = serde_json::json!({ "app": app });
+                        if let Some(secret) = secret {
+                            content["secret"] = secret.into();
+                        }
+                        if let Err(e) = room.send_raw(crate::join::ANSWER, content).await {
+                            debug!("couldn't answer an ask to join: {e}");
+                        }
+                    }
+                    Some(crate::join::Heard::Answer { from, app, secret }) => waits.answered(&from, &app, secret),
+                    None => {}
                 }
             }
         });
@@ -3809,6 +3843,42 @@ impl Session {
         }
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// What games that talk to Discord say here; see [`crate::join`].
+    pub fn game_reports(&self) -> Arc<crate::activity_rpc::Reports> {
+        self.activity.rpc()
+    }
+
+    /// Asks a friend to let us join their game `app` (a Discord
+    /// application), in our DM, and hands what they answer to our copy of
+    /// the game. Returns whether the game's open here already; if not, it's
+    /// to be started (`discord-<app>://`), and it gets the join once it
+    /// connects.
+    pub async fn ask_to_join(&self, user_id: &str, app: &str) -> Result<bool> {
+        if !self.activity.rpc().listening() {
+            return Err(Error::Invalid(
+                "Miscord isn't answering games here: turn on showing your games in Settings → Activity, \
+                 with Discord closed"
+                    .into(),
+            ));
+        }
+        let room_id = self
+            .servers
+            .borrow()
+            .friends
+            .iter()
+            .find(|f| f.user_id == user_id && f.standing == crate::friends::Standing::Friends)
+            .map(|f| f.room_id.clone())
+            .ok_or_else(|| Error::Invalid("Only friends can join each other's games".into()))?;
+        let room = self.joined_room(&room_id)?;
+        let answer = self.join_waits.wait(user_id, app);
+        room.send_raw(crate::join::ASK, serde_json::json!({ "app": app })).await?;
+        match tokio::time::timeout(crate::join::WAIT, answer).await {
+            Ok(Ok(Some(secret))) => Ok(self.activity.rpc().hand_join(app, secret)),
+            Ok(_) => Err(Error::Invalid("They can't be joined right now".into())),
+            Err(_) => Err(Error::Invalid("Their Miscord didn't answer".into())),
+        }
     }
 
     /// Removes a friend, declines their request or cancels ours: no, said

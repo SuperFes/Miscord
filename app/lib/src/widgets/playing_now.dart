@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../clock.dart';
 import '../media.dart';
@@ -143,6 +144,63 @@ class _PlayingNowViewState extends State<PlayingNowView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Joining a friend's game, or listening along to their track: their
+/// track's page in your own player, or else looking it up.
+class PlayingActions extends StatelessWidget {
+  const PlayingActions({super.key, required this.playing, this.onJoin, this.open = _openOutside});
+
+  final PlayingNow playing;
+
+  /// Asks to join; only offered where the game can be joined.
+  final VoidCallback? onJoin;
+  final void Function(Uri) open;
+
+  static void _openOutside(Uri uri) => unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+
+  @override
+  Widget build(BuildContext context) {
+    final p = playing;
+    final small = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+      visualDensity: VisualDensity.compact,
+    );
+    final search = [p.name, ?p.artist].join(' ');
+    final buttons = <Widget>[
+      if (p.game && p.join != null && onJoin != null)
+        FilledButton.tonal(style: small, onPressed: onJoin, child: const Text('Join')),
+      if (!p.game && p.link != null)
+        OutlinedButton.icon(
+          style: small,
+          onPressed: () => open(Uri.parse(p.link!)),
+          icon: const Icon(Icons.headphones_rounded, size: 16),
+          label: const Text('Listen along'),
+        ),
+      if (!p.game && p.link == null)
+        MenuAnchor(
+          menuChildren: [
+            for (final (site, url) in [
+              ('Spotify', Uri.https('open.spotify.com', '/search/$search')),
+              ('YouTube Music', Uri.https('music.youtube.com', '/search', {'q': search})),
+            ])
+              MenuItemButton(onPressed: () => open(url), child: Text('On $site')),
+          ],
+          builder: (context, menu, _) => OutlinedButton.icon(
+            style: small,
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+            icon: const Icon(Icons.search_rounded, size: 16),
+            label: const Text('Find it'),
+          ),
+        ),
+    ];
+    if (buttons.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
     );
   }
 }

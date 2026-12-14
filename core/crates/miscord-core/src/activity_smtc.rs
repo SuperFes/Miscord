@@ -147,6 +147,7 @@ fn ask(session: &Session, now: u64, covers: &mut Covers) -> windows::core::Resul
         length,
         position,
         art,
+        url: None,
     })
 }
 

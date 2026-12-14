@@ -92,6 +92,7 @@ async fn ask(conn: &Connection, bus: &str) -> zbus::Result<Player> {
             .get("mpris:artUrl")
             .and_then(text)
             .and_then(|u| crate::activity_art::Art::from_url(&u)),
+        url: meta.get("xesam:url").and_then(text),
     })
 }
 

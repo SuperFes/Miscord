@@ -6,6 +6,7 @@ import 'package:miscord/src/widgets/active_now.dart';
 import 'package:miscord/src/widgets/friends_view.dart';
 import 'package:miscord/src/widgets/home_list.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
+import 'package:miscord/src/widgets/playing_now.dart';
 
 final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
 
@@ -219,5 +220,50 @@ void main() {
       await tester.pump(const Duration(minutes: 1));
       expect(asked, hasLength(6));
     });
+  });
+
+  testWidgets('join a game, listen along, or find the track', (tester) async {
+    final opened = <Uri>[];
+    var joined = 0;
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            PlayingActions(
+              playing: const PlayingNow(game: true, name: 'Lethal Company', join: '4242'),
+              onJoin: () => joined++,
+              open: opened.add,
+            ),
+            PlayingActions(
+              playing: const PlayingNow(game: true, name: 'Celeste'),
+              onJoin: () => joined++,
+              open: opened.add,
+            ),
+            PlayingActions(
+              playing: const PlayingNow(game: false, name: 'Song', link: 'https://open.spotify.com/track/1'),
+              open: opened.add,
+            ),
+            PlayingActions(
+              playing: const PlayingNow(game: false, name: 'Oxygène', artist: 'Jarre'),
+              open: opened.add,
+            ),
+          ],
+        ),
+      ),
+    );
+    // Only the game that can be joined offers it.
+    expect(find.text('Join'), findsOneWidget);
+    await tester.tap(find.text('Join'));
+    expect(joined, 1);
+    await tester.tap(find.text('Listen along'));
+    await tester.tap(find.text('Find it'));
+    await tester.pumpAndSettle();
+    expect(find.text('On Spotify'), findsOneWidget);
+    await tester.tap(find.text('On YouTube Music'));
+    await tester.pumpAndSettle();
+    expect(opened, [
+      Uri.parse('https://open.spotify.com/track/1'),
+      Uri.https('music.youtube.com', '/search', {'q': 'Oxygène Jarre'}),
+    ]);
   });
 }
