@@ -29,7 +29,6 @@ imagesize = "0.15"
 image = { version = "0.25", default-features = false, features = [
     "png", "jpeg", "gif", "webp", "bmp", "ico", "tiff", "tga", "qoi", "pnm", "exr", "hdr", "dds", "ff",
 ] }
-avif-decode = { version = "3", default-features = false }
 imgref = "1.12"
 jxl-oxide = { version = "0.12", features = ["image"] }
 blurhash = "0.2"
@@ -58,6 +57,12 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 whatlang = "0.18"
 # Emoji packs brought in as a zip: pictures, or Misskey's and Pleroma's exports.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# AVIF through rav1d, everywhere but iOS: rav1d exports dav1d's C API by
+# its names, which the WebRTC build for calls has inside it too, and iOS
+# links both into the one static library.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+avif-decode = { version = "3", default-features = false }
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
 [target.'cfg(target_os = "linux")'.dependencies]

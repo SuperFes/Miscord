@@ -116,7 +116,12 @@ pub fn decode(data: &[u8]) -> Option<DynamicImage> {
         return None;
     }
     match Kind::of(data)? {
+        #[cfg(not(target_os = "ios"))]
         Kind::Avif => decode_avif(data),
+        // See Cargo.toml: rav1d and the calls' WebRTC can't both be in the
+        // iOS build.
+        #[cfg(target_os = "ios")]
+        Kind::Avif => None,
         Kind::Jxl => {
             let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data)).ok()?;
             from_decoder(decoder)
@@ -143,6 +148,7 @@ fn from_decoder(mut decoder: impl ImageDecoder) -> Option<DynamicImage> {
     Some(picture)
 }
 
+#[cfg(not(target_os = "ios"))]
 fn decode_avif(data: &[u8]) -> Option<DynamicImage> {
     use avif_decode::Image;
     use image::{ImageBuffer, Luma, Rgb, Rgba};
