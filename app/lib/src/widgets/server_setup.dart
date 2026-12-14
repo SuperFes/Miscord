@@ -12,6 +12,7 @@ import 'discord_moving.dart';
 import 'new_message_dialog.dart';
 import '../errors.dart';
 import '../share_origin.dart';
+import '../picture_formats.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -96,13 +97,7 @@ class ServerActions {
 typedef PickImage = Future<(Uint8List, String)?> Function();
 
 Future<(Uint8List, String)?> pickPicture() async {
-  const images = XTypeGroup(
-    label: 'Images',
-    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
-    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-    uniformTypeIdentifiers: ['public.image'],
-  );
-  final file = await openFile(acceptedTypeGroups: const [images]);
+  final file = await openFile(acceptedTypeGroups: [pictureTypes(label: 'Images')]);
   if (file == null) return null;
   return (await file.readAsBytes(), file.name);
 }
@@ -363,7 +358,12 @@ class _AddServerDialogState extends State<AddServerDialog> {
                     )
                   : ShapeClip(
                       shape: context.shapes.icon(80, active: true),
-                      child: Image.memory(icon.$1, width: 80, height: 80, fit: BoxFit.cover),
+                      child: Image(
+                        image: AnyPicture.memory(icon.$1, maxSide: 256),
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                      ),
                     ),
             ),
           ),

@@ -4,7 +4,7 @@
 
 use std::io::Cursor;
 
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
+use image::{DynamicImage, ImageFormat};
 
 /// Pictures bigger than this get a thumbnail, as Element makes them.
 const THUMBNAIL: (u32, u32) = (800, 600);
@@ -15,10 +15,6 @@ const COMPRESSED_SIDE: u32 = 2048;
 /// Pictures over this many bytes, or bigger than [`COMPRESSED_SIDE`], are
 /// worth a smaller copy.
 const COMPRESS_OVER: usize = 1024 * 1024;
-
-/// Pictures with more pixels than this aren't decoded at all: a thumbnail
-/// isn't worth the memory.
-const MAX_PIXELS: u64 = 100_000_000;
 
 /// A picture as it will be sent.
 pub struct Prepared {
@@ -42,27 +38,7 @@ pub struct Encoded {
     pub height: u32,
 }
 
-/// Decodes the picture in `data`, the right way up, or `None` when it
-/// can't be (an unknown format, or too big to bother).
-fn decode(data: &[u8]) -> Option<DynamicImage> {
-    let (w, h) = imagesize::blob_size(data)
-        .ok()
-        .map(|s| (s.width as u64, s.height as u64))?;
-    if w * h > MAX_PIXELS {
-        return None;
-    }
-    let mut decoder = ImageReader::new(Cursor::new(data))
-        .with_guessed_format()
-        .ok()?
-        .into_decoder()
-        .ok()?;
-    let orientation = decoder.orientation().ok();
-    let mut picture = DynamicImage::from_decoder(decoder).ok()?;
-    if let Some(orientation) = orientation {
-        picture.apply_orientation(orientation);
-    }
-    Some(picture)
-}
+use crate::formats::decode;
 
 /// Encodes `picture` small: JPEG, or PNG when it's see-through.
 fn encode(picture: &DynamicImage) -> Option<Encoded> {

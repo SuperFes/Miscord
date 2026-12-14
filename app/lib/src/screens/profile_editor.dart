@@ -19,6 +19,7 @@ import '../widgets/server_tags.dart' show WornTagPicker;
 import '../widgets/status_dialog.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../errors.dart';
+import '../picture_formats.dart';
 
 export '../widgets/status_dialog.dart' show statusLasts, statusClears, statusExpiry;
 
@@ -296,11 +297,11 @@ class _ProfileEditorState extends State<ProfileEditor> {
       avatarUrl: card.avatarUrl,
       card: card,
       avatar: switch (_avatar) {
-        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _NewPicture(:final bytes) => AnyPicture.memory(bytes, maxSide: 1024),
         _ => null,
       },
       banner: switch (_banner) {
-        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _NewPicture(:final bytes) => AnyPicture.memory(bytes, maxSide: 1024),
         _ => null,
       },
     );

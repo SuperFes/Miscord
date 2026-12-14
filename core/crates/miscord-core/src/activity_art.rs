@@ -111,7 +111,7 @@ fn percent_decode(s: &str) -> String {
 /// JPEG, or a PNG when it's see-through, with nothing kept but its pixels.
 /// `None` when it isn't a picture.
 pub fn shrink(raw: &[u8]) -> Option<(Vec<u8>, &'static str)> {
-    let picture = image::load_from_memory(raw).ok()?;
+    let picture = crate::formats::decode(raw)?;
     let picture = if picture.width() > SIDE || picture.height() > SIDE {
         picture.resize(SIDE, SIDE, FilterType::Lanczos3)
     } else {

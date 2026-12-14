@@ -12,6 +12,7 @@ import 'profile_card.dart';
 import 'server_setup.dart';
 import 'server_tags.dart';
 import '../errors.dart';
+import '../picture_formats.dart';
 
 /// How you look in one server: a nickname, avatar, banner, bio and name
 /// colour of its own over your profile's, and whether you wear its tag
@@ -203,11 +204,11 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       avatarUrl: avatarUrl,
       card: card,
       avatar: switch (_avatar) {
-        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _NewPicture(:final bytes) => AnyPicture.memory(bytes, maxSide: 1024),
         _ => null,
       },
       banner: switch (_banner) {
-        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _NewPicture(:final bytes) => AnyPicture.memory(bytes, maxSide: 1024),
         _ => null,
       },
     );

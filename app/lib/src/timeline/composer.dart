@@ -807,7 +807,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         ),
         contentInsertionConfiguration: ContentInsertionConfiguration(
           onContentInserted: _onContentInserted,
-          allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+          allowedMimeTypes: const ['image/*'],
         ),
         style: _style(c),
         strutStyle: _strut,

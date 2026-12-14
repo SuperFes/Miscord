@@ -500,13 +500,7 @@ async fn uploaded(
 }
 
 fn picture_mime(data: &[u8], filename: &str) -> Result<mime::Mime> {
-    match imagesize::image_type(data) {
-        Ok(imagesize::ImageType::Png) => Ok(mime::IMAGE_PNG),
-        Ok(imagesize::ImageType::Jpeg) => Ok(mime::IMAGE_JPEG),
-        Ok(imagesize::ImageType::Gif) => Ok(mime::IMAGE_GIF),
-        Ok(imagesize::ImageType::Webp) => "image/webp".parse().map_err(|_| Error::Media("webp".into())),
-        _ => Err(Error::Media(format!("{filename} isn't a PNG, JPEG, GIF or WebP picture"))),
-    }
+    crate::formats::mime_of(data).ok_or_else(|| Error::Media(format!("{filename} isn't a picture")))
 }
 
 async fn target(client: &Client, pack_id: &str) -> Result<PackTarget> {

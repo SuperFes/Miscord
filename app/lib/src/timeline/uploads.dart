@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
 import '../theme.dart';
+import '../picture_formats.dart';
 
 /// A file waiting in the composer to be sent: one on disk, or bytes such as
 /// a pasted image.
@@ -25,9 +26,7 @@ class PendingUpload {
   /// text.
   String? altText;
 
-  static const _imageExtensions = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'};
-
-  bool get isImage => _imageExtensions.contains(name.split('.').last.toLowerCase());
+  bool get isImage => isPictureName(name);
 
   /// Size in bytes, or null if the file can't be read.
   int? get size {
@@ -43,7 +42,7 @@ class PendingUpload {
   ImageProvider? get preview {
     if (!isImage) return null;
     final bytes = this.bytes;
-    return bytes != null ? MemoryImage(bytes) : FileImage(File(path!));
+    return bytes != null ? AnyPicture.memory(bytes, maxSide: 512) : AnyPicture.file(path!, maxSide: 512);
   }
 }
 

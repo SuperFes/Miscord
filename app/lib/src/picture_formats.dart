@@ -1,0 +1,96 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'rust/api/pictures.dart' as rust;
+
+/// Every picture format Miscord takes, by extension. What the app can't
+/// draw itself (AVIF, JPEG XL, TIFF…) the core turns into PNG to show; it's
+/// sent as it is. HEIC is taken and sent, and shows where the system can
+/// draw it.
+const pictureExtensions = {
+  'png', 'apng', 'jpg', 'jpeg', 'jfif', 'pjpeg', 'gif', 'webp', 'bmp', 'dib', 'ico', 'cur', //
+  'avif', 'heic', 'heif', 'jxl', 'tif', 'tiff', 'tga', 'qoi', 'pbm', 'pgm', 'ppm', 'pnm', 'pam', //
+  'exr', 'hdr', 'dds', 'ff',
+};
+
+/// Whether a file called [name] is a picture, by its extension.
+bool isPictureName(String name) => name.contains('.') && pictureExtensions.contains(name.split('.').last.toLowerCase());
+
+/// For the file picker: pictures of any format.
+XTypeGroup pictureTypes({
+  String label = 'Pictures',
+  List<String> alsoExtensions = const [],
+  List<String> alsoMime = const [],
+  List<String> alsoUti = const [],
+}) => XTypeGroup(
+  label: label,
+  extensions: [...pictureExtensions, ...alsoExtensions],
+  mimeTypes: ['image/*', ...alsoMime],
+  uniformTypeIdentifiers: ['public.image', ...alsoUti],
+);
+
+/// Whether Flutter draws the picture in [data] itself: PNG, JPEG, GIF,
+/// WebP, BMP and ICO, by their first bytes.
+bool drawnAsIs(Uint8List data) {
+  bool at(int offset, List<int> magic) {
+    if (data.length < offset + magic.length) return false;
+    for (var i = 0; i < magic.length; i++) {
+      if (data[offset + i] != magic[i]) return false;
+    }
+    return true;
+  }
+
+  return at(0, const [0x89, 0x50, 0x4E, 0x47]) || // PNG
+      at(0, const [0xFF, 0xD8, 0xFF]) || // JPEG
+      at(0, const [0x47, 0x49, 0x46, 0x38]) || // GIF8
+      (at(0, const [0x52, 0x49, 0x46, 0x46]) && at(8, const [0x57, 0x45, 0x42, 0x50])) || // RIFF…WEBP
+      at(0, const [0x42, 0x4D]) || // BMP
+      at(0, const [0x00, 0x00, 0x01, 0x00]); // ICO
+}
+
+/// [data] as the app can draw it: as it is, or converted by the core, no
+/// bigger than [maxSide].
+Future<Uint8List> drawablePicture(Uint8List data, {int? maxSide}) async {
+  if (drawnAsIs(data)) return data;
+  try {
+    return Uint8List.fromList(await rust.drawablePicture(data: data, maxSide: maxSide));
+  } catch (e) {
+    debugPrint('picture: $e');
+    return data;
+  }
+}
+
+/// A picture not yet sent, from its bytes or file, in any format.
+@immutable
+class AnyPicture extends ImageProvider<AnyPicture> {
+  const AnyPicture.memory(Uint8List this.bytes, {this.maxSide}) : path = null;
+  const AnyPicture.file(String this.path, {this.maxSide}) : bytes = null;
+
+  final Uint8List? bytes;
+  final String? path;
+  final int? maxSide;
+
+  @override
+  Future<AnyPicture> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(AnyPicture key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final raw = bytes ?? await File(path!).readAsBytes();
+    final shown = await drawablePicture(raw, maxSide: maxSide);
+    return decode(await ui.ImmutableBuffer.fromUint8List(shown));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnyPicture && identical(other.bytes, bytes) && other.path == path && other.maxSide == maxSide;
+
+  @override
+  int get hashCode => Object.hash(bytes == null ? null : identityHashCode(bytes), path, maxSide);
+}

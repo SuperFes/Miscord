@@ -71,7 +71,7 @@ jobs:
             clang cmake ninja-build pkg-config file \
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
             libsecret-1-dev libjsoncpp-dev libmpv-dev \
-            libpulse-dev
+            libpulse-dev nasm
 
       # LiveKit's WebRTC brings a libc++ that only clang 21 or later compiles.
       - name: Clang 21
@@ -156,6 +156,11 @@ jobs:
       - name: Version
         id: version
         run: ../.github/version.sh >> "$GITHUB_OUTPUT"
+
+      # rav1d, which decodes AVIF pictures, assembles its x86 code with
+      # NASM (the x86_64 APK).
+      - name: NASM
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm
 
       - uses: actions/setup-java@v6
         with:
@@ -254,6 +259,13 @@ jobs:
       - name: unzip
         shell: bash
         run: command -v unzip || choco install unzip --no-progress -y
+
+      # rav1d, which decodes AVIF pictures, assembles its x86 code with NASM.
+      - name: NASM
+        shell: bash
+        run: |
+          command -v nasm || choco install nasm --no-progress -y
+          echo "C:\Program Files\NASM" >> "$GITHUB_PATH"
 
       - uses: subosito/flutter-action@v2
         with:

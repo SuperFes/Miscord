@@ -1179,16 +1179,7 @@ fn as_thumbnail(p: crate::pictures::Encoded) -> matrix_sdk::attachment::Thumbnai
 fn describe(filename: &str, data: &[u8]) -> (mime::Mime, AttachmentInfo) {
     let size = UInt::new(data.len() as u64);
     let dims = imagesize::blob_size(data).ok();
-    let sniffed = imagesize::image_type(data).ok().and_then(|t| {
-        use imagesize::ImageType as T;
-        Some(match t {
-            T::Png => mime::IMAGE_PNG,
-            T::Jpeg => mime::IMAGE_JPEG,
-            T::Gif => mime::IMAGE_GIF,
-            T::Webp => "image/webp".parse().ok()?,
-            _ => return None,
-        })
-    });
+    let sniffed = crate::formats::mime_of(data);
     // An image's header beats its name.
     let mime = sniffed
         .or_else(|| mime_guess::from_path(filename).first())

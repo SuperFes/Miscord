@@ -8,6 +8,7 @@ pub mod calls;
 pub mod camera;
 pub mod client;
 pub mod desktop;
+pub mod pictures;
 pub mod scheduled;
 pub mod screen;
 pub mod search;

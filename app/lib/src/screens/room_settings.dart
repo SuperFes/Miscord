@@ -20,6 +20,7 @@ import 'channel_permissions.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 import '../errors.dart';
 import '../jobs.dart';
+import '../picture_formats.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -1499,7 +1500,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final hasPicture = shown is _NewIcon || (shown is! _NoIcon && url != null);
     final allowed = saved.canChangeLook && !_saving;
     final picture = switch (shown) {
-      _NewIcon(:final bytes) => Image.memory(bytes, fit: BoxFit.cover),
+      _NewIcon(:final bytes) => Image(image: AnyPicture.memory(bytes, maxSide: 512), fit: BoxFit.cover),
       _NoIcon() => null,
       null => switch (url) {
         final url? => MxcImage(
@@ -1561,7 +1562,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final picture = switch (shown) {
       _NewIcon(:final bytes) => ShapeClip(
         shape: iconShape,
-        child: Image.memory(bytes, width: 88, height: 88, fit: BoxFit.cover),
+        child: Image(image: AnyPicture.memory(bytes, maxSide: 256), width: 88, height: 88, fit: BoxFit.cover),
       ),
       _ => Avatar(
         userId: widget.roomId,

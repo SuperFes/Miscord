@@ -106,13 +106,7 @@ fn unique(code: &str, fallback: &str, taken: &mut HashSet<String>) -> String {
 }
 
 fn is_picture(data: &[u8]) -> bool {
-    matches!(
-        imagesize::image_type(data),
-        Ok(imagesize::ImageType::Png
-            | imagesize::ImageType::Jpeg
-            | imagesize::ImageType::Gif
-            | imagesize::ImageType::Webp)
-    )
+    crate::formats::Kind::of(data).is_some()
 }
 
 /// Left out of every zip: folders, macOS's leftovers, hidden files.

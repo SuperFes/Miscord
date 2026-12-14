@@ -15,15 +15,7 @@ use crate::session::{Error, Result};
 /// Uploads a picture, such as an avatar or a server icon, with its type
 /// worked out from its bytes or, failing that, `filename`.
 pub async fn upload_picture(client: &Client, data: Vec<u8>, filename: &str) -> Result<OwnedMxcUri> {
-    let mime = imagesize::image_type(&data)
-        .ok()
-        .and_then(|t| match t {
-            imagesize::ImageType::Png => Some(mime::IMAGE_PNG),
-            imagesize::ImageType::Jpeg => Some(mime::IMAGE_JPEG),
-            imagesize::ImageType::Gif => Some(mime::IMAGE_GIF),
-            imagesize::ImageType::Webp => "image/webp".parse().ok(),
-            _ => None,
-        })
+    let mime = crate::formats::mime_of(&data)
         .or_else(|| mime_guess::from_path(filename).first().filter(|m| m.type_() == mime::IMAGE))
         .ok_or_else(|| Error::Media(format!("{filename} isn't a picture")))?;
     Ok(client.media().upload(&mime, data, None).await?.content_uri)
@@ -46,7 +38,8 @@ pub async fn thumbnail(client: &Client, mxc: &str, size: u32, animated: bool) ->
         source: MediaSource::Plain(uri),
         format: MediaFormat::Thumbnail(settings),
     };
-    Ok(client.media().get_media_content(&request, true).await?)
+    let data = client.media().get_media_content(&request, true).await?;
+    Ok(crate::formats::drawable_cached(format!("{mxc} {size}"), data, Some(size.saturating_mul(2))).await)
 }
 
 /// A message attachment, from the `source_json` the timeline hands out.
@@ -57,6 +50,13 @@ pub async fn thumbnail(client: &Client, mxc: &str, size: u32, animated: bool) ->
 /// Falls back to the whole file when there is no thumbnail, as with a file
 /// we are still uploading: the send queue only has the original, locally.
 pub async fn attachment(client: &Client, source_json: &str, max_size: Option<u32>) -> Result<Vec<u8>> {
+    let data = original(client, source_json, max_size).await?;
+    let key = format!("{source_json} {max_size:?}");
+    Ok(crate::formats::drawable_cached(key, data, max_size).await)
+}
+
+/// [`attachment`] as it is, whatever its format.
+async fn original(client: &Client, source_json: &str, max_size: Option<u32>) -> Result<Vec<u8>> {
     let source: MediaSource = serde_json::from_str(source_json)?;
     let media = client.media();
     if let (MediaSource::Plain(_), Some(size)) = (&source, max_size) {
@@ -74,7 +74,7 @@ pub async fn attachment(client: &Client, source_json: &str, max_size: Option<u32
 /// opening or keeping. Writes to a temporary name first, so a half-written
 /// file is never mistaken for a finished one.
 pub async fn save(client: &Client, source_json: &str, path: &Path) -> Result<()> {
-    write_whole(path, attachment(client, source_json, None).await?).await
+    write_whole(path, original(client, source_json, None).await?).await
 }
 
 /// The address to download `uri` from, with the `Authorization` header it

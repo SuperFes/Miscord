@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../errors.dart';
 import '../jobs.dart';
 import 'pack_browser.dart';
+import '../picture_formats.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -129,33 +130,28 @@ class _EmojiManagerState extends State<EmojiManager> {
   void _toast(String message) =>
       mounted ? ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message))) : tellApp(message);
 
-  static const _images = XTypeGroup(
-    label: 'Images',
-    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
-    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-    uniformTypeIdentifiers: ['public.image'],
-  );
+  static final _images = pictureTypes(label: 'Images');
 
   /// Pictures, and packs from elsewhere: a zip of pictures (a Discord
   /// download, Misskey's export, a Pleroma pack) or a pack's JSON.
-  static const _picturesAndPacks = XTypeGroup(
+  static final _picturesAndPacks = pictureTypes(
     label: 'Pictures and emoji packs',
-    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'zip', 'json'],
-    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/zip', 'application/json'],
-    uniformTypeIdentifiers: ['public.image', 'public.zip-archive', 'public.json'],
+    alsoExtensions: ['zip', 'json'],
+    alsoMime: ['application/zip', 'application/json'],
+    alsoUti: ['public.zip-archive', 'public.json'],
   );
 
   /// Pictures to upload, or packs: one or many, as Discord's upload takes.
   Future<List<(Uint8List, String)>> _pickMany() async {
     if (widget.pickImages case final pick?) return pick();
     if (widget.pickImage case final pick?) return [?await pick()];
-    final files = await openFiles(acceptedTypeGroups: const [_picturesAndPacks]);
+    final files = await openFiles(acceptedTypeGroups: [_picturesAndPacks]);
     return [for (final f in files) (await f.readAsBytes(), f.name)];
   }
 
   Future<(Uint8List, String)?> _pickOne() async {
     if (widget.pickImage case final pick?) return pick();
-    final file = await openFile(acceptedTypeGroups: const [_images]);
+    final file = await openFile(acceptedTypeGroups: [_images]);
     if (file == null) return null;
     return (await file.readAsBytes(), file.name);
   }
@@ -685,7 +681,11 @@ class _UploadDialogState extends State<_UploadDialog> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
-                child: Image.memory(widget.bytes, height: _use == EmojiUse.emoji ? 48 : 120, fit: BoxFit.contain),
+                child: Image(
+                  image: AnyPicture.memory(widget.bytes, maxSide: 256),
+                  height: _use == EmojiUse.emoji ? 48 : 120,
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -813,7 +813,12 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
-                            child: Image.memory(bytes, width: 32, height: 32, fit: BoxFit.contain),
+                            child: Image(
+                              image: AnyPicture.memory(bytes, maxSide: 96),
+                              width: 32,
+                              height: 32,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
