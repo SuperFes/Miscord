@@ -116,12 +116,15 @@ pub fn decode(data: &[u8]) -> Option<DynamicImage> {
         return None;
     }
     match Kind::of(data)? {
-        #[cfg(not(target_os = "ios"))]
+        #[cfg(not(any(target_os = "ios", target_arch = "arm")))]
         Kind::Avif => decode_avif(data),
         // See Cargo.toml: rav1d and the calls' WebRTC can't both be in the
         // iOS build, so ImageIO decodes it there (iOS 16 on).
         #[cfg(target_os = "ios")]
         Kind::Avif => crate::heic::system_decode(data),
+        // See Cargo.toml: rav1d needs nightly Rust on 32-bit ARM.
+        #[cfg(target_arch = "arm")]
+        Kind::Avif => None,
         Kind::Jxl => {
             let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data)).ok()?;
             from_decoder(decoder)
@@ -148,7 +151,7 @@ fn from_decoder(mut decoder: impl ImageDecoder) -> Option<DynamicImage> {
     Some(picture)
 }
 
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_arch = "arm")))]
 fn decode_avif(data: &[u8]) -> Option<DynamicImage> {
     use avif_decode::Image;
     use image::{ImageBuffer, Luma, Rgb, Rgba};
