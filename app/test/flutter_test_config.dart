@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/picture_edit/editor.dart' show editPickedPictures;
 import 'package:miscord/src/screens/discover_screen.dart' show forgetDiscover;
 import 'package:miscord/src/screens/pack_browser.dart' show forgetBrowsedPacks;
 import 'package:miscord/src/server_folders.dart';
@@ -18,6 +19,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     forgetGifCategories();
     forgetBrowsedPacks();
     forgetSearches();
+    // Pictures picked in tests go as picked; the editor's own tests open it.
+    editPickedPictures = false;
   });
   await testMain();
 }

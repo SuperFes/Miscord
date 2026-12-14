@@ -521,6 +521,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Draft dco_decode_box_autoadd_draft(dynamic raw);
 
   @protected
+  EncodedPicture dco_decode_box_autoadd_encoded_picture(dynamic raw);
+
+  @protected
   EventDraft dco_decode_box_autoadd_event_draft(dynamic raw);
 
   @protected
@@ -774,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EditVersion dco_decode_edit_version(dynamic raw);
+
+  @protected
+  EncodedPicture dco_decode_encoded_picture(dynamic raw);
 
   @protected
   EntryContent dco_decode_entry_content(dynamic raw);
@@ -1265,6 +1271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft? dco_decode_opt_box_autoadd_draft(dynamic raw);
+
+  @protected
+  EncodedPicture? dco_decode_opt_box_autoadd_encoded_picture(dynamic raw);
 
   @protected
   EventPlace? dco_decode_opt_box_autoadd_event_place(dynamic raw);
@@ -2172,6 +2181,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Draft sse_decode_box_autoadd_draft(SseDeserializer deserializer);
 
   @protected
+  EncodedPicture sse_decode_box_autoadd_encoded_picture(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EventDraft sse_decode_box_autoadd_event_draft(SseDeserializer deserializer);
 
   @protected
@@ -2457,6 +2471,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EditVersion sse_decode_edit_version(SseDeserializer deserializer);
+
+  @protected
+  EncodedPicture sse_decode_encoded_picture(SseDeserializer deserializer);
 
   @protected
   EntryContent sse_decode_entry_content(SseDeserializer deserializer);
@@ -3022,6 +3039,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft? sse_decode_opt_box_autoadd_draft(SseDeserializer deserializer);
+
+  @protected
+  EncodedPicture? sse_decode_opt_box_autoadd_encoded_picture(
+    SseDeserializer deserializer,
+  );
 
   @protected
   EventPlace? sse_decode_opt_box_autoadd_event_place(
@@ -4072,6 +4094,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_draft(Draft self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_encoded_picture(
+    EncodedPicture self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_event_draft(
     EventDraft self,
     SseSerializer serializer,
@@ -4481,6 +4509,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_edit_version(EditVersion self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_encoded_picture(
+    EncodedPicture self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_entry_content(EntryContent self, SseSerializer serializer);
@@ -5227,6 +5261,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_draft(Draft? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_encoded_picture(
+    EncodedPicture? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_event_place(

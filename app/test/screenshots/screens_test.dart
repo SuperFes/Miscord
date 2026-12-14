@@ -1,5 +1,5 @@
-import 'dart:ui' as ui;
 import 'dart:convert';
+import 'dart:ui' as ui;
 // Renders whole screens with sample data to PNGs under goldens/, so the
 // look can be checked without a homeserver. Regenerate after UI changes:
 //
@@ -108,6 +108,8 @@ import 'package:miscord/src/screens/account_data.dart';
 import 'package:miscord/src/screens/archive_reader.dart';
 import 'package:miscord/src/screens/handover.dart';
 import 'package:miscord/src/rust/api/account_handover.dart';
+import 'package:miscord/src/picture_edit/edit.dart';
+import 'package:miscord/src/picture_edit/editor.dart';
 
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
@@ -2172,6 +2174,64 @@ void main() {
   testWidgets('composer: emoji suggestions', (tester) async {
     await _renderSuggestions(tester, 'Ship it :ro', 'suggest_emoji.png');
   });
+
+  testWidgets('picture editor: an avatar', (tester) async {
+    await _renderEditor(tester, const Size(900, 700), PictureFrame.avatar, 'picture_editor_avatar.png');
+  });
+
+  testWidgets('picture editor: before sending, on a phone', (tester) async {
+    await _renderEditor(
+      tester,
+      const Size(400, 800),
+      PictureFrame.message,
+      'picture_editor_send.png',
+      tools: {EditTool.draw, EditTool.hide},
+      edit: const PictureEdit(
+        strokes: [
+          Stroke(
+            points: [Offset(0.2, 0.3), Offset(0.4, 0.45), Offset(0.6, 0.35)],
+            color: Color(0xFFF23F43),
+            width: 0.012,
+          ),
+        ],
+        hidden: [Hidden(Rect.fromLTWH(0.6, 0.55, 0.25, 0.3)), Hidden(Rect.fromLTWH(0.1, 0.6, 0.2, 0.2), black: true)],
+      ),
+      tab: 'Hide',
+    );
+  });
+}
+
+Future<void> _renderEditor(
+  WidgetTester tester,
+  Size size,
+  PictureFrame frame,
+  String golden, {
+  Set<EditTool> tools = const {},
+  PictureEdit? edit,
+  String? tab,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final image = (await tester.runAsync(() async {
+    final codec = await ui.instantiateImageCodec(File('test/fixtures/landscape.png').readAsBytesSync());
+    return (await codec.getNextFrame()).image;
+  }))!;
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Scaffold(
+        body: PictureEditor(image: image, filename: 'Holiday.png', frame: frame, tools: tools, edit: edit),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  if (tab != null) {
+    await tester.tap(find.text(tab));
+    await tester.pumpAndSettle();
+  }
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/$golden'));
 }
 
 /// The launcher icon, without touching this machine's.

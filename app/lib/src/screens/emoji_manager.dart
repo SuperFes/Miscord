@@ -14,6 +14,8 @@ import '../jobs.dart';
 import 'pack_browser.dart';
 import '../picture_formats.dart';
 import '../rust/api/pictures.dart' show pictureWebCopy;
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -190,8 +192,8 @@ class _EmojiManagerState extends State<EmojiManager> {
       await widget.client.addPackImage(
         packId: result.packId ?? (packs.firstOrNull?.id ?? _newPackId),
         shortcode: result.shortcode,
-        data: picked.single.$1,
-        filename: picked.single.$2,
+        data: result.bytes,
+        filename: result.filename,
         emoticon: result.use != EmojiUse.sticker,
         sticker: result.use != EmojiUse.emoji,
       );
@@ -416,7 +418,9 @@ class _EmojiManagerState extends State<EmojiManager> {
   }
 
   Future<void> _packIcon(ImagePack pack, {required bool remove}) async {
-    final picked = remove ? null : await _pickOne();
+    final chosen = remove ? null : await _pickOne();
+    if ((!remove && chosen == null) || !mounted) return;
+    final picked = chosen == null ? null : await fitPicture(context, chosen, PictureFrame.icon);
     if ((!remove && picked == null) || !mounted) return;
     try {
       await widget.client.setPackIcon(packId: pack.id, data: picked?.$1, filename: picked?.$2 ?? '');
@@ -698,7 +702,7 @@ class _ImageRow extends StatelessWidget {
   }
 }
 
-typedef _Upload = ({String shortcode, EmojiUse use, String? packId});
+typedef _Upload = ({String shortcode, EmojiUse use, String? packId, Uint8List bytes, String filename});
 
 class _UploadDialog extends StatefulWidget {
   const _UploadDialog({required this.bytes, required this.filename, required this.packs});
@@ -714,6 +718,25 @@ class _UploadDialog extends StatefulWidget {
 class _UploadDialogState extends State<_UploadDialog> {
   late final _name = TextEditingController(text: shortcodeFromFilename(widget.filename));
   EmojiUse _use = EmojiUse.emoji;
+
+  /// The picture as cropped, or as picked.
+  late Uint8List _bytes = widget.bytes;
+  late String _filename = widget.filename;
+
+  Future<void> _edit() async {
+    final edited = await editPicture(
+      context,
+      widget.bytes,
+      widget.filename,
+      _use == EmojiUse.sticker ? PictureFrame.sticker : PictureFrame.emoji,
+    );
+    if (edited == null || !mounted) return;
+    setState(() {
+      _bytes = edited.bytes;
+      _filename = edited.filename;
+    });
+  }
+
   String? _packId;
 
   @override
@@ -748,14 +771,21 @@ class _UploadDialogState extends State<_UploadDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
                 child: Image(
-                  image: AnyPicture.memory(widget.bytes, maxSide: 256),
+                  image: AnyPicture.memory(_bytes, maxSide: 256),
                   height: _use == EmojiUse.emoji ? 48 : 120,
                   fit: BoxFit.contain,
                   errorBuilder: brokenPicture(_use == EmojiUse.emoji ? 48 : 120),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            Center(
+              child: TextButton.icon(
+                onPressed: _edit,
+                icon: const Icon(Icons.crop_rounded, size: 18),
+                label: const Text('Crop or turn'),
+              ),
+            ),
+            const SizedBox(height: 8),
             TextField(
               controller: _name,
               autofocus: true,
@@ -791,7 +821,15 @@ class _UploadDialogState extends State<_UploadDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         TextButton(
-          onPressed: valid ? () => Navigator.pop(context, (shortcode: _code, use: _use, packId: _packId)) : null,
+          onPressed: valid
+              ? () => Navigator.pop(context, (
+                  shortcode: _code,
+                  use: _use,
+                  packId: _packId,
+                  bytes: _bytes,
+                  filename: _filename,
+                ))
+              : null,
           child: const Text('Add'),
         ),
       ],

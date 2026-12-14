@@ -20,6 +20,8 @@ import '../widgets/status_dialog.dart';
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../errors.dart';
 import '../picture_formats.dart';
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 export '../widgets/status_dialog.dart' show statusLasts, statusClears, statusExpiry;
 
@@ -222,7 +224,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
   Future<(Uint8List, String)?> _pick() => (widget.pickImage ?? pickPicture)();
 
   Future<void> _choose({required bool banner}) async {
-    final picked = await _pick();
+    final chosen = await _pick();
+    if (chosen == null || !mounted) return;
+    final picked = await fitPicture(context, chosen, banner ? PictureFrame.profileBanner : PictureFrame.avatar);
     if (picked == null || !mounted) return;
     setState(() {
       final picture = _NewPicture(picked.$1, picked.$2);

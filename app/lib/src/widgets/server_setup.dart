@@ -13,6 +13,8 @@ import 'new_message_dialog.dart';
 import '../errors.dart';
 import '../share_origin.dart';
 import '../picture_formats.dart';
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -225,7 +227,9 @@ class _AddServerDialogState extends State<AddServerDialog> {
   }
 
   Future<void> _chooseIcon() async {
-    final picked = await widget.pickImage();
+    final chosen = await widget.pickImage();
+    if (chosen == null || !mounted) return;
+    final picked = await fitPicture(context, chosen, PictureFrame.icon);
     if (picked != null && mounted) setState(() => _icon = picked);
   }
 

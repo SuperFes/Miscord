@@ -13,6 +13,8 @@ import 'server_setup.dart';
 import 'server_tags.dart';
 import '../errors.dart';
 import '../picture_formats.dart';
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 /// How you look in one server: a nickname, avatar, banner, bio and name
 /// colour of its own over your profile's, and whether you wear its tag
@@ -163,7 +165,9 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
   String? _url(_Picture? picture, String? saved) => picture == null ? saved : null;
 
   Future<void> _choose({required bool banner}) async {
-    final picked = await (widget.pickImage ?? pickPicture)();
+    final chosen = await (widget.pickImage ?? pickPicture)();
+    if (chosen == null || !mounted) return;
+    final picked = await fitPicture(context, chosen, banner ? PictureFrame.profileBanner : PictureFrame.avatar);
     if (picked == null || !mounted) return;
     setState(() {
       final picture = _NewPicture(picked.$1, picked.$2);

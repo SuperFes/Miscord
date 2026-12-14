@@ -20,3 +20,35 @@ Future<Uint8List> drawablePicture({required List<int> data, int? maxSide}) =>
 /// in a format other Matrix apps may not show; none when it can't be made.
 Future<Uint8List?> pictureWebCopy({required List<int> data}) =>
     RustLib.instance.api.crateApiPicturesPictureWebCopy(data: data);
+
+Future<EncodedPicture?> encodeEditedPicture({
+  required List<int> rgba,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiPicturesEncodeEditedPicture(
+  rgba: rgba,
+  width: width,
+  height: height,
+);
+
+/// A picture edited on the device, in RGBA rows `width` wide, encoded to
+/// upload: a JPEG, or a PNG where any of it is see-through.
+class EncodedPicture {
+  final Uint8List data;
+
+  /// "jpg" or "png".
+  final String fileExtension;
+
+  const EncodedPicture({required this.data, required this.fileExtension});
+
+  @override
+  int get hashCode => data.hashCode ^ fileExtension.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EncodedPicture &&
+          runtimeType == other.runtimeType &&
+          data == other.data &&
+          fileExtension == other.fileExtension;
+}

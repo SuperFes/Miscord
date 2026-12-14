@@ -204,6 +204,22 @@ fn to_png(data: &[u8], max_side: Option<u32>) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// A picture edited on the device, as RGBA rows `width` wide: a JPEG, or a
+/// PNG where any of it is see-through, with nothing of the original's
+/// metadata. With its extension.
+pub fn encode_edited(rgba: Vec<u8>, width: u32, height: u32) -> Option<(Vec<u8>, &'static str)> {
+    let picture = image::RgbaImage::from_raw(width, height, rgba)?;
+    let clear = picture.pixels().any(|p| p[3] < 255);
+    let mut out = Vec::new();
+    if clear {
+        DynamicImage::ImageRgba8(picture).write_to(&mut Cursor::new(&mut out), ImageFormat::Png).ok()?;
+        return Some((out, "png"));
+    }
+    let rgb = DynamicImage::ImageRgba8(picture).to_rgb8();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90).encode_image(&rgb).ok()?;
+    Some((out, "jpg"))
+}
+
 /// A lossless WebP of the picture in `data`, for an emoji or sticker
 /// whose own format other Matrix apps may not show; its first frame, if it
 /// moves. `None` when it can't be decoded.
@@ -359,6 +375,18 @@ mod tests {
             let (top, bottom) = (back.get_pixel(80, 1), back.get_pixel(80, 98));
             assert!(top[0] > 200 && top[2] < 60 && bottom[2] > 200, "{top:?} {bottom:?}");
         }
+    }
+
+    #[test]
+    fn edited_pictures_are_jpeg_unless_see_through() {
+        let solid: Vec<u8> = (0..6 * 4).flat_map(|_| [200, 120, 40, 255]).collect();
+        let (data, ext) = encode_edited(solid.clone(), 6, 4).unwrap();
+        assert_eq!((Kind::of(&data), ext), (Some(Kind::Jpeg), "jpg"));
+        let mut clear = solid.clone();
+        clear[3] = 0;
+        let (data, ext) = encode_edited(clear, 6, 4).unwrap();
+        assert_eq!((Kind::of(&data), ext), (Some(Kind::Png), "png"));
+        assert!(encode_edited(vec![0; 7], 6, 4).is_none());
     }
 
     #[test]

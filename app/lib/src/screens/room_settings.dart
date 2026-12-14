@@ -21,6 +21,8 @@ import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 import '../errors.dart';
 import '../jobs.dart';
 import '../picture_formats.dart';
+import '../picture_edit/edit.dart';
+import '../picture_edit/editor.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -682,19 +684,27 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   _NewIcon? _shownBanner;
   _NewIcon? _shownSplash;
 
+  /// A picture picked and fitted to [frame] in the editor.
+  Future<_NewIcon?> _choose(PictureFrame frame) async {
+    final chosen = await widget.pickImage();
+    if (chosen == null || !mounted) return null;
+    final picked = await fitPicture(context, chosen, frame);
+    return picked == null || !mounted ? null : _NewIcon(picked.$1, picked.$2);
+  }
+
   Future<void> _chooseIcon() async {
-    final picked = await widget.pickImage();
-    if (picked != null && mounted) setState(() => _icon = _NewIcon(picked.$1, picked.$2));
+    final picked = await _choose(PictureFrame.icon);
+    if (picked != null) setState(() => _icon = picked);
   }
 
   Future<void> _chooseBanner() async {
-    final picked = await widget.pickImage();
-    if (picked != null && mounted) setState(() => _banner = _NewIcon(picked.$1, picked.$2));
+    final picked = await _choose(PictureFrame.serverBanner);
+    if (picked != null) setState(() => _banner = picked);
   }
 
   Future<void> _chooseSplash() async {
-    final picked = await widget.pickImage();
-    if (picked != null && mounted) setState(() => _splash = _NewIcon(picked.$1, picked.$2));
+    final picked = await _choose(PictureFrame.splash);
+    if (picked != null) setState(() => _splash = picked);
   }
 
   String get _title => switch (widget.kind) {
