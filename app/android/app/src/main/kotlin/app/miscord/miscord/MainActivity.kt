@@ -11,11 +11,12 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// A fragment activity, for the fingerprint or face prompt of the app lock.
+class MainActivity : FlutterFragmentActivity() {
     private var auth: MethodChannel? = null
 
     // A sign-in redirect Dart hasn't taken yet.

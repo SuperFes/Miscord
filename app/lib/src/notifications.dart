@@ -24,6 +24,7 @@ import 'rust/api/client.dart' as rust;
 import 'rust/api/timeline_types.dart' show Draft, TimelineKind;
 import 'rust/api/types.dart';
 import 'rust/frb_generated.dart' show RustLib;
+import 'app_lock.dart';
 import 'notification_privacy.dart';
 import 'session_store.dart';
 
@@ -443,7 +444,10 @@ class SystemNotifier implements Notifier {
   }) async {
     if (!(Platform.isAndroid || Platform.isIOS)) return false;
     final prefs = await SharedPreferences.getInstance();
-    final privacy = await NotificationPrivacy.load();
+    final locked = await AppLock.hidesNotifications();
+    final privacy = locked
+        ? const NotificationPrivacy(content: NotificationContent.nothing)
+        : await NotificationPrivacy.load();
     final key = 'scheduled_reminders.$account';
     for (final id in prefs.getStringList(key) ?? const <String>[]) {
       if (int.tryParse(id) case final id?) await _plugin.cancel(id: id);
@@ -497,7 +501,8 @@ class SystemNotifier implements Notifier {
     final vip = n.vip == true && !n.invite;
     if (!vip && (await QuietHours.load()).covers(clock())) return;
     final privacy = await NotificationPrivacy.load();
-    final content = privacy.content;
+    // While the app lock's locked, they say nothing.
+    final content = await AppLock.hidesNotifications() ? NotificationContent.nothing : privacy.content;
     final (:title, :body, :conversation) = notificationText(n, place, content: content);
     // With nothing given away, no faces or pictures either.
     if (content == NotificationContent.nothing) (avatar, picture) = (null, null);

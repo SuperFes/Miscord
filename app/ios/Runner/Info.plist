@@ -45,6 +45,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Miscord can use Face ID to unlock itself, if you turn on the app lock.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Miscord uses the microphone for calls and voice messages.</string>
 	<key>NSCameraUsageDescription</key>

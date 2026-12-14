@@ -436,8 +436,13 @@ left (picked 2026-12-13).
 
 ### Privacy and safety
 
-- [ ] **App lock**: a PIN, fingerprint or face to open Miscord, after a
-      chosen time away; notifications say nothing while locked
+- [x] **App lock**: a PIN, fingerprint or face to open Miscord, after a
+      chosen time away; notifications say nothing while locked (Settings →
+      Privacy; the PIN a salted PBKDF2 hash in the keychain, waits after
+      five wrong; forgetting it signs everyone out). Android's activity is
+      a fragment activity now, for the biometric prompt
+  - [ ] Tried on a real phone: the fingerprint prompt, and locking on
+        leaving
 - [ ] **Screen security** on Android: no screenshots and a blank preview
       in the app switcher (`FLAG_SECURE`), if chosen; an incognito
       keyboard (no learning from what's typed)

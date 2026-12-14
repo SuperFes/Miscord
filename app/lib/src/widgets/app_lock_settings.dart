@@ -1,0 +1,276 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app_lock.dart';
+import '../theme.dart';
+
+/// Settings → Privacy's app lock: on with a PIN, when it locks, the
+/// fingerprint or face, and a new PIN.
+class AppLockSettings extends StatefulWidget {
+  AppLockSettings({super.key, AppLock? lock}) : lock = lock ?? AppLock.instance;
+
+  final AppLock lock;
+
+  @override
+  State<AppLockSettings> createState() => _AppLockSettingsState();
+}
+
+class _AppLockSettingsState extends State<AppLockSettings> {
+  bool _biometricsAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lock.biometrics.available().then((a) {
+      if (mounted) setState(() => _biometricsAvailable = a);
+    });
+  }
+
+  Future<void> _turnOn() async {
+    final pin = await askNewPin(context);
+    if (pin != null) await widget.lock.setPin(pin);
+  }
+
+  Future<void> _turnOff() async {
+    if (await askPin(context, widget.lock, 'Turn the lock off') && mounted) await widget.lock.turnOff();
+  }
+
+  Future<void> _changePin() async {
+    if (!await askPin(context, widget.lock, 'Change your PIN') || !mounted) return;
+    final pin = await askNewPin(context);
+    if (pin != null) await widget.lock.setPin(pin);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: widget.lock,
+      builder: (context, _) {
+        final lock = widget.lock;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('app-lock'),
+              contentPadding: EdgeInsets.zero,
+              value: lock.on,
+              onChanged: (on) => on ? _turnOn() : _turnOff(),
+              title: Text(
+                'App lock',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+              ),
+              subtitle: Text(
+                'A PIN${_biometricsAvailable ? ', fingerprint or face' : ''} to open Miscord after time away. '
+                'While it\'s locked, notifications only say there\'s something new. Kept on this device.',
+                style: TextStyle(color: c.textMuted, height: 1.3),
+              ),
+            ),
+            if (lock.on) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Lock', style: TextStyle(color: c.text)),
+                trailing: DropdownButton<int>(
+                  key: const ValueKey('app-lock-after'),
+                  value: AppLock.choices.contains(lock.afterMinutes) ? lock.afterMinutes : 0,
+                  dropdownColor: c.panel,
+                  onChanged: (m) {
+                    if (m != null) lock.setAfter(m);
+                  },
+                  items: [
+                    for (final m in AppLock.choices)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(switch (m) {
+                          0 => 'As soon as I leave',
+                          60 => 'After an hour away',
+                          1 => 'After a minute away',
+                          _ => 'After $m minutes away',
+                        }, style: TextStyle(color: c.text)),
+                      ),
+                  ],
+                ),
+              ),
+              if (_biometricsAvailable)
+                SwitchListTile(
+                  key: const ValueKey('app-lock-biometrics'),
+                  contentPadding: EdgeInsets.zero,
+                  value: lock.useBiometrics,
+                  onChanged: (on) async {
+                    // Checked first, so it's known to work.
+                    if (on && !await lock.biometrics.check('Use your fingerprint or face for Miscord')) return;
+                    await lock.setUseBiometrics(on);
+                  },
+                  title: Text('Unlock with fingerprint or face', style: TextStyle(color: c.text)),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      key: const ValueKey('app-lock-change'),
+                      onPressed: _changePin,
+                      child: const Text('Change PIN'),
+                    ),
+                    OutlinedButton(
+                      key: const ValueKey('app-lock-now'),
+                      onPressed: lock.lockNow,
+                      child: const Text('Lock now'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Asks for a new PIN, twice; null if not given.
+Future<String?> askNewPin(BuildContext context) =>
+    showDialog<String>(context: context, builder: (context) => const _NewPinDialog());
+
+/// Asks for the PIN set, for [why]; true once it's given right.
+Future<bool> askPin(BuildContext context, AppLock lock, String why) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => _PinDialog(lock: lock, title: why),
+    ) ??
+    false;
+
+TextField _pinField(
+  TextEditingController controller, {
+  required Key key,
+  String? label,
+  String? error,
+  bool autofocus = false,
+  ValueChanged<String>? onSubmitted,
+}) => TextField(
+  key: key,
+  controller: controller,
+  autofocus: autofocus,
+  obscureText: true,
+  keyboardType: TextInputType.number,
+  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(AppLock.pinLengths.max)],
+  onSubmitted: onSubmitted,
+  decoration: InputDecoration(labelText: label, errorText: error),
+);
+
+class _NewPinDialog extends StatefulWidget {
+  const _NewPinDialog();
+
+  @override
+  State<_NewPinDialog> createState() => _NewPinDialogState();
+}
+
+class _NewPinDialogState extends State<_NewPinDialog> {
+  final _first = TextEditingController();
+  final _again = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _again.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final pin = _first.text;
+    if (pin.length < AppLock.pinLengths.min) {
+      setState(() => _error = 'At least ${AppLock.pinLengths.min} digits');
+    } else if (_again.text != pin) {
+      setState(() => _error = 'The two don\'t match');
+    } else {
+      Navigator.pop(context, pin);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AlertDialog(
+      title: const Text('Choose a PIN'),
+      content: SizedBox(
+        width: 320,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${AppLock.pinLengths.min} to ${AppLock.pinLengths.max} digits. If you forget it, Miscord can only '
+              'sign you out.',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+            _pinField(_first, key: const ValueKey('new-pin'), label: 'PIN', autofocus: true),
+            _pinField(
+              _again,
+              key: const ValueKey('new-pin-again'),
+              label: 'Again',
+              error: _error,
+              onSubmitted: (_) => _done(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(key: const ValueKey('new-pin-save'), onPressed: _done, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+class _PinDialog extends StatefulWidget {
+  const _PinDialog({required this.lock, required this.title});
+
+  final AppLock lock;
+  final String title;
+
+  @override
+  State<_PinDialog> createState() => _PinDialogState();
+}
+
+class _PinDialogState extends State<_PinDialog> {
+  final _pin = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final ok = await widget.lock.checkPin(_pin.text);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _error = 'That\'s not it');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: SizedBox(
+      width: 320,
+      child: _pinField(
+        _pin,
+        key: const ValueKey('current-pin'),
+        label: 'Your PIN',
+        error: _error,
+        autofocus: true,
+        onSubmitted: (_) => _check(),
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+      FilledButton(key: const ValueKey('current-pin-ok'), onPressed: _check, child: const Text('OK')),
+    ],
+  );
+}

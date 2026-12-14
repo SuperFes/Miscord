@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/app_lock.dart';
+import 'src/widgets/lock_screen.dart';
 import 'src/about.dart';
 import 'src/account_prefs.dart';
 import 'src/appearance.dart';
@@ -77,6 +79,8 @@ Future<void> main(List<String> args) async {
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();
   unawaited(desktop.start());
+  // Before the first frame, so nothing shows unlocked.
+  unawaited(AppLock.instance.load());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
   if (Platform.isLinux) unawaited(AppImageEntry().refresh());
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
@@ -106,12 +110,16 @@ class MiscordApp extends StatelessWidget {
           themeMode: themes.mode,
           builder: (context, child) {
             final s = appearance.value;
-            // Verifications with people float over every screen and dialog.
-            Widget app = Stack(
-              children: [
-                child!,
-                Positioned.fill(child: VerificationDockView(dock: verificationDock)),
-              ],
+            // Verifications with people float over every screen and dialog;
+            // the app lock over them all.
+            Widget app = AppLockGate(
+              lock: AppLock.instance,
+              child: Stack(
+                children: [
+                  child!,
+                  Positioned.fill(child: VerificationDockView(dock: verificationDock)),
+                ],
+              ),
             );
             // Asking for less motion here does what the system's setting does.
             if (s.reduceMotion) {
@@ -198,7 +206,15 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void initState() {
     super.initState();
+    AppLock.instance.signOutEverywhere = _signOutEverywhere;
     _restore();
+  }
+
+  /// Every account here signed out, for a forgotten app lock PIN.
+  Future<void> _signOutEverywhere() async {
+    for (var i = 0; i < 20 && _client != null; i++) {
+      await _logout();
+    }
   }
 
   /// Opens the account last open, or another still signed in.

@@ -40,6 +40,7 @@ import '../call_platform.dart' show allowRingingFullScreen, canRingFullScreen;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../notification_privacy.dart';
+import '../widgets/app_lock_settings.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
@@ -1748,6 +1749,8 @@ class _PrivacySectionState extends State<PrivacySection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading(context, 'Privacy'),
+        AppLockSettings(),
+        const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _settings.readReceipts,
