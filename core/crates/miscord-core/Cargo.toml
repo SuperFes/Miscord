@@ -60,8 +60,9 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 
 # AVIF through rav1d, everywhere but iOS: rav1d exports dav1d's C API by
 # its names, which the WebRTC build for calls has inside it too, and iOS
-# links both into the one static library.
-[target.'cfg(not(target_os = "ios"))'.dependencies]
+# links both into the one static library. On 32-bit ARM (older Android
+# phones) it needs a feature only nightly Rust has.
+[target.'cfg(not(any(target_os = "ios", target_arch = "arm")))'.dependencies]
 avif-decode = { version = "3", default-features = false }
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
