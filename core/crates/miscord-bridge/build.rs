@@ -16,6 +16,9 @@ fn main() {
     if os == "linux" {
         println!("cargo::rustc-cfg=desktop_voice");
     }
+    if os == "linux" || os == "android" {
+        println!("cargo::rustc-link-arg-cdylib=-Wl,-Bsymbolic");
+    }
     if os == "android" {
         webrtc_sys_build::configure_jni_symbols().expect("WebRTC's JNI functions");
     }
