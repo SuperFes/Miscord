@@ -1,0 +1,77 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// What a message's notification says.
+enum NotificationContent {
+  /// Who wrote, where, and what they said.
+  all('Who, where and what they said', 'Kai (#general, Nerd Haven): "See you at eight?"'),
+
+  /// Who wrote and where, not what: "New message".
+  sender('Who and where, not what', 'Kai (#general, Nerd Haven): New message'),
+
+  /// Only that something came: "New message", from Miscord.
+  nothing('Only that there\'s something new', 'Miscord: New message');
+
+  const NotificationContent(this.label, this.example);
+
+  final String label;
+
+  /// How a notification looks with it.
+  final String example;
+}
+
+/// How much notifications give away, for people looking over your
+/// shoulder or at a phone on the table. Kept on this device.
+@immutable
+class NotificationPrivacy {
+  const NotificationPrivacy({this.content = NotificationContent.all, this.hideOnLockScreen = false});
+
+  final NotificationContent content;
+
+  /// Message notifications stay off the lock screen (Android), showing
+  /// once it's unlocked.
+  final bool hideOnLockScreen;
+
+  static const _contentKey = 'notify.privacy.content';
+  static const _lockScreenKey = 'notify.privacy.hideOnLockScreen';
+
+  /// What stands in for a message's text.
+  static const hiddenBody = 'New message';
+
+  /// What stands in for a sender's name, and the title with nothing shown.
+  static const hiddenTitle = 'Miscord';
+
+  NotificationPrivacy copyWith({NotificationContent? content, bool? hideOnLockScreen}) => NotificationPrivacy(
+    content: content ?? this.content,
+    hideOnLockScreen: hideOnLockScreen ?? this.hideOnLockScreen,
+  );
+
+  static Future<NotificationPrivacy> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // A background check runs in its own isolate; see what the app saved.
+      await prefs.reload();
+      final content = NotificationContent.values.asNameMap()[prefs.getString(_contentKey)];
+      return NotificationPrivacy(
+        content: content ?? NotificationContent.all,
+        hideOnLockScreen: prefs.getBool(_lockScreenKey) ?? false,
+      );
+    } catch (e) {
+      debugPrint('notification privacy: $e');
+      return const NotificationPrivacy();
+    }
+  }
+
+  Future<void> save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_contentKey, content.name);
+    await prefs.setBool(_lockScreenKey, hideOnLockScreen);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationPrivacy && other.content == content && other.hideOnLockScreen == hideOnLockScreen;
+
+  @override
+  int get hashCode => Object.hash(content, hideOnLockScreen);
+}

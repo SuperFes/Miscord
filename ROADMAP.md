@@ -422,9 +422,13 @@ left (picked 2026-12-13).
       (`org.matrix.msc1767.alt_text`; the spec has none of its own for
       `m.image`, whose body is the caption); read by screen readers, shown
       on hover and behind an "ALT" badge on the picture
-- [ ] **Hide message text in notifications**, if chosen: "New message
-      in #general", or only "New message", on the lock screen or
-      everywhere
+- [x] **Hide message text in notifications**, if chosen (Settings →
+      Notifications, kept on the device): who and where with "New
+      message", or only "New message" from Miscord, without faces or
+      pictures; on Android, message notifications can be kept off the
+      lock screen altogether (Android has no "redacted only when locked"
+      for apps without a public version, which the plugin can't send;
+      iOS has its own Show Previews setting)
 - [ ] **Math**: formulas Element sends (`data-mx-maths`) drawn as math,
       and `$…$` / `$$…$$` in the message box sending them
 

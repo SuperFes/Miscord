@@ -24,6 +24,7 @@ import 'rust/api/client.dart' as rust;
 import 'rust/api/timeline_types.dart' show Draft, TimelineKind;
 import 'rust/api/types.dart';
 import 'rust/frb_generated.dart' show RustLib;
+import 'notification_privacy.dart';
 import 'session_store.dart';
 
 /// Where a room sits, for a notification's title.
@@ -31,8 +32,29 @@ typedef RoomPlace = ({String? channel, String? server});
 
 /// The title and body Discord would show: "Mira (#general, Nerd Haven)"
 /// over the message, just the sender for a DM. [conversation] is the
-/// "#general, Nerd Haven" part, null for DMs.
-({String title, String body, String? conversation}) notificationText(MessageNotification n, RoomPlace place) {
+/// "#general, Nerd Haven" part, null for DMs. [content] says how much to
+/// give away: who and where without the text, or only that there's
+/// something.
+({String title, String body, String? conversation}) notificationText(
+  MessageNotification n,
+  RoomPlace place, {
+  NotificationContent content = NotificationContent.all,
+}) {
+  if (content == NotificationContent.nothing) {
+    return (
+      title: NotificationPrivacy.hiddenTitle,
+      body: n.invite ? 'New invite' : NotificationPrivacy.hiddenBody,
+      conversation: null,
+    );
+  }
+  final shown = _fullText(n, place);
+  if (content == NotificationContent.sender && !n.invite) {
+    return (title: shown.title, body: NotificationPrivacy.hiddenBody, conversation: shown.conversation);
+  }
+  return shown;
+}
+
+({String title, String body, String? conversation}) _fullText(MessageNotification n, RoomPlace place) {
   final room = place.channel ?? n.roomName;
   // A background check has no server list; the message says where it is.
   final server = place.server ?? n.serverName;
@@ -58,10 +80,18 @@ const desktopLines = 4;
   RoomPlace place,
   List<({String sender, String text})> recent, {
   int? count,
+  NotificationContent content = NotificationContent.all,
 }) {
-  final one = notificationText(n, place);
+  final one = notificationText(n, place, content: content);
   if (recent.length < 2 || n.invite) return (title: one.title, body: one.body);
   final total = math.max(count ?? recent.length, recent.length);
+  if (content != NotificationContent.all) {
+    final title = switch (content) {
+      NotificationContent.nothing => one.title,
+      _ => n.isDirect ? n.senderName : (one.conversation ?? one.title),
+    };
+    return (title: title, body: '$total new messages');
+  }
   final shown = recent.sublist(math.max(0, recent.length - desktopLines));
   final named = !n.isDirect || shown.map((m) => m.sender).toSet().length > 1;
   final title = n.isDirect ? n.senderName : (one.conversation ?? one.title);
@@ -413,6 +443,7 @@ class SystemNotifier implements Notifier {
   }) async {
     if (!(Platform.isAndroid || Platform.isIOS)) return false;
     final prefs = await SharedPreferences.getInstance();
+    final privacy = await NotificationPrivacy.load();
     final key = 'scheduled_reminders.$account';
     for (final id in prefs.getStringList(key) ?? const <String>[]) {
       if (int.tryParse(id) case final id?) await _plugin.cancel(id: id);
@@ -439,8 +470,8 @@ class SystemNotifier implements Notifier {
           ),
           // Within a few minutes of it, without asking for exact alarms.
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          title: r.n.senderName,
-          body: r.n.body,
+          title: privacy.content == NotificationContent.nothing ? NotificationPrivacy.hiddenTitle : r.n.senderName,
+          body: privacy.content == NotificationContent.all ? r.n.body : 'Reminder',
           payload: encodeTarget(r.n, account: account),
         );
         ids.add('$id');
@@ -465,10 +496,14 @@ class SystemNotifier implements Notifier {
     // A VIP gets through quiet hours, and alerts each time.
     final vip = n.vip == true && !n.invite;
     if (!vip && (await QuietHours.load()).covers(clock())) return;
-    final (:title, :body, :conversation) = notificationText(n, place);
+    final privacy = await NotificationPrivacy.load();
+    final content = privacy.content;
+    final (:title, :body, :conversation) = notificationText(n, place, content: content);
+    // With nothing given away, no faces or pictures either.
+    if (content == NotificationContent.nothing) (avatar, picture) = (null, null);
     final sender = Person(
       key: n.senderId,
-      name: n.senderName,
+      name: content == NotificationContent.nothing ? NotificationPrivacy.hiddenTitle : n.senderName,
       icon: avatar == null ? null : ByteArrayAndroidIcon(avatar),
     );
     final key = _recentKey(n.roomId, account);
@@ -480,9 +515,13 @@ class SystemNotifier implements Notifier {
     final alert = vip || await _alerts(n, key, account);
     final count = _counts[key] = (_counts[key] ?? 0) + 1;
     // Desktops stack a conversation's latest in one notification.
-    final desktop = desktopText(n, place, [
-      for (final m in recent) (sender: m.person?.name ?? '', text: m.text),
-    ], count: count);
+    final desktop = desktopText(
+      n,
+      place,
+      [for (final m in recent) (sender: m.person?.name ?? '', text: m.text)],
+      count: count,
+      content: content,
+    );
 
     final channel = n.invite
         ? _invites
@@ -509,6 +548,7 @@ class SystemNotifier implements Notifier {
         importance: channel.importance,
         priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
         category: AndroidNotificationCategory.message,
+        visibility: privacy.hideOnLockScreen ? NotificationVisibility.secret : null,
         // A quiet update: the conversation's notification changes, without
         // a sound, a buzz or peeking in again.
         silent: !alert,
@@ -561,7 +601,9 @@ class SystemNotifier implements Notifier {
           if (_inlineReply && !n.invite)
             LinuxNotificationCustomHint(
               name: 'x-kde-reply-placeholder-text',
-              value: LinuxHintStringValue('Reply to ${n.senderName}'),
+              value: LinuxHintStringValue(
+                content == NotificationContent.nothing ? 'Reply' : 'Reply to ${n.senderName}',
+              ),
             ),
         ],
         actions: n.invite
@@ -577,13 +619,17 @@ class SystemNotifier implements Notifier {
           if (windowsAvatar != null)
             WindowsImage(
               Uri.file(windowsAvatar),
-              altText: n.senderName,
+              altText: content == NotificationContent.nothing ? '' : n.senderName,
               placement: WindowsImagePlacement.appLogoOverride,
               crop: WindowsImageCrop.circle,
             ),
         ],
         // A conversation's notifications together in the Action Center.
-        header: WindowsHeader(id: key.hashCode.toString(), title: conversation ?? n.senderName, arguments: payload),
+        header: WindowsHeader(
+          id: key.hashCode.toString(),
+          title: conversation ?? (content == NotificationContent.nothing ? title : n.senderName),
+          arguments: payload,
+        ),
         audio: alert ? null : WindowsNotificationAudio.silent(),
         timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
         inputs: n.invite ? const [] : const [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],

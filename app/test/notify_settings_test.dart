@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/notification_privacy.dart';
 import 'package:miscord/src/quiet_hours.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
@@ -88,6 +89,23 @@ void main() {
     expect(find.text('10:00 PM'), findsOneWidget);
     expect(find.text('8:00 AM'), findsOneWidget);
     expect((await QuietHours.load()).on, isTrue);
+  });
+
+  testWidgets('what notifications show is chosen here, kept on this device; the lock screen only on Android', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.byKey(const ValueKey('notification-lock-screen')), findsOneWidget, reason: 'tests run as Android');
+    await tester.ensureVisible(find.byKey(const ValueKey('notification-content-nothing')));
+    await tester.tap(find.byKey(const ValueKey('notification-content-nothing')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('notification-lock-screen')));
+    await tester.tap(find.byKey(const ValueKey('notification-lock-screen')));
+    await tester.pumpAndSettle();
+    expect(
+      await NotificationPrivacy.load(),
+      const NotificationPrivacy(content: NotificationContent.nothing, hideOnLockScreen: true),
+    );
   });
 
   test('quiet hours cover the night, past midnight', () {

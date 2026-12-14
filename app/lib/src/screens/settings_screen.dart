@@ -39,6 +39,7 @@ import '../background.dart';
 import '../call_platform.dart' show allowRingingFullScreen, canRingFullScreen;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../notification_privacy.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
@@ -448,6 +449,8 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const SizedBox(height: 24),
         const _QuietHoursSetting(),
         if (_supported) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
+        const SizedBox(height: 24),
+        const _NotificationPrivacySetting(),
         const SizedBox(height: 24),
         _VipList(client: widget.client),
         const SizedBox(height: 24),
@@ -887,6 +890,93 @@ class _QuietWhileActiveSettingState extends State<_QuietWhileActiveSetting> {
             QuietWhileActive.save(m).catchError((Object e) => debugPrint('quiet while active: $e'));
           },
         ),
+      ],
+    );
+  }
+}
+
+/// How much notifications give away, and whether they show on a phone's
+/// lock screen.
+class _NotificationPrivacySetting extends StatefulWidget {
+  const _NotificationPrivacySetting();
+
+  @override
+  State<_NotificationPrivacySetting> createState() => _NotificationPrivacySettingState();
+}
+
+class _NotificationPrivacySettingState extends State<_NotificationPrivacySetting> {
+  NotificationPrivacy _privacy = const NotificationPrivacy();
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationPrivacy.load().then((p) {
+      if (mounted) setState(() => _privacy = p);
+    });
+  }
+
+  void _set(NotificationPrivacy privacy) {
+    setState(() => _privacy = privacy);
+    privacy.save().catchError((Object e) => debugPrint('notification privacy: $e'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = _privacy;
+    final platform = Theme.of(context).platform;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'What notifications show',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+        Text(
+          'For screens others can see. Kept on this device.',
+          style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
+        ),
+        const SizedBox(height: 4),
+        RadioGroup<NotificationContent>(
+          groupValue: p.content,
+          onChanged: (v) {
+            if (v != null) _set(p.copyWith(content: v));
+          },
+          child: Column(
+            children: [
+              for (final choice in NotificationContent.values)
+                RadioListTile<NotificationContent>(
+                  key: ValueKey('notification-content-${choice.name}'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: choice,
+                  title: Text(choice.label, style: TextStyle(color: c.text)),
+                  subtitle: Text(choice.example, style: TextStyle(color: c.textFaint, fontSize: 12)),
+                ),
+            ],
+          ),
+        ),
+        if (platform == TargetPlatform.android)
+          SwitchListTile(
+            key: const ValueKey('notification-lock-screen'),
+            contentPadding: EdgeInsets.zero,
+            value: p.hideOnLockScreen,
+            onChanged: (on) => _set(p.copyWith(hideOnLockScreen: on)),
+            title: Text(
+              'Keep messages off the lock screen',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              'They still sound, and show once your phone\'s unlocked.',
+              style: TextStyle(color: c.textMuted, height: 1.3),
+            ),
+          ),
+        if (platform == TargetPlatform.iOS)
+          Text(
+            'To hide them on the lock screen, set Show Previews to When Unlocked in iOS Settings → '
+            'Notifications → Miscord.',
+            style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
+          ),
       ],
     );
   }

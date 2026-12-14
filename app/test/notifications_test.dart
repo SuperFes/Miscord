@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:miscord/src/notification_privacy.dart';
 import 'package:miscord/src/notifications.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
@@ -71,6 +73,30 @@ void main() {
     test('an invite says who invited you where', () {
       final t = notificationText(_message(invite: true), (channel: null, server: null));
       expect((t.title, t.body), ('general', 'Mira invited you to join'));
+    });
+
+    test('kept private: who and where without the words, or only that there\'s something', () {
+      const place = (channel: 'general', server: 'Nerd Haven');
+      final sender = notificationText(_message(), place, content: NotificationContent.sender);
+      expect((sender.title, sender.body), ('Mira (#general, Nerd Haven)', 'New message'));
+      final nothing = notificationText(_message(), place, content: NotificationContent.nothing);
+      expect((nothing.title, nothing.body, nothing.conversation), ('Miscord', 'New message', null));
+      final invite = notificationText(_message(invite: true), place, content: NotificationContent.nothing);
+      expect((invite.title, invite.body), ('Miscord', 'New invite'));
+
+      final lines = [(sender: 'Mira', text: 'New message'), (sender: 'Kai', text: 'New message')];
+      final stacked = desktopText(_message(), place, lines, count: 3, content: NotificationContent.sender);
+      expect((stacked.title, stacked.body), ('#general, Nerd Haven', '3 new messages'));
+      final hidden = desktopText(_message(), place, lines, count: 3, content: NotificationContent.nothing);
+      expect((hidden.title, hidden.body), ('Miscord', '3 new messages'));
+    });
+
+    test('what to give away is kept on this device', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await NotificationPrivacy.load(), const NotificationPrivacy());
+      const chosen = NotificationPrivacy(content: NotificationContent.sender, hideOnLockScreen: true);
+      await chosen.save();
+      expect(await NotificationPrivacy.load(), chosen);
     });
   });
 
