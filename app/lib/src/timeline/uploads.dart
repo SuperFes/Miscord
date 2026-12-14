@@ -21,6 +21,10 @@ class PendingUpload {
   final Uint8List? bytes;
   final String name;
 
+  /// A picture's description for those who can't see it, sent as its alt
+  /// text.
+  String? altText;
+
   static const _imageExtensions = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'};
 
   bool get isImage => _imageExtensions.contains(name.split('.').last.toLowerCase());
@@ -187,16 +191,118 @@ class AttachmentTray extends StatelessWidget {
   }
 }
 
-class _AttachmentCard extends StatelessWidget {
+/// Asks for [file]'s alt text; true once it's changed.
+Future<bool> describeUpload(BuildContext context, PendingUpload file) async {
+  final text = await showDialog<String>(
+    context: context,
+    builder: (context) => _AltTextDialog(initial: file.altText ?? ''),
+  );
+  if (text == null) return false;
+  final trimmed = text.trim();
+  file.altText = trimmed.isEmpty ? null : trimmed;
+  return true;
+}
+
+class _AltTextDialog extends StatefulWidget {
+  const _AltTextDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_AltTextDialog> createState() => _AltTextDialogState();
+}
+
+class _AltTextDialogState extends State<_AltTextDialog> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AlertDialog(
+      title: const Text('Describe the picture'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'For people who can\'t see it: screen readers read it out, and it shows when the picture\'s '
+              'hovered or held.',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('alt-text'),
+              controller: _text,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 6,
+              maxLength: 1500,
+              decoration: const InputDecoration(hintText: 'What\'s in it'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('alt-text-save'),
+          onPressed: () => Navigator.pop(context, _text.text),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttachmentCard extends StatefulWidget {
   const _AttachmentCard({required this.file, required this.onRemove});
 
   final PendingUpload file;
   final VoidCallback onRemove;
 
   @override
+  State<_AttachmentCard> createState() => _AttachmentCardState();
+}
+
+class _AttachmentCardState extends State<_AttachmentCard> {
+  PendingUpload get file => widget.file;
+
+  Widget _corner(
+    BuildContext context, {
+    required String tip,
+    required Widget icon,
+    required VoidCallback onTap,
+    Key? key,
+  }) {
+    final c = context.colors;
+    return Material(
+      color: c.panel,
+      shape: CircleBorder(side: BorderSide(color: c.border)),
+      child: InkWell(
+        key: key,
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Tooltip(
+          message: tip,
+          child: Padding(padding: const EdgeInsets.all(5), child: icon),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final preview = file.preview;
+    final alt = file.altText;
     final size = file.size;
     return SizedBox(
       width: 168,
@@ -230,6 +336,16 @@ class _AttachmentCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (alt != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      alt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.textMuted, fontSize: 11.5, fontStyle: FontStyle.italic),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Text(
                   file.name,
@@ -244,20 +360,46 @@ class _AttachmentCard extends StatelessWidget {
           Positioned(
             top: -8,
             right: -8,
-            child: Material(
-              color: c.panel,
-              shape: CircleBorder(side: BorderSide(color: c.border)),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onRemove,
-                child: Tooltip(
-                  message: 'Remove attachment',
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: Icon(Icons.delete_outline_rounded, size: 17, color: c.mention),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (file.isImage) ...[
+                  _corner(
+                    context,
+                    key: const ValueKey('describe-upload'),
+                    tip: alt == null ? 'Describe it (alt text)' : 'Change its description',
+                    icon: SizedBox(
+                      height: 17,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            'ALT',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: alt == null ? c.textMuted : c.accent,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    onTap: () async {
+                      if (await describeUpload(context, file) && mounted) setState(() {});
+                    },
                   ),
+                  const SizedBox(width: 4),
+                ],
+                _corner(
+                  context,
+                  tip: 'Remove attachment',
+                  icon: Icon(Icons.delete_outline_rounded, size: 17, color: c.mention),
+                  onTap: widget.onRemove,
                 ),
-              ),
+              ],
             ),
           ),
         ],

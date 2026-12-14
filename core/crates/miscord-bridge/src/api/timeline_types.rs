@@ -129,6 +129,8 @@ pub enum EntryContent {
         voice: bool,
         /// Loudness over time, each 0 to 1024.
         waveform: Option<Vec<u16>>,
+        /// A picture's description for those who can't see it.
+        alt: Option<String>,
     },
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
     /// A GIF or sticker from the GIF search, sent as its link.
@@ -405,6 +407,7 @@ impl From<core::EntryContent> for EntryContent {
                 animated,
                 voice,
                 waveform,
+                alt,
             } => Self::Media {
                 kind: kind.into(),
                 filename,
@@ -420,6 +423,7 @@ impl From<core::EntryContent> for EntryContent {
                 animated,
                 voice,
                 waveform,
+                alt,
             },
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),
@@ -778,6 +782,8 @@ pub struct UploadOptions {
     pub compress: bool,
     /// What the app found out about a video.
     pub video: Option<VideoDetails>,
+    /// A picture's description for those who can't see it.
+    pub alt_text: Option<String>,
 }
 
 /// A video's size and length, and a frame from it to show before it plays.
@@ -800,6 +806,7 @@ impl From<UploadOptions> for miscord_core::timeline::UploadOptions {
                 duration_ms: v.duration_ms,
                 poster: v.poster,
             }),
+            alt_text: o.alt_text,
         }
     }
 }

@@ -111,6 +111,9 @@ sealed class EntryContent with _$EntryContent {
 
     /// Loudness over time, each 0 to 1024.
     Uint16List? waveform,
+
+    /// A picture's description for those who can't see it.
+    String? alt,
   }) = EntryContent_Media;
   const factory EntryContent.sticker({
     required String body,
@@ -1029,13 +1032,16 @@ class UploadOptions {
   /// What the app found out about a video.
   final VideoDetails? video;
 
-  const UploadOptions({required this.compress, this.video});
+  /// A picture's description for those who can't see it.
+  final String? altText;
+
+  const UploadOptions({required this.compress, this.video, this.altText});
 
   static Future<UploadOptions> default_() =>
       RustLib.instance.api.crateApiTimelineTypesUploadOptionsDefault();
 
   @override
-  int get hashCode => compress.hashCode ^ video.hashCode;
+  int get hashCode => compress.hashCode ^ video.hashCode ^ altText.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1043,7 +1049,8 @@ class UploadOptions {
       other is UploadOptions &&
           runtimeType == other.runtimeType &&
           compress == other.compress &&
-          video == other.video;
+          video == other.video &&
+          altText == other.altText;
 }
 
 /// A video's size and length, and a frame from it to show before it plays.

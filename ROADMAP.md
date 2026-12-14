@@ -417,9 +417,11 @@ left (picked 2026-12-13).
       which Miscord already reads from Element and clears)
 - [x] **Edit history**: "(edited)" opens the message's earlier versions,
       oldest first, for everyone who could see it
-- [ ] **Alt text on pictures you send**: a description field in the
-      upload's preview, sent as the spec's alt text and read by screen
-      readers; shown on hover or long press where it's there
+- [x] **Alt text on pictures you send**: a description from the "ALT"
+      button on a picture waiting to send, sent as MSC3552's alt text
+      (`org.matrix.msc1767.alt_text`; the spec has none of its own for
+      `m.image`, whose body is the caption); read by screen readers, shown
+      on hover and behind an "ALT" badge on the picture
 - [ ] **Hide message text in notifications**, if chosen: "New message
       in #general", or only "New message", on the lock screen or
       everywhere

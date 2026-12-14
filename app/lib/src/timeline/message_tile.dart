@@ -1275,6 +1275,64 @@ class _Scaled extends TextScaler {
   int get hashCode => Object.hash(base, factor);
 }
 
+/// A picture with its sender's description: read by screen readers, shown
+/// on hover, and behind the "ALT" badge on its corner for a tap.
+class AltText extends StatelessWidget {
+  const AltText({super.key, required this.alt, required this.child});
+
+  final String alt;
+  final Widget child;
+
+  void _show(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Description'),
+      content: SizedBox(width: 400, child: SelectableText(alt)),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: alt,
+      image: true,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: alt,
+        waitDuration: const Duration(milliseconds: 600),
+        child: Stack(
+          children: [
+            child,
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: GestureDetector(
+                key: const ValueKey('alt-badge'),
+                onTap: () => _show(context),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'ALT',
+                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// One earlier version of [event], as its edit history shows it: [content]
 /// drawn as the message is, without its link previews.
 class MessageVersion extends StatelessWidget {
@@ -1454,8 +1512,9 @@ class _Content extends StatelessWidget {
         :final height,
         :final animated,
         :final thumbnailJson,
+        :final alt,
       ):
-        final attachment = kind == MediaKind.image && sourceJson != null
+        final picture = kind == MediaKind.image && sourceJson != null
             ? _ImageAttachment(
                 sourceJson: sourceJson,
                 thumbnailJson: thumbnailJson,
@@ -1467,7 +1526,12 @@ class _Content extends StatelessWidget {
                 animated: animated,
                 sent: event.sendState is SendState_Sent,
               )
-            : mediaAttachment(content, sent: event.sendState is SendState_Sent);
+            : null;
+        final attachment = switch ((picture, alt)) {
+          (final picture?, final alt?) => AltText(alt: alt, child: picture),
+          (final picture?, null) => picture,
+          _ => mediaAttachment(content, sent: event.sendState is SendState_Sent),
+        };
         if (caption == null || caption.trim().isEmpty) return attachment;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

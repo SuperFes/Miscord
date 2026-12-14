@@ -116,6 +116,11 @@ pub enum EntryContent {
         voice: bool,
         /// Audio's loudness over time, each 0 to 1024, when the sender said.
         waveform: Option<Vec<u16>>,
+        /// A picture's description for those who can't see it ([MSC3552]'s
+        /// alt text), when the sender gave one.
+        ///
+        /// [MSC3552]: https://github.com/matrix-org/matrix-spec-proposals/pull/3552
+        alt: Option<String>,
     },
     Sticker {
         body: String,
@@ -645,6 +650,49 @@ fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
     crate::gifs::ExternalGif::of(&json["content"])
 }
 
+/// Where alt text goes in a picture's content, as [MSC3552] has it.
+///
+/// [MSC3552]: https://github.com/matrix-org/matrix-spec-proposals/pull/3552
+pub(crate) const ALT_TEXT: &str = "org.matrix.msc1767.alt_text";
+const TEXT_BLOCK: &str = "org.matrix.msc1767.text";
+
+/// `alt` as a picture's content carries it.
+pub(crate) fn alt_text_content(alt: &str) -> serde_json::Value {
+    serde_json::json!({ TEXT_BLOCK: [{ "body": alt }] })
+}
+
+/// The alt text in a picture's `content`, if any.
+pub(crate) fn alt_text_of(content: &serde_json::Value) -> Option<String> {
+    let block = &content[ALT_TEXT];
+    let texts = block[TEXT_BLOCK].as_array().or_else(|| block["m.text"].as_array())?;
+    // Plain text first, as the proposal's text blocks list it.
+    let text = texts
+        .iter()
+        .find(|t| t["mimetype"].as_str().is_none_or(|m| m == "text/plain"))
+        .or(texts.first())?;
+    text["body"].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned)
+}
+
+/// A picture's content with its alt text, from its latest edit or itself.
+fn with_alt(mut content: EntryContent, event: &EventTimelineItem) -> EntryContent {
+    if let EntryContent::Media { kind: MediaKind::Image, alt, .. } = &mut content {
+        let (raw, edit) = match event.latest_edit_json() {
+            Some(raw) => (raw, true),
+            None => match event.original_json() {
+                Some(raw) => (raw, false),
+                None => return content,
+            },
+        };
+        // Most pictures have none: skip parsing them again on every change.
+        if raw.json().get().contains(ALT_TEXT)
+            && let Ok(json) = raw.deserialize_as::<serde_json::Value>()
+        {
+            *alt = alt_text_of(if edit { &json["content"]["m.new_content"] } else { &json["content"] });
+        }
+    }
+    content
+}
+
 fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
     let (sender_name, sender_avatar) = profile(event.sender_profile());
     let msg_like = event.content().as_msglike();
@@ -665,8 +713,10 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
             _ => match (anonymous_poll(event), event_announcement(event)) {
                 (Some(poll), _) => EntryContent::Poll(poll),
                 (None, Some(announcement)) => announcement,
-                (None, None) => gif(event)
-                    .map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
+                (None, None) => gif(event).map_or_else(
+                    || with_alt(content(event.content(), event.contains_only_emojis(), &who), event),
+                    EntryContent::Gif,
+                ),
             },
         },
         reactions: in_order(event.reactions(), me),
@@ -955,6 +1005,7 @@ fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
                 || m.filename.to_ascii_lowercase().ends_with(".gif")),
         voice: m.voice,
         waveform: m.waveform,
+        alt: None,
     }
 }
 
@@ -1099,6 +1150,8 @@ pub struct UploadOptions {
     pub compress: bool,
     /// What the app found out about a video, which we can't decode here.
     pub video: Option<VideoDetails>,
+    /// A picture's description for those who can't see it.
+    pub alt_text: Option<String>,
 }
 
 /// A video's size and length, and a frame from it to show before it plays.
@@ -1734,12 +1787,14 @@ impl RoomTimeline {
             )));
         }
         let (caption, mentions) = caption.filter(|c| !c.is_blank()).map(Draft::content).unzip();
+        let alt = options.alt_text.as_deref().map(str::trim).filter(|a| !a.is_empty() && mime.type_() == mime::IMAGE);
         let config = AttachmentConfig {
             info: Some(info),
             thumbnail,
             caption,
             mentions,
             in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
+            extra_content: alt.map(|alt| serde_json::Map::from_iter([(ALT_TEXT.to_owned(), alt_text_content(alt))])),
             ..Default::default()
         };
         self.timeline
@@ -2193,6 +2248,19 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn alt_text_is_read_as_sent_and_as_the_proposal_has_it() {
+        let sent = serde_json::json!({ ALT_TEXT: alt_text_content("A cat on a keyboard") });
+        assert_eq!(alt_text_of(&sent).as_deref(), Some("A cat on a keyboard"));
+        let stable = serde_json::json!({ ALT_TEXT: { "m.text": [
+            { "mimetype": "text/html", "body": "<b>A cat</b>" },
+            { "body": " A cat " },
+        ] } });
+        assert_eq!(alt_text_of(&stable).as_deref(), Some("A cat"));
+        assert_eq!(alt_text_of(&serde_json::json!({ ALT_TEXT: { TEXT_BLOCK: [{ "body": "  " }] } })), None);
+        assert_eq!(alt_text_of(&serde_json::json!({ "body": "cat.png" })), None);
+    }
 
     #[test]
     fn reactions_keep_the_order_they_were_put_on_in() {

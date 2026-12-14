@@ -514,8 +514,9 @@ class TimelineController extends ChangeNotifier {
     List<PendingUpload> failed,
     List<String> errors,
   ) async {
-    final options = UploadOptions(compress: await compressPictures());
+    final compress = await compressPictures();
     for (final file in files) {
+      final options = UploadOptions(compress: compress, altText: file.altText);
       try {
         final path = file.path;
         if (path != null) {

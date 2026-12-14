@@ -25823,6 +25823,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 let mut var_animated = <bool>::sse_decode(deserializer);
                 let mut var_voice = <bool>::sse_decode(deserializer);
                 let mut var_waveform = <Option<Vec<u16>>>::sse_decode(deserializer);
+                let mut var_alt = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Media {
                     kind: var_kind,
                     filename: var_filename,
@@ -25838,6 +25839,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     animated: var_animated,
                     voice: var_voice,
                     waveform: var_waveform,
+                    alt: var_alt,
                 };
             }
             2 => {
@@ -30412,9 +30414,11 @@ impl SseDecode for crate::api::timeline_types::UploadOptions {
         let mut var_compress = <bool>::sse_decode(deserializer);
         let mut var_video =
             <Option<crate::api::timeline_types::VideoDetails>>::sse_decode(deserializer);
+        let mut var_altText = <Option<String>>::sse_decode(deserializer);
         return crate::api::timeline_types::UploadOptions {
             compress: var_compress,
             video: var_video,
+            alt_text: var_altText,
         };
     }
 }
@@ -34156,6 +34160,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 animated,
                 voice,
                 waveform,
+                alt,
             } => [
                 1.into_dart(),
                 kind.into_into_dart().into_dart(),
@@ -34172,6 +34177,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 animated.into_into_dart().into_dart(),
                 voice.into_into_dart().into_dart(),
                 waveform.into_into_dart().into_dart(),
+                alt.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::timeline_types::EntryContent::Sticker {
@@ -37617,6 +37623,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::UploadOptions
         [
             self.compress.into_into_dart().into_dart(),
             self.video.into_into_dart().into_dart(),
+            self.alt_text.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -39185,6 +39192,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 animated,
                 voice,
                 waveform,
+                alt,
             } => {
                 <i32>::sse_encode(1, serializer);
                 <crate::api::timeline_types::MediaKind>::sse_encode(kind, serializer);
@@ -39201,6 +39209,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <bool>::sse_encode(animated, serializer);
                 <bool>::sse_encode(voice, serializer);
                 <Option<Vec<u16>>>::sse_encode(waveform, serializer);
+                <Option<String>>::sse_encode(alt, serializer);
             }
             crate::api::timeline_types::EntryContent::Sticker {
                 body,
@@ -42717,6 +42726,7 @@ impl SseEncode for crate::api::timeline_types::UploadOptions {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.compress, serializer);
         <Option<crate::api::timeline_types::VideoDetails>>::sse_encode(self.video, serializer);
+        <Option<String>>::sse_encode(self.alt_text, serializer);
     }
 }
 

@@ -20319,6 +20319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           animated: dco_decode_bool(raw[12]),
           voice: dco_decode_bool(raw[13]),
           waveform: dco_decode_opt_list_prim_u_16_strict(raw[14]),
+          alt: dco_decode_opt_String(raw[15]),
         );
       case 2:
         return EntryContent_Sticker(
@@ -23316,11 +23317,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UploadOptions dco_decode_upload_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return UploadOptions(
       compress: dco_decode_bool(arr[0]),
       video: dco_decode_opt_box_autoadd_video_details(arr[1]),
+      altText: dco_decode_opt_String(arr[2]),
     );
   }
 
@@ -25441,6 +25443,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_animated = sse_decode_bool(deserializer);
         var var_voice = sse_decode_bool(deserializer);
         var var_waveform = sse_decode_opt_list_prim_u_16_strict(deserializer);
+        var var_alt = sse_decode_opt_String(deserializer);
         return EntryContent_Media(
           kind: var_kind,
           filename: var_filename,
@@ -25456,6 +25459,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           animated: var_animated,
           voice: var_voice,
           waveform: var_waveform,
+          alt: var_alt,
         );
       case 2:
         var var_body = sse_decode_String(deserializer);
@@ -29491,7 +29495,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_compress = sse_decode_bool(deserializer);
     var var_video = sse_decode_opt_box_autoadd_video_details(deserializer);
-    return UploadOptions(compress: var_compress, video: var_video);
+    var var_altText = sse_decode_opt_String(deserializer);
+    return UploadOptions(
+      compress: var_compress,
+      video: var_video,
+      altText: var_altText,
+    );
   }
 
   @protected
@@ -31820,6 +31829,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         animated: final animated,
         voice: final voice,
         waveform: final waveform,
+        alt: final alt,
       ):
         sse_encode_i_32(1, serializer);
         sse_encode_media_kind(kind, serializer);
@@ -31836,6 +31846,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_bool(animated, serializer);
         sse_encode_bool(voice, serializer);
         sse_encode_opt_list_prim_u_16_strict(waveform, serializer);
+        sse_encode_opt_String(alt, serializer);
       case EntryContent_Sticker(
         body: final body,
         sourceJson: final sourceJson,
@@ -35129,6 +35140,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.compress, serializer);
     sse_encode_opt_box_autoadd_video_details(self.video, serializer);
+    sse_encode_opt_String(self.altText, serializer);
   }
 
   @protected

@@ -3365,10 +3365,13 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
         let upload = Upload::Bytes { data, filename: filename.to_owned() };
         timeline.send_attachment(upload, None, None, options)
     };
-    send(png(1600, 900), "wide.png", UploadOptions::default()).await.unwrap();
-    send(png(2600, 1300), "huge.png", UploadOptions { compress: true, video: None }).await.unwrap();
+    let described = UploadOptions { alt_text: Some(" Static in red and green stripes ".into()), ..Default::default() };
+    send(png(1600, 900), "wide.png", described).await.unwrap();
+    send(png(2600, 1300), "huge.png", UploadOptions { compress: true, ..Default::default() }).await.unwrap();
     let video = VideoDetails { width: Some(1280), height: Some(720), duration_ms: Some(84_000), poster: Some(png(1280, 720)) };
-    send(b"not really a video".to_vec(), "clip.mp4", UploadOptions { compress: false, video: Some(video) }).await.unwrap();
+    // A video's isn't a picture's: no alt text goes with it.
+    let options = UploadOptions { video: Some(video), alt_text: Some("ignored".into()), ..Default::default() };
+    send(b"not really a video".to_vec(), "clip.mp4", options).await.unwrap();
 
     let room = owner.get_room(&room).unwrap();
     let events = tokio::time::timeout(WAIT, async {
@@ -3396,6 +3399,24 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
     assert_eq!(wide["thumbnail_info"]["w"].as_u64(), Some(800), "{wide}");
     assert!(wide["thumbnail_url"].as_str().is_some_and(|u| u.starts_with("mxc://")), "{wide}");
     assert!(wide["xyz.amorgan.blurhash"].as_str().is_some_and(|b| !b.is_empty()), "{wide}");
+
+    let alt = &events["wide.png"]["org.matrix.msc1767.alt_text"];
+    assert_eq!(alt["org.matrix.msc1767.text"][0]["body"], "Static in red and green stripes", "{alt}");
+    assert!(events["clip.mp4"].get("org.matrix.msc1767.alt_text").is_none());
+    // And it's shown as the picture's.
+    let alt_of = |entries: &[miscord_core::timeline::TimelineEntry]| {
+        entries.iter().find_map(|e| match e {
+            miscord_core::timeline::TimelineEntry::Event(e) => match &e.content {
+                miscord_core::timeline::EntryContent::Media { filename, alt, .. } if filename == "wide.png" => alt.clone(),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    let (mut entries, stream) = timeline.subscribe().await;
+    let mut stream = Box::pin(stream);
+    follow(&mut stream, &mut entries, "alt text", "the picture's alt text", &|e| alt_of(e).is_some()).await;
+    assert_eq!(alt_of(&entries).as_deref(), Some("Static in red and green stripes"));
 
     let huge = &events["huge.jpg"];
     assert_eq!(huge["info"]["mimetype"], "image/jpeg", "{huge}");
