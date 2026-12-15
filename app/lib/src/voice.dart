@@ -26,6 +26,7 @@ import 'rust/api/screen.dart'
         SoundApp;
 import 'rust/api/client.dart';
 import 'errors.dart';
+import 'l10n.dart';
 import 'proxy.dart' show callsAllowed, callsBlockedByProxy;
 
 const _prefsKey = 'voice.settings';
@@ -421,6 +422,7 @@ class Voice extends ChangeNotifier {
     try {
       _callsSub = _backend.watchCalls().listen((calls) {
         _calls = {for (final call in calls) call.roomId: call.userIds};
+        _resumeIfDue();
         notifyListeners();
       }, onError: (Object e) => debugPrint('calls: $e'));
       _speakersSub = _backend.watchSpeakers().listen((speakers) {
@@ -442,6 +444,7 @@ class Voice extends ChangeNotifier {
         onStateChange: (state) {
           _foreground = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
           _relisten();
+          _resumeIfDue();
         },
       );
     } catch (e) {
@@ -451,8 +454,55 @@ class Voice extends ChangeNotifier {
     unawaited(_load());
   }
 
-  /// Quitting leaves the call first, so the others see us go at once.
-  Future<void> _leaveOnQuit() => roomId == null ? Future.value() : leave();
+  /// Quitting leaves the call first, so the others see us go at once,
+  /// but remembers it: starting again soon after joins it again.
+  Future<void> _leaveOnQuit() => roomId == null ? Future.value() : leave(remember: true);
+
+  /// Where the call we're in is remembered, with when we were last in it.
+  String get _callKey => 'voice.call.$ownId';
+
+  /// Starting again within this long of being in a call joins it again, as
+  /// after a restart, an update or Miscord breaking; later, it's over.
+  static const resumeWithin = Duration(minutes: 5);
+
+  /// How long after starting a remembered call is waited for: until sync
+  /// says who's in it, and Miscord is in sight.
+  static const resumeWaits = Duration(minutes: 1);
+
+  /// How often being in a call is noted, for [resumeWithin].
+  static const _beatEvery = Duration(seconds: 30);
+  Timer? _beat;
+
+  /// The call to join again once someone's in it, until [_resumeUntil].
+  ({String roomId, String place})? _resume;
+  DateTime? _resumeUntil;
+
+  void _remember(String roomId, String place) {
+    final at = DateTime.now().millisecondsSinceEpoch;
+    _save((p) => p.setString(_callKey, jsonEncode({'room': roomId, 'place': place, 'at': at})));
+  }
+
+  void _forget() {
+    _beat?.cancel();
+    _beat = null;
+    _save((p) => p.remove(_callKey));
+  }
+
+  void _resumeIfDue() {
+    final resume = _resume;
+    if (resume == null) return;
+    if (DateTime.now().isAfter(_resumeUntil!)) {
+      _resume = null;
+      _forget();
+      return;
+    }
+    // Not from the background, as when a notification starts Miscord.
+    if (roomId != null || !_foreground) return;
+    // Nobody left to talk to: the call's over.
+    if (!(_calls[resume.roomId] ?? const []).any((u) => u != ownId)) return;
+    _resume = null;
+    join(resume.roomId, place: resume.place);
+  }
 
   final VoiceBackend _backend;
 
@@ -546,7 +596,18 @@ class Voice extends ChangeNotifier {
       }
       _muted = prefs.getBool(_mutedKey) ?? false;
       _deafened = prefs.getBool(_deafenedKey) ?? false;
+      if (prefs.getString(_callKey) case final json?) {
+        final call = jsonDecode(json) as Map<String, Object?>;
+        final at = DateTime.fromMillisecondsSinceEpoch(call['at'] as int);
+        if (DateTime.now().difference(at) < resumeWithin && roomId == null) {
+          _resume = (roomId: call['room'] as String, place: call['place'] as String? ?? '');
+          _resumeUntil = DateTime.now().add(resumeWaits);
+        } else {
+          _forget();
+        }
+      }
       _pushToTalkChanged();
+      _resumeIfDue();
       notifyListeners();
     } catch (e) {
       debugPrint('voice settings: $e');
@@ -565,6 +626,7 @@ class Voice extends ChangeNotifier {
   /// the phone's notification.
   void join(String roomId, {String place = ''}) {
     if (this.roomId == roomId) return;
+    _resume = null;
     // Calls are WebRTC, which no proxy carries: the call server would see
     // the device's address.
     if (!callsAllowed) {
@@ -592,6 +654,9 @@ class Voice extends ChangeNotifier {
     _screenOff();
     _ringtone();
     notifyListeners();
+    _remember(roomId, place);
+    _beat?.cancel();
+    _beat = Timer.periodic(_beatEvery, (_) => _remember(roomId, place));
     unawaited(_connect(roomId, place, ++_joins));
   }
 
@@ -609,8 +674,20 @@ class Voice extends ChangeNotifier {
           (state) {
             // A previous call's goodbye.
             if (state.roomId != roomId) return;
+            final was = _state?.phase;
             _state = state;
+            // The core is joining again: what we shared went with the
+            // connection.
+            if (state.phase == CallPhase.reconnecting && was != CallPhase.reconnecting) {
+              _cameraOff();
+              _screenOff();
+            }
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
+              // It gave up getting back in.
+              if (was == CallPhase.reconnecting && state.message == null) {
+                _state = _ended(roomId, CallPhase.ended, words.lostTheConnectionToTheCall);
+              }
+              _forget();
               _cameraOff();
               _screenOff();
               platform?.ended();
@@ -619,6 +696,7 @@ class Voice extends ChangeNotifier {
             notifyListeners();
           },
           onError: (Object e) {
+            _forget();
             _state = _ended(roomId, CallPhase.failed, errorText(e));
             _cameraOff();
             _screenOff();
@@ -648,10 +726,16 @@ class Voice extends ChangeNotifier {
     screen: false,
   );
 
-  /// Leaves the call.
-  Future<void> leave() async {
+  /// Leaves the call; with [remember], starting again soon joins it again.
+  Future<void> leave({bool remember = false}) async {
     final roomId = this.roomId;
     if (roomId == null) return;
+    if (remember) {
+      _beat?.cancel();
+      _beat = null;
+    } else {
+      _forget();
+    }
     _joins++;
     _stateSub?.cancel();
     _stateSub = null;
@@ -1087,7 +1171,10 @@ class Voice extends ChangeNotifier {
     _lifecycle?.dispose();
     if (_listening.isNotEmpty) unawaited(_backend.listenTo(const []).catchError((Object _) {}));
     _stateSub?.cancel();
+    _beat?.cancel();
     if (roomId != null) {
+      // Signed out: not to be joined again.
+      _forget();
       unawaited(_backend.leave());
       platform?.ended();
     }

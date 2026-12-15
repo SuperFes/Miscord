@@ -12586,5 +12586,17 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "connecting": "Connecting…",
+  "@connecting": {
+    "description": "The call bar while joining a call."
+  },
+  "disconnected": "Disconnected",
+  "@disconnected": {
+    "description": "The call bar once the call has ended."
+  },
+  "lostTheConnectionToTheCall": "Lost the connection to the call",
+  "@lostTheConnectionToTheCall": {
+    "description": "The call bar after trying for minutes to get back into a call whose connection dropped."
   }
 }

@@ -500,23 +500,168 @@ fn pump() -> tokio::task::JoinHandle<()> {
                 (state, active.sink.clone())
             };
             if last.as_ref() != Some(&state) {
-                let gone = state.phase == CallPhase::Ended;
+                // LiveKit gave up on the connection: we don't, and join
+                // again, as Discord does.
+                if state.phase == CallPhase::Ended {
+                    let active = ACTIVE.lock().unwrap().take();
+                    match active {
+                        // Its own task: letting the call go stops this one.
+                        Some(active) if active.call.lost() => drop(RUNTIME.spawn(rejoin(active))),
+                        // We were taken out, or the call was closed.
+                        Some(active) => {
+                            GENERATION.fetch_add(1, Ordering::SeqCst);
+                            RUNTIME.spawn(hang_up(active));
+                        }
+                        None => {}
+                    }
+                    break;
+                }
                 if sink.add(state.clone()).is_err() {
                     break;
                 }
                 last = Some(state);
-                // LiveKit hung up on us: leave properly too.
-                if gone {
-                    let active = ACTIVE.lock().unwrap().take();
-                    if let Some(active) = active {
-                        GENERATION.fetch_add(1, Ordering::SeqCst);
-                        hang_up(active).await;
-                    }
+            }
+        }
+    })
+}
+
+/// Joins the call in `room_id` and starts its sound, as `settings` and the
+/// rest ask; its state goes to `sink`.
+async fn connect(
+    session: Arc<Session>,
+    room_id: &str,
+    settings: VoiceSettings,
+    muted: bool,
+    deafened: bool,
+    people: HashMap<String, PersonVolume>,
+    sink: &StreamSink<CallState>,
+) -> Result<Active, String> {
+    let call = Arc::new(session.join_call(room_id).await.map_err(|e| e.to_string())?);
+    #[cfg(voice)]
+    let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
+        Ok(audio) => {
+            audio.mixer.lock().unwrap().cue(Cue::Joined);
+            let error = no_microphone(&audio);
+            (Some(audio), error)
+        }
+        Err(e) => (None, Some(format!("No sound: {e}"))),
+    };
+    #[cfg(not(voice))]
+    let audio_error = Some("Voice isn't available on this device yet".to_owned());
+    Ok(Active {
+        call,
+        session,
+        #[cfg(voice)]
+        audio,
+        settings,
+        people,
+        muted,
+        deafened,
+        audio_error,
+        sink: sink.clone(),
+        pump: pump(),
+        #[cfg(desktop_voice)]
+        attenuator: None,
+        #[cfg(desktop_voice)]
+        talked: None,
+    })
+}
+
+/// Makes `active` the call we're in, unless we left or joined elsewhere
+/// since `generation`: then it's handed back, to hang up.
+fn keep(active: Active, generation: u64) -> Option<Active> {
+    // Checked under the lock, which a leave takes after moving on.
+    let mut guard = ACTIVE.lock().unwrap();
+    if GENERATION.load(Ordering::SeqCst) != generation {
+        return Some(active);
+    }
+    *guard = Some(active);
+    None
+}
+
+/// How long a call whose connection LiveKit gave up on is tried again
+/// before it ends.
+const REJOIN_FOR: Duration = Duration::from_secs(5 * 60);
+
+/// The waits between tries to get back into a call, in seconds; the last
+/// repeats.
+const REJOIN_WAITS: [u64; 6] = [1, 2, 4, 8, 15, 30];
+
+/// LiveKit gave up on `lost`'s connection: lets it go quietly and joins the
+/// call again, as Reconnecting meanwhile, until it's back, we leave or join
+/// elsewhere, or [REJOIN_FOR] runs out.
+async fn rejoin(lost: Active) {
+    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    let room_id = lost.call.room_id();
+    let session = lost.session.clone();
+    let settings = lost.settings.clone();
+    let people = lost.people.clone();
+    let (muted, deafened) = (lost.muted, lost.deafened);
+    let sink = lost.sink.clone();
+    tracing::warn!(%room_id, "lost the call's connection; joining it again");
+    let _ = sink.add(CallState {
+        room_id: room_id.clone(),
+        phase: CallPhase::Reconnecting,
+        message: None,
+        encrypted: false,
+        audio: false,
+        muted,
+        deafened,
+        speaking: false,
+        level: -100.0,
+        participants: Vec::new(),
+        videos: Vec::new(),
+        camera: false,
+        screen: false,
+    });
+    let_go(lost).await;
+    let started = tokio::time::Instant::now();
+    for tries in 1usize.. {
+        let wait = REJOIN_WAITS[(tries - 1).min(REJOIN_WAITS.len() - 1)];
+        tokio::time::sleep(Duration::from_secs(wait)).await;
+        if GENERATION.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let tried = connect(session.clone(), &room_id, settings.clone(), muted, deafened, people.clone(), &sink).await;
+        match tried {
+            Ok(active) => {
+                tracing::info!(%room_id, tries, "back in the call");
+                if let Some(active) = keep(active, generation) {
+                    hang_up(active).await;
+                }
+                return;
+            }
+            Err(e) => {
+                tracing::warn!(%room_id, tries, "couldn't get back into the call: {e}");
+                if started.elapsed() >= REJOIN_FOR {
                     break;
                 }
             }
         }
-    })
+    }
+    if GENERATION.load(Ordering::SeqCst) == generation {
+        tracing::warn!(%room_id, "gave up getting back into the call");
+        ended(&sink, &room_id, CallPhase::Ended, None);
+    }
+}
+
+/// How long letting go of a lost call waits to say we've left: the network
+/// may be what's gone, and the next join replaces our membership anyway.
+const LET_GO_FOR: Duration = Duration::from_secs(5);
+
+/// Lets go of a call whose connection was lost, without the goodbye chime
+/// or telling the app it ended.
+async fn let_go(active: Active) {
+    crate::video::hide_all();
+    #[cfg(voice)]
+    if let Some(audio) = active.audio {
+        audio.stop(&active.call).await;
+    }
+    if let Ok(call) = Arc::try_unwrap(active.call) {
+        if let Ok(Err(e)) = tokio::time::timeout(LET_GO_FOR, call.leave()).await {
+            tracing::debug!("couldn't leave the lost call cleanly: {e}");
+        }
+    }
 }
 
 impl MiscordClient {
@@ -771,44 +916,15 @@ impl MiscordClient {
                 camera: false,
                 screen: false,
             });
-            let call = match session.join_call(&room_id).await {
-                Ok(call) => Arc::new(call),
-                Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e.to_string())),
-            };
-            let people: HashMap<String, PersonVolume> = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
-            #[cfg(voice)]
-            let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
-                Ok(audio) => {
-                    audio.mixer.lock().unwrap().cue(Cue::Joined);
-                    let error = no_microphone(&audio);
-                    (Some(audio), error)
-                }
-                Err(e) => (None, Some(format!("No sound: {e}"))),
-            };
-            #[cfg(not(voice))]
-            let audio_error = Some("Voice isn't available on this device yet".to_owned());
-            let active = Active {
-                call,
-                session,
-                #[cfg(voice)]
-                audio,
-                settings,
-                people,
-                muted,
-                deafened,
-                audio_error,
-                sink,
-                pump: pump(),
-                #[cfg(desktop_voice)]
-                attenuator: None,
-                #[cfg(desktop_voice)]
-                talked: None,
+            let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
+            let active = match connect(session, &room_id, settings, muted, deafened, people, &sink).await {
+                Ok(active) => active,
+                Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e)),
             };
             // Left, or joined elsewhere, while this was connecting.
-            if GENERATION.load(Ordering::SeqCst) != generation {
-                return hang_up(active).await;
+            if let Some(active) = keep(active, generation) {
+                hang_up(active).await;
             }
-            *ACTIVE.lock().unwrap() = Some(active);
         });
     }
 

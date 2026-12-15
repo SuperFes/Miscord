@@ -954,6 +954,30 @@ pub struct Participant {
     pub name: Option<String>,
 }
 
+/// Logs what happens to the call's connection, so a report of a call that
+/// broke up says whose connection it was: ours dropping or reconnecting,
+/// and anyone's quality falling, ours at `info`, the others' at `debug`.
+fn log_connection(room_id: &str, event: &RoomEvent) {
+    use livekit::prelude::ConnectionQuality;
+    match event {
+        RoomEvent::Reconnecting => warn!(%room_id, "the call's connection dropped; reconnecting"),
+        RoomEvent::Reconnected => info!(%room_id, "the call's connection is back"),
+        RoomEvent::Disconnected { reason } => warn!(%room_id, ?reason, "the call's connection ended"),
+        RoomEvent::ConnectionQualityChanged { quality, participant } => {
+            let local = matches!(participant, livekit::prelude::Participant::Local(_));
+            let who = participant.identity().0;
+            match (local, quality) {
+                (true, ConnectionQuality::Poor | ConnectionQuality::Lost) => {
+                    warn!(%room_id, ?quality, "our connection to the call is poor")
+                }
+                (true, _) => info!(%room_id, ?quality, "our connection to the call"),
+                (false, _) => debug!(%room_id, who, ?quality, "someone's connection to the call"),
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Chooses rustls's crypto for LiveKit's connection. With more than one
 /// provider compiled in (ring, and aws-lc-rs through other crates) rustls
 /// won't pick by itself and panics on the first `wss://` connection.
@@ -988,6 +1012,8 @@ pub struct Call {
     pub(crate) screen: crate::camera::Sent,
     /// Sound with our screen, while it's shared.
     pub(crate) screen_sound: std::sync::Mutex<Option<crate::screen::SentSound>>,
+    /// Why LiveKit ended the connection, once it has.
+    ended_by: Arc<Mutex<Option<livekit::DisconnectReason>>>,
 }
 
 impl Call {
@@ -1095,14 +1121,21 @@ impl Call {
             // Everyone interested (the app, the speakers) hears every event.
             let (sender, _) = broadcast::channel(256);
             let watched = crate::call_video::Watched::default();
+            let ended_by = Arc::new(Mutex::new(None));
             {
+                let ended_by = ended_by.clone();
                 let sender = sender.clone();
                 let watched = watched.clone();
                 let mut events = events;
+                let room_id = room_id.clone();
                 tasks.push(tokio::spawn(async move {
                     while let Some(event) = events.recv().await {
                         if let RoomEvent::TrackSubscribed { publication, .. } = &event {
                             watched.subscribed(publication);
+                        }
+                        log_connection(&room_id, &event);
+                        if let RoomEvent::Disconnected { reason } = &event {
+                            *ended_by.lock().unwrap() = Some(*reason);
                         }
                         let _ = sender.send(event);
                     }
@@ -1180,6 +1213,7 @@ impl Call {
                 camera: Default::default(),
                 screen: Default::default(),
                 screen_sound: Default::default(),
+                ended_by,
             })
         }
         .await;
@@ -1213,6 +1247,25 @@ impl Call {
             livekit::ConnectionState::Reconnecting => Connection::Reconnecting,
             livekit::ConnectionState::Disconnected => Connection::Disconnected,
         }
+    }
+
+    /// Whether the connection ended by accident, as by the network or the
+    /// call's server going away, so joining again makes sense; not when
+    /// we're taken out of the call, or it's closed.
+    pub fn lost(&self) -> bool {
+        use livekit::DisconnectReason as Reason;
+        self.connection() == Connection::Disconnected
+            && !matches!(
+                *self.ended_by.lock().unwrap(),
+                Some(
+                    Reason::ClientInitiated
+                        | Reason::DuplicateIdentity
+                        | Reason::ParticipantRemoved
+                        | Reason::RoomDeleted
+                        | Reason::RoomClosed
+                        | Reason::UserRejected
+                )
+            )
     }
 
     /// Whether the call's media is end-to-end encrypted, as in an encrypted

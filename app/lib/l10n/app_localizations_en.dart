@@ -9493,4 +9493,13 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get connecting => 'Connecting…';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get lostTheConnectionToTheCall => 'Lost the connection to the call';
 }

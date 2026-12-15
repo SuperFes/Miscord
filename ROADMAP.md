@@ -588,6 +588,12 @@ that change as soon as you've read, Catch up in reach on a phone), more
 than one window on the desktop, and bots with buttons.
 
 ### Calls everywhere
+- [x] A call keeps going through a dropped connection: when LiveKit gives
+      up, Miscord joins again by itself for up to five minutes, showing
+      Reconnecting…, unless you were taken out or the call was closed.
+      Starting Miscord within five minutes of being in a call (a restart,
+      an update, a crash) joins it again once someone's there. The call's
+      connection, and its quality, are logged
 - [ ] Windows: video drawn in the window, the camera (Media Foundation)
       and sharing a screen or a window, as Linux and Android have
 - [ ] DM calls that start with the camera on, ringing as video calls,

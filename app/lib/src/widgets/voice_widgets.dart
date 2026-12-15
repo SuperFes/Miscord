@@ -323,13 +323,13 @@ class VoicePanel extends StatelessWidget {
     final state = voice.state;
     if (state == null) return const SizedBox.shrink();
     final (label, color) = switch (state.phase) {
-      CallPhase.connecting => ('Connecting…', c.warning),
+      CallPhase.connecting => (context.l.connecting, c.warning),
       CallPhase.connected when state.message != null && state.audio => (context.l.connectedNoMicrophone, c.warning),
       CallPhase.connected when state.message != null => (context.l.connectedNoSound, c.warning),
       CallPhase.connected => (context.l.voiceConnected, c.online),
-      CallPhase.reconnecting => ('Reconnecting…', c.warning),
+      CallPhase.reconnecting => (context.l.reconnecting, c.warning),
       CallPhase.failed => (context.l.couldntConnect, c.mention),
-      CallPhase.ended => ('Disconnected', c.textMuted),
+      CallPhase.ended => (state.message ?? context.l.disconnected, c.textMuted),
     };
     final live = voice.roomId != null;
     return Container(

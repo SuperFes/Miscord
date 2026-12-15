@@ -15040,6 +15040,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{{count} person is asking to join} other{{count} people are asking to join}}'**
   String peopleAskingToJoin(int count);
+
+  /// The call bar while joining a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get connecting;
+
+  /// The call bar once the call has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get disconnected;
+
+  /// The call bar after trying for minutes to get back into a call whose connection dropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost the connection to the call'**
+  String get lostTheConnectionToTheCall;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
