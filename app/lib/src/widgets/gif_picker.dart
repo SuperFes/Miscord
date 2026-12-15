@@ -7,6 +7,7 @@ import '../gifs.dart';
 import '../theme.dart';
 import '../favourite_gifs.dart';
 import '../rust/api/timeline_types.dart' show ExternalGif;
+import '../l10n.dart';
 
 /// Wraps [builder]'s button in a popup GIF and sticker search, as Discord's
 /// GIF button; picking one sends it and closes the popup.
@@ -277,7 +278,7 @@ class _GifPickerState extends State<GifPicker> {
               style: TextStyle(color: c.text, fontSize: 14),
               decoration: InputDecoration(
                 // KLIPY and GIPHY ask for this wording.
-                hintText: 'Search ${widget.search.name}',
+                hintText: context.l.search2(widget.search.name),
                 hintStyle: TextStyle(color: c.textFaint),
                 isDense: true,
                 filled: true,
@@ -287,7 +288,7 @@ class _GifPickerState extends State<GifPicker> {
                 prefixIcon: browsing
                     ? Icon(Icons.search_rounded, size: 18, color: c.textMuted)
                     : IconButton(
-                        tooltip: 'Back',
+                        tooltip: context.l.back,
                         icon: Icon(Icons.arrow_back_rounded, size: 18, color: c.textMuted),
                         onPressed: () => _browse(const _Browse()),
                       ),
@@ -336,7 +337,7 @@ class _GifPickerState extends State<GifPicker> {
             if (widget.favourites?.of(stickers: _kind == GifKind.stickers) case final starred? when starred.isNotEmpty)
               _CategoryTile(
                 key: const ValueKey('favourites'),
-                label: 'Favourites',
+                label: context.l.favourites,
                 icon: Icons.star_rounded,
                 preview: starred.first.url,
                 color: c.panel,
@@ -374,7 +375,7 @@ class _GifPickerState extends State<GifPicker> {
     };
     if (_view is _Favourites && items.isEmpty) {
       return Center(
-        child: Text('Star a GIF to keep it here', style: TextStyle(color: c.textMuted)),
+        child: Text(context.l.starAGifToKeepIt, style: TextStyle(color: c.textMuted)),
       );
     }
     if (items.isEmpty) {
@@ -383,9 +384,9 @@ class _GifPickerState extends State<GifPicker> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Couldn\'t reach ${widget.search.name}', style: TextStyle(color: c.textMuted)),
+              Text(context.l.couldntReach(widget.search.name), style: TextStyle(color: c.textMuted)),
               const SizedBox(height: 6),
-              TextButton(onPressed: _load, child: const Text('Retry')),
+              TextButton(onPressed: _load, child: Text(context.l.retry)),
             ],
           ),
         );
@@ -444,7 +445,7 @@ class _GifPickerState extends State<GifPicker> {
             ],
           ),
           if (_error != null)
-            TextButton(onPressed: _load, child: const Text('Couldn\'t load more. Retry'))
+            TextButton(onPressed: _load, child: Text(context.l.couldntLoadMoreRetry))
           else if (_loading)
             const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()),
         ],

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../errors.dart';
 import '../rust/api/history.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Someone who joined a channel after us asks for what was said before,
 /// and sending history is set to ask first: send it, or not.
@@ -27,7 +28,7 @@ class _HistoryAskBannerState extends State<HistoryAskBanner> {
       await widget.answer(send);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -59,11 +60,11 @@ class _HistoryAskBannerState extends State<HistoryAskBanner> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '$who asked for $where\'s history',
+                        text: context.l.askedForSHistory(who, where),
                         style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                       ),
                       TextSpan(
-                        text: ': what was said there before they joined.',
+                        text: context.l.whatWasSaidThereBeforeThey,
                         style: TextStyle(color: c.textMuted),
                       ),
                     ],
@@ -73,12 +74,12 @@ class _HistoryAskBannerState extends State<HistoryAskBanner> {
                   key: const ValueKey('history-ask-send'),
                   style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, minimumSize: const Size(0, 36)),
                   onPressed: _busy ? null : () => _answer(true),
-                  child: const Text('Send it'),
+                  child: Text(context.l.sendIt),
                 ),
                 TextButton(
                   key: const ValueKey('history-ask-decline'),
                   onPressed: _busy ? null : () => _answer(false),
-                  child: const Text('Not now'),
+                  child: Text(context.l.notNow),
                 ),
               ],
             ),

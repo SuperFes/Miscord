@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
 import 'window_root.dart';
+import '../l10n.dart';
 
 /// The call's settings at hand: a panel above the controls on desktop, a
 /// sheet from the bottom on a phone.
@@ -148,7 +149,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Call settings',
+                context.l.callSettings,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ),
@@ -162,21 +163,21 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
                     showSoundboard(context, voice);
                   },
                   icon: const Icon(Icons.campaign_rounded, size: 18),
-                  label: const Text('Soundboard'),
+                  label: Text(context.l.soundboard),
                 ),
               ),
             heading('Microphone'),
             if (_pickDevices)
               DevicePicker(
                 width: null,
-                label: 'Input device',
+                label: context.l.inputDevice,
                 devices: devices?.inputs.map((d) => (id: d.id, name: d.name)).toList(),
                 systemDefault: devices?.defaultInput,
                 value: prefs.inputDevice,
                 onChanged: (id) => set(prefs.copyWith(inputDevice: () => id)),
               ),
             VolumeSlider(
-              label: 'Volume',
+              label: context.l.volume,
               labelWidth: 72,
               value: prefs.inputVolume,
               onChanged: (v) => set(prefs.copyWith(inputVolume: v)),
@@ -185,14 +186,14 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
             if (_pickDevices)
               DevicePicker(
                 width: null,
-                label: 'Output device',
+                label: context.l.outputDevice,
                 devices: devices?.outputs.map((d) => (id: d.id, name: d.name)).toList(),
                 systemDefault: devices?.defaultOutput,
                 value: prefs.outputDevice,
                 onChanged: (id) => set(prefs.copyWith(outputDevice: () => id)),
               ),
             VolumeSlider(
-              label: 'Volume',
+              label: context.l.volume,
               labelWidth: 72,
               value: prefs.outputVolume,
               onChanged: (v) => set(prefs.copyWith(outputVolume: v)),
@@ -201,7 +202,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
               heading('Camera'),
               DevicePicker(
                 width: null,
-                label: 'Camera',
+                label: context.l.camera,
                 devices: cameras.map((d) => (id: d.id, name: d.name)).toList(),
                 systemDefault: cameras.first.id,
                 value: prefs.camera,
@@ -252,7 +253,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
                 child: TextButton.icon(
                   onPressed: more,
                   icon: const Icon(Icons.settings_rounded, size: 18),
-                  label: const Text('All voice & video settings'),
+                  label: Text(context.l.allVoiceVideoSettings),
                 ),
               ),
             ],
@@ -378,14 +379,14 @@ class Soundboard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Soundboard',
+                      context.l.soundboard,
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
                     ),
                   ),
                   TextButton.icon(
                     onPressed: ready ? voice.stopClips : null,
                     icon: const Icon(Icons.stop_rounded, size: 18),
-                    label: const Text('Stop'),
+                    label: Text(context.l.stop),
                   ),
                 ],
               ),

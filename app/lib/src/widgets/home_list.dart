@@ -20,6 +20,8 @@ import '../session_store.dart' show AccountInfo;
 
 import 'package:flutter/foundation.dart' show mergeSort;
 
+import '../l10n.dart';
+
 /// Home: invites, direct messages, and rooms that aren't in any server.
 class HomeList extends StatelessWidget {
   const HomeList({
@@ -174,7 +176,7 @@ class HomeList extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: ShortcutRow(
                     icon: friendsIcon,
-                    label: 'Friends',
+                    label: context.l.friends,
                     selected: friendsSelected,
                     onTap: onFriends,
                     badge: friendRequestsWaiting(list),
@@ -185,7 +187,7 @@ class HomeList extends StatelessWidget {
                   padding: EdgeInsets.only(top: onFriends == null ? 8 : 0),
                   child: ShortcutRow(
                     icon: Icons.alternate_email_rounded,
-                    label: 'Mentions',
+                    label: context.l.mentions,
                     selected: mentionsSelected,
                     onTap: onMentions,
                     badge: unreadMentions,
@@ -195,25 +197,30 @@ class HomeList extends StatelessWidget {
               if (onUnreads case final onUnreads? when unreadRooms > 0 || unreadsSelected)
                 ShortcutRow(
                   icon: catchUpIcon,
-                  label: 'Catch up',
+                  label: context.l.catchUp,
                   selected: unreadsSelected,
                   onTap: onUnreads,
                   note: unreadRooms == 0 ? null : '$unreadRooms',
                 ),
               if (onSaved case final onSaved?)
-                ShortcutRow(icon: Icons.bookmark_rounded, label: 'Saved', selected: savedSelected, onTap: onSaved),
+                ShortcutRow(
+                  icon: Icons.bookmark_rounded,
+                  label: context.l.saved,
+                  selected: savedSelected,
+                  onTap: onSaved,
+                ),
               if (onUpcoming case final onUpcoming? when list.servers.isNotEmpty)
                 ShortcutRow(
                   icon: Icons.event_rounded,
-                  label: 'Upcoming',
+                  label: context.l.upcoming,
                   selected: upcomingSelected,
                   onTap: onUpcoming,
                 ),
               if (onSearch case final onSearch?)
-                ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
+                ShortcutRow(icon: Icons.search_rounded, label: context.l.search, selected: false, onTap: onSearch),
               if (list.invites.where((i) => !i.request && !_inFriends(i)).toList() case final invites
                   when invites.isNotEmpty) ...[
-                SectionTitle(title: 'Invites — ${invites.length}'),
+                SectionTitle(title: context.l.invites2(invites.length)),
                 for (final invite in invites)
                   InviteRow(
                     invite: invite,
@@ -225,7 +232,7 @@ class HomeList extends StatelessWidget {
               ],
               if (list.invites.where((i) => i.request && !_inFriends(i)).toList() case final requests
                   when requests.isNotEmpty) ...[
-                SectionTitle(title: 'Message requests — ${requests.length}'),
+                SectionTitle(title: context.l.messageRequests(requests.length)),
                 for (final invite in requests)
                   InviteRow(
                     invite: invite,
@@ -251,14 +258,14 @@ class HomeList extends StatelessWidget {
                     if (chatFolders case final store? when folders.isEmpty && _conversations.length > 1)
                       IconButton(
                         key: const ValueKey('folder-new'),
-                        tooltip: 'Make a folder',
+                        tooltip: context.l.makeAFolder,
                         onPressed: () => editChatFolder(context, store, conversations: _conversations),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         icon: Icon(Icons.create_new_folder_outlined, color: c.textMuted),
                       ),
                     IconButton(
-                      tooltip: 'New message',
+                      tooltip: context.l.newMessage,
                       onPressed: onNewMessage,
                       visualDensity: VisualDensity.compact,
                       iconSize: 18,
@@ -297,7 +304,7 @@ class HomeList extends StatelessWidget {
                   ),
                 ),
               if (orphans.isNotEmpty) ...[
-                const SectionTitle(title: 'Other rooms'),
+                SectionTitle(title: context.l.otherRooms),
                 for (final r in orphans)
                   ChannelRow(
                     leading: Avatar(userId: r.roomId, name: r.name ?? r.roomId, mxc: r.avatarUrl, size: 24),
@@ -337,7 +344,7 @@ class HomeList extends StatelessWidget {
         trailingIcon: Icon(Icons.person_add_alt_1_rounded, size: 18, color: context.colors.accent),
         style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
         child: Text(
-          'Invite people',
+          context.l.invitePeople,
           style: TextStyle(color: context.colors.accent, fontWeight: FontWeight.w600),
         ),
       ),
@@ -396,7 +403,7 @@ class HomeList extends StatelessWidget {
           leadingIcon: const SizedBox(width: 18),
           trailingIcon: Icon(Icons.create_new_folder_outlined, size: 18, color: context.colors.textMuted),
           style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
-          child: const Text('New folder with it'),
+          child: Text(context.l.newFolderWithIt),
         ),
     ],
     if (onLeaveRoom case final leave? when noun == 'room') ...[
@@ -410,7 +417,7 @@ class HomeList extends StatelessWidget {
         trailingIcon: Icon(Icons.logout_rounded, size: 18, color: context.colors.mention),
         style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
         child: Text(
-          'Leave room',
+          context.l.leaveRoom,
           style: TextStyle(color: context.colors.mention, fontWeight: FontWeight.w500),
         ),
       ),
@@ -445,7 +452,7 @@ class _FindBar extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Find or start a conversation',
+                    context.l.findOrStartAConversation,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: c.textFaint, fontSize: 13, fontWeight: FontWeight.w500),
@@ -619,7 +626,7 @@ class DirectMessageRow extends StatelessWidget {
               child: switch (account) {
                 null => DmAvatar(room: room, me: me),
                 final account => Tooltip(
-                  message: 'On ${account.userId}',
+                  message: context.l.onLabel2(account.userId),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -869,7 +876,7 @@ class _InviteRowState extends State<InviteRow> {
             // A request is looked at first, not accepted from the list.
             if (!invite.request) ...[
               _RoundButton(
-                tooltip: 'Accept',
+                tooltip: context.l.accept,
                 icon: Icons.check_rounded,
                 color: c.online,
                 onPressed: () => _run(widget.onAccept),

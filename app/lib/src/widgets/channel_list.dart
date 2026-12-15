@@ -17,6 +17,7 @@ import 'server_setup.dart';
 import 'server_rail.dart' show MentionBadge;
 import 'voice_widgets.dart';
 import '../voice.dart';
+import '../l10n.dart';
 
 /// The second column for a server: name header, the Activity shortcut,
 /// loose channels, then collapsible categories.
@@ -212,11 +213,11 @@ class _ChannelListState extends State<ChannelList> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Press and drag channels and categories to move them',
+                    context.l.pressAndDragChannelsAndCategories,
                     style: TextStyle(color: c.textMuted, fontSize: 13),
                   ),
                 ),
-                TextButton(onPressed: () => setState(() => _arranging = false), child: const Text('Done')),
+                TextButton(onPressed: () => setState(() => _arranging = false), child: Text(context.l.done)),
               ],
             ),
           ),
@@ -238,20 +239,20 @@ class _ChannelListState extends State<ChannelList> {
               if (widget.onGuide case final onGuide? when s.hasGuide)
                 ShortcutRow(
                   icon: Icons.signpost_outlined,
-                  label: 'Server Guide',
+                  label: context.l.serverGuide2,
                   selected: widget.guideSelected,
                   onTap: onGuide,
                 ),
               ShortcutRow(
                 icon: Icons.notifications_none_rounded,
-                label: 'Activity',
+                label: context.l.activity,
                 selected: widget.activitySelected,
                 onTap: widget.onActivity,
               ),
               if (widget.onEvents case final onEvents?)
                 ShortcutRow(
                   icon: Icons.event_rounded,
-                  label: 'Events',
+                  label: context.l.events,
                   selected: widget.eventsSelected,
                   onTap: onEvents,
                   note: widget.liveEvent ? 'Live' : (widget.upcomingEvents > 0 ? '${widget.upcomingEvents}' : null),
@@ -260,13 +261,13 @@ class _ChannelListState extends State<ChannelList> {
               if (widget.onMentions case final onMentions?)
                 ShortcutRow(
                   icon: Icons.alternate_email_rounded,
-                  label: 'Mentions',
+                  label: context.l.mentions,
                   selected: widget.mentionsSelected,
                   onTap: onMentions,
                   badge: s.unread.highlights.toInt(),
                 ),
               if (widget.onSearch case final onSearch?)
-                ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
+                ShortcutRow(icon: Icons.search_rounded, label: context.l.search, selected: false, onTap: onSearch),
               _DropZone(
                 // Dropping under the divider puts a channel at the top, out of any category.
                 accepts: (item) => drag && !item.category && s.canManage,
@@ -341,7 +342,7 @@ class _ChannelListState extends State<ChannelList> {
               if (s.channels.isEmpty && s.categories.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('No channels yet', style: TextStyle(color: c.textFaint)),
+                  child: Text(context.l.noChannelsYet, style: TextStyle(color: c.textFaint)),
                 ),
             ],
           ),
@@ -857,7 +858,7 @@ class ServerHeader extends StatelessWidget {
             trailingIcon: Icon(Icons.person_add_alt_1_rounded, size: 18, color: c.accent),
             style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
             child: Text(
-              'Invite people',
+              context.l.invitePeople,
               style: TextStyle(color: c.accent, fontWeight: FontWeight.w600),
             ),
           ),
@@ -873,7 +874,7 @@ class ServerHeader extends StatelessWidget {
             trailingIcon: MentionBadge(count: server.joinRequests),
             style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
             child: Text(
-              'Requests to join',
+              context.l.requestsToJoin,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
             ),
           ),
@@ -1044,7 +1045,7 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
               ),
               if (widget.onAdd case final onAdd?) ...[
                 Tooltip(
-                  message: 'Create channel',
+                  message: context.l.createChannel,
                   child: InkWell(
                     onTap: onAdd,
                     customBorder: context.shapes.control(4),
@@ -1240,7 +1241,7 @@ class ChannelRow extends StatelessWidget {
             ),
             if (ch.nsfw)
               Tooltip(
-                message: 'Age-restricted',
+                message: context.l.ageRestricted,
                 child: Container(
                   key: ValueKey('nsfw-${ch.roomId}'),
                   margin: const EdgeInsets.only(left: 4, right: 2),
@@ -1257,14 +1258,14 @@ class ChannelRow extends StatelessWidget {
               ),
             if (!ch.joined && hover)
               Text(
-                'Join',
+                context.l.join,
                 style: TextStyle(color: selected ? fg : c.accent, fontWeight: FontWeight.w700, fontSize: 12),
               ),
             if (ch.joined && ch.notify == NotifyLevel.mute && hover)
               Icon(Icons.notifications_off_outlined, size: 16, color: c.textFaint),
             if (onSettings case final onSettings? when hover || selected)
               Tooltip(
-                message: 'Edit channel',
+                message: context.l.editChannel,
                 child: InkWell(
                   onTap: onSettings,
                   customBorder: context.shapes.control(4),

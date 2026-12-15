@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_lock.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Covers [child] with the lock screen while [lock] is locked, and locks it
 /// after the time away chosen.
@@ -159,13 +160,12 @@ class _LockScreenState extends State<LockScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Forgot your PIN?',
+          context.l.forgotYourPin,
           style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         Text(
-          'Miscord can sign every account on this device out and turn the lock off. Sign in again afterwards: '
-          'with your recovery key or another device, your encrypted messages come back.',
+          context.l.miscordCanSignEveryAccountOn,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textMuted, height: 1.4),
         ),
@@ -181,12 +181,12 @@ class _LockScreenState extends State<LockScreen> {
                   await widget.lock.forgot();
                   if (mounted) setState(() => _signingOut = false);
                 },
-          child: const Text('Sign out'),
+          child: Text(context.l.signOut),
         ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: _signingOut ? null : () => setState(() => _forgetting = false),
-          child: const Text('Back'),
+          child: Text(context.l.back),
         ),
       ],
     ),
@@ -247,7 +247,7 @@ class _LockScreenState extends State<LockScreen> {
                         Icon(Icons.lock_rounded, size: 40, color: c.accent),
                         const SizedBox(height: 12),
                         Text(
-                          'Miscord is locked',
+                          context.l.miscordIsLocked,
                           style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
@@ -290,7 +290,7 @@ class _LockScreenState extends State<LockScreen> {
                                 key: const ValueKey('lock-biometrics'),
                                 onTap: _biometrics,
                                 child: Tooltip(
-                                  message: 'Fingerprint or face',
+                                  message: context.l.fingerprintOrFace,
                                   child: Icon(Icons.fingerprint_rounded, color: c.text, size: 30),
                                 ),
                               )
@@ -314,12 +314,12 @@ class _LockScreenState extends State<LockScreen> {
                           ],
                         ),
                         if (widget.lock.useBiometrics && _pin.isNotEmpty)
-                          TextButton(onPressed: _back, child: const Text('Delete a digit')),
+                          TextButton(onPressed: _back, child: Text(context.l.deleteADigit)),
                         const SizedBox(height: 12),
                         TextButton(
                           key: const ValueKey('lock-forgot'),
                           onPressed: () => setState(() => _forgetting = true),
-                          child: Text('Forgot your PIN?', style: TextStyle(color: c.textMuted)),
+                          child: Text(context.l.forgotYourPin, style: TextStyle(color: c.textMuted)),
                         ),
                       ],
                     ),

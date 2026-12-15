@@ -19,6 +19,7 @@ import '../timeline/timeline_controller.dart';
 import 'avatar.dart';
 import 'mentions_inbox.dart' show MentionPlace;
 import 'server_tags.dart' show FlairTag;
+import '../l10n.dart';
 
 const catchUpIcon = Icons.mark_chat_unread_rounded;
 
@@ -191,13 +192,13 @@ class WelcomeBack extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Welcome back',
+                  context.l.welcomeBack,
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 14.5),
                 ),
               ),
               if (onDismiss != null)
                 IconButton(
-                  tooltip: 'Dismiss',
+                  tooltip: context.l.dismiss,
                   visualDensity: VisualDensity.compact,
                   onPressed: onDismiss,
                   icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
@@ -213,7 +214,7 @@ class WelcomeBack extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onCatchUp,
               icon: const Icon(catchUpIcon, size: 18),
-              label: const Text('Catch up'),
+              label: Text(context.l.catchUp),
             ),
           ),
         ],
@@ -349,7 +350,7 @@ class _CatchUpViewState extends State<CatchUpView> {
   }
 
   void _showError(Object e) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t mark read: ${errorText(e)}')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldntMarkRead(errorText(e)))));
   }
 
   /// Hides [rooms], marks them read once Undo's run out, and moves on.
@@ -376,8 +377,8 @@ class _CatchUpViewState extends State<CatchUpView> {
         // Gone when Undo runs out: Flutter keeps one with an action until
         // it's tapped, otherwise.
         persist: false,
-        content: Text('Marked $name read'),
-        action: SnackBarAction(label: 'Undo', onPressed: () => _undo(rooms)),
+        content: Text(context.l.markedRead(name)),
+        action: SnackBarAction(label: context.l.undo, onPressed: () => _undo(rooms)),
       ),
     );
   }
@@ -535,20 +536,20 @@ class _CatchUpViewState extends State<CatchUpView> {
               onBack: widget.onBack,
               actions: [
                 IconButton(
-                  tooltip: 'Mark all read',
+                  tooltip: context.l.markAllRead,
                   onPressed: unread.isEmpty ? null : () => _done([for (final r in unread) r.roomId]),
                   icon: Icon(Icons.done_all_rounded, size: 22, color: c.textMuted),
                 ),
                 ValueListenableBuilder(
                   valueListenable: readOnScroll,
                   builder: (context, on, _) => PopupMenuButton<void>(
-                    tooltip: 'More',
+                    tooltip: context.l.more,
                     icon: Icon(Icons.more_vert_rounded, color: c.textMuted),
                     itemBuilder: (_) => [
                       CheckedPopupMenuItem(
                         checked: on,
                         onTap: () => unawaited(setReadOnScroll(!on)),
-                        child: const Text('Mark read as I scroll past'),
+                        child: Text(context.l.markReadAsIScrollPast),
                       ),
                     ],
                   ),
@@ -600,7 +601,7 @@ class _CatchUpViewState extends State<CatchUpView> {
       return _error == null
           ? const Center(child: CircularProgressIndicator())
           : Center(
-              child: Text('Couldn\'t load unreads: ${errorText(_error!)}', style: TextStyle(color: c.textMuted)),
+              child: Text(context.l.couldntLoadUnreads(errorText(_error!)), style: TextStyle(color: c.textMuted)),
             );
     }
     final touch = _touch;
@@ -687,7 +688,7 @@ class _SwipeDone extends StatelessWidget {
           Icon(Icons.done_rounded, color: c.online),
           const SizedBox(width: 6),
           Text(
-            'Done',
+            context.l.done,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
         ],
@@ -874,7 +875,7 @@ class _RoomCardState extends State<_RoomCard> {
       _reply.clear();
       setState(() => _replyingTo = null);
       final where = widget.place.direct ? widget.place.name : '#${widget.place.name}';
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Replied in $where')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.repliedIn(where))));
     } catch (e) {
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
@@ -952,14 +953,14 @@ class _RoomCardState extends State<_RoomCard> {
                   if (widget.read)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      child: Text('Read', style: TextStyle(color: c.textFaint, fontSize: 12.5)),
+                      child: Text(context.l.read, style: TextStyle(color: c.textFaint, fontSize: 12.5)),
                     )
                   else
                     TextButton.icon(
                       onPressed: widget.onDone,
                       style: TextButton.styleFrom(foregroundColor: c.textMuted, visualDensity: VisualDensity.compact),
                       icon: const Icon(Icons.done_rounded, size: 16),
-                      label: const Text('Done', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      label: Text(context.l.done, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                     ),
                 ],
               ),
@@ -971,7 +972,7 @@ class _RoomCardState extends State<_RoomCard> {
               onTap: widget.onOpenRoom,
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text('Marked unread', style: TextStyle(color: c.textMuted, fontSize: 13.5)),
+                child: Text(context.l.markedUnread, style: TextStyle(color: c.textMuted, fontSize: 13.5)),
               ),
             ),
           if (room.more && messages.isNotEmpty)
@@ -980,7 +981,7 @@ class _RoomCardState extends State<_RoomCard> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                 child: Text(
-                  'Earlier unread messages are in the channel',
+                  context.l.earlierUnreadMessagesAreInThe,
                   style: TextStyle(color: c.textMuted, fontSize: 12.5, fontStyle: FontStyle.italic),
                 ),
               ),
@@ -1061,7 +1062,7 @@ class _RoomCardState extends State<_RoomCard> {
               isDense: true,
               hintText: widget.place.direct ? 'Message ${widget.place.name}' : 'Message #${widget.place.name}',
               suffixIcon: IconButton(
-                tooltip: 'Send',
+                tooltip: context.l.send,
                 onPressed: _sending ? null : _send,
                 icon: Icon(Icons.send_rounded, size: 18, color: c.textMuted),
               ),
@@ -1150,7 +1151,7 @@ class _MessageRowState extends State<_MessageRow> {
                                 const SizedBox(width: 8),
                                 Icon(threadIcon, size: 14, color: c.textFaint),
                                 const SizedBox(width: 3),
-                                Text('in a thread', style: TextStyle(color: c.textFaint, fontSize: 12)),
+                                Text(context.l.inAThread, style: TextStyle(color: c.textFaint, fontSize: 12)),
                               ],
                             ],
                           ),

@@ -9,6 +9,7 @@ import 'account_switcher.dart' show AccountPicture;
 import 'avatar.dart';
 import 'home_list.dart' show DmAvatar;
 import 'quick_switcher.dart';
+import '../l10n.dart';
 
 /// Where something shared from another app can go: conversations people
 /// write in (DMs, text channels, rooms), not servers or voice channels.
@@ -114,11 +115,11 @@ class _SharePickerState extends State<SharePicker> {
       appBar: AppBar(
         backgroundColor: c.sidebar,
         leading: IconButton(
-          tooltip: 'Cancel',
+          tooltip: context.l.cancel,
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Share to'),
+        title: Text(context.l.shareTo),
       ),
       body: SafeArea(
         top: false,
@@ -158,7 +159,7 @@ class _SharePickerState extends State<SharePicker> {
                   if (_rows.isNotEmpty) _pick(_rows.first);
                 },
                 decoration: InputDecoration(
-                  hintText: 'Search people, channels and rooms',
+                  hintText: context.l.searchPeopleChannelsAndRooms,
                   prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
                 ),
               ),

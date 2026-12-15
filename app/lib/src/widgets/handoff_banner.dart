@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../errors.dart';
 import '../rust/api/identity.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Someone we have a direct message with moved to a new account, linked
 /// to the old by a signed claim, and asks back into the conversation: let
@@ -28,7 +29,7 @@ class _HandoffBannerState extends State<HandoffBanner> {
       await widget.answer(accept);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -59,11 +60,11 @@ class _HandoffBannerState extends State<HandoffBanner> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '$who moved to ${h.new_}',
+                        text: context.l.movedTo(who, h.new_),
                         style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                       ),
                       TextSpan(
-                        text: ' and asks back into your conversation. Their accounts are linked by a signed key.',
+                        text: context.l.andAsksBackIntoYourConversation,
                         style: TextStyle(color: c.textMuted),
                       ),
                     ],
@@ -73,12 +74,12 @@ class _HandoffBannerState extends State<HandoffBanner> {
                   key: const ValueKey('handoff-accept'),
                   style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, minimumSize: const Size(0, 36)),
                   onPressed: _busy ? null : () => _answer(true),
-                  child: const Text('Let them in'),
+                  child: Text(context.l.letThemIn),
                 ),
                 TextButton(
                   key: const ValueKey('handoff-decline'),
                   onPressed: _busy ? null : () => _answer(false),
-                  child: const Text('Not now'),
+                  child: Text(context.l.notNow),
                 ),
               ],
             ),

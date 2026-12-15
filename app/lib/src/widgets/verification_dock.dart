@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/verification.dart';
 import '../theme.dart';
 import 'emoji_verification.dart';
+import '../l10n.dart';
 
 /// Verifications with people, kept to one side so the chat (or call) they
 /// need stays usable: each a card over the corner, put aside into a pill
@@ -184,14 +185,14 @@ class _Docked extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Verifying ${d.other}',
+                      context.l.verifying(d.other),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Put aside',
+                    tooltip: context.l.putAside,
                     onPressed: () => dock.putAside(d),
                     icon: Icon(Icons.remove_rounded, size: 20, color: c.textMuted),
                   ),

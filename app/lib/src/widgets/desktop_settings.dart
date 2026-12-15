@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../desktop.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 Widget _heading(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
@@ -75,13 +76,13 @@ class _Example extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Copy',
+            tooltip: context.l.copy,
             iconSize: 16,
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.copy_rounded, color: c.textMuted),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: command));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.copied)));
             },
           ),
         ],
@@ -114,7 +115,7 @@ class DesktopSection extends StatelessWidget {
         _heading(context, 'Scripts and shortcuts'),
         _PrefSwitch(
           pref: DesktopPrefs.api,
-          title: 'Let programs here control Miscord',
+          title: context.l.letProgramsHereControlMiscord,
           detail:
               'Your own programs on this computer can mute and deafen, push to talk, leave the call, set your '
               'status and what you\'re playing, and open rooms; and see unread counts and whether you\'re in a '
@@ -147,23 +148,20 @@ class DesktopSection extends StatelessWidget {
         if (Platform.isLinux)
           _PrefSwitch(
             pref: DesktopPrefs.runner,
-            title: 'Find rooms from Plasma\'s search',
+            title: context.l.findRoomsFromPlasmasSearch,
             detail: 'Your channels, DMs and rooms come up in KRunner by name, and open here when picked.',
           ),
         const SizedBox(height: 20),
         _heading(context, 'Calls'),
         _PrefSwitch(
           pref: DesktopPrefs.awake,
-          title: 'Stay awake during calls',
+          title: context.l.stayAwakeDuringCalls,
           detail: 'The screen doesn\'t dim, lock or sleep while you\'re in a call.',
         ),
         if (Platform.isLinux) ...[
           const SizedBox(height: 20),
           _heading(context, 'Your phone\'s calls'),
-          Text(
-            'With KDE Connect, Miscord hears when your phone rings. What it does then:',
-            style: TextStyle(color: c.textMuted, height: 1.3),
-          ),
+          Text(context.l.withKdeConnectMiscordHearsWhen, style: TextStyle(color: c.textMuted, height: 1.3)),
           const SizedBox(height: 4),
           ValueListenableBuilder(
             valueListenable: DesktopPrefs.phone,
@@ -190,16 +188,12 @@ class DesktopSection extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            'It\'s put back when the call\'s missed, or once it\'s over if KDE Connect\'s "Pause media during '
-            'calls" is on (with resuming after) and Miscord shows in the media controls.',
-            style: TextStyle(color: c.textFaint, height: 1.3),
-          ),
+          Text(context.l.itsPutBackWhenTheCalls, style: TextStyle(color: c.textFaint, height: 1.3)),
         ],
         if (Platform.isLinux)
           _PrefSwitch(
             pref: DesktopPrefs.mediaControls,
-            title: 'Show in the media controls',
+            title: context.l.showInTheMediaControls,
             detail:
                 'Voice messages and videos playing here answer media keys and the desktop\'s media controls. So '
                 'does your call: pausing it deafens you, playing it hears again, and KDE Connect pauses it while '
@@ -217,12 +211,12 @@ class DesktopSection extends StatelessWidget {
         if (Platform.isLinux)
           _PrefSwitch(
             pref: DesktopPrefs.shareQuiet,
-            title: 'Put Plasma\'s on with ours',
+            title: context.l.putPlasmasOnWithOurs,
             detail: 'While you\'re on Do Not Disturb in Miscord, Plasma keeps its notifications quiet too.',
           ),
         _PrefSwitch(
           pref: DesktopPrefs.idleOnLock,
-          title: 'Idle when the screen locks',
+          title: context.l.idleWhenTheScreenLocks,
           detail: 'Others see you as idle as soon as you lock the screen, not ten minutes later.',
         ),
       ],

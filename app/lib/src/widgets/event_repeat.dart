@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/client.dart';
 import '../rust/api/server_events.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// How often an event comes round: what the core keeps (see
 /// `miscord_core::recurrence`), and the words and pickers for it.
@@ -376,7 +377,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
               Row(
                 children: [
                   const Radio<bool>(key: ValueKey('repeat-by-day'), value: false),
-                  const Text('On day'),
+                  Text(context.l.onDay),
                   const SizedBox(width: 12),
                   DropdownButton<int>(
                     key: const ValueKey('repeat-month-day'),
@@ -395,7 +396,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
               Row(
                 children: [
                   const Radio<bool>(key: ValueKey('repeat-by-weekday'), value: true),
-                  const Text('On the'),
+                  Text(context.l.onThe),
                   const SizedBox(width: 12),
                   weekdayMenu(),
                 ],
@@ -423,7 +424,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
       ],
     );
     return AlertDialog(
-      title: const Text('Repeats'),
+      title: Text(context.l.repeats),
       scrollable: true,
       content: SizedBox(
         width: 400,
@@ -433,7 +434,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
           children: [
             Row(
               children: [
-                const Text('Every'),
+                Text(context.l.every),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 64,
@@ -503,16 +504,16 @@ class _CustomRepeatState extends State<_CustomRepeat> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Radio(key: ValueKey('repeat-never'), value: _Ends.never),
-                      Text('Never'),
+                      Text(context.l.never),
                     ],
                   ),
                   Row(
                     children: [
                       const Radio(key: ValueKey('repeat-until'), value: _Ends.on),
-                      const Text('On'),
+                      Text(context.l.onLabel),
                       const SizedBox(width: 8),
                       TextButton(
                         onPressed: () async {
@@ -536,7 +537,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
                   Row(
                     children: [
                       const Radio(key: ValueKey('repeat-after'), value: _Ends.after),
-                      const Text('After'),
+                      Text(context.l.after),
                       const SizedBox(width: 8),
                       SizedBox(
                         width: 64,
@@ -585,11 +586,11 @@ class _CustomRepeatState extends State<_CustomRepeat> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           key: const ValueKey('repeat-done'),
           onPressed: _valid ? () => Navigator.pop(context, repeat) : null,
-          child: const Text('Done'),
+          child: Text(context.l.done),
         ),
       ],
     );

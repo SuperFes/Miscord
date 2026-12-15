@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../voice.dart';
 import 'friends_view.dart' show FriendRow;
 import 'playing_now.dart';
+import '../l10n.dart';
 
 /// One friend who's up to something.
 typedef ActiveFriend = ({FriendRow friend, List<PlayingNow> playing, String? voiceRoom});
@@ -155,12 +156,12 @@ class _ActiveNowState extends State<ActiveNow> {
             child: Column(
               children: [
                 Text(
-                  'It\'s quiet for now',
+                  context.l.itsQuietForNow,
                   style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'When a friend plays a game, listens to music or joins a voice channel, it shows here.',
+                  context.l.whenAFriendPlaysAGame,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: c.textMuted, fontSize: 13),
                 ),
@@ -175,7 +176,7 @@ class _ActiveNowState extends State<ActiveNow> {
   Widget _title(MiscordColors c) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
     child: Text(
-      'Active now',
+      context.l.activeNow,
       style: TextStyle(color: c.text, fontSize: 18, fontWeight: FontWeight.w800),
     ),
   );
@@ -255,7 +256,7 @@ class _Card extends StatelessWidget {
                   TextButton(
                     style: TextButton.styleFrom(minimumSize: const Size(0, 32)),
                     onPressed: () => open(room),
-                    child: const Text('Open'),
+                    child: Text(context.l.open),
                   ),
               ],
             ),

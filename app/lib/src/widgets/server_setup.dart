@@ -15,6 +15,7 @@ import '../share_origin.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../l10n.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -150,7 +151,7 @@ class AddServerDialog extends StatefulWidget {
 
 class _AddServerDialogState extends State<AddServerDialog> {
   var _step = _Step.choose;
-  late final _name = TextEditingController(text: '${widget.ownerName}\'s server');
+  late final _name = TextEditingController(text: context.l.sServer(widget.ownerName));
   final _address = TextEditingController();
   var _access = ServerAccess.invite;
   var _template = ServerTemplate.starter;
@@ -262,14 +263,14 @@ class _AddServerDialogState extends State<AddServerDialog> {
       _Step.join => _joiner(),
     },
     actions: switch (_step) {
-      _Step.choose => [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+      _Step.choose => [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel))],
       _Step.create => [
-        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: const Text('Back')),
-        WorkingButton(label: 'Create', working: _working, onPressed: _create),
+        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: Text(context.l.back)),
+        WorkingButton(label: context.l.create, working: _working, onPressed: _create),
       ],
       _Step.join => [
-        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: const Text('Back')),
-        WorkingButton(label: 'Join server', working: _working, onPressed: _join),
+        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: Text(context.l.back)),
+        WorkingButton(label: context.l.joinServer, working: _working, onPressed: _join),
       ],
     },
   );
@@ -281,8 +282,8 @@ class _AddServerDialogState extends State<AddServerDialog> {
       children: [
         ChoiceTile(
           icon: Icons.add_home_work_outlined,
-          title: 'Create my own',
-          subtitle: 'Starts with #general and a voice channel',
+          title: context.l.createMyOwn,
+          subtitle: context.l.startsWithGeneralAndAVoice,
           onTap: () {
             _template = ServerTemplate.starter;
             _go(_Step.create);
@@ -290,25 +291,25 @@ class _AddServerDialogState extends State<AddServerDialog> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Have an invite already?',
+          context.l.haveAnInviteAlready,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        FilledButton.tonal(onPressed: () => _go(_Step.join), child: const Text('Join a server')),
+        FilledButton.tonal(onPressed: () => _go(_Step.join), child: Text(context.l.joinAServer)),
         if (_discord) ...[
           const SizedBox(height: 16),
           ChoiceTile(
             key: const Key('bring-over-discord'),
             icon: Icons.move_down_rounded,
-            title: 'Bring over a Discord server',
-            subtitle: 'Its channels and history, still talking with Discord while people move',
+            title: context.l.bringOverADiscordServer,
+            subtitle: context.l.itsChannelsAndHistoryStillTalking,
             onTap: _bringOverDiscord,
           ),
         ],
         const SizedBox(height: 20),
         Text(
-          'START FROM A TEMPLATE',
+          context.l.startFromATemplate,
           style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
@@ -358,7 +359,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
                           Icon(Icons.photo_camera_outlined, color: c.textMuted),
                           const SizedBox(height: 2),
                           Text(
-                            'UPLOAD',
+                            context.l.upload2,
                             style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -401,16 +402,16 @@ class _AddServerDialogState extends State<AddServerDialog> {
                 value: ServerAccess.invite,
                 selected: _access == ServerAccess.invite,
                 icon: Icons.lock_outline_rounded,
-                title: 'Only people I invite',
-                subtitle: 'Channels are end-to-end encrypted',
+                title: context.l.onlyPeopleIInvite,
+                subtitle: context.l.channelsAreEndToEndEncrypted,
               ),
               const SizedBox(height: 8),
               OptionTile(
                 value: ServerAccess.link,
                 selected: _access == ServerAccess.link,
                 icon: Icons.link_rounded,
-                title: 'Anyone with the link',
-                subtitle: 'For communities: channels aren\'t encrypted',
+                title: context.l.anyoneWithTheLink,
+                subtitle: context.l.forCommunitiesChannelsArentEncrypted,
               ),
             ],
           ),
@@ -442,10 +443,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
         if (_discord)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'or your own link from /miscord, in a Discord server that moved here',
-              style: TextStyle(color: c.textMuted, fontSize: 13),
-            ),
+            child: Text(context.l.orYourOwnLinkFromMiscord, style: TextStyle(color: c.textMuted, fontSize: 13)),
           ),
       ],
     );
@@ -512,7 +510,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     final text = _kind == ChannelKind.text;
     return SetupDialog(
       busy: _working,
-      title: 'Create channel',
+      title: context.l.createChannel,
       subtitle: widget.categoryName == null ? null : 'in ${widget.categoryName}',
       error: _error,
       body: Column(
@@ -531,16 +529,16 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                   value: ChannelKind.text,
                   selected: text,
                   icon: Icons.tag_rounded,
-                  title: 'Text',
-                  subtitle: 'Send messages, images, GIFs, emoji, opinions and puns',
+                  title: context.l.text,
+                  subtitle: context.l.sendMessagesImagesGifsEmojiOpinions,
                 ),
                 const SizedBox(height: 8),
                 OptionTile(
                   value: ChannelKind.voice,
                   selected: !text,
                   icon: Icons.volume_up_rounded,
-                  title: 'Voice',
-                  subtitle: 'Hang out together by voice, video and screen sharing',
+                  title: context.l.voice,
+                  subtitle: context.l.hangOutTogetherByVoiceVideo,
                 ),
               ],
             ),
@@ -562,17 +560,17 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
           ),
           const SizedBox(height: 16),
           PrivateSwitch(
-            title: 'Private channel',
-            subtitle: 'Only people you add will be able to see and join this channel.',
+            title: context.l.privateChannel,
+            subtitle: context.l.onlyPeopleYouAddWillBe,
             value: _private,
             onChanged: _working ? null : (v) => setState(() => _private = v),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         WorkingButton(
-          label: 'Create channel',
+          label: context.l.createChannel,
           working: _working,
           onPressed: _name.text.trim().isEmpty ? null : _create,
         ),
@@ -634,7 +632,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
   @override
   Widget build(BuildContext context) => SetupDialog(
     busy: _working,
-    title: 'Create category',
+    title: context.l.createCategory,
     error: _error,
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -647,20 +645,24 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
           maxLength: 100,
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _create(),
-          decoration: const InputDecoration(counterText: '', hintText: 'New Category'),
+          decoration: InputDecoration(counterText: '', hintText: context.l.newCategory),
         ),
         const SizedBox(height: 16),
         PrivateSwitch(
-          title: 'Private category',
-          subtitle: 'Only people you add will be able to see this category and the channels you make in it.',
+          title: context.l.privateCategory,
+          subtitle: context.l.onlyPeopleYouAddWillBe2,
           value: _private,
           onChanged: _working ? null : (v) => setState(() => _private = v),
         ),
       ],
     ),
     actions: [
-      TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-      WorkingButton(label: 'Create category', working: _working, onPressed: _name.text.trim().isEmpty ? null : _create),
+      TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
+      WorkingButton(
+        label: context.l.createCategory,
+        working: _working,
+        onPressed: _name.text.trim().isEmpty ? null : _create,
+      ),
     ],
   );
 }
@@ -675,13 +677,13 @@ bool sharesLinks(BuildContext context) => switch (Theme.of(context).platform) {
 Future<void> shareLink(BuildContext context, String link, {required String name}) async {
   if (sharesLinks(context)) {
     await SharePlus.instance.share(
-      ShareParams(text: 'Join $name on Matrix: $link', subject: name, sharePositionOrigin: shareOrigin(context)),
+      ShareParams(text: context.l.joinOnMatrix(name, link), subject: name, sharePositionOrigin: shareOrigin(context)),
     );
     return;
   }
   await Clipboard.setData(ClipboardData(text: link));
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Link to $name copied')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.linkToCopied(name))));
   }
 }
 
@@ -842,7 +844,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
             autofocus: true,
             onChanged: onQueryChanged,
             decoration: InputDecoration(
-              hintText: 'Search for friends, or @user:server',
+              hintText: context.l.searchForFriendsOrUserServer,
               prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
               suffixIcon: searching
                   ? const Padding(
@@ -897,7 +899,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                         ),
                         if (sharesLinks(context))
                           IconButton(
-                            tooltip: 'Share',
+                            tooltip: context.l.share,
                             onPressed: () => shareLink(context, link, name: name),
                             icon: Icon(Icons.share_rounded, color: c.textMuted, size: 20),
                           ),
@@ -924,7 +926,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
           ),
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 
@@ -1039,7 +1041,7 @@ Future<bool> confirmDanger(
         title: Text(title),
         content: SizedBox(width: 400, child: Text(body)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
             onPressed: () => Navigator.pop(dialog, true),

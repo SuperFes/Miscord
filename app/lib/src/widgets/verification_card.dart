@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'avatar.dart' show displayName;
 import 'emoji_verification.dart';
 import 'verification_dock.dart';
+import '../l10n.dart';
 
 /// How long a verification request can be taken up, as the spec has it.
 const verificationRequestLife = Duration(minutes: 10);
@@ -141,7 +142,7 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
           Icon(Icons.verified_user_rounded, size: 18, color: c.online),
           const SizedBox(width: 6),
           Text(
-            'Verified',
+            context.l.verified,
             style: TextStyle(color: c.online, fontWeight: FontWeight.w600),
           ),
         ],
@@ -150,7 +151,7 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36)),
         onPressed: _open,
         icon: const Icon(Icons.verified_user_outlined, size: 18),
-        label: const Text('Verify'),
+        label: Text(context.l.verify),
       ),
       _ => null,
     };

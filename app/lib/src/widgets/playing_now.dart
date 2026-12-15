@@ -11,6 +11,7 @@ import '../clock.dart';
 import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// "Playing HOG", "Listening to Song by Artist", for a line of its own.
 String playingLine(PlayingNow p) => p.game
@@ -172,13 +173,13 @@ class PlayingActions extends StatelessWidget {
     final search = [p.name, ?p.artist].join(' ');
     final buttons = <Widget>[
       if (p.game && p.join != null && onJoin != null)
-        FilledButton.tonal(style: small, onPressed: onJoin, child: const Text('Join')),
+        FilledButton.tonal(style: small, onPressed: onJoin, child: Text(context.l.join)),
       if (!p.game && p.link != null)
         OutlinedButton.icon(
           style: small,
           onPressed: () => open(Uri.parse(p.link!)),
           icon: const Icon(Icons.headphones_rounded, size: 16),
-          label: const Text('Listen along'),
+          label: Text(context.l.listenAlong),
         ),
       if (!p.game && p.link == null)
         MenuAnchor(
@@ -187,13 +188,13 @@ class PlayingActions extends StatelessWidget {
               ('Spotify', Uri.https('open.spotify.com', '/search/$search')),
               ('YouTube Music', Uri.https('music.youtube.com', '/search', {'q': search})),
             ])
-              MenuItemButton(onPressed: () => open(url), child: Text('On $site')),
+              MenuItemButton(onPressed: () => open(url), child: Text(context.l.onLabel3(site))),
           ],
           builder: (context, menu, _) => OutlinedButton.icon(
             style: small,
             onPressed: () => menu.isOpen ? menu.close() : menu.open(),
             icon: const Icon(Icons.search_rounded, size: 16),
-            label: const Text('Find it'),
+            label: Text(context.l.findIt),
           ),
         ),
     ];

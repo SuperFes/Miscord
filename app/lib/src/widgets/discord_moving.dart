@@ -5,6 +5,7 @@ import '../errors.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 import 'server_setup.dart';
+import '../l10n.dart';
 
 /// The code of a Discord person's own link to a server here, which the
 /// bridge's bot hands out (`https://matrix.example.org/discord/join/CODE`),
@@ -143,8 +144,8 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
     final moved = _moved;
     return SetupDialog(
       busy: _working != null,
-      title: 'Moving from Discord',
-      subtitle: 'Who has come over to ${widget.serverName}, and getting the rest here.',
+      title: context.l.movingFromDiscord,
+      subtitle: context.l.whoHasComeOverToAnd(widget.serverName),
       error: _error,
       body: moved == null
           ? Padding(
@@ -152,11 +153,11 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
               child: Center(
                 child: _working != null
                     ? const CircularProgressIndicator()
-                    : Text('Couldn\'t ask the Discord bridge.', style: TextStyle(color: c.textMuted)),
+                    : Text(context.l.couldntAskTheDiscordBridge, style: TextStyle(color: c.textMuted)),
               ),
             )
           : _body(c, moved),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 
@@ -204,7 +205,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
                       style: TextStyle(color: c.text),
                     ),
                     TextSpan(
-                      text: '  is now ${person.userId}',
+                      text: context.l.isNow(person.userId),
                       style: TextStyle(color: c.textMuted),
                     ),
                   ],
@@ -230,7 +231,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
               child: FilledButton.icon(
                 onPressed: busy ? null : _announce,
                 icon: const Icon(Icons.campaign_outlined, size: 18),
-                label: const Text('Post in Discord'),
+                label: Text(context.l.postInDiscord),
               ),
             ),
             const SizedBox(width: 8),
@@ -238,7 +239,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
               child: OutlinedButton.icon(
                 onPressed: busy ? null : _sendLinks,
                 icon: const Icon(Icons.mail_outline_rounded, size: 18),
-                label: const Text('DM everyone'),
+                label: Text(context.l.dmEveryone),
               ),
             ),
           ],
@@ -254,12 +255,8 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
           contentPadding: EdgeInsets.zero,
           value: moved.readOnly,
           onChanged: busy ? null : (on) => _run('read only', () => widget.calls.setReadOnly(on)),
-          title: Text('Read only on Discord', style: TextStyle(color: c.text)),
-          subtitle: Text(
-            'Nobody posts there but Miscord, so everyone follows here. What\'s said here still shows there, '
-            'and it\'s posted how to get your link.',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          title: Text(context.l.readOnlyOnDiscord, style: TextStyle(color: c.text)),
+          subtitle: Text(context.l.nobodyPostsThereButMiscordSo, style: TextStyle(color: c.textMuted, fontSize: 12)),
         ),
       ],
     );
@@ -302,7 +299,7 @@ class DiscordJoinCard extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        const TextSpan(text: 'Your invite code, if it asks: '),
+                        TextSpan(text: context.l.yourInviteCodeIfItAsks),
                         TextSpan(
                           text: token,
                           style: TextStyle(color: c.text, fontFamily: 'monospace', fontWeight: FontWeight.w700),
@@ -313,7 +310,7 @@ class DiscordJoinCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Copy',
+                  tooltip: context.l.copy,
                   icon: const Icon(Icons.copy_rounded, size: 18),
                   onPressed: () => Clipboard.setData(ClipboardData(text: token)),
                 ),

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../errors.dart';
 import '../proxy.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// The server in a Matrix ID, which Test asks.
 String serverNameOf(String userId) {
@@ -123,7 +124,7 @@ class _ProxySectionState extends State<ProxySection> {
         );
       });
     } catch (e) {
-      if (mounted) setState(() => _status = (ok: false, text: 'Couldn\'t save it: ${errorText(e)}'));
+      if (mounted) setState(() => _status = (ok: false, text: context.l.couldntSaveIt(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -216,7 +217,7 @@ class _ProxySectionState extends State<ProxySection> {
         if (s.mode == ProxyMode.other) ...[
           const SizedBox(height: 6),
           SegmentedButton<ProxyKind>(
-            segments: const [
+            segments: [
               ButtonSegment(value: ProxyKind.socks5, label: Text('SOCKS5')),
               ButtonSegment(value: ProxyKind.http, label: Text('HTTP')),
             ],
@@ -287,13 +288,13 @@ class _ProxySectionState extends State<ProxySection> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (s.on) OutlinedButton(onPressed: _busy || problem != null ? null : _test, child: const Text('Test')),
+            if (s.on) OutlinedButton(onPressed: _busy || problem != null ? null : _test, child: Text(context.l.test)),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: _busy || problem != null || s == _saved ? null : _save,
               child: _busy
                   ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+                  : Text(context.l.save),
             ),
           ],
         ),

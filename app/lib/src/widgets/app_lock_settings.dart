@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_lock.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Settings → Privacy's app lock: on with a PIN, when it locks, the
 /// fingerprint or face, and a new PIN.
@@ -57,7 +58,7 @@ class _AppLockSettingsState extends State<AppLockSettings> {
               value: lock.on,
               onChanged: (on) => on ? _turnOn() : _turnOff(),
               title: Text(
-                'App lock',
+                context.l.appLock,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
               ),
               subtitle: Text(
@@ -69,7 +70,7 @@ class _AppLockSettingsState extends State<AppLockSettings> {
             if (lock.on) ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Lock', style: TextStyle(color: c.text)),
+                title: Text(context.l.lock, style: TextStyle(color: c.text)),
                 trailing: DropdownButton<int>(
                   key: const ValueKey('app-lock-after'),
                   value: AppLock.choices.contains(lock.afterMinutes) ? lock.afterMinutes : 0,
@@ -101,7 +102,7 @@ class _AppLockSettingsState extends State<AppLockSettings> {
                     if (on && !await lock.biometrics.check('Use your fingerprint or face for Miscord')) return;
                     await lock.setUseBiometrics(on);
                   },
-                  title: Text('Unlock with fingerprint or face', style: TextStyle(color: c.text)),
+                  title: Text(context.l.unlockWithFingerprintOrFace, style: TextStyle(color: c.text)),
                 ),
               Align(
                 alignment: Alignment.centerLeft,
@@ -111,12 +112,12 @@ class _AppLockSettingsState extends State<AppLockSettings> {
                     OutlinedButton(
                       key: const ValueKey('app-lock-change'),
                       onPressed: _changePin,
-                      child: const Text('Change PIN'),
+                      child: Text(context.l.changePin),
                     ),
                     OutlinedButton(
                       key: const ValueKey('app-lock-now'),
                       onPressed: lock.lockNow,
-                      child: const Text('Lock now'),
+                      child: Text(context.l.lockNow),
                     ),
                   ],
                 ),
@@ -193,7 +194,7 @@ class _NewPinDialogState extends State<_NewPinDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return AlertDialog(
-      title: const Text('Choose a PIN'),
+      title: Text(context.l.chooseAPin),
       content: SizedBox(
         width: 320,
         child: Column(
@@ -201,15 +202,14 @@ class _NewPinDialogState extends State<_NewPinDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${AppLock.pinLengths.min} to ${AppLock.pinLengths.max} digits. If you forget it, Miscord can only '
-              'sign you out.',
+              context.l.toDigitsIfYouForgetIt(AppLock.pinLengths.min, AppLock.pinLengths.max),
               style: TextStyle(color: c.textMuted, fontSize: 13),
             ),
-            _pinField(_first, key: const ValueKey('new-pin'), label: 'PIN', autofocus: true),
+            _pinField(_first, key: const ValueKey('new-pin'), label: context.l.pin, autofocus: true),
             _pinField(
               _again,
               key: const ValueKey('new-pin-again'),
-              label: 'Again',
+              label: context.l.again,
               error: _error,
               onSubmitted: (_) => _done(),
             ),
@@ -217,8 +217,8 @@ class _NewPinDialogState extends State<_NewPinDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(key: const ValueKey('new-pin-save'), onPressed: _done, child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        FilledButton(key: const ValueKey('new-pin-save'), onPressed: _done, child: Text(context.l.save)),
       ],
     );
   }
@@ -262,15 +262,15 @@ class _PinDialogState extends State<_PinDialog> {
       child: _pinField(
         _pin,
         key: const ValueKey('current-pin'),
-        label: 'Your PIN',
+        label: context.l.yourPin,
         error: _error,
         autofocus: true,
         onSubmitted: (_) => _check(),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-      FilledButton(key: const ValueKey('current-pin-ok'), onPressed: _check, child: const Text('OK')),
+      TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
+      FilledButton(key: const ValueKey('current-pin-ok'), onPressed: _check, child: Text(context.l.ok)),
     ],
   );
 }

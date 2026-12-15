@@ -18,6 +18,7 @@ import 'call_video.dart';
 import 'panel_sizes.dart';
 import 'voice_widgets.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// One tile: a person, their camera, or a screen.
 @immutable
@@ -322,13 +323,13 @@ class _CallStageState extends State<CallStage> {
                         const SizedBox(width: 4),
                       ],
                       if (tile.video?.unencrypted ?? false) ...[
-                        const Tooltip(
-                          message: 'Not end-to-end encrypted: it comes in through the server',
+                        Tooltip(
+                          message: context.l.notEndToEndEncryptedIt,
                           child: Icon(
                             Icons.lock_open_rounded,
                             size: 14,
                             color: Colors.white,
-                            semanticLabel: 'Not end-to-end encrypted',
+                            semanticLabel: context.l.notEndToEndEncrypted,
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -339,7 +340,7 @@ class _CallStageState extends State<CallStage> {
                       ),
                       if (muted) ...[
                         const SizedBox(width: 4),
-                        Icon(Icons.mic_off_rounded, size: 14, color: c.mention, semanticLabel: 'Muted'),
+                        Icon(Icons.mic_off_rounded, size: 14, color: c.mention, semanticLabel: context.l.muted),
                       ],
                     ],
                   ),
@@ -436,14 +437,14 @@ class _Controls extends StatelessWidget {
           if (connected)
             round(
               IconButton(
-                tooltip: 'Soundboard',
+                tooltip: context.l.soundboard,
                 onPressed: () => showSoundboard(context, voice),
                 icon: Icon(Icons.campaign_rounded, color: c.text),
               ),
             ),
           round(
             IconButton(
-              tooltip: 'Call settings',
+              tooltip: context.l.callSettings,
               onPressed: () => showCallSettings(context, voice),
               icon: Icon(Icons.tune_rounded, color: c.text),
             ),
@@ -451,7 +452,7 @@ class _Controls extends StatelessWidget {
           if (onPopOut case final popOut?)
             round(
               IconButton(
-                tooltip: 'Pop out',
+                tooltip: context.l.popOut,
                 onPressed: popOut,
                 icon: Icon(Icons.open_in_new_rounded, color: c.text),
               ),
@@ -459,14 +460,14 @@ class _Controls extends StatelessWidget {
           if (onBringBack case final back?)
             round(
               IconButton(
-                tooltip: 'Back into Miscord',
+                tooltip: context.l.backIntoMiscord,
                 onPressed: back,
                 icon: Icon(Icons.close_fullscreen_rounded, color: c.text),
               ),
             ),
           round(
             IconButton(
-              tooltip: 'Disconnect',
+              tooltip: context.l.disconnect,
               onPressed: voice.leave,
               icon: const Icon(Icons.call_end_rounded, color: Colors.white),
             ),
@@ -504,11 +505,11 @@ class _PoppedOut extends StatelessWidget {
               Icon(Icons.open_in_new_rounded, size: 18, color: c.textMuted),
               const SizedBox(width: 8),
               Flexible(
-                child: Text('The call is in its own window', style: TextStyle(color: c.textMuted)),
+                child: Text(context.l.theCallIsInItsOwn, style: TextStyle(color: c.textMuted)),
               ),
               const SizedBox(width: 12),
-              TextButton(onPressed: onShow, child: const Text('Show it')),
-              TextButton(onPressed: CallWindow.instance.bringBack, child: const Text('Bring it back')),
+              TextButton(onPressed: onShow, child: Text(context.l.showIt)),
+              TextButton(onPressed: CallWindow.instance.bringBack, child: Text(context.l.bringItBack)),
             ],
           ),
           _Controls(voice: voice),
@@ -641,13 +642,13 @@ class _CallPopOutState extends State<CallPopOut> {
                           ),
                           if (widget.onPopOut case final popOut?)
                             IconButton(
-                              tooltip: 'Pop out',
+                              tooltip: context.l.popOut,
                               visualDensity: VisualDensity.compact,
                               onPressed: popOut,
                               icon: Icon(Icons.open_in_new_rounded, size: 18, color: c.textMuted),
                             ),
                           IconButton(
-                            tooltip: 'Back to the call',
+                            tooltip: context.l.backToTheCall,
                             visualDensity: VisualDensity.compact,
                             onPressed: widget.onOpen,
                             icon: Icon(Icons.open_in_full_rounded, size: 18, color: c.textMuted),
@@ -722,7 +723,7 @@ class _CallPopOutState extends State<CallPopOut> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Disconnect',
+                      tooltip: context.l.disconnect,
                       onPressed: voice.leave,
                       icon: Icon(Icons.call_end_rounded, color: c.mention),
                     ),

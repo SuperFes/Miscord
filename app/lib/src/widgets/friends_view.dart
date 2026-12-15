@@ -9,6 +9,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import 'avatar.dart';
+import '../l10n.dart';
 
 const friendsIcon = Icons.people_alt_rounded;
 
@@ -167,14 +168,14 @@ class _FriendsViewState extends State<FriendsView> {
       context: context,
       builder: (dialog) => AlertDialog(
         backgroundColor: dialog.colors.sidebar,
-        title: Text('Remove ${row.name}?'),
-        content: const Text('You\'ll stop being friends on both sides. Your DM stays.'),
+        title: Text(context.l.remove4(row.name)),
+        content: Text(context.l.youllStopBeingFriendsOnBoth),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Remove friend'),
+            child: Text(context.l.removeFriend),
           ),
         ],
       ),
@@ -291,7 +292,7 @@ class _FriendsViewState extends State<FriendsView> {
                     minimumSize: const Size(0, 36),
                     backgroundColor: _tab == _Tab.add ? null : c.online.withValues(alpha: 0.85),
                   ),
-                  child: Text('Add friend', style: TextStyle(color: _tab == _Tab.add ? c.online : Colors.white)),
+                  child: Text(context.l.addFriend, style: TextStyle(color: _tab == _Tab.add ? c.online : Colors.white)),
                 ),
               ],
             ),
@@ -397,7 +398,7 @@ class _FriendTile extends StatelessWidget {
                   menuChildren: [
                     MenuItemButton(
                       onPressed: onRemove,
-                      child: Text('Remove friend', style: TextStyle(color: c.mention)),
+                      child: Text(context.l.removeFriend, style: TextStyle(color: c.mention)),
                     ),
                   ],
                   builder: (context, menu, _) =>
@@ -529,14 +530,11 @@ class _AddFriendState extends State<_AddFriend> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
         Text(
-          'ADD FRIEND',
+          context.l.addFriend2,
           style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
-        Text(
-          'Ask someone by their Matrix ID. They\'ll get a DM invite marked as a friend request.',
-          style: TextStyle(color: c.textMuted, fontSize: 14),
-        ),
+        Text(context.l.askSomeoneByTheirMatrixId, style: TextStyle(color: c.textMuted, fontSize: 14)),
         const SizedBox(height: 12),
         TextField(
           controller: _field,
@@ -550,7 +548,7 @@ class _AddFriendState extends State<_AddFriend> {
               child: FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
                 onPressed: validId && !_sending.contains(typed) ? () => _send(typed, typed) : null,
-                child: const Text('Send friend request'),
+                child: Text(context.l.sendFriendRequest),
               ),
             ),
           ),
@@ -569,8 +567,8 @@ class _AddFriendState extends State<_AddFriend> {
             title: Text(p.displayName ?? p.userId, style: TextStyle(color: c.text)),
             subtitle: Text(p.userId, style: TextStyle(color: c.textMuted)),
             trailing: switch (standing[p.userId]) {
-              FriendStanding.friends => Text('Friends', style: TextStyle(color: c.textMuted)),
-              FriendStanding.sent => Text('Sent', style: TextStyle(color: c.textMuted)),
+              FriendStanding.friends => Text(context.l.friends, style: TextStyle(color: c.textMuted)),
+              FriendStanding.sent => Text(context.l.sent, style: TextStyle(color: c.textMuted)),
               final s => TextButton(
                 onPressed: _sending.contains(p.userId) ? null : () => _send(p.userId, p.displayName ?? p.userId),
                 child: Text(s == FriendStanding.received ? 'Accept' : 'Add'),

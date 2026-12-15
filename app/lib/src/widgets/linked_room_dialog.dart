@@ -4,6 +4,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import '../l10n.dart';
 
 /// A room or server a link leads to, with a button to join it (or ask to);
 /// pops true to join.
@@ -90,7 +91,7 @@ class LinkedRoomDialog extends StatelessWidget {
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
           child: Text(room.knock ? 'Ask to join' : 'Join ${room.space ? 'server' : 'room'}'),

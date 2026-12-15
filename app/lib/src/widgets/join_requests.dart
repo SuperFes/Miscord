@@ -7,6 +7,7 @@ import 'avatar.dart';
 import 'new_message_dialog.dart' show PersonRow;
 import 'server_setup.dart' show SetupDialog;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// People asking to join [server], each let in or turned away.
 Future<void> showJoinRequestsDialog(BuildContext context, MiscordClient client, Server server) => showDialog<void>(
@@ -78,7 +79,7 @@ class _JoinRequestsDialogState extends State<JoinRequestsDialog> {
       body = Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          'Nobody is asking to join right now.',
+          context.l.nobodyIsAskingToJoinRight,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),
@@ -89,7 +90,7 @@ class _JoinRequestsDialogState extends State<JoinRequestsDialog> {
     return SetupDialog(
       title: 'Requests to join ${widget.server.name ?? 'the server'}',
       body: body,
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 
@@ -104,12 +105,12 @@ class _JoinRequestsDialogState extends State<JoinRequestsDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Turn away',
+                tooltip: context.l.turnAway,
                 onPressed: () => _answer(r, false),
                 icon: Icon(Icons.close_rounded, color: c.mention),
               ),
               IconButton(
-                tooltip: 'Let in',
+                tooltip: context.l.letIn,
                 onPressed: () => _answer(r, true),
                 icon: Icon(Icons.check_rounded, color: c.online),
               ),

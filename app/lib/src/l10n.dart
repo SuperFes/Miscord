@@ -18,7 +18,16 @@ final L _english = lookupL(const Locale('en'));
 
 extension Words on BuildContext {
   /// The app's words, in English where nothing's set above (as in a test).
-  L get l => L.of(this) ?? _english;
+  ///
+  /// Where it can't be looked up (a field first read in dispose, say), the
+  /// English is what's said.
+  L get l {
+    try {
+      return L.of(this) ?? _english;
+    } catch (_) {
+      return _english;
+    }
+  }
 }
 
 /// What the app needs to show itself in a language: its own words, and

@@ -9,6 +9,7 @@ import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt, pickSendTime;
 import 'avatar.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 const savedIcon = Icons.bookmark_rounded;
 
@@ -78,7 +79,7 @@ class _SavedViewState extends State<SavedView> {
   }
 
   Future<void> _remind(SavedItem item) async {
-    final at = await pickSendTime(context, title: 'Remind me', initial: item.remindAt);
+    final at = await pickSendTime(context, title: context.l.remindMe, initial: item.remindAt);
     if (at == null) return;
     await _guard(() => widget.saved.setReminder(item.roomId, item.eventId, at));
   }
@@ -89,7 +90,7 @@ class _SavedViewState extends State<SavedView> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text('Couldn\'t save that: ${errorText(e)}')));
+            ?.showSnackBar(SnackBar(content: Text(context.l.couldntSaveThat(errorText(e)))));
       }
     }
   }
@@ -102,7 +103,7 @@ class _SavedViewState extends State<SavedView> {
       color: c.chatFill,
       child: Column(
         children: [
-          RoomHeader(name: 'Saved', icon: savedIcon, subtitle: 'On all your devices', onBack: widget.onBack),
+          RoomHeader(name: 'Saved', icon: savedIcon, subtitle: context.l.onAllYourDevices, onBack: widget.onBack),
           Expanded(
             child: items.isEmpty
                 ? const _Empty()
@@ -152,13 +153,12 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Nothing saved yet',
+              context.l.nothingSavedYet,
               style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
-              'Save a message from its menu to find it here on any of your devices, '
-              'or have Miscord remind you of it later.',
+              context.l.saveAMessageFromItsMenu,
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textMuted, fontSize: 14),
             ),
@@ -251,7 +251,7 @@ class _SavedRow extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 6),
                         child: InputChip(
                           avatar: Icon(Icons.alarm_rounded, size: 16, color: c.accent),
-                          label: Text('Reminds you ${formatSendAt(context, at)}'),
+                          label: Text(context.l.remindsYou(formatSendAt(context, at))),
                           labelStyle: TextStyle(color: c.text, fontSize: 12.5),
                           backgroundColor: c.elevated,
                           side: BorderSide.none,
@@ -273,7 +273,7 @@ class _SavedRow extends StatelessWidget {
                     icon: Icon(Icons.alarm_add_rounded, size: 20, color: c.textMuted),
                   ),
                   IconButton(
-                    tooltip: 'Remove from saved',
+                    tooltip: context.l.removeFromSaved,
                     visualDensity: VisualDensity.compact,
                     onPressed: onRemove,
                     icon: Icon(Icons.bookmark_remove_rounded, size: 20, color: c.textMuted),

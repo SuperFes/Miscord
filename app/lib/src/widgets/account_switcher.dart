@@ -9,6 +9,7 @@ import '../share_accounts.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
 import 'server_rail.dart' show RailIcon, initials;
+import '../l10n.dart';
 
 /// The accounts signed in on this device, and switching between them.
 @immutable
@@ -90,7 +91,7 @@ Future<void> showAccountSwitcher(BuildContext context, AccountChoices choices) {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  'Switch accounts',
+                  context.l.switchAccounts,
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
@@ -104,7 +105,7 @@ Future<void> showAccountSwitcher(BuildContext context, AccountChoices choices) {
   return showDialog<void>(
     context: context,
     builder: (route) => AlertDialog(
-      title: const Text('Switch accounts'),
+      title: Text(context.l.switchAccounts),
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       content: SizedBox(width: 380, child: SingleChildScrollView(child: list(route))),
     ),
@@ -147,7 +148,7 @@ class AccountList extends StatelessWidget {
         decoration: ShapeDecoration(color: c.panel, shape: const CircleBorder()),
         child: Icon(Icons.add_rounded, color: c.online),
       ),
-      title: 'Add account',
+      title: context.l.addAccount,
       onTap: () => _then(choices.onAdd),
     );
     final onReorder = choices.onReorder;
@@ -220,7 +221,7 @@ class _ReorderableState extends State<_Reorderable> {
                     child: Padding(
                       padding: const EdgeInsets.only(right: 12),
                       child: Tooltip(
-                        message: 'Drag to reorder',
+                        message: context.l.dragToReorder,
                         child: Icon(Icons.drag_indicator_rounded, size: 20, color: c.textMuted),
                       ),
                     ),
@@ -298,7 +299,7 @@ class AccountRailButton extends StatelessWidget {
     final userId = account?.userId ?? '';
     return RailIcon(
       key: const ValueKey('account-rail'),
-      tooltip: 'Switch accounts',
+      tooltip: context.l.switchAccounts,
       selected: false,
       mentions: choices.othersMentions,
       unread: choices.othersUnread,
@@ -402,14 +403,14 @@ class ShareAccountsList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
             child: Text(
-              'Share from other apps to',
+              context.l.shareFromOtherAppsTo,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 15),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Text(
-              'The accounts whose conversations the share sheet offers.',
+              context.l.theAccountsWhoseConversationsTheShare,
               style: TextStyle(color: c.textMuted, fontSize: 13),
             ),
           ),

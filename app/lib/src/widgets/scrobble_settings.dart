@@ -16,6 +16,7 @@ import '../rust/api/types.dart';
 import '../jobs.dart' show LeaveGuard;
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
+import '../l10n.dart';
 
 /// Where we scrobble, and changing it.
 abstract class Scrobbling {
@@ -188,7 +189,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.graphic_eq_rounded, color: c.textMuted),
-          title: Text('ListenBrainz', style: TextStyle(color: c.text)),
+          title: Text(context.l.listenbrainz, style: TextStyle(color: c.text)),
           subtitle: Text(
             [
               about,
@@ -202,14 +203,14 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
               : connected && !view.listenbrainzRejected
               ? TextButton(
                   onPressed: () => _try(widget.scrobbling.disconnectListenBrainz),
-                  child: const Text('Disconnect'),
+                  child: Text(context.l.disconnect),
                 )
-              : TextButton(onPressed: _connect, child: const Text('Connect')),
+              : TextButton(onPressed: _connect, child: Text(context.l.connect)),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.radio_rounded, color: c.textMuted),
-          title: Text('Last.fm', style: TextStyle(color: c.text)),
+          title: Text(context.l.lastFm, style: TextStyle(color: c.text)),
           subtitle: Text(
             [
               lastFmAbout,
@@ -221,15 +222,15 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
           trailing: !ready
               ? null
               : lastFm && !view.lastfmRejected
-              ? TextButton(onPressed: () => _try(widget.scrobbling.disconnectLastFm), child: const Text('Disconnect'))
-              : TextButton(onPressed: _connectLastFm, child: const Text('Connect')),
+              ? TextButton(onPressed: () => _try(widget.scrobbling.disconnectLastFm), child: Text(context.l.disconnect))
+              : TextButton(onPressed: _connectLastFm, child: Text(context.l.connect)),
         ),
         if (_error case final error?) Text(error, style: TextStyle(color: c.mention)),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: view?.showHeard ?? false,
           onChanged: ready && (connected || lastFm) ? (on) => _try(() => widget.scrobbling.setShowHeard(on)) : null,
-          title: Text('Show what your scrobbler says', style: TextStyle(color: c.text)),
+          title: Text(context.l.showWhatYourScrobblerSays, style: TextStyle(color: c.text)),
           subtitle: Text(
             'While nothing plays on ${widget.playersHere ? 'this computer' : 'this device'}, what ListenBrainz or '
             'Last.fm says you\'re playing now (from a scrobbler on your phone, say) is shared as what you\'re '
@@ -266,14 +267,14 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
                   enabled: ready,
                   style: TextStyle(color: c.text),
                   decoration: InputDecoration(
-                    hintText: 'A player, as it names itself',
+                    hintText: context.l.aPlayerAsItNamesItself,
                     hintStyle: TextStyle(color: c.textFaint),
                   ),
                   onSubmitted: (_) => _skip(),
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton(onPressed: ready ? _skip : null, child: const Text('Add')),
+              TextButton(onPressed: ready ? _skip : null, child: Text(context.l.add2)),
             ],
           ),
         ],
@@ -336,8 +337,8 @@ class _ListenBrainzDialogState extends State<ListenBrainzDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return SetupDialog(
-      title: 'Connect ListenBrainz',
-      subtitle: 'Your token is on listenbrainz.org, under Settings',
+      title: context.l.connectListenbrainz,
+      subtitle: context.l.yourTokenIsOnListenbrainzOrg,
       error: _error,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,7 +350,7 @@ class _ListenBrainzDialogState extends State<ListenBrainzDialog> {
             obscureText: true,
             style: TextStyle(color: c.text),
             decoration: InputDecoration(
-              hintText: 'Paste it here',
+              hintText: context.l.pasteItHere,
               hintStyle: TextStyle(color: c.textFaint),
             ),
             onSubmitted: (_) => _connect(),
@@ -366,15 +367,16 @@ class _ListenBrainzDialogState extends State<ListenBrainzDialog> {
             onSubmitted: (_) => _connect(),
           ),
           const SizedBox(height: 6),
-          Text(
-            'For Maloja, Koito or another server that takes ListenBrainz\'s scrobbles, its API\'s address.',
-            style: TextStyle(color: c.textMuted, height: 1.3),
-          ),
+          Text(context.l.forMalojaKoitoOrAnotherServer, style: TextStyle(color: c.textMuted, height: 1.3)),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        WorkingButton(label: 'Connect', working: _working, onPressed: _token.text.trim().isEmpty ? null : _connect),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        WorkingButton(
+          label: context.l.connect,
+          working: _working,
+          onPressed: _token.text.trim().isEmpty ? null : _connect,
+        ),
       ],
     );
   }
@@ -484,8 +486,8 @@ class _LastFmDialogState extends State<LastFmDialog> {
     // Waiting on the browser: closing by accident would lose the sign-in.
     return LeaveGuard(
       running: _working || page != null,
-      title: 'Stop connecting Last.fm?',
-      body: 'If you\'ve approved Miscord on Last.fm, it won\'t be connected; you\'ll have to start again.',
+      title: context.l.stopConnectingLastFm,
+      body: context.l.ifYouveApprovedMiscordOnLast,
       onStop: () => _looking?.cancel(),
       child: _dialog(context, c, note, page),
     );
@@ -493,7 +495,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
 
   Widget _dialog(BuildContext context, MiscordColors c, Text Function(String) note, Uri? page) {
     return SetupDialog(
-      title: 'Connect Last.fm',
+      title: context.l.connectLastFm,
       subtitle: page == null ? 'With an API key of your own' : 'Approve Miscord on Last.fm',
       error: _error,
       body: page != null
@@ -510,7 +512,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                     const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                     const SizedBox(width: 12),
                     Expanded(child: note('Waiting for Last.fm')),
-                    TextButton(onPressed: () => widget.scrobbling.open(page), child: const Text('Open it again')),
+                    TextButton(onPressed: () => widget.scrobbling.open(page), child: Text(context.l.openItAgain)),
                   ],
                 ),
               ],
@@ -529,7 +531,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   autofocus: true,
                   style: TextStyle(color: c.text),
                   decoration: InputDecoration(
-                    hintText: 'Paste it here',
+                    hintText: context.l.pasteItHere,
                     hintStyle: TextStyle(color: c.textFaint),
                   ),
                   onSubmitted: (_) => _begin(),
@@ -541,7 +543,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   obscureText: true,
                   style: TextStyle(color: c.text),
                   decoration: InputDecoration(
-                    hintText: 'Paste it here',
+                    hintText: context.l.pasteItHere,
                     hintStyle: TextStyle(color: c.textFaint),
                   ),
                   onSubmitted: (_) => _begin(),
@@ -562,8 +564,9 @@ class _LastFmDialogState extends State<LastFmDialog> {
               ],
             ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        if (page == null) WorkingButton(label: 'Continue', working: _working, onPressed: _filled ? _begin : null),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        if (page == null)
+          WorkingButton(label: context.l.continueLabel, working: _working, onPressed: _filled ? _begin : null),
       ],
     );
   }

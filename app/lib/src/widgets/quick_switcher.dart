@@ -7,6 +7,7 @@ import '../timeline/message_tile.dart' show touchPlatform;
 import 'avatar.dart';
 import 'home_list.dart' show DmAvatar;
 import 'server_rail.dart' show MentionBadge;
+import '../l10n.dart';
 
 /// What a quick switcher row opens.
 enum SwitchKind { channel, voice, dm, room, server }
@@ -259,7 +260,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                 },
                 style: TextStyle(color: c.text, fontSize: 16),
                 decoration: InputDecoration(
-                  hintText: 'Where would you like to go?',
+                  hintText: context.l.whereWouldYouLikeToGo,
                   prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
                 ),
               ),
@@ -299,7 +300,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Start with # for channels, @ for people, * for servers',
+                      context.l.startWithForChannelsForPeople,
                       maxLines: 2,
                       style: TextStyle(color: c.textFaint, fontSize: 12),
                     ),
@@ -308,7 +309,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                     TextButton.icon(
                       onPressed: () => Navigator.pop(context, QuickSwitcher.startNew),
                       icon: const Icon(Icons.edit_square, size: 16),
-                      label: const Text('New message'),
+                      label: Text(context.l.newMessage),
                     ),
                 ],
               ),

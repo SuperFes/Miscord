@@ -10,6 +10,7 @@ import '../errors.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 class InviteRulesSection extends StatefulWidget {
   const InviteRulesSection({super.key, required this.client});
@@ -57,7 +58,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _rules = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -96,7 +97,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
       ];
       if (!mounted) return;
       if (friends.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No friends to add yet.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.noFriendsToAddYet)));
         return;
       }
       await _save(InviteRules(mode: rules.mode, users: {...rules.users, ...friends}.toList(), servers: rules.servers));
@@ -125,7 +126,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Another app set rules of its own. They stay as they are until you pick one of these.',
+              context.l.anotherAppSetRulesOfIts,
               key: const ValueKey('invite-custom'),
               style: TextStyle(color: c.warning, fontSize: 13),
             ),
@@ -197,10 +198,10 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
             controller: _add,
             decoration: InputDecoration(
               isDense: true,
-              hintText: '@name:example.org or example.org',
+              hintText: context.l.nameExampleOrgOrExampleOrg,
               errorText: _addError,
               suffixIcon: IconButton(
-                tooltip: 'Add',
+                tooltip: context.l.add2,
                 icon: const Icon(Icons.add_rounded),
                 onPressed: () => _addTyped(rules),
               ),
@@ -215,7 +216,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
                 key: const ValueKey('invite-add-friends'),
                 onPressed: _saving ? null : () => _addFriends(rules),
                 icon: const Icon(Icons.group_rounded, size: 18),
-                label: const Text('Add my friends'),
+                label: Text(context.l.addMyFriends),
               ),
               if (myServer != null && !rules.servers.contains(myServer))
                 TextButton.icon(
@@ -226,7 +227,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
                           InviteRules(mode: rules.mode, users: rules.users, servers: [...rules.servers, myServer]),
                         ),
                   icon: const Icon(Icons.dns_rounded, size: 18),
-                  label: Text('Everyone on $myServer'),
+                  label: Text(context.l.everyoneOn(myServer)),
                 ),
             ],
           ),

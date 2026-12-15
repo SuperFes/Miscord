@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/verification.dart';
 import '../theme.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// A verification under way, as the dialog needs it; a fake in tests.
 abstract interface class VerificationFlow {
@@ -67,7 +68,7 @@ class EmojiVerificationDialog extends StatelessWidget {
     onClose: () => Navigator.pop(context),
     frame: (context, body, actions) => AlertDialog(
       backgroundColor: context.colors.sidebar,
-      title: const Text('Verify by comparing emoji'),
+      title: Text(context.l.verifyByComparingEmoji),
       content: SizedBox(width: 440, child: body),
       actions: actions,
     ),
@@ -228,8 +229,8 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
     );
     final (Widget body, List<Widget> actions) = switch ((_error, _step)) {
       (final String error, _) => (
-        Text('Couldn\'t verify: ${errorText(error)}', style: TextStyle(color: c.mention)),
-        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
+        Text(context.l.couldntVerify(errorText(error)), style: TextStyle(color: c.mention)),
+        [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, null || VerificationStep_Waiting()) => (
         waiting(
@@ -238,7 +239,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
               : 'Open Miscord, or Element, on $other and accept the request there. '
                     'It\'s waiting for you.',
         ),
-        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+        [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Incoming()) when !person && _canVouch == false => (
         text(
@@ -246,7 +247,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
           'your account\'s keys, so matching emoji here wouldn\'t verify it. Accept on a session verified with '
           'your recovery key instead, or verify this one with the key first (Element calls it the Security Key).',
         ),
-        [TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: const Text('Decline'))],
+        [TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: Text(context.l.decline))],
       ),
       (_, VerificationStep_Incoming()) => (
         text(
@@ -256,13 +257,13 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
               : 'Another of your sessions asks to be verified. Accept on this device only if you just asked for it.',
         ),
         [
-          TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: const Text('Decline')),
-          FilledButton(onPressed: _busy ? null : () => _do((f) => f.accept()), child: const Text('Accept')),
+          TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: Text(context.l.decline)),
+          FilledButton(onPressed: _busy ? null : () => _do((f) => f.accept()), child: Text(context.l.accept)),
         ],
       ),
       (_, VerificationStep_Ready()) => (
         waiting('Getting the emoji…'),
-        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+        [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Emojis(:final field0)) => (
         Column(
@@ -287,18 +288,18 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
           TextButton(
             onPressed: _busy ? null : () => _do((f) => f.mismatch()),
             // The dialog's button theme outranks a style's colour.
-            child: Text('They don\'t match', style: TextStyle(color: c.mention)),
+            child: Text(context.l.theyDontMatch, style: TextStyle(color: c.mention)),
           ),
-          FilledButton(onPressed: _busy ? null : () => _do((f) => f.confirm()), child: const Text('They match')),
+          FilledButton(onPressed: _busy ? null : () => _do((f) => f.confirm()), child: Text(context.l.theyMatch)),
         ],
       ),
       (_, VerificationStep_Confirmed()) => (
         waiting('Waiting for $other to say they match too…'),
-        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+        [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Done()) when widget.trusted != null && _trusted == null => (
         waiting('They match. Waiting for your other session to vouch for this one…'),
-        [TextButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
+        [TextButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, VerificationStep_Done()) when _trusted == false => (
         text(
@@ -308,7 +309,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
           'again, and send the logs from both (Settings → Troubleshooting) if it still fails. Verifying here with your '
           'recovery key (Element calls it the Security Key) always works.',
         ),
-        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, VerificationStep_Done()) => (
         Row(
@@ -325,11 +326,11 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
             ),
           ],
         ),
-        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Done'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.done))],
       ),
       (_, VerificationStep_Cancelled(:final field0)) => (
         text('Verification stopped: ${field0.isEmpty ? 'cancelled' : field0}'),
-        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
     };
     return widget.frame(context, body, actions);

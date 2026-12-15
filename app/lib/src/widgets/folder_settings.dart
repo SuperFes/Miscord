@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../screens/profile_editor.dart' show AccentPicker;
 import '../server_folders.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
+import '../l10n.dart';
 
 /// A folder's name and colour, as Discord's "Folder Settings"; the folder
 /// as changed, or null if cancelled.
@@ -51,7 +52,7 @@ class _FolderSettingsState extends State<_FolderSettings> {
 
   @override
   Widget build(BuildContext context) => SetupDialog(
-    title: 'Folder settings',
+    title: context.l.folderSettings,
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -75,8 +76,8 @@ class _FolderSettingsState extends State<_FolderSettings> {
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      WorkingButton(label: 'Done', working: false, onPressed: _done),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+      WorkingButton(label: context.l.done, working: false, onPressed: _done),
     ],
   );
 }

@@ -28,6 +28,7 @@ import 'playing_now.dart';
 import 'roles.dart';
 import 'server_tags.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
 /// beside what was clicked.
@@ -115,7 +116,7 @@ Future<void> showProfileCard(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close profile',
+    barrierLabel: context.l.closeProfile,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 120),
     transitionBuilder: (_, animation, _, child) => FadeTransition(
@@ -407,7 +408,7 @@ class _NoteFieldState extends State<NoteField> {
       _saved = before;
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text('Couldn\'t keep the note: ${errorText(e)}')));
+            ?.showSnackBar(SnackBar(content: Text(context.l.couldntKeepTheNote(errorText(e)))));
       }
     }
   }
@@ -436,7 +437,7 @@ class _NoteFieldState extends State<NoteField> {
       decoration: InputDecoration(
         isDense: true,
         filled: false,
-        hintText: 'Click to add a note',
+        hintText: context.l.clickToAddANote,
         hintStyle: TextStyle(color: c.textFaint, fontSize: 13),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -628,7 +629,7 @@ class ProfileCardView extends StatelessWidget {
                   child: Row(
                     children: [
                       Tooltip(
-                        message: 'Both accounts carry a claim signed by the same key',
+                        message: context.l.bothAccountsCarryAClaimSigned,
                         child: Icon(Icons.verified_rounded, size: 16, color: c.online),
                       ),
                       const SizedBox(width: 6),
@@ -709,7 +710,7 @@ class ProfileCardView extends StatelessWidget {
                                 const DiscordTag(size: 12),
                               ] else if (card?.serverTag case final worn?) ...[
                                 const SizedBox(width: 8),
-                                ServerTagChip(tag: worn.tag, size: 12, tooltip: 'Server tag'),
+                                ServerTagChip(tag: worn.tag, size: 12, tooltip: context.l.serverTag),
                               ],
                             ],
                           ),
@@ -722,9 +723,9 @@ class ProfileCardView extends StatelessWidget {
                                 Text('$global  ·  ', style: TextStyle(color: c.textMuted, fontSize: 13)),
                               Pressable(
                                 onTap: () => Clipboard.setData(ClipboardData(text: userId)),
-                                label: 'Copy user ID $userId',
+                                label: context.l.copyUserId(userId),
                                 child: Tooltip(
-                                  message: 'Copy user ID',
+                                  message: context.l.copyUserId2,
                                   child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
                                 ),
                               ),
@@ -767,7 +768,7 @@ class ProfileCardView extends StatelessWidget {
                                   ? OutlinedButton.icon(
                                       onPressed: onEdit,
                                       icon: const Icon(Icons.edit_rounded, size: 18),
-                                      label: const Text('Edit profile'),
+                                      label: Text(context.l.editProfile),
                                     )
                                   : FilledButton.icon(
                                       onPressed: onMessage,
@@ -776,7 +777,11 @@ class ProfileCardView extends StatelessWidget {
                                         foregroundColor: readableOn(buttonColor),
                                       ),
                                       icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                                      label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
+                                      label: Text(
+                                        context.l.message(shown),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                             ),
                           ],
@@ -820,7 +825,7 @@ class ProfileCardView extends StatelessWidget {
                                 Icon(Icons.verified_user_rounded, size: 16, color: c.online),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Verified',
+                                  context.l.verified,
                                   style: TextStyle(color: c.online, fontWeight: FontWeight.w600),
                                 ),
                               ],
@@ -832,7 +837,7 @@ class ProfileCardView extends StatelessWidget {
                                 Icon(Icons.gpp_maybe_rounded, size: 16, color: c.textFaint),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Not verified',
+                                  context.l.notVerified,
                                   style: TextStyle(color: c.textMuted, fontWeight: FontWeight.w600),
                                 ),
                               ],
@@ -844,7 +849,7 @@ class ProfileCardView extends StatelessWidget {
                                 child: OutlinedButton.icon(
                                   onPressed: onVerify,
                                   icon: const Icon(Icons.verified_user_outlined, size: 18),
-                                  label: const Text('Verify by comparing emoji'),
+                                  label: Text(context.l.verifyByComparingEmoji),
                                 ),
                               ),
                             ],
@@ -946,7 +951,7 @@ class _AddRoleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Tooltip(
-      message: 'Add role',
+      message: context.l.addRole,
       child: Material(
         color: c.elevated,
         shape: context.shapes.control(6),
@@ -1003,7 +1008,7 @@ class _StatusBubble extends StatelessWidget {
             Icon(Icons.add_reaction_outlined, size: 18, color: c.textMuted),
             const SizedBox(width: 6),
             Flexible(
-              child: Text('Set a status', style: TextStyle(color: c.textMuted, fontSize: 14)),
+              child: Text(context.l.setAStatus, style: TextStyle(color: c.textMuted, fontSize: 14)),
             ),
           ] else ...[
             if (emoji.isNotEmpty) Text(emoji, style: const TextStyle(fontSize: 16)),

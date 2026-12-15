@@ -14,6 +14,7 @@ import '../errors.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
+import '../l10n.dart';
 
 /// The account data the choices are kept in.
 const activitySettingsKind = 'com.miscord.activity_settings';
@@ -353,7 +354,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         title('Where it\'s shown'),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
-          segments: const [
+          segments: [
             ButtonSegment(value: false, label: Text('Everywhere')),
             ButtonSegment(value: true, label: Text('Servers you choose')),
           ],
@@ -426,14 +427,14 @@ class _ActivitySettingsState extends State<ActivitySettings> {
                 controller: _adding,
                 style: TextStyle(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'A game or player',
+                  hintText: context.l.aGameOrPlayer,
                   hintStyle: TextStyle(color: c.textFaint),
                 ),
                 onSubmitted: (_) => _hide(),
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(onPressed: _hide, child: const Text('Add')),
+            TextButton(onPressed: _hide, child: Text(context.l.add2)),
           ],
         ),
         if (widget.programs != null) ...[
@@ -452,7 +453,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
               title: Text(game.name, style: TextStyle(color: c.text)),
               subtitle: Text(game.program, style: TextStyle(color: c.textMuted)),
               trailing: IconButton(
-                tooltip: 'Forget ${game.name}',
+                tooltip: context.l.forget(game.name),
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => _set(_choices.copyWith(own: [..._choices.own]..remove(game))),
               ),
@@ -462,7 +463,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
             child: TextButton.icon(
               onPressed: on && _choices.games ? _addGame : null,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add a game'),
+              label: Text(context.l.addAGame),
             ),
           ),
         ],
@@ -529,8 +530,8 @@ class _AddGameDialogState extends State<AddGameDialog> {
     final c = context.colors;
     final filter = programKey(_program.text);
     return SetupDialog(
-      title: 'Add a game',
-      subtitle: 'Start it first, and it\'ll be in the list',
+      title: context.l.addAGame,
+      subtitle: context.l.startItFirstAndItllBe,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -540,7 +541,7 @@ class _AddGameDialogState extends State<AddGameDialog> {
             autofocus: true,
             style: TextStyle(color: c.text),
             decoration: InputDecoration(
-              hintText: 'Pick one below, or type its name',
+              hintText: context.l.pickOneBelowOrTypeIts,
               hintStyle: TextStyle(color: c.textFaint),
             ),
           ),
@@ -553,7 +554,7 @@ class _AddGameDialogState extends State<AddGameDialog> {
                 if (!snap.hasData) {
                   return snap.hasError
                       ? Center(
-                          child: Text('Couldn\'t see what\'s running', style: TextStyle(color: c.textMuted)),
+                          child: Text(context.l.couldntSeeWhatsRunning, style: TextStyle(color: c.textMuted)),
                         )
                       : const Center(child: CircularProgressIndicator());
                 }
@@ -563,7 +564,7 @@ class _AddGameDialogState extends State<AddGameDialog> {
                 ];
                 if (shown.isEmpty) {
                   return Center(
-                    child: Text('Nothing running by that name', style: TextStyle(color: c.textMuted)),
+                    child: Text(context.l.nothingRunningByThatName, style: TextStyle(color: c.textMuted)),
                   );
                 }
                 return ListView.builder(
@@ -584,7 +585,7 @@ class _AddGameDialogState extends State<AddGameDialog> {
             controller: _name,
             style: TextStyle(color: c.text),
             decoration: InputDecoration(
-              hintText: 'What others see',
+              hintText: context.l.whatOthersSee,
               hintStyle: TextStyle(color: c.textFaint),
             ),
             onChanged: (_) => _named = true,
@@ -593,8 +594,8 @@ class _AddGameDialogState extends State<AddGameDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        WorkingButton(label: 'Add', working: false, onPressed: _ready ? _add : null),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        WorkingButton(label: context.l.add2, working: false, onPressed: _ready ? _add : null),
       ],
     );
   }
@@ -667,14 +668,14 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
     final choices = _choices;
     final enabled = choices?.enabled ?? false;
     return SetupDialog(
-      title: 'Privacy in ${widget.serverName}',
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      title: context.l.privacyIn(widget.serverName),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
       body: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: enabled && choices!.shownIn(widget.serverId),
         onChanged: enabled ? _set : null,
         title: Text(
-          'Show what you\'re playing',
+          context.l.showWhatYourePlaying,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
         subtitle: Text(
@@ -723,7 +724,7 @@ class _ServerActivitySwitchState extends State<ServerActivitySwitch> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _on = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -734,12 +735,8 @@ class _ServerActivitySwitchState extends State<ServerActivitySwitch> {
       contentPadding: EdgeInsets.zero,
       value: _on ?? false,
       onChanged: _on == null ? null : _set,
-      title: Text('Members can show what they\'re playing', style: TextStyle(color: c.text)),
-      subtitle: Text(
-        'For members who choose server by server which servers see their music and games. Others show it on '
-        'their profile, whatever this says',
-        style: TextStyle(color: c.textFaint, fontSize: 12),
-      ),
+      title: Text(context.l.membersCanShowWhatTheyrePlaying, style: TextStyle(color: c.text)),
+      subtitle: Text(context.l.forMembersWhoChooseServerBy, style: TextStyle(color: c.textFaint, fontSize: 12)),
     );
   }
 }

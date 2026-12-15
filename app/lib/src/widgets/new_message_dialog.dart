@@ -7,6 +7,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// A conversation the dialog opened or created.
 typedef StartedDm = ({String roomId, String name, bool group, bool selfNote});
@@ -182,14 +183,11 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'New message',
+                context.l.newMessage,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Pick one person for a DM, or up to ${maxGroupDm - 1} for a group DM.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
+              Text(context.l.pickOnePersonForADm(maxGroupDm - 1), style: TextStyle(color: c.textMuted, fontSize: 13)),
               const SizedBox(height: 14),
               if (_selected.isNotEmpty)
                 Padding(
@@ -218,7 +216,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
                 onChanged: onQueryChanged,
                 style: TextStyle(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Name or @user:server',
+                  hintText: context.l.nameOrUserServer,
                   prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
                   suffixIcon: searching
                       ? const Padding(
@@ -239,7 +237,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: _starting ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+                  TextButton(onPressed: _starting ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: _selected.isEmpty || _starting ? null : _start,
@@ -334,11 +332,11 @@ class NoteToSelfRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Note to self',
+                      context.l.noteToSelf,
                       style: TextStyle(color: enabled ? c.text : c.textFaint, fontWeight: FontWeight.w600),
                     ),
                     Text(
-                      'Notes, links and drafts only you can see',
+                      context.l.notesLinksAndDraftsOnlyYou,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: c.textFaint, fontSize: 12),

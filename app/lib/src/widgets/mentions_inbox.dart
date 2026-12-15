@@ -9,6 +9,7 @@ import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/threads.dart' show threadIcon;
 import 'avatar.dart';
 import 'swipe_dismiss.dart';
+import '../l10n.dart';
 
 const mentionsIcon = Icons.alternate_email_rounded;
 
@@ -115,13 +116,13 @@ class _MentionsInboxState extends State<MentionsInbox> {
       builder: (context) => AlertDialog(
         backgroundColor: c.sidebar,
         title: Text(count == 1 ? 'Clear 1 mention?' : 'Clear $count mentions?'),
-        content: const Text('They leave your inbox for good. The messages stay where they are.'),
+        content: Text(context.l.theyLeaveYourInboxForGood),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear'),
+            child: Text(context.l.clear),
           ),
         ],
       ),
@@ -164,7 +165,7 @@ class _MentionsInboxState extends State<MentionsInbox> {
                 ),
               ),
               IconButton(
-                tooltip: 'Clear all',
+                tooltip: context.l.clearAll,
                 onPressed: shown.isEmpty ? null : _clearAll,
                 icon: Icon(Icons.done_all_rounded, size: 22, color: c.textMuted),
               ),
@@ -214,7 +215,7 @@ class _MentionsInboxState extends State<MentionsInbox> {
                       padding: EdgeInsets.all(8),
                       child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
                     )
-                  : TextButton(onPressed: _loadMore, child: const Text('Load older mentions')),
+                  : TextButton(onPressed: _loadMore, child: Text(context.l.loadOlderMentions)),
             ),
         ],
       ),
@@ -327,7 +328,7 @@ class _MentionGroup extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Jump',
+                    context.l.jump,
                     style: TextStyle(color: c.textMuted, fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                   Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
@@ -401,7 +402,7 @@ class _MentionRowState extends State<_MentionRow> {
                           const SizedBox(width: 8),
                           Icon(threadIcon, size: 14, color: c.textFaint),
                           const SizedBox(width: 3),
-                          Text('in a thread', style: TextStyle(color: c.textFaint, fontSize: 12)),
+                          Text(context.l.inAThread, style: TextStyle(color: c.textFaint, fontSize: 12)),
                         ],
                       ],
                     ),
@@ -421,7 +422,7 @@ class _MentionRowState extends State<_MentionRow> {
                   opacity: _hover ? 1 : 0,
                   duration: const Duration(milliseconds: 120),
                   child: IconButton(
-                    tooltip: 'Dismiss',
+                    tooltip: context.l.dismiss,
                     visualDensity: VisualDensity.compact,
                     iconSize: 18,
                     onPressed: widget.onDismiss,

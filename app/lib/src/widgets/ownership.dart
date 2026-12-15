@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'roles.dart' show matchesMember;
 import 'server_setup.dart' show SetupDialog;
+import '../l10n.dart';
 
 /// Asks before deleting [name], which needs its name typed, as Discord
 /// asks. True to go ahead.
@@ -50,24 +51,22 @@ class _DeleteServerDialogState extends State<_DeleteServerDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return SetupDialog(
-      title: 'Delete \'${widget.name}\'?',
-      subtitle:
-          'Everyone is taken out of the server and all its channels, which close for good. Matrix keeps what '
-          'was said on each member\'s homeserver, but nobody can get back in. This can\'t be undone.',
+      title: context.l.delete3(widget.name),
+      subtitle: context.l.everyoneIsTakenOutOfThe,
       body: TextField(
         controller: _typed,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Type the server\'s name to confirm'),
+        decoration: InputDecoration(labelText: context.l.typeTheServersNameToConfirm),
         onSubmitted: (_) {
           if (_matches) Navigator.pop(context, true);
         },
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _matches ? () => Navigator.pop(context, true) : null,
-          child: const Text('Delete server'),
+          child: Text(context.l.deleteServer),
         ),
       ],
     );
@@ -141,7 +140,7 @@ class _HandOverDialogState extends State<_HandOverDialog> {
     final chosen = _chosen;
     if (chosen != null) {
       return SetupDialog(
-        title: 'Hand ${widget.server} to ${chosen.name}?',
+        title: context.l.handTo(widget.server, chosen.name),
         subtitle: widget.creator
             ? '${chosen.name} becomes an owner, with every power over the server, its channels and roles. You '
                   'created it, so Matrix keeps you an owner too.'
@@ -153,18 +152,15 @@ class _HandOverDialogState extends State<_HandOverDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _stepDown,
                 onChanged: (v) => setState(() => _stepDown = v ?? true),
-                title: Text('Step down', style: TextStyle(color: c.text)),
-                subtitle: Text(
-                  'Keep only what your roles give you. Unticked, you\'re both owners.',
-                  style: TextStyle(color: c.textMuted, fontSize: 12),
-                ),
+                title: Text(context.l.stepDown, style: TextStyle(color: c.text)),
+                subtitle: Text(context.l.keepOnlyWhatYourRolesGive, style: TextStyle(color: c.textMuted, fontSize: 12)),
               ),
         actions: [
-          TextButton(onPressed: () => setState(() => _chosen = null), child: const Text('Back')),
+          TextButton(onPressed: () => setState(() => _chosen = null), child: Text(context.l.back)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
             onPressed: () => Navigator.pop(context, (userId: chosen.userId, stepDown: !widget.creator && _stepDown)),
-            child: const Text('Transfer ownership'),
+            child: Text(context.l.transferOwnership),
           ),
         ],
       );
@@ -173,8 +169,8 @@ class _HandOverDialogState extends State<_HandOverDialog> {
     final members = _members;
     final found = [...?members?.where((m) => matchesMember(m, query))];
     return SetupDialog(
-      title: 'Transfer ownership',
-      subtitle: 'Who should own ${widget.server}? They need to be in it.',
+      title: context.l.transferOwnership,
+      subtitle: context.l.whoShouldOwnTheyNeedTo(widget.server),
       error: _error == null ? null : 'Couldn\'t load the members: $_error',
       body: Column(
         mainAxisSize: MainAxisSize.min,
@@ -183,8 +179,8 @@ class _HandOverDialogState extends State<_HandOverDialog> {
           TextField(
             controller: _search,
             autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Search members',
+            decoration: InputDecoration(
+              hintText: context.l.searchMembers,
               prefixIcon: Icon(Icons.search_rounded, size: 18),
             ),
           ),
@@ -217,7 +213,7 @@ class _HandOverDialogState extends State<_HandOverDialog> {
           ),
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel))],
     );
   }
 }

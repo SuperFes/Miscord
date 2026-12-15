@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'server_setup.dart' show OptionTile;
+import '../l10n.dart';
 
 /// What someone picked for link previews in one room.
 sealed class PreviewChoice {
@@ -46,7 +47,7 @@ class _LinkPreviewChoiceDialogState extends State<LinkPreviewChoiceDialog> {
     final c = context.colors;
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: Text('Link previews in ${widget.room}', style: TextStyle(color: c.text)),
+      title: Text(context.l.linkPreviewsIn(widget.room), style: TextStyle(color: c.text)),
       content: SizedBox(
         width: 420,
         child: RadioGroup<int>(
@@ -61,37 +62,37 @@ class _LinkPreviewChoiceDialogState extends State<LinkPreviewChoiceDialog> {
                 selected: _picked == 0,
                 icon: Icons.tune_rounded,
                 title: 'Default (${widget.current.defaultOn ? 'on' : 'off'})',
-                subtitle: 'Go by your privacy settings and the room\'s',
+                subtitle: context.l.goByYourPrivacySettingsAnd,
               ),
               const SizedBox(height: 8),
               OptionTile(
                 value: 1,
                 selected: _picked == 1,
                 icon: Icons.link_rounded,
-                title: 'On',
-                subtitle: 'Your homeserver fetches each linked page, so it sees the links, even here if encrypted',
+                title: context.l.onLabel,
+                subtitle: context.l.yourHomeserverFetchesEachLinkedPage,
               ),
               const SizedBox(height: 8),
               OptionTile(
                 value: 2,
                 selected: _picked == 2,
                 icon: Icons.link_off_rounded,
-                title: 'Off',
-                subtitle: 'Links stay plain links',
+                title: context.l.off,
+                subtitle: context.l.linksStayPlainLinks,
               ),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           onPressed: () => Navigator.pop<PreviewChoice>(context, switch (_picked) {
             1 => const PreviewOn(),
             2 => const PreviewOff(),
             _ => const PreviewDefault(),
           }),
-          child: const Text('Save'),
+          child: Text(context.l.save),
         ),
       ],
     );

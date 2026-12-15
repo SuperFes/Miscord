@@ -9,6 +9,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'server_setup.dart' show SetupDialog;
+import '../l10n.dart';
 
 /// What sort of conversation [room] is, on Home: [orphan] for a room in no
 /// server.
@@ -96,7 +97,12 @@ class ChatFolderBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
         children: [
-          chip(key: const ValueKey('folder-all'), label: 'All', selected: open == null, onTap: () => onOpen(null)),
+          chip(
+            key: const ValueKey('folder-all'),
+            label: context.l.all,
+            selected: open == null,
+            onTap: () => onOpen(null),
+          ),
           for (final f in folders)
             chip(
               key: ValueKey('folder-${f.id}'),
@@ -227,7 +233,7 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
                   key: const ValueKey('folder-emoji'),
                   controller: _emoji,
                   maxLength: 8,
-                  decoration: const InputDecoration(labelText: 'Emoji', counterText: ''),
+                  decoration: InputDecoration(labelText: context.l.emoji, counterText: ''),
                 ),
               ),
               const SizedBox(width: 10),
@@ -237,7 +243,11 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
                   controller: _name,
                   autofocus: widget.folder == null,
                   maxLength: 24,
-                  decoration: const InputDecoration(labelText: 'Name', hintText: 'Work, Family, Bots', counterText: ''),
+                  decoration: InputDecoration(
+                    labelText: context.l.name,
+                    hintText: context.l.workFamilyBots,
+                    counterText: '',
+                  ),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _save(),
                 ),
@@ -287,7 +297,7 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
           if (widget.conversations.length > 6)
             TextField(
               controller: _filter,
-              decoration: const InputDecoration(isDense: true, hintText: 'Find a conversation'),
+              decoration: InputDecoration(isDense: true, hintText: context.l.findAConversation),
               onChanged: (_) => setState(() {}),
             ),
           ConstrainedBox(
@@ -320,7 +330,7 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
                 if (widget.conversations.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Text('No conversations yet.', style: TextStyle(color: c.textFaint, fontSize: 13)),
+                    child: Text(context.l.noConversationsYet, style: TextStyle(color: c.textFaint, fontSize: 13)),
                   ),
               ],
             ),
@@ -332,9 +342,9 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
           TextButton(
             key: const ValueKey('folder-delete'),
             onPressed: () => Navigator.pop(context, FolderDeleted(folder.id)),
-            child: Text('Delete', style: TextStyle(color: c.mention)),
+            child: Text(context.l.delete2, style: TextStyle(color: c.mention)),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           key: const ValueKey('folder-save'),
           style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),

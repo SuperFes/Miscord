@@ -10,6 +10,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/message_tile.dart';
 import '../user_tags.dart';
+import '../l10n.dart';
 
 const _robin = '@robin:example.org';
 const _ash = '@ash:example.org';
@@ -43,7 +44,7 @@ class _ChatPreviewState extends State<ChatPreview> {
     },
   );
 
-  final _profiles = ProfileStore.fixed(const [
+  final _profiles = ProfileStore.fixed([
     UserCard(
       playing: [],
       userId: _robin,
@@ -60,7 +61,7 @@ class _ChatPreviewState extends State<ChatPreview> {
 
   final _tags = UserTagStore(
     Stream.value(
-      const UserTagsView(
+      UserTagsView(
         people: [
           PersonTags(
             userId: _ash,
@@ -123,7 +124,7 @@ class _ChatPreviewState extends State<ChatPreview> {
           'Robin',
           'Is anyone up for a game tonight?',
           3,
-          status: const UserStatus(emoji: '🎮', text: 'Looking for a group'),
+          status: UserStatus(emoji: '🎮', text: context.l.lookingForAGroup),
           localTime: _elsewhere,
         ),
         false,

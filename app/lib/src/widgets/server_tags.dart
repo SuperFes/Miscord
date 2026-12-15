@@ -9,6 +9,7 @@ import '../screens/profile_editor.dart' show ThemeColorsPicker;
 import '../theme.dart';
 import '../themes.dart' show contrast;
 import 'avatar.dart';
+import '../l10n.dart';
 
 /// One of the built-in badges a server's tag may carry.
 class TagBadge {
@@ -104,7 +105,7 @@ class DiscordTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Tooltip(
-      message: 'On Discord, speaking here through the bridge',
+      message: context.l.onDiscordSpeakingHereThroughThe,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: size * 0.12),
         decoration: ShapeDecoration(
@@ -112,7 +113,7 @@ class DiscordTag extends StatelessWidget {
           shape: context.shapes.control(size * 0.35),
         ),
         child: Text(
-          'DISCORD',
+          context.l.discord,
           maxLines: 1,
           style: TextStyle(
             color: c.textMuted,
@@ -169,7 +170,7 @@ class FlairTag extends StatelessWidget {
     if (worn == null) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(left: leading),
-      child: ServerTagChip(tag: worn.tag, size: size, tooltip: 'Server tag'),
+      child: ServerTagChip(tag: worn.tag, size: size, tooltip: context.l.serverTag),
     );
   }
 }
@@ -248,7 +249,7 @@ class ServerTagEditor extends StatelessWidget {
                   textCapitalization: TextCapitalization.characters,
                   onChanged: onTextChanged,
                   decoration: InputDecoration(
-                    hintText: 'TAG',
+                    hintText: context.l.tag,
                     counterText: '',
                     isDense: true,
                     filled: true,
@@ -276,7 +277,7 @@ class ServerTagEditor extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       if (letters.isEmpty)
-                        Text('no tag', style: TextStyle(color: c.textFaint, fontSize: 12))
+                        Text(context.l.noTag, style: TextStyle(color: c.textFaint, fontSize: 12))
                       else
                         ServerTagChip(
                           tag: ServerTag(text: letters, badge: badge, colors: colors),
@@ -324,10 +325,7 @@ class WornTagPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     if (tags.isEmpty) {
-      return Text(
-        'None of your servers has a tag yet. A server\'s admins can make one in its settings.',
-        style: TextStyle(color: c.textMuted, fontSize: 13),
-      );
+      return Text(context.l.noneOfYourServersHasA, style: TextStyle(color: c.textMuted, fontSize: 13));
     }
     Widget tile(WearableTag? t) {
       final selected = value == t?.serverId;

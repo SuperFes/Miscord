@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'home_list.dart' show ServerIcon;
 import 'profile_card.dart';
+import '../l10n.dart';
 
 /// Beside a one-to-one DM, as in Discord: the other person's profile and
 /// the servers you're both in.
@@ -78,7 +79,7 @@ class _DmProfilePanelState extends State<DmProfilePanel> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
                     child: Text(
-                      'MUTUAL SERVERS — ${mutual.length}',
+                      context.l.mutualServers(mutual.length),
                       style: TextStyle(
                         color: c.textMuted,
                         fontSize: 12,

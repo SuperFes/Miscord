@@ -18,6 +18,7 @@ import '../timeline/send_later.dart' show formatSendAt;
 import 'avatar.dart';
 import 'calendar_feed.dart';
 import 'event_repeat.dart';
+import '../l10n.dart';
 
 /// The icon for a server's events.
 const eventsIcon = Icons.event_rounded;
@@ -217,7 +218,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     } catch (err) {
       if (!mounted) return;
       setState(() => before == null ? _answers.remove(e.id) : _answers[e.id] = before);
-      _toast('Couldn\'t answer: ${errorText(err)}');
+      _toast(context.l.couldntAnswer(errorText(err)));
     }
   }
 
@@ -249,16 +250,14 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Cancel ${e.title}?'),
-        content: const Text(
-          'It stays on everyone\'s list for a day, marked cancelled, so nobody turns up for nothing.',
-        ),
+        title: Text(context.l.cancel2(e.title)),
+        content: Text(context.l.itStaysOnEveryonesListFor),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.keepIt)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention, minimumSize: const Size(0, 40)),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Cancel event'),
+            child: Text(context.l.cancelEvent),
           ),
         ],
       ),
@@ -281,15 +280,15 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Skip ${e.title} on ${l.formatMediumDate(at)}?'),
-        content: Text('Just $when is left out. The times after it stay as they are.'),
+        title: Text(context.l.skipOn(e.title, l.formatMediumDate(at))),
+        content: Text(context.l.justIsLeftOutTheTimes(when)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.keepIt)),
           FilledButton(
             key: const ValueKey('skip-event-confirm'),
             style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Skip this one'),
+            child: Text(context.l.skipThisOne),
           ),
         ],
       ),
@@ -328,7 +327,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
               if (_feeds)
                 IconButton(
                   key: const ValueKey('calendar-feed'),
-                  tooltip: 'Subscribe in your calendar',
+                  tooltip: context.l.subscribeInYourCalendar,
                   onPressed: () => showCalendarFeed(
                     context,
                     widget.client,
@@ -343,7 +342,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                   // A phone's header has room for its icon alone.
                   child: MediaQuery.sizeOf(context).width < 600
                       ? IconButton.filled(
-                          tooltip: 'Create event',
+                          tooltip: context.l.createEvent,
                           onPressed: _edit,
                           icon: const Icon(Icons.add_rounded),
                         )
@@ -351,7 +350,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                           style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
                           onPressed: _edit,
                           icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('Create event'),
+                          label: Text(context.l.createEvent),
                         ),
                 ),
             ],
@@ -360,14 +359,14 @@ class _ServerEventsViewState extends State<ServerEventsView> {
             child: switch ((events, _error)) {
               (null, final error?) => _Message(
                 icon: Icons.cloud_off_rounded,
-                title: 'Couldn\'t load the events',
+                title: context.l.couldntLoadTheEvents,
                 detail: errorText(error),
-                action: TextButton(onPressed: _load, child: const Text('Try again')),
+                action: TextButton(onPressed: _load, child: Text(context.l.tryAgain)),
               ),
               (null, _) => const Center(child: CircularProgressIndicator()),
               (final events?, _) when events.events.isEmpty => _Message(
                 icon: eventsIcon,
-                title: 'Nothing planned yet',
+                title: context.l.nothingPlannedYet,
                 detail: canManage
                     ? 'Plan a game night, a watch party or a meetup: everyone sees it here, and can say they\'re going.'
                     : 'When something\'s planned it shows here, and you can say you\'re going.',
@@ -375,7 +374,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                     ? FilledButton(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                         onPressed: _edit,
-                        child: const Text('Create event'),
+                        child: Text(context.l.createEvent),
                       )
                     : null,
               ),
@@ -577,7 +576,7 @@ Future<void> addToCalendar(BuildContext context, ServerEvent e, {String? place, 
     await file.writeAsString(eventIcs(e, place: place, serverName: serverName));
     final result = await OpenFilex.open(file.path, type: 'text/calendar');
     if (result.type != ResultType.done) {
-      messenger?.showSnackBar(const SnackBar(content: Text('No calendar app here takes events.')));
+      messenger?.showSnackBar(SnackBar(content: Text('No calendar app here takes events.')));
     }
   } catch (err) {
     messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t add it to your calendar: ${errorText(err)}')));
@@ -645,8 +644,8 @@ class EventCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: ShapeDecoration(color: c.online, shape: context.shapes.control(4)),
-            child: const Text(
-              'LIVE',
+            child: Text(
+              context.l.live,
               style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5),
             ),
           ),
@@ -693,7 +692,7 @@ class EventCard extends StatelessWidget {
               Expanded(child: when),
               if (onEdit != null || onCancel != null || onCalendar != null || onSkip != null)
                 PopupMenuButton<String>(
-                  tooltip: 'More',
+                  tooltip: context.l.more,
                   icon: Icon(Icons.more_horiz_rounded, color: c.textMuted, size: 20),
                   onSelected: (choice) => switch (choice) {
                     'edit' => onEdit?.call(),
@@ -703,14 +702,14 @@ class EventCard extends StatelessWidget {
                   },
                   itemBuilder: (_) => [
                     if (onCalendar != null && !e.cancelled)
-                      const PopupMenuItem(value: 'calendar', child: Text('Add to calendar')),
-                    if (onEdit != null && !e.cancelled) const PopupMenuItem(value: 'edit', child: Text('Edit event')),
+                      PopupMenuItem(value: 'calendar', child: Text(context.l.addToCalendar)),
+                    if (onEdit != null && !e.cancelled) PopupMenuItem(value: 'edit', child: Text(context.l.editEvent)),
                     if (onSkip != null && !e.cancelled)
-                      const PopupMenuItem(value: 'skip', child: Text('Skip this one')),
+                      PopupMenuItem(value: 'skip', child: Text(context.l.skipThisOne)),
                     if (onCancel != null && !e.cancelled)
                       PopupMenuItem(
                         value: 'cancel',
-                        child: Text('Cancel event', style: TextStyle(color: c.mention)),
+                        child: Text(context.l.cancelEvent, style: TextStyle(color: c.mention)),
                       ),
                   ],
                 )
@@ -802,7 +801,7 @@ class EventCard extends StatelessWidget {
                     key: const ValueKey('interested'),
                     icon: Icons.star_outline_rounded,
                     on: Icons.star_rounded,
-                    label: 'Interested',
+                    label: context.l.interested,
                     selected: a?.mine == Going.interested,
                     onTap: () => onGoing!(a?.mine == Going.interested ? null : Going.interested),
                   ),
@@ -810,7 +809,7 @@ class EventCard extends StatelessWidget {
                     key: const ValueKey('going'),
                     icon: Icons.check_circle_outline_rounded,
                     on: Icons.check_circle_rounded,
-                    label: 'Going',
+                    label: context.l.going,
                     selected: a?.mine == Going.going,
                     onTap: () => onGoing!(a?.mine == Going.going ? null : Going.going),
                   ),
@@ -819,7 +818,7 @@ class EventCard extends StatelessWidget {
                       style: FilledButton.styleFrom(backgroundColor: c.online, minimumSize: const Size(0, 40)),
                       onPressed: onJoin,
                       icon: const Icon(Icons.volume_up_rounded, size: 18),
-                      label: const Text('Join'),
+                      label: Text(context.l.join),
                     ),
                 ],
               ),
@@ -1010,7 +1009,7 @@ class _EventEditorState extends State<_EventEditor> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          const DropdownMenuItem(value: custom, child: Text('Custom…')),
+          DropdownMenuItem(value: custom, child: Text(context.l.custom)),
         ],
         onChanged: (i) async {
           if (i == null) return;
@@ -1139,7 +1138,7 @@ class _EventEditorState extends State<_EventEditor> {
           ),
           if (onClear != null && at != null)
             IconButton(
-              tooltip: 'No end time',
+              tooltip: context.l.noEndTime,
               visualDensity: VisualDensity.compact,
               onPressed: onClear,
               icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
@@ -1161,9 +1160,9 @@ class _EventEditorState extends State<_EventEditor> {
         _heading('Where'),
         FitSegments<_Where>(
           segments: [
-            if (_voice.isNotEmpty) (value: _Where.channel, label: 'Voice', icon: Icons.volume_up_rounded),
-            (value: _Where.somewhere, label: 'Place', icon: Icons.place_outlined),
-            (value: _Where.link, label: 'Link', icon: Icons.link_rounded),
+            if (_voice.isNotEmpty) (value: _Where.channel, label: context.l.voice, icon: Icons.volume_up_rounded),
+            (value: _Where.somewhere, label: context.l.place, icon: Icons.place_outlined),
+            (value: _Where.link, label: context.l.link, icon: Icons.link_rounded),
           ],
           selected: _where,
           onChanged: (w) => setState(() => _where = w),
@@ -1185,10 +1184,7 @@ class _EventEditorState extends State<_EventEditor> {
           ),
           _Where.somewhere => TextField(
             controller: _somewhere,
-            decoration: const InputDecoration(
-              hintText: 'Joe\'s place, the park…',
-              prefixIcon: Icon(Icons.place_outlined),
-            ),
+            decoration: InputDecoration(hintText: context.l.joesPlaceThePark, prefixIcon: Icon(Icons.place_outlined)),
           ),
           _Where.link => TextField(
             controller: _link,
@@ -1202,7 +1198,7 @@ class _EventEditorState extends State<_EventEditor> {
           autofocus: widget.existing == null,
           textCapitalization: TextCapitalization.sentences,
           maxLength: 100,
-          decoration: const InputDecoration(hintText: 'Game night', counterText: ''),
+          decoration: InputDecoration(hintText: context.l.gameNight, counterText: ''),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -1210,7 +1206,7 @@ class _EventEditorState extends State<_EventEditor> {
           minLines: 2,
           maxLines: 6,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'What\'s happening, what to bring (optional)'),
+          decoration: InputDecoration(hintText: context.l.whatsHappeningWhatToBringOptional),
         ),
         _heading('When'),
         _timeButton('Starts', _start, () async {
@@ -1241,16 +1237,13 @@ class _EventEditorState extends State<_EventEditor> {
                   value: ch.roomId,
                   child: Text('#${ch.name ?? 'channel'}', overflow: TextOverflow.ellipsis),
                 ),
-              const DropdownMenuItem(value: null, child: Text('Don\'t announce it', overflow: TextOverflow.ellipsis)),
+              DropdownMenuItem(value: null, child: Text(context.l.dontAnnounceIt, overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) => setState(() => _announceIn = v),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'Posts the event there as a card people can answer; other Matrix apps show it as text.',
-              style: TextStyle(color: c.textFaint, fontSize: 12),
-            ),
+            child: Text(context.l.postsTheEventThereAsA, style: TextStyle(color: c.textFaint, fontSize: 12)),
           ),
         ],
       ],
@@ -1311,7 +1304,7 @@ class _EventEditorState extends State<_EventEditor> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   save,
                 ],
@@ -1382,7 +1375,8 @@ class _EventAnnouncementCardState extends State<EventAnnouncementCard> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t answer: ${errorText(e)}')));
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(context.l.couldntAnswer(errorText(e)))));
       }
     }
   }
@@ -1488,7 +1482,7 @@ class _EventsMonthState extends State<EventsMonth> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Previous month',
+                tooltip: context.l.previousMonth,
                 onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
                 icon: const Icon(Icons.chevron_left_rounded),
               ),
@@ -1500,7 +1494,7 @@ class _EventsMonthState extends State<EventsMonth> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next month',
+                tooltip: context.l.nextMonth,
                 onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
                 icon: const Icon(Icons.chevron_right_rounded),
               ),
@@ -1648,7 +1642,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
     } catch (err) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text('Couldn\'t answer: ${errorText(err)}')));
+            ?.showSnackBar(SnackBar(content: Text(context.l.couldntAnswer(errorText(err)))));
       }
       return;
     }
@@ -1731,16 +1725,16 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
           RoomHeader(
             name: 'Upcoming',
             icon: eventsIcon,
-            subtitle: 'Events in all your servers',
+            subtitle: context.l.eventsInAllYourServers,
             onBack: widget.onBack,
             actions: [_ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m))],
           ),
           Expanded(
             child: switch (events) {
               null => const Center(child: CircularProgressIndicator()),
-              [] => const _Message(
+              [] => _Message(
                 icon: eventsIcon,
-                title: 'Nothing coming up',
+                title: context.l.nothingComingUp,
                 detail: 'Events planned in your servers show here, soonest first.',
               ),
               _ => RefreshIndicator(
@@ -1777,7 +1771,7 @@ class _ListOrMonth extends StatelessWidget {
     child: SegmentedButton<bool>(
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
-      segments: const [
+      segments: [
         ButtonSegment(value: false, icon: Icon(Icons.view_agenda_outlined, size: 18), tooltip: 'List'),
         ButtonSegment(value: true, icon: Icon(Icons.calendar_month_rounded, size: 18), tooltip: 'Month'),
       ],

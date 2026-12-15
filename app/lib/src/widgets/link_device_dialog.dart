@@ -7,6 +7,7 @@ import '../rust/api/auth.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Signs in a new device from this one: it scans the code shown here, the
 /// account's server approves it, and this device hands over its keys, so
@@ -96,7 +97,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
       style: TextStyle(color: c.textMuted, height: 1.4),
     );
     final Widget body = switch ((_error, _step)) {
-      (final error?, _) => Text('Couldn\'t link it: ${errorText(error)}', style: TextStyle(color: c.mention)),
+      (final error?, _) => Text(context.l.couldntLinkIt(errorText(error)), style: TextStyle(color: c.mention)),
       (_, null) => const Center(
         child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
       ),
@@ -134,7 +135,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
             onSubmitted: (_) => _sendCode(),
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _sending ? null : _sendCode, child: const Text('Continue')),
+          FilledButton(onPressed: _sending ? null : _sendCode, child: Text(context.l.continueLabel)),
         ],
       ),
       (_, LinkStep_Approve(:final url)) => Column(
@@ -143,7 +144,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
           note('Approve the new device on the page that opened in your browser.'),
-          TextButton(onPressed: () => _open(url), child: const Text('Open it again')),
+          TextButton(onPressed: () => _open(url), child: Text(context.l.openItAgain)),
         ],
       ),
       (_, _) => Column(
@@ -157,7 +158,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: Text('Link a new device', style: TextStyle(color: c.text)),
+      title: Text(context.l.linkANewDevice, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),
       actions: [TextButton(onPressed: _close, child: Text(_error == null ? 'Cancel' : 'Close'))],
     );

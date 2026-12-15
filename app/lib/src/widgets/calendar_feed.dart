@@ -6,6 +6,7 @@ import '../errors.dart';
 import '../rust/api/client.dart';
 import '../rust/api/server_events.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Offers a server's events as a feed for the person's calendar app: a
 /// private link their homeserver's calendar service makes, which Google
@@ -94,7 +95,7 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
     final feed = _feed;
     final name = widget.serverName ?? 'this server';
     return AlertDialog(
-      title: const Text('Subscribe in your calendar'),
+      title: Text(context.l.subscribeInYourCalendar),
       scrollable: true,
       content: SizedBox(
         width: 440,
@@ -119,14 +120,14 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
                 key: const ValueKey('calendar-google'),
                 onPressed: _busy ? null : () => _open(feed.google),
                 icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: const Text('Add to Google Calendar'),
+                label: Text(context.l.addToGoogleCalendar),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const ValueKey('calendar-app'),
                 onPressed: _busy ? null : () => _open(feed.webcal),
                 icon: const Icon(Icons.event_available_rounded, size: 18),
-                label: const Text('Open in my calendar app'),
+                label: Text(context.l.openInMyCalendarApp),
               ),
               const SizedBox(height: 16),
               Container(
@@ -155,8 +156,7 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Outlook, Thunderbird and others: subscribe "from URL" with this link. It\'s yours alone: anyone '
-                'with it can see $name\'s events, so get a new one if it gets out.',
+                context.l.outlookThunderbirdAndOthersSubscribeFrom(name),
                 style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.4),
               ),
             ],
@@ -172,19 +172,19 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
           TextButton(
             key: const ValueKey('calendar-stop'),
             onPressed: _busy ? null : _stop,
-            child: Text('Stop feed', style: TextStyle(color: c.mention)),
+            child: Text(context.l.stopFeed, style: TextStyle(color: c.mention)),
           ),
           TextButton(
             key: const ValueKey('calendar-reset'),
             onPressed: _busy ? null : () => _get(reset: true),
-            child: const Text('New link'),
+            child: Text(context.l.newLink),
           ),
         ] else if (_stopped || (_error != null && feed == null))
           TextButton(
             onPressed: _busy ? null : () => _get(reset: _stopped),
             child: Text(_stopped ? 'Start again' : 'Try again'),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done)),
       ],
     );
   }

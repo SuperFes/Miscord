@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Shows the stream key for going live in [channel] from OBS.
 Future<void> showStreamKeyDialog(BuildContext context, MiscordClient client, Channel channel) => showDialog<void>(
@@ -135,8 +136,8 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
     final key = _key;
     final step = TextStyle(color: c.textMuted, fontSize: 13, height: 1.4);
     return SetupDialog(
-      title: 'Stream from OBS',
-      subtitle: 'Go live in ${widget.channelName}: your stream shows in its call as your screen.',
+      title: context.l.streamFromObs,
+      subtitle: context.l.goLiveInYourStreamShows(widget.channelName),
       error: _error,
       body: key == null
           ? SizedBox(
@@ -150,18 +151,9 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
                 const SizedBox(height: 14),
                 _field('Stream key', key.key, secret: true),
                 const SizedBox(height: 16),
-                Text(
-                  'In OBS 30 or newer: Settings → Stream, Service WHIP, then paste the server and the key '
-                  '(as the bearer token). Start Streaming to go live, and stop it to stop.',
-                  style: step,
-                ),
+                Text(context.l.inObs30OrNewerSettings, style: step),
                 const SizedBox(height: 8),
-                Text(
-                  'Your stream goes out as OBS encodes it, so set the encoder (H.264 is the safe choice) and a '
-                  'bitrate the people watching can keep up with. Keep the key to yourself: anyone with it can '
-                  'stream here as you.',
-                  style: step,
-                ),
+                Text(context.l.yourStreamGoesOutAsObs, style: step),
               ],
             ),
       actions: [
@@ -169,11 +161,11 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
           TextButton(
             onPressed: _working ? null : _remove,
             style: TextButton.styleFrom(foregroundColor: c.mention),
-            child: const Text('Remove key'),
+            child: Text(context.l.removeKey),
           ),
-          TextButton(onPressed: _working ? null : () => _load(true), child: const Text('New key')),
+          TextButton(onPressed: _working ? null : () => _load(true), child: Text(context.l.newKey)),
         ],
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done)),
       ],
     );
   }

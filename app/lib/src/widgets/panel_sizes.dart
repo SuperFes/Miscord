@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme.dart';
+import '../l10n.dart';
 
 /// A panel whose size can be dragged: its default, and how small and big it goes.
 enum Panel {
@@ -161,7 +162,7 @@ class _PanelEdgeState extends State<PanelEdge> {
       color: lit ? c.accent : Colors.transparent,
     );
     return Semantics(
-      label: 'Resize',
+      label: context.l.resize,
       child: MouseRegion(
         cursor: _horizontal ? SystemMouseCursors.resizeColumn : SystemMouseCursors.resizeRow,
         onEnter: (_) => setState(() => _hovered = true),

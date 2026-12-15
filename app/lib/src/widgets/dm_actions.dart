@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'home_list.dart' show isGroupDm;
+import '../l10n.dart';
 
 /// What a DM's menu can do besides notifications.
 class DmActions {
@@ -78,14 +79,14 @@ Future<bool> confirmLeaveGroup(BuildContext context, String name) async =>
       context: context,
       builder: (dialog) => AlertDialog(
         backgroundColor: dialog.colors.sidebar,
-        title: Text('Leave $name?'),
-        content: const Text('You won\'t get its messages any more, and someone will have to add you to come back.'),
+        title: Text(context.l.leave3(name)),
+        content: Text(context.l.youWontGetItsMessagesAny),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Leave group'),
+            child: Text(context.l.leaveGroup),
           ),
         ],
       ),
@@ -122,23 +123,20 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: context.colors.sidebar,
-    title: const Text('Rename group'),
+    title: Text(context.l.renameGroup),
     content: SizedBox(
       width: 400,
       child: TextField(
         controller: _name,
         autofocus: true,
         maxLength: 100,
-        decoration: const InputDecoration(
-          labelText: 'Group name',
-          helperText: 'Leave it empty to name it after who\'s in it.',
-        ),
+        decoration: InputDecoration(labelText: context.l.groupName, helperText: context.l.leaveItEmptyToNameIt),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Save')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: Text(context.l.save)),
     ],
   );
 }

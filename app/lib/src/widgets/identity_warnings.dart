@@ -12,6 +12,7 @@ import '../errors.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// What the banner says of [w].
 String identityWarningText(IdentityWarning w) {
@@ -65,7 +66,7 @@ class _IdentityWarningsState extends State<IdentityWarnings> {
       await widget.client.acknowledgeIdentity(userId: w.userId);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t do it: ${errorText(e)}')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldntDoIt(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _busy.remove(w.userId));
@@ -143,7 +144,8 @@ class _VerifiedSessionsOnlyTileState extends State<VerifiedSessionsOnlyTile> {
       widget.client.setVerifiedSessionsOnly(only: on);
       setState(() => _on = on);
     } catch (e) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -155,7 +157,7 @@ class _VerifiedSessionsOnlyTileState extends State<VerifiedSessionsOnlyTile> {
       contentPadding: EdgeInsets.zero,
       value: _on,
       onChanged: _set,
-      title: Text('Only sessions their owners verified', style: TextStyle(color: c.text)),
+      title: Text(context.l.onlySessionsTheirOwnersVerified, style: TextStyle(color: c.text)),
       subtitle: Text(
         [
           'Encrypted messages go only to sessions their owner verified, and ones from unverified sessions '

@@ -12,6 +12,7 @@ import 'avatar.dart';
 import 'call_settings.dart';
 import 'notify_menu.dart' show showContextMenu;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Height the [VoicePanel] adds to the user panel's card, divider
 /// included, for lists to leave room for.
@@ -166,17 +167,17 @@ class VoiceMemberRow extends StatelessWidget {
             ),
             if (mutedForUs)
               Tooltip(
-                message: 'Muted for you',
+                message: context.l.mutedForYou,
                 child: Icon(Icons.volume_off_rounded, size: 16, color: c.mention),
               )
             else if (deafened)
               Tooltip(
-                message: 'Deafened',
+                message: context.l.deafened,
                 child: Icon(Icons.headset_off_rounded, size: 16, color: c.mention),
               )
             else if (micOff)
               Tooltip(
-                message: 'Muted',
+                message: context.l.muted,
                 child: Icon(Icons.mic_off_rounded, size: 16, color: c.textFaint),
               ),
           ],
@@ -364,7 +365,7 @@ class VoicePanel extends StatelessWidget {
                         if (state.encrypted) ...[
                           const SizedBox(width: 4),
                           Tooltip(
-                            message: 'End-to-end encrypted',
+                            message: context.l.endToEndEncrypted,
                             child: Icon(Icons.lock_rounded, size: 12, color: c.textMuted),
                           ),
                         ],
@@ -385,7 +386,7 @@ class VoicePanel extends StatelessWidget {
             CameraButton(voice: voice),
             ScreenButton(voice: voice),
             IconButton(
-              tooltip: 'Call settings',
+              tooltip: context.l.callSettings,
               visualDensity: VisualDensity.compact,
               onPressed: () => showCallSettings(context, voice),
               icon: Icon(Icons.tune_rounded, size: 20, color: c.textMuted),
@@ -394,13 +395,13 @@ class VoicePanel extends StatelessWidget {
           ...actions,
           if (live)
             IconButton(
-              tooltip: 'Disconnect',
+              tooltip: context.l.disconnect,
               onPressed: voice.leave,
               icon: Icon(Icons.call_end_rounded, size: 20, color: c.mention),
             )
           else
             IconButton(
-              tooltip: 'Dismiss',
+              tooltip: context.l.dismiss,
               onPressed: voice.dismiss,
               icon: Icon(Icons.close_rounded, size: 20, color: c.textMuted),
             ),
@@ -494,7 +495,7 @@ class _ScreenButtonState extends State<ScreenButton> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
           child: Text(
-            'SHARE YOUR SCREEN',
+            context.l.shareYourScreen,
             style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
           ),
         ),
@@ -546,7 +547,7 @@ class TalkButton extends StatelessWidget {
     final held = voice.talking;
     return Semantics(
       button: true,
-      label: 'Hold to talk',
+      label: context.l.holdToTalk,
       child: Listener(
         onPointerDown: (_) => voice.talk(true),
         onPointerUp: (_) => voice.talk(false),
@@ -562,7 +563,7 @@ class TalkButton extends StatelessWidget {
               Icon(Icons.mic_rounded, size: 18, color: held ? Colors.white : c.text),
               const SizedBox(width: 4),
               Text(
-                'Talk',
+                context.l.talk,
                 style: TextStyle(color: held ? Colors.white : c.text, fontWeight: FontWeight.w600),
               ),
             ],
@@ -737,10 +738,7 @@ class VoiceChannelCard extends StatelessWidget {
                 ),
                 if (!canConnect && !ours) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    'You need a role with the Connect permission to join. Ask a moderator for one.',
-                    style: TextStyle(color: c.textMuted, fontSize: 13),
-                  ),
+                  Text(context.l.youNeedARoleWithThe, style: TextStyle(color: c.textMuted, fontSize: 13)),
                 ],
                 if (people.isNotEmpty) ...[
                   const SizedBox(height: 6),
@@ -792,16 +790,16 @@ class VoiceChannelCard extends StatelessWidget {
                 side: BorderSide(color: c.mention),
               ),
               onPressed: voice.leave,
-              child: const Text('Leave'),
+              child: Text(context.l.leave4),
             )
           else if (!canConnect)
             Tooltip(
-              message: 'Needs the Connect permission',
+              message: context.l.needsTheConnectPermission,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: null,
                 icon: const Icon(Icons.lock_rounded, size: 16),
-                label: const Text('Join voice'),
+                label: Text(context.l.joinVoice),
               ),
             )
           else
@@ -908,14 +906,14 @@ class IncomingCallCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Decline',
+                  tooltip: context.l.decline,
                   style: IconButton.styleFrom(backgroundColor: c.mentionFill, foregroundColor: Colors.white),
                   onPressed: () => voice.decline(ring.roomId),
                   icon: const Icon(Icons.call_end_rounded),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Accept',
+                  tooltip: context.l.accept,
                   style: IconButton.styleFrom(backgroundColor: c.online, foregroundColor: Colors.white),
                   onPressed: () => onAnswer(ring.roomId),
                   icon: const Icon(Icons.call_rounded),

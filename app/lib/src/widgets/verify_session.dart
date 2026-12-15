@@ -8,6 +8,7 @@ import '../rust/api/verification.dart';
 import '../theme.dart';
 import 'emoji_verification.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Verifies this session by comparing emoji with another of ours.
 Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client) => showDialog<void>(
@@ -41,9 +42,8 @@ class KeysChangedBanner extends StatelessWidget {
         spacing: 12,
         runSpacing: 4,
         children: [
-          const Text(
-            'This session\'s encryption keys changed, so your other sessions can\'t trust it again. '
-            'Sign in again to start a new session.',
+          Text(
+            context.l.thisSessionsEncryptionKeysChangedSo,
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
           ),
           FilledButton(
@@ -54,7 +54,7 @@ class KeysChangedBanner extends StatelessWidget {
               minimumSize: const Size(0, 36),
             ),
             onPressed: onSignInAgain,
-            child: const Text('Sign in again'),
+            child: Text(context.l.signInAgain),
           ),
         ],
       ),
@@ -100,7 +100,7 @@ class VerifyBanner extends StatelessWidget {
                 barrierDismissible: false,
                 builder: (_) => RecoveryDialog(client: client),
               ),
-              child: const Text('Set up backup'),
+              child: Text(context.l.setUpBackup),
             ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
@@ -115,7 +115,7 @@ class VerifyBanner extends StatelessWidget {
                     context: context,
                     builder: (_) => VerifyDialog(client: client),
                   ),
-            child: const Text('Verify'),
+            child: Text(context.l.verify),
           ),
         ],
       ),
@@ -155,7 +155,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Session verified. Older messages will decrypt as they load.')));
+          .showSnackBar(SnackBar(content: Text(context.l.sessionVerifiedOlderMessagesWillDecrypt)));
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     } finally {
@@ -168,18 +168,14 @@ class _VerifyDialogState extends State<VerifyDialog> {
     final c = context.colors;
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: const Text('Verify this session'),
+      title: Text(context.l.verifyThisSession),
       content: SizedBox(
         width: 440,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Enter the recovery key (Element calls it the Security Key) or the recovery passphrase '
-              'you set up for this account.',
-              style: TextStyle(color: c.textMuted),
-            ),
+            Text(context.l.enterTheRecoveryKeyElementCalls, style: TextStyle(color: c.textMuted)),
             const SizedBox(height: 16),
             TextField(
               controller: _key,
@@ -189,7 +185,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
               autocorrect: false,
               onSubmitted: (_) => _busy ? null : _submit(),
               decoration: InputDecoration(
-                labelText: 'Recovery key or passphrase',
+                labelText: context.l.recoveryKeyOrPassphrase,
                 suffixIcon: IconButton(
                   tooltip: _hidden ? 'Show the key' : 'Hide the key',
                   onPressed: () => setState(() => _hidden = !_hidden),
@@ -212,7 +208,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
                           builder: (_) => ResetIdentityDialog(client: widget.client),
                         );
                       },
-                child: const Text('Lost your recovery key and every other session?'),
+                child: Text(context.l.lostYourRecoveryKeyAndEvery),
               ),
             ),
           ],
@@ -227,15 +223,15 @@ class _VerifyDialogState extends State<VerifyDialog> {
                   final navigator = Navigator.of(context)..pop();
                   verifyWithAnotherDevice(navigator.context, widget.client);
                 },
-          child: const Text('Use another device'),
+          child: Text(context.l.useAnotherDevice),
         ),
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
           onPressed: _busy ? null : _submit,
           child: _busy
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Verify'),
+              : Text(context.l.verify),
         ),
       ],
     );
@@ -375,7 +371,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
           enableSuggestions: false,
           autocorrect: false,
           onSubmitted: (p) => p.isEmpty ? null : _finish(password: p),
-          decoration: const InputDecoration(labelText: 'Password'),
+          decoration: InputDecoration(labelText: context.l.password),
         ),
       ],
       _ResetStep.browser => [
@@ -399,7 +395,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: const Text('Reset your identity'),
+      title: Text(context.l.resetYourIdentity),
       content: SizedBox(
         width: 460,
         child: Column(
@@ -415,7 +411,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _step == _ResetStep.starting ? null : _cancel, child: const Text('Cancel')),
+        TextButton(onPressed: _step == _ResetStep.starting ? null : _cancel, child: Text(context.l.cancel)),
         switch (_step) {
           _ResetStep.warning || _ResetStep.starting => FilledButton(
             style: FilledButton.styleFrom(
@@ -429,21 +425,21 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Reset'),
+                : Text(context.l.reset),
           ),
           _ResetStep.password => ListenableBuilder(
             listenable: _password,
             builder: (context, _) => FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
               onPressed: _password.text.isEmpty ? null : () => _finish(password: _password.text),
-              child: const Text('Confirm'),
+              child: Text(context.l.confirm),
             ),
           ),
           _ResetStep.browser => FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
             onPressed: _approve,
             icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: const Text('Open account page'),
+            label: Text(context.l.openAccountPage),
           ),
           _ResetStep.unsupported || _ResetStep.finishing => const SizedBox.shrink(),
         },
@@ -553,9 +549,9 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                     obscureText: true,
                     enableSuggestions: false,
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Passphrase (optional)',
-                      helperText: 'Something you\'ll remember, to use instead of the key',
+                    decoration: InputDecoration(
+                      labelText: context.l.passphraseOptional,
+                      helperText: context.l.somethingYoullRememberToUseInstead,
                     ),
                   ),
                   if (_error != null) ...[
@@ -575,10 +571,10 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                 icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
                 label: Text(_copied ? 'Copied' : 'Copy'),
               ),
-              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('I\'ve saved it')),
+              FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l.iveSavedIt)),
             ]
           : [
-              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
                 onPressed: _busy ? null : _start,
@@ -631,7 +627,7 @@ class NewSessionBanner extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(
-                  'New sign-in to your account: $name. Was this you?',
+                  context.l.newSignInToYourAccount(name),
                   style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
                 ),
                 if (canVerify)
@@ -653,7 +649,7 @@ class NewSessionBanner extends StatelessWidget {
                         ),
                       );
                     },
-                    child: const Text('Yes, verify it'),
+                    child: Text(context.l.yesVerifyIt),
                   ),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
@@ -662,13 +658,13 @@ class NewSessionBanner extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: onReview,
-                  child: const Text('Review sessions'),
+                  child: Text(context.l.reviewSessions),
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'It was me',
+            tooltip: context.l.itWasMe,
             onPressed: () => client.dismissNewSession(deviceId: session.deviceId),
             icon: const Icon(Icons.close_rounded, color: ink, size: 20),
           ),

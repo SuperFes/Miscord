@@ -13,6 +13,7 @@ import 'home_list.dart' show dmBadgeCount;
 import 'notify_menu.dart' show showContextMenu;
 import 'server_setup.dart' show ServerActions, sharesLinks;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Most unread DMs shown under Home before the servers.
 const _maxRailDms = 5;
@@ -121,7 +122,7 @@ class _ServerRailState extends State<ServerRail> {
         await widget.onMoveServer!(id, before);
       }
     } catch (e) {
-      if (mounted) _toast('Couldn\'t move it: ${errorText(e)}');
+      if (mounted) _toast(context.l.couldntMoveIt(errorText(e)));
     } finally {
       if (mounted && identical(_moved, next)) setState(() => _moved = null);
     }
@@ -131,7 +132,7 @@ class _ServerRailState extends State<ServerRail> {
     try {
       await widget.onFoldersChanged!(folders);
     } catch (e) {
-      if (mounted) _toast('Couldn\'t change the folder: ${errorText(e)}');
+      if (mounted) _toast(context.l.couldntChangeTheFolder(errorText(e)));
     }
   }
 
@@ -484,7 +485,7 @@ class _ServerRailState extends State<ServerRail> {
             ),
           ],
           RailIcon(
-            tooltip: 'Home',
+            tooltip: context.l.home,
             selected: selected == null,
             mentions: invites,
             onTap: () => onSelect(null),
@@ -503,7 +504,7 @@ class _ServerRailState extends State<ServerRail> {
                 children: [
                   if (_arranging)
                     RailIcon(
-                      tooltip: 'Done arranging',
+                      tooltip: context.l.doneArranging,
                       selected: false,
                       accentIdle: true,
                       onTap: () => setState(() => _arranging = false),
@@ -511,7 +512,7 @@ class _ServerRailState extends State<ServerRail> {
                     ),
                   for (final item in items) _item(item),
                   RailIcon(
-                    tooltip: 'Add a server',
+                    tooltip: context.l.addAServer,
                     selected: false,
                     accentIdle: true,
                     onTap: onAddServer,
@@ -519,7 +520,7 @@ class _ServerRailState extends State<ServerRail> {
                   ),
                   if (onDiscover case final onDiscover?)
                     RailIcon(
-                      tooltip: 'Discover',
+                      tooltip: context.l.discover,
                       selected: false,
                       accentIdle: true,
                       onTap: onDiscover,

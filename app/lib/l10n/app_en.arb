@@ -1932,5 +1932,2038 @@
   "notConnected": "Not connected",
   "@notConnected": {
     "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "switchAccounts": "Switch accounts",
+  "@switchAccounts": {
+    "description": "In lib/src/widgets/account_switcher.dart."
+  },
+  "addAccount": "Add account",
+  "@addAccount": {
+    "description": "In lib/src/widgets/account_switcher.dart."
+  },
+  "dragToReorder": "Drag to reorder",
+  "@dragToReorder": {
+    "description": "In lib/src/widgets/account_switcher.dart."
+  },
+  "shareFromOtherAppsTo": "Share from other apps to",
+  "@shareFromOtherAppsTo": {
+    "description": "In lib/src/widgets/account_switcher.dart."
+  },
+  "theAccountsWhoseConversationsTheShare": "The accounts whose conversations the share sheet offers.",
+  "@theAccountsWhoseConversationsTheShare": {
+    "description": "In lib/src/widgets/account_switcher.dart."
+  },
+  "itsQuietForNow": "It's quiet for now",
+  "@itsQuietForNow": {
+    "description": "In lib/src/widgets/active_now.dart."
+  },
+  "whenAFriendPlaysAGame": "When a friend plays a game, listens to music or joins a voice channel, it shows here.",
+  "@whenAFriendPlaysAGame": {
+    "description": "In lib/src/widgets/active_now.dart."
+  },
+  "activeNow": "Active now",
+  "@activeNow": {
+    "description": "In lib/src/widgets/active_now.dart."
+  },
+  "open": "Open",
+  "@open": {
+    "description": "In lib/src/widgets/active_now.dart."
+  },
+  "aGameOrPlayer": "A game or player",
+  "@aGameOrPlayer": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "forget": "Forget {gameName}",
+  "@forget": {
+    "description": "In lib/src/widgets/activity_settings.dart.",
+    "placeholders": {
+      "gameName": {
+        "type": "Object"
+      }
+    }
+  },
+  "addAGame": "Add a game",
+  "@addAGame": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "startItFirstAndItllBe": "Start it first, and it'll be in the list",
+  "@startItFirstAndItllBe": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "pickOneBelowOrTypeIts": "Pick one below, or type its name",
+  "@pickOneBelowOrTypeIts": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "couldntSeeWhatsRunning": "Couldn't see what's running",
+  "@couldntSeeWhatsRunning": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "nothingRunningByThatName": "Nothing running by that name",
+  "@nothingRunningByThatName": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "whatOthersSee": "What others see",
+  "@whatOthersSee": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "privacyIn": "Privacy in {serverName}",
+  "@privacyIn": {
+    "description": "In lib/src/widgets/activity_settings.dart.",
+    "placeholders": {
+      "serverName": {
+        "type": "Object"
+      }
+    }
+  },
+  "showWhatYourePlaying": "Show what you're playing",
+  "@showWhatYourePlaying": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "membersCanShowWhatTheyrePlaying": "Members can show what they're playing",
+  "@membersCanShowWhatTheyrePlaying": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "forMembersWhoChooseServerBy": "For members who choose server by server which servers see their music and games. Others show it on their profile, whatever this says",
+  "@forMembersWhoChooseServerBy": {
+    "description": "In lib/src/widgets/activity_settings.dart."
+  },
+  "appLock": "App lock",
+  "@appLock": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "lock": "Lock",
+  "@lock": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "unlockWithFingerprintOrFace": "Unlock with fingerprint or face",
+  "@unlockWithFingerprintOrFace": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "changePin": "Change PIN",
+  "@changePin": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "lockNow": "Lock now",
+  "@lockNow": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "chooseAPin": "Choose a PIN",
+  "@chooseAPin": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "toDigitsIfYouForgetIt": "{min} to {max} digits. If you forget it, Miscord can only sign you out.",
+  "@toDigitsIfYouForgetIt": {
+    "description": "In lib/src/widgets/app_lock_settings.dart.",
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "pin": "PIN",
+  "@pin": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "again": "Again",
+  "@again": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "yourPin": "Your PIN",
+  "@yourPin": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "In lib/src/widgets/app_lock_settings.dart."
+  },
+  "serverRules": "Server rules",
+  "@serverRules": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "readThemThenAgreeToPost": "Read them, then agree to post here.",
+  "@readThemThenAgreeToPost": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "notNow": "Not now",
+  "@notNow": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "iAgree": "I agree",
+  "@iAgree": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "automod": "AutoMod",
+  "@automod": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "rulesForWhatMessagesMaySay": "Rules for what messages may say, and for newcomers, enforced by your homeserver's AutoMod bot. Moderators are left alone. In encrypted channels it can't read messages, so only the join gate applies there.",
+  "@rulesForWhatMessagesMaySay": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "checkMessagesAgainstTheRules": "Check messages against the rules",
+  "@checkMessagesAgainstTheRules": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "rules": "RULES",
+  "@rules": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "addARule": "Add a rule",
+  "@addARule": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "alerts": "ALERTS",
+  "@alerts": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "whereAutomodTellsModeratorsWhatIt": "Where AutoMod tells moderators what it deleted or flagged",
+  "@whereAutomodTellsModeratorsWhatIt": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "nowhere": "Nowhere",
+  "@nowhere": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "joinGate": "JOIN GATE",
+  "@joinGate": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "newcomersAgreeToTheRulesFirst": "Newcomers agree to the rules first",
+  "@newcomersAgreeToTheRulesFirst": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "untilTheyDoTheyCanRead": "Until they do, they can read but not post. Changing the rules asks everyone again.",
+  "@untilTheyDoTheyCanRead": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "n1BeKind2NoSpam": "1. Be kind.\n2. No spam or self-promotion.\n3. Keep it on topic.",
+  "@n1BeKind2NoSpam": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "markdownWorks": "Markdown works",
+  "@markdownWorks": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "newcomersWaitBeforePosting": "Newcomers wait before posting",
+  "@newcomersWaitBeforePosting": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "then": "THEN",
+  "@then": {
+    "description": "In lib/src/widgets/automod.dart."
+  },
+  "yourHomeserverDoesntOfferAnyBots": "Your homeserver doesn't offer any bots.",
+  "@yourHomeserverDoesntOfferAnyBots": {
+    "description": "In lib/src/widgets/bots.dart."
+  },
+  "botsYourHomeserverOffersForS": "Bots your homeserver offers, for {serverName}'s channels.",
+  "@botsYourHomeserverOffersForS": {
+    "description": "In lib/src/widgets/bots.dart.",
+    "placeholders": {
+      "serverName": {
+        "type": "Object"
+      }
+    }
+  },
+  "channels": "Channels",
+  "@channels": {
+    "description": "In lib/src/widgets/bots.dart."
+  },
+  "isOnItsWayToUse": "{bName} is on its way. To use it:",
+  "@isOnItsWayToUse": {
+    "description": "In lib/src/widgets/bots.dart.",
+    "placeholders": {
+      "bName": {
+        "type": "Object"
+      }
+    }
+  },
+  "theServerHasNoTextChannels": "The server has no text channels yet.",
+  "@theServerHasNoTextChannels": {
+    "description": "In lib/src/widgets/bots.dart."
+  },
+  "subscribeInYourCalendar": "Subscribe in your calendar",
+  "@subscribeInYourCalendar": {
+    "description": "In lib/src/widgets/calendar_feed.dart."
+  },
+  "addToGoogleCalendar": "Add to Google Calendar",
+  "@addToGoogleCalendar": {
+    "description": "In lib/src/widgets/calendar_feed.dart."
+  },
+  "openInMyCalendarApp": "Open in my calendar app",
+  "@openInMyCalendarApp": {
+    "description": "In lib/src/widgets/calendar_feed.dart."
+  },
+  "outlookThunderbirdAndOthersSubscribeFrom": "Outlook, Thunderbird and others: subscribe \"from URL\" with this link. It's yours alone: anyone with it can see {name}'s events, so get a new one if it gets out.",
+  "@outlookThunderbirdAndOthersSubscribeFrom": {
+    "description": "In lib/src/widgets/calendar_feed.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "stopFeed": "Stop feed",
+  "@stopFeed": {
+    "description": "In lib/src/widgets/calendar_feed.dart."
+  },
+  "newLink": "New link",
+  "@newLink": {
+    "description": "In lib/src/widgets/calendar_feed.dart."
+  },
+  "callLinkFor": "Call link for {channelName}",
+  "@callLinkFor": {
+    "description": "In lib/src/widgets/call_link_dialog.dart.",
+    "placeholders": {
+      "channelName": {
+        "type": "Object"
+      }
+    }
+  },
+  "anyoneWithTheLinkCanJoin": "Anyone with the link can join this channel's call from a browser, without an account, as a guest. Share it only with people you'd let in.",
+  "@anyoneWithTheLinkCanJoin": {
+    "description": "In lib/src/widgets/call_link_dialog.dart."
+  },
+  "lasts": "Lasts",
+  "@lasts": {
+    "description": "In lib/src/widgets/call_link_dialog.dart."
+  },
+  "itWorksUntil": "It works until {formatSendAt}.",
+  "@itWorksUntil": {
+    "description": "In lib/src/widgets/call_link_dialog.dart.",
+    "placeholders": {
+      "formatSendAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "endTheLink": "End the link",
+  "@endTheLink": {
+    "description": "In lib/src/widgets/call_link_dialog.dart."
+  },
+  "callSettings": "Call settings",
+  "@callSettings": {
+    "description": "In lib/src/widgets/call_settings.dart."
+  },
+  "soundboard": "Soundboard",
+  "@soundboard": {
+    "description": "In lib/src/widgets/call_settings.dart."
+  },
+  "volume": "Volume",
+  "@volume": {
+    "description": "In lib/src/widgets/call_settings.dart."
+  },
+  "allVoiceVideoSettings": "All voice & video settings",
+  "@allVoiceVideoSettings": {
+    "description": "In lib/src/widgets/call_settings.dart."
+  },
+  "stop": "Stop",
+  "@stop": {
+    "description": "In lib/src/widgets/call_settings.dart."
+  },
+  "notEndToEndEncryptedIt": "Not end-to-end encrypted: it comes in through the server",
+  "@notEndToEndEncryptedIt": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "notEndToEndEncrypted": "Not end-to-end encrypted",
+  "@notEndToEndEncrypted": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "muted": "Muted",
+  "@muted": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "popOut": "Pop out",
+  "@popOut": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "backIntoMiscord": "Back into Miscord",
+  "@backIntoMiscord": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "disconnect": "Disconnect",
+  "@disconnect": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "theCallIsInItsOwn": "The call is in its own window",
+  "@theCallIsInItsOwn": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "showIt": "Show it",
+  "@showIt": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "bringItBack": "Bring it back",
+  "@bringItBack": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "backToTheCall": "Back to the call",
+  "@backToTheCall": {
+    "description": "In lib/src/widgets/call_stage.dart."
+  },
+  "welcomeBack": "Welcome back",
+  "@welcomeBack": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "dismiss": "Dismiss",
+  "@dismiss": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "catchUp": "Catch up",
+  "@catchUp": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "couldntMarkRead": "Couldn't mark read: {errorText}",
+  "@couldntMarkRead": {
+    "description": "In lib/src/widgets/catch_up.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "markedRead": "Marked {name} read",
+  "@markedRead": {
+    "description": "In lib/src/widgets/catch_up.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "markAllRead": "Mark all read",
+  "@markAllRead": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "more": "More",
+  "@more": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "markReadAsIScrollPast": "Mark read as I scroll past",
+  "@markReadAsIScrollPast": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "couldntLoadUnreads": "Couldn't load unreads: {errorText}",
+  "@couldntLoadUnreads": {
+    "description": "In lib/src/widgets/catch_up.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "repliedIn": "Replied in {where}",
+  "@repliedIn": {
+    "description": "In lib/src/widgets/catch_up.dart.",
+    "placeholders": {
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "read": "Read",
+  "@read": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "markedUnread": "Marked unread",
+  "@markedUnread": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "earlierUnreadMessagesAreInThe": "Earlier unread messages are in the channel",
+  "@earlierUnreadMessagesAreInThe": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "send": "Send",
+  "@send": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "inAThread": "in a thread",
+  "@inAThread": {
+    "description": "In lib/src/widgets/catch_up.dart."
+  },
+  "pressAndDragChannelsAndCategories": "Press and drag channels and categories to move them",
+  "@pressAndDragChannelsAndCategories": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "serverGuide2": "Server Guide",
+  "@serverGuide2": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "events": "Events",
+  "@events": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "mentions": "Mentions",
+  "@mentions": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "search": "Search",
+  "@search": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "noChannelsYet": "No channels yet",
+  "@noChannelsYet": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "invitePeople": "Invite people",
+  "@invitePeople": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "requestsToJoin": "Requests to join",
+  "@requestsToJoin": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "createChannel": "Create channel",
+  "@createChannel": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "ageRestricted": "Age-restricted",
+  "@ageRestricted": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "join": "Join",
+  "@join": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "editChannel": "Edit channel",
+  "@editChannel": {
+    "description": "In lib/src/widgets/channel_list.dart."
+  },
+  "all": "All",
+  "@all": {
+    "description": "In lib/src/widgets/chat_folders.dart."
+  },
+  "workFamilyBots": "Work, Family, Bots",
+  "@workFamilyBots": {
+    "description": "In lib/src/widgets/chat_folders.dart."
+  },
+  "findAConversation": "Find a conversation",
+  "@findAConversation": {
+    "description": "In lib/src/widgets/chat_folders.dart."
+  },
+  "noConversationsYet": "No conversations yet.",
+  "@noConversationsYet": {
+    "description": "In lib/src/widgets/chat_folders.dart."
+  },
+  "lookingForAGroup": "Looking for a group",
+  "@lookingForAGroup": {
+    "description": "In lib/src/widgets/chat_preview.dart."
+  },
+  "deleteYourAccount": "Delete your account?",
+  "@deleteYourAccount": {
+    "description": "In lib/src/widgets/delete_account.dart."
+  },
+  "goesForGoodThisCantBe": "{userId} goes for good. This can't be undone, by you or by your homeserver.",
+  "@goesForGoodThisCantBe": {
+    "description": "In lib/src/widgets/delete_account.dart.",
+    "placeholders": {
+      "userId": {
+        "type": "Object"
+      }
+    }
+  },
+  "wantACopyFirstSettingsYour": "Want a copy first? Settings → Your data downloads it.",
+  "@wantACopyFirstSettingsYour": {
+    "description": "In lib/src/widgets/delete_account.dart."
+  },
+  "alsoHideMyMessagesFromAnyone": "Also hide my messages from anyone who hasn't seen them",
+  "@alsoHideMyMessagesFromAnyone": {
+    "description": "In lib/src/widgets/delete_account.dart."
+  },
+  "peopleWhoJoinLaterWontSee": "People who join later won't see them. Those who already have them keep them.",
+  "@peopleWhoJoinLaterWontSee": {
+    "description": "In lib/src/widgets/delete_account.dart."
+  },
+  "typeToConfirm": "Type {name} to confirm",
+  "@typeToConfirm": {
+    "description": "In lib/src/widgets/delete_account.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourHomeserverDeletesAccountsOnIts": "Your homeserver deletes accounts on its own page, which opens next. Miscord signs out here once it's done.",
+  "@yourHomeserverDeletesAccountsOnIts": {
+    "description": "In lib/src/widgets/delete_account.dart."
+  },
+  "copy": "Copy",
+  "@copy": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "copied": "Copied",
+  "@copied": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "letProgramsHereControlMiscord": "Let programs here control Miscord",
+  "@letProgramsHereControlMiscord": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "findRoomsFromPlasmasSearch": "Find rooms from Plasma's search",
+  "@findRoomsFromPlasmasSearch": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "stayAwakeDuringCalls": "Stay awake during calls",
+  "@stayAwakeDuringCalls": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "withKdeConnectMiscordHearsWhen": "With KDE Connect, Miscord hears when your phone rings. What it does then:",
+  "@withKdeConnectMiscordHearsWhen": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "itsPutBackWhenTheCalls": "It's put back when the call's missed, or once it's over if KDE Connect's \"Pause media during calls\" is on (with resuming after) and Miscord shows in the media controls.",
+  "@itsPutBackWhenTheCalls": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "showInTheMediaControls": "Show in the media controls",
+  "@showInTheMediaControls": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "putPlasmasOnWithOurs": "Put Plasma's on with ours",
+  "@putPlasmasOnWithOurs": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "idleWhenTheScreenLocks": "Idle when the screen locks",
+  "@idleWhenTheScreenLocks": {
+    "description": "In lib/src/widgets/desktop_settings.dart."
+  },
+  "next": "Next",
+  "@next": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "changeBot": "Change bot",
+  "@changeBot": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "openTheDeveloperPortal": "Open the Developer Portal",
+  "@openTheDeveloperPortal": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "theTokenGoesToYourMatrix": "The token goes to your Matrix server's bridge, which signs in to Discord as the bot. Only a bot: never paste your own account's token.",
+  "@theTokenGoesToYourMatrix": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "addTheBotToADiscord": "Add the bot to a Discord server",
+  "@addTheBotToADiscord": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "theBridgeIsntConnectedToDiscord": "The bridge isn't connected to Discord just now. It keeps trying.",
+  "@theBridgeIsntConnectedToDiscord": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "makingItsChannelsAndBringingIn": "Making its channels and bringing in recent messages. A big server takes a minute.",
+  "@makingItsChannelsAndBringingIn": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "broughtOverAlready": "Brought over already",
+  "@broughtOverAlready": {
+    "description": "In lib/src/widgets/discord_bring_over.dart."
+  },
+  "whoHasComeOverToAnd": "Who has come over to {serverName}, and getting the rest here.",
+  "@whoHasComeOverToAnd": {
+    "description": "In lib/src/widgets/discord_moving.dart.",
+    "placeholders": {
+      "serverName": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntAskTheDiscordBridge": "Couldn't ask the Discord bridge.",
+  "@couldntAskTheDiscordBridge": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "isNow": "  is now {userId}",
+  "@isNow": {
+    "description": "In lib/src/widgets/discord_moving.dart.",
+    "placeholders": {
+      "userId": {
+        "type": "Object"
+      }
+    }
+  },
+  "postInDiscord": "Post in Discord",
+  "@postInDiscord": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "dmEveryone": "DM everyone",
+  "@dmEveryone": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "readOnlyOnDiscord": "Read only on Discord",
+  "@readOnlyOnDiscord": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "nobodyPostsThereButMiscordSo": "Nobody posts there but Miscord, so everyone follows here. What's said here still shows there, and it's posted how to get your link.",
+  "@nobodyPostsThereButMiscordSo": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "yourInviteCodeIfItAsks": "Your invite code, if it asks: ",
+  "@yourInviteCodeIfItAsks": {
+    "description": "In lib/src/widgets/discord_moving.dart."
+  },
+  "leave3": "Leave {name}?",
+  "@leave3": {
+    "description": "In lib/src/widgets/dm_actions.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "youWontGetItsMessagesAny": "You won't get its messages any more, and someone will have to add you to come back.",
+  "@youWontGetItsMessagesAny": {
+    "description": "In lib/src/widgets/dm_actions.dart."
+  },
+  "leaveGroup": "Leave group",
+  "@leaveGroup": {
+    "description": "In lib/src/widgets/dm_actions.dart."
+  },
+  "renameGroup": "Rename group",
+  "@renameGroup": {
+    "description": "In lib/src/widgets/dm_actions.dart."
+  },
+  "groupName": "Group name",
+  "@groupName": {
+    "description": "In lib/src/widgets/dm_actions.dart."
+  },
+  "leaveItEmptyToNameIt": "Leave it empty to name it after who's in it.",
+  "@leaveItEmptyToNameIt": {
+    "description": "In lib/src/widgets/dm_actions.dart."
+  },
+  "mutualServers": "MUTUAL SERVERS — {mutualLength}",
+  "@mutualServers": {
+    "description": "In lib/src/widgets/dm_profile.dart.",
+    "placeholders": {
+      "mutualLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "noEmojiMatchThat": "No emoji match that.",
+  "@noEmojiMatchThat": {
+    "description": "In lib/src/widgets/emoji_picker.dart."
+  },
+  "findThePerfectEmoji": "Find the perfect emoji",
+  "@findThePerfectEmoji": {
+    "description": "In lib/src/widgets/emoji_picker.dart."
+  },
+  "skinTone": "Skin tone",
+  "@skinTone": {
+    "description": "In lib/src/widgets/emoji_picker.dart."
+  },
+  "verifyByComparingEmoji": "Verify by comparing emoji",
+  "@verifyByComparingEmoji": {
+    "description": "In lib/src/widgets/emoji_verification.dart."
+  },
+  "couldntVerify": "Couldn't verify: {errorText}",
+  "@couldntVerify": {
+    "description": "In lib/src/widgets/emoji_verification.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "accept": "Accept",
+  "@accept": {
+    "description": "In lib/src/widgets/emoji_verification.dart."
+  },
+  "theyDontMatch": "They don't match",
+  "@theyDontMatch": {
+    "description": "In lib/src/widgets/emoji_verification.dart."
+  },
+  "theyMatch": "They match",
+  "@theyMatch": {
+    "description": "In lib/src/widgets/emoji_verification.dart."
+  },
+  "onDay": "On day",
+  "@onDay": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "onThe": "On the",
+  "@onThe": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "repeats": "Repeats",
+  "@repeats": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "every": "Every",
+  "@every": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "never": "Never",
+  "@never": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "onLabel": "On",
+  "@onLabel": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "after": "After",
+  "@after": {
+    "description": "In lib/src/widgets/event_repeat.dart."
+  },
+  "folderSettings": "Folder settings",
+  "@folderSettings": {
+    "description": "In lib/src/widgets/folder_settings.dart."
+  },
+  "forwardTo": "Forward to",
+  "@forwardTo": {
+    "description": "In lib/src/widgets/forward_dialog.dart."
+  },
+  "searchChannelsAndConversations": "Search channels and conversations",
+  "@searchChannelsAndConversations": {
+    "description": "In lib/src/widgets/forward_dialog.dart."
+  },
+  "nowhereByThatName": "Nowhere by that name.",
+  "@nowhereByThatName": {
+    "description": "In lib/src/widgets/forward_dialog.dart."
+  },
+  "addAMessageOptional": "Add a message (optional)",
+  "@addAMessageOptional": {
+    "description": "In lib/src/widgets/forward_dialog.dart."
+  },
+  "remove4": "Remove {rowName}?",
+  "@remove4": {
+    "description": "In lib/src/widgets/friends_view.dart.",
+    "placeholders": {
+      "rowName": {
+        "type": "Object"
+      }
+    }
+  },
+  "youllStopBeingFriendsOnBoth": "You'll stop being friends on both sides. Your DM stays.",
+  "@youllStopBeingFriendsOnBoth": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "removeFriend": "Remove friend",
+  "@removeFriend": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "addFriend": "Add friend",
+  "@addFriend": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "addFriend2": "ADD FRIEND",
+  "@addFriend2": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "askSomeoneByTheirMatrixId": "Ask someone by their Matrix ID. They'll get a DM invite marked as a friend request.",
+  "@askSomeoneByTheirMatrixId": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "sendFriendRequest": "Send friend request",
+  "@sendFriendRequest": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "friends": "Friends",
+  "@friends": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "sent": "Sent",
+  "@sent": {
+    "description": "In lib/src/widgets/friends_view.dart."
+  },
+  "search2": "Search {searchName}",
+  "@search2": {
+    "description": "In lib/src/widgets/gif_picker.dart.",
+    "placeholders": {
+      "searchName": {
+        "type": "Object"
+      }
+    }
+  },
+  "favourites": "Favourites",
+  "@favourites": {
+    "description": "In lib/src/widgets/gif_picker.dart."
+  },
+  "starAGifToKeepIt": "Star a GIF to keep it here",
+  "@starAGifToKeepIt": {
+    "description": "In lib/src/widgets/gif_picker.dart."
+  },
+  "couldntReach": "Couldn't reach {searchName}",
+  "@couldntReach": {
+    "description": "In lib/src/widgets/gif_picker.dart.",
+    "placeholders": {
+      "searchName": {
+        "type": "Object"
+      }
+    }
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "In lib/src/widgets/gif_picker.dart."
+  },
+  "couldntLoadMoreRetry": "Couldn't load more. Retry",
+  "@couldntLoadMoreRetry": {
+    "description": "In lib/src/widgets/gif_picker.dart."
+  },
+  "movedTo": "{who} moved to {new_}",
+  "@movedTo": {
+    "description": "In lib/src/widgets/handoff_banner.dart.",
+    "placeholders": {
+      "who": {
+        "type": "Object"
+      },
+      "new_": {
+        "type": "Object"
+      }
+    }
+  },
+  "andAsksBackIntoYourConversation": " and asks back into your conversation. Their accounts are linked by a signed key.",
+  "@andAsksBackIntoYourConversation": {
+    "description": "In lib/src/widgets/handoff_banner.dart."
+  },
+  "letThemIn": "Let them in",
+  "@letThemIn": {
+    "description": "In lib/src/widgets/handoff_banner.dart."
+  },
+  "askedForSHistory": "{who} asked for {where}'s history",
+  "@askedForSHistory": {
+    "description": "In lib/src/widgets/history_ask_banner.dart.",
+    "placeholders": {
+      "who": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "whatWasSaidThereBeforeThey": ": what was said there before they joined.",
+  "@whatWasSaidThereBeforeThey": {
+    "description": "In lib/src/widgets/history_ask_banner.dart."
+  },
+  "sendIt": "Send it",
+  "@sendIt": {
+    "description": "In lib/src/widgets/history_ask_banner.dart."
+  },
+  "saved": "Saved",
+  "@saved": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "upcoming": "Upcoming",
+  "@upcoming": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "invites2": "Invites — {invitesLength}",
+  "@invites2": {
+    "description": "In lib/src/widgets/home_list.dart.",
+    "placeholders": {
+      "invitesLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "messageRequests": "Message requests — {requestsLength}",
+  "@messageRequests": {
+    "description": "In lib/src/widgets/home_list.dart.",
+    "placeholders": {
+      "requestsLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "makeAFolder": "Make a folder",
+  "@makeAFolder": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "newMessage": "New message",
+  "@newMessage": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "otherRooms": "Other rooms",
+  "@otherRooms": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "newFolderWithIt": "New folder with it",
+  "@newFolderWithIt": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "leaveRoom": "Leave room",
+  "@leaveRoom": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "findOrStartAConversation": "Find or start a conversation",
+  "@findOrStartAConversation": {
+    "description": "In lib/src/widgets/home_list.dart."
+  },
+  "onLabel2": "On {userId}",
+  "@onLabel2": {
+    "description": "In lib/src/widgets/home_list.dart.",
+    "placeholders": {
+      "userId": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntDoIt": "Couldn't do it: {errorText}",
+  "@couldntDoIt": {
+    "description": "In lib/src/widgets/identity_warnings.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "onlySessionsTheirOwnersVerified": "Only sessions their owners verified",
+  "@onlySessionsTheirOwnersVerified": {
+    "description": "In lib/src/widgets/identity_warnings.dart."
+  },
+  "noFriendsToAddYet": "No friends to add yet.",
+  "@noFriendsToAddYet": {
+    "description": "In lib/src/widgets/invite_rules.dart."
+  },
+  "anotherAppSetRulesOfIts": "Another app set rules of its own. They stay as they are until you pick one of these.",
+  "@anotherAppSetRulesOfIts": {
+    "description": "In lib/src/widgets/invite_rules.dart."
+  },
+  "nameExampleOrgOrExampleOrg": "@name:example.org or example.org",
+  "@nameExampleOrgOrExampleOrg": {
+    "description": "In lib/src/widgets/invite_rules.dart."
+  },
+  "addMyFriends": "Add my friends",
+  "@addMyFriends": {
+    "description": "In lib/src/widgets/invite_rules.dart."
+  },
+  "everyoneOn": "Everyone on {myServer}",
+  "@everyoneOn": {
+    "description": "In lib/src/widgets/invite_rules.dart.",
+    "placeholders": {
+      "myServer": {
+        "type": "Object"
+      }
+    }
+  },
+  "nobodyIsAskingToJoinRight": "Nobody is asking to join right now.",
+  "@nobodyIsAskingToJoinRight": {
+    "description": "In lib/src/widgets/join_requests.dart."
+  },
+  "turnAway": "Turn away",
+  "@turnAway": {
+    "description": "In lib/src/widgets/join_requests.dart."
+  },
+  "letIn": "Let in",
+  "@letIn": {
+    "description": "In lib/src/widgets/join_requests.dart."
+  },
+  "couldntLinkIt": "Couldn't link it: {errorText}",
+  "@couldntLinkIt": {
+    "description": "In lib/src/widgets/link_device_dialog.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "openItAgain": "Open it again",
+  "@openItAgain": {
+    "description": "In lib/src/widgets/link_device_dialog.dart."
+  },
+  "linkPreviewsIn": "Link previews in {room}",
+  "@linkPreviewsIn": {
+    "description": "In lib/src/widgets/link_preview_choice.dart.",
+    "placeholders": {
+      "room": {
+        "type": "Object"
+      }
+    }
+  },
+  "goByYourPrivacySettingsAnd": "Go by your privacy settings and the room's",
+  "@goByYourPrivacySettingsAnd": {
+    "description": "In lib/src/widgets/link_preview_choice.dart."
+  },
+  "yourHomeserverFetchesEachLinkedPage": "Your homeserver fetches each linked page, so it sees the links, even here if encrypted",
+  "@yourHomeserverFetchesEachLinkedPage": {
+    "description": "In lib/src/widgets/link_preview_choice.dart."
+  },
+  "off": "Off",
+  "@off": {
+    "description": "In lib/src/widgets/link_preview_choice.dart."
+  },
+  "linksStayPlainLinks": "Links stay plain links",
+  "@linksStayPlainLinks": {
+    "description": "In lib/src/widgets/link_preview_choice.dart."
+  },
+  "whoCantPostWhileItLasts": "Who can't post while it lasts",
+  "@whoCantPostWhileItLasts": {
+    "description": "In lib/src/widgets/lockdown.dart."
+  },
+  "liftIt": "Lift it",
+  "@liftIt": {
+    "description": "In lib/src/widgets/lockdown.dart."
+  },
+  "forgotYourPin": "Forgot your PIN?",
+  "@forgotYourPin": {
+    "description": "In lib/src/widgets/lock_screen.dart."
+  },
+  "miscordCanSignEveryAccountOn": "Miscord can sign every account on this device out and turn the lock off. Sign in again afterwards: with your recovery key or another device, your encrypted messages come back.",
+  "@miscordCanSignEveryAccountOn": {
+    "description": "In lib/src/widgets/lock_screen.dart."
+  },
+  "miscordIsLocked": "Miscord is locked",
+  "@miscordIsLocked": {
+    "description": "In lib/src/widgets/lock_screen.dart."
+  },
+  "fingerprintOrFace": "Fingerprint or face",
+  "@fingerprintOrFace": {
+    "description": "In lib/src/widgets/lock_screen.dart."
+  },
+  "deleteADigit": "Delete a digit",
+  "@deleteADigit": {
+    "description": "In lib/src/widgets/lock_screen.dart."
+  },
+  "theyLeaveYourInboxForGood": "They leave your inbox for good. The messages stay where they are.",
+  "@theyLeaveYourInboxForGood": {
+    "description": "In lib/src/widgets/mentions_inbox.dart."
+  },
+  "clearAll": "Clear all",
+  "@clearAll": {
+    "description": "In lib/src/widgets/mentions_inbox.dart."
+  },
+  "loadOlderMentions": "Load older mentions",
+  "@loadOlderMentions": {
+    "description": "In lib/src/widgets/mentions_inbox.dart."
+  },
+  "jump": "Jump",
+  "@jump": {
+    "description": "In lib/src/widgets/mentions_inbox.dart."
+  },
+  "reasonOptional": "Reason (optional)",
+  "@reasonOptional": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "theyAndTheServerSeeIt": "They and the server see it",
+  "@theyAndTheServerSeeIt": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "deleteTheirMessages": "Delete their messages",
+  "@deleteTheirMessages": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "timeout": "Timeout {widgetName}?",
+  "@timeout": {
+    "description": "In lib/src/widgets/moderation.dart.",
+    "placeholders": {
+      "widgetName": {
+        "type": "Object"
+      }
+    }
+  },
+  "theyCanReadButCantPost": "They can read but can't post, react or join voice anywhere in the server until it ends. It ends by itself once someone who can manage roles has Miscord open.",
+  "@theyCanReadButCantPost": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "theAuditLogKeepsIt": "The audit log keeps it",
+  "@theAuditLogKeepsIt": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "timeout2": "Timeout",
+  "@timeout2": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "deleteMessage": "Delete message?",
+  "@deleteMessage": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "thisDeletesSMessageForEveryone": "This deletes {name}'s message for everyone. It can't be undone.",
+  "@thisDeletesSMessageForEveryone": {
+    "description": "In lib/src/widgets/moderation.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportMessage": "Report message?",
+  "@reportMessage": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "yourHomeserversAdminsGetTheMessage": "Your homeserver's admins get the message and your reason. {name} isn't told who reported it.",
+  "@yourHomeserversAdminsGetTheMessage": {
+    "description": "In lib/src/widgets/moderation.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "nobodyIsBanned": "Nobody is banned.",
+  "@nobodyIsBanned": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "peopleBannedFromLiftingABan": "People banned from {serverName}. Lifting a ban lets them back in by an invite or the link.",
+  "@peopleBannedFromLiftingABan": {
+    "description": "In lib/src/widgets/moderation.dart.",
+    "placeholders": {
+      "serverName": {
+        "type": "Object"
+      }
+    }
+  },
+  "unban": "Unban",
+  "@unban": {
+    "description": "In lib/src/widgets/moderation.dart."
+  },
+  "thisMovedToANewVersion": "This {what} moved to a new version. ",
+  "@thisMovedToANewVersion": {
+    "description": "In lib/src/widgets/moved_banner.dart.",
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "pickOnePersonForADm": "Pick one person for a DM, or up to {maxGroupDm} for a group DM.",
+  "@pickOnePersonForADm": {
+    "description": "In lib/src/widgets/new_message_dialog.dart.",
+    "placeholders": {
+      "maxGroupDm": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameOrUserServer": "Name or @user:server",
+  "@nameOrUserServer": {
+    "description": "In lib/src/widgets/new_message_dialog.dart."
+  },
+  "noteToSelf": "Note to self",
+  "@noteToSelf": {
+    "description": "In lib/src/widgets/new_message_dialog.dart."
+  },
+  "notesLinksAndDraftsOnlyYou": "Notes, links and drafts only you can see",
+  "@notesLinksAndDraftsOnlyYou": {
+    "description": "In lib/src/widgets/new_message_dialog.dart."
+  },
+  "alwaysNotifyVip": "Always notify (VIP)",
+  "@alwaysNotifyVip": {
+    "description": "In lib/src/widgets/notify_menu.dart."
+  },
+  "notifyMeAbout": "NOTIFY ME ABOUT",
+  "@notifyMeAbout": {
+    "description": "In lib/src/widgets/notify_menu.dart."
+  },
+  "delete3": "Delete '{widgetName}'?",
+  "@delete3": {
+    "description": "In lib/src/widgets/ownership.dart.",
+    "placeholders": {
+      "widgetName": {
+        "type": "Object"
+      }
+    }
+  },
+  "everyoneIsTakenOutOfThe": "Everyone is taken out of the server and all its channels, which close for good. Matrix keeps what was said on each member's homeserver, but nobody can get back in. This can't be undone.",
+  "@everyoneIsTakenOutOfThe": {
+    "description": "In lib/src/widgets/ownership.dart."
+  },
+  "typeTheServersNameToConfirm": "Type the server's name to confirm",
+  "@typeTheServersNameToConfirm": {
+    "description": "In lib/src/widgets/ownership.dart."
+  },
+  "deleteServer": "Delete server",
+  "@deleteServer": {
+    "description": "In lib/src/widgets/ownership.dart."
+  },
+  "handTo": "Hand {server} to {chosenName}?",
+  "@handTo": {
+    "description": "In lib/src/widgets/ownership.dart.",
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      },
+      "chosenName": {
+        "type": "Object"
+      }
+    }
+  },
+  "stepDown": "Step down",
+  "@stepDown": {
+    "description": "In lib/src/widgets/ownership.dart."
+  },
+  "keepOnlyWhatYourRolesGive": "Keep only what your roles give you. Unticked, you're both owners.",
+  "@keepOnlyWhatYourRolesGive": {
+    "description": "In lib/src/widgets/ownership.dart."
+  },
+  "whoShouldOwnTheyNeedTo": "Who should own {server}? They need to be in it.",
+  "@whoShouldOwnTheyNeedTo": {
+    "description": "In lib/src/widgets/ownership.dart.",
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "resize": "Resize",
+  "@resize": {
+    "description": "In lib/src/widgets/panel_sizes.dart."
+  },
+  "listenAlong": "Listen along",
+  "@listenAlong": {
+    "description": "In lib/src/widgets/playing_now.dart."
+  },
+  "onLabel3": "On {site}",
+  "@onLabel3": {
+    "description": "In lib/src/widgets/playing_now.dart.",
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
+  "findIt": "Find it",
+  "@findIt": {
+    "description": "In lib/src/widgets/playing_now.dart."
+  },
+  "closeProfile": "Close profile",
+  "@closeProfile": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "couldntKeepTheNote": "Couldn't keep the note: {errorText}",
+  "@couldntKeepTheNote": {
+    "description": "In lib/src/widgets/profile_card.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "clickToAddANote": "Click to add a note",
+  "@clickToAddANote": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "bothAccountsCarryAClaimSigned": "Both accounts carry a claim signed by the same key",
+  "@bothAccountsCarryAClaimSigned": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "serverTag": "Server tag",
+  "@serverTag": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "copyUserId": "Copy user ID {userId}",
+  "@copyUserId": {
+    "description": "In lib/src/widgets/profile_card.dart.",
+    "placeholders": {
+      "userId": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyUserId2": "Copy user ID",
+  "@copyUserId2": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "message": "Message {shown}",
+  "@message": {
+    "description": "In lib/src/widgets/profile_card.dart.",
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      }
+    }
+  },
+  "verified": "Verified",
+  "@verified": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "notVerified": "Not verified",
+  "@notVerified": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "addRole": "Add role",
+  "@addRole": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "setAStatus": "Set a status",
+  "@setAStatus": {
+    "description": "In lib/src/widgets/profile_card.dart."
+  },
+  "couldntSaveIt": "Couldn't save it: {errorText}",
+  "@couldntSaveIt": {
+    "description": "In lib/src/widgets/proxy_settings.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "test": "Test",
+  "@test": {
+    "description": "In lib/src/widgets/proxy_settings.dart."
+  },
+  "whereWouldYouLikeToGo": "Where would you like to go?",
+  "@whereWouldYouLikeToGo": {
+    "description": "In lib/src/widgets/quick_switcher.dart."
+  },
+  "startWithForChannelsForPeople": "Start with # for channels, @ for people, * for servers",
+  "@startWithForChannelsForPeople": {
+    "description": "In lib/src/widgets/quick_switcher.dart."
+  },
+  "reactionsToYourMessages": "Reactions to your messages",
+  "@reactionsToYourMessages": {
+    "description": "In lib/src/widgets/reaction_notify_setting.dart."
+  },
+  "neverInMutedConversationsYourHomeserver": "Never in muted conversations. Your homeserver can't push these, so they come while Miscord is open or checking in the background.",
+  "@neverInMutedConversationsYourHomeserver": {
+    "description": "In lib/src/widgets/reaction_notify_setting.dart."
+  },
+  "remove5": "Remove {roleName}",
+  "@remove5": {
+    "description": "In lib/src/widgets/roles.dart.",
+    "placeholders": {
+      "roleName": {
+        "type": "Object"
+      }
+    }
+  },
+  "nobodyHereGoesBy": "Nobody here goes by “{trim}”.",
+  "@nobodyHereGoesBy": {
+    "description": "In lib/src/widgets/roles.dart.",
+    "placeholders": {
+      "trim": {
+        "type": "Object"
+      }
+    }
+  },
+  "message2": "Message",
+  "@message2": {
+    "description": "In lib/src/widgets/roles.dart."
+  },
+  "unblock2": "Unblock {mName}",
+  "@unblock2": {
+    "description": "In lib/src/widgets/roles.dart.",
+    "placeholders": {
+      "mName": {
+        "type": "Object"
+      }
+    }
+  },
+  "timedOut": "Timed out",
+  "@timedOut": {
+    "description": "In lib/src/widgets/roles.dart."
+  },
+  "remindMe": "Remind me",
+  "@remindMe": {
+    "description": "In lib/src/widgets/saved_view.dart."
+  },
+  "couldntSaveThat": "Couldn't save that: {errorText}",
+  "@couldntSaveThat": {
+    "description": "In lib/src/widgets/saved_view.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "onAllYourDevices": "On all your devices",
+  "@onAllYourDevices": {
+    "description": "In lib/src/widgets/saved_view.dart."
+  },
+  "nothingSavedYet": "Nothing saved yet",
+  "@nothingSavedYet": {
+    "description": "In lib/src/widgets/saved_view.dart."
+  },
+  "saveAMessageFromItsMenu": "Save a message from its menu to find it here on any of your devices, or have Miscord remind you of it later.",
+  "@saveAMessageFromItsMenu": {
+    "description": "In lib/src/widgets/saved_view.dart."
+  },
+  "remindsYou": "Reminds you {formatSendAt}",
+  "@remindsYou": {
+    "description": "In lib/src/widgets/saved_view.dart.",
+    "placeholders": {
+      "formatSendAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFromSaved": "Remove from saved",
+  "@removeFromSaved": {
+    "description": "In lib/src/widgets/saved_view.dart."
+  },
+  "listenbrainz": "ListenBrainz",
+  "@listenbrainz": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "lastFm": "Last.fm",
+  "@lastFm": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "showWhatYourScrobblerSays": "Show what your scrobbler says",
+  "@showWhatYourScrobblerSays": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "aPlayerAsItNamesItself": "A player, as it names itself",
+  "@aPlayerAsItNamesItself": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "connectListenbrainz": "Connect ListenBrainz",
+  "@connectListenbrainz": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "yourTokenIsOnListenbrainzOrg": "Your token is on listenbrainz.org, under Settings",
+  "@yourTokenIsOnListenbrainzOrg": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "pasteItHere": "Paste it here",
+  "@pasteItHere": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "forMalojaKoitoOrAnotherServer": "For Maloja, Koito or another server that takes ListenBrainz's scrobbles, its API's address.",
+  "@forMalojaKoitoOrAnotherServer": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "stopConnectingLastFm": "Stop connecting Last.fm?",
+  "@stopConnectingLastFm": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "ifYouveApprovedMiscordOnLast": "If you've approved Miscord on Last.fm, it won't be connected; you'll have to start again.",
+  "@ifYouveApprovedMiscordOnLast": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "connectLastFm": "Connect Last.fm",
+  "@connectLastFm": {
+    "description": "In lib/src/widgets/scrobble_settings.dart."
+  },
+  "couldntAnswer": "Couldn't answer: {errorText}",
+  "@couldntAnswer": {
+    "description": "In lib/src/widgets/server_events.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "cancel2": "Cancel {title}?",
+  "@cancel2": {
+    "description": "In lib/src/widgets/server_events.dart.",
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "itStaysOnEveryonesListFor": "It stays on everyone's list for a day, marked cancelled, so nobody turns up for nothing.",
+  "@itStaysOnEveryonesListFor": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "keepIt": "Keep it",
+  "@keepIt": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "cancelEvent": "Cancel event",
+  "@cancelEvent": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "skipOn": "Skip {title} on {at}?",
+  "@skipOn": {
+    "description": "In lib/src/widgets/server_events.dart.",
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "at": {
+        "type": "Object"
+      }
+    }
+  },
+  "justIsLeftOutTheTimes": "Just {when} is left out. The times after it stay as they are.",
+  "@justIsLeftOutTheTimes": {
+    "description": "In lib/src/widgets/server_events.dart.",
+    "placeholders": {
+      "when": {
+        "type": "Object"
+      }
+    }
+  },
+  "skipThisOne": "Skip this one",
+  "@skipThisOne": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "createEvent": "Create event",
+  "@createEvent": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "couldntLoadTheEvents": "Couldn't load the events",
+  "@couldntLoadTheEvents": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "nothingPlannedYet": "Nothing planned yet",
+  "@nothingPlannedYet": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "live": "LIVE",
+  "@live": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "addToCalendar": "Add to calendar",
+  "@addToCalendar": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "editEvent": "Edit event",
+  "@editEvent": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "interested": "Interested",
+  "@interested": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "going": "Going",
+  "@going": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "custom": "Custom…",
+  "@custom": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "noEndTime": "No end time",
+  "@noEndTime": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "voice": "Voice",
+  "@voice": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "place": "Place",
+  "@place": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "link": "Link",
+  "@link": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "joesPlaceThePark": "Joe's place, the park…",
+  "@joesPlaceThePark": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "gameNight": "Game night",
+  "@gameNight": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "whatsHappeningWhatToBringOptional": "What's happening, what to bring (optional)",
+  "@whatsHappeningWhatToBringOptional": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "dontAnnounceIt": "Don't announce it",
+  "@dontAnnounceIt": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "postsTheEventThereAsA": "Posts the event there as a card people can answer; other Matrix apps show it as text.",
+  "@postsTheEventThereAsA": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "previousMonth": "Previous month",
+  "@previousMonth": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "nextMonth": "Next month",
+  "@nextMonth": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "eventsInAllYourServers": "Events in all your servers",
+  "@eventsInAllYourServers": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "nothingComingUp": "Nothing coming up",
+  "@nothingComingUp": {
+    "description": "In lib/src/widgets/server_events.dart."
+  },
+  "useYourProfiles": "Use your profile's",
+  "@useYourProfiles": {
+    "description": "In lib/src/widgets/server_profile.dart."
+  },
+  "serverProfile": "Server profile",
+  "@serverProfile": {
+    "description": "In lib/src/widgets/server_profile.dart."
+  },
+  "howYouLookInAnythingLeft": "How you look in {serverName}. Anything left unset comes from your profile.",
+  "@howYouLookInAnythingLeft": {
+    "description": "In lib/src/widgets/server_profile.dart.",
+    "placeholders": {
+      "serverName": {
+        "type": "Object"
+      }
+    }
+  },
+  "wear": "Wear",
+  "@wear": {
+    "description": "In lib/src/widgets/server_profile.dart."
+  },
+  "couldntMoveIt": "Couldn't move it: {errorText}",
+  "@couldntMoveIt": {
+    "description": "In lib/src/widgets/server_rail.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntChangeTheFolder": "Couldn't change the folder: {errorText}",
+  "@couldntChangeTheFolder": {
+    "description": "In lib/src/widgets/server_rail.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "home": "Home",
+  "@home": {
+    "description": "In lib/src/widgets/server_rail.dart."
+  },
+  "doneArranging": "Done arranging",
+  "@doneArranging": {
+    "description": "In lib/src/widgets/server_rail.dart."
+  },
+  "addAServer": "Add a server",
+  "@addAServer": {
+    "description": "In lib/src/widgets/server_rail.dart."
+  },
+  "sServer": "{ownerName}'s server",
+  "@sServer": {
+    "description": "In lib/src/widgets/server_setup.dart.",
+    "placeholders": {
+      "ownerName": {
+        "type": "Object"
+      }
+    }
+  },
+  "joinServer": "Join server",
+  "@joinServer": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "createMyOwn": "Create my own",
+  "@createMyOwn": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "startsWithGeneralAndAVoice": "Starts with #general and a voice channel",
+  "@startsWithGeneralAndAVoice": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "haveAnInviteAlready": "Have an invite already?",
+  "@haveAnInviteAlready": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "joinAServer": "Join a server",
+  "@joinAServer": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "bringOverADiscordServer": "Bring over a Discord server",
+  "@bringOverADiscordServer": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "itsChannelsAndHistoryStillTalking": "Its channels and history, still talking with Discord while people move",
+  "@itsChannelsAndHistoryStillTalking": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "startFromATemplate": "START FROM A TEMPLATE",
+  "@startFromATemplate": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "upload2": "UPLOAD",
+  "@upload2": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "onlyPeopleIInvite": "Only people I invite",
+  "@onlyPeopleIInvite": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "channelsAreEndToEndEncrypted": "Channels are end-to-end encrypted",
+  "@channelsAreEndToEndEncrypted": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "forCommunitiesChannelsArentEncrypted": "For communities: channels aren't encrypted",
+  "@forCommunitiesChannelsArentEncrypted": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "orYourOwnLinkFromMiscord": "or your own link from /miscord, in a Discord server that moved here",
+  "@orYourOwnLinkFromMiscord": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "text": "Text",
+  "@text": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "sendMessagesImagesGifsEmojiOpinions": "Send messages, images, GIFs, emoji, opinions and puns",
+  "@sendMessagesImagesGifsEmojiOpinions": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "hangOutTogetherByVoiceVideo": "Hang out together by voice, video and screen sharing",
+  "@hangOutTogetherByVoiceVideo": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "privateChannel": "Private channel",
+  "@privateChannel": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "onlyPeopleYouAddWillBe": "Only people you add will be able to see and join this channel.",
+  "@onlyPeopleYouAddWillBe": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "createCategory": "Create category",
+  "@createCategory": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "newCategory": "New Category",
+  "@newCategory": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "privateCategory": "Private category",
+  "@privateCategory": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "onlyPeopleYouAddWillBe2": "Only people you add will be able to see this category and the channels you make in it.",
+  "@onlyPeopleYouAddWillBe2": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "joinOnMatrix": "Join {name} on Matrix: {link}",
+  "@joinOnMatrix": {
+    "description": "In lib/src/widgets/server_setup.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "link": {
+        "type": "Object"
+      }
+    }
+  },
+  "linkToCopied": "Link to {name} copied",
+  "@linkToCopied": {
+    "description": "In lib/src/widgets/server_setup.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchForFriendsOrUserServer": "Search for friends, or @user:server",
+  "@searchForFriendsOrUserServer": {
+    "description": "In lib/src/widgets/server_setup.dart."
+  },
+  "onDiscordSpeakingHereThroughThe": "On Discord, speaking here through the bridge",
+  "@onDiscordSpeakingHereThroughThe": {
+    "description": "In lib/src/widgets/server_tags.dart."
+  },
+  "discord": "DISCORD",
+  "@discord": {
+    "description": "In lib/src/widgets/server_tags.dart."
+  },
+  "tag": "TAG",
+  "@tag": {
+    "description": "In lib/src/widgets/server_tags.dart."
+  },
+  "noTag": "no tag",
+  "@noTag": {
+    "description": "In lib/src/widgets/server_tags.dart."
+  },
+  "noneOfYourServersHasA": "None of your servers has a tag yet. A server's admins can make one in its settings.",
+  "@noneOfYourServersHasA": {
+    "description": "In lib/src/widgets/server_tags.dart."
+  },
+  "shareTo": "Share to",
+  "@shareTo": {
+    "description": "In lib/src/widgets/share_picker.dart."
+  },
+  "searchPeopleChannelsAndRooms": "Search people, channels and rooms",
+  "@searchPeopleChannelsAndRooms": {
+    "description": "In lib/src/widgets/share_picker.dart."
+  },
+  "setACustomStatus": "Set a custom status",
+  "@setACustomStatus": {
+    "description": "In lib/src/widgets/status_dialog.dart."
+  },
+  "whatsUp": "What's up?",
+  "@whatsUp": {
+    "description": "In lib/src/widgets/status_dialog.dart."
+  },
+  "putMyStatusOnMyMessages": "Put my status on my messages",
+  "@putMyStatusOnMyMessages": {
+    "description": "In lib/src/widgets/status_dialog.dart."
+  },
+  "eachMessageKeepsTheStatusYou": "Each message keeps the status you had when you sent it. Miscord shows it beside the time.",
+  "@eachMessageKeepsTheStatusYou": {
+    "description": "In lib/src/widgets/status_dialog.dart."
+  },
+  "streamFromObs": "Stream from OBS",
+  "@streamFromObs": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart."
+  },
+  "goLiveInYourStreamShows": "Go live in {channelName}: your stream shows in its call as your screen.",
+  "@goLiveInYourStreamShows": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart.",
+    "placeholders": {
+      "channelName": {
+        "type": "Object"
+      }
+    }
+  },
+  "inObs30OrNewerSettings": "In OBS 30 or newer: Settings → Stream, Service WHIP, then paste the server and the key (as the bearer token). Start Streaming to go live, and stop it to stop.",
+  "@inObs30OrNewerSettings": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart."
+  },
+  "yourStreamGoesOutAsObs": "Your stream goes out as OBS encodes it, so set the encoder (H.264 is the safe choice) and a bitrate the people watching can keep up with. Keep the key to yourself: anyone with it can stream here as you.",
+  "@yourStreamGoesOutAsObs": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart."
+  },
+  "removeKey": "Remove key",
+  "@removeKey": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart."
+  },
+  "newKey": "New key",
+  "@newKey": {
+    "description": "In lib/src/widgets/stream_key_dialog.dart."
+  },
+  "userSettings": "User settings",
+  "@userSettings": {
+    "description": "In lib/src/widgets/user_panel.dart."
+  },
+  "verify": "Verify",
+  "@verify": {
+    "description": "In lib/src/widgets/verification_card.dart."
+  },
+  "verifying": "Verifying {other}",
+  "@verifying": {
+    "description": "In lib/src/widgets/verification_dock.dart.",
+    "placeholders": {
+      "other": {
+        "type": "Object"
+      }
+    }
+  },
+  "putAside": "Put aside",
+  "@putAside": {
+    "description": "In lib/src/widgets/verification_dock.dart."
+  },
+  "thisSessionsEncryptionKeysChangedSo": "This session's encryption keys changed, so your other sessions can't trust it again. Sign in again to start a new session.",
+  "@thisSessionsEncryptionKeysChangedSo": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "setUpBackup": "Set up backup",
+  "@setUpBackup": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "sessionVerifiedOlderMessagesWillDecrypt": "Session verified. Older messages will decrypt as they load.",
+  "@sessionVerifiedOlderMessagesWillDecrypt": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "verifyThisSession": "Verify this session",
+  "@verifyThisSession": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "enterTheRecoveryKeyElementCalls": "Enter the recovery key (Element calls it the Security Key) or the recovery passphrase you set up for this account.",
+  "@enterTheRecoveryKeyElementCalls": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "recoveryKeyOrPassphrase": "Recovery key or passphrase",
+  "@recoveryKeyOrPassphrase": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "lostYourRecoveryKeyAndEvery": "Lost your recovery key and every other session?",
+  "@lostYourRecoveryKeyAndEvery": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "useAnotherDevice": "Use another device",
+  "@useAnotherDevice": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "resetYourIdentity": "Reset your identity",
+  "@resetYourIdentity": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "openAccountPage": "Open account page",
+  "@openAccountPage": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "passphraseOptional": "Passphrase (optional)",
+  "@passphraseOptional": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "somethingYoullRememberToUseInstead": "Something you'll remember, to use instead of the key",
+  "@somethingYoullRememberToUseInstead": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "iveSavedIt": "I've saved it",
+  "@iveSavedIt": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "newSignInToYourAccount": "New sign-in to your account: {name}. Was this you?",
+  "@newSignInToYourAccount": {
+    "description": "In lib/src/widgets/verify_session.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "yesVerifyIt": "Yes, verify it",
+  "@yesVerifyIt": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "reviewSessions": "Review sessions",
+  "@reviewSessions": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "itWasMe": "It was me",
+  "@itWasMe": {
+    "description": "In lib/src/widgets/verify_session.dart."
+  },
+  "mutedForYou": "Muted for you",
+  "@mutedForYou": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "deafened": "Deafened",
+  "@deafened": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "endToEndEncrypted": "End-to-end encrypted",
+  "@endToEndEncrypted": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "shareYourScreen": "SHARE YOUR SCREEN",
+  "@shareYourScreen": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "holdToTalk": "Hold to talk",
+  "@holdToTalk": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "talk": "Talk",
+  "@talk": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "youNeedARoleWithThe": "You need a role with the Connect permission to join. Ask a moderator for one.",
+  "@youNeedARoleWithThe": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "leave4": "Leave",
+  "@leave4": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "needsTheConnectPermission": "Needs the Connect permission",
+  "@needsTheConnectPermission": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "joinVoice": "Join voice",
+  "@joinVoice": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
   }
 }

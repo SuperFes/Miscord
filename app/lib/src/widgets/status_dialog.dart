@@ -15,6 +15,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'emoji_picker.dart';
 import 'server_setup.dart' show SetupDialog;
+import '../l10n.dart';
 
 /// How long a status can last, as Discord offers; [Duration.zero] keeps it
 /// until it's cleared, and a day or a week run to the end of today or of
@@ -125,7 +126,7 @@ class _StatusDialogState extends State<StatusDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return SetupDialog(
-      title: 'Set a custom status',
+      title: context.l.setACustomStatus,
       error: _error,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,7 +136,7 @@ class _StatusDialogState extends State<StatusDialog> {
               EmojiPickerAnchor(
                 onPick: (emoji) => setState(() => _emoji = emoji),
                 builder: (context, toggle, _) => IconButton(
-                  tooltip: 'Status emoji',
+                  tooltip: context.l.statusEmoji,
                   onPressed: toggle,
                   icon: _emoji.isEmpty
                       ? Icon(Icons.add_reaction_outlined, color: c.textMuted)
@@ -150,7 +151,7 @@ class _StatusDialogState extends State<StatusDialog> {
                   maxLength: statusMax,
                   style: TextStyle(color: c.text),
                   decoration: InputDecoration(
-                    hintText: 'What\'s up?',
+                    hintText: context.l.whatsUp,
                     hintStyle: TextStyle(color: c.textFaint),
                     counterText: '',
                   ),
@@ -159,7 +160,7 @@ class _StatusDialogState extends State<StatusDialog> {
               ),
               if (_status != null)
                 IconButton(
-                  tooltip: 'Clear status',
+                  tooltip: context.l.clearStatus,
                   onPressed: () => setState(() {
                     _emoji = '';
                     _text.clear();
@@ -171,7 +172,7 @@ class _StatusDialogState extends State<StatusDialog> {
           ),
           Row(
             children: [
-              Text('Clear after', style: TextStyle(color: c.textMuted)),
+              Text(context.l.clearAfter, style: TextStyle(color: c.textMuted)),
               const SizedBox(width: 12),
               Flexible(
                 child: DropdownButton<Duration?>(
@@ -204,11 +205,11 @@ class _StatusDialogState extends State<StatusDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(80, 36)),
           onPressed: _saving ? null : _save,
-          child: const Text('Save'),
+          child: Text(context.l.save),
         ),
       ],
     );
@@ -262,11 +263,8 @@ class _StatusOnMessagesSwitchState extends State<StatusOnMessagesSwitch> {
       contentPadding: EdgeInsets.zero,
       value: _on,
       onChanged: _set,
-      title: Text('Put my status on my messages', style: TextStyle(color: c.text)),
-      subtitle: Text(
-        'Each message keeps the status you had when you sent it. Miscord shows it beside the time.',
-        style: TextStyle(color: c.textMuted, fontSize: 12),
-      ),
+      title: Text(context.l.putMyStatusOnMyMessages, style: TextStyle(color: c.text)),
+      subtitle: Text(context.l.eachMessageKeepsTheStatusYou, style: TextStyle(color: c.textMuted, fontSize: 12)),
     );
   }
 }

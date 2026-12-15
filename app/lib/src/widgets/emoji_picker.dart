@@ -10,6 +10,7 @@ import '../recent_emoji.dart';
 import '../rust/api/timeline_types.dart';
 import '../emoji_style.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// The picker's sections for Unicode's groups, in order, with their icons.
 const emojiGroupTabs = <(EmojiGroup, IconData, String)>[
@@ -467,7 +468,7 @@ class _EmojiGridState extends State<EmojiGrid> {
         _starts = starts;
         if (query.isNotEmpty && matchedImages.isEmpty && matchedEmoji.isEmpty) {
           return Center(
-            child: Text('No emoji match that.', style: TextStyle(color: c.textMuted)),
+            child: Text(context.l.noEmojiMatchThat, style: TextStyle(color: c.textMuted)),
           );
         }
         return CustomScrollView(
@@ -540,7 +541,7 @@ class _EmojiGridState extends State<EmojiGrid> {
                         onSubmitted: (_) => pickFirst(),
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Find the perfect emoji',
+                          hintText: context.l.findThePerfectEmoji,
                           prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
                         ),
                       ),
@@ -549,7 +550,7 @@ class _EmojiGridState extends State<EmojiGrid> {
                     toneButton(
                       tone,
                       on: _choosingTone,
-                      tooltip: 'Skin tone',
+                      tooltip: context.l.skinTone,
                       onTap: () => setState(() => _choosingTone = !_choosingTone),
                     ),
                   ],

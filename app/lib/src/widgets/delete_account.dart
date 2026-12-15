@@ -10,6 +10,7 @@ import '../errors.dart';
 import '../rust/api/types.dart';
 import '../screens/sessions_screen.dart' show PasswordDialog;
 import '../theme.dart';
+import '../l10n.dart';
 
 /// How it went: deleted, or sent to the account's page to finish.
 enum DeleteAccountOutcome { deleted, onAccountPage }
@@ -76,7 +77,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               builder: (_) => PasswordDialog(
                 attempt: (password) => widget.delete(password, _erase),
                 prompt: 'Enter your password to delete your account. This is the last step.',
-                action: 'Delete account',
+                action: context.l.deleteAccount,
                 danger: true,
               ),
             ) ??
@@ -128,7 +129,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       ),
     );
     return AlertDialog(
-      title: const Text('Delete your account?'),
+      title: Text(context.l.deleteYourAccount),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -137,7 +138,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '${widget.userId} goes for good. This can\'t be undone, by you or by your homeserver.',
+                context.l.goesForGoodThisCantBe(widget.userId),
                 style: TextStyle(color: c.text, fontSize: 14, height: 1.35),
               ),
               heading('What goes'),
@@ -154,10 +155,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 'or nobody can manage it afterwards.',
               ),
               const SizedBox(height: 6),
-              Text(
-                'Want a copy first? Settings → Your data downloads it.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
+              Text(context.l.wantACopyFirstSettingsYour, style: TextStyle(color: c.textMuted, fontSize: 13)),
               if (!widget.onServicePage) ...[
                 const SizedBox(height: 8),
                 CheckboxListTile(
@@ -167,18 +165,18 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                   value: _erase,
                   onChanged: _busy ? null : (v) => setState(() => _erase = v ?? false),
                   title: Text(
-                    'Also hide my messages from anyone who hasn\'t seen them',
+                    context.l.alsoHideMyMessagesFromAnyone,
                     style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'People who join later won\'t see them. Those who already have them keep them.',
+                    context.l.peopleWhoJoinLaterWontSee,
                     style: TextStyle(color: c.textMuted, fontSize: 13),
                   ),
                 ),
               ],
               const SizedBox(height: 8),
               Text(
-                'Type $_name to confirm',
+                context.l.typeToConfirm(_name),
                 style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -192,18 +190,14 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               ),
               if (widget.onServicePage) ...[
                 const SizedBox(height: 10),
-                Text(
-                  'Your homeserver deletes accounts on its own page, which opens next. '
-                  'Miscord signs out here once it\'s done.',
-                  style: TextStyle(color: c.textMuted, fontSize: 13),
-                ),
+                Text(context.l.yourHomeserverDeletesAccountsOnIts, style: TextStyle(color: c.textMuted, fontSize: 13)),
               ],
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(0, 40)),
           onPressed: _confirmed && !_busy ? _go : null,

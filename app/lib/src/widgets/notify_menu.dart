@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../vip.dart';
 import 'window_root.dart';
+import '../l10n.dart';
 
 /// What a channel or server menu can do about notifications.
 class NotifyActions {
@@ -125,7 +126,7 @@ List<Widget> notifyMenuItems(
         trailingIcon: Icon(Icons.star_rounded, size: 18, color: c.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
         child: Text(
-          'Always notify (VIP)',
+          context.l.alwaysNotifyVip,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
       ),
@@ -136,7 +137,7 @@ List<Widget> notifyMenuItems(
     Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Text(
-        'NOTIFY ME ABOUT',
+        context.l.notifyMeAbout,
         style: TextStyle(color: c.textFaint, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
       ),
     ),

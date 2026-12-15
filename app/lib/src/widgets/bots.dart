@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'server_setup.dart' show SetupDialog;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// The bots our homeserver offers, or none when it offers none (or the
 /// client can't say). For deciding whether a server's settings show Bots.
@@ -96,7 +97,7 @@ class _BotsDialogState extends State<BotsDialog> {
       body = Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          'Your homeserver doesn\'t offer any bots.',
+          context.l.yourHomeserverDoesntOfferAnyBots,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),
@@ -105,10 +106,10 @@ class _BotsDialogState extends State<BotsDialog> {
       body = ListView(shrinkWrap: true, children: [for (final b in bots) _row(c, b)]);
     }
     return SetupDialog(
-      title: 'Bots',
-      subtitle: 'Bots your homeserver offers, for ${widget.serverName}\'s channels.',
+      title: context.l.bots,
+      subtitle: context.l.botsYourHomeserverOffersForS(widget.serverName),
       body: body,
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 
@@ -157,12 +158,12 @@ class _BotsDialogState extends State<BotsDialog> {
                   ? FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size(72, 36)),
                       onPressed: () => _pick(b),
-                      child: const Text('Add'),
+                      child: Text(context.l.add2),
                     )
                   : OutlinedButton(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(72, 36)),
                       onPressed: () => _pick(b),
-                      child: const Text('Channels'),
+                      child: Text(context.l.channels),
                     ),
             ],
           ),
@@ -180,7 +181,7 @@ class _BotsDialogState extends State<BotsDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${b.name} is on its way. To use it:',
+          context.l.isOnItsWayToUse(b.name),
           style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 6),
@@ -255,7 +256,7 @@ class _BotChannelsDialogState extends State<BotChannelsDialog> {
       subtitle: ['Pick the channels it\'s in. Unticking one takes it out.', ?rights].join(' '),
       error: _error,
       body: widget.channels.isEmpty
-          ? Text('The server has no text channels yet.', style: TextStyle(color: c.textMuted))
+          ? Text(context.l.theServerHasNoTextChannels, style: TextStyle(color: c.textMuted))
           : ListView(
               shrinkWrap: true,
               children: [
@@ -273,13 +274,13 @@ class _BotChannelsDialogState extends State<BotChannelsDialog> {
               ],
             ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
           onPressed: _saving || !_changed ? null : _save,
           child: _saving
               ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Save'),
+              : Text(context.l.save),
         ),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../appearance_sync.dart' show AccountSettings;
 import '../theme.dart';
+import '../l10n.dart';
 
 /// The account data the choice is kept in, read by the core.
 const reactionNotifyKind = 'com.miscord.reaction_notifications';
@@ -82,7 +83,7 @@ class _ReactionNotifySettingState extends State<ReactionNotifySetting> {
           children: [
             Expanded(
               child: Text(
-                'Reactions to your messages',
+                context.l.reactionsToYourMessages,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
               ),
             ),
@@ -104,8 +105,7 @@ class _ReactionNotifySettingState extends State<ReactionNotifySetting> {
           ],
         ),
         Text(
-          'Never in muted conversations. Your homeserver can\'t push these, so they come while Miscord is '
-          'open or checking in the background.',
+          context.l.neverInMutedConversationsYourHomeserver,
           style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
         ),
       ],

@@ -5,6 +5,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Shows a server's rules, with "I agree"; agreeing lets us post.
 Future<void> showRulesToAgree(
@@ -46,11 +47,11 @@ class _RulesDialogState extends State<_RulesDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Server rules',
+                context.l.serverRules,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              Text('Read them, then agree to post here.', style: TextStyle(color: c.textMuted, fontSize: 13)),
+              Text(context.l.readThemThenAgreeToPost, style: TextStyle(color: c.textMuted, fontSize: 13)),
               const SizedBox(height: 12),
               Flexible(
                 child: Container(
@@ -81,7 +82,7 @@ class _RulesDialogState extends State<_RulesDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Not now')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.notNow)),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
@@ -101,7 +102,7 @@ class _RulesDialogState extends State<_RulesDialog> {
                               }
                             }
                           },
-                    child: const Text('I agree'),
+                    child: Text(context.l.iAgree),
                   ),
                 ],
               ),
@@ -114,7 +115,7 @@ class _RulesDialogState extends State<_RulesDialog> {
 }
 
 /// The kinds of rule, as the settings name them.
-const autoModKinds = <AutoModKind, ({String label, String hint, IconData icon})>{
+final autoModKinds = <AutoModKind, ({String label, String hint, IconData icon})>{
   AutoModKind.words: (
     label: 'Blocked words',
     hint: 'Whole words, or with * for any letters (scam*), or phrases',
@@ -329,16 +330,11 @@ class _AutoModDialogState extends State<AutoModDialog> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'AutoMod',
+                      context.l.automod,
                       style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Rules for what messages may say, and for newcomers, enforced by your homeserver\'s '
-                      'AutoMod bot. Moderators are left alone. In encrypted channels it can\'t read messages, '
-                      'so only the join gate applies there.',
-                      style: TextStyle(color: c.textMuted, fontSize: 13),
-                    ),
+                    Text(context.l.rulesForWhatMessagesMaySay, style: TextStyle(color: c.textMuted, fontSize: 13)),
                     const SizedBox(height: 12),
                     Flexible(
                       child: SingleChildScrollView(
@@ -375,9 +371,9 @@ class _AutoModDialogState extends State<AutoModDialog> {
                               contentPadding: EdgeInsets.zero,
                               value: _enabled,
                               onChanged: (v) => setState(() => _enabled = v),
-                              title: Text('Check messages against the rules', style: TextStyle(color: c.text)),
+                              title: Text(context.l.checkMessagesAgainstTheRules, style: TextStyle(color: c.text)),
                             ),
-                            Text('RULES', style: label()),
+                            Text(context.l.rules, style: label()),
                             const SizedBox(height: 6),
                             for (final (i, r) in _rules.indexed)
                               Card(
@@ -404,7 +400,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                         onChanged: (v) => setState(() => _rules[i] = _copy(r, enabled: v)),
                                       ),
                                       IconButton(
-                                        tooltip: 'Remove rule',
+                                        tooltip: context.l.removeRule,
                                         onPressed: () => setState(() => _rules.removeAt(i)),
                                         icon: Icon(Icons.delete_outline_rounded, color: c.textMuted),
                                       ),
@@ -415,7 +411,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                             Align(
                               alignment: Alignment.centerLeft,
                               child: PopupMenuButton<AutoModKind>(
-                                tooltip: 'Add a rule',
+                                tooltip: context.l.addARule,
                                 color: c.elevated,
                                 onSelected: (kind) => _editRule(null, kind),
                                 itemBuilder: (_) => [
@@ -437,7 +433,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                       Icon(Icons.add_rounded, color: c.link),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Add a rule',
+                                        context.l.addARule,
                                         style: TextStyle(color: c.link, fontWeight: FontWeight.w600),
                                       ),
                                     ],
@@ -446,7 +442,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text('ALERTS', style: label()),
+                            Text(context.l.alerts, style: label()),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String?>(
                               initialValue: widget.channels.any((ch) => ch.$1 == _alertRoom) ? _alertRoom : null,
@@ -456,24 +452,24 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                 fillColor: c.panel,
                                 isDense: true,
                                 border: const OutlineInputBorder(),
-                                helperText: 'Where AutoMod tells moderators what it deleted or flagged',
+                                helperText: context.l.whereAutomodTellsModeratorsWhatIt,
                               ),
                               items: [
-                                const DropdownMenuItem(value: null, child: Text('Nowhere')),
+                                DropdownMenuItem(value: null, child: Text(context.l.nowhere)),
                                 for (final (id, name) in widget.channels)
                                   DropdownMenuItem(value: id, child: Text('#$name')),
                               ],
                               onChanged: (v) => setState(() => _alertRoom = v),
                             ),
                             const SizedBox(height: 16),
-                            Text('JOIN GATE', style: label()),
+                            Text(context.l.joinGate, style: label()),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
                               value: _gate,
                               onChanged: (v) => setState(() => _gate = v),
-                              title: Text('Newcomers agree to the rules first', style: TextStyle(color: c.text)),
+                              title: Text(context.l.newcomersAgreeToTheRulesFirst, style: TextStyle(color: c.text)),
                               subtitle: Text(
-                                'Until they do, they can read but not post. Changing the rules asks everyone again.',
+                                context.l.untilTheyDoTheyCanRead,
                                 style: TextStyle(color: c.textMuted, fontSize: 12),
                               ),
                             ),
@@ -484,11 +480,11 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                 maxLines: 10,
                                 style: TextStyle(color: c.text),
                                 decoration: InputDecoration(
-                                  hintText: '1. Be kind.\n2. No spam or self-promotion.\n3. Keep it on topic.',
+                                  hintText: context.l.n1BeKind2NoSpam,
                                   filled: true,
                                   fillColor: c.panel,
                                   border: const OutlineInputBorder(),
-                                  helperText: 'Markdown works',
+                                  helperText: context.l.markdownWorks,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -500,7 +496,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                   fillColor: c.panel,
                                   isDense: true,
                                   border: const OutlineInputBorder(),
-                                  labelText: 'Newcomers wait before posting',
+                                  labelText: context.l.newcomersWaitBeforePosting,
                                 ),
                                 items: [
                                   for (final m in const [0, 5, 10, 30, 60])
@@ -522,7 +518,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                         const SizedBox(width: 8),
                         FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
@@ -662,7 +658,7 @@ class _RuleDialogState extends State<_RuleDialog> {
                 ),
               const SizedBox(height: 12),
               Text(
-                'THEN',
+                context.l.then,
                 style: TextStyle(color: c.textMuted, fontSize: 11.5, fontWeight: FontWeight.w700),
               ),
               RadioGroup<AutoModAction>(
@@ -685,12 +681,12 @@ class _RuleDialogState extends State<_RuleDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                     onPressed: _done,
-                    child: const Text('Done'),
+                    child: Text(context.l.done),
                   ),
                 ],
               ),

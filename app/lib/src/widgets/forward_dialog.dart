@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Somewhere a message can be forwarded to.
 typedef ForwardTarget = ({String roomId, String name, String? detail, bool direct, String? avatar});
@@ -150,7 +151,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Forward to',
+                context.l.forwardTo,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -174,7 +175,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                 onChanged: (_) => setState(() {}),
                 style: TextStyle(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Search channels and conversations',
+                  hintText: context.l.searchChannelsAndConversations,
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: c.panel,
@@ -188,7 +189,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                     ? Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Nowhere by that name.',
+                          context.l.nowhereByThatName,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: c.textMuted),
                         ),
@@ -231,7 +232,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                 maxLines: 4,
                 style: TextStyle(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Add a message (optional)',
+                  hintText: context.l.addAMessageOptional,
                   filled: true,
                   fillColor: c.panel,
                   isDense: true,
@@ -252,7 +253,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                       style: TextStyle(color: c.textFaint, fontSize: 12),
                     ),
                   ),
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),

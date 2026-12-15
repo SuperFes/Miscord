@@ -15,6 +15,7 @@ import '../errors.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../l10n.dart';
 
 /// How you look in one server: a nickname, avatar, banner, bio and name
 /// colour of its own over your profile's, and whether you wear its tag
@@ -248,7 +249,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
                     }
                   })
                 : null,
-            child: const Text('Use your profile\'s'),
+            child: Text(context.l.useYourProfiles),
           ),
       ],
     );
@@ -263,8 +264,8 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
         _wear && !(_tag?.wearing ?? false) && otherTag != null && otherTag.serverId != widget.server.spaceId;
     final serverName = widget.server.name ?? 'this server';
     return SetupDialog(
-      title: 'Server profile',
-      subtitle: 'How you look in $serverName. Anything left unset comes from your profile.',
+      title: context.l.serverProfile,
+      subtitle: context.l.howYouLookInAnythingLeft(serverName),
       error: _error,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,7 +326,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
                 title: Row(
                   children: [
                     Flexible(
-                      child: Text('Wear', style: TextStyle(color: c.text)),
+                      child: Text(context.l.wear, style: TextStyle(color: c.text)),
                     ),
                     const SizedBox(width: 8),
                     ServerTagChip(tag: tag, size: 12),
@@ -343,9 +344,9 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         WorkingButton(
-          label: 'Save',
+          label: context.l.save,
           working: _working,
           onPressed: _loading || (_color == _saved && !_wearChanged && !_profileChanged) ? null : _save,
         ),

@@ -8,6 +8,7 @@ import '../rust/api/client.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'server_setup.dart';
+import '../l10n.dart';
 
 /// Where a Discord bot is made.
 const discordDeveloperPortal = 'https://discord.com/developers/applications';
@@ -261,13 +262,13 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         _Step.pick => _pickStep(),
       },
       actions: switch (_step) {
-        _Step.loading => [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+        _Step.loading => [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel))],
         _Step.bot => [
-          TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-          WorkingButton(label: 'Next', working: _working, onPressed: _signIn),
+          TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
+          WorkingButton(label: context.l.next, working: _working, onPressed: _signIn),
         ],
         _Step.pick => [
-          TextButton(onPressed: _working ? null : _signOut, child: const Text('Change bot')),
+          TextButton(onPressed: _working ? null : _signOut, child: Text(context.l.changeBot)),
           WorkingButton(
             label: picked?.space != null ? 'Open it' : 'Bring over',
             working: _working,
@@ -313,7 +314,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        step(1, const [
+        step(1, [
           TextSpan(text: 'In Discord\'s Developer Portal, make a '),
           TextSpan(text: 'New Application', style: bold),
           TextSpan(text: ', named for your community.'),
@@ -325,11 +326,11 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
             child: OutlinedButton.icon(
               onPressed: () => _open(discordDeveloperPortal),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: const Text('Open the Developer Portal'),
+              label: Text(context.l.openTheDeveloperPortal),
             ),
           ),
         ),
-        step(2, const [
+        step(2, [
           TextSpan(text: 'Under '),
           TextSpan(text: 'Bot', style: bold),
           TextSpan(text: ', turn on '),
@@ -338,7 +339,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
           TextSpan(text: 'Message Content Intent', style: bold),
           TextSpan(text: ', and save.'),
         ]),
-        step(3, const [
+        step(3, [
           TextSpan(text: 'Still under Bot, '),
           TextSpan(text: 'Reset Token', style: bold),
           TextSpan(text: ', copy it, and paste it here.'),
@@ -356,11 +357,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
           onSubmitted: (_) => _signIn(),
         ),
         const SizedBox(height: 8),
-        Text(
-          'The token goes to your Matrix server\'s bridge, which signs in to Discord as the bot. Only a bot: '
-          'never paste your own account\'s token.',
-          style: TextStyle(color: c.textMuted, fontSize: 12),
-        ),
+        Text(context.l.theTokenGoesToYourMatrix, style: TextStyle(color: c.textMuted, fontSize: 12)),
       ],
     );
   }
@@ -378,16 +375,13 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
             child: OutlinedButton.icon(
               onPressed: _working ? null : () => _open(invite),
               icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-              label: const Text('Add the bot to a Discord server'),
+              label: Text(context.l.addTheBotToADiscord),
             ),
           ),
         if (status != null && status.signedIn && !status.connected)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              'The bridge isn\'t connected to Discord just now. It keeps trying.',
-              style: TextStyle(color: c.textMuted, fontSize: 13),
-            ),
+            child: Text(context.l.theBridgeIsntConnectedToDiscord, style: TextStyle(color: c.textMuted, fontSize: 13)),
           ),
         const SizedBox(height: 16),
         const FieldLabel('Servers the bot is in'),
@@ -417,10 +411,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         if (_working && _picked != null && guilds.any((g) => g.id == _picked && g.space == null))
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Making its channels and bringing in recent messages. A big server takes a minute.',
-              style: TextStyle(color: c.textMuted, fontSize: 13),
-            ),
+            child: Text(context.l.makingItsChannelsAndBringingIn, style: TextStyle(color: c.textMuted, fontSize: 13)),
           ),
       ],
     );
@@ -466,7 +457,7 @@ class _GuildTile extends StatelessWidget {
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                     ),
                     if (guild.space != null)
-                      Text('Brought over already', style: TextStyle(color: c.textMuted, fontSize: 12)),
+                      Text(context.l.broughtOverAlready, style: TextStyle(color: c.textMuted, fontSize: 12)),
                   ],
                 ),
               ),

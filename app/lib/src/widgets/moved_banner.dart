@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Above an upgraded room's composer: it carries on in a new version,
 /// which joining (or, once joined, going to) is one click.
@@ -30,7 +31,7 @@ class _MovedBannerState extends State<MovedBanner> {
       await widget.go();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -55,7 +56,7 @@ class _MovedBannerState extends State<MovedBanner> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'This ${widget.what} moved to a new version. ',
+                    text: context.l.thisMovedToANewVersion(widget.what),
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                   ),
                   TextSpan(

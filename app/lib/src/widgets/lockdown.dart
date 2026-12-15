@@ -11,6 +11,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/composer.dart' show lockdownEnd;
 import 'server_setup.dart' show SetupDialog;
+import '../l10n.dart';
 
 /// How long it lasts: none until lifted.
 const lockdownLengths = <(String, Duration?)>[
@@ -185,7 +186,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Who can\'t post while it lasts',
+              context.l.whoCantPostWhileItLasts,
               style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
@@ -204,18 +205,18 @@ class _LockdownDialogState extends State<LockdownDialog> {
       );
     }
     return SetupDialog(
-      title: 'Lockdown',
+      title: context.l.lockdown,
       subtitle: widget.serverName,
       body: body,
       error: _error,
       busy: _busy,
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.close)),
         if (s != null && s.canChange && s.active)
           OutlinedButton(
             key: const ValueKey('lockdown-lift'),
             onPressed: _busy ? null : _lift,
-            child: const Text('Lift it'),
+            child: Text(context.l.liftIt),
           ),
         if (s != null && s.canChange)
           FilledButton(

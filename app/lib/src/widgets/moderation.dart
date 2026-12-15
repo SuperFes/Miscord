@@ -7,6 +7,7 @@ import 'avatar.dart';
 import 'new_message_dialog.dart' show PersonRow;
 import 'server_setup.dart' show SetupDialog;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// A kick or ban, confirmed: why ('' for no reason), and how many hours of
 /// their messages to delete (0 for none).
@@ -76,7 +77,10 @@ class _RemovalDialogState extends State<_RemovalDialog> {
             controller: _reason,
             autofocus: true,
             maxLength: 200,
-            decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the server see it'),
+            decoration: InputDecoration(
+              labelText: context.l.reasonOptional,
+              helperText: context.l.theyAndTheServerSeeIt,
+            ),
             onSubmitted: (_) => _done(),
           ),
           const SizedBox(height: 12),
@@ -84,7 +88,7 @@ class _RemovalDialogState extends State<_RemovalDialog> {
             initialValue: _purgeHours,
             dropdownColor: c.panel,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Delete their messages'),
+            decoration: InputDecoration(labelText: context.l.deleteTheirMessages),
             items: [
               for (final (hours, label) in purgeChoices)
                 DropdownMenuItem(
@@ -97,7 +101,7 @@ class _RemovalDialogState extends State<_RemovalDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _done,
@@ -153,10 +157,8 @@ class _TimeoutDialogState extends State<_TimeoutDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return SetupDialog(
-      title: 'Timeout ${widget.name}?',
-      subtitle:
-          'They can read but can\'t post, react or join voice anywhere in the server until it ends. It ends by '
-          'itself once someone who can manage roles has Miscord open.',
+      title: context.l.timeout(widget.name),
+      subtitle: context.l.theyCanReadButCantPost,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,17 +180,17 @@ class _TimeoutDialogState extends State<_TimeoutDialog> {
           TextField(
             controller: _reason,
             maxLength: 200,
-            decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'The audit log keeps it'),
+            decoration: InputDecoration(labelText: context.l.reasonOptional, helperText: context.l.theAuditLogKeepsIt),
             onSubmitted: (_) => _done(),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _done,
-          child: const Text('Timeout'),
+          child: Text(context.l.timeout2),
         ),
       ],
     );
@@ -200,9 +202,9 @@ class _TimeoutDialogState extends State<_TimeoutDialog> {
 Future<String?> confirmMessageDeletion(BuildContext context, {required String name}) => showDialog<String>(
   context: context,
   builder: (_) => _ReasonDialog(
-    title: 'Delete message?',
-    subtitle: 'This deletes $name\'s message for everyone. It can\'t be undone.',
-    action: 'Delete',
+    title: context.l.deleteMessage,
+    subtitle: context.l.thisDeletesSMessageForEveryone(name),
+    action: context.l.delete2,
   ),
 );
 
@@ -211,9 +213,9 @@ Future<String?> confirmMessageDeletion(BuildContext context, {required String na
 Future<String?> confirmReport(BuildContext context, {required String name}) => showDialog<String>(
   context: context,
   builder: (_) => _ReasonDialog(
-    title: 'Report message?',
-    subtitle: 'Your homeserver\'s admins get the message and your reason. $name isn\'t told who reported it.',
-    action: 'Report',
+    title: context.l.reportMessage,
+    subtitle: context.l.yourHomeserversAdminsGetTheMessage(name),
+    action: context.l.report,
     helper: 'Only the admins see it',
   ),
 );
@@ -252,11 +254,11 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       controller: _reason,
       autofocus: true,
       maxLength: 200,
-      decoration: InputDecoration(labelText: 'Reason (optional)', helperText: widget.helper),
+      decoration: InputDecoration(labelText: context.l.reasonOptional, helperText: widget.helper),
       onSubmitted: (_) => Navigator.pop(context, _reason.text),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: context.colors.mention, minimumSize: const Size(88, 40)),
         onPressed: () => Navigator.pop(context, _reason.text),
@@ -330,7 +332,7 @@ class _BansDialogState extends State<BansDialog> {
       body = Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          'Nobody is banned.',
+          context.l.nobodyIsBanned,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),
@@ -339,10 +341,10 @@ class _BansDialogState extends State<BansDialog> {
       body = ListView(shrinkWrap: true, children: [for (final b in bans) _row(c, b)]);
     }
     return SetupDialog(
-      title: 'Bans',
-      subtitle: 'People banned from ${widget.serverName}. Lifting a ban lets them back in by an invite or the link.',
+      title: context.l.bans,
+      subtitle: context.l.peopleBannedFromLiftingABan(widget.serverName),
       body: body,
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 
@@ -353,7 +355,7 @@ class _BansDialogState extends State<BansDialog> {
             width: 72,
             child: Center(child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
           )
-        : TextButton(onPressed: () => _unban(b), child: const Text('Unban'));
+        : TextButton(onPressed: () => _unban(b), child: Text(context.l.unban));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

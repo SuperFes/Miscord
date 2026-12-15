@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/send_later.dart' show formatSendAt;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Makes a link to voice [channel]'s call that anyone can join from a
 /// browser, and shows it to copy.
@@ -87,22 +88,18 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Call link for ${widget.channelName}',
+                context.l.callLinkFor(widget.channelName),
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Anyone with the link can join this channel\'s call from a browser, without an account, as a '
-                'guest. Share it only with people you\'d let in.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
+              Text(context.l.anyoneWithTheLinkCanJoin, style: TextStyle(color: c.textMuted, fontSize: 13)),
               const SizedBox(height: 14),
               if (link == null) ...[
                 DropdownButtonFormField<int>(
                   initialValue: _hours,
                   dropdownColor: c.elevated,
                   decoration: InputDecoration(
-                    labelText: 'Lasts',
+                    labelText: context.l.lasts,
                     filled: true,
                     fillColor: c.panel,
                     isDense: true,
@@ -132,7 +129,9 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'It works until ${formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(link.expiresAt.toInt()))}.',
+                  context.l.itWorksUntil(
+                    formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(link.expiresAt.toInt())),
+                  ),
                   style: TextStyle(color: c.textFaint, fontSize: 12.5),
                 ),
               ],
@@ -148,7 +147,7 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
                     TextButton(
                       onPressed: _working ? null : _end,
                       style: TextButton.styleFrom(foregroundColor: c.mention),
-                      child: const Text('End the link'),
+                      child: Text(context.l.endTheLink),
                     ),
                   const Spacer(),
                   TextButton(

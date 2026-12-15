@@ -15,6 +15,7 @@ import 'nameplates.dart';
 import 'server_tags.dart';
 import '../user_tags.dart' show UserTagChips;
 import 'notify_menu.dart' show showContextMenu;
+import '../l10n.dart';
 
 /// Colour for a role: its own, else a default for the built-in ones, made
 /// readable in the theme.
@@ -63,7 +64,7 @@ Widget rolesSubmenu(
         ),
     ],
     child: Text(
-      'Roles',
+      context.l.roles,
       style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
     ),
   );
@@ -137,7 +138,7 @@ class _ServerRoleChipState extends State<ServerRoleChip> {
       child: Pressable(
         onTap: onRemove,
         child: Tooltip(
-          message: 'Remove ${widget.role.name}',
+          message: context.l.remove5(widget.role.name),
           waitDuration: const Duration(milliseconds: 600),
           child: chip,
         ),
@@ -329,13 +330,13 @@ class _MemberListState extends State<MemberList> {
                       style: TextStyle(color: c.text, fontSize: 14),
                       decoration: InputDecoration(
                         isDense: true,
-                        hintText: 'Search members',
+                        hintText: context.l.searchMembers,
                         prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.textMuted),
                         prefixIconConstraints: const BoxConstraints(minWidth: 34),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Clear',
+                                tooltip: context.l.clear,
                                 visualDensity: VisualDensity.compact,
                                 icon: Icon(Icons.close_rounded, size: 16, color: c.textMuted),
                                 onPressed: () => setState(() {
@@ -350,7 +351,7 @@ class _MemberListState extends State<MemberList> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
                     child: Text(
-                      'Nobody here goes by “${_query.trim()}”.',
+                      context.l.nobodyHereGoesBy(_query.trim()),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: c.textFaint, fontSize: 13),
                     ),
@@ -466,7 +467,7 @@ class _MemberRowState extends State<_MemberRow> {
           leadingIcon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: c.textMuted),
           style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
           child: Text(
-            'Message',
+            context.l.message2,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
         ),
@@ -501,7 +502,7 @@ class _MemberRowState extends State<_MemberRow> {
                 leadingIcon: Icon(Icons.block_rounded, size: 18, color: c.textMuted),
                 style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
                 child: Text(
-                  'Unblock ${m.name}',
+                  context.l.unblock2(m.name),
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
                 ),
               )
@@ -564,7 +565,7 @@ class _MemberRowState extends State<_MemberRow> {
                     if (m.timedOutUntil != null) ...[
                       const SizedBox(width: 6),
                       Tooltip(
-                        message: 'Timed out',
+                        message: context.l.timedOut,
                         child: Icon(Icons.timer_outlined, size: 14, color: c.mention),
                       ),
                     ],

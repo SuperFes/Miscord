@@ -2570,6 +2570,2556 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not connected'**
   String get notConnected;
+
+  /// In lib/src/widgets/account_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch accounts'**
+  String get switchAccounts;
+
+  /// In lib/src/widgets/account_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get addAccount;
+
+  /// In lib/src/widgets/account_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get dragToReorder;
+
+  /// In lib/src/widgets/account_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share from other apps to'**
+  String get shareFromOtherAppsTo;
+
+  /// In lib/src/widgets/account_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The accounts whose conversations the share sheet offers.'**
+  String get theAccountsWhoseConversationsTheShare;
+
+  /// In lib/src/widgets/active_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s quiet for now'**
+  String get itsQuietForNow;
+
+  /// In lib/src/widgets/active_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When a friend plays a game, listens to music or joins a voice channel, it shows here.'**
+  String get whenAFriendPlaysAGame;
+
+  /// In lib/src/widgets/active_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get activeNow;
+
+  /// In lib/src/widgets/active_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A game or player'**
+  String get aGameOrPlayer;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {gameName}'**
+  String forget(Object gameName);
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a game'**
+  String get addAGame;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it first, and it\'ll be in the list'**
+  String get startItFirstAndItllBe;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one below, or type its name'**
+  String get pickOneBelowOrTypeIts;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t see what\'s running'**
+  String get couldntSeeWhatsRunning;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing running by that name'**
+  String get nothingRunningByThatName;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What others see'**
+  String get whatOthersSee;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy in {serverName}'**
+  String privacyIn(Object serverName);
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what you\'re playing'**
+  String get showWhatYourePlaying;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can show what they\'re playing'**
+  String get membersCanShowWhatTheyrePlaying;
+
+  /// In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'For members who choose server by server which servers see their music and games. Others show it on their profile, whatever this says'**
+  String get forMembersWhoChooseServerBy;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLock;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get lock;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with fingerprint or face'**
+  String get unlockWithFingerprintOrFace;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get changePin;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get lockNow;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PIN'**
+  String get chooseAPin;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max} digits. If you forget it, Miscord can only sign you out.'**
+  String toDigitsIfYouForgetIt(Object min, Object max);
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get pin;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get again;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your PIN'**
+  String get yourPin;
+
+  /// In lib/src/widgets/app_lock_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server rules'**
+  String get serverRules;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read them, then agree to post here.'**
+  String get readThemThenAgreeToPost;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get iAgree;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoMod'**
+  String get automod;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules for what messages may say, and for newcomers, enforced by your homeserver\'s AutoMod bot. Moderators are left alone. In encrypted channels it can\'t read messages, so only the join gate applies there.'**
+  String get rulesForWhatMessagesMaySay;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Check messages against the rules'**
+  String get checkMessagesAgainstTheRules;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'RULES'**
+  String get rules;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule'**
+  String get addARule;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ALERTS'**
+  String get alerts;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Where AutoMod tells moderators what it deleted or flagged'**
+  String get whereAutomodTellsModeratorsWhatIt;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nowhere'**
+  String get nowhere;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'JOIN GATE'**
+  String get joinGate;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Newcomers agree to the rules first'**
+  String get newcomersAgreeToTheRulesFirst;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Until they do, they can read but not post. Changing the rules asks everyone again.'**
+  String get untilTheyDoTheyCanRead;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Be kind.\n2. No spam or self-promotion.\n3. Keep it on topic.'**
+  String get n1BeKind2NoSpam;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown works'**
+  String get markdownWorks;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Newcomers wait before posting'**
+  String get newcomersWaitBeforePosting;
+
+  /// In lib/src/widgets/automod.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'THEN'**
+  String get then;
+
+  /// In lib/src/widgets/bots.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver doesn\'t offer any bots.'**
+  String get yourHomeserverDoesntOfferAnyBots;
+
+  /// In lib/src/widgets/bots.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots your homeserver offers, for {serverName}\'s channels.'**
+  String botsYourHomeserverOffersForS(Object serverName);
+
+  /// In lib/src/widgets/bots.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get channels;
+
+  /// In lib/src/widgets/bots.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{bName} is on its way. To use it:'**
+  String isOnItsWayToUse(Object bName);
+
+  /// In lib/src/widgets/bots.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no text channels yet.'**
+  String get theServerHasNoTextChannels;
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe in your calendar'**
+  String get subscribeInYourCalendar;
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Google Calendar'**
+  String get addToGoogleCalendar;
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in my calendar app'**
+  String get openInMyCalendarApp;
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlook, Thunderbird and others: subscribe \"from URL\" with this link. It\'s yours alone: anyone with it can see {name}\'s events, so get a new one if it gets out.'**
+  String outlookThunderbirdAndOthersSubscribeFrom(Object name);
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop feed'**
+  String get stopFeed;
+
+  /// In lib/src/widgets/calendar_feed.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New link'**
+  String get newLink;
+
+  /// In lib/src/widgets/call_link_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call link for {channelName}'**
+  String callLinkFor(Object channelName);
+
+  /// In lib/src/widgets/call_link_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can join this channel\'s call from a browser, without an account, as a guest. Share it only with people you\'d let in.'**
+  String get anyoneWithTheLinkCanJoin;
+
+  /// In lib/src/widgets/call_link_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasts'**
+  String get lasts;
+
+  /// In lib/src/widgets/call_link_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It works until {formatSendAt}.'**
+  String itWorksUntil(Object formatSendAt);
+
+  /// In lib/src/widgets/call_link_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'End the link'**
+  String get endTheLink;
+
+  /// In lib/src/widgets/call_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call settings'**
+  String get callSettings;
+
+  /// In lib/src/widgets/call_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Soundboard'**
+  String get soundboard;
+
+  /// In lib/src/widgets/call_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volume;
+
+  /// In lib/src/widgets/call_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'All voice & video settings'**
+  String get allVoiceVideoSettings;
+
+  /// In lib/src/widgets/call_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not end-to-end encrypted: it comes in through the server'**
+  String get notEndToEndEncryptedIt;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not end-to-end encrypted'**
+  String get notEndToEndEncrypted;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get muted;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop out'**
+  String get popOut;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back into Miscord'**
+  String get backIntoMiscord;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get disconnect;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The call is in its own window'**
+  String get theCallIsInItsOwn;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it'**
+  String get showIt;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring it back'**
+  String get bringItBack;
+
+  /// In lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the call'**
+  String get backToTheCall;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get welcomeBack;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch up'**
+  String get catchUp;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t mark read: {errorText}'**
+  String couldntMarkRead(Object errorText);
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked {name} read'**
+  String markedRead(Object name);
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read as I scroll past'**
+  String get markReadAsIScrollPast;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load unreads: {errorText}'**
+  String couldntLoadUnreads(Object errorText);
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Replied in {where}'**
+  String repliedIn(Object where);
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get read;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked unread'**
+  String get markedUnread;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier unread messages are in the channel'**
+  String get earlierUnreadMessagesAreInThe;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// In lib/src/widgets/catch_up.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'in a thread'**
+  String get inAThread;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and drag channels and categories to move them'**
+  String get pressAndDragChannelsAndCategories;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server Guide'**
+  String get serverGuide2;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get events;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get mentions;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet'**
+  String get noChannelsYet;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people'**
+  String get invitePeople;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to join'**
+  String get requestsToJoin;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create channel'**
+  String get createChannel;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Age-restricted'**
+  String get ageRestricted;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get join;
+
+  /// In lib/src/widgets/channel_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit channel'**
+  String get editChannel;
+
+  /// In lib/src/widgets/chat_folders.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// In lib/src/widgets/chat_folders.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Work, Family, Bots'**
+  String get workFamilyBots;
+
+  /// In lib/src/widgets/chat_folders.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a conversation'**
+  String get findAConversation;
+
+  /// In lib/src/widgets/chat_folders.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet.'**
+  String get noConversationsYet;
+
+  /// In lib/src/widgets/chat_preview.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a group'**
+  String get lookingForAGroup;
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteYourAccount;
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{userId} goes for good. This can\'t be undone, by you or by your homeserver.'**
+  String goesForGoodThisCantBe(Object userId);
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Want a copy first? Settings → Your data downloads it.'**
+  String get wantACopyFirstSettingsYour;
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Also hide my messages from anyone who hasn\'t seen them'**
+  String get alsoHideMyMessagesFromAnyone;
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'People who join later won\'t see them. Those who already have them keep them.'**
+  String get peopleWhoJoinLaterWontSee;
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String typeToConfirm(Object name);
+
+  /// In lib/src/widgets/delete_account.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver deletes accounts on its own page, which opens next. Miscord signs out here once it\'s done.'**
+  String get yourHomeserverDeletesAccountsOnIts;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let programs here control Miscord'**
+  String get letProgramsHereControlMiscord;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find rooms from Plasma\'s search'**
+  String get findRoomsFromPlasmasSearch;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay awake during calls'**
+  String get stayAwakeDuringCalls;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'With KDE Connect, Miscord hears when your phone rings. What it does then:'**
+  String get withKdeConnectMiscordHearsWhen;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s put back when the call\'s missed, or once it\'s over if KDE Connect\'s \"Pause media during calls\" is on (with resuming after) and Miscord shows in the media controls.'**
+  String get itsPutBackWhenTheCalls;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in the media controls'**
+  String get showInTheMediaControls;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Put Plasma\'s on with ours'**
+  String get putPlasmasOnWithOurs;
+
+  /// In lib/src/widgets/desktop_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle when the screen locks'**
+  String get idleWhenTheScreenLocks;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change bot'**
+  String get changeBot;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Developer Portal'**
+  String get openTheDeveloperPortal;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The token goes to your Matrix server\'s bridge, which signs in to Discord as the bot. Only a bot: never paste your own account\'s token.'**
+  String get theTokenGoesToYourMatrix;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the bot to a Discord server'**
+  String get addTheBotToADiscord;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The bridge isn\'t connected to Discord just now. It keeps trying.'**
+  String get theBridgeIsntConnectedToDiscord;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Making its channels and bringing in recent messages. A big server takes a minute.'**
+  String get makingItsChannelsAndBringingIn;
+
+  /// In lib/src/widgets/discord_bring_over.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Brought over already'**
+  String get broughtOverAlready;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who has come over to {serverName}, and getting the rest here.'**
+  String whoHasComeOverToAnd(Object serverName);
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t ask the Discord bridge.'**
+  String get couldntAskTheDiscordBridge;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'  is now {userId}'**
+  String isNow(Object userId);
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Post in Discord'**
+  String get postInDiscord;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'DM everyone'**
+  String get dmEveryone;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only on Discord'**
+  String get readOnlyOnDiscord;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody posts there but Miscord, so everyone follows here. What\'s said here still shows there, and it\'s posted how to get your link.'**
+  String get nobodyPostsThereButMiscordSo;
+
+  /// In lib/src/widgets/discord_moving.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite code, if it asks: '**
+  String get yourInviteCodeIfItAsks;
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {name}?'**
+  String leave3(Object name);
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get its messages any more, and someone will have to add you to come back.'**
+  String get youWontGetItsMessagesAny;
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get leaveGroup;
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get renameGroup;
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get groupName;
+
+  /// In lib/src/widgets/dm_actions.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to name it after who\'s in it.'**
+  String get leaveItEmptyToNameIt;
+
+  /// In lib/src/widgets/dm_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'MUTUAL SERVERS — {mutualLength}'**
+  String mutualServers(Object mutualLength);
+
+  /// In lib/src/widgets/emoji_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No emoji match that.'**
+  String get noEmojiMatchThat;
+
+  /// In lib/src/widgets/emoji_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the perfect emoji'**
+  String get findThePerfectEmoji;
+
+  /// In lib/src/widgets/emoji_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin tone'**
+  String get skinTone;
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify by comparing emoji'**
+  String get verifyByComparingEmoji;
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t verify: {errorText}'**
+  String couldntVerify(Object errorText);
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They don\'t match'**
+  String get theyDontMatch;
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They match'**
+  String get theyMatch;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On day'**
+  String get onDay;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On the'**
+  String get onThe;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get repeats;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get every;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get onLabel;
+
+  /// In lib/src/widgets/event_repeat.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get after;
+
+  /// In lib/src/widgets/folder_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder settings'**
+  String get folderSettings;
+
+  /// In lib/src/widgets/forward_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to'**
+  String get forwardTo;
+
+  /// In lib/src/widgets/forward_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels and conversations'**
+  String get searchChannelsAndConversations;
+
+  /// In lib/src/widgets/forward_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nowhere by that name.'**
+  String get nowhereByThatName;
+
+  /// In lib/src/widgets/forward_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a message (optional)'**
+  String get addAMessageOptional;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {rowName}?'**
+  String remove4(Object rowName);
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll stop being friends on both sides. Your DM stays.'**
+  String get youllStopBeingFriendsOnBoth;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove friend'**
+  String get removeFriend;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friend'**
+  String get addFriend;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ADD FRIEND'**
+  String get addFriend2;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask someone by their Matrix ID. They\'ll get a DM invite marked as a friend request.'**
+  String get askSomeoneByTheirMatrixId;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send friend request'**
+  String get sendFriendRequest;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get friends;
+
+  /// In lib/src/widgets/friends_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sent;
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search {searchName}'**
+  String search2(Object searchName);
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get favourites;
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Star a GIF to keep it here'**
+  String get starAGifToKeepIt;
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach {searchName}'**
+  String couldntReach(Object searchName);
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// In lib/src/widgets/gif_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more. Retry'**
+  String get couldntLoadMoreRetry;
+
+  /// In lib/src/widgets/handoff_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} moved to {new_}'**
+  String movedTo(Object who, Object new_);
+
+  /// In lib/src/widgets/handoff_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **' and asks back into your conversation. Their accounts are linked by a signed key.'**
+  String get andAsksBackIntoYourConversation;
+
+  /// In lib/src/widgets/handoff_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let them in'**
+  String get letThemIn;
+
+  /// In lib/src/widgets/history_ask_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} asked for {where}\'s history'**
+  String askedForSHistory(Object who, Object where);
+
+  /// In lib/src/widgets/history_ask_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **': what was said there before they joined.'**
+  String get whatWasSaidThereBeforeThey;
+
+  /// In lib/src/widgets/history_ask_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it'**
+  String get sendIt;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get upcoming;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites — {invitesLength}'**
+  String invites2(Object invitesLength);
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Message requests — {requestsLength}'**
+  String messageRequests(Object requestsLength);
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a folder'**
+  String get makeAFolder;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get newMessage;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Other rooms'**
+  String get otherRooms;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder with it'**
+  String get newFolderWithIt;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave room'**
+  String get leaveRoom;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find or start a conversation'**
+  String get findOrStartAConversation;
+
+  /// In lib/src/widgets/home_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On {userId}'**
+  String onLabel2(Object userId);
+
+  /// In lib/src/widgets/identity_warnings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t do it: {errorText}'**
+  String couldntDoIt(Object errorText);
+
+  /// In lib/src/widgets/identity_warnings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only sessions their owners verified'**
+  String get onlySessionsTheirOwnersVerified;
+
+  /// In lib/src/widgets/invite_rules.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends to add yet.'**
+  String get noFriendsToAddYet;
+
+  /// In lib/src/widgets/invite_rules.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app set rules of its own. They stay as they are until you pick one of these.'**
+  String get anotherAppSetRulesOfIts;
+
+  /// In lib/src/widgets/invite_rules.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'@name:example.org or example.org'**
+  String get nameExampleOrgOrExampleOrg;
+
+  /// In lib/src/widgets/invite_rules.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my friends'**
+  String get addMyFriends;
+
+  /// In lib/src/widgets/invite_rules.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on {myServer}'**
+  String everyoneOn(Object myServer);
+
+  /// In lib/src/widgets/join_requests.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is asking to join right now.'**
+  String get nobodyIsAskingToJoinRight;
+
+  /// In lib/src/widgets/join_requests.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn away'**
+  String get turnAway;
+
+  /// In lib/src/widgets/join_requests.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in'**
+  String get letIn;
+
+  /// In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t link it: {errorText}'**
+  String couldntLinkIt(Object errorText);
+
+  /// In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it again'**
+  String get openItAgain;
+
+  /// In lib/src/widgets/link_preview_choice.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Link previews in {room}'**
+  String linkPreviewsIn(Object room);
+
+  /// In lib/src/widgets/link_preview_choice.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go by your privacy settings and the room\'s'**
+  String get goByYourPrivacySettingsAnd;
+
+  /// In lib/src/widgets/link_preview_choice.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver fetches each linked page, so it sees the links, even here if encrypted'**
+  String get yourHomeserverFetchesEachLinkedPage;
+
+  /// In lib/src/widgets/link_preview_choice.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// In lib/src/widgets/link_preview_choice.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Links stay plain links'**
+  String get linksStayPlainLinks;
+
+  /// In lib/src/widgets/lockdown.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can\'t post while it lasts'**
+  String get whoCantPostWhileItLasts;
+
+  /// In lib/src/widgets/lockdown.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift it'**
+  String get liftIt;
+
+  /// In lib/src/widgets/lock_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your PIN?'**
+  String get forgotYourPin;
+
+  /// In lib/src/widgets/lock_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord can sign every account on this device out and turn the lock off. Sign in again afterwards: with your recovery key or another device, your encrypted messages come back.'**
+  String get miscordCanSignEveryAccountOn;
+
+  /// In lib/src/widgets/lock_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord is locked'**
+  String get miscordIsLocked;
+
+  /// In lib/src/widgets/lock_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint or face'**
+  String get fingerprintOrFace;
+
+  /// In lib/src/widgets/lock_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a digit'**
+  String get deleteADigit;
+
+  /// In lib/src/widgets/mentions_inbox.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They leave your inbox for good. The messages stay where they are.'**
+  String get theyLeaveYourInboxForGood;
+
+  /// In lib/src/widgets/mentions_inbox.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAll;
+
+  /// In lib/src/widgets/mentions_inbox.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older mentions'**
+  String get loadOlderMentions;
+
+  /// In lib/src/widgets/mentions_inbox.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get jump;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get reasonOptional;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They and the server see it'**
+  String get theyAndTheServerSeeIt;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete their messages'**
+  String get deleteTheirMessages;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout {widgetName}?'**
+  String timeout(Object widgetName);
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They can read but can\'t post, react or join voice anywhere in the server until it ends. It ends by itself once someone who can manage roles has Miscord open.'**
+  String get theyCanReadButCantPost;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The audit log keeps it'**
+  String get theAuditLogKeepsIt;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout'**
+  String get timeout2;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message?'**
+  String get deleteMessage;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {name}\'s message for everyone. It can\'t be undone.'**
+  String thisDeletesSMessageForEveryone(Object name);
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Report message?'**
+  String get reportMessage;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver\'s admins get the message and your reason. {name} isn\'t told who reported it.'**
+  String yourHomeserversAdminsGetTheMessage(Object name);
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is banned.'**
+  String get nobodyIsBanned;
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'People banned from {serverName}. Lifting a ban lets them back in by an invite or the link.'**
+  String peopleBannedFromLiftingABan(Object serverName);
+
+  /// In lib/src/widgets/moderation.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unban'**
+  String get unban;
+
+  /// In lib/src/widgets/moved_banner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This {what} moved to a new version. '**
+  String thisMovedToANewVersion(Object what);
+
+  /// In lib/src/widgets/new_message_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one person for a DM, or up to {maxGroupDm} for a group DM.'**
+  String pickOnePersonForADm(Object maxGroupDm);
+
+  /// In lib/src/widgets/new_message_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or @user:server'**
+  String get nameOrUserServer;
+
+  /// In lib/src/widgets/new_message_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Note to self'**
+  String get noteToSelf;
+
+  /// In lib/src/widgets/new_message_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes, links and drafts only you can see'**
+  String get notesLinksAndDraftsOnlyYou;
+
+  /// In lib/src/widgets/notify_menu.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Always notify (VIP)'**
+  String get alwaysNotifyVip;
+
+  /// In lib/src/widgets/notify_menu.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTIFY ME ABOUT'**
+  String get notifyMeAbout;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \'{widgetName}\'?'**
+  String delete3(Object widgetName);
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone is taken out of the server and all its channels, which close for good. Matrix keeps what was said on each member\'s homeserver, but nobody can get back in. This can\'t be undone.'**
+  String get everyoneIsTakenOutOfThe;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the server\'s name to confirm'**
+  String get typeTheServersNameToConfirm;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete server'**
+  String get deleteServer;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand {server} to {chosenName}?'**
+  String handTo(Object server, Object chosenName);
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Step down'**
+  String get stepDown;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep only what your roles give you. Unticked, you\'re both owners.'**
+  String get keepOnlyWhatYourRolesGive;
+
+  /// In lib/src/widgets/ownership.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who should own {server}? They need to be in it.'**
+  String whoShouldOwnTheyNeedTo(Object server);
+
+  /// In lib/src/widgets/panel_sizes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize'**
+  String get resize;
+
+  /// In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen along'**
+  String get listenAlong;
+
+  /// In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On {site}'**
+  String onLabel3(Object site);
+
+  /// In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find it'**
+  String get findIt;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close profile'**
+  String get closeProfile;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t keep the note: {errorText}'**
+  String couldntKeepTheNote(Object errorText);
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to add a note'**
+  String get clickToAddANote;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Both accounts carry a claim signed by the same key'**
+  String get bothAccountsCarryAClaimSigned;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server tag'**
+  String get serverTag;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy user ID {userId}'**
+  String copyUserId(Object userId);
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy user ID'**
+  String get copyUserId2;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {shown}'**
+  String message(Object shown);
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verified;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get notVerified;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add role'**
+  String get addRole;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a status'**
+  String get setAStatus;
+
+  /// In lib/src/widgets/proxy_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save it: {errorText}'**
+  String couldntSaveIt(Object errorText);
+
+  /// In lib/src/widgets/proxy_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get test;
+
+  /// In lib/src/widgets/quick_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Where would you like to go?'**
+  String get whereWouldYouLikeToGo;
+
+  /// In lib/src/widgets/quick_switcher.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with # for channels, @ for people, * for servers'**
+  String get startWithForChannelsForPeople;
+
+  /// In lib/src/widgets/reaction_notify_setting.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions to your messages'**
+  String get reactionsToYourMessages;
+
+  /// In lib/src/widgets/reaction_notify_setting.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Never in muted conversations. Your homeserver can\'t push these, so they come while Miscord is open or checking in the background.'**
+  String get neverInMutedConversationsYourHomeserver;
+
+  /// In lib/src/widgets/roles.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {roleName}'**
+  String remove5(Object roleName);
+
+  /// In lib/src/widgets/roles.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody here goes by “{trim}”.'**
+  String nobodyHereGoesBy(Object trim);
+
+  /// In lib/src/widgets/roles.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get message2;
+
+  /// In lib/src/widgets/roles.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {mName}'**
+  String unblock2(Object mName);
+
+  /// In lib/src/widgets/roles.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out'**
+  String get timedOut;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get remindMe;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that: {errorText}'**
+  String couldntSaveThat(Object errorText);
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On all your devices'**
+  String get onAllYourDevices;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet'**
+  String get nothingSavedYet;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a message from its menu to find it here on any of your devices, or have Miscord remind you of it later.'**
+  String get saveAMessageFromItsMenu;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminds you {formatSendAt}'**
+  String remindsYou(Object formatSendAt);
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get removeFromSaved;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ListenBrainz'**
+  String get listenbrainz;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Last.fm'**
+  String get lastFm;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what your scrobbler says'**
+  String get showWhatYourScrobblerSays;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A player, as it names itself'**
+  String get aPlayerAsItNamesItself;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ListenBrainz'**
+  String get connectListenbrainz;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token is on listenbrainz.org, under Settings'**
+  String get yourTokenIsOnListenbrainzOrg;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it here'**
+  String get pasteItHere;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'For Maloja, Koito or another server that takes ListenBrainz\'s scrobbles, its API\'s address.'**
+  String get forMalojaKoitoOrAnotherServer;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop connecting Last.fm?'**
+  String get stopConnectingLastFm;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'If you\'ve approved Miscord on Last.fm, it won\'t be connected; you\'ll have to start again.'**
+  String get ifYouveApprovedMiscordOnLast;
+
+  /// In lib/src/widgets/scrobble_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Last.fm'**
+  String get connectLastFm;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t answer: {errorText}'**
+  String couldntAnswer(Object errorText);
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {title}?'**
+  String cancel2(Object title);
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on everyone\'s list for a day, marked cancelled, so nobody turns up for nothing.'**
+  String get itStaysOnEveryonesListFor;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get keepIt;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel event'**
+  String get cancelEvent;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip {title} on {at}?'**
+  String skipOn(Object title, Object at);
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Just {when} is left out. The times after it stay as they are.'**
+  String justIsLeftOutTheTimes(Object when);
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this one'**
+  String get skipThisOne;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create event'**
+  String get createEvent;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the events'**
+  String get couldntLoadTheEvents;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned yet'**
+  String get nothingPlannedYet;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get live;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to calendar'**
+  String get addToCalendar;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit event'**
+  String get editEvent;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interested'**
+  String get interested;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Going'**
+  String get going;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get custom;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No end time'**
+  String get noEndTime;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get voice;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get place;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get link;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Joe\'s place, the park…'**
+  String get joesPlaceThePark;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Game night'**
+  String get gameNight;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s happening, what to bring (optional)'**
+  String get whatsHappeningWhatToBringOptional;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t announce it'**
+  String get dontAnnounceIt;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts the event there as a card people can answer; other Matrix apps show it as text.'**
+  String get postsTheEventThereAsA;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events in all your servers'**
+  String get eventsInAllYourServers;
+
+  /// In lib/src/widgets/server_events.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing coming up'**
+  String get nothingComingUp;
+
+  /// In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your profile\'s'**
+  String get useYourProfiles;
+
+  /// In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server profile'**
+  String get serverProfile;
+
+  /// In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'How you look in {serverName}. Anything left unset comes from your profile.'**
+  String howYouLookInAnythingLeft(Object serverName);
+
+  /// In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear'**
+  String get wear;
+
+  /// In lib/src/widgets/server_rail.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move it: {errorText}'**
+  String couldntMoveIt(Object errorText);
+
+  /// In lib/src/widgets/server_rail.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change the folder: {errorText}'**
+  String couldntChangeTheFolder(Object errorText);
+
+  /// In lib/src/widgets/server_rail.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// In lib/src/widgets/server_rail.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Done arranging'**
+  String get doneArranging;
+
+  /// In lib/src/widgets/server_rail.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server'**
+  String get addAServer;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{ownerName}\'s server'**
+  String sServer(Object ownerName);
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join server'**
+  String get joinServer;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create my own'**
+  String get createMyOwn;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with #general and a voice channel'**
+  String get startsWithGeneralAndAVoice;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an invite already?'**
+  String get haveAnInviteAlready;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a server'**
+  String get joinAServer;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring over a Discord server'**
+  String get bringOverADiscordServer;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Its channels and history, still talking with Discord while people move'**
+  String get itsChannelsAndHistoryStillTalking;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'START FROM A TEMPLATE'**
+  String get startFromATemplate;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'UPLOAD'**
+  String get upload2;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people I invite'**
+  String get onlyPeopleIInvite;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels are end-to-end encrypted'**
+  String get channelsAreEndToEndEncrypted;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'For communities: channels aren\'t encrypted'**
+  String get forCommunitiesChannelsArentEncrypted;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'or your own link from /miscord, in a Discord server that moved here'**
+  String get orYourOwnLinkFromMiscord;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get text;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send messages, images, GIFs, emoji, opinions and puns'**
+  String get sendMessagesImagesGifsEmojiOpinions;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hang out together by voice, video and screen sharing'**
+  String get hangOutTogetherByVoiceVideo;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Private channel'**
+  String get privateChannel;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people you add will be able to see and join this channel.'**
+  String get onlyPeopleYouAddWillBe;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create category'**
+  String get createCategory;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New Category'**
+  String get newCategory;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Private category'**
+  String get privateCategory;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people you add will be able to see this category and the channels you make in it.'**
+  String get onlyPeopleYouAddWillBe2;
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {name} on Matrix: {link}'**
+  String joinOnMatrix(Object name, Object link);
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to {name} copied'**
+  String linkToCopied(Object name);
+
+  /// In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for friends, or @user:server'**
+  String get searchForFriendsOrUserServer;
+
+  /// In lib/src/widgets/server_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On Discord, speaking here through the bridge'**
+  String get onDiscordSpeakingHereThroughThe;
+
+  /// In lib/src/widgets/server_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'DISCORD'**
+  String get discord;
+
+  /// In lib/src/widgets/server_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'TAG'**
+  String get tag;
+
+  /// In lib/src/widgets/server_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'no tag'**
+  String get noTag;
+
+  /// In lib/src/widgets/server_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your servers has a tag yet. A server\'s admins can make one in its settings.'**
+  String get noneOfYourServersHasA;
+
+  /// In lib/src/widgets/share_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share to'**
+  String get shareTo;
+
+  /// In lib/src/widgets/share_picker.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search people, channels and rooms'**
+  String get searchPeopleChannelsAndRooms;
+
+  /// In lib/src/widgets/status_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a custom status'**
+  String get setACustomStatus;
+
+  /// In lib/src/widgets/status_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s up?'**
+  String get whatsUp;
+
+  /// In lib/src/widgets/status_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Put my status on my messages'**
+  String get putMyStatusOnMyMessages;
+
+  /// In lib/src/widgets/status_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Each message keeps the status you had when you sent it. Miscord shows it beside the time.'**
+  String get eachMessageKeepsTheStatusYou;
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream from OBS'**
+  String get streamFromObs;
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go live in {channelName}: your stream shows in its call as your screen.'**
+  String goLiveInYourStreamShows(Object channelName);
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In OBS 30 or newer: Settings → Stream, Service WHIP, then paste the server and the key (as the bearer token). Start Streaming to go live, and stop it to stop.'**
+  String get inObs30OrNewerSettings;
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stream goes out as OBS encodes it, so set the encoder (H.264 is the safe choice) and a bitrate the people watching can keep up with. Keep the key to yourself: anyone with it can stream here as you.'**
+  String get yourStreamGoesOutAsObs;
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get removeKey;
+
+  /// In lib/src/widgets/stream_key_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New key'**
+  String get newKey;
+
+  /// In lib/src/widgets/user_panel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'User settings'**
+  String get userSettings;
+
+  /// In lib/src/widgets/verification_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verify;
+
+  /// In lib/src/widgets/verification_dock.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying {other}'**
+  String verifying(Object other);
+
+  /// In lib/src/widgets/verification_dock.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Put aside'**
+  String get putAside;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This session\'s encryption keys changed, so your other sessions can\'t trust it again. Sign in again to start a new session.'**
+  String get thisSessionsEncryptionKeysChangedSo;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up backup'**
+  String get setUpBackup;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Session verified. Older messages will decrypt as they load.'**
+  String get sessionVerifiedOlderMessagesWillDecrypt;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify this session'**
+  String get verifyThisSession;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the recovery key (Element calls it the Security Key) or the recovery passphrase you set up for this account.'**
+  String get enterTheRecoveryKeyElementCalls;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery key or passphrase'**
+  String get recoveryKeyOrPassphrase;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost your recovery key and every other session?'**
+  String get lostYourRecoveryKeyAndEvery;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another device'**
+  String get useAnotherDevice;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your identity'**
+  String get resetYourIdentity;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open account page'**
+  String get openAccountPage;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase (optional)'**
+  String get passphraseOptional;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Something you\'ll remember, to use instead of the key'**
+  String get somethingYoullRememberToUseInstead;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve saved it'**
+  String get iveSavedIt;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New sign-in to your account: {name}. Was this you?'**
+  String newSignInToYourAccount(Object name);
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, verify it'**
+  String get yesVerifyIt;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Review sessions'**
+  String get reviewSessions;
+
+  /// In lib/src/widgets/verify_session.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It was me'**
+  String get itWasMe;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted for you'**
+  String get mutedForYou;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Deafened'**
+  String get deafened;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted'**
+  String get endToEndEncrypted;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'SHARE YOUR SCREEN'**
+  String get shareYourScreen;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to talk'**
+  String get holdToTalk;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk'**
+  String get talk;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You need a role with the Connect permission to join. Ask a moderator for one.'**
+  String get youNeedARoleWithThe;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave4;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the Connect permission'**
+  String get needsTheConnectPermission;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join voice'**
+  String get joinVoice;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -16,6 +16,7 @@ import 'decorations.dart';
 import 'profile_card.dart';
 import 'voice_widgets.dart';
 import '../voice.dart';
+import '../l10n.dart';
 
 /// The card at the bottom left: who you're signed in as, and account actions.
 class UserPanel extends StatelessWidget {
@@ -232,7 +233,7 @@ class UserPanel extends StatelessWidget {
               item(Icons.logout_rounded, 'Log out', onLogout, color: c.mention),
             ],
             builder: (context, controller, _) => IconButton(
-              tooltip: 'User settings',
+              tooltip: context.l.userSettings,
               onPressed: () => controller.isOpen ? controller.close() : controller.open(),
               icon: Icon(Icons.settings_rounded, size: 20, color: c.textMuted),
             ),
@@ -293,7 +294,7 @@ class _StatusLine extends StatelessWidget {
     if (onTap == null) return child;
     return Pressable(
       onTap: () => onTap(context),
-      child: Tooltip(message: 'Set a custom status', child: child),
+      child: Tooltip(message: context.l.setACustomStatus, child: child),
     );
   }
 }
