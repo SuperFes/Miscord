@@ -11779,5 +11779,221 @@
         "type": "Object"
       }
     }
+  },
+  "pronouns": "Pronouns",
+  "@pronouns": {
+    "description": "HeaderPiece.pronouns: its label."
+  },
+  "role": "Role",
+  "@role": {
+    "description": "HeaderPiece.role: its label."
+  },
+  "yourTagsOnThem": "Your tags on them",
+  "@yourTagsOnThem": {
+    "description": "HeaderPiece.tags: its label."
+  },
+  "time": "Time",
+  "@time": {
+    "description": "HeaderPiece.time: its label."
+  },
+  "theirTimeThen": "Their time then",
+  "@theirTimeThen": {
+    "description": "HeaderPiece.localTime: its label."
+  },
+  "theirStatusThen": "Their status then",
+  "@theirStatusThen": {
+    "description": "HeaderPiece.status: its label."
+  },
+  "whatTheyWerePlayingThen": "What they were playing then",
+  "@whatTheyWerePlayingThen": {
+    "description": "HeaderPiece.playing: its label."
+  },
+  "withTheDayWhenItIsnt": "With the day when it isn't today",
+  "@withTheDayWhenItIsnt": {
+    "description": "StampStyle.day: its label."
+  },
+  "alwaysWithTheDate": "Always with the date",
+  "@alwaysWithTheDate": {
+    "description": "StampStyle.date: its label."
+  },
+  "justTheTime": "Just the time",
+  "@justTheTime": {
+    "description": "StampStyle.time: its label."
+  },
+  "howLongAgo": "How long ago",
+  "@howLongAgo": {
+    "description": "StampStyle.relative: its label."
+  },
+  "yourSystems": "Your system's",
+  "@yourSystems": {
+    "description": "ClockStyle.system: its label."
+  },
+  "h12Hour": "12-hour",
+  "@h12Hour": {
+    "description": "ClockStyle.h12: its label."
+  },
+  "h24Hour": "24-hour",
+  "@h24Hour": {
+    "description": "ClockStyle.h24: its label."
+  },
+  "nameColours": "Name colours",
+  "@nameColours": {
+    "description": "Flair.nameColors: its label."
+  },
+  "theColourTheyPickedForTheir": "The colour they picked for their name. A role's colour still shows.",
+  "@theColourTheyPickedForTheir": {
+    "description": "Flair.nameColors: its detail."
+  },
+  "avatarDecorations": "Avatar decorations",
+  "@avatarDecorations": {
+    "description": "Flair.decorations: its label."
+  },
+  "theFramesAndSparklesAroundTheir": "The frames and sparkles around their pictures.",
+  "@theFramesAndSparklesAroundTheir": {
+    "description": "Flair.decorations: its detail."
+  },
+  "nameplates": "Nameplates",
+  "@nameplates": {
+    "description": "Flair.nameplates: its label."
+  },
+  "theBackdropBehindTheirNameIn": "The backdrop behind their name in the member list.",
+  "@theBackdropBehindTheirNameIn": {
+    "description": "Flair.nameplates: its detail."
+  },
+  "serverTags": "Server tags",
+  "@serverTags": {
+    "description": "Flair.serverTags: its label."
+  },
+  "theTagOfAServerThey": "The tag of a server they wear beside their name.",
+  "@theTagOfAServerThey": {
+    "description": "Flair.serverTags: its detail."
+  },
+  "profileEffects": "Profile effects",
+  "@profileEffects": {
+    "description": "Flair.effects: its label."
+  },
+  "whatPlaysOverTheirProfileCard": "What plays over their profile card when you open it.",
+  "@whatPlaysOverTheirProfileCard": {
+    "description": "Flair.effects: its detail."
+  },
+  "onlyWhileMiscordIsOpen": "Only while Miscord is open",
+  "@onlyWhileMiscordIsOpen": {
+    "description": "Delivery.whileOpen: its label."
+  },
+  "noBackgroundActivityAtAll": "No background activity at all.",
+  "@noBackgroundActivityAtAll": {
+    "description": "Delivery.whileOpen: its detail."
+  },
+  "checkEvery15Minutes": "Check every 15 minutes",
+  "@checkEvery15Minutes": {
+    "description": "Delivery.every15Minutes: its label."
+  },
+  "lightOnBatteryAndroidMayWait": "Light on battery. Android may wait longer while the phone is idle.",
+  "@lightOnBatteryAndroidMayWait": {
+    "description": "Delivery.every15Minutes: its detail."
+  },
+  "checkEveryHour": "Check every hour",
+  "@checkEveryHour": {
+    "description": "Delivery.hourly: its label."
+  },
+  "lighterStill": "Lighter still.",
+  "@lighterStill": {
+    "description": "Delivery.hourly: its detail."
+  },
+  "checkAFewTimesADay": "Check a few times a day",
+  "@checkAFewTimesADay": {
+    "description": "Delivery.fewTimesADay: its label."
+  },
+  "aboutEvery6Hours": "About every 6 hours.",
+  "@aboutEvery6Hours": {
+    "description": "Delivery.fewTimesADay: its detail."
+  },
+  "instantlyWithUnifiedpush": "Instantly, with UnifiedPush",
+  "@instantlyWithUnifiedpush": {
+    "description": "Delivery.unifiedPush: its label."
+  },
+  "throughADistributorAppSuchAs": "Through a distributor app such as ntfy. The push carries no message text; Miscord fetches and decrypts it on the phone.",
+  "@throughADistributorAppSuchAs": {
+    "description": "Delivery.unifiedPush: its detail."
+  },
+  "whoWhereAndWhatTheySaid": "Who, where and what they said",
+  "@whoWhereAndWhatTheySaid": {
+    "description": "NotificationContent.all: its label."
+  },
+  "kaiGeneralNerdHavenSeeYou": "Kai (#general, Nerd Haven): \"See you at eight?\"",
+  "@kaiGeneralNerdHavenSeeYou": {
+    "description": "NotificationContent.all: its example."
+  },
+  "whoAndWhereNotWhat": "Who and where, not what",
+  "@whoAndWhereNotWhat": {
+    "description": "NotificationContent.sender: its label."
+  },
+  "kaiGeneralNerdHavenNewMessage": "Kai (#general, Nerd Haven): New message",
+  "@kaiGeneralNerdHavenNewMessage": {
+    "description": "NotificationContent.sender: its example."
+  },
+  "onlyThatTheresSomethingNew": "Only that there's something new",
+  "@onlyThatTheresSomethingNew": {
+    "description": "NotificationContent.nothing: its label."
+  },
+  "miscordNewMessage": "Miscord: New message",
+  "@miscordNewMessage": {
+    "description": "NotificationContent.nothing: its example."
+  },
+  "inter": "Inter",
+  "@inter": {
+    "description": "ChatFont.inter: its label."
+  },
+  "serif": "Serif",
+  "@serif": {
+    "description": "ChatFont.serif: its label."
+  },
+  "monospace": "Monospace",
+  "@monospace": {
+    "description": "ChatFont.mono: its label."
+  },
+  "everything": "Everything",
+  "@everything": {
+    "description": "AuditFilter.all: its label."
+  },
+  "kicksBansAndTimeouts": "Kicks, bans and timeouts",
+  "@kicksBansAndTimeouts": {
+    "description": "AuditFilter.members: its label."
+  },
+  "messagesAndPins": "Messages and pins",
+  "@messagesAndPins": {
+    "description": "AuditFilter.messages: its label."
+  },
+  "rolesAndPermissions": "Roles and permissions",
+  "@rolesAndPermissions": {
+    "description": "AuditFilter.roles: its label."
+  },
+  "channelsAndSettings": "Channels and settings",
+  "@channelsAndSettings": {
+    "description": "AuditFilter.settings: its label."
+  },
+  "inDirectMessages": "In direct messages",
+  "@inDirectMessages": {
+    "description": "ReactionNotify.direct: its label."
+  },
+  "noAccent": "No accent",
+  "@noAccent": {
+    "description": "A colour picker: no accent colour."
+  },
+  "noTheme": "No theme",
+  "@noTheme": {
+    "description": "A colour picker: no profile theme."
+  },
+  "enterYourAccountPasswordToSign": "Enter your account password to sign out.",
+  "@enterYourAccountPasswordToSign": {
+    "description": "Asking for the password before signing sessions out."
+  },
+  "addToMyEmoji": "Add to my emoji",
+  "@addToMyEmoji": {
+    "description": "A button: copy an emoji pack into your own."
+  },
+  "theyAndTheRoomSeeIt": "They and the room see it",
+  "@theyAndTheRoomSeeIt": {
+    "description": "Under the reason for a kick or ban: who sees it."
   }
 }

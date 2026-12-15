@@ -20,31 +20,34 @@ import 'l10n.dart';
 /// Whichever is chosen, mute, levels and the account's rules still apply.
 enum Delivery {
   /// Nothing while closed; the unread counts catch up on opening.
-  whileOpen(label: 'Only while Miscord is open', detail: 'No background activity at all.'),
+  whileOpen,
 
   /// A catch-up check every so often, batched by Android with other apps'
   /// work. Doze stretches the gaps overnight.
-  every15Minutes(
-    label: 'Check every 15 minutes',
-    detail: 'Light on battery. Android may wait longer while the phone is idle.',
-    every: Duration(minutes: 15),
-  ),
-  hourly(label: 'Check every hour', detail: 'Lighter still.', every: Duration(hours: 1)),
-  fewTimesADay(label: 'Check a few times a day', detail: 'About every 6 hours.', every: Duration(hours: 6)),
+  every15Minutes(every: Duration(minutes: 15)),
+  hourly(every: Duration(hours: 1)),
+  fewTimesADay(every: Duration(hours: 6)),
 
   /// The homeserver pings a UnifiedPush distributor (ntfy and others), which
   /// wakes Miscord to fetch the message itself.
-  unifiedPush(
-    label: 'Instantly, with UnifiedPush',
-    detail:
-        'Through a distributor app such as ntfy. The push carries no message text; '
-        'Miscord fetches and decrypts it on the phone.',
-  );
+  unifiedPush;
 
-  const Delivery({required this.label, required this.detail, this.every});
+  const Delivery({this.every});
 
-  final String label;
-  final String detail;
+  String get label => switch (this) {
+    Delivery.whileOpen => words.onlyWhileMiscordIsOpen,
+    Delivery.every15Minutes => words.checkEvery15Minutes,
+    Delivery.hourly => words.checkEveryHour,
+    Delivery.fewTimesADay => words.checkAFewTimesADay,
+    Delivery.unifiedPush => words.instantlyWithUnifiedpush,
+  };
+  String get detail => switch (this) {
+    Delivery.whileOpen => words.noBackgroundActivityAtAll,
+    Delivery.every15Minutes => words.lightOnBatteryAndroidMayWait,
+    Delivery.hourly => words.lighterStill,
+    Delivery.fewTimesADay => words.aboutEvery6Hours,
+    Delivery.unifiedPush => words.throughADistributorAppSuchAs,
+  };
   final Duration? every;
 
   static const preferenceKey = 'notification_delivery';

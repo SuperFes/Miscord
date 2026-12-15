@@ -14,14 +14,20 @@ import '../l10n.dart';
 
 /// Which entries to show.
 enum AuditFilter {
-  all('Everything'),
-  members('Kicks, bans and timeouts'),
-  messages('Messages and pins'),
-  roles('Roles and permissions'),
-  settings('Channels and settings');
+  all,
+  members,
+  messages,
+  roles,
+  settings;
 
-  const AuditFilter(this.label);
-  final String label;
+  const AuditFilter();
+  String get label => switch (this) {
+    AuditFilter.all => words.everything,
+    AuditFilter.members => words.kicksBansAndTimeouts,
+    AuditFilter.messages => words.messagesAndPins,
+    AuditFilter.roles => words.rolesAndPermissions,
+    AuditFilter.settings => words.channelsAndSettings,
+  };
 
   bool shows(AuditAction a) => switch (this) {
     all => true,

@@ -14002,6 +14002,330 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{names} and {others}'**
   String andOthers(Object names, Object others);
+
+  /// HeaderPiece.pronouns: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronouns'**
+  String get pronouns;
+
+  /// HeaderPiece.role: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get role;
+
+  /// HeaderPiece.tags: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tags on them'**
+  String get yourTagsOnThem;
+
+  /// HeaderPiece.time: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get time;
+
+  /// HeaderPiece.localTime: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Their time then'**
+  String get theirTimeThen;
+
+  /// HeaderPiece.status: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Their status then'**
+  String get theirStatusThen;
+
+  /// HeaderPiece.playing: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'What they were playing then'**
+  String get whatTheyWerePlayingThen;
+
+  /// StampStyle.day: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'With the day when it isn\'t today'**
+  String get withTheDayWhenItIsnt;
+
+  /// StampStyle.date: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Always with the date'**
+  String get alwaysWithTheDate;
+
+  /// StampStyle.time: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Just the time'**
+  String get justTheTime;
+
+  /// StampStyle.relative: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'How long ago'**
+  String get howLongAgo;
+
+  /// ClockStyle.system: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Your system\'s'**
+  String get yourSystems;
+
+  /// ClockStyle.h12: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'12-hour'**
+  String get h12Hour;
+
+  /// ClockStyle.h24: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'24-hour'**
+  String get h24Hour;
+
+  /// Flair.nameColors: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name colours'**
+  String get nameColours;
+
+  /// Flair.nameColors: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The colour they picked for their name. A role\'s colour still shows.'**
+  String get theColourTheyPickedForTheir;
+
+  /// Flair.decorations: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar decorations'**
+  String get avatarDecorations;
+
+  /// Flair.decorations: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The frames and sparkles around their pictures.'**
+  String get theFramesAndSparklesAroundTheir;
+
+  /// Flair.nameplates: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Nameplates'**
+  String get nameplates;
+
+  /// Flair.nameplates: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The backdrop behind their name in the member list.'**
+  String get theBackdropBehindTheirNameIn;
+
+  /// Flair.serverTags: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Server tags'**
+  String get serverTags;
+
+  /// Flair.serverTags: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'The tag of a server they wear beside their name.'**
+  String get theTagOfAServerThey;
+
+  /// Flair.effects: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile effects'**
+  String get profileEffects;
+
+  /// Flair.effects: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'What plays over their profile card when you open it.'**
+  String get whatPlaysOverTheirProfileCard;
+
+  /// Delivery.whileOpen: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while Miscord is open'**
+  String get onlyWhileMiscordIsOpen;
+
+  /// Delivery.whileOpen: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'No background activity at all.'**
+  String get noBackgroundActivityAtAll;
+
+  /// Delivery.every15Minutes: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Check every 15 minutes'**
+  String get checkEvery15Minutes;
+
+  /// Delivery.every15Minutes: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Light on battery. Android may wait longer while the phone is idle.'**
+  String get lightOnBatteryAndroidMayWait;
+
+  /// Delivery.hourly: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Check every hour'**
+  String get checkEveryHour;
+
+  /// Delivery.hourly: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter still.'**
+  String get lighterStill;
+
+  /// Delivery.fewTimesADay: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a few times a day'**
+  String get checkAFewTimesADay;
+
+  /// Delivery.fewTimesADay: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'About every 6 hours.'**
+  String get aboutEvery6Hours;
+
+  /// Delivery.unifiedPush: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Instantly, with UnifiedPush'**
+  String get instantlyWithUnifiedpush;
+
+  /// Delivery.unifiedPush: its detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Through a distributor app such as ntfy. The push carries no message text; Miscord fetches and decrypts it on the phone.'**
+  String get throughADistributorAppSuchAs;
+
+  /// NotificationContent.all: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Who, where and what they said'**
+  String get whoWhereAndWhatTheySaid;
+
+  /// NotificationContent.all: its example.
+  ///
+  /// In en, this message translates to:
+  /// **'Kai (#general, Nerd Haven): \"See you at eight?\"'**
+  String get kaiGeneralNerdHavenSeeYou;
+
+  /// NotificationContent.sender: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Who and where, not what'**
+  String get whoAndWhereNotWhat;
+
+  /// NotificationContent.sender: its example.
+  ///
+  /// In en, this message translates to:
+  /// **'Kai (#general, Nerd Haven): New message'**
+  String get kaiGeneralNerdHavenNewMessage;
+
+  /// NotificationContent.nothing: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Only that there\'s something new'**
+  String get onlyThatTheresSomethingNew;
+
+  /// NotificationContent.nothing: its example.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord: New message'**
+  String get miscordNewMessage;
+
+  /// ChatFont.inter: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter'**
+  String get inter;
+
+  /// ChatFont.serif: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get serif;
+
+  /// ChatFont.mono: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospace'**
+  String get monospace;
+
+  /// AuditFilter.all: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get everything;
+
+  /// AuditFilter.members: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Kicks, bans and timeouts'**
+  String get kicksBansAndTimeouts;
+
+  /// AuditFilter.messages: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and pins'**
+  String get messagesAndPins;
+
+  /// AuditFilter.roles: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles and permissions'**
+  String get rolesAndPermissions;
+
+  /// AuditFilter.settings: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels and settings'**
+  String get channelsAndSettings;
+
+  /// ReactionNotify.direct: its label.
+  ///
+  /// In en, this message translates to:
+  /// **'In direct messages'**
+  String get inDirectMessages;
+
+  /// A colour picker: no accent colour.
+  ///
+  /// In en, this message translates to:
+  /// **'No accent'**
+  String get noAccent;
+
+  /// A colour picker: no profile theme.
+  ///
+  /// In en, this message translates to:
+  /// **'No theme'**
+  String get noTheme;
+
+  /// Asking for the password before signing sessions out.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account password to sign out.'**
+  String get enterYourAccountPasswordToSign;
+
+  /// A button: copy an emoji pack into your own.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my emoji'**
+  String get addToMyEmoji;
+
+  /// Under the reason for a kick or ban: who sees it.
+  ///
+  /// In en, this message translates to:
+  /// **'They and the room see it'**
+  String get theyAndTheRoomSeeIt;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

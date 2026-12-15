@@ -219,17 +219,12 @@ Future<String?> confirmReport(BuildContext context, {required String name}) => s
 );
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
-    required this.title,
-    required this.subtitle,
-    required this.action,
-    this.helper = 'They and the room see it',
-  });
+  const _ReasonDialog({required this.title, required this.subtitle, required this.action, this.helper});
 
   final String title;
   final String subtitle;
   final String action;
-  final String helper;
+  final String? helper;
 
   @override
   State<_ReasonDialog> createState() => _ReasonDialogState();
@@ -252,7 +247,10 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       controller: _reason,
       autofocus: true,
       maxLength: 200,
-      decoration: InputDecoration(labelText: context.l.reasonOptional, helperText: widget.helper),
+      decoration: InputDecoration(
+        labelText: context.l.reasonOptional,
+        helperText: widget.helper ?? context.l.theyAndTheRoomSeeIt,
+      ),
       onSubmitted: (_) => Navigator.pop(context, _reason.text),
     ),
     actions: [

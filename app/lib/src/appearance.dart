@@ -10,6 +10,7 @@ import 'dirs.dart';
 import 'message_header.dart';
 import 'theme.dart';
 import 'themes.dart';
+import 'l10n.dart';
 import 'widgets/avatar.dart' show parseHexColor;
 
 const _shapeKey = 'appearance.shape';
@@ -45,14 +46,19 @@ const groupSpacings = (min: 0.0, standard: 14.0, max: 24.0);
 /// The typeface messages are set in: Miscord's own, or one of the
 /// system's, found by the generic names Android and fontconfig both know.
 enum ChatFont {
-  inter('Inter', 'Inter'),
-  sans('Your system\'s', 'sans-serif'),
-  serif('Serif', 'serif'),
-  mono('Monospace', 'monospace');
+  inter('Inter'),
+  sans('sans-serif'),
+  serif('serif'),
+  mono('monospace');
 
-  const ChatFont(this.label, this.family);
+  const ChatFont(this.family);
 
-  final String label;
+  String get label => switch (this) {
+    ChatFont.inter => words.inter,
+    ChatFont.sans => words.yourSystems,
+    ChatFont.serif => words.serif,
+    ChatFont.mono => words.monospace,
+  };
   final String family;
 }
 

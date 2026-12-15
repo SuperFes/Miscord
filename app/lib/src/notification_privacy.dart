@@ -6,20 +6,28 @@ import 'l10n.dart';
 /// What a message's notification says.
 enum NotificationContent {
   /// Who wrote, where, and what they said.
-  all('Who, where and what they said', 'Kai (#general, Nerd Haven): "See you at eight?"'),
+  all,
 
   /// Who wrote and where, not what: "New message".
-  sender('Who and where, not what', 'Kai (#general, Nerd Haven): New message'),
+  sender,
 
   /// Only that something came: "New message", from Miscord.
-  nothing('Only that there\'s something new', 'Miscord: New message');
+  nothing;
 
-  const NotificationContent(this.label, this.example);
+  const NotificationContent();
 
-  final String label;
+  String get label => switch (this) {
+    NotificationContent.all => words.whoWhereAndWhatTheySaid,
+    NotificationContent.sender => words.whoAndWhereNotWhat,
+    NotificationContent.nothing => words.onlyThatTheresSomethingNew,
+  };
 
   /// How a notification looks with it.
-  final String example;
+  String get example => switch (this) {
+    NotificationContent.all => words.kaiGeneralNerdHavenSeeYou,
+    NotificationContent.sender => words.kaiGeneralNerdHavenNewMessage,
+    NotificationContent.nothing => words.miscordNewMessage,
+  };
 }
 
 /// How much notifications give away, for people looking over your

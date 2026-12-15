@@ -8855,4 +8855,176 @@ class LEn extends L {
   String andOthers(Object names, Object others) {
     return '$names and $others';
   }
+
+  @override
+  String get pronouns => 'Pronouns';
+
+  @override
+  String get role => 'Role';
+
+  @override
+  String get yourTagsOnThem => 'Your tags on them';
+
+  @override
+  String get time => 'Time';
+
+  @override
+  String get theirTimeThen => 'Their time then';
+
+  @override
+  String get theirStatusThen => 'Their status then';
+
+  @override
+  String get whatTheyWerePlayingThen => 'What they were playing then';
+
+  @override
+  String get withTheDayWhenItIsnt => 'With the day when it isn\'t today';
+
+  @override
+  String get alwaysWithTheDate => 'Always with the date';
+
+  @override
+  String get justTheTime => 'Just the time';
+
+  @override
+  String get howLongAgo => 'How long ago';
+
+  @override
+  String get yourSystems => 'Your system\'s';
+
+  @override
+  String get h12Hour => '12-hour';
+
+  @override
+  String get h24Hour => '24-hour';
+
+  @override
+  String get nameColours => 'Name colours';
+
+  @override
+  String get theColourTheyPickedForTheir =>
+      'The colour they picked for their name. A role\'s colour still shows.';
+
+  @override
+  String get avatarDecorations => 'Avatar decorations';
+
+  @override
+  String get theFramesAndSparklesAroundTheir =>
+      'The frames and sparkles around their pictures.';
+
+  @override
+  String get nameplates => 'Nameplates';
+
+  @override
+  String get theBackdropBehindTheirNameIn =>
+      'The backdrop behind their name in the member list.';
+
+  @override
+  String get serverTags => 'Server tags';
+
+  @override
+  String get theTagOfAServerThey =>
+      'The tag of a server they wear beside their name.';
+
+  @override
+  String get profileEffects => 'Profile effects';
+
+  @override
+  String get whatPlaysOverTheirProfileCard =>
+      'What plays over their profile card when you open it.';
+
+  @override
+  String get onlyWhileMiscordIsOpen => 'Only while Miscord is open';
+
+  @override
+  String get noBackgroundActivityAtAll => 'No background activity at all.';
+
+  @override
+  String get checkEvery15Minutes => 'Check every 15 minutes';
+
+  @override
+  String get lightOnBatteryAndroidMayWait =>
+      'Light on battery. Android may wait longer while the phone is idle.';
+
+  @override
+  String get checkEveryHour => 'Check every hour';
+
+  @override
+  String get lighterStill => 'Lighter still.';
+
+  @override
+  String get checkAFewTimesADay => 'Check a few times a day';
+
+  @override
+  String get aboutEvery6Hours => 'About every 6 hours.';
+
+  @override
+  String get instantlyWithUnifiedpush => 'Instantly, with UnifiedPush';
+
+  @override
+  String get throughADistributorAppSuchAs =>
+      'Through a distributor app such as ntfy. The push carries no message text; Miscord fetches and decrypts it on the phone.';
+
+  @override
+  String get whoWhereAndWhatTheySaid => 'Who, where and what they said';
+
+  @override
+  String get kaiGeneralNerdHavenSeeYou =>
+      'Kai (#general, Nerd Haven): \"See you at eight?\"';
+
+  @override
+  String get whoAndWhereNotWhat => 'Who and where, not what';
+
+  @override
+  String get kaiGeneralNerdHavenNewMessage =>
+      'Kai (#general, Nerd Haven): New message';
+
+  @override
+  String get onlyThatTheresSomethingNew => 'Only that there\'s something new';
+
+  @override
+  String get miscordNewMessage => 'Miscord: New message';
+
+  @override
+  String get inter => 'Inter';
+
+  @override
+  String get serif => 'Serif';
+
+  @override
+  String get monospace => 'Monospace';
+
+  @override
+  String get everything => 'Everything';
+
+  @override
+  String get kicksBansAndTimeouts => 'Kicks, bans and timeouts';
+
+  @override
+  String get messagesAndPins => 'Messages and pins';
+
+  @override
+  String get rolesAndPermissions => 'Roles and permissions';
+
+  @override
+  String get channelsAndSettings => 'Channels and settings';
+
+  @override
+  String get inDirectMessages => 'In direct messages';
+
+  @override
+  String get noAccent => 'No accent';
+
+  @override
+  String get noTheme => 'No theme';
+
+  @override
+  String get enterYourAccountPasswordToSign =>
+      'Enter your account password to sign out.';
+
+  @override
+  String get addToMyEmoji => 'Add to my emoji';
+
+  @override
+  String get theyAndTheRoomSeeIt => 'They and the room see it';
 }

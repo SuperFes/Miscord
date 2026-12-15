@@ -372,11 +372,11 @@ class ToServer extends PackDestination {
 /// A button that copies to your own emoji, with a menu of the servers you
 /// run beside it.
 class _CopyButtons extends StatefulWidget {
-  const _CopyButtons({required this.calls, required this.onCopy, this.mineLabel = 'Add to my emoji'});
+  const _CopyButtons({required this.calls, required this.onCopy, this.mineLabel});
 
   final PackCalls calls;
   final Future<void> Function(PackDestination to) onCopy;
-  final String mineLabel;
+  final String? mineLabel;
 
   @override
   State<_CopyButtons> createState() => _CopyButtonsState();
@@ -415,7 +415,7 @@ class _CopyButtonsState extends State<_CopyButtons> {
           icon: _busy
               ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.add_reaction_outlined, size: 18),
-          label: Text(widget.mineLabel),
+          label: Text(widget.mineLabel ?? context.l.addToMyEmoji),
         ),
         if (_servers.isNotEmpty)
           MenuAnchor(

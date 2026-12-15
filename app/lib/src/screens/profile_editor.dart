@@ -619,7 +619,7 @@ class AccentPicker extends StatelessWidget {
     required this.value,
     required this.text,
     required this.onChanged,
-    this.noneLabel = 'No accent',
+    this.noneLabel,
   });
 
   final bool enabled;
@@ -628,7 +628,7 @@ class AccentPicker extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   /// The tooltip of the swatch for no colour.
-  final String noneLabel;
+  final String? noneLabel;
 
   static final _hex = RegExp(r'^#[0-9a-fA-F]{6}$');
 
@@ -644,7 +644,7 @@ class AccentPicker extends StatelessWidget {
       final selected = value == hex;
       final color = parseHexColor(hex);
       return Tooltip(
-        message: hex ?? noneLabel,
+        message: hex ?? noneLabel ?? context.l.noAccent,
         child: InkWell(
           onTap: enabled ? () => pick(hex) : null,
           customBorder: const CircleBorder(),
@@ -707,14 +707,14 @@ class ThemeColorsPicker extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.across = false,
-    this.noneLabel = 'No theme',
+    this.noneLabel,
   });
 
   final bool enabled;
 
   /// Start to end, as on a server tag, rather than top to bottom.
   final bool across;
-  final String noneLabel;
+  final String? noneLabel;
 
   /// Two `#rrggbb` colours, or none.
   final List<String> value;
@@ -827,7 +827,7 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              swatch(widget.noneLabel, const []),
+              swatch(widget.noneLabel ?? context.l.noTheme, const []),
               for (final (name, colors) in themeSwatches) swatch(name, colors),
             ],
           ),
@@ -862,14 +862,14 @@ class NameColorPicker extends StatefulWidget {
     required this.name,
     required this.value,
     required this.onChanged,
-    this.noneLabel = 'No colour',
+    this.noneLabel,
     this.fallback,
   });
 
   final bool enabled;
 
   /// The tooltip of the swatch for no colour.
-  final String noneLabel;
+  final String? noneLabel;
 
   /// The colour shown in the samples with none picked, such as your
   /// profile's for a server's.
@@ -1009,7 +1009,7 @@ class _NameColorPickerState extends State<NameColorPicker> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              swatch(widget.noneLabel, null),
+              swatch(widget.noneLabel ?? context.l.noColour, null),
               for (final (name, color) in nameColorSwatches) swatch(name, color),
             ],
           ),

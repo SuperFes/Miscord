@@ -12,14 +12,18 @@ const reactionNotifyKind = 'com.miscord.reaction_notifications';
 
 /// Where reactions to our messages notify.
 enum ReactionNotify {
-  off('off', 'Never'),
-  direct('direct', 'In direct messages'),
-  everywhere('everywhere', 'Everywhere');
+  off('off'),
+  direct('direct'),
+  everywhere('everywhere');
 
-  const ReactionNotify(this.key, this.label);
+  const ReactionNotify(this.key);
 
   final String key;
-  final String label;
+  String get label => switch (this) {
+    ReactionNotify.off => words.never,
+    ReactionNotify.direct => words.inDirectMessages,
+    ReactionNotify.everywhere => words.everywhere,
+  };
 
   static ReactionNotify of(String json) {
     try {

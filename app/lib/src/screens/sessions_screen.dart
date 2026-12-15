@@ -269,7 +269,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                         onNotifications: (on) => _setNotifications(device, on),
                         // Only a verified session can vouch for another.
                         onVerify: device.verified == false && current?.verified == true ? () => _verify(device) : null,
-                        verifyLabel: 'Verify',
+                        verifyLabel: context.l.verify,
                       ),
                     ),
                   Wrap(
@@ -377,11 +377,11 @@ class _SessionTile extends StatelessWidget {
     required this.onRename,
     this.onSignOut,
     this.onVerify,
-    this.verifyLabel = 'Verify this session',
+    this.verifyLabel,
     this.onNotifications,
   });
 
-  final String verifyLabel;
+  final String? verifyLabel;
 
   /// Turns its notifications on or off.
   final ValueChanged<bool>? onNotifications;
@@ -473,7 +473,7 @@ class _SessionTile extends StatelessWidget {
                 if (onVerify case final verify?)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton(onPressed: verify, child: Text(verifyLabel)),
+                    child: OutlinedButton(onPressed: verify, child: Text(verifyLabel ?? context.l.verifyThisSession)),
                   ),
               ],
             ),
@@ -536,17 +536,11 @@ class _RenameSessionDialogState extends State<_RenameSessionDialog> {
 /// Asks for the account's password, to sign sessions out or for [action],
 /// and tries it; a wrong one keeps the dialog open.
 class PasswordDialog extends StatefulWidget {
-  const PasswordDialog({
-    super.key,
-    required this.attempt,
-    this.prompt = 'Enter your account password to sign out.',
-    this.action = 'Sign out',
-    this.danger = false,
-  });
+  const PasswordDialog({super.key, required this.attempt, this.prompt, this.action, this.danger = false});
 
   final Future<SignOut> Function(String password) attempt;
-  final String prompt;
-  final String action;
+  final String? prompt;
+  final String? action;
 
   /// The button's red, for what can't be undone.
   final bool danger;
@@ -599,7 +593,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.prompt),
+        Text(widget.prompt ?? context.l.enterYourAccountPasswordToSign),
         const SizedBox(height: 12),
         TextField(
           controller: _password,
@@ -616,7 +610,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
       FilledButton(
         style: widget.danger ? FilledButton.styleFrom(backgroundColor: context.colors.mention) : null,
         onPressed: _busy ? null : _submit,
-        child: Text(widget.action),
+        child: Text(widget.action ?? context.l.signOut),
       ),
     ],
   );

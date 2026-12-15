@@ -9,21 +9,31 @@ import 'l10n.dart';
 /// The pieces of the line above a message (beside it, in compact mode),
 /// each of which can be shown or not and put in any order.
 enum HeaderPiece {
-  name('name', 'Name'),
-  serverTag('server_tag', 'Server tag'),
-  pronouns('pronouns', 'Pronouns'),
-  role('role', 'Role'),
-  tags('tags', 'Your tags on them'),
-  time('time', 'Time'),
-  localTime('local_time', 'Their time then'),
-  status('status', 'Their status then'),
-  playing('playing', 'What they were playing then');
+  name('name'),
+  serverTag('server_tag'),
+  pronouns('pronouns'),
+  role('role'),
+  tags('tags'),
+  time('time'),
+  localTime('local_time'),
+  status('status'),
+  playing('playing');
 
-  const HeaderPiece(this.key, this.label);
+  const HeaderPiece(this.key);
 
   /// What it's saved as.
   final String key;
-  final String label;
+  String get label => switch (this) {
+    HeaderPiece.name => words.name,
+    HeaderPiece.serverTag => words.serverTag,
+    HeaderPiece.pronouns => words.pronouns,
+    HeaderPiece.role => words.role,
+    HeaderPiece.tags => words.yourTagsOnThem,
+    HeaderPiece.time => words.time,
+    HeaderPiece.localTime => words.theirTimeThen,
+    HeaderPiece.status => words.theirStatusThen,
+    HeaderPiece.playing => words.whatTheyWerePlayingThen,
+  };
 
   static final byKey = {for (final p in values) p.key: p};
 }
@@ -31,52 +41,73 @@ enum HeaderPiece {
 /// How a message's time is written.
 enum StampStyle {
   /// "9:40 PM", "Yesterday at 9:40 PM", "12/10/26, 9:40 PM".
-  day('day', 'With the day when it isn\'t today'),
+  day('day'),
 
   /// "12/11/26, 9:40 PM", always.
-  date('date', 'Always with the date'),
+  date('date'),
 
   /// "9:40 PM", always.
-  time('time', 'Just the time'),
+  time('time'),
 
   /// "5 minutes ago", then the day and date once it's older.
-  relative('relative', 'How long ago');
+  relative('relative');
 
-  const StampStyle(this.key, this.label);
+  const StampStyle(this.key);
 
   final String key;
-  final String label;
+  String get label => switch (this) {
+    StampStyle.day => words.withTheDayWhenItIsnt,
+    StampStyle.date => words.alwaysWithTheDate,
+    StampStyle.time => words.justTheTime,
+    StampStyle.relative => words.howLongAgo,
+  };
 
   static final byKey = {for (final s in values) s.key: s};
 }
 
 /// 12 or 24 hours, everywhere a time is shown.
 enum ClockStyle {
-  system('system', 'Your system\'s'),
-  h12('12', '12-hour'),
-  h24('24', '24-hour');
+  system('system'),
+  h12('12'),
+  h24('24');
 
-  const ClockStyle(this.key, this.label);
+  const ClockStyle(this.key);
 
   final String key;
-  final String label;
+  String get label => switch (this) {
+    ClockStyle.system => words.yourSystems,
+    ClockStyle.h12 => words.h12Hour,
+    ClockStyle.h24 => words.h24Hour,
+  };
 
   static final byKey = {for (final s in values) s.key: s};
 }
 
 /// The flair people choose for themselves, which can be left unshown.
 enum Flair {
-  nameColors('name_colors', 'Name colours', 'The colour they picked for their name. A role\'s colour still shows.'),
-  decorations('decorations', 'Avatar decorations', 'The frames and sparkles around their pictures.'),
-  nameplates('nameplates', 'Nameplates', 'The backdrop behind their name in the member list.'),
-  serverTags('server_tags', 'Server tags', 'The tag of a server they wear beside their name.'),
-  effects('effects', 'Profile effects', 'What plays over their profile card when you open it.');
+  nameColors('name_colors'),
+  decorations('decorations'),
+  nameplates('nameplates'),
+  serverTags('server_tags'),
+  effects('effects');
 
-  const Flair(this.key, this.label, this.detail);
+  const Flair(this.key);
 
   final String key;
-  final String label;
-  final String detail;
+  String get label => switch (this) {
+    Flair.nameColors => words.nameColours,
+    Flair.decorations => words.avatarDecorations,
+    Flair.nameplates => words.nameplates,
+    Flair.serverTags => words.serverTags,
+    Flair.effects => words.profileEffects,
+  };
+  String get detail => switch (this) {
+    Flair.nameColors => words.theColourTheyPickedForTheir,
+    Flair.decorations => words.theFramesAndSparklesAroundTheir,
+    Flair.nameplates => words.theBackdropBehindTheirNameIn,
+    Flair.serverTags => words.theTagOfAServerThey,
+    Flair.effects => words.whatPlaysOverTheirProfileCard,
+  };
 
   static final byKey = {for (final f in values) f.key: f};
 }
