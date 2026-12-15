@@ -20,6 +20,17 @@ use tokio::net::{TcpListener, TcpStream};
 /// Names that never go through it: the device itself.
 const LOCAL: &str = "localhost,127.0.0.1,::1";
 
+/// How long a connection may take to open: longer through a proxy, as Tor
+/// may first have to build its circuit.
+const CONNECT_WITHIN: Duration = Duration::from_secs(15);
+const CONNECT_THROUGH_PROXY_WITHIN: Duration = Duration::from_secs(45);
+
+/// How long an answer may go quiet before it's given up on: between reads,
+/// so a long download carries on while bytes keep coming, and a stalled one
+/// fails rather than hanging for good. A request whose answer is slow to
+/// start on purpose sets its own.
+pub const SILENT_FOR: Duration = Duration::from_secs(30);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
     Socks5,
@@ -144,7 +155,17 @@ pub fn proxy() -> Option<Proxy> {
 /// A client builder that goes through the proxy when there is one. Every
 /// client here starts from this rather than `reqwest::Client::new()`.
 pub fn builder() -> reqwest::ClientBuilder {
-    with(reqwest::Client::builder(), proxy().as_ref())
+    limited(reqwest::Client::builder(), proxy().as_ref(), SILENT_FOR)
+}
+
+/// [with], plus how long connecting and silence may last.
+fn limited(builder: reqwest::ClientBuilder, proxy: Option<&Proxy>, silent: Duration) -> reqwest::ClientBuilder {
+    let connect = if proxy.is_some() {
+        CONNECT_THROUGH_PROXY_WITHIN
+    } else {
+        CONNECT_WITHIN
+    };
+    with(builder.connect_timeout(connect).read_timeout(silent), proxy)
 }
 
 fn with(builder: reqwest::ClientBuilder, proxy: Option<&Proxy>) -> reqwest::ClientBuilder {
@@ -165,10 +186,96 @@ pub fn http() -> reqwest::Client {
         // Never a plain client in its place, which would go around it.
         tracing::error!("http client: {e}");
         reqwest::Client::builder()
+            .connect_timeout(CONNECT_WITHIN)
+            .read_timeout(SILENT_FOR)
             .proxy(reqwest::Proxy::all("socks5h://0.0.0.0:9").expect("a fixed address"))
             .build()
             .expect("a client with only a proxy set")
     })
+}
+
+/// The waits before each fresh try of a download that broke off.
+const RESUME_AFTER: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(8)];
+
+/// Fetches `url` whole with `client`, telling `progress` the bytes so far and
+/// the total when known. When the answer stalls or breaks off it asks again
+/// for only the rest (or all of it, from a server that won't give part), a
+/// few times, waiting a little longer each time; a try that got further
+/// earns the full count of tries again.
+pub async fn fetch_resuming(
+    client: &reqwest::Client,
+    url: &str,
+    headers: reqwest::header::HeaderMap,
+    progress: impl Fn(u64, Option<u64>),
+) -> Result<Vec<u8>, String> {
+    use reqwest::StatusCode;
+    use reqwest::header::{CONTENT_RANGE, RANGE};
+    let mut data: Vec<u8> = Vec::new();
+    let mut total: Option<u64> = None;
+    let mut tries = 0usize;
+    loop {
+        let mut request = client.get(url).headers(headers.clone());
+        if !data.is_empty() {
+            request = request.header(RANGE, format!("bytes={}-", data.len()));
+        }
+        let got_before = data.len();
+        let problem = match request.send().await {
+            Err(e) => e.to_string(),
+            Ok(response) if response.status().is_client_error() => {
+                return Err(response
+                    .error_for_status()
+                    .map_or_else(|e| e.to_string(), |r| r.status().to_string()));
+            }
+            Ok(response) if !response.status().is_success() => response.status().to_string(),
+            Ok(mut response) => {
+                if response.status() == StatusCode::PARTIAL_CONTENT {
+                    // "bytes 100-199/200": the whole is after the slash.
+                    let whole = response
+                        .headers()
+                        .get(CONTENT_RANGE)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.rsplit('/').next())
+                        .and_then(|n| n.parse().ok());
+                    total = total.or(whole);
+                } else {
+                    // All of it again: what came before is dropped.
+                    data.clear();
+                    total = response.content_length().or(total);
+                }
+                if data.capacity() == 0
+                    && let Some(t) = total.and_then(|t| usize::try_from(t).ok())
+                {
+                    data.reserve(t);
+                }
+                loop {
+                    match response.chunk().await {
+                        Ok(Some(chunk)) => {
+                            data.extend_from_slice(&chunk);
+                            progress(data.len() as u64, total);
+                        }
+                        Ok(None) if total.is_some_and(|t| (data.len() as u64) < t) => {
+                            break "it ended early".to_owned();
+                        }
+                        Ok(None) => return Ok(data),
+                        Err(e) => break e.to_string(),
+                    }
+                }
+            }
+        };
+        if data.len() > got_before {
+            tries = 0;
+        }
+        let Some(wait) = RESUME_AFTER.get(tries) else {
+            return Err(problem);
+        };
+        tracing::debug!(
+            got = data.len(),
+            ?total,
+            "download broke off ({problem}); trying again in {wait:?}"
+        );
+        tries += 1;
+        tokio::time::sleep(*wait).await;
+    }
 }
 
 /// The SDK's client builder, through the proxy when there is one.
@@ -183,7 +290,7 @@ pub fn matrix_builder() -> matrix_sdk::ClientBuilder {
 /// Tries [proxy] by asking [server] which Matrix versions it speaks, as
 /// signing in would; how long it took.
 pub async fn check(proxy: &Proxy, server: &str) -> Result<Duration, String> {
-    let client = with(reqwest::Client::builder(), Some(proxy))
+    let client = limited(reqwest::Client::builder(), Some(proxy), SILENT_FOR)
         .timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| e.to_string())?;
@@ -201,7 +308,11 @@ pub async fn check(proxy: &Proxy, server: &str) -> Result<Duration, String> {
             .await
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-            .and_then(|j| j["m.homeserver"]["base_url"].as_str().map(|u| u.trim_end_matches('/').to_owned()))
+            .and_then(|j| {
+                j["m.homeserver"]["base_url"]
+                    .as_str()
+                    .map(|u| u.trim_end_matches('/').to_owned())
+            })
             .unwrap_or(base),
         Ok(_) => base,
         Err(e) => return Err(describe(&e)),
@@ -561,5 +672,161 @@ mod tests {
         assert_eq!(answer, "HTTP/1.1 200 Connection established\r\n\r\nhello");
         assert_eq!(*asked.lock().unwrap(), format!("far.test:{far_port}"));
         set_proxy(None);
+    }
+
+    #[tokio::test]
+    async fn a_stalled_answer_is_given_up_on() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = socket.read(&mut buf).await;
+            // Half of what it said, then nothing, with the connection open.
+            socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nhalf")
+                .await
+                .unwrap();
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            drop(socket);
+        });
+        let client = limited(reqwest::Client::builder(), None, Duration::from_millis(300))
+            .build()
+            .unwrap();
+        let started = Instant::now();
+        let mut response = client.get(format!("http://127.0.0.1:{port}/")).send().await.unwrap();
+        let mut failed = false;
+        loop {
+            match response.chunk().await {
+                Ok(Some(_)) => {}
+                Ok(None) => break,
+                Err(e) => {
+                    assert!(e.is_timeout(), "{e}");
+                    failed = true;
+                    break;
+                }
+            }
+        }
+        assert!(failed, "the stalled body should fail");
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    /// Serves `body` to each request in turn by `answers`: how much of it
+    /// to send, whether to honour a Range, and whether to stall after.
+    async fn serve_in_parts(
+        body: &'static [u8],
+        answers: Vec<(usize, bool)>,
+    ) -> (u16, Arc<std::sync::Mutex<Vec<String>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = seen.clone();
+        tokio::spawn(async move {
+            for (send, ranges) in answers {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap();
+                let request = String::from_utf8_lossy(&buf[..n]).to_lowercase();
+                let from = request
+                    .lines()
+                    .find_map(|l| l.strip_prefix("range: bytes="))
+                    .and_then(|r| r.trim_end_matches('-').parse::<usize>().ok());
+                log.lock()
+                    .unwrap()
+                    .push(from.map_or("whole".to_owned(), |f| format!("from {f}")));
+                let (head, start) = match from {
+                    Some(f) if ranges => (
+                        format!(
+                            "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {f}-{}/{}\r\nContent-Length: {}\r\n\r\n",
+                            body.len() - 1,
+                            body.len(),
+                            body.len() - f
+                        ),
+                        f,
+                    ),
+                    _ => (format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len()), 0),
+                };
+                socket.write_all(head.as_bytes()).await.unwrap();
+                let end = (start + send).min(body.len());
+                socket.write_all(&body[start..end]).await.unwrap();
+                socket.flush().await.unwrap();
+                if end < body.len() {
+                    // Stalls with the connection open until given up on.
+                    tokio::spawn(async move {
+                        tokio::time::sleep(Duration::from_secs(30)).await;
+                        drop(socket);
+                    });
+                }
+            }
+        });
+        (port, seen)
+    }
+
+    #[tokio::test]
+    async fn a_stalled_download_carries_on_where_it_stopped() {
+        const BODY: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+        let (port, seen) = serve_in_parts(BODY, vec![(10, true), (10, true), (100, true)]).await;
+        let client = limited(reqwest::Client::builder(), None, Duration::from_millis(200))
+            .build()
+            .unwrap();
+        let last = std::sync::Mutex::new((0, None));
+        let data = fetch_resuming(
+            &client,
+            &format!("http://127.0.0.1:{port}/"),
+            Default::default(),
+            |got, total| {
+                *last.lock().unwrap() = (got, total);
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(data, BODY);
+        assert_eq!(*last.lock().unwrap(), (BODY.len() as u64, Some(BODY.len() as u64)));
+        assert_eq!(*seen.lock().unwrap(), ["whole", "from 10", "from 20"]);
+    }
+
+    #[tokio::test]
+    async fn a_server_that_wont_give_part_starts_over() {
+        const BODY: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+        let (port, seen) = serve_in_parts(BODY, vec![(10, false), (100, false)]).await;
+        let client = limited(reqwest::Client::builder(), None, Duration::from_millis(200))
+            .build()
+            .unwrap();
+        let data = fetch_resuming(
+            &client,
+            &format!("http://127.0.0.1:{port}/"),
+            Default::default(),
+            |_, _| {},
+        )
+        .await
+        .unwrap();
+        assert_eq!(data, BODY);
+        assert_eq!(*seen.lock().unwrap(), ["whole", "from 10"]);
+    }
+
+    #[tokio::test]
+    async fn a_missing_download_isnt_asked_again() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = socket.read(&mut buf).await;
+            socket
+                .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                .await
+                .unwrap();
+        });
+        let started = Instant::now();
+        let client = http();
+        let result = fetch_resuming(
+            &client,
+            &format!("http://127.0.0.1:{port}/"),
+            Default::default(),
+            |_, _| {},
+        )
+        .await;
+        assert!(result.unwrap_err().contains("404"));
+        assert!(started.elapsed() < Duration::from_millis(900));
     }
 }

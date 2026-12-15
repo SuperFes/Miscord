@@ -121,18 +121,14 @@ pub async fn save_with_progress(
         MediaSource::Encrypted(file) => (file.url.clone(), Some(file)),
     };
     let (url, authorization) = download_url(client, &uri).await?;
-    let failed = |e: matrix_sdk::reqwest::Error| Error::Media(e.to_string());
-    let mut request = crate::net::http().get(&url);
+    let mut headers = matrix_sdk::reqwest::header::HeaderMap::new();
     if let Some(authorization) = authorization {
-        request = request.header("Authorization", authorization);
+        let value = authorization.parse().map_err(|_| Error::Media("an unusable authorization".into()))?;
+        headers.insert(matrix_sdk::reqwest::header::AUTHORIZATION, value);
     }
-    let mut response = request.send().await.map_err(failed)?.error_for_status().map_err(failed)?;
-    let total = response.content_length();
-    let mut data = Vec::with_capacity(total.and_then(|t| usize::try_from(t).ok()).unwrap_or(0));
-    while let Some(chunk) = response.chunk().await.map_err(failed)? {
-        data.extend_from_slice(&chunk);
-        progress(data.len() as u64, total);
-    }
+    // A stall picks up where it stopped rather than hanging or starting over.
+    let mut data =
+        crate::net::fetch_resuming(&crate::net::http(), &url, headers, progress).await.map_err(Error::Media)?;
     if let Some(file) = file {
         data = tokio::task::spawn_blocking(move || {
             use std::io::Read;

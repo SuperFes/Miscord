@@ -94,6 +94,7 @@ async fn ask(client: &Client, action: &str, mut body: Value) -> Result<Value> {
     // Bringing a big server over makes a room for each channel.
     let http = crate::net::builder()
         .timeout(std::time::Duration::from_secs(600))
+        .read_timeout(std::time::Duration::from_secs(600))
         .build()
         .map_err(|e| Error::Timeline(format!("Discord bridge: {e}")))?;
     let failed = |e: matrix_sdk::reqwest::Error| Error::Timeline(format!("Discord bridge: {e}"));
