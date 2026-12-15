@@ -102,5 +102,5 @@ cp "$here/$id.yml" "$work/"
 
 flatpak-builder --user --force-clean --disable-rofiles-fuse --default-branch=stable --repo="$work/repo" "$work/build" "$work/$id.yml"
 rm -f "$out"
-flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "$work/repo" "$out" "$id"
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "$work/repo" "$out" "$id" stable
 echo "$out"
