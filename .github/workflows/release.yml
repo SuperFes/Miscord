@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Which to build (all, or one of appimage (with the Flatpak), android, windows, ios)
+        description: Which to build (all, or one of appimage (with the Flatpak), deb, android, windows, ios)
         default: all
       version:
         description: Build as this release (0.29.0) instead of a dev build, to add a platform to its draft
@@ -179,6 +179,74 @@ jobs:
         with:
           name: flatpak-${{ matrix.arch }}
           path: app/build/Miscord-*.flatpak
+          if-no-files-found: error
+
+  # Debian stable's own package, built in its container against the
+  # system's libraries (build-deb-in-debian.sh), then installed in a fresh
+  # one to see apt can satisfy it and nothing it links is missing.
+  deb:
+    name: Debian package (${{ matrix.arch }})
+    needs: notes
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'deb'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        id: version
+        run: .github/version.sh >> "$GITHUB_OUTPUT"
+      - name: Build cache
+        uses: actions/cache@v6
+        with:
+          path: ~/deb-cache
+          key: deb-trixie-${{ matrix.arch }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('core/Cargo.lock') }}
+          restore-keys: deb-trixie-${{ matrix.arch }}-${{ env.FLUTTER_VERSION }}-
+      # As the AppImage's: LiveKit's WebRTC, built from scratch, takes more
+      # memory than the ARM runner has.
+      - name: More swap
+        if: matrix.arch == 'arm64'
+        run: |
+          sudo fallocate -l 12G /mnt/swapfile || sudo fallocate -l 12G /swapfile2
+          f=$( [ -f /mnt/swapfile ] && echo /mnt/swapfile || echo /swapfile2 )
+          sudo chmod 600 "$f" && sudo mkswap "$f" && sudo swapon "$f"
+      - name: Build
+        env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
+        run: |
+          mkdir -p ~/deb-cache
+          docker run --rm -v "$PWD:/src" -w /src/app -v ~/deb-cache:/cache \
+            -e BUILD_NAME="${{ steps.version.outputs.build_name }}" -e BUILD_NUMBER="${{ github.run_number }}" \
+            -e FLUTTER_VERSION -e KLIPY_KEY -e GIPHY_KEY -e GIFBOX_KEY \
+            debian:trixie linux/packaging/build-deb-in-debian.sh
+          sudo chown -R "$(id -u):$(id -g)" app/build ~/deb-cache
+      - name: Install it on a fresh Debian
+        run: |
+          docker run --rm -v "$PWD/app/build:/b:ro" debian:trixie bash -euc '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /b/miscord_*_${{ matrix.arch }}.deb > /dev/null
+            dpkg-query -W miscord
+            # Through the app, which finds its own libraries beside it;
+            # libdartjni (Android's JNI) needs a JVM only Android has.
+            missing=$(ldd /usr/lib/miscord/miscord | grep "not found" || true)
+            for lib in /usr/lib/miscord/lib/*.so; do
+              case $lib in */libdartjni.so|*/libapp.so) continue ;; esac
+              missing+=$(LD_LIBRARY_PATH=/usr/lib/miscord/lib ldd "$lib" | grep "not found" || true)
+            done
+            if [ -n "$missing" ]; then echo "missing: $missing"; exit 1; fi
+            miscord ctl --help > /dev/null
+            echo installed and complete
+          '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb-${{ matrix.arch }}
+          path: app/build/miscord_*.deb
           if-no-files-found: error
 
   android:
@@ -512,12 +580,12 @@ jobs:
 
   release:
     name: Draft release
-    # Windows, iOS and the Flatpak are new: a release goes out without them
-    # if their builds fail.
+    # Windows, iOS, the Flatpak and the Debian package are new: a release
+    # goes out without them if their builds fail.
     if: >-
       always() && github.ref_type == 'tag'
       && needs.appimage.result == 'success' && needs.android.result == 'success'
-    needs: [appimage, flatpak, android, windows, ios]
+    needs: [appimage, flatpak, deb, android, windows, ios]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
