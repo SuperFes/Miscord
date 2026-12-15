@@ -580,7 +580,64 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.31, what you're playing, and who with
+## Next: 0.33, for everyone, and easy to install
+
+Picked on 2026-12-14: the 1.0 items that open Miscord to more people and
+more systems. Everything works by screen reader and keyboard, and its
+words are ready to translate; Debian gets packages that update with the
+system; Windows gets an installer that updates itself; and when Miscord
+breaks, you can choose to tell us.
+
+### Accessibility
+- [ ] Every button, icon and picture labelled for screen readers
+      (TalkBack, Orca, Narrator), with what it does rather than what it
+      looks like; messages read as one item (who, when, what, reactions)
+      and new ones announced in the open channel
+- [ ] The keyboard reaching everything on desktop: a visible focus ring,
+      Tab order that follows the screen, Escape out of every dialog and
+      panel, and shortcuts listed (Ctrl+/)
+- [ ] Large text (the system's scale up to 200%) checked on every screen
+      and in the screenshot tests, nothing cut off or overlapping
+- [ ] A high contrast theme, and every theme's text checked against its
+      background (WCAG AA)
+- [ ] Reduced motion followed: effects, animated emoji and GIFs still
+      when the system asks
+- [ ] Tested by a semantics check over every screenshot screen, so new
+      screens can't come in unlabelled
+
+### Ready to translate
+- [ ] Flutter's localization with ARB files, and every string the app
+      shows moved into them (plurals and dates by locale); the core's
+      messages that reach the screen given codes the app words
+- [ ] The language chosen in Settings, following the system by default
+- [ ] A page on how to translate; the translations themselves after 1.0
+
+### Debian packages
+- [ ] A .deb for amd64 and arm64 with each release, built on Debian
+      stable against the system's libraries (GTK, WPE WebKit, libmpv)
+- [ ] An apt repository on GitHub Pages, signed with a key of its own,
+      so `apt upgrade` brings new releases; the update check says to use
+      it rather than downloading
+- [ ] Installed and run in a Debian container, by CI
+
+### Windows installer
+- [ ] An installer (Inno Setup) per user, no admin needed: Start menu,
+      `matrix:` links, starting at login, and uninstalling cleanly
+- [ ] Updating itself as the AppImage does: the new installer downloaded,
+      its checksum checked, run quietly, and Miscord restarted
+- [ ] winget's manifest, submitted with each release
+
+### Telling us when it breaks, if you choose
+- [ ] Crashes and errors kept on the device (the Rust panic, the Dart
+      error, the last lines of the log), with nothing sent
+- [ ] On the next start, or in Settings → About: see exactly what would
+      be sent, take out anything, and send it, as a report to our own
+      collector (GlitchTip in the box, Sentry's protocol) or a prefilled
+      GitHub issue; never automatic unless you turn that on
+- [ ] Message text, names, room and user IDs and homeservers taken out
+      before anything is kept
+
+## 0.31, what you're playing, and who with (released 2026-12-14)
 
 Picked on 2026-12-14: activity server by server, which friends and
 Active now build on; joining a friend's game; cards for app stores; and
@@ -693,7 +750,7 @@ Asked about on 2026-12-14, after the game stores.
       account page if it doesn't list one), and Miscord signs out when
       the service ends the session
 - [x] **Read on one device, gone from the others** (asked for
-      2026-12-15): a phone's notifications for rooms read on the desktop
+      2026-12-14, 0.32): a phone's notifications for rooms read on the desktop
       go too. The open app did this already; now the phone does it with
       Miscord closed, when the homeserver's push says the unread count
       changed (Synapse sends one on every read receipt) or the periodic
