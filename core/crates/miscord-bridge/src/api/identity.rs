@@ -113,7 +113,7 @@ impl MiscordClient {
     /// Who may invite us, as kept where the homeserver looks.
     pub async fn invite_rules(&self) -> anyhow::Result<crate::api::types::InviteRules> {
         let session = self.session();
-        let (mode, users, servers) = on_runtime(async move { session.invite_rules().await }).await?;
+        let (mode, users, servers) = on_runtime(async move { session.invite_rules().await }).await;
         Ok(crate::api::types::InviteRules { mode: mode.into(), users, servers })
     }
 
