@@ -2714,15 +2714,31 @@ impl Session {
         Ok(())
     }
 
+    /// The content of `server`'s state event of ours `event_type`, as kept:
+    /// sliding sync doesn't bring it, so it's asked for once and followed.
+    async fn kept_state(&self, server: &matrix_sdk::Room, event_type: &str) -> Option<serde_json::Value> {
+        let mut event = self.room_state.get_now(&self.client, server.room_id().as_str(), event_type, "").await?;
+        Some(event["content"].take())
+    }
+
+    /// Notes state of ours we wrote in `server`, before sync brings it back.
+    fn wrote_state(&self, server: &matrix_sdk::Room, event_type: &str, content: serde_json::Value) {
+        self.room_state.wrote(server.room_id().as_str(), event_type, "", server.own_user_id().as_str(), content);
+    }
+
+    async fn join_gate(&self, server: &matrix_sdk::Room) -> Option<crate::automod::JoinGate> {
+        crate::automod::join_gate_from(self.kept_state(server, crate::automod::JOIN_GATE).await?)
+    }
+
     /// Where we stand with `server`'s join gate, putting back an agreement
     /// the homeserver dropped from our membership.
     async fn gate_status(&self, server: &matrix_sdk::Room) -> Option<crate::automod::GateStatus> {
-        let mut status = crate::automod::status(server).await?;
+        let gate = self.join_gate(server).await?;
+        let mut status = crate::automod::status(server, gate.clone()).await?;
         if !status.agreed {
-            let gate = crate::automod::join_gate(server).await?;
             let agreed = crate::notes::account_json(&self.client, crate::automod::AGREEMENTS).await;
             if agreed[server.room_id().as_str()].as_u64() == Some(u64::from(gate.version))
-                && crate::automod::agree(server).await.is_ok()
+                && crate::automod::agree(server, &gate).await.is_ok()
             {
                 status.agreed = true;
             }
@@ -2733,7 +2749,11 @@ impl Session {
     /// Agrees to a server's join gate, here and in our account data.
     pub async fn agree_to_rules(&self, server_id: &str) -> Result<()> {
         let server = self.joined_room(server_id)?;
-        let version = crate::automod::agree(&server).await?;
+        let gate = self
+            .join_gate(&server)
+            .await
+            .ok_or_else(|| Error::Invalid("This server has no rules to agree to.".into()))?;
+        let version = crate::automod::agree(&server, &gate).await?;
         let mut agreed = crate::notes::account_json(&self.client, crate::automod::AGREEMENTS).await;
         if !agreed.is_object() {
             agreed = serde_json::json!({});
@@ -2753,18 +2773,26 @@ impl Session {
         server_id: &str,
     ) -> Result<(crate::automod::AutoMod, Option<crate::automod::JoinGate>)> {
         let server = self.joined_room(server_id)?;
-        Ok((crate::automod::automod(&server).await.unwrap_or_default(), crate::automod::join_gate(&server).await))
+        let automod = self.kept_state(&server, crate::automod::AUTOMOD).await.and_then(crate::automod::automod_from);
+        Ok((automod.unwrap_or_default(), self.join_gate(&server).await))
     }
 
     /// Keeps a server's AutoMod rules.
     pub async fn set_server_automod(&self, server_id: &str, config: crate::automod::AutoMod) -> Result<()> {
-        crate::automod::set_automod(&self.joined_room(server_id)?, config).await
+        let server = self.joined_room(server_id)?;
+        let content = crate::automod::set_automod(&server, config).await?;
+        self.wrote_state(&server, crate::automod::AUTOMOD, content);
+        Ok(())
     }
 
     /// Keeps a server's join gate (its rules and the newcomers' wait), or
     /// with `None` takes it away.
     pub async fn set_join_gate(&self, server_id: &str, gate: Option<(String, u32)>) -> Result<()> {
-        crate::automod::set_join_gate(&self.joined_room(server_id)?, gate).await
+        let server = self.joined_room(server_id)?;
+        let old = self.join_gate(&server).await;
+        let content = crate::automod::set_join_gate(&server, old, gate).await?;
+        self.wrote_state(&server, crate::automod::JOIN_GATE, content);
+        Ok(())
     }
 
     /// Adds a bot to a whole server: the server itself, its categories and

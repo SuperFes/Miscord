@@ -9097,3 +9097,78 @@ async fn a_lockdown_stops_joins_and_holds_newcomers_back() {
     assert!(owner.server_lockdown(&server).await.unwrap().0.is_none(), "it ran out");
     assert!(link(&owner).await.is_some(), "and the link came back by itself");
 }
+
+/// A join gate and AutoMod set before someone joins reach them: sliding
+/// sync brings no state of ours, so a newcomer's Miscord asks for it. A
+/// gate changed while they're here reaches them too.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_join_gate_reaches_those_who_join_after_it() {
+    use miscord_core::automod::{AutoMod, Rule, RuleAction, RuleKind};
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "gatekeeper").await;
+    let newcomer = register(&hs, "gatecomer").await;
+    let owner = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+
+    let server = owner.create_server("Gated", None, Access::Link, false).await.unwrap();
+    let lobby = owner.create_channel(&server, None, "lobby", ChannelKind::Text, false).await.unwrap();
+    let rules = AutoMod {
+        rules: vec![Rule {
+            kind: RuleKind::Words,
+            words: vec!["heck".into()],
+            action: RuleAction::Block,
+            enabled: true,
+            ..Rule::default()
+        }],
+        ..AutoMod::default()
+    };
+    owner.set_server_automod(&server, rules).await.unwrap();
+    owner.set_join_gate(&server, Some(("Be nice.".into(), 0))).await.unwrap();
+    let (_, gate) = owner.server_automod(&server).await.unwrap();
+    assert_eq!(gate.map(|g| g.version), Some(1), "the owner sees their own gate at once");
+
+    let mut link = None;
+    for _ in 0..100 {
+        link = owner.server_invite_link(&server).await.unwrap();
+        if link.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let newcomer = start(&hs, &localpart(&newcomer), &scratch_dir(), true).await;
+    newcomer.join_server(&link.expect("a link"), &[]).await.unwrap();
+    newcomer.join_room(&lobby, &[]).await.unwrap();
+
+    let gate = newcomer.posting(&lobby).await.unwrap().join_gate.expect("the gate, set before they joined");
+    assert_eq!((gate.rules.as_str(), gate.agreed), ("Be nice.", false));
+    let (automod, _) = newcomer.server_automod(&server).await.unwrap();
+    assert_eq!(automod.rules.len(), 1, "AutoMod's rules, set before they joined");
+
+    newcomer.agree_to_rules(&server).await.unwrap();
+    assert!(newcomer.posting(&lobby).await.unwrap().join_gate.unwrap().agreed);
+
+    // New rules while they're here: asked to agree again.
+    owner.set_join_gate(&server, Some(("Be kind.".into(), 0))).await.unwrap();
+    let mut seen = None;
+    for _ in 0..100 {
+        seen = newcomer.posting(&lobby).await.unwrap().join_gate;
+        if seen.as_ref().is_some_and(|g| g.rules == "Be kind.") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let seen = seen.expect("still gated");
+    assert_eq!((seen.rules.as_str(), seen.agreed), ("Be kind.", false), "the new rules, not agreed yet");
+
+    // Taken away: no gate.
+    owner.set_join_gate(&server, None).await.unwrap();
+    let mut gone = false;
+    for _ in 0..100 {
+        if newcomer.posting(&lobby).await.unwrap().join_gate.is_none() {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(gone, "no gate once it's taken away");
+}

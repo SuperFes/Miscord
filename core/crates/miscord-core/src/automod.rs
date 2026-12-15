@@ -141,23 +141,22 @@ pub(crate) async fn stored(room: &Room, kind: &str, key: &str) -> Option<(Value,
     Some((json["content"].take(), ts))
 }
 
-/// A server's AutoMod, if it has one.
-pub async fn automod(server: &Room) -> Option<AutoMod> {
-    let (content, _) = stored(server, AUTOMOD, "").await?;
-    serde_json::from_value(content).ok().filter(|_: &AutoMod| true)
+/// A server's AutoMod from its event's content.
+pub fn automod_from(content: Value) -> Option<AutoMod> {
+    serde_json::from_value(content).ok()
 }
 
-/// A server's join gate, if it has one.
-pub async fn join_gate(server: &Room) -> Option<JoinGate> {
-    let (content, _) = stored(server, JOIN_GATE, "").await?;
+/// A server's join gate from its event's content; none when taken away.
+pub fn join_gate_from(content: Value) -> Option<JoinGate> {
     if content.as_object().is_none_or(|o| o.is_empty()) {
         return None;
     }
     serde_json::from_value(content).ok()
 }
 
-/// Keeps a server's AutoMod; rules without a name are given one.
-pub async fn set_automod(server: &Room, mut config: AutoMod) -> Result<()> {
+/// Keeps a server's AutoMod; rules without a name are given one. What was
+/// kept, as the event's content.
+pub async fn set_automod(server: &Room, mut config: AutoMod) -> Result<Value> {
     for rule in &mut config.rules {
         if rule.name.trim().is_empty() {
             rule.name = match rule.kind {
@@ -175,14 +174,15 @@ pub async fn set_automod(server: &Room, mut config: AutoMod) -> Result<()> {
             }
         }
     }
-    server.send_state_event_raw(AUTOMOD, "", serde_json::to_value(&config)?).await?;
-    Ok(())
+    let content = serde_json::to_value(&config)?;
+    server.send_state_event_raw(AUTOMOD, "", content.clone()).await?;
+    Ok(content)
 }
 
-/// Keeps a server's join gate, or with `None` takes it away. Changed
-/// rules go up a version, so everyone agrees to them again.
-pub async fn set_join_gate(server: &Room, gate: Option<(String, u32)>) -> Result<()> {
-    let old = join_gate(server).await;
+/// Keeps a server's join gate in place of `old`, or with `None` takes it
+/// away. Changed rules go up a version, so everyone agrees to them again.
+/// What was kept, as the event's content.
+pub async fn set_join_gate(server: &Room, old: Option<JoinGate>, gate: Option<(String, u32)>) -> Result<Value> {
     let content = match gate {
         None => serde_json::json!({}),
         Some((rules, wait_minutes)) => {
@@ -190,21 +190,28 @@ pub async fn set_join_gate(server: &Room, gate: Option<(String, u32)>) -> Result
             if rules.is_empty() {
                 return Err(Error::Invalid("Write the rules newcomers agree to.".into()));
             }
-            let version = match &old {
-                Some(old) if old.rules == rules => old.version,
-                Some(old) => old.version + 1,
-                None => 1,
-            };
+            let version = next_version(old.as_ref(), &rules);
             serde_json::to_value(JoinGate { enabled: true, rules, wait_minutes, version })?
         }
     };
-    server.send_state_event_raw(JOIN_GATE, "", content).await?;
-    Ok(())
+    server.send_state_event_raw(JOIN_GATE, "", content.clone()).await?;
+    Ok(content)
 }
 
-/// Where we stand with `server`'s join gate; `None` without one.
-pub async fn status(server: &Room) -> Option<GateStatus> {
-    let gate = join_gate(server).await.filter(|g| g.enabled)?;
+/// The version `rules` are kept as, after `old`.
+fn next_version(old: Option<&JoinGate>, rules: &str) -> u32 {
+    match old {
+        Some(old) if old.rules == rules => old.version,
+        Some(old) => old.version + 1,
+        None => 1,
+    }
+}
+
+/// Where we stand with `server`'s `gate`; `None` when it's off.
+pub async fn status(server: &Room, gate: JoinGate) -> Option<GateStatus> {
+    if !gate.enabled {
+        return None;
+    }
     let me = server.own_user_id().to_string();
     let (member, joined) = stored(server, "m.room.member", &me).await.unwrap_or((Value::Null, None));
     let agreed = member[AGREED].as_u64().is_some_and(|v| v >= u64::from(gate.version));
@@ -220,8 +227,7 @@ pub async fn status(server: &Room) -> Option<GateStatus> {
 
 /// Agrees to `server`'s join gate: its version goes in our membership
 /// there, beside our name and picture.
-pub async fn agree(server: &Room) -> Result<u32> {
-    let gate = join_gate(server).await.ok_or_else(|| Error::Invalid("This server has no rules to agree to.".into()))?;
+pub async fn agree(server: &Room, gate: &JoinGate) -> Result<u32> {
     crate::profiles::edit_own_membership(server, |content| {
         content.insert(AGREED.into(), serde_json::json!(gate.version));
     })
