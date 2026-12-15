@@ -97,6 +97,7 @@ import 'linked_accounts.dart';
 import '../merged_dms.dart';
 import '../share_origin.dart';
 import '../widgets/fit_segments.dart';
+import '../widgets/identity_warnings.dart' show VerifiedSessionsOnlyTile;
 import '../widgets/invite_rules.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
@@ -2208,6 +2209,9 @@ class _PrivacySectionState extends State<PrivacySection> {
         const SizedBox(height: 16),
         _sectionHeading(context, 'Who can invite you', small: true),
         InviteRulesSection(client: widget.client),
+        const SizedBox(height: 16),
+        _sectionHeading(context, 'Encryption', small: true),
+        VerifiedSessionsOnlyTile(client: widget.client),
         const SizedBox(height: 16),
         _sectionHeading(context, 'Blocked people', small: true),
         ValueListenableBuilder(

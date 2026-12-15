@@ -362,6 +362,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<List<IdentityWarning>>
+  dco_decode_StreamSink_list_identity_warning_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<List<IncomingCall>>
   dco_decode_StreamSink_list_incoming_call_Sse(dynamic raw);
 
@@ -906,7 +910,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_8(dynamic raw);
 
   @protected
+  IdentityChange dco_decode_identity_change(dynamic raw);
+
+  @protected
   IdentityResetAuth dco_decode_identity_reset_auth(dynamic raw);
+
+  @protected
+  IdentityWarning dco_decode_identity_warning(dynamic raw);
 
   @protected
   ImagePack dco_decode_image_pack(dynamic raw);
@@ -1036,6 +1046,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryChoice> dco_decode_list_history_choice(dynamic raw);
+
+  @protected
+  List<IdentityWarning> dco_decode_list_identity_warning(dynamic raw);
 
   @protected
   List<ImagePack> dco_decode_list_image_pack(dynamic raw);
@@ -2066,6 +2079,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<List<IdentityWarning>>
+  sse_decode_StreamSink_list_identity_warning_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<List<IncomingCall>>
   sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer);
 
@@ -2674,9 +2691,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_8(SseDeserializer deserializer);
 
   @protected
+  IdentityChange sse_decode_identity_change(SseDeserializer deserializer);
+
+  @protected
   IdentityResetAuth sse_decode_identity_reset_auth(
     SseDeserializer deserializer,
   );
+
+  @protected
+  IdentityWarning sse_decode_identity_warning(SseDeserializer deserializer);
 
   @protected
   ImagePack sse_decode_image_pack(SseDeserializer deserializer);
@@ -2828,6 +2851,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryChoice> sse_decode_list_history_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<IdentityWarning> sse_decode_list_identity_warning(
     SseDeserializer deserializer,
   );
 
@@ -4011,6 +4039,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_list_identity_warning_Sse(
+    RustStreamSink<List<IdentityWarning>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_list_incoming_call_Sse(
     RustStreamSink<List<IncomingCall>> self,
     SseSerializer serializer,
@@ -4811,8 +4845,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_8(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_identity_change(
+    IdentityChange self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_identity_reset_auth(
     IdentityResetAuth self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_identity_warning(
+    IdentityWarning self,
     SseSerializer serializer,
   );
 
@@ -5011,6 +5057,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_history_choice(
     List<HistoryChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_identity_warning(
+    List<IdentityWarning> self,
     SseSerializer serializer,
   );
 

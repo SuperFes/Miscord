@@ -9255,3 +9255,55 @@ async fn invites_go_only_where_allowed() {
     picky.set_invite_rules(InviteMode::Anyone, vec![], vec![]).await.unwrap();
     assert_eq!(picky.invite_rules().await.0, InviteMode::Anyone);
 }
+
+/// Someone's identity changing is said in rooms with them until it's
+/// acknowledged, which trusts the new one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_changed_identity_is_said_until_acknowledged() {
+    use matrix_sdk::ruma::api::client::uiaa::{MatrixUserIdentifier, Password, UserIdentifier};
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::identity_warnings::IdentityChange;
+    let hs = homeserver_or_skip!();
+    let them = register(&hs, "changeling").await;
+    let me = register(&hs, "watcher").await;
+    let name = localpart(&them);
+    let auth = || {
+        Some(AuthData::Password(Password::new(
+            UserIdentifier::Matrix(MatrixUserIdentifier::new(name.clone())),
+            PASSWORD.to_owned(),
+        )))
+    };
+    them.encryption().bootstrap_cross_signing(auth()).await.unwrap();
+    let room = create_room(&them, "secrets", false, &[me.user_id().unwrap().to_owned()]).await;
+    them.get_room(&room).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    me.join_room_by_id(&room).await.unwrap();
+
+    let watching = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let mut warnings = None;
+    for _ in 0..100 {
+        if let Ok(w) = watching.identity_warnings(room.as_str()).await {
+            warnings = Some(w);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let mut warnings = warnings.expect("the room, synced");
+    // Their first identity is taken as it is: nothing to say.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(warnings.borrow().is_empty());
+
+    // A new session of theirs makes a new identity.
+    let again = Client::builder().homeserver_url(&hs).build().await.unwrap();
+    again.matrix_auth().login_username(&name, PASSWORD).send().await.unwrap();
+    again.encryption().bootstrap_cross_signing(auth()).await.unwrap();
+
+    let them_id = them.user_id().unwrap().to_string();
+    tokio::time::timeout(WAIT, warnings.wait_for(|w| w.iter().any(|w| w.user_id == them_id)))
+        .await
+        .expect("told of the change")
+        .unwrap();
+    assert_eq!(warnings.borrow()[0].change, IdentityChange::Changed);
+
+    watching.acknowledge_identity(&them_id).await.unwrap();
+    tokio::time::timeout(WAIT, warnings.wait_for(|w| w.is_empty())).await.expect("gone once acknowledged").unwrap();
+}

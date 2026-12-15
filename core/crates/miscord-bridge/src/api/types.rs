@@ -2604,3 +2604,34 @@ pub struct InviteRules {
     pub users: Vec<String>,
     pub servers: Vec<String>,
 }
+
+/// What changed about someone's identity; see `miscord_core::identity_warnings`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdentityChange {
+    /// Their identity isn't the one we knew.
+    Changed,
+    /// We'd verified them, and their identity isn't the one we verified.
+    VerifiedChanged,
+}
+
+/// Someone in a room whose identity changed, until it's acknowledged.
+#[derive(Debug, Clone)]
+pub struct IdentityWarning {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub change: IdentityChange,
+}
+
+impl From<miscord_core::identity_warnings::IdentityWarning> for IdentityWarning {
+    fn from(w: miscord_core::identity_warnings::IdentityWarning) -> Self {
+        use miscord_core::identity_warnings::IdentityChange as C;
+        Self {
+            user_id: w.user_id,
+            name: w.name,
+            change: match w.change {
+                C::Changed => IdentityChange::Changed,
+                C::VerifiedChanged => IdentityChange::VerifiedChanged,
+            },
+        }
+    }
+}

@@ -98,6 +98,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// through an authentication service; `None` for password accounts.
   Future<String?> accountPage({required AccountPage page});
 
+  /// Acknowledges someone's new identity: trusted from now on, or our
+  /// old verification of them withdrawn.
+  Future<void> acknowledgeIdentity({required String userId});
+
   /// Whether members of the server may show what they're playing there,
   /// when theirs is shown server by server.
   Future<bool> activityAllowed({required String serverId});
@@ -1388,6 +1392,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<UserTag> tags,
   });
 
+  /// Chooses whether keys go only to verified sessions, from the next start.
+  void setVerifiedSessionsOnly({required bool only});
+
   /// Makes `id` (someone's user ID, or a room's ID) a VIP, or not.
   Future<void> setVip({required String id, required bool on_});
 
@@ -1522,6 +1529,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether we've verified `user_id`; null when they have nothing to verify.
   Future<bool?> userVerified({required String userId});
 
+  /// Whether messages' keys go only to sessions their owners verified.
+  bool verifiedSessionsOnly();
+
   /// Asks our session `device_id` to verify with this one.
   Future<SessionVerification> verifySession({required String deviceId});
 
@@ -1557,6 +1567,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream the requests waiting for our answer: now, then every change.
   /// Only with sending history set to ask first.
   Stream<List<HistoryAsk>> watchHistoryAsks();
+
+  /// Stream members of `room_id` whose identity changed: now, then every
+  /// change.
+  Stream<List<IdentityWarning>> watchIdentityWarnings({required String roomId});
 
   /// Stream the sessions that signed in to our account and aren't
   /// verified yet: now, then every change.

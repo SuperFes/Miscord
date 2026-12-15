@@ -54,10 +54,15 @@ to install. Everything not listed here comes after.
 - [ ] Dehydrated devices (MSC3814): Miscord makes one, so keys keep
       arriving while every session is offline and a new login can read
       what was sent meanwhile. Already left out of the sessions list
-- [ ] Invisible crypto (MSC4153), as Element does it: send only to
-      verified sessions of verified people, and say plainly when
-      someone's identity changes, so rooms shared with Element users
-      behave the same in both
+- [x] Invisible crypto (MSC4153), as Element does it (0.32): someone's
+      identity changing is said above the composer in every room with
+      them until acknowledged (OK trusts the new one; for someone we'd
+      verified, Withdraw verification), and Settings → Privacy →
+      Encryption sends keys only to sessions their owners verified and
+      opens nothing from the rest (off by default for now, as Element's
+      "exclude insecure devices": bots and bridges without cross-signing
+      would stop reading; taken as Miscord starts)
+  - [ ] Make it the default once the box's bridges and bots cross-sign
 - [x] MSC4155's invite filtering (from section 7, 0.32): invites only
       from people or servers you allow, where the homeserver has it.
       Settings → Privacy → Who can invite you: anyone, people and servers

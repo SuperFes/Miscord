@@ -1752,6 +1752,22 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> blockUser({required String userId}) async => blockCalls.add('block $userId');
 
+  final identityWarnings = StreamController<List<IdentityWarning>>.broadcast();
+  final acknowledged = <String>[];
+  var verifiedOnly = false;
+
+  @override
+  Stream<List<IdentityWarning>> watchIdentityWarnings({required String roomId}) => identityWarnings.stream;
+
+  @override
+  Future<void> acknowledgeIdentity({required String userId}) async => acknowledged.add(userId);
+
+  @override
+  bool verifiedSessionsOnly() => verifiedOnly;
+
+  @override
+  void setVerifiedSessionsOnly({required bool only}) => verifiedOnly = only;
+
   var inviteRulesNow = const InviteRules(mode: InviteMode.anyone, users: [], servers: []);
 
   @override

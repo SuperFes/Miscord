@@ -21,6 +21,7 @@ import '../widgets/catch_up.dart' show CatchUpButton;
 import '../widgets/call_stage.dart';
 import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
+import '../widgets/identity_warnings.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/moderation.dart';
 import '../widgets/moved_banner.dart';
@@ -1205,6 +1206,11 @@ class _RoomViewState extends State<RoomView> {
                                   go: _goToNewVersion,
                                 ),
                               if (controller != null && !widget._activity && !_gated) ...[
+                                IdentityWarnings(
+                                  key: ValueKey('identity-${widget.roomId}'),
+                                  client: widget.client,
+                                  roomId: widget.roomId,
+                                ),
                                 Composer(
                                   key: ValueKey(widget.roomId),
                                   controller: controller,

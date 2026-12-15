@@ -765,6 +765,7 @@ impl Session {
             None => SearchIndexStoreKind::UnencryptedDirectory(index),
         };
         move_caches(data_dir);
+        let choices = crate::identity_warnings::choices(data_dir);
         let client = builder
             .search_index_store(index)
             // Lets the search sweep page back through history.
@@ -776,6 +777,8 @@ impl Session {
             // don't make the channel itself unread; followed threads are the
             // server's thread subscriptions where it has them.
             .with_threading_support(ThreadingSupport::Enabled { with_subscriptions: true })
+            .with_room_key_recipient_strategy(crate::identity_warnings::strategy(choices))
+            .with_decryption_settings(crate::identity_warnings::decryption(choices))
             .with_encryption_settings(EncryptionSettings {
                 auto_enable_cross_signing: true,
                 // Fetch a message's key from backup when it fails to decrypt;
@@ -4355,6 +4358,36 @@ impl Session {
             return Err(Error::Invalid("you can't block yourself".into()));
         }
         Ok(self.client.account().ignore_user(&user).await?)
+    }
+
+    /// Members of `room_id` whose identity changed, now and as it changes,
+    /// until the receiver is dropped.
+    pub async fn identity_warnings(
+        &self,
+        room_id: &str,
+    ) -> Result<watch::Receiver<Vec<crate::identity_warnings::IdentityWarning>>> {
+        let room = self.joined_room(room_id)?;
+        let (sender, receiver) = watch::channel(Vec::new());
+        tokio::spawn(crate::identity_warnings::follow(room, sender));
+        Ok(receiver)
+    }
+
+    /// Acknowledges someone's new identity; see [`crate::identity_warnings`].
+    pub async fn acknowledge_identity(&self, user_id: &str) -> Result<()> {
+        crate::identity_warnings::acknowledge(&self.client, &OwnedUserId::try_from(user_id)?).await
+    }
+
+    /// Whether room keys go only to sessions their owners verified.
+    pub fn verified_sessions_only(&self) -> bool {
+        crate::identity_warnings::choices(&self.data_dir).verified_sessions_only
+    }
+
+    /// Chooses whether room keys go only to verified sessions, from the
+    /// next start.
+    pub fn set_verified_sessions_only(&self, only: bool) -> Result<()> {
+        let mut choices = crate::identity_warnings::choices(&self.data_dir);
+        choices.verified_sessions_only = only;
+        crate::identity_warnings::set_choices(&self.data_dir, choices)
     }
 
     /// Who may invite us, and the people and servers allowed when it's

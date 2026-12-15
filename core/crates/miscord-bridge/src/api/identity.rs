@@ -129,6 +129,41 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_invite_rules(mode.into(), users, servers).await }).await?)
     }
 
+    /// Stream members of `room_id` whose identity changed: now, then every
+    /// change.
+    #[frb(sync)]
+    pub fn watch_identity_warnings(&self, room_id: String, sink: StreamSink<Vec<crate::api::types::IdentityWarning>>) {
+        let session = self.session();
+        RUNTIME.spawn(async move {
+            let Ok(mut feed) = session.identity_warnings(&room_id).await else { return };
+            loop {
+                let list = feed.borrow_and_update().iter().cloned().map(Into::into).collect();
+                if sink.add(list).is_err() || feed.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Acknowledges someone's new identity: trusted from now on, or our
+    /// old verification of them withdrawn.
+    pub async fn acknowledge_identity(&self, user_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.acknowledge_identity(&user_id).await }).await?)
+    }
+
+    /// Whether messages' keys go only to sessions their owners verified.
+    #[frb(sync)]
+    pub fn verified_sessions_only(&self) -> bool {
+        self.session().verified_sessions_only()
+    }
+
+    /// Chooses whether keys go only to verified sessions, from the next start.
+    #[frb(sync)]
+    pub fn set_verified_sessions_only(&self, only: bool) -> anyhow::Result<()> {
+        Ok(self.session().set_verified_sessions_only(only)?)
+    }
+
     /// Stream the people we've blocked: now, then every change.
     #[frb(sync)]
     pub fn watch_blocked(&self, sink: StreamSink<Vec<String>>) {
