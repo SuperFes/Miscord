@@ -761,7 +761,7 @@ class MentionBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
       decoration: ShapeDecoration(
-        color: c.mention,
+        color: c.mentionFill,
         shape: context.shapes
             .control(10)
             .copyWith(side: border == null ? BorderSide.none : BorderSide(color: border!, width: 3)),

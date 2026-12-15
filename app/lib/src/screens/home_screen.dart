@@ -3459,7 +3459,7 @@ class _SyncBanner extends StatelessWidget {
     final c = context.colors;
     return Container(
       width: double.infinity,
-      color: c.mention,
+      color: c.mentionFill,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Text(
         'Sync stopped: $message',

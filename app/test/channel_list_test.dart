@@ -123,7 +123,8 @@ void main() {
     );
     // In a shade suited to the theme: still pink, and nearer its accent.
     final shown = (row.decoration! as ShapeDecoration).color!;
-    expect(shown, serverColor(const Color(0xFFEB459E), MiscordColors.dark));
+    final theme = legibleColors(MiscordColors.dark);
+    expect(shown, legibleAccent(serverColor(const Color(0xFFEB459E), theme)).$1);
     expect(hueDistance(shown, const Color(0xFFEB459E)), lessThan(10));
   });
 

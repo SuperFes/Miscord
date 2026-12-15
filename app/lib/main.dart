@@ -118,6 +118,10 @@ class MiscordApp extends StatelessWidget {
           scaffoldMessengerKey: appMessenger,
           theme: themes.light,
           darkTheme: themes.dark,
+          // When the system asks for more contrast, as GNOME's, Android's
+          // and Windows' settings can.
+          highContrastTheme: themes.highLight,
+          highContrastDarkTheme: themes.highDark,
           themeMode: themes.mode,
           builder: (context, child) {
             final s = appearance.value;

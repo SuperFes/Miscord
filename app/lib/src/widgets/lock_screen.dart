@@ -173,7 +173,7 @@ class _LockScreenState extends State<LockScreen> {
         // The theme's filled buttons are full width.
         FilledButton(
           key: const ValueKey('lock-forgot-sign-out'),
-          style: FilledButton.styleFrom(backgroundColor: c.mention),
+          style: FilledButton.styleFrom(backgroundColor: c.mentionFill),
           onPressed: _signingOut
               ? null
               : () async {

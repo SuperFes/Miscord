@@ -909,7 +909,7 @@ class IncomingCallCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   tooltip: 'Decline',
-                  style: IconButton.styleFrom(backgroundColor: c.mention, foregroundColor: Colors.white),
+                  style: IconButton.styleFrom(backgroundColor: c.mentionFill, foregroundColor: Colors.white),
                   onPressed: () => voice.decline(ring.roomId),
                   icon: const Icon(Icons.call_end_rounded),
                 ),

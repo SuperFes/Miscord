@@ -307,7 +307,9 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
   };
 
   /// The light and dark themes, and which of them shows.
-  ({ThemeData light, ThemeData dark, ThemeMode mode}) build() {
+  /// The themes picked, and the high contrast ones used instead while the
+  /// system asks for more contrast.
+  ({ThemeData light, ThemeData dark, ThemeMode mode, ThemeData highLight, ThemeData highDark}) build() {
     final s = value;
     final AppTheme light;
     final AppTheme dark;
@@ -330,7 +332,13 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       );
     }
 
-    return (light: data(light), dark: data(dark), mode: mode);
+    return (
+      light: data(light),
+      dark: data(dark),
+      mode: mode,
+      highLight: data(themeById('high-contrast-light', Brightness.light)),
+      highDark: data(themeById('high-contrast-dark', Brightness.dark)),
+    );
   }
 
   Future<void> setShape(ShapeStyle shape) => _save(value.copyWith(shape: shape), _shapeKey, shape.name);

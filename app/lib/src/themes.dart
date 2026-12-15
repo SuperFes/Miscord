@@ -315,10 +315,77 @@ double contrast(Color a, Color b) {
 Color legible(Color color, Color background, {double minimum = 3}) {
   final to = background.computeLuminance() > 0.4 ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
   var shown = color;
-  for (var step = 1; step <= 10 && contrast(shown, background) < minimum; step++) {
-    shown = Color.lerp(color, to, step / 10)!;
+  for (var step = 1; step <= 20 && contrast(shown, background) < minimum; step++) {
+    shown = Color.lerp(color, to, step / 20)!;
   }
   return shown;
+}
+
+/// What WCAG's AA asks of text: 4.5 to 1 against what's behind it.
+const textContrast = 4.5;
+
+/// Faint text marks what's secondary (times, hints, placeholders) beside
+/// text that reads well, so it keeps to 3 to 1: AA's minimum for large
+/// text and for the parts of a control.
+const faintContrast = 3.0;
+
+/// What text sits on in [c]: the conversation, the sidebar, cards and
+/// menus, over each of a gradient's colours.
+List<Color> textSurfaces(MiscordColors c) => [
+  for (final under in c.wash?.colors ?? [c.chat])
+    for (final surface in [c.chatFill, c.sidebarFill, c.panel, c.elevated]) Color.alphaBlend(surface, under),
+];
+
+/// [color] moved only as far as it takes to stand out by [minimum] from
+/// every one of [surfaces].
+Color legibleOnAll(Color color, List<Color> surfaces, double minimum) {
+  var shown = color;
+  for (var round = 0; round < 3; round++) {
+    final worst = surfaces.reduce((a, b) => contrast(shown, a) <= contrast(shown, b) ? a : b);
+    if (contrast(shown, worst) >= minimum) break;
+    shown = legible(shown, worst, minimum: minimum);
+  }
+  return shown;
+}
+
+/// [accent], darkened or lightened as little as it takes for the text on
+/// it to read at AA, and that text.
+(Color, Color) legibleAccent(Color accent) {
+  final on = readableOn(accent);
+  final away = on.computeLuminance() > 0.5 ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+  var shown = accent;
+  for (var step = 1; step <= 20 && contrast(on, shown) < textContrast; step++) {
+    shown = Color.lerp(accent, away, step / 40)!;
+  }
+  return (shown, on);
+}
+
+/// [color] darkened as little as it takes for white on it to read at AA:
+/// a red filled behind white, as a badge or a dangerous button is.
+Color underWhite(Color color) {
+  const white = Color(0xFFFFFFFF);
+  var shown = color;
+  for (var step = 1; step <= 20 && contrast(white, shown) < textContrast; step++) {
+    shown = Color.lerp(color, const Color(0xFF000000), step / 40)!;
+  }
+  return shown;
+}
+
+/// [c] with its text, links and mentions reading at AA on every surface
+/// they're shown on, and faint text at [faintContrast]; a theme's colours
+/// are kept wherever they already do.
+MiscordColors legibleColors(MiscordColors c) {
+  final on = textSurfaces(c);
+  final (accent, onAccent) = legibleAccent(c.accent);
+  return c
+      .withColors({
+        'text': legibleOnAll(c.text, on, textContrast),
+        'textMuted': legibleOnAll(c.textMuted, on, textContrast),
+        'textFaint': legibleOnAll(c.textFaint, on, faintContrast),
+        'link': legibleOnAll(c.link, on, textContrast),
+        'mention': legibleOnAll(c.mention, on, textContrast),
+      })
+      .copyWith(accent: accent, onAccent: onAccent);
 }
 
 /// [color] pulled towards [toward], so a server's colour sits well in the

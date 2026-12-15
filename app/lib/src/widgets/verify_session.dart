@@ -33,7 +33,7 @@ class KeysChangedBanner extends StatelessWidget {
     final c = context.colors;
     return Container(
       width: double.infinity,
-      color: c.mention,
+      color: c.mentionFill,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -419,7 +419,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
         switch (_step) {
           _ResetStep.warning || _ResetStep.starting => FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: c.mention,
+              backgroundColor: c.mentionFill,
               foregroundColor: Colors.white,
               minimumSize: const Size(110, 40),
             ),

@@ -65,7 +65,7 @@ class _DeleteServerDialogState extends State<_DeleteServerDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+          style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _matches ? () => Navigator.pop(context, true) : null,
           child: const Text('Delete server'),
         ),
@@ -162,7 +162,7 @@ class _HandOverDialogState extends State<_HandOverDialog> {
         actions: [
           TextButton(onPressed: () => setState(() => _chosen = null), child: const Text('Back')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+            style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
             onPressed: () => Navigator.pop(context, (userId: chosen.userId, stepDown: !widget.creator && _stepDown)),
             child: const Text('Transfer ownership'),
           ),

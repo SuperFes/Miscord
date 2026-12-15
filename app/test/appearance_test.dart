@@ -163,6 +163,9 @@ void main() {
     expect(dark.accent, const Color(0xFF00FF00));
     expect(light.accent, const Color(0xFF00FF00));
     expect(dark.onAccent, const Color(0xFF16171D));
+    // More contrast, when the system asks for it.
+    expect(themes.highDark.extension<MiscordColors>()!.chat, const Color(0xFF000000));
+    expect(themes.highLight.extension<MiscordColors>()!.chat, const Color(0xFFFFFFFF));
   });
 
   test('a picked theme shows whatever the desktop is, and unknown ones fall back', () {
@@ -377,7 +380,9 @@ void main() {
     await tester.tap(find.text('Your own'));
     await tester.pump();
     expect(appearance.value.accent, AccentSource.custom);
-    await tester.enterText(find.widgetWithText(TextField, '#7c5cff'), '#123456');
+    // Started from the accent as shown, made readable under white.
+    final shown = hexColor(legibleAccent(MiscordColors.dark.accent).$1);
+    await tester.enterText(find.widgetWithText(TextField, shown), '#123456');
     expect(appearance.value.customAccent, const Color(0xFF123456));
   });
 }

@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'themes.dart' show readableOn;
+import 'themes.dart' show legibleAccent, legibleColors, underWhite;
 
 /// Miscord's colour tokens. Surfaces get darker the further they sit from
 /// the conversation: rail < sidebar < chat.
@@ -67,6 +67,9 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
 
   /// Links in messages and embeds.
   final Color link;
+
+  /// [mention] filled behind white: badges, and buttons that can't be undone.
+  Color get mentionFill => underWhite(mention);
 
   static const dark = MiscordColors(
     rail: Color(0xFF0E0F13),
@@ -132,7 +135,10 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
 
   /// These colours with [accent] in place of the app's, and text on it
   /// that stays readable.
-  MiscordColors withAccent(Color accent) => copyWith(accent: accent, onAccent: readableOn(accent));
+  MiscordColors withAccent(Color accent) {
+    final (shown, on) = legibleAccent(accent);
+    return copyWith(accent: shown, onAccent: on);
+  }
 
   /// These colours with any of [colors] put in their place, by field name.
   MiscordColors withColors(Map<String, Color> colors) => MiscordColors(
@@ -509,7 +515,8 @@ extension MiscordTheme on BuildContext {
 
 ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded, MiscordColors? colors}) {
   final shapes = MiscordShapes(shape);
-  final c = colors ?? (brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light);
+  // Whatever the theme, its text reads at WCAG's AA.
+  final c = legibleColors(colors ?? (brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light));
   final scheme = ColorScheme.fromSeed(
     seedColor: c.accent,
     brightness: brightness,

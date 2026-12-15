@@ -99,7 +99,7 @@ class _RemovalDialogState extends State<_RemovalDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+          style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _done,
           child: Text(ban ? 'Ban' : 'Kick'),
         ),
@@ -186,7 +186,7 @@ class _TimeoutDialogState extends State<_TimeoutDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+          style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _done,
           child: const Text('Timeout'),
         ),

@@ -470,7 +470,7 @@ class _Controls extends StatelessWidget {
               onPressed: voice.leave,
               icon: const Icon(Icons.call_end_rounded, color: Colors.white),
             ),
-            color: c.mention,
+            color: c.mentionFill,
           ),
         ],
       ),

@@ -205,7 +205,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(0, 40)),
+          style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(0, 40)),
           onPressed: _confirmed && !_busy ? _go : null,
           child: Text(widget.onServicePage ? 'Continue on your account page' : 'Delete account'),
         ),

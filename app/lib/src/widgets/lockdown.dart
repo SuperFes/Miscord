@@ -220,7 +220,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
         if (s != null && s.canChange)
           FilledButton(
             key: const ValueKey('lockdown-start'),
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 40), backgroundColor: c.mention),
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 40), backgroundColor: c.mentionFill),
             onPressed: _busy ? null : _lock,
             child: Text(s.active ? 'Change' : 'Lock it down'),
           ),
