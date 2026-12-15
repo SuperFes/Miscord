@@ -39,6 +39,7 @@ import 'timeline_controller.dart';
 import 'uploads.dart';
 import '../errors.dart';
 import '../channel_backgrounds.dart';
+import '../l10n.dart';
 
 /// Below this width the member list opens as a sheet instead of a column.
 const _memberColumnMinWidth = 900.0;
@@ -429,7 +430,7 @@ class _RoomViewState extends State<RoomView> {
   void _openAround(String eventId) {
     // Already opened around it and still not there: deleted, or never ours to see.
     if ((_controller?.focused ?? false) && _around == eventId) {
-      _toast('Couldn\'t find that message.');
+      _toast(context.l.couldntFindThatMessage);
       return;
     }
     _openTimeline(around: eventId);
@@ -526,7 +527,7 @@ class _RoomViewState extends State<RoomView> {
         // action until they're tapped.
         persist: false,
         action: SnackBarAction(
-          label: 'Undo',
+          label: context.l.undo,
           onPressed: () => widget.client
               .setPinned(roomId: roomId, eventId: eventId, pinned: !pin)
               .catchError((Object e) => _toast('Couldn\'t undo: ${errorText(e)}')),
@@ -559,7 +560,7 @@ class _RoomViewState extends State<RoomView> {
   );
 
   /// Every joined room: servers, DMs and the rest.
-  static const SearchScope _everywhere = (label: 'Everywhere', rooms: <String>[]);
+  static final SearchScope _everywhere = (label: 'Everywhere', rooms: <String>[]);
 
   /// Search covers the server's channels, just this one, or everything.
   List<SearchScope> get _searchScopes {
@@ -947,7 +948,7 @@ class _RoomViewState extends State<RoomView> {
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Close member list',
+      barrierLabel: context.l.closeMemberList,
       barrierColor: Colors.black54,
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialog, _, _) => Align(
@@ -1073,7 +1074,7 @@ class _RoomViewState extends State<RoomView> {
                     if (column) const CatchUpButton(),
                     if (widget._activity && widget.onAuditLog != null && widget.serverId != null)
                       IconButton(
-                        tooltip: 'Audit log',
+                        tooltip: context.l.auditLog,
                         icon: Icon(Icons.history_rounded, color: c.textMuted),
                         onPressed: () => widget.onAuditLog!(widget.serverId!),
                       ),
@@ -1107,7 +1108,7 @@ class _RoomViewState extends State<RoomView> {
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(
                                     child: Text(
-                                      'Couldn\'t open this room: ${errorText(error)}',
+                                      context.l.couldntOpenThisRoom(errorText(error)),
                                       style: TextStyle(color: c.textMuted),
                                     ),
                                   ),
@@ -1187,13 +1188,13 @@ class _RoomViewState extends State<RoomView> {
                                                 const SizedBox(width: 10),
                                                 Expanded(
                                                   child: Text(
-                                                    'You blocked ${partner.name}: their messages don\'t reach you.',
+                                                    context.l.youBlockedTheirMessagesDontReach(partner.name),
                                                     style: TextStyle(color: c.textMuted),
                                                   ),
                                                 ),
                                                 TextButton(
                                                   onPressed: () => toggleBlock(context, partner.userId, partner.name),
-                                                  child: const Text('Unblock'),
+                                                  child: Text(context.l.unblock),
                                                 ),
                                               ],
                                             ),
@@ -1379,7 +1380,7 @@ class RoomHeader extends StatelessWidget {
         children: [
           if (onBack != null)
             IconButton(
-              tooltip: 'Back',
+              tooltip: context.l.back,
               onPressed: onBack,
               icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
             ),
@@ -1432,13 +1433,13 @@ class RoomHeader extends StatelessWidget {
             ),
             if (onToggleThreads != null)
               IconButton(
-                tooltip: 'Threads',
+                tooltip: context.l.threads,
                 onPressed: onToggleThreads,
                 icon: Icon(threadIcon, size: 22, color: threadsOpen ? c.text : c.textMuted),
               ),
             if (onTogglePins != null)
               IconButton(
-                tooltip: 'Pinned messages',
+                tooltip: context.l.pinnedMessages,
                 onPressed: onTogglePins,
                 icon: Icon(pinIcon, size: 22, color: pinsOpen ? c.text : c.textMuted),
               ),

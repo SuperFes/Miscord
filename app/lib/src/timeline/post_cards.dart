@@ -10,6 +10,7 @@ import '../widgets/pressable.dart';
 import 'attachments.dart';
 import 'message_tile.dart' show formatStamp;
 import '../web_player.dart';
+import '../l10n.dart';
 
 /// Whether links to Bluesky posts get cards; links to Mastodon, PeerTube
 /// and other fediverse posts; and Streamable videos: choices in Settings →
@@ -735,7 +736,7 @@ class GameDetails extends StatelessWidget {
                 )
               else
                 Text(
-                  'Coming soon',
+                  context.l.comingSoon,
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
                 ),
               if (discount != null && ends != null)
@@ -745,7 +746,9 @@ class GameDetails extends StatelessWidget {
                     Icon(Icons.schedule_rounded, size: 14, color: c.warning),
                     const SizedBox(width: 3),
                     Text(
-                      'Sale ${saleEnds(DateTime.fromMillisecondsSinceEpoch(ends.toInt()), now ?? DateTime.now())}',
+                      context.l.sale(
+                        saleEnds(DateTime.fromMillisecondsSinceEpoch(ends.toInt()), now ?? DateTime.now()),
+                      ),
                       style: TextStyle(color: c.warning, fontSize: 13, fontWeight: FontWeight.w500),
                     ),
                   ],
@@ -830,7 +833,7 @@ class GameDetails extends StatelessWidget {
                       },
                     ),
                     const SizedBox(width: 3),
-                    Text('Steam Deck: $deck', style: muted),
+                    Text(context.l.steamDeck(deck), style: muted),
                   ],
                 ),
               if (game.metacritic case final score?)
@@ -845,7 +848,7 @@ class GameDetails extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   ),
                   child: Text(
-                    'Metacritic $score',
+                    context.l.metacritic(score),
                     style: const TextStyle(color: Colors.black, fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -950,7 +953,7 @@ class AppHeader extends StatelessWidget {
                       if (app.verified) ...[
                         const SizedBox(width: 4),
                         Tooltip(
-                          message: 'Verified by the store',
+                          message: context.l.verifiedByTheStore,
                           child: Icon(Icons.verified_rounded, size: 14, color: c.accent),
                         ),
                       ],
@@ -1179,7 +1182,7 @@ class _Sensitive extends StatelessWidget {
       child: FilledButton.tonalIcon(
         onPressed: onShow,
         icon: const Icon(Icons.visibility_outlined, size: 18),
-        label: const Text('Sensitive media · Show'),
+        label: Text(context.l.sensitiveMediaShow),
       ),
     );
   }
@@ -1532,13 +1535,13 @@ class _EmbedPosterState extends State<_EmbedPoster> {
                     style: buttonStyle,
                     onPressed: _control.ready ? _control.fullscreen : null,
                     icon: const Icon(Icons.fullscreen_rounded, size: 20),
-                    label: const Text('Full screen'),
+                    label: Text(context.l.fullScreen),
                   ),
                   TextButton.icon(
                     style: buttonStyle,
                     onPressed: widget.onOpen,
                     icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                    label: Text('Open on ${widget.site}'),
+                    label: Text(context.l.openOn(widget.site)),
                   ),
                 ],
               ),
@@ -1604,7 +1607,7 @@ class _EmbedPosterState extends State<_EmbedPoster> {
                         onTap: widget.onOpen,
                         shape: const CircleBorder(),
                         child: Tooltip(
-                          message: 'Open on ${widget.site}',
+                          message: context.l.openOn(widget.site),
                           child: const DecoratedBox(
                             decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
                             child: Padding(
@@ -1761,8 +1764,8 @@ class _PictureGalleryState extends State<PictureGallery> {
                             ),
                           ),
                         ),
-                        _ => const Center(
-                          child: Text('Couldn\'t load the picture', style: TextStyle(color: Colors.white70)),
+                        _ => Center(
+                          child: Text(context.l.couldntLoadThePicture, style: TextStyle(color: Colors.white70)),
                         ),
                       },
                     ),
@@ -1783,7 +1786,7 @@ class _PictureGalleryState extends State<PictureGallery> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.l.close,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded, color: Colors.white),
                   ),

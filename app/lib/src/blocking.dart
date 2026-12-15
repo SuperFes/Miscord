@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'errors.dart';
 import 'rust/api/client.dart';
 import 'theme.dart';
+import 'l10n.dart';
 
 /// The people the signed-in account has blocked: Matrix's ignore list, so
 /// the homeserver stops sending their messages and invites, and nothing of
@@ -70,21 +71,15 @@ Future<void> toggleBlock(BuildContext context, String userId, String name) async
         context: context,
         builder: (dialog) => AlertDialog(
           backgroundColor: dialog.colors.sidebar,
-          title: Text('Block $name?'),
-          content: const SizedBox(
-            width: 400,
-            child: Text(
-              'Their messages and invites won\'t reach you, anywhere you sign in, and nothing of theirs will '
-              'notify you. They aren\'t told. You can unblock them in Settings → Privacy.',
-            ),
-          ),
+          title: Text(context.l.block(name)),
+          content: SizedBox(width: 400, child: Text(context.l.theirMessagesAndInvitesWontReach)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
             FilledButton(
               key: const ValueKey('confirm-block'),
               style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Block'),
+              child: Text(context.l.block2),
             ),
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:mime/mime.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
+import 'l10n.dart';
 
 /// Where downloads go on Android, chosen once (asked on the first download)
 /// and changed in Settings → Messages. Kept on this device: a picked folder
@@ -96,7 +97,7 @@ Future<(DownloadPlace, String?)?> askDownloadPlace(BuildContext context) async {
       );
       return AlertDialog(
         backgroundColor: c.sidebar,
-        title: const Text('Where should downloads go?'),
+        title: Text(context.l.whereShouldDownloadsGo),
         contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -111,14 +112,11 @@ Future<(DownloadPlace, String?)?> askDownloadPlace(BuildContext context) async {
             option(DownloadPlace.ask, Icons.help_outline_rounded, 'Ask each time', 'Choose the place for every file'),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                'You can change this in Settings → Messages.',
-                style: TextStyle(color: c.textFaint, fontSize: 12),
-              ),
+              child: Text(context.l.youCanChangeThisInSettings, style: TextStyle(color: c.textFaint, fontSize: 12)),
             ),
           ],
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l.cancel))],
       );
     },
   );

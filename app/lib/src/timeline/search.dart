@@ -14,6 +14,7 @@ import '../clock.dart';
 import 'message_tile.dart' show formatStamp, touchPlatform;
 import 'search_query.dart';
 import 'threads.dart' show PanelHeader, threadIcon;
+import '../l10n.dart';
 
 const searchIcon = Icons.search_rounded;
 
@@ -37,7 +38,7 @@ class SearchButton extends StatelessWidget {
     final c = context.colors;
     if (!wide) {
       return IconButton(
-        tooltip: 'Search',
+        tooltip: context.l.search,
         onPressed: onPressed,
         icon: Icon(searchIcon, size: 22, color: c.textMuted),
       );
@@ -45,7 +46,7 @@ class SearchButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Tooltip(
-        message: 'Search (Ctrl+F)',
+        message: context.l.searchCtrlF,
         waitDuration: const Duration(milliseconds: 600),
         child: Material(
           color: c.rail,
@@ -60,7 +61,7 @@ class SearchButton extends StatelessWidget {
                 children: [
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Search', style: TextStyle(color: c.textFaint, fontSize: 13)),
+                    child: Text(context.l.search, style: TextStyle(color: c.textFaint, fontSize: 13)),
                   ),
                   Icon(searchIcon, size: 16, color: c.textFaint),
                   const SizedBox(width: 6),
@@ -331,7 +332,7 @@ class _SearchPanelState extends State<SearchPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelHeader(title: 'Search', icon: searchIcon, onClose: widget.onClose),
+          PanelHeader(title: context.l.search, icon: searchIcon, onClose: widget.onClose),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
@@ -353,12 +354,12 @@ class _SearchPanelState extends State<SearchPanel> {
               },
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Search messages',
+                hintText: context.l.searchMessages,
                 prefixIcon: const Icon(searchIcon, size: 20),
                 suffixIcon: _field.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Clear',
+                        tooltip: context.l.clear,
                         icon: const Icon(Icons.close_rounded, size: 18),
                         onPressed: () {
                           _field.clear();
@@ -695,7 +696,7 @@ class _ResultTile extends StatelessWidget {
                                     children: [
                                       Icon(threadIcon, size: 12, color: c.textFaint),
                                       const SizedBox(width: 3),
-                                      Text('in a thread', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                                      Text(context.l.inAThread, style: TextStyle(color: c.textFaint, fontSize: 11)),
                                     ],
                                   ),
                               ],

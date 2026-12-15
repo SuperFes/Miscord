@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../l10n.dart';
 
 /// A file waiting in the composer to be sent: one on disk, or bytes such as
 /// a pasted image.
@@ -160,13 +161,13 @@ class _UploadDropTargetState extends State<UploadDropTarget> {
                           const Icon(Icons.upload_file_rounded, color: Colors.white, size: 48),
                           const SizedBox(height: 12),
                           Text(
-                            'Upload to #${widget.roomName}',
+                            context.l.uploadTo(widget.roomName),
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'Add a comment before sending, if you like.',
+                          Text(
+                            context.l.addACommentBeforeSendingIf,
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.white70, fontSize: 13),
                           ),
@@ -250,18 +251,14 @@ class _AltTextDialogState extends State<_AltTextDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return AlertDialog(
-      title: const Text('Describe the picture'),
+      title: Text(context.l.describeThePicture),
       content: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'For people who can\'t see it: screen readers read it out, and it shows when the picture\'s '
-              'hovered or held.',
-              style: TextStyle(color: c.textMuted, fontSize: 13),
-            ),
+            Text(context.l.forPeopleWhoCantSeeIt, style: TextStyle(color: c.textMuted, fontSize: 13)),
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('alt-text'),
@@ -270,17 +267,17 @@ class _AltTextDialogState extends State<_AltTextDialog> {
               minLines: 2,
               maxLines: 6,
               maxLength: 1500,
-              decoration: const InputDecoration(hintText: 'What\'s in it'),
+              decoration: InputDecoration(hintText: context.l.whatsInIt),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           key: const ValueKey('alt-text-save'),
           onPressed: () => Navigator.pop(context, _text.text),
-          child: const Text('Save'),
+          child: Text(context.l.save),
         ),
       ],
     );
@@ -310,7 +307,7 @@ class _AttachmentCardState extends State<_AttachmentCard> {
       bytes = await from.read();
     } on FileSystemException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t open it: ${e.message}')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.couldntOpenIt(e.message))));
       return;
     }
     if (!mounted) return;
@@ -436,7 +433,7 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                         child: Center(
                           widthFactor: 1,
                           child: Text(
-                            'ALT',
+                            context.l.alt,
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(

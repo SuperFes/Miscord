@@ -2952,4 +2952,618 @@ class LEn extends L {
 
   @override
   String get joinVoice => 'Join voice';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get playVideo => 'Play video';
+
+  @override
+  String get playingWithoutSoundTapForSound =>
+      'Playing without sound · Tap for sound';
+
+  @override
+  String get gif => 'GIF';
+
+  @override
+  String get sendSilently => 'Send silently';
+
+  @override
+  String get sendLater => 'Send later…';
+
+  @override
+  String get uploadAFile => 'Upload a file';
+
+  @override
+  String get createAPoll => 'Create a poll';
+
+  @override
+  String get writeFullScreen => 'Write full screen';
+
+  @override
+  String get gifsAndStickers => 'GIFs and stickers';
+
+  @override
+  String get stickers => 'Stickers';
+
+  @override
+  String get recordAVoiceMessage => 'Record a voice message';
+
+  @override
+  String get replyingTo => 'Replying to ';
+
+  @override
+  String get readTheRules => 'Read the rules';
+
+  @override
+  String get backToTheChat => 'Back to the chat';
+
+  @override
+  String couldntLoadItsEarlierVersions(Object errorText) {
+    return 'Couldn\'t load its earlier versions: $errorText';
+  }
+
+  @override
+  String get itsEarlierVersionsArentToBe =>
+      'Its earlier versions aren\'t to be had.';
+
+  @override
+  String get editHistory => 'Edit history';
+
+  @override
+  String picture(Object url) {
+    return 'Picture: $url';
+  }
+
+  @override
+  String get removeEmbeds => 'Remove embeds';
+
+  @override
+  String get coordinatesCopied => 'Coordinates copied';
+
+  @override
+  String get reportedToYourHomeserversAdminsThanks =>
+      'Reported to your homeserver\'s admins. Thanks for letting them know.';
+
+  @override
+  String savedYoullBeReminded(Object formatSendAt) {
+    return 'Saved. You\'ll be reminded $formatSendAt.';
+  }
+
+  @override
+  String get couldntLoadOlderMessages => 'Couldn\'t load older messages';
+
+  @override
+  String get youreViewingOlderMessages => 'You\'re viewing older messages';
+
+  @override
+  String get jumpToPresent => 'Jump to present';
+
+  @override
+  String get newLabel => 'NEW';
+
+  @override
+  String get itWasUpgradedSeeTheMessages =>
+      'It was upgraded: see the messages from before';
+
+  @override
+  String get selectText => 'Select text';
+
+  @override
+  String get addReaction => 'Add reaction';
+
+  @override
+  String sProfile(Object name) {
+    return '$name\'s profile';
+  }
+
+  @override
+  String get goToTheMessageItAnswers => 'Go to the message it answers';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String reactWith(Object r) {
+    return 'React with $r';
+  }
+
+  @override
+  String get superLabel => 'Super';
+
+  @override
+  String get superReaction => 'Super reaction';
+
+  @override
+  String get superReactionWithAnyEmoji => 'Super reaction with any emoji';
+
+  @override
+  String get encryption => 'Encryption';
+
+  @override
+  String get waveToSayHi => 'Wave to say hi';
+
+  @override
+  String failedToSend(Object message) {
+    return 'Failed to send: $message';
+  }
+
+  @override
+  String get description => 'Description';
+
+  @override
+  String get alt => 'ALT';
+
+  @override
+  String get editedSeeEarlierVersions => 'Edited: see earlier versions';
+
+  @override
+  String get seeEarlierVersions => 'See earlier versions';
+
+  @override
+  String sticker(Object body) {
+    return '[sticker] $body';
+  }
+
+  @override
+  String askedToVerify(Object to) {
+    return 'Asked $to to verify';
+  }
+
+  @override
+  String get messageDeleted => 'Message deleted';
+
+  @override
+  String get superReaction2 => 'Super reaction · ';
+
+  @override
+  String get reactedBy => 'reacted by ';
+
+  @override
+  String sticker2(Object filename) {
+    return 'Sticker: $filename';
+  }
+
+  @override
+  String picture2(Object filename) {
+    return 'Picture: $filename';
+  }
+
+  @override
+  String get couldntLoadTheImage => 'Couldn\'t load the image';
+
+  @override
+  String uploadingOf(Object formatBytes, Object formatBytes2) {
+    return 'Uploading… $formatBytes of $formatBytes2';
+  }
+
+  @override
+  String theirTimeWhenTheySentIt(Object theirs, Object theirs2, Object where) {
+    return 'Their time when they sent it: $theirs, $theirs2 ($where)';
+  }
+
+  @override
+  String get playbackSpeed => 'Playback speed';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get leavingMiscord => 'Leaving Miscord';
+
+  @override
+  String get thisLinkGoesTo => 'This link goes to';
+
+  @override
+  String get areYouSureYouWantTo3 => 'Are you sure you want to go there?';
+
+  @override
+  String get goBack => 'Go back';
+
+  @override
+  String get visitSite => 'Visit site';
+
+  @override
+  String get noPinnedMessages => 'No pinned messages';
+
+  @override
+  String get pinAMessageFromItsMenu =>
+      'Pin a message from its menu to keep it here.';
+
+  @override
+  String get couldntLoadPinnedMessages => 'Couldn\'t load pinned messages';
+
+  @override
+  String get pinnedMessagesUnavailable => 'Pinned messages unavailable';
+
+  @override
+  String get theyMayHaveBeenDeletedOr =>
+      'They may have been deleted, or sent before you joined.';
+
+  @override
+  String get pinnedMessages => 'Pinned messages';
+
+  @override
+  String get unpin => 'Unpin';
+
+  @override
+  String get endPoll => 'End poll';
+
+  @override
+  String get question => 'QUESTION';
+
+  @override
+  String get answers => 'ANSWERS';
+
+  @override
+  String get removeAnswer => 'Remove answer';
+
+  @override
+  String get addAnotherAnswer => 'Add another answer';
+
+  @override
+  String get duration => 'DURATION';
+
+  @override
+  String get allowMoreThanOneAnswer => 'Allow more than one answer';
+
+  @override
+  String get showResultsOnlyWhenItEnds => 'Show results only when it ends';
+
+  @override
+  String get anonymous => 'Anonymous';
+
+  @override
+  String get yourServerCountsTheVotesAnd =>
+      'Your server counts the votes and shows only the totals. Votes from apps other than Miscord won\'t count.';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String sale(Object saleEnds) {
+    return 'Sale $saleEnds';
+  }
+
+  @override
+  String steamDeck(Object deck) {
+    return 'Steam Deck: $deck';
+  }
+
+  @override
+  String metacritic(Object score) {
+    return 'Metacritic $score';
+  }
+
+  @override
+  String get verifiedByTheStore => 'Verified by the store';
+
+  @override
+  String get sensitiveMediaShow => 'Sensitive media · Show';
+
+  @override
+  String get fullScreen => 'Full screen';
+
+  @override
+  String openOn(Object site) {
+    return 'Open on $site';
+  }
+
+  @override
+  String get couldntLoadThePicture => 'Couldn\'t load the picture';
+
+  @override
+  String readBy(Object userIdsLength) {
+    return 'Read by $userIdsLength';
+  }
+
+  @override
+  String get couldntFindThatMessage => 'Couldn\'t find that message.';
+
+  @override
+  String get closeMemberList => 'Close member list';
+
+  @override
+  String couldntOpenThisRoom(Object errorText) {
+    return 'Couldn\'t open this room: $errorText';
+  }
+
+  @override
+  String youBlockedTheirMessagesDontReach(Object partnerName) {
+    return 'You blocked $partnerName: their messages don\'t reach you.';
+  }
+
+  @override
+  String get threads => 'Threads';
+
+  @override
+  String get searchCtrlF => 'Search (Ctrl+F)';
+
+  @override
+  String get searchMessages => 'Search messages';
+
+  @override
+  String get thatTimeHasAlreadyGone => 'That time has already gone.';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get sendingLater => 'Sending later';
+
+  @override
+  String get yourHomeserverCantHoldItSo =>
+      'Your homeserver can\'t hold it, so this device sends it: Miscord has to be running then.';
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get dontSend => 'Don\'t send';
+
+  @override
+  String get changeMessage => 'Change message';
+
+  @override
+  String sends(Object formatSendAt) {
+    return 'Sends $formatSendAt';
+  }
+
+  @override
+  String get changeTime => 'Change time';
+
+  @override
+  String get unreadMentions => 'Unread mentions';
+
+  @override
+  String couldntOpenThisThread(Object errorText) {
+    return 'Couldn\'t open this thread: $errorText';
+  }
+
+  @override
+  String get noThreadsYet => 'No threads yet';
+
+  @override
+  String get startOneFromAnyMessageWith =>
+      'Start one from any message with \"Create thread\".';
+
+  @override
+  String get newReplies => 'New replies';
+
+  @override
+  String get severalPeople => 'Several people';
+
+  @override
+  String get areTyping => ' are typing…';
+
+  @override
+  String uploadTo(Object roomName) {
+    return 'Upload to #$roomName';
+  }
+
+  @override
+  String get addACommentBeforeSendingIf =>
+      'Add a comment before sending, if you like.';
+
+  @override
+  String get describeThePicture => 'Describe the picture';
+
+  @override
+  String get forPeopleWhoCantSeeIt =>
+      'For people who can\'t see it: screen readers read it out, and it shows when the picture\'s hovered or held.';
+
+  @override
+  String get whatsInIt => 'What\'s in it';
+
+  @override
+  String couldntOpenIt(Object message) {
+    return 'Couldn\'t open it: $message';
+  }
+
+  @override
+  String get slideToCancelUpToLock => 'Slide to cancel · up to lock';
+
+  @override
+  String get sendVoiceMessage => 'Send voice message';
+
+  @override
+  String get miscord => 'Miscord';
+
+  @override
+  String get copyVersion => 'Copy version';
+
+  @override
+  String get versionCopiedReadyToPasteIn =>
+      'Version copied, ready to paste in a report';
+
+  @override
+  String get aMatrixChatClientWithDiscord =>
+      'A Matrix chat client with Discord-style servers. Free and open source, under the MIT licence.';
+
+  @override
+  String get changelog => 'Changelog';
+
+  @override
+  String get sourceCode => 'Source code';
+
+  @override
+  String get miscordOnGithub => 'Miscord on GitHub';
+
+  @override
+  String get reportAProblem => 'Report a problem';
+
+  @override
+  String get orAskForSomethingTheLog =>
+      'Or ask for something. The log, from Troubleshooting, helps';
+
+  @override
+  String get openSourceLicences => 'Open-source licences';
+
+  @override
+  String get ofTheLibrariesFontsAndData =>
+      'Of the libraries, fonts and data Miscord is built from';
+
+  @override
+  String miscord2(Object label, Object platform) {
+    return 'Miscord $label\n$platform';
+  }
+
+  @override
+  String block(Object name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get theirMessagesAndInvitesWontReach =>
+      'Their messages and invites won\'t reach you, anywhere you sign in, and nothing of theirs will notify you. They aren\'t told. You can unblock them in Settings → Privacy.';
+
+  @override
+  String get block2 => 'Block';
+
+  @override
+  String get none => 'None';
+
+  @override
+  String get messagesReadLikeThis => 'Messages read like this';
+
+  @override
+  String get tone => 'Tone';
+
+  @override
+  String get whereShouldDownloadsGo => 'Where should downloads go?';
+
+  @override
+  String get youCanChangeThisInSettings =>
+      'You can change this in Settings → Messages.';
+
+  @override
+  String get keepGoing => 'Keep going';
+
+  @override
+  String get sensitiveTapToShow => 'Sensitive · tap to show';
+
+  @override
+  String isAgeRestricted(Object name) {
+    return '$name is age-restricted';
+  }
+
+  @override
+  String get theServersAdminsMarkedItFor =>
+      'The server\'s admins marked it for adults: it may have content that isn\'t for everyone. Its pictures and videos stay blurred till you tap them.';
+
+  @override
+  String get im18OrOverOpenIt => 'I\'m 18 or over, open it';
+
+  @override
+  String get notForMe => 'Not for me';
+
+  @override
+  String get keyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String miscordIsOut(Object version) {
+    return 'Miscord $version is out.';
+  }
+
+  @override
+  String get whatsNew => 'What\'s new';
+
+  @override
+  String get stopDownloading => 'Stop downloading';
+
+  @override
+  String get restartNow => 'Restart now?';
+
+  @override
+  String get youllLeaveTheCallYoureIn =>
+      'You\'ll leave the call you\'re in. Miscord opens again straight away, updated.';
+
+  @override
+  String get restart => 'Restart';
+
+  @override
+  String couldntUpdate(Object reason) {
+    return 'Couldn\'t update: $reason.';
+  }
+
+  @override
+  String whatsNewIn(Object version) {
+    return 'What\'s new in $version';
+  }
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get onceADayMiscordAsksGithub =>
+      'Once a day, Miscord asks GitHub for its latest release and shows a banner when there\'s a newer one. Nothing about you is sent, though GitHub sees your IP address.';
+
+  @override
+  String get checkNow => 'Check now';
+
+  @override
+  String get yourTagsOpenOnceThisDevice =>
+      'Your tags open once this device has their key: verify it, or open Miscord on another of your devices.';
+
+  @override
+  String tagsFor(Object widgetName) {
+    return 'Tags for $widgetName';
+  }
+
+  @override
+  String get onlyYouSeeThemBesideTheir =>
+      'Only you see them, beside their name. They\'re kept encrypted in your account.';
+
+  @override
+  String remove6(Object label) {
+    return 'Remove $label';
+  }
+
+  @override
+  String get addTag => 'Add tag';
+
+  @override
+  String get leaveFullScreen => 'Leave full screen';
+
+  @override
+  String get nice => 'Nice';
+
+  @override
+  String get thisVersion => 'This version';
+
+  @override
+  String edit2(Object label) {
+    return 'Edit $label';
+  }
+
+  @override
+  String get turnLeft => 'Turn left';
+
+  @override
+  String get turnRight => 'Turn right';
+
+  @override
+  String get flip => 'Flip';
+
+  @override
+  String get wholePicture => 'Whole picture';
+
+  @override
+  String get ink => 'Ink';
+
+  @override
+  String get dragOverWhatToHide => 'Drag over what to hide:';
+
+  @override
+  String get blur => 'Blur';
+
+  @override
+  String get blackOut => 'Black out';
+
+  @override
+  String get resetTone => 'Reset tone';
 }

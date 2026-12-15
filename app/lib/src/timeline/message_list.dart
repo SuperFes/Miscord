@@ -26,6 +26,7 @@ import 'timeline_controller.dart';
 import 'receipts.dart';
 import 'super_reactions.dart';
 import 'thread_reads.dart';
+import '../l10n.dart';
 
 /// Where someone was reading in a channel: a message, and how far its
 /// bottom edge sat above the bottom of the list.
@@ -583,9 +584,8 @@ class _MessageListState extends State<MessageList> {
       return;
     }
     if (mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Reported to your homeserver\'s admins. Thanks for letting them know.')),
-      );
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(context.l.reportedToYourHomeserversAdminsThanks)));
     }
   }
 
@@ -712,7 +712,7 @@ class _MessageListState extends State<MessageList> {
   );
 
   Future<void> _remind(SavedMessages saved, String roomId, String eventId) async {
-    final at = await pickSendTime(context, title: 'Remind me');
+    final at = await pickSendTime(context, title: context.l.remindMe);
     if (at == null || !mounted) return;
     try {
       await saved.setReminder(roomId, eventId, at);
@@ -722,7 +722,7 @@ class _MessageListState extends State<MessageList> {
     }
     if (mounted) {
       ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text('Saved. You\'ll be reminded ${formatSendAt(context, at)}.')));
+          ?.showSnackBar(SnackBar(content: Text(context.l.savedYoullBeReminded(formatSendAt(context, at)))));
     }
   }
 
@@ -749,8 +749,8 @@ class _MessageListState extends State<MessageList> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Couldn\'t load older messages', style: TextStyle(color: c.textMuted, fontSize: 13)),
-                      TextButton(onPressed: () => _guard(_c.loadOlder), child: const Text('Retry')),
+                      Text(context.l.couldntLoadOlderMessages, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                      TextButton(onPressed: () => _guard(_c.loadOlder), child: Text(context.l.retry)),
                     ],
                   ),
                 );
@@ -865,10 +865,10 @@ class _PresentBar extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text('You\'re viewing older messages', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                child: Text(context.l.youreViewingOlderMessages, style: TextStyle(color: c.textMuted, fontSize: 13)),
               ),
               Text(
-                'Jump to present',
+                context.l.jumpToPresent,
                 style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 4),
@@ -924,8 +924,8 @@ class _NewMarker extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: ShapeDecoration(color: c.mention, shape: context.shapes.control(4)),
-            child: const Text(
-              'NEW',
+            child: Text(
+              context.l.newLabel,
               style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
             ),
           ),
@@ -976,7 +976,7 @@ class _RoomStart extends StatelessWidget {
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               onPressed: open,
               icon: const Icon(Icons.history_rounded, size: 18),
-              label: const Text('It was upgraded: see the messages from before'),
+              label: Text(context.l.itWasUpgradedSeeTheMessages),
             ),
           ],
         ],

@@ -10,6 +10,7 @@ import '../picture_formats.dart';
 import '../rust/api/pictures.dart' as rust;
 import '../theme.dart';
 import 'edit.dart';
+import '../l10n.dart';
 
 /// What the editor offers besides cropping, turning and flipping.
 enum EditTool { tone, draw, hide }
@@ -322,17 +323,17 @@ class _PictureEditorState extends State<PictureEditor> {
     padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
     child: Row(
       children: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
         Expanded(
           child: Text(
-            'Edit ${widget.frame.label}',
+            context.l.edit2(widget.frame.label),
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
           ),
         ),
         IconButton(
-          tooltip: 'Undo',
+          tooltip: context.l.undo,
           onPressed: _undo.isEmpty || _saving ? null : () => setState(() => _edit = _undo.removeLast()),
           icon: const Icon(Icons.undo_rounded),
         ),
@@ -343,7 +344,7 @@ class _PictureEditorState extends State<PictureEditor> {
           onPressed: _saving ? null : _done,
           child: _saving
               ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Done'),
+              : Text(context.l.done),
         ),
       ],
     ),
@@ -357,15 +358,27 @@ class _PictureEditorState extends State<PictureEditor> {
         spacing: 4,
         runSpacing: 4,
         children: [
-          IconButton(tooltip: 'Turn left', onPressed: () => _turn(3), icon: const Icon(Icons.rotate_left_rounded)),
-          IconButton(tooltip: 'Turn right', onPressed: () => _turn(1), icon: const Icon(Icons.rotate_right_rounded)),
-          IconButton(tooltip: 'Flip', onPressed: () => _change(_edit.flip()), icon: const Icon(Icons.flip_rounded)),
+          IconButton(
+            tooltip: context.l.turnLeft,
+            onPressed: () => _turn(3),
+            icon: const Icon(Icons.rotate_left_rounded),
+          ),
+          IconButton(
+            tooltip: context.l.turnRight,
+            onPressed: () => _turn(1),
+            icon: const Icon(Icons.rotate_right_rounded),
+          ),
+          IconButton(
+            tooltip: context.l.flip,
+            onPressed: () => _change(_edit.flip()),
+            icon: const Icon(Icons.flip_rounded),
+          ),
           if (widget.frame.aspect == null)
             for (final (label, aspect) in const [('Free', null), ('Square', 1.0), ('4:3', 4 / 3), ('16:9', 16 / 9)])
               ChoiceChip(label: Text(label), selected: _freeAspect == aspect, onSelected: (_) => _pickAspect(aspect)),
           TextButton(
             onPressed: () => _change(_edit.copyWith(crop: PictureEdit.fitted(_turned, _aspect))),
-            child: const Text('Whole picture'),
+            child: Text(context.l.wholePicture),
           ),
         ],
       ),
@@ -380,7 +393,7 @@ class _PictureEditorState extends State<PictureEditor> {
             Semantics(
               button: true,
               selected: ink == _ink,
-              label: 'Ink',
+              label: context.l.ink,
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () => setState(() => _ink = ink),
@@ -409,10 +422,10 @@ class _PictureEditorState extends State<PictureEditor> {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         children: [
-          Text('Drag over what to hide:', style: TextStyle(color: c.textMuted)),
-          ChoiceChip(label: const Text('Blur'), selected: !_black, onSelected: (_) => setState(() => _black = false)),
+          Text(context.l.dragOverWhatToHide, style: TextStyle(color: c.textMuted)),
+          ChoiceChip(label: Text(context.l.blur), selected: !_black, onSelected: (_) => setState(() => _black = false)),
           ChoiceChip(
-            label: const Text('Black out'),
+            label: Text(context.l.blackOut),
             selected: _black,
             onSelected: (_) => setState(() => _black = true),
           ),
@@ -468,7 +481,7 @@ class _PictureEditorState extends State<PictureEditor> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: tone.isNone ? null : () => _change(_edit.copyWith(tone: Tone.none)),
-              child: const Text('Reset tone'),
+              child: Text(context.l.resetTone),
             ),
           ),
         ],

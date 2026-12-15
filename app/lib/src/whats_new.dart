@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'about.dart';
 import 'theme.dart';
 import 'widgets/server_setup.dart' show SetupDialog;
+import 'l10n.dart';
 
 /// The version whose notes were last shown, or that was running when the
 /// notes were last looked for.
@@ -96,13 +97,13 @@ Future<(String, List<VersionNotes>)?> whatsNewDue({AssetBundle? bundle}) async {
 Future<void> showWhatsNew(BuildContext context, String version, List<VersionNotes> notes) => showDialog<void>(
   context: context,
   builder: (context) => SetupDialog(
-    title: 'What\'s new in $version',
+    title: context.l.whatsNewIn(version),
     body: notes.length == 1 ? ReleaseNotes(notes.single.notes) : ChangelogNotes(notes),
     actions: [
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
         onPressed: () => Navigator.pop(context),
-        child: const Text('Nice'),
+        child: Text(context.l.nice),
       ),
     ],
   ),
@@ -122,7 +123,7 @@ class ChangelogPage extends StatelessWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Changelog')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.changelog)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -179,7 +180,7 @@ class _Version extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(4)),
                   child: Text(
-                    'This version',
+                    context.l.thisVersion,
                     style: TextStyle(color: c.onAccent, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),

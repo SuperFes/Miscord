@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/voice_messages.dart';
 import '../theme.dart';
 import 'attachments.dart' show formatDuration;
+import '../l10n.dart';
 
 /// A voice message being recorded.
 abstract interface class VoiceRecording {
@@ -134,7 +135,7 @@ class _VoiceRecordBarState extends State<VoiceRecordBar> {
                         Icon(Icons.chevron_left_rounded, color: c.textFaint, size: 18),
                         Flexible(
                           child: Text(
-                            'Slide to cancel · up to lock',
+                            context.l.slideToCancelUpToLock,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: c.textFaint, fontSize: 13),
@@ -146,13 +147,13 @@ class _VoiceRecordBarState extends State<VoiceRecordBar> {
           ),
           if (widget.locked) ...[
             IconButton(
-              tooltip: 'Cancel',
+              tooltip: context.l.cancel,
               onPressed: widget.onCancel,
               icon: Icon(Icons.delete_outline_rounded, color: c.textMuted),
             ),
             if (widget.showSend)
               IconButton(
-                tooltip: 'Send voice message',
+                tooltip: context.l.sendVoiceMessage,
                 onPressed: widget.onSend,
                 icon: Icon(Icons.send_rounded, color: c.accent),
               ),

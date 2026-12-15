@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'attachments.dart';
 import '../widgets/pressable.dart';
+import '../l10n.dart';
 
 /// Discord's link embeds: a card per previewed page under the message.
 class LinkPreviews extends StatelessWidget {
@@ -142,7 +143,7 @@ class LinkPreviewCard extends StatelessWidget {
       container: true,
       link: true,
       image: true,
-      label: 'Picture: ${preview.title ?? preview.url}',
+      label: context.l.picture(preview.title ?? preview.url),
       onTap: () => onOpen(preview.url),
       excludeSemantics: true,
       child: MouseRegion(
@@ -200,7 +201,7 @@ class LinkPreviewCard extends StatelessWidget {
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       iconSize: 16,
-                      tooltip: 'Remove embeds',
+                      tooltip: context.l.removeEmbeds,
                       onPressed: remove,
                       icon: Icon(Icons.close_rounded, color: c.textFaint),
                     ),

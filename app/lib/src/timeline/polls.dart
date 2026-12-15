@@ -8,6 +8,7 @@ import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import 'send_later.dart' show formatSendAt;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// How long a new poll runs, as Discord offers: null for until it's ended.
 const pollDurations = <(String, Duration?)>[
@@ -133,7 +134,7 @@ class PollCard extends StatelessWidget {
                   TextButton(
                     onPressed: onEnd,
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                    child: const Text('End poll'),
+                    child: Text(context.l.endPoll),
                   ),
               ],
             ),
@@ -428,7 +429,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Create a poll',
+                context.l.createAPoll,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
@@ -437,7 +438,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('QUESTION', style: _label(c)),
+                      Text(context.l.question, style: _label(c)),
                       const SizedBox(height: 6),
                       TextField(
                         controller: _question,
@@ -447,7 +448,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                         style: TextStyle(color: c.text),
                         decoration: field('What do you want to ask?'),
                       ),
-                      Text('ANSWERS', style: _label(c)),
+                      Text(context.l.answers, style: _label(c)),
                       const SizedBox(height: 6),
                       for (final (i, a) in _answers.indexed)
                         Padding(
@@ -465,7 +466,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                               ),
                               if (_answers.length > 2)
                                 IconButton(
-                                  tooltip: 'Remove answer',
+                                  tooltip: context.l.removeAnswer,
                                   onPressed: () => setState(() => _answers.removeAt(i).dispose()),
                                   icon: Icon(Icons.close_rounded, color: c.textMuted),
                                 ),
@@ -478,11 +479,11 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                           child: TextButton.icon(
                             onPressed: () => setState(() => _answers.add(TextEditingController())),
                             icon: const Icon(Icons.add_rounded),
-                            label: const Text('Add another answer'),
+                            label: Text(context.l.addAnotherAnswer),
                           ),
                         ),
                       const SizedBox(height: 8),
-                      Text('DURATION', style: _label(c)),
+                      Text(context.l.duration, style: _label(c)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<Duration?>(
                         initialValue: _duration,
@@ -496,23 +497,22 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                         contentPadding: EdgeInsets.zero,
                         value: _multiple,
                         onChanged: (v) => setState(() => _multiple = v),
-                        title: Text('Allow more than one answer', style: TextStyle(color: c.text)),
+                        title: Text(context.l.allowMoreThanOneAnswer, style: TextStyle(color: c.text)),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: _hidden,
                         onChanged: (v) => setState(() => _hidden = v),
-                        title: Text('Show results only when it ends', style: TextStyle(color: c.text)),
+                        title: Text(context.l.showResultsOnlyWhenItEnds, style: TextStyle(color: c.text)),
                       ),
                       if (_canBeAnonymous)
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: _anonymous,
                           onChanged: (v) => setState(() => _anonymous = v),
-                          title: Text('Anonymous', style: TextStyle(color: c.text)),
+                          title: Text(context.l.anonymous, style: TextStyle(color: c.text)),
                           subtitle: Text(
-                            'Your server counts the votes and shows only the totals. '
-                            'Votes from apps other than Miscord won\'t count.',
+                            context.l.yourServerCountsTheVotesAnd,
                             style: TextStyle(color: c.textMuted, fontSize: 12),
                           ),
                         ),
@@ -529,7 +529,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),

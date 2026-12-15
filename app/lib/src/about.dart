@@ -16,6 +16,7 @@ import 'emoji_style.dart';
 import 'theme.dart';
 import 'updates.dart';
 import 'whats_new.dart';
+import 'l10n.dart';
 
 const repository = 'https://github.com/SuperFes/Miscord';
 
@@ -131,7 +132,7 @@ class AboutSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Miscord',
+                        context.l.miscord,
                         style: TextStyle(color: c.text, fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
@@ -142,21 +143,18 @@ class AboutSection extends StatelessWidget {
                 ),
                 if (v != null)
                   IconButton(
-                    tooltip: 'Copy version',
+                    tooltip: context.l.copyVersion,
                     icon: Icon(Icons.copy_rounded, color: c.textMuted, size: 20),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: v.report));
                       ScaffoldMessenger.maybeOf(context)
-                          ?.showSnackBar(const SnackBar(content: Text('Version copied, ready to paste in a report')));
+                          ?.showSnackBar(SnackBar(content: Text(context.l.versionCopiedReadyToPasteIn)));
                     },
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              'A Matrix chat client with Discord-style servers. Free and open source, under the MIT licence.',
-              style: TextStyle(color: c.textMuted),
-            ),
+            Text(context.l.aMatrixChatClientWithDiscord, style: TextStyle(color: c.textMuted)),
             const SizedBox(height: 20),
             if (updates != null || UpdateCheck.supported) ...[
               UpdateSettings(check: updates),
@@ -164,7 +162,7 @@ class AboutSection extends StatelessWidget {
             ],
             AboutLink(
               icon: Icons.new_releases_outlined,
-              title: 'Changelog',
+              title: context.l.changelog,
               subtitle: v == null || v.dev
                   ? 'What\'s new in each version'
                   : 'What\'s new in ${v.version}, and each version before',
@@ -184,20 +182,20 @@ class AboutSection extends StatelessWidget {
             ),
             AboutLink(
               icon: Icons.code_rounded,
-              title: 'Source code',
-              subtitle: 'Miscord on GitHub',
+              title: context.l.sourceCode,
+              subtitle: context.l.miscordOnGithub,
               url: Uri.parse(repository),
             ),
             AboutLink(
               icon: Icons.bug_report_outlined,
-              title: 'Report a problem',
-              subtitle: 'Or ask for something. The log, from Troubleshooting, helps',
+              title: context.l.reportAProblem,
+              subtitle: context.l.orAskForSomethingTheLog,
               url: Uri.parse('$repository/issues'),
             ),
             AboutLink(
               icon: Icons.gavel_rounded,
-              title: 'Open-source licences',
-              subtitle: 'Of the libraries, fonts and data Miscord is built from',
+              title: context.l.openSourceLicences,
+              subtitle: context.l.ofTheLibrariesFontsAndData,
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'Miscord',
@@ -265,7 +263,7 @@ class VersionFooter extends StatelessWidget {
         final v => Padding(
           padding: const EdgeInsets.only(top: 16),
           child: SelectableText(
-            'Miscord ${v.label}\n${v.platform}',
+            context.l.miscord2(v.label, v.platform),
             textAlign: TextAlign.center,
             style: TextStyle(color: c.textFaint, fontSize: 12, height: 1.5),
           ),

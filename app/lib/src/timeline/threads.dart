@@ -18,6 +18,7 @@ import 'pins.dart';
 import 'thread_reads.dart';
 import 'timeline_controller.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 const threadIcon = Icons.forum_outlined;
 
@@ -97,7 +98,7 @@ class ThreadChip extends StatelessWidget {
                     if (mentions > 0) ...[
                       const SizedBox(width: 4),
                       Semantics(
-                        label: 'Unread mentions',
+                        label: context.l.unreadMentions,
                         child: MentionBadge(count: mentions),
                       ),
                     ] else if (unread) ...[
@@ -187,7 +188,7 @@ class PanelHeader extends StatelessWidget {
         children: [
           if (onBack != null)
             IconButton(
-              tooltip: 'Back',
+              tooltip: context.l.back,
               onPressed: onBack,
               icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
             ),
@@ -216,7 +217,7 @@ class PanelHeader extends StatelessWidget {
           ),
           ...actions,
           IconButton(
-            tooltip: 'Close',
+            tooltip: context.l.close,
             onPressed: onClose,
             icon: Icon(Icons.close_rounded, color: c.textMuted),
           ),
@@ -397,7 +398,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
           Expanded(
             child: switch ((controller, _error)) {
               (_, final Object error) => Center(
-                child: Text('Couldn\'t open this thread: ${errorText(error)}', style: TextStyle(color: c.textMuted)),
+                child: Text(context.l.couldntOpenThisThread(errorText(error)), style: TextStyle(color: c.textMuted)),
               ),
               (null, _) => const Center(child: CircularProgressIndicator()),
               (final TimelineController controller, _) => MessageList(
@@ -560,12 +561,12 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
               Icon(threadIcon, size: 48, color: c.textFaint),
               const SizedBox(height: 12),
               Text(
-                'No threads yet',
+                context.l.noThreadsYet,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
               ),
               const SizedBox(height: 4),
               Text(
-                'Start one from any message with "Create thread".',
+                context.l.startOneFromAnyMessageWith,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.textMuted),
               ),
@@ -613,7 +614,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelHeader(title: 'Threads', subtitle: '#${widget.roomName}', onClose: widget.onClose),
+          PanelHeader(title: context.l.threads, subtitle: '#${widget.roomName}', onClose: widget.onClose),
           Expanded(child: body),
         ],
       ),
@@ -674,7 +675,7 @@ class _ThreadRow extends StatelessWidget {
                     if (mentions > 0) ...[
                       const SizedBox(width: 8),
                       Semantics(
-                        label: 'Unread mentions',
+                        label: context.l.unreadMentions,
                         child: MentionBadge(count: mentions),
                       ),
                     ] else if (unread) ...[
@@ -721,15 +722,15 @@ class NewRepliesPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
-      label: 'New replies',
+      label: context.l.newReplies,
       excludeSemantics: true,
       child: Container(
         height: 16,
         padding: const EdgeInsets.symmetric(horizontal: 5),
         alignment: Alignment.center,
         decoration: ShapeDecoration(color: c.mention, shape: context.shapes.control(4)),
-        child: const Text(
-          'NEW',
+        child: Text(
+          context.l.newLabel,
           style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4),
         ),
       ),

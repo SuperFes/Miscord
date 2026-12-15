@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'proxy.dart' show proxyInUse;
 import 'theme.dart';
 import 'web_player_platforms.dart';
+import 'l10n.dart';
 
 export 'web_player_platforms.dart' show MobileWebPlayer, WindowsWebPlayer, isPlayerPage, playerMayGo;
 
@@ -86,7 +87,7 @@ class _FullscreenFrameState extends State<FullscreenFrame> {
                 shape: const CircleBorder(),
                 child: IconButton(
                   key: const ValueKey('leave-fullscreen'),
-                  tooltip: 'Leave full screen',
+                  tooltip: context.l.leaveFullScreen,
                   icon: const Icon(Icons.fullscreen_exit_rounded, color: Colors.white),
                   onPressed: widget.onClose,
                 ),

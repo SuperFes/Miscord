@@ -22,6 +22,7 @@ import 'uploads.dart';
 import '../share_origin.dart';
 import 'voice_record.dart' show Waveform;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// "0:07", "4:32", "1:02:09".
 String formatDuration(Duration d) {
@@ -173,14 +174,14 @@ List<Widget> _fileButtons(BuildContext context, String sourceJson, String filena
   return [
     _BusyButton(
       icon: Icons.open_in_new_rounded,
-      tooltip: 'Open',
+      tooltip: context.l.open,
       color: color,
       progress: progress,
       onPressed: () => openAttachment(context, sourceJson, filename),
     ),
     _BusyButton(
       icon: Icons.download_rounded,
-      tooltip: 'Download',
+      tooltip: context.l.download,
       color: color,
       progress: progress,
       onPressed: () => saveAttachment(context, sourceJson, filename),
@@ -609,19 +610,19 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     if (video == null && preview != null) {
       body = Pressable(
         onTap: _playFromPreview,
-        label: 'Play video',
+        label: context.l.playVideo,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Stack(
             fit: StackFit.expand,
             children: [
               Video(controller: preview, fill: Colors.black, controls: NoVideoControls),
-              const Positioned(
+              Positioned(
                 right: 8,
                 bottom: 8,
                 child: Tooltip(
-                  message: 'Playing without sound · Tap for sound',
-                  child: _Badge(text: 'Muted', icon: Icons.volume_off_rounded),
+                  message: context.l.playingWithoutSoundTapForSound,
+                  child: _Badge(text: context.l.muted, icon: Icons.volume_off_rounded),
                 ),
               ),
             ],
@@ -664,7 +665,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
       final poster = _poster;
       body = Pressable(
         onTap: play,
-        label: 'Play video',
+        label: context.l.playVideo,
         child: MouseRegion(
           cursor: play == null ? MouseCursor.defer : SystemMouseCursors.click,
           child: Stack(
@@ -793,7 +794,7 @@ class GifBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      paused ? const _Badge(text: 'GIF', icon: Icons.play_arrow_rounded) : const _Badge(text: 'GIF');
+      paused ? _Badge(text: context.l.gif, icon: Icons.play_arrow_rounded) : _Badge(text: context.l.gif);
 }
 
 /// A voice message or song: the file card with a play button, time and

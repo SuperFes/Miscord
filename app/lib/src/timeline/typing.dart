@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import 'timeline_controller.dart';
+import '../l10n.dart';
 
 /// Height of the strip under the message box. Kept when nobody is typing so
 /// the box doesn't jump.
@@ -73,8 +74,8 @@ class TypingText extends StatelessWidget {
     final bold = TextStyle(color: c.text, fontWeight: FontWeight.w700);
     final spans = <InlineSpan>[];
     if (names.length > 3) {
-      spans.add(TextSpan(text: 'Several people', style: bold));
-      spans.add(const TextSpan(text: ' are typing…'));
+      spans.add(TextSpan(text: context.l.severalPeople, style: bold));
+      spans.add(TextSpan(text: context.l.areTyping));
     } else {
       for (var i = 0; i < names.length; i++) {
         if (i > 0) spans.add(TextSpan(text: i == names.length - 1 ? ' and ' : ', '));

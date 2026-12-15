@@ -573,7 +573,7 @@ class SystemNotifier implements Notifier {
         when: n.timestamp.toInt(),
         actions: n.invite
             ? null
-            : const [
+            : [
                 AndroidNotificationAction(
                   replyAction,
                   'Reply',
@@ -622,7 +622,7 @@ class SystemNotifier implements Notifier {
             ? const []
             : [
                 LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: 'Reply'),
-                const LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
+                LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
               ],
       ),
       windows: WindowsNotificationDetails(
@@ -768,7 +768,7 @@ class SystemNotifier implements Notifier {
         sound: quiet ? null : ThemeLinuxSound('phone-incoming-call'),
         suppressSound: quiet,
         customHints: [LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry))],
-        actions: const [
+        actions: [
           LinuxNotificationAction(key: declineCallAction, label: 'Decline'),
           LinuxNotificationAction(key: answerCallAction, label: 'Accept'),
         ],
@@ -1141,19 +1141,19 @@ Future<LinuxNotificationIcon?> linuxIcon(Uint8List avatar) async {
 
 typedef _Channel = ({String id, String name, String description, Importance importance});
 
-const _Channel _direct = (
+final _Channel _direct = (
   id: 'direct',
   name: 'Direct messages',
   description: 'Messages sent just to you',
   importance: Importance.high,
 );
-const _Channel _mentions = (
+final _Channel _mentions = (
   id: 'mentions',
   name: 'Mentions',
   description: 'Messages that mention you or your keywords',
   importance: Importance.high,
 );
-const _Channel _vip = (
+final _Channel _vip = (
   id: 'vip',
   name: 'VIPs',
   description:
@@ -1161,25 +1161,25 @@ const _Channel _vip = (
       'to override it',
   importance: Importance.max,
 );
-const _Channel _messages = (
+final _Channel _messages = (
   id: 'messages',
   name: 'Messages',
   description: 'Other messages in channels set to notify for everything',
   importance: Importance.defaultImportance,
 );
-const _Channel _events = (
+final _Channel _events = (
   id: 'events',
   name: 'Event reminders',
   description: 'Events you\'re going to or interested in, a little before they start',
   importance: Importance.high,
 );
-const _Channel _calls = (
+final _Channel _calls = (
   id: 'calls',
   name: 'Calls',
   description: 'Someone calling you while Miscord is closed',
   importance: Importance.max,
 );
-const _Channel _invites = (
+final _Channel _invites = (
   id: 'invites',
   name: 'Invites',
   description: 'Invitations to servers, channels and conversations',

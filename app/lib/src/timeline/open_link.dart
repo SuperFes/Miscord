@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../links.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Opens a link tapped in a message.
 ///
@@ -67,7 +68,7 @@ void _tell(BuildContext context, String message, {required String copy}) {
       content: Text(message),
       persist: false,
       action: SnackBarAction(
-        label: 'Copy link',
+        label: context.l.copyLink,
         onPressed: () => Clipboard.setData(ClipboardData(text: copy)),
       ),
     ),
@@ -85,14 +86,14 @@ class _LeavingDialog extends StatelessWidget {
     final c = context.colors;
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: const Text('Leaving Miscord'),
+      title: Text(context.l.leavingMiscord),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('This link goes to', style: TextStyle(color: c.textMuted)),
+            Text(context.l.thisLinkGoesTo, style: TextStyle(color: c.textMuted)),
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -104,7 +105,7 @@ class _LeavingDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Are you sure you want to go there?', style: TextStyle(color: c.textMuted)),
+            Text(context.l.areYouSureYouWantTo3, style: TextStyle(color: c.textMuted)),
           ],
         ),
       ),
@@ -114,10 +115,10 @@ class _LeavingDialog extends StatelessWidget {
             Clipboard.setData(ClipboardData(text: href));
             Navigator.pop(context, false);
           },
-          child: const Text('Copy link'),
+          child: Text(context.l.copyLink),
         ),
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Visit site')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.goBack)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l.visitSite)),
       ],
     );
   }

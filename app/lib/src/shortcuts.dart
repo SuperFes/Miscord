@@ -6,6 +6,7 @@ import 'rust/api/types.dart';
 import 'server_folders.dart';
 import 'theme.dart';
 import 'widgets/channel_list.dart' show isUnread;
+import 'l10n.dart';
 
 /// Whether the platform's primary modifier is held: ⌘ on a Mac, Ctrl
 /// elsewhere.
@@ -167,12 +168,12 @@ class ShortcutsDialog extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Keyboard shortcuts',
+                      context.l.keyboardShortcuts,
                       style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.l.close,
                     icon: Icon(Icons.close_rounded, color: c.textMuted),
                     onPressed: () => Navigator.pop(context),
                   ),

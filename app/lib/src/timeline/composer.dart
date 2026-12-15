@@ -35,6 +35,7 @@ import 'typing.dart';
 import 'uploads.dart';
 import 'voice_record.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Message box. Enter sends and Shift+Enter adds a line on desktop; on
 /// touch devices Enter adds a line and the send button sends. Up arrow in an
@@ -604,13 +605,13 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         onPressed: () => _send(silent: true),
         leadingIcon: Icon(Icons.notifications_off_outlined, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-        child: const Text('Send silently'),
+        child: Text(context.l.sendSilently),
       ),
       MenuItemButton(
         onPressed: _sendLater,
         leadingIcon: Icon(Icons.schedule_send_rounded, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-        child: const Text('Send later…'),
+        child: Text(context.l.sendLater),
       ),
     ]);
   }
@@ -666,13 +667,13 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         onPressed: _pick,
         leadingIcon: Icon(Icons.upload_file_rounded, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-        child: const Text('Upload a file'),
+        child: Text(context.l.uploadAFile),
       ),
       MenuItemButton(
         onPressed: () => showCreatePoll(context, client: later.client, roomId: later.roomId, thread: later.thread),
         leadingIcon: Icon(Icons.poll_outlined, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-        child: const Text('Create a poll'),
+        child: Text(context.l.createAPoll),
       ),
     ]);
   }
@@ -1242,7 +1243,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                                 child: Center(
                                   child: Semantics(
                                     button: true,
-                                    label: 'Write full screen',
+                                    label: context.l.writeFullScreen,
                                     child: GestureDetector(
                                       key: const ValueKey('full screen'),
                                       behavior: HitTestBehavior.opaque,
@@ -1365,7 +1366,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                           .then((_) => _c.onSent?.call())
                           .catchError((Object e) => widget.onError('Couldn\'t send the GIF: ${errorText(e)}')),
                       builder: (context, toggle, open) => IconButton(
-                        tooltip: 'GIFs and stickers',
+                        tooltip: context.l.gifsAndStickers,
                         onPressed: toggle,
                         icon: Icon(Icons.gif_box_outlined, color: open ? c.text : c.textMuted),
                       ),
@@ -1380,7 +1381,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                           .then((_) => _c.onSent?.call())
                           .catchError((Object e) => widget.onError('Couldn\'t send the sticker: ${errorText(e)}')),
                       builder: (context, toggle, open) => IconButton(
-                        tooltip: 'Stickers',
+                        tooltip: context.l.stickers,
                         onPressed: toggle,
                         icon: Icon(Icons.sticky_note_2_outlined, color: open ? c.text : c.textMuted),
                       ),
@@ -1393,7 +1394,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     onPickImage: (image) => _insert(':${image.shortcode}: '),
                     closeOnPick: false,
                     builder: (context, toggle, open) => IconButton(
-                      tooltip: 'Emoji',
+                      tooltip: context.l.emoji,
                       onPressed: toggle,
                       icon: Icon(Icons.emoji_emotions_outlined, color: open ? c.text : c.textMuted),
                     ),
@@ -1419,7 +1420,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     padding: const EdgeInsets.only(right: 4),
                     child: slot(
                       IconButton(
-                        tooltip: 'Record a voice message',
+                        tooltip: context.l.recordAVoiceMessage,
                         onPressed: () => _startVoice(locked: true),
                         icon: Icon(Icons.mic_none_rounded, color: c.textMuted),
                       ),
@@ -1453,7 +1454,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           TextSpan(
             children: [
               TextSpan(
-                text: 'Replying to ',
+                text: context.l.replyingTo,
                 style: TextStyle(color: c.textMuted),
               ),
               TextSpan(
@@ -1554,7 +1555,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 if (!gate.agreed && widget.onAgree != null)
                   TextButton(
                     onPressed: () => showRulesToAgree(context, rules: gate.rules, onAgree: widget.onAgree!),
-                    child: const Text('Read the rules'),
+                    child: Text(context.l.readTheRules),
                   ),
               ],
             ),
@@ -1694,7 +1695,7 @@ class _Banner extends StatelessWidget {
             child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 13), child: child),
           ),
           IconButton(
-            tooltip: 'Close',
+            tooltip: context.l.close,
             onPressed: onClose,
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
@@ -1788,7 +1789,7 @@ class _FullEditor extends StatelessWidget {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back to the chat',
+                      tooltip: context.l.backToTheChat,
                       onPressed: () => Navigator.pop(context, false),
                       icon: Icon(Icons.keyboard_arrow_down_rounded, color: c.textMuted),
                     ),

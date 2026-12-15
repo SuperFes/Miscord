@@ -14,6 +14,7 @@ import 'theme.dart';
 import 'themes.dart' show legible;
 import 'widgets/avatar.dart' show parseHexColor;
 import 'widgets/server_setup.dart' show SetupDialog;
+import 'l10n.dart';
 
 /// The longest label, as the core keeps it.
 const tagLabelMax = 32;
@@ -220,10 +221,7 @@ class UserTagsSection extends StatelessWidget {
     final store = scope?.notifier;
     if (store == null) return const SizedBox.shrink();
     if (store.locked) {
-      return Text(
-        'Your tags open once this device has their key: verify it, or open Miscord on another of your devices.',
-        style: TextStyle(color: c.textMuted, fontSize: 13),
-      );
+      return Text(context.l.yourTagsOpenOnceThisDevice, style: TextStyle(color: c.textMuted, fontSize: 13));
     }
     final tags = store.all(userId);
     return Wrap(
@@ -340,8 +338,8 @@ class _UserTagEditorState extends State<UserTagEditor> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return SetupDialog(
-      title: 'Tags for ${widget.name}',
-      subtitle: 'Only you see them, beside their name. They\'re kept encrypted in your account.',
+      title: context.l.tagsFor(widget.name),
+      subtitle: context.l.onlyYouSeeThemBesideTheir,
       error: _error,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,7 +355,7 @@ class _UserTagEditorState extends State<UserTagEditor> {
                     child: Text(_where(t), style: TextStyle(color: c.textMuted, fontSize: 12)),
                   ),
                   IconButton(
-                    tooltip: 'Remove ${t.label}',
+                    tooltip: context.l.remove6(t.label),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => setState(() => _tags.removeAt(i)),
                     icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
@@ -418,17 +416,17 @@ class _UserTagEditorState extends State<UserTagEditor> {
             child: TextButton.icon(
               onPressed: _label.text.trim().isEmpty || _full ? null : _add,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add tag'),
+              label: Text(context.l.addTag),
             ),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(80, 36)),
           onPressed: _saving ? null : _save,
-          child: const Text('Save'),
+          child: Text(context.l.save),
         ),
       ],
     );

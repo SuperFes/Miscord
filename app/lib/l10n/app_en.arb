@@ -3965,5 +3965,881 @@
   "joinVoice": "Join voice",
   "@joinVoice": {
     "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "download": "Download",
+  "@download": {
+    "description": "In lib/src/timeline/attachments.dart."
+  },
+  "playVideo": "Play video",
+  "@playVideo": {
+    "description": "In lib/src/timeline/attachments.dart."
+  },
+  "playingWithoutSoundTapForSound": "Playing without sound · Tap for sound",
+  "@playingWithoutSoundTapForSound": {
+    "description": "In lib/src/timeline/attachments.dart."
+  },
+  "gif": "GIF",
+  "@gif": {
+    "description": "In lib/src/timeline/attachments.dart."
+  },
+  "sendSilently": "Send silently",
+  "@sendSilently": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "sendLater": "Send later…",
+  "@sendLater": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "uploadAFile": "Upload a file",
+  "@uploadAFile": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "createAPoll": "Create a poll",
+  "@createAPoll": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "writeFullScreen": "Write full screen",
+  "@writeFullScreen": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "gifsAndStickers": "GIFs and stickers",
+  "@gifsAndStickers": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "stickers": "Stickers",
+  "@stickers": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "recordAVoiceMessage": "Record a voice message",
+  "@recordAVoiceMessage": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "replyingTo": "Replying to ",
+  "@replyingTo": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "readTheRules": "Read the rules",
+  "@readTheRules": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "backToTheChat": "Back to the chat",
+  "@backToTheChat": {
+    "description": "In lib/src/timeline/composer.dart."
+  },
+  "couldntLoadItsEarlierVersions": "Couldn't load its earlier versions: {errorText}",
+  "@couldntLoadItsEarlierVersions": {
+    "description": "In lib/src/timeline/edit_history.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "itsEarlierVersionsArentToBe": "Its earlier versions aren't to be had.",
+  "@itsEarlierVersionsArentToBe": {
+    "description": "In lib/src/timeline/edit_history.dart."
+  },
+  "editHistory": "Edit history",
+  "@editHistory": {
+    "description": "In lib/src/timeline/edit_history.dart."
+  },
+  "picture": "Picture: {url}",
+  "@picture": {
+    "description": "In lib/src/timeline/link_preview.dart.",
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeEmbeds": "Remove embeds",
+  "@removeEmbeds": {
+    "description": "In lib/src/timeline/link_preview.dart."
+  },
+  "coordinatesCopied": "Coordinates copied",
+  "@coordinatesCopied": {
+    "description": "In lib/src/timeline/location_card.dart."
+  },
+  "reportedToYourHomeserversAdminsThanks": "Reported to your homeserver's admins. Thanks for letting them know.",
+  "@reportedToYourHomeserversAdminsThanks": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "savedYoullBeReminded": "Saved. You'll be reminded {formatSendAt}.",
+  "@savedYoullBeReminded": {
+    "description": "In lib/src/timeline/message_list.dart.",
+    "placeholders": {
+      "formatSendAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntLoadOlderMessages": "Couldn't load older messages",
+  "@couldntLoadOlderMessages": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "youreViewingOlderMessages": "You're viewing older messages",
+  "@youreViewingOlderMessages": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "jumpToPresent": "Jump to present",
+  "@jumpToPresent": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "newLabel": "NEW",
+  "@newLabel": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "itWasUpgradedSeeTheMessages": "It was upgraded: see the messages from before",
+  "@itWasUpgradedSeeTheMessages": {
+    "description": "In lib/src/timeline/message_list.dart."
+  },
+  "selectText": "Select text",
+  "@selectText": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "addReaction": "Add reaction",
+  "@addReaction": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "sProfile": "{name}'s profile",
+  "@sProfile": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "goToTheMessageItAnswers": "Go to the message it answers",
+  "@goToTheMessageItAnswers": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "selectAll": "Select all",
+  "@selectAll": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "reactWith": "React with {r}",
+  "@reactWith": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "r": {
+        "type": "Object"
+      }
+    }
+  },
+  "superLabel": "Super",
+  "@superLabel": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "superReaction": "Super reaction",
+  "@superReaction": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "superReactionWithAnyEmoji": "Super reaction with any emoji",
+  "@superReactionWithAnyEmoji": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "encryption": "Encryption",
+  "@encryption": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "waveToSayHi": "Wave to say hi",
+  "@waveToSayHi": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "failedToSend": "Failed to send: {message}",
+  "@failedToSend": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "description": "Description",
+  "@description": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "alt": "ALT",
+  "@alt": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "editedSeeEarlierVersions": "Edited: see earlier versions",
+  "@editedSeeEarlierVersions": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "seeEarlierVersions": "See earlier versions",
+  "@seeEarlierVersions": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "sticker": "[sticker] {body}",
+  "@sticker": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "body": {
+        "type": "Object"
+      }
+    }
+  },
+  "askedToVerify": "Asked {to} to verify",
+  "@askedToVerify": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "messageDeleted": "Message deleted",
+  "@messageDeleted": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "superReaction2": "Super reaction · ",
+  "@superReaction2": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "reactedBy": "reacted by ",
+  "@reactedBy": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "sticker2": "Sticker: {filename}",
+  "@sticker2": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "filename": {
+        "type": "Object"
+      }
+    }
+  },
+  "picture2": "Picture: {filename}",
+  "@picture2": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "filename": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntLoadTheImage": "Couldn't load the image",
+  "@couldntLoadTheImage": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
+  "uploadingOf": "Uploading… {formatBytes} of {formatBytes2}",
+  "@uploadingOf": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "formatBytes": {
+        "type": "Object"
+      },
+      "formatBytes2": {
+        "type": "Object"
+      }
+    }
+  },
+  "theirTimeWhenTheySentIt": "Their time when they sent it: {theirs}, {theirs2} ({where})",
+  "@theirTimeWhenTheySentIt": {
+    "description": "In lib/src/timeline/message_tile.dart.",
+    "placeholders": {
+      "theirs": {
+        "type": "Object"
+      },
+      "theirs2": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "playbackSpeed": "Playback speed",
+  "@playbackSpeed": {
+    "description": "In lib/src/timeline/now_playing.dart."
+  },
+  "copyLink": "Copy link",
+  "@copyLink": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "leavingMiscord": "Leaving Miscord",
+  "@leavingMiscord": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "thisLinkGoesTo": "This link goes to",
+  "@thisLinkGoesTo": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "areYouSureYouWantTo3": "Are you sure you want to go there?",
+  "@areYouSureYouWantTo3": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "goBack": "Go back",
+  "@goBack": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "visitSite": "Visit site",
+  "@visitSite": {
+    "description": "In lib/src/timeline/open_link.dart."
+  },
+  "noPinnedMessages": "No pinned messages",
+  "@noPinnedMessages": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "pinAMessageFromItsMenu": "Pin a message from its menu to keep it here.",
+  "@pinAMessageFromItsMenu": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "couldntLoadPinnedMessages": "Couldn't load pinned messages",
+  "@couldntLoadPinnedMessages": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "pinnedMessagesUnavailable": "Pinned messages unavailable",
+  "@pinnedMessagesUnavailable": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "theyMayHaveBeenDeletedOr": "They may have been deleted, or sent before you joined.",
+  "@theyMayHaveBeenDeletedOr": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "pinnedMessages": "Pinned messages",
+  "@pinnedMessages": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "unpin": "Unpin",
+  "@unpin": {
+    "description": "In lib/src/timeline/pins.dart."
+  },
+  "endPoll": "End poll",
+  "@endPoll": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "question": "QUESTION",
+  "@question": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "answers": "ANSWERS",
+  "@answers": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "removeAnswer": "Remove answer",
+  "@removeAnswer": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "addAnotherAnswer": "Add another answer",
+  "@addAnotherAnswer": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "duration": "DURATION",
+  "@duration": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "allowMoreThanOneAnswer": "Allow more than one answer",
+  "@allowMoreThanOneAnswer": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "showResultsOnlyWhenItEnds": "Show results only when it ends",
+  "@showResultsOnlyWhenItEnds": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "anonymous": "Anonymous",
+  "@anonymous": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "yourServerCountsTheVotesAnd": "Your server counts the votes and shows only the totals. Votes from apps other than Miscord won't count.",
+  "@yourServerCountsTheVotesAnd": {
+    "description": "In lib/src/timeline/polls.dart."
+  },
+  "comingSoon": "Coming soon",
+  "@comingSoon": {
+    "description": "In lib/src/timeline/post_cards.dart."
+  },
+  "sale": "Sale {saleEnds}",
+  "@sale": {
+    "description": "In lib/src/timeline/post_cards.dart.",
+    "placeholders": {
+      "saleEnds": {
+        "type": "Object"
+      }
+    }
+  },
+  "steamDeck": "Steam Deck: {deck}",
+  "@steamDeck": {
+    "description": "In lib/src/timeline/post_cards.dart.",
+    "placeholders": {
+      "deck": {
+        "type": "Object"
+      }
+    }
+  },
+  "metacritic": "Metacritic {score}",
+  "@metacritic": {
+    "description": "In lib/src/timeline/post_cards.dart.",
+    "placeholders": {
+      "score": {
+        "type": "Object"
+      }
+    }
+  },
+  "verifiedByTheStore": "Verified by the store",
+  "@verifiedByTheStore": {
+    "description": "In lib/src/timeline/post_cards.dart."
+  },
+  "sensitiveMediaShow": "Sensitive media · Show",
+  "@sensitiveMediaShow": {
+    "description": "In lib/src/timeline/post_cards.dart."
+  },
+  "fullScreen": "Full screen",
+  "@fullScreen": {
+    "description": "In lib/src/timeline/post_cards.dart."
+  },
+  "openOn": "Open on {site}",
+  "@openOn": {
+    "description": "In lib/src/timeline/post_cards.dart.",
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntLoadThePicture": "Couldn't load the picture",
+  "@couldntLoadThePicture": {
+    "description": "In lib/src/timeline/post_cards.dart."
+  },
+  "readBy": "Read by {userIdsLength}",
+  "@readBy": {
+    "description": "In lib/src/timeline/receipts.dart.",
+    "placeholders": {
+      "userIdsLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntFindThatMessage": "Couldn't find that message.",
+  "@couldntFindThatMessage": {
+    "description": "In lib/src/timeline/room_view.dart."
+  },
+  "closeMemberList": "Close member list",
+  "@closeMemberList": {
+    "description": "In lib/src/timeline/room_view.dart."
+  },
+  "couldntOpenThisRoom": "Couldn't open this room: {errorText}",
+  "@couldntOpenThisRoom": {
+    "description": "In lib/src/timeline/room_view.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "youBlockedTheirMessagesDontReach": "You blocked {partnerName}: their messages don't reach you.",
+  "@youBlockedTheirMessagesDontReach": {
+    "description": "In lib/src/timeline/room_view.dart.",
+    "placeholders": {
+      "partnerName": {
+        "type": "Object"
+      }
+    }
+  },
+  "threads": "Threads",
+  "@threads": {
+    "description": "In lib/src/timeline/room_view.dart."
+  },
+  "searchCtrlF": "Search (Ctrl+F)",
+  "@searchCtrlF": {
+    "description": "In lib/src/timeline/search.dart."
+  },
+  "searchMessages": "Search messages",
+  "@searchMessages": {
+    "description": "In lib/src/timeline/search.dart."
+  },
+  "thatTimeHasAlreadyGone": "That time has already gone.",
+  "@thatTimeHasAlreadyGone": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "seeAll": "See all",
+  "@seeAll": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "sendingLater": "Sending later",
+  "@sendingLater": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "yourHomeserverCantHoldItSo": "Your homeserver can't hold it, so this device sends it: Miscord has to be running then.",
+  "@yourHomeserverCantHoldItSo": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "sendNow": "Send now",
+  "@sendNow": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "dontSend": "Don't send",
+  "@dontSend": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "changeMessage": "Change message",
+  "@changeMessage": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "sends": "Sends {formatSendAt}",
+  "@sends": {
+    "description": "In lib/src/timeline/send_later.dart.",
+    "placeholders": {
+      "formatSendAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeTime": "Change time",
+  "@changeTime": {
+    "description": "In lib/src/timeline/send_later.dart."
+  },
+  "unreadMentions": "Unread mentions",
+  "@unreadMentions": {
+    "description": "In lib/src/timeline/threads.dart."
+  },
+  "couldntOpenThisThread": "Couldn't open this thread: {errorText}",
+  "@couldntOpenThisThread": {
+    "description": "In lib/src/timeline/threads.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "noThreadsYet": "No threads yet",
+  "@noThreadsYet": {
+    "description": "In lib/src/timeline/threads.dart."
+  },
+  "startOneFromAnyMessageWith": "Start one from any message with \"Create thread\".",
+  "@startOneFromAnyMessageWith": {
+    "description": "In lib/src/timeline/threads.dart."
+  },
+  "newReplies": "New replies",
+  "@newReplies": {
+    "description": "In lib/src/timeline/threads.dart."
+  },
+  "severalPeople": "Several people",
+  "@severalPeople": {
+    "description": "In lib/src/timeline/typing.dart."
+  },
+  "areTyping": " are typing…",
+  "@areTyping": {
+    "description": "In lib/src/timeline/typing.dart."
+  },
+  "uploadTo": "Upload to #{roomName}",
+  "@uploadTo": {
+    "description": "In lib/src/timeline/uploads.dart.",
+    "placeholders": {
+      "roomName": {
+        "type": "Object"
+      }
+    }
+  },
+  "addACommentBeforeSendingIf": "Add a comment before sending, if you like.",
+  "@addACommentBeforeSendingIf": {
+    "description": "In lib/src/timeline/uploads.dart."
+  },
+  "describeThePicture": "Describe the picture",
+  "@describeThePicture": {
+    "description": "In lib/src/timeline/uploads.dart."
+  },
+  "forPeopleWhoCantSeeIt": "For people who can't see it: screen readers read it out, and it shows when the picture's hovered or held.",
+  "@forPeopleWhoCantSeeIt": {
+    "description": "In lib/src/timeline/uploads.dart."
+  },
+  "whatsInIt": "What's in it",
+  "@whatsInIt": {
+    "description": "In lib/src/timeline/uploads.dart."
+  },
+  "couldntOpenIt": "Couldn't open it: {message}",
+  "@couldntOpenIt": {
+    "description": "In lib/src/timeline/uploads.dart.",
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "slideToCancelUpToLock": "Slide to cancel · up to lock",
+  "@slideToCancelUpToLock": {
+    "description": "In lib/src/timeline/voice_record.dart."
+  },
+  "sendVoiceMessage": "Send voice message",
+  "@sendVoiceMessage": {
+    "description": "In lib/src/timeline/voice_record.dart."
+  },
+  "miscord": "Miscord",
+  "@miscord": {
+    "description": "In lib/src/about.dart."
+  },
+  "copyVersion": "Copy version",
+  "@copyVersion": {
+    "description": "In lib/src/about.dart."
+  },
+  "versionCopiedReadyToPasteIn": "Version copied, ready to paste in a report",
+  "@versionCopiedReadyToPasteIn": {
+    "description": "In lib/src/about.dart."
+  },
+  "aMatrixChatClientWithDiscord": "A Matrix chat client with Discord-style servers. Free and open source, under the MIT licence.",
+  "@aMatrixChatClientWithDiscord": {
+    "description": "In lib/src/about.dart."
+  },
+  "changelog": "Changelog",
+  "@changelog": {
+    "description": "In lib/src/about.dart."
+  },
+  "sourceCode": "Source code",
+  "@sourceCode": {
+    "description": "In lib/src/about.dart."
+  },
+  "miscordOnGithub": "Miscord on GitHub",
+  "@miscordOnGithub": {
+    "description": "In lib/src/about.dart."
+  },
+  "reportAProblem": "Report a problem",
+  "@reportAProblem": {
+    "description": "In lib/src/about.dart."
+  },
+  "orAskForSomethingTheLog": "Or ask for something. The log, from Troubleshooting, helps",
+  "@orAskForSomethingTheLog": {
+    "description": "In lib/src/about.dart."
+  },
+  "openSourceLicences": "Open-source licences",
+  "@openSourceLicences": {
+    "description": "In lib/src/about.dart."
+  },
+  "ofTheLibrariesFontsAndData": "Of the libraries, fonts and data Miscord is built from",
+  "@ofTheLibrariesFontsAndData": {
+    "description": "In lib/src/about.dart."
+  },
+  "miscord2": "Miscord {label}\n{platform}",
+  "@miscord2": {
+    "description": "In lib/src/about.dart.",
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "platform": {
+        "type": "Object"
+      }
+    }
+  },
+  "block": "Block {name}?",
+  "@block": {
+    "description": "In lib/src/blocking.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "theirMessagesAndInvitesWontReach": "Their messages and invites won't reach you, anywhere you sign in, and nothing of theirs will notify you. They aren't told. You can unblock them in Settings → Privacy.",
+  "@theirMessagesAndInvitesWontReach": {
+    "description": "In lib/src/blocking.dart."
+  },
+  "block2": "Block",
+  "@block2": {
+    "description": "In lib/src/blocking.dart."
+  },
+  "none": "None",
+  "@none": {
+    "description": "In lib/src/channel_backgrounds.dart."
+  },
+  "messagesReadLikeThis": "Messages read like this",
+  "@messagesReadLikeThis": {
+    "description": "In lib/src/channel_backgrounds.dart."
+  },
+  "tone": "Tone",
+  "@tone": {
+    "description": "In lib/src/channel_backgrounds.dart."
+  },
+  "whereShouldDownloadsGo": "Where should downloads go?",
+  "@whereShouldDownloadsGo": {
+    "description": "In lib/src/downloads.dart."
+  },
+  "youCanChangeThisInSettings": "You can change this in Settings → Messages.",
+  "@youCanChangeThisInSettings": {
+    "description": "In lib/src/downloads.dart."
+  },
+  "keepGoing": "Keep going",
+  "@keepGoing": {
+    "description": "In lib/src/jobs.dart."
+  },
+  "sensitiveTapToShow": "Sensitive · tap to show",
+  "@sensitiveTapToShow": {
+    "description": "In lib/src/sensitive.dart."
+  },
+  "isAgeRestricted": "{name} is age-restricted",
+  "@isAgeRestricted": {
+    "description": "In lib/src/sensitive.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "theServersAdminsMarkedItFor": "The server's admins marked it for adults: it may have content that isn't for everyone. Its pictures and videos stay blurred till you tap them.",
+  "@theServersAdminsMarkedItFor": {
+    "description": "In lib/src/sensitive.dart."
+  },
+  "im18OrOverOpenIt": "I'm 18 or over, open it",
+  "@im18OrOverOpenIt": {
+    "description": "In lib/src/sensitive.dart."
+  },
+  "notForMe": "Not for me",
+  "@notForMe": {
+    "description": "In lib/src/sensitive.dart."
+  },
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "@keyboardShortcuts": {
+    "description": "In lib/src/shortcuts.dart."
+  },
+  "miscordIsOut": "Miscord {version} is out.",
+  "@miscordIsOut": {
+    "description": "In lib/src/updates.dart.",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "whatsNew": "What's new",
+  "@whatsNew": {
+    "description": "In lib/src/updates.dart."
+  },
+  "stopDownloading": "Stop downloading",
+  "@stopDownloading": {
+    "description": "In lib/src/updates.dart."
+  },
+  "restartNow": "Restart now?",
+  "@restartNow": {
+    "description": "In lib/src/updates.dart."
+  },
+  "youllLeaveTheCallYoureIn": "You'll leave the call you're in. Miscord opens again straight away, updated.",
+  "@youllLeaveTheCallYoureIn": {
+    "description": "In lib/src/updates.dart."
+  },
+  "restart": "Restart",
+  "@restart": {
+    "description": "In lib/src/updates.dart."
+  },
+  "couldntUpdate": "Couldn't update: {reason}.",
+  "@couldntUpdate": {
+    "description": "In lib/src/updates.dart.",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "whatsNewIn": "What's new in {version}",
+  "@whatsNewIn": {
+    "description": "In lib/src/updates.dart.",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "checkForUpdates": "Check for updates",
+  "@checkForUpdates": {
+    "description": "In lib/src/updates.dart."
+  },
+  "onceADayMiscordAsksGithub": "Once a day, Miscord asks GitHub for its latest release and shows a banner when there's a newer one. Nothing about you is sent, though GitHub sees your IP address.",
+  "@onceADayMiscordAsksGithub": {
+    "description": "In lib/src/updates.dart."
+  },
+  "checkNow": "Check now",
+  "@checkNow": {
+    "description": "In lib/src/updates.dart."
+  },
+  "yourTagsOpenOnceThisDevice": "Your tags open once this device has their key: verify it, or open Miscord on another of your devices.",
+  "@yourTagsOpenOnceThisDevice": {
+    "description": "In lib/src/user_tags.dart."
+  },
+  "tagsFor": "Tags for {widgetName}",
+  "@tagsFor": {
+    "description": "In lib/src/user_tags.dart.",
+    "placeholders": {
+      "widgetName": {
+        "type": "Object"
+      }
+    }
+  },
+  "onlyYouSeeThemBesideTheir": "Only you see them, beside their name. They're kept encrypted in your account.",
+  "@onlyYouSeeThemBesideTheir": {
+    "description": "In lib/src/user_tags.dart."
+  },
+  "remove6": "Remove {label}",
+  "@remove6": {
+    "description": "In lib/src/user_tags.dart.",
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "addTag": "Add tag",
+  "@addTag": {
+    "description": "In lib/src/user_tags.dart."
+  },
+  "leaveFullScreen": "Leave full screen",
+  "@leaveFullScreen": {
+    "description": "In lib/src/web_player.dart."
+  },
+  "nice": "Nice",
+  "@nice": {
+    "description": "In lib/src/whats_new.dart."
+  },
+  "thisVersion": "This version",
+  "@thisVersion": {
+    "description": "In lib/src/whats_new.dart."
+  },
+  "edit2": "Edit {label}",
+  "@edit2": {
+    "description": "In lib/src/picture_edit/editor.dart.",
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "turnLeft": "Turn left",
+  "@turnLeft": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "turnRight": "Turn right",
+  "@turnRight": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "flip": "Flip",
+  "@flip": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "wholePicture": "Whole picture",
+  "@wholePicture": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "ink": "Ink",
+  "@ink": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "dragOverWhatToHide": "Drag over what to hide:",
+  "@dragOverWhatToHide": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "blur": "Blur",
+  "@blur": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "blackOut": "Black out",
+  "@blackOut": {
+    "description": "In lib/src/picture_edit/editor.dart."
+  },
+  "resetTone": "Reset tone",
+  "@resetTone": {
+    "description": "In lib/src/picture_edit/editor.dart."
   }
 }

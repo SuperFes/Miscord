@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/pressable.dart';
+import '../l10n.dart';
 
 /// Whether others' read receipts show beside messages, on this device.
 final showReadReceipts = ValueNotifier(true);
@@ -82,7 +83,7 @@ class SentTick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Sent',
+    message: context.l.sent,
     child: Icon(Icons.check_rounded, size: 14, color: context.colors.textMuted),
   );
 }
@@ -112,7 +113,7 @@ class ReadReceipts extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                 child: Text(
-                  'Read by ${userIds.length}',
+                  context.l.readBy(userIds.length),
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),

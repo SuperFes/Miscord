@@ -22,6 +22,7 @@ import 'whats_new.dart';
 import 'voice.dart' show VoiceScope;
 import 'widgets/server_setup.dart' show SetupDialog, confirmDanger;
 import 'errors.dart';
+import 'l10n.dart';
 
 /// A release newer than this one.
 class Update {
@@ -193,21 +194,21 @@ class UpdateBanner extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(
-                  'Miscord ${update.version} is out.',
+                  context.l.miscordIsOut(update.version),
                   style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w600),
                 ),
                 if (update.notes.trim().isNotEmpty)
                   TextButton(
                     style: buttonStyle,
                     onPressed: () => showUpdateNotes(context, update),
-                    child: const Text('What\'s new'),
+                    child: Text(context.l.whatsNew),
                   ),
                 UpdateAction(update: update, banner: true, self: self),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Not now',
+            tooltip: context.l.notNow,
             icon: Icon(Icons.close_rounded, color: c.onAccent, size: 20),
             onPressed: onDismiss,
           ),
@@ -271,7 +272,7 @@ class UpdateAction extends StatelessWidget {
             const SizedBox(width: 4),
             IconButton(
               key: const ValueKey('update-cancel'),
-              tooltip: 'Stop downloading',
+              tooltip: context.l.stopDownloading,
               visualDensity: VisualDensity.compact,
               onPressed: self.cancel,
               icon: Icon(Icons.close_rounded, size: 18, color: fg),
@@ -286,9 +287,9 @@ class UpdateAction extends StatelessWidget {
             if (VoiceScope.read(context)?.roomId != null &&
                 !await confirmDanger(
                   context,
-                  title: 'Restart now?',
-                  body: 'You\'ll leave the call you\'re in. Miscord opens again straight away, updated.',
-                  action: 'Restart',
+                  title: context.l.restartNow,
+                  body: context.l.youllLeaveTheCallYoureIn,
+                  action: context.l.restart,
                 )) {
               return;
             }
@@ -299,7 +300,7 @@ class UpdateAction extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            Text('Couldn\'t update: $reason.', style: TextStyle(color: fg)),
+            Text(context.l.couldntUpdate(reason), style: TextStyle(color: fg)),
             button('Try again', Icons.refresh_rounded, () => self.start(update)),
             download,
           ],
@@ -317,10 +318,10 @@ void downloadUpdate(Update update) => launchUrl(Uri.parse(update.page), mode: La
 Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<void>(
   context: context,
   builder: (context) => SetupDialog(
-    title: 'What\'s new in ${update.version}',
+    title: context.l.whatsNewIn(update.version),
     body: ReleaseNotes(update.notes),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close)),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
         onPressed: () {
@@ -436,20 +437,16 @@ class _UpdateSettingsState extends State<UpdateSettings> {
                   UpdateCheck.setEnabled(on);
                 },
           title: Text(
-            'Check for updates',
+            context.l.checkForUpdates,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(
-            'Once a day, Miscord asks GitHub for its latest release and shows a banner when there\'s a newer one. '
-            'Nothing about you is sent, though GitHub sees your IP address.',
-            style: TextStyle(color: c.textMuted, height: 1.3),
-          ),
+          subtitle: Text(context.l.onceADayMiscordAsksGithub, style: TextStyle(color: c.textMuted, height: 1.3)),
         ),
         Row(
           children: [
             OutlinedButton(
               onPressed: updateStatus.checking ? null : () => updateStatus.checkNow(_check),
-              child: const Text('Check now'),
+              child: Text(context.l.checkNow),
             ),
             const SizedBox(width: 12),
             if (updateStatus.checking)
@@ -467,7 +464,7 @@ class _UpdateSettingsState extends State<UpdateSettings> {
                         TextButton(
                           style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
                           onPressed: () => showUpdateNotes(context, update),
-                          child: const Text('What\'s new'),
+                          child: Text(context.l.whatsNew),
                         ),
                       UpdateAction(update: update),
                     ],

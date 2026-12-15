@@ -60,6 +60,7 @@ import '../widgets/notify_menu.dart' show showContextMenu;
 import '../share_origin.dart';
 import 'message_speech.dart';
 import '../widgets/pressable.dart';
+import '../l10n.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -668,7 +669,7 @@ class _MessageTileState extends State<MessageTile> {
     MaterialPageRoute<void>(
       builder: (page) => Scaffold(
         backgroundColor: page.colors.chat,
-        appBar: AppBar(backgroundColor: page.colors.chat, title: const Text('Select text')),
+        appBar: AppBar(backgroundColor: page.colors.chat, title: Text(context.l.selectText)),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -709,7 +710,7 @@ class _MessageTileState extends State<MessageTile> {
       ),
       customSemanticsActions: {
         if (_hasActions) ...{
-          const CustomSemanticsAction(label: 'Add reaction'): () => showEmojiSheet(
+          CustomSemanticsAction(label: context.l.addReaction): () => showEmojiSheet(
             context,
             packs: a.packs,
             onPick: (r) => a.onReact(e, r),
@@ -718,9 +719,9 @@ class _MessageTileState extends State<MessageTile> {
           for (final action in _menuActions(favourites: FavouriteGifsScope.read(context)))
             CustomSemanticsAction(label: action.label): action.onTap,
         },
-        if (show != null) CustomSemanticsAction(label: '$name\'s profile'): () => show(e.sender, middle()),
+        if (show != null) CustomSemanticsAction(label: context.l.sProfile(name)): () => show(e.sender, middle()),
         if (e.replyTo case final reply? when a.onShowEvent != null)
-          const CustomSemanticsAction(label: 'Go to the message it answers'): () => a.onShowEvent!(reply.eventId),
+          CustomSemanticsAction(label: context.l.goToTheMessageItAnswers): () => a.onShowEvent!(reply.eventId),
       },
       child: child,
     );
@@ -777,10 +778,13 @@ class _MessageTileState extends State<MessageTile> {
       buttonItems: [
         if (text != null && text.isNotEmpty)
           ContextMenuButtonItem(
-            label: 'Copy',
+            label: context.l.copy,
             onPressed: () => close(() => Clipboard.setData(ClipboardData(text: text))),
           ),
-        ContextMenuButtonItem(label: 'Select all', onPressed: () => state.selectAll(SelectionChangedCause.toolbar)),
+        ContextMenuButtonItem(
+          label: context.l.selectAll,
+          onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
+        ),
         for (final action in actions.where((a) => a.label != 'Copy text'))
           ContextMenuButtonItem(label: action.label, onPressed: () => close(action.onTap)),
       ],
@@ -822,7 +826,7 @@ class _MessageTileState extends State<MessageTile> {
                       children: [
                         for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
                           IconButton(
-                            tooltip: 'React with $r',
+                            tooltip: context.l.reactWith(r),
                             onPressed: () => run(() {
                               RecentEmojiScope.read(context)?.use(r);
                               a.onReact(e, r);
@@ -831,7 +835,7 @@ class _MessageTileState extends State<MessageTile> {
                           ),
                         // Every emoji, and the server's, as the hover bar's button.
                         IconButton(
-                          tooltip: 'Add reaction',
+                          tooltip: context.l.addReaction,
                           onPressed: () => run(
                             () => showEmojiSheet(
                               context,
@@ -856,7 +860,7 @@ class _MessageTileState extends State<MessageTile> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Super',
+                            context.l.superLabel,
                             style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
                           ),
                           Expanded(
@@ -865,7 +869,7 @@ class _MessageTileState extends State<MessageTile> {
                               children: [
                                 for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
                                   IconButton(
-                                    tooltip: 'Super reaction',
+                                    tooltip: context.l.superReaction,
                                     onPressed: () => run(() {
                                       RecentEmojiScope.read(context)?.use(r);
                                       a.onSuperReact!(e, r);
@@ -873,7 +877,7 @@ class _MessageTileState extends State<MessageTile> {
                                     icon: Text(r, style: const TextStyle(fontSize: 22)),
                                   ),
                                 IconButton(
-                                  tooltip: 'Super reaction with any emoji',
+                                  tooltip: context.l.superReactionWithAnyEmoji,
                                   onPressed: () => run(
                                     () => showEmojiSheet(
                                       context,
@@ -903,7 +907,7 @@ class _MessageTileState extends State<MessageTile> {
                         shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
                         color: shield.red ? context.colors.mention : context.colors.textFaint,
                       ),
-                      title: const Text('Encryption'),
+                      title: Text(context.l.encryption),
                       subtitle: Text(MessageShield.explain(shield.reason)),
                     ),
                 ],
@@ -942,7 +946,7 @@ class _MessageTileState extends State<MessageTile> {
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: () => onWave(e.sender, name),
                 icon: const Text('👋'),
-                label: const Text('Wave to say hi'),
+                label: Text(context.l.waveToSayHi),
               ),
       );
     }
@@ -1069,7 +1073,7 @@ class _MessageTileState extends State<MessageTile> {
         if (e.sendState case SendState_Failed(:final message))
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('Failed to send: $message', style: TextStyle(color: c.mention, fontSize: 12)),
+            child: Text(context.l.failedToSend(message), style: TextStyle(color: c.mention, fontSize: 12)),
           ),
         if (e.reactions.isNotEmpty)
           Padding(
@@ -1356,9 +1360,9 @@ class AltText extends StatelessWidget {
   void _show(BuildContext context) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Description'),
+      title: Text(context.l.description),
       content: SizedBox(width: 400, child: SelectableText(alt)),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     ),
   );
 
@@ -1388,8 +1392,8 @@ class AltText extends StatelessWidget {
                       color: Colors.black.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text(
-                      'ALT',
+                    child: Text(
+                      context.l.alt,
                       style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -1511,15 +1515,15 @@ class _Content extends StatelessWidget {
         final edit = !edited || version != null
             ? null
             : switch (actions.editHistory) {
-                null => Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                null => Text(context.l.edited, style: TextStyle(color: c.textFaint, fontSize: 11)),
                 _ => Pressable(
                   key: const ValueKey('edited'),
                   onTap: () => showEditHistory(context, event, actions),
-                  label: 'Edited: see earlier versions',
+                  label: context.l.editedSeeEarlierVersions,
                   child: ExcludeSemantics(
                     child: Tooltip(
-                      message: 'See earlier versions',
-                      child: Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                      message: context.l.seeEarlierVersions,
+                      child: Text(context.l.edited, style: TextStyle(color: c.textFaint, fontSize: 11)),
                     ),
                   ),
                 ),
@@ -1615,7 +1619,7 @@ class _Content extends StatelessWidget {
           ],
         );
       case EntryContent_Sticker(:final body, :final sourceJson, :final width, :final height):
-        if (sourceJson == null) return Text('[sticker] $body', style: faint);
+        if (sourceJson == null) return Text(context.l.sticker(body), style: faint);
         final url = plainMxc(sourceJson);
         return _ImageAttachment(
           sourceJson: sourceJson,
@@ -1650,7 +1654,7 @@ class _Content extends StatelessWidget {
       case EntryContent_EventAnnouncement(:final serverId, event: final id, :final body):
         return actions.eventCard?.call(serverId, id, body) ?? _text(context, body: body, style: base);
       case EntryContent_VerificationRequest(:final to):
-        return actions.verificationCard?.call(event, to) ?? Text('Asked $to to verify', style: faint);
+        return actions.verificationCard?.call(event, to) ?? Text(context.l.askedToVerify(to), style: faint);
       case EntryContent_Location(field0: final place):
         return LocationCard(location: place, sender: name, onOpenLink: (href) => actions.openLink(context, href));
       case EntryContent_Poll(field0: final poll)
@@ -1676,7 +1680,7 @@ class _Content extends StatelessWidget {
           },
         );
       case EntryContent_Redacted():
-        return Text('Message deleted', style: faint);
+        return Text(context.l.messageDeleted, style: faint);
       case EntryContent_UnableToDecrypt(:final reason):
         final (icon, text) = switch (reason) {
           Undecryptable.waiting => (Icons.lock_clock_rounded, 'Waiting for the key to decrypt this message'),
@@ -1909,11 +1913,11 @@ class _ReactionChip extends StatelessWidget {
               ),
               if (superReaction)
                 TextSpan(
-                  text: 'Super reaction · ',
+                  text: context.l.superReaction2,
                   style: TextStyle(color: superColors[0], fontWeight: FontWeight.w700),
                 ),
               if (what != null) TextSpan(text: '$what ', style: strong),
-              const TextSpan(text: 'reacted by '),
+              TextSpan(text: context.l.reactedBy),
               TextSpan(text: who, style: strong),
             ],
           ),
@@ -2097,7 +2101,7 @@ class _AddReactionChip extends StatelessWidget {
       builder: (context, toggle, open) => Semantics(
         container: true,
         child: Tooltip(
-          message: 'Add reaction',
+          message: context.l.addReaction,
           child: InkWell(
             onTap: toggle,
             customBorder: context.shapes.control(),
@@ -2224,7 +2228,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
           waitDuration: const Duration(milliseconds: 800),
           child: switch (widget.onTap) {
             null => image,
-            final tap => Pressable(onTap: tap, label: 'Sticker: ${widget.filename}', child: image),
+            final tap => Pressable(onTap: tap, label: context.l.sticker2(widget.filename), child: image),
           },
         ),
       );
@@ -2233,7 +2237,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
       padding: const EdgeInsets.only(top: 4),
       child: Pressable(
         onTap: _open,
-        label: 'Picture: ${widget.filename}',
+        label: context.l.picture2(widget.filename),
         shape: context.shapes.surface(8),
         child: ExcludeSemantics(
           child: Tooltip(
@@ -2330,8 +2334,8 @@ void showImageViewer(
                     child: Center(child: Image(image: image)),
                   ),
                 ),
-                _ => const Center(
-                  child: Text('Couldn\'t load the image', style: TextStyle(color: Colors.white70)),
+                _ => Center(
+                  child: Text(context.l.couldntLoadTheImage, style: TextStyle(color: Colors.white70)),
                 ),
               },
             ),
@@ -2382,7 +2386,7 @@ class _UploadProgress extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Uploading… ${formatBytes(sent)} of ${formatBytes(total)}',
+            context.l.uploadingOf(formatBytes(sent), formatBytes(total)),
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
           const SizedBox(height: 4),
@@ -2663,9 +2667,11 @@ class SenderClock extends StatelessWidget {
     final theirs = wallClock(timestampMs, time);
     final where = [?time.zone?.replaceAll('_', ' '), offsetLabel(time.offsetMinutes)].join(', ');
     return Tooltip(
-      message:
-          'Their time when they sent it: ${MaterialLocalizations.of(context).formatFullDate(theirs)}, '
-          '${look.format(context, theirs)} ($where)',
+      message: context.l.theirTimeWhenTheySentIt(
+        MaterialLocalizations.of(context).formatFullDate(theirs),
+        look.format(context, theirs),
+        where,
+      ),
       waitDuration: const Duration(milliseconds: 500),
       child: Text(
         line(context, timestampMs, time, look),

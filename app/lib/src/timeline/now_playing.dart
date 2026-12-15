@@ -6,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../proxy.dart' show proxyPlayer;
 import '../theme.dart';
+import '../l10n.dart';
 
 /// One attachment being played. Its player outlives the message it's in,
 /// so scrolling away doesn't stop it.
@@ -156,7 +157,7 @@ class SpeedButton extends StatelessWidget {
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
         ),
         onPressed: () => player.setRate(next),
-        child: Tooltip(message: 'Playback speed', child: Text(label(rate))),
+        child: Tooltip(message: context.l.playbackSpeed, child: Text(label(rate))),
       );
     },
   );
@@ -221,7 +222,7 @@ class MiniPlayer extends StatelessWidget {
                       ),
                       SpeedButton(player: playing.player),
                       IconButton(
-                        tooltip: 'Close',
+                        tooltip: context.l.close,
                         onPressed: () => now.close(playing),
                         icon: Icon(Icons.close_rounded, color: c.textMuted, size: 20),
                       ),

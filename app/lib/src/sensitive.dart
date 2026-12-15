@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
+import 'l10n.dart';
 
 /// Whether [userId] said they're 18 or over, for channels marked for
 /// adults. Kept on this device, per account.
@@ -93,7 +94,7 @@ class _SensitiveMediaState extends State<SensitiveMedia> {
                         children: [
                           const Icon(Icons.visibility_off_rounded, size: 16, color: Colors.white),
                           const SizedBox(width: 6),
-                          const Text('Sensitive · tap to show', style: TextStyle(color: Colors.white, fontSize: 12)),
+                          Text(context.l.sensitiveTapToShow, style: TextStyle(color: Colors.white, fontSize: 12)),
                         ],
                       ),
                     ),
@@ -135,14 +136,13 @@ class AdultsOnlyGate extends StatelessWidget {
               Icon(Icons.eighteen_up_rating_outlined, size: 56, color: c.warning),
               const SizedBox(height: 16),
               Text(
-                '$name is age-restricted',
+                context.l.isAgeRestricted(name),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
-                'The server\'s admins marked it for adults: it may have content that isn\'t for everyone. Its '
-                'pictures and videos stay blurred till you tap them.',
+                context.l.theServersAdminsMarkedItFor,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.textMuted, height: 1.4),
               ),
@@ -150,11 +150,11 @@ class AdultsOnlyGate extends StatelessWidget {
               FilledButton(
                 key: const ValueKey('adults-agree'),
                 onPressed: onAgree,
-                child: const Text('I\'m 18 or over, open it'),
+                child: Text(context.l.im18OrOverOpenIt),
               ),
               if (onBack != null) ...[
                 const SizedBox(height: 8),
-                TextButton(onPressed: onBack, child: const Text('Not for me')),
+                TextButton(onPressed: onBack, child: Text(context.l.notForMe)),
               ],
             ],
           ),

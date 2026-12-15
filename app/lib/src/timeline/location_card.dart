@@ -12,6 +12,7 @@ import '../clock.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import 'send_later.dart' show formatSendAt;
+import '../l10n.dart';
 
 /// A phone, whose maps app takes `geo:` links.
 bool _phone(BuildContext context) => switch (Theme.of(context).platform) {
@@ -153,10 +154,10 @@ class LocationCard extends StatelessWidget {
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: coordinates(lat, lon)));
                         ScaffoldMessenger.maybeOf(context)
-                            ?.showSnackBar(const SnackBar(content: Text('Coordinates copied')));
+                            ?.showSnackBar(SnackBar(content: Text(context.l.coordinatesCopied)));
                       },
                       icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text('Copy'),
+                      label: Text(context.l.copy),
                     ),
                   ],
                 ),

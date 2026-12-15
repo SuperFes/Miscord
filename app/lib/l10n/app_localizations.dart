@@ -5120,6 +5120,1062 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Join voice'**
   String get joinVoice;
+
+  /// In lib/src/timeline/attachments.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// In lib/src/timeline/attachments.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get playVideo;
+
+  /// In lib/src/timeline/attachments.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing without sound · Tap for sound'**
+  String get playingWithoutSoundTapForSound;
+
+  /// In lib/src/timeline/attachments.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'GIF'**
+  String get gif;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send silently'**
+  String get sendSilently;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send later…'**
+  String get sendLater;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a file'**
+  String get uploadAFile;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a poll'**
+  String get createAPoll;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Write full screen'**
+  String get writeFullScreen;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'GIFs and stickers'**
+  String get gifsAndStickers;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers'**
+  String get stickers;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get recordAVoiceMessage;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to '**
+  String get replyingTo;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the rules'**
+  String get readTheRules;
+
+  /// In lib/src/timeline/composer.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the chat'**
+  String get backToTheChat;
+
+  /// In lib/src/timeline/edit_history.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load its earlier versions: {errorText}'**
+  String couldntLoadItsEarlierVersions(Object errorText);
+
+  /// In lib/src/timeline/edit_history.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Its earlier versions aren\'t to be had.'**
+  String get itsEarlierVersionsArentToBe;
+
+  /// In lib/src/timeline/edit_history.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit history'**
+  String get editHistory;
+
+  /// In lib/src/timeline/link_preview.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture: {url}'**
+  String picture(Object url);
+
+  /// In lib/src/timeline/link_preview.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove embeds'**
+  String get removeEmbeds;
+
+  /// In lib/src/timeline/location_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates copied'**
+  String get coordinatesCopied;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported to your homeserver\'s admins. Thanks for letting them know.'**
+  String get reportedToYourHomeserversAdminsThanks;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. You\'ll be reminded {formatSendAt}.'**
+  String savedYoullBeReminded(Object formatSendAt);
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load older messages'**
+  String get couldntLoadOlderMessages;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re viewing older messages'**
+  String get youreViewingOlderMessages;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to present'**
+  String get jumpToPresent;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get newLabel;
+
+  /// In lib/src/timeline/message_list.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It was upgraded: see the messages from before'**
+  String get itWasUpgradedSeeTheMessages;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text'**
+  String get selectText;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reaction'**
+  String get addReaction;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s profile'**
+  String sProfile(Object name);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the message it answers'**
+  String get goToTheMessageItAnswers;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'React with {r}'**
+  String reactWith(Object r);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Super'**
+  String get superLabel;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Super reaction'**
+  String get superReaction;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Super reaction with any emoji'**
+  String get superReactionWithAnyEmoji;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption'**
+  String get encryption;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave to say hi'**
+  String get waveToSayHi;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to send: {message}'**
+  String failedToSend(Object message);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get description;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ALT'**
+  String get alt;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited: see earlier versions'**
+  String get editedSeeEarlierVersions;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'See earlier versions'**
+  String get seeEarlierVersions;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'[sticker] {body}'**
+  String sticker(Object body);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked {to} to verify'**
+  String askedToVerify(Object to);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get messageDeleted;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Super reaction · '**
+  String get superReaction2;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'reacted by '**
+  String get reactedBy;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker: {filename}'**
+  String sticker2(Object filename);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture: {filename}'**
+  String picture2(Object filename);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the image'**
+  String get couldntLoadTheImage;
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {formatBytes} of {formatBytes2}'**
+  String uploadingOf(Object formatBytes, Object formatBytes2);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their time when they sent it: {theirs}, {theirs2} ({where})'**
+  String theirTimeWhenTheySentIt(Object theirs, Object theirs2, Object where);
+
+  /// In lib/src/timeline/now_playing.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playbackSpeed;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving Miscord'**
+  String get leavingMiscord;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This link goes to'**
+  String get thisLinkGoesTo;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to go there?'**
+  String get areYouSureYouWantTo3;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get goBack;
+
+  /// In lib/src/timeline/open_link.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit site'**
+  String get visitSite;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No pinned messages'**
+  String get noPinnedMessages;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a message from its menu to keep it here.'**
+  String get pinAMessageFromItsMenu;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load pinned messages'**
+  String get couldntLoadPinnedMessages;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned messages unavailable'**
+  String get pinnedMessagesUnavailable;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They may have been deleted, or sent before you joined.'**
+  String get theyMayHaveBeenDeletedOr;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned messages'**
+  String get pinnedMessages;
+
+  /// In lib/src/timeline/pins.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpin;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'End poll'**
+  String get endPoll;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'QUESTION'**
+  String get question;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ANSWERS'**
+  String get answers;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove answer'**
+  String get removeAnswer;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another answer'**
+  String get addAnotherAnswer;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'DURATION'**
+  String get duration;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow more than one answer'**
+  String get allowMoreThanOneAnswer;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results only when it ends'**
+  String get showResultsOnlyWhenItEnds;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymous'**
+  String get anonymous;
+
+  /// In lib/src/timeline/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server counts the votes and shows only the totals. Votes from apps other than Miscord won\'t count.'**
+  String get yourServerCountsTheVotesAnd;
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale {saleEnds}'**
+  String sale(Object saleEnds);
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Steam Deck: {deck}'**
+  String steamDeck(Object deck);
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Metacritic {score}'**
+  String metacritic(Object score);
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified by the store'**
+  String get verifiedByTheStore;
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive media · Show'**
+  String get sensitiveMediaShow;
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get fullScreen;
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on {site}'**
+  String openOn(Object site);
+
+  /// In lib/src/timeline/post_cards.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the picture'**
+  String get couldntLoadThePicture;
+
+  /// In lib/src/timeline/receipts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by {userIdsLength}'**
+  String readBy(Object userIdsLength);
+
+  /// In lib/src/timeline/room_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find that message.'**
+  String get couldntFindThatMessage;
+
+  /// In lib/src/timeline/room_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close member list'**
+  String get closeMemberList;
+
+  /// In lib/src/timeline/room_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this room: {errorText}'**
+  String couldntOpenThisRoom(Object errorText);
+
+  /// In lib/src/timeline/room_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked {partnerName}: their messages don\'t reach you.'**
+  String youBlockedTheirMessagesDontReach(Object partnerName);
+
+  /// In lib/src/timeline/room_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads'**
+  String get threads;
+
+  /// In lib/src/timeline/search.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search (Ctrl+F)'**
+  String get searchCtrlF;
+
+  /// In lib/src/timeline/search.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchMessages;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has already gone.'**
+  String get thatTimeHasAlreadyGone;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending later'**
+  String get sendingLater;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver can\'t hold it, so this device sends it: Miscord has to be running then.'**
+  String get yourHomeserverCantHoldItSo;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get sendNow;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t send'**
+  String get dontSend;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change message'**
+  String get changeMessage;
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends {formatSendAt}'**
+  String sends(Object formatSendAt);
+
+  /// In lib/src/timeline/send_later.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change time'**
+  String get changeTime;
+
+  /// In lib/src/timeline/threads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread mentions'**
+  String get unreadMentions;
+
+  /// In lib/src/timeline/threads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this thread: {errorText}'**
+  String couldntOpenThisThread(Object errorText);
+
+  /// In lib/src/timeline/threads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No threads yet'**
+  String get noThreadsYet;
+
+  /// In lib/src/timeline/threads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start one from any message with \"Create thread\".'**
+  String get startOneFromAnyMessageWith;
+
+  /// In lib/src/timeline/threads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New replies'**
+  String get newReplies;
+
+  /// In lib/src/timeline/typing.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Several people'**
+  String get severalPeople;
+
+  /// In lib/src/timeline/typing.dart.
+  ///
+  /// In en, this message translates to:
+  /// **' are typing…'**
+  String get areTyping;
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to #{roomName}'**
+  String uploadTo(Object roomName);
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment before sending, if you like.'**
+  String get addACommentBeforeSendingIf;
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the picture'**
+  String get describeThePicture;
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'For people who can\'t see it: screen readers read it out, and it shows when the picture\'s hovered or held.'**
+  String get forPeopleWhoCantSeeIt;
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s in it'**
+  String get whatsInIt;
+
+  /// In lib/src/timeline/uploads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open it: {message}'**
+  String couldntOpenIt(Object message);
+
+  /// In lib/src/timeline/voice_record.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to cancel · up to lock'**
+  String get slideToCancelUpToLock;
+
+  /// In lib/src/timeline/voice_record.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice message'**
+  String get sendVoiceMessage;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord'**
+  String get miscord;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy version'**
+  String get copyVersion;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Version copied, ready to paste in a report'**
+  String get versionCopiedReadyToPasteIn;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A Matrix chat client with Discord-style servers. Free and open source, under the MIT licence.'**
+  String get aMatrixChatClientWithDiscord;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Changelog'**
+  String get changelog;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get sourceCode;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord on GitHub'**
+  String get miscordOnGithub;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportAProblem;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Or ask for something. The log, from Troubleshooting, helps'**
+  String get orAskForSomethingTheLog;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get openSourceLicences;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Of the libraries, fonts and data Miscord is built from'**
+  String get ofTheLibrariesFontsAndData;
+
+  /// In lib/src/about.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord {label}\n{platform}'**
+  String miscord2(Object label, Object platform);
+
+  /// In lib/src/blocking.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String block(Object name);
+
+  /// In lib/src/blocking.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their messages and invites won\'t reach you, anywhere you sign in, and nothing of theirs will notify you. They aren\'t told. You can unblock them in Settings → Privacy.'**
+  String get theirMessagesAndInvitesWontReach;
+
+  /// In lib/src/blocking.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block2;
+
+  /// In lib/src/channel_backgrounds.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get none;
+
+  /// In lib/src/channel_backgrounds.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages read like this'**
+  String get messagesReadLikeThis;
+
+  /// In lib/src/channel_backgrounds.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone'**
+  String get tone;
+
+  /// In lib/src/downloads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should downloads go?'**
+  String get whereShouldDownloadsGo;
+
+  /// In lib/src/downloads.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this in Settings → Messages.'**
+  String get youCanChangeThisInSettings;
+
+  /// In lib/src/jobs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get keepGoing;
+
+  /// In lib/src/sensitive.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive · tap to show'**
+  String get sensitiveTapToShow;
+
+  /// In lib/src/sensitive.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is age-restricted'**
+  String isAgeRestricted(Object name);
+
+  /// In lib/src/sensitive.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s admins marked it for adults: it may have content that isn\'t for everyone. Its pictures and videos stay blurred till you tap them.'**
+  String get theServersAdminsMarkedItFor;
+
+  /// In lib/src/sensitive.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m 18 or over, open it'**
+  String get im18OrOverOpenIt;
+
+  /// In lib/src/sensitive.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for me'**
+  String get notForMe;
+
+  /// In lib/src/shortcuts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get keyboardShortcuts;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord {version} is out.'**
+  String miscordIsOut(Object version);
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNew;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop downloading'**
+  String get stopDownloading;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart now?'**
+  String get restartNow;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll leave the call you\'re in. Miscord opens again straight away, updated.'**
+  String get youllLeaveTheCallYoureIn;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get restart;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update: {reason}.'**
+  String couldntUpdate(Object reason);
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new in {version}'**
+  String whatsNewIn(Object version);
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdates;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, Miscord asks GitHub for its latest release and shows a banner when there\'s a newer one. Nothing about you is sent, though GitHub sees your IP address.'**
+  String get onceADayMiscordAsksGithub;
+
+  /// In lib/src/updates.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get checkNow;
+
+  /// In lib/src/user_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tags open once this device has their key: verify it, or open Miscord on another of your devices.'**
+  String get yourTagsOpenOnceThisDevice;
+
+  /// In lib/src/user_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags for {widgetName}'**
+  String tagsFor(Object widgetName);
+
+  /// In lib/src/user_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see them, beside their name. They\'re kept encrypted in your account.'**
+  String get onlyYouSeeThemBesideTheir;
+
+  /// In lib/src/user_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {label}'**
+  String remove6(Object label);
+
+  /// In lib/src/user_tags.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get addTag;
+
+  /// In lib/src/web_player.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave full screen'**
+  String get leaveFullScreen;
+
+  /// In lib/src/whats_new.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice'**
+  String get nice;
+
+  /// In lib/src/whats_new.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This version'**
+  String get thisVersion;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {label}'**
+  String edit2(Object label);
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn left'**
+  String get turnLeft;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn right'**
+  String get turnRight;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get flip;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole picture'**
+  String get wholePicture;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get ink;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over what to hide:'**
+  String get dragOverWhatToHide;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur'**
+  String get blur;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Black out'**
+  String get blackOut;
+
+  /// In lib/src/picture_edit/editor.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset tone'**
+  String get resetTone;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -13,6 +13,7 @@ import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'theme.dart';
 import 'widgets/server_setup.dart' show PickImage, pickPicture;
+import 'l10n.dart';
 
 /// What channel backgrounds ask of the client.
 class BackgroundCalls {
@@ -363,7 +364,7 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
                       color: c.chat,
                       child: current == null
                           ? Center(
-                              child: Text('None', style: TextStyle(color: c.textFaint)),
+                              child: Text(context.l.none, style: TextStyle(color: c.textFaint)),
                             )
                           : Stack(
                               fit: StackFit.expand,
@@ -375,7 +376,7 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
                                 ),
                                 Center(
                                   child: Text(
-                                    'Messages read like this',
+                                    context.l.messagesReadLikeThis,
                                     style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                                   ),
                                 ),
@@ -396,16 +397,16 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
             if (current != null) ...[
               TextButton(
                 onPressed: _busy ? null : () => _run(() => _save(null, Tone.none)),
-                child: const Text('Remove'),
+                child: Text(context.l.remove2),
               ),
-              TextButton(onPressed: _busy ? null : _retone, child: const Text('Tone')),
+              TextButton(onPressed: _busy ? null : _retone, child: Text(context.l.tone)),
             ],
             TextButton(
               key: const ValueKey('background-choose'),
               onPressed: _busy ? null : _choose,
               child: Text(current == null ? 'Choose a picture' : 'Change picture'),
             ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close)),
           ],
         );
       },

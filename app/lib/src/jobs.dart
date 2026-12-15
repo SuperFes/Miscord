@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n.dart';
+
 /// The app's own message bar, above every screen: for work that finishes
 /// after the screen that started it was left.
 final appMessenger = GlobalKey<ScaffoldMessengerState>();
@@ -102,12 +104,12 @@ class LeaveGuard extends StatelessWidget {
                 TextButton(
                   key: const ValueKey('leave-keep-going'),
                   onPressed: () => Navigator.pop(dialog, false),
-                  child: const Text('Keep going'),
+                  child: Text(context.l.keepGoing),
                 ),
                 FilledButton(
                   key: const ValueKey('leave-stop'),
                   onPressed: () => Navigator.pop(dialog, true),
-                  child: const Text('Stop'),
+                  child: Text(context.l.stop),
                 ),
               ],
             ),

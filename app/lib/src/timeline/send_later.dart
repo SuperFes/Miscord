@@ -5,6 +5,7 @@ import '../rust/api/scheduled.dart';
 import '../theme.dart';
 import 'timeline_controller.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// The times offered for sending later, from [now]: soon, this evening
 /// while it's still afternoon, tomorrow morning, and Monday morning when
@@ -70,7 +71,7 @@ Future<DateTime?> pickDayAndTime(BuildContext context, {DateTime? initial}) asyn
   final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
   if (!at.isAfter(clock())) {
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('That time has already gone.')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.thatTimeHasAlreadyGone)));
     }
     return null;
   }
@@ -160,7 +161,7 @@ class ScheduledBanner extends StatelessWidget {
                 ),
               ),
               Text(
-                'See all',
+                context.l.seeAll,
                 style: TextStyle(color: c.link, fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ],
@@ -265,7 +266,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Sending later',
+                context.l.sendingLater,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
@@ -307,7 +308,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              'Your homeserver can\'t hold it, so this device sends it: Miscord has to be running then.',
+                              context.l.yourHomeserverCantHoldItSo,
                               style: TextStyle(color: c.warning, fontSize: 12),
                             ),
                           ),
@@ -319,16 +320,16 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
                               onPressed: busy
                                   ? null
                                   : () => _act(m, () => later.client.sendScheduledNow(id: m.id), 'Couldn\'t send it'),
-                              child: const Text('Send now'),
+                              child: Text(context.l.sendNow),
                             ),
                             if (m.body != null)
-                              TextButton(onPressed: busy ? null : () => _edit(m), child: const Text('Edit')),
+                              TextButton(onPressed: busy ? null : () => _edit(m), child: Text(context.l.edit)),
                             TextButton(
                               onPressed: busy
                                   ? null
                                   : () => _act(m, () => later.client.cancelScheduled(id: m.id), 'Couldn\'t cancel it'),
                               style: TextButton.styleFrom(foregroundColor: c.mention),
-                              child: const Text('Don\'t send'),
+                              child: Text(context.l.dontSend),
                             ),
                           ],
                         ),
@@ -339,7 +340,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+                child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.close)),
               ),
             ],
           ),
@@ -385,7 +386,7 @@ class _EditScheduledDialogState extends State<_EditScheduledDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Change message',
+                context.l.changeMessage,
                 style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
@@ -403,14 +404,14 @@ class _EditScheduledDialogState extends State<_EditScheduledDialog> {
                   Icon(Icons.schedule_rounded, size: 16, color: c.textMuted),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text('Sends ${formatSendAt(context, _at)}', style: TextStyle(color: c.textMuted)),
+                    child: Text(context.l.sends(formatSendAt(context, _at)), style: TextStyle(color: c.textMuted)),
                   ),
                   TextButton(
                     onPressed: () async {
-                      final at = await pickSendTime(context, title: 'Send it', initial: _at);
+                      final at = await pickSendTime(context, title: context.l.sendIt, initial: _at);
                       if (at != null && mounted) setState(() => _at = at);
                     },
-                    child: const Text('Change time'),
+                    child: Text(context.l.changeTime),
                   ),
                 ],
               ),
@@ -418,7 +419,7 @@ class _EditScheduledDialogState extends State<_EditScheduledDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
@@ -426,7 +427,7 @@ class _EditScheduledDialogState extends State<_EditScheduledDialog> {
                       if (_text.text.trim().isEmpty) return;
                       Navigator.of(context).pop((text: _text.text, at: _at));
                     },
-                    child: const Text('Save'),
+                    child: Text(context.l.save),
                   ),
                 ],
               ),

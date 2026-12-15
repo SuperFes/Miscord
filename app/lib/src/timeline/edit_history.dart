@@ -6,6 +6,7 @@ import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import '../widgets/server_setup.dart' show SetupDialog;
 import 'message_tile.dart';
+import '../l10n.dart';
 
 /// Shows what [event] said before each of its edits, oldest first, ending
 /// with what it says now.
@@ -47,14 +48,14 @@ class _EditHistoryDialogState extends State<EditHistoryDialog> {
     final versions = _versions;
     final Widget body;
     if (_error case final error?) {
-      body = Text('Couldn\'t load its earlier versions: ${errorText(error)}', style: TextStyle(color: c.textMuted));
+      body = Text(context.l.couldntLoadItsEarlierVersions(errorText(error)), style: TextStyle(color: c.textMuted));
     } else if (versions == null) {
       body = const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
     } else if (versions.length < 2) {
-      body = Text('Its earlier versions aren\'t to be had.', style: TextStyle(color: c.textMuted));
+      body = Text(context.l.itsEarlierVersionsArentToBe, style: TextStyle(color: c.textMuted));
     } else {
       body = ListView.separated(
         shrinkWrap: true,
@@ -92,9 +93,9 @@ class _EditHistoryDialogState extends State<EditHistoryDialog> {
       );
     }
     return SetupDialog(
-      title: 'Edit history',
+      title: context.l.editHistory,
       body: body,
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
 }

@@ -12,6 +12,7 @@ import '../theme.dart';
 import 'message_tile.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
+import '../l10n.dart';
 
 const pinIcon = Icons.push_pin_outlined;
 
@@ -185,16 +186,16 @@ class _PinnedPanelState extends State<PinnedPanel> {
     final timeline = _timeline;
     final Widget body;
     if (widget.pins.isEmpty) {
-      body = _Empty(icon: pinIcon, title: 'No pinned messages', text: 'Pin a message from its menu to keep it here.');
+      body = _Empty(icon: pinIcon, title: context.l.noPinnedMessages, text: context.l.pinAMessageFromItsMenu);
     } else if (_error != null && events.isEmpty) {
-      body = _Empty(icon: Icons.error_outline_rounded, title: 'Couldn\'t load pinned messages', text: '$_error');
+      body = _Empty(icon: Icons.error_outline_rounded, title: context.l.couldntLoadPinnedMessages, text: '$_error');
     } else if (events.isEmpty && !_settled || timeline == null) {
       body = const Center(child: CircularProgressIndicator());
     } else if (events.isEmpty) {
-      body = const _Empty(
+      body = _Empty(
         icon: pinIcon,
-        title: 'Pinned messages unavailable',
-        text: 'They may have been deleted, or sent before you joined.',
+        title: context.l.pinnedMessagesUnavailable,
+        text: context.l.theyMayHaveBeenDeletedOr,
       );
     } else {
       final actions = _actions(timeline);
@@ -223,7 +224,7 @@ class _PinnedPanelState extends State<PinnedPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelHeader(
-            title: 'Pinned messages',
+            title: context.l.pinnedMessages,
             subtitle: '#${widget.roomName}',
             icon: pinIcon,
             onClose: widget.onClose,
@@ -270,14 +271,14 @@ class _PinnedCard extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onUnpin,
                       icon: Icon(unpinIcon, size: 16, color: c.textMuted),
-                      label: Text('Unpin', style: TextStyle(color: c.textMuted)),
+                      label: Text(context.l.unpin, style: TextStyle(color: c.textMuted)),
                     ),
                   const Spacer(),
                   TextButton.icon(
                     onPressed: onJump,
                     iconAlignment: IconAlignment.end,
                     icon: Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
-                    label: Text('Jump', style: TextStyle(color: c.textMuted)),
+                    label: Text(context.l.jump, style: TextStyle(color: c.textMuted)),
                   ),
                 ],
               ),

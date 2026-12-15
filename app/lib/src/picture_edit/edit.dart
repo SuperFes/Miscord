@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+
 /// The shape a picture is shown in, which its crop keeps to.
 @immutable
 class PictureFrame {
@@ -25,7 +26,7 @@ class PictureFrame {
   static const profileBanner = PictureFrame(aspect: 5 / 2, maxSide: 2048, label: 'banner');
   static const icon = PictureFrame(aspect: 1, maxSide: 1024, label: 'icon');
   static const serverBanner = PictureFrame(aspect: 16 / 9, maxSide: 2048, label: 'banner');
-  static const splash = PictureFrame(aspect: 16 / 9, maxSide: 2560, label: 'invite picture');
+  static final splash = PictureFrame(aspect: 16 / 9, maxSide: 2560, label: 'invite picture');
   static const emoji = PictureFrame(aspect: 1, maxSide: 512, label: 'emoji');
   static const sticker = PictureFrame(maxSide: 1024, label: 'sticker');
   static const message = PictureFrame(maxSide: 4096, label: 'picture');
