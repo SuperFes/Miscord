@@ -37,3 +37,22 @@ them to microsoft/winget-pkgs as a pull request. It needs the `WINGET_TOKEN`
 secret: a classic GitHub token with `public_repo`, from an account that may
 open pull requests there. Without it, the workflow prints the manifests and
 stops. It can also be run from the Actions tab for a release already out.
+
+No Windows machine is needed for any of this. The workflow runs on GitHub's
+Windows runners. To make the token:
+
+1. Go to github.com → your picture → Settings → Developer settings →
+   Personal access tokens → **Tokens (classic)** → Generate new token
+   (classic). Fine-grained tokens can't open pull requests in someone else's
+   repository, so use a classic one.
+2. Name it `winget`, pick an expiry (or none), and tick only **public_repo**.
+3. Generate it and copy it. GitHub shows it only once.
+4. In this repository, go to Settings → Secrets and variables → Actions → New
+   repository secret, name it `WINGET_TOKEN`, and paste the token. Or run
+   `gh secret set WINGET_TOKEN --repo SuperFes/Miscord`, which asks for it.
+
+The first submission forks microsoft/winget-pkgs into your account and opens
+a pull request from that fork. On that first pull request, Microsoft's bot
+asks you to agree to their contributor licence, by a comment on the pull
+request. After that, each published release is submitted by itself. Each one
+waits for winget's checks and a reviewer, which usually takes a day or two.
