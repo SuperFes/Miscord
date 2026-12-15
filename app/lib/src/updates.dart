@@ -1,6 +1,8 @@
 /// Telling people a newer Miscord is out, where nothing else will: the
-/// AppImage and the Windows zip. At most once a day, it asks GitHub for
-/// the latest release; it can be turned off under Settings → About.
+/// AppImage, the Windows zip, and the Flatpak, a bundle from the release
+/// with no repository behind it for `flatpak update` to ask. At most once
+/// a day, it asks GitHub for the latest release; it can be turned off
+/// under Settings → About.
 library;
 
 import 'dart:convert';
@@ -12,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'about.dart';
+import 'flatpak.dart';
 import 'self_update.dart';
 import 'tray.dart' show AppWindow;
 import 'theme.dart';
@@ -60,9 +63,12 @@ class UpdateCheck {
   static final releases = Uri.parse('https://api.github.com/repos/SuperFes/Miscord/releases?per_page=10');
 
   /// Whether this install has no other way to hear of updates: an AppImage,
-  /// or the Windows zip. Package managers and app stores do it themselves.
+  /// the Windows zip, or the Flatpak bundle. Package managers and app
+  /// stores do it themselves. Only the AppImage puts one in place itself
+  /// ([SelfUpdate]); the others download the new one from its page.
   static bool get supported =>
-      !kIsWeb && (Platform.isLinux && Platform.environment.containsKey('APPIMAGE') || Platform.isWindows);
+      !kIsWeb &&
+      (Platform.isLinux && (Platform.environment.containsKey('APPIMAGE') || inFlatpak) || Platform.isWindows);
 
   static Future<bool> enabled() async {
     try {

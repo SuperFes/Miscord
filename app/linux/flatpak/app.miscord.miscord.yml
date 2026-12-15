@@ -1,0 +1,59 @@
+# Miscord as a Flatpak, built from the release's AppImage by
+# build-flatpak.sh, which stages what goes in (stage/) beside a copy of
+# this. The app keeps the AppImage's layout under /app/lib/miscord; the
+# libraries the runtime lacks (libmpv and what it needs) came with it.
+#
+# The ID is the app's own (GTK's application ID, its D-Bus names, the
+# desktop file's), so the window matches its menu entry and the app may
+# take its own names on the bus.
+id: app.miscord.miscord
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: miscord
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Calls, sounds, and the microphone.
+  - --socket=pulseaudio
+  - --filesystem=xdg-run/pipewire-0
+  # The GPU, and cameras for video calls.
+  - --device=all
+  # Saving attachments where downloads go.
+  - --filesystem=xdg-download
+  # Starting at login (Settings), as a desktop file there runs `flatpak run`.
+  - --filesystem=xdg-config/autostart:create
+  # The keychain (GNOME Keyring, KWallet) holds the session's keys; through
+  # the Secret Service itself, which KDE has where the portal isn't.
+  - --talk-name=org.freedesktop.secrets
+  - --env=SECRET_BACKEND=service
+  - --talk-name=org.freedesktop.Notifications
+  # The tray, which knows Miscord by its connection's name in a Flatpak.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Keeping the screen awake in a call, where the portal isn't.
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.ScreenSaver
+  # Music for Activity, and Miscord's own media controls.
+  - --talk-name=org.mpris.MediaPlayer2.*
+  - --own-name=org.mpris.MediaPlayer2.miscord
+  # A call on the phone (KDE Connect) pauses what's playing.
+  - --talk-name=org.kde.kdeconnect
+modules:
+  - name: miscord
+    buildsystem: simple
+    # Built already, as the AppImage's are: left as they are.
+    build-options:
+      strip: false
+      no-debuginfo: true
+    sources:
+      - type: dir
+        path: stage
+    build-commands:
+      - mkdir -p /app/lib/miscord /app/bin
+      - cp -a miscord/. /app/lib/miscord/
+      - install -Dm755 miscord.sh /app/bin/miscord
+      - install -Dm644 app.miscord.miscord.desktop /app/share/applications/app.miscord.miscord.desktop
+      - install -Dm644 app.miscord.miscord.png /app/share/icons/hicolor/512x512/apps/app.miscord.miscord.png
+      - install -Dm644 app.miscord.miscord.metainfo.xml /app/share/metainfo/app.miscord.miscord.metainfo.xml

@@ -17,6 +17,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'appimage_entry.dart';
+import 'flatpak.dart';
 import 'resuming.dart';
 import 'updates.dart';
 
@@ -72,7 +73,7 @@ class SelfUpdate extends ChangeNotifier {
     FetchText? fetch,
     this.restarter,
     Future<void> Function(String placed)? renamed,
-  }) : appImage = appImage ?? (kIsWeb ? null : Platform.environment['APPIMAGE']),
+  }) : appImage = appImage ?? (kIsWeb || inFlatpak ? null : Platform.environment['APPIMAGE']),
        arch = arch ?? _arch(),
        _download = download ?? _httpDownload,
        _fetch = fetch ?? _httpText,

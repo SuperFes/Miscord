@@ -69,7 +69,17 @@ to install. Everything not listed here comes after.
 **Installing**
 
 - [ ] Debian packages and an apt repo (from section 6)
-- [ ] Flatpak, the usual way onto Bazzite and other atomic desktops
+- [x] Flatpak, the usual way onto Bazzite and other atomic desktops: a
+      bundle with each release (linux/flatpak), the AppImage's build on
+      the GNOME runtime, which installing it fetches from Flathub. The
+      update check says when there's a newer one, as for the AppImage;
+      the sites' own players don't play in place there (no WPE WebKit in
+      the runtime), and games aren't seen (the sandbox hides the system's
+      processes); music is
+  - [ ] Tried on a real Bazzite: signing in (the keychain through KWallet),
+        the tray, a call, starting at login
+  - [ ] A Flatpak repository of our own, or Flathub, so `flatpak update`
+        and the software stores update it
 - [ ] A Windows installer, so Windows can update itself the way the
       AppImage does
 - [ ] miscord.me live, with bringing a Discord server over working (the
@@ -1929,8 +1939,10 @@ Element Call's in the same rooms, encryption included.
         closing to it, and starting at login, hidden if asked (the Run
         key, as Discord's)
     - [ ] Tried on a real Windows
-  - [ ] Tray and startup on macOS (and Flatpak, which needs the
-        Background portal for autostart)
+  - [ ] Tray and startup on macOS
+  - [x] Tray and startup in the Flatpak: the tray knows it by its
+        connection's name, and starting at login writes `flatpak run` into
+        the desktop's autostart folder, which it may write to
   - [x] Deep links: `matrix:` links open in Miscord on Linux (the desktop
         file's scheme handler; a second launch hands its link to the
         running one) and Android, matrix.to too on Android (once allowed
@@ -1998,8 +2010,10 @@ Element Call's in the same rooms, encryption included.
   - [ ] Android: Obtainium for now; IzzyOnDroid or our own F-Droid repo so
         the store app updates it (below); an in-app "Update" that hands the
         new signed APK to the system installer, for side-loaded installs
-  - [ ] Linux packages (Flatpak, AUR, .deb repo): left to their package
+  - [ ] Linux packages (AUR, .deb repo): left to their package
         managers, the check saying where to update rather than downloading
+  - [x] The Flatpak bundle: the check tells of a newer release, and its
+        page has the new bundle; it never puts one in place itself
 - [ ] Android through IzzyOnDroid (takes our signed APKs from the GitHub
       releases, so installs keep updating); F-Droid's main repository later
       (they build and sign it themselves, so it's a separate install).
@@ -2008,7 +2022,8 @@ Element Call's in the same rooms, encryption included.
       and an apt repo; the user's preference), then Fedora/Bazzite (.rpm or
       a COPR), Arch (AUR) and Gentoo (an overlay), each using the system's
       libraries and its WPE WebKit; the AppImage stays for everywhere else
-- [ ] More packaging: Flatpak, Windows installer, macOS dmg, TestFlight
+- [ ] More packaging: Windows installer, macOS dmg, TestFlight (the
+      Flatpak is done)
 - [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
       day more for cameras): voice through cpal (CoreAudio, as iOS and
       Windows), screen sharing through WebRTC's capturer, call video through

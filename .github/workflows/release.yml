@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Which to build (all, or one of appimage, android, windows, ios)
+        description: Which to build (all, or one of appimage (with the Flatpak), android, windows, ios)
         default: all
       version:
         description: Build as this release (0.29.0) instead of a dev build, to add a platform to its draft
@@ -140,6 +140,45 @@ jobs:
         with:
           name: appimage-${{ matrix.arch }}
           path: app/build/Miscord-*.AppImage
+          if-no-files-found: error
+
+  # The AppImage's build again, as a Flatpak bundle (linux/flatpak), for
+  # Bazzite and the other atomic desktops: built in a Fedora container,
+  # where flatpak-builder is, and needing the GNOME runtime, which
+  # installing the bundle fetches from Flathub.
+  flatpak:
+    name: Flatpak (${{ matrix.arch }})
+    needs: appimage
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'appimage'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: app/linux
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage-${{ matrix.arch }}
+          path: app/build/appimage
+      - name: Build
+        run: |
+          image=$(ls app/build/appimage/Miscord-*-${{ matrix.arch }}.AppImage)
+          version=${image##*/Miscord-}
+          version=${version%-${{ matrix.arch }}.AppImage}
+          # Privileged: flatpak-builder sandboxes each step with bubblewrap.
+          docker run --rm --privileged -v "$PWD:/w" -w /w/app fedora:45 bash -euc "
+            dnf -y -q install flatpak flatpak-builder squashfs-tools binutils > /dev/null
+            linux/flatpak/build-flatpak.sh '${image#app/}' '$version'
+          "
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: app/build/Miscord-*.flatpak
           if-no-files-found: error
 
   android:
@@ -473,12 +512,12 @@ jobs:
 
   release:
     name: Draft release
-    # Windows and iOS are new: a release goes out without them if their
-    # builds fail.
+    # Windows, iOS and the Flatpak are new: a release goes out without them
+    # if their builds fail.
     if: >-
       always() && github.ref_type == 'tag'
       && needs.appimage.result == 'success' && needs.android.result == 'success'
-    needs: [appimage, android, windows, ios]
+    needs: [appimage, flatpak, android, windows, ios]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

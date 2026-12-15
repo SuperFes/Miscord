@@ -186,6 +186,33 @@ void main() {
       expect(props['IconPixmap']!.asArray(), hasLength(1));
     });
 
+    test('in a Flatpak it takes no name, and the panel knows it by its connection\'s', () async {
+      final watcher = await watch();
+      // In place of setUp's, which tearDown disposes.
+      final sandboxed = tray = StatusNotifierTray(
+        bus: app,
+        processId: 42,
+        sandboxed: true,
+        icon: ({required dot}) async => [
+          (width: 1, height: 1, argb: Uint8List.fromList([255, 255, 255, 255])),
+        ],
+        onOpen: opened.add,
+        onQuit: () => quit++,
+        onBusy: busy.add,
+      );
+      await sandboxed.start();
+      expect(app.uniqueName, startsWith(':'));
+      expect(watcher.registered, [app.uniqueName]);
+      expect(sandboxed.live.value, isTrue);
+      expect(await panel.getNameOwner('org.kde.StatusNotifierItem-42-1'), isNull);
+      final props = await DBusRemoteObject(
+        panel,
+        name: app.uniqueName,
+        path: DBusObjectPath(StatusNotifierTray.itemPath),
+      ).getAllProperties(sni);
+      expect(props['Id']!.asString(), 'app.miscord.miscord');
+    });
+
     test('a watcher without a host is no tray', () async {
       await watch(host: false);
       await tray.start();
@@ -342,6 +369,23 @@ void main() {
       await image.write(atLogin: true, hidden: false);
       expect(image.file.path, '${home.path}/cfg/autostart/app.miscord.miscord.desktop');
       expect(await image.file.readAsString(), contains('Exec="/home/me/Miscord.AppImage"\n'));
+    });
+
+    test('a Flatpak is started by Flatpak, from the desktop\'s own autostart folder', () async {
+      final flatpak = Autostart(
+        environment: {
+          'HOME': home.path,
+          'XDG_CONFIG_HOME': '${home.path}/.var/app/app.miscord.miscord/config',
+          'FLATPAK_ID': 'app.miscord.miscord',
+        },
+        executable: '/app/lib/miscord/bin/miscord',
+      );
+      await flatpak.write(atLogin: true, hidden: true);
+      expect(flatpak.file.path, '${home.path}/.config/autostart/app.miscord.miscord.desktop');
+      final entry = await flatpak.file.readAsString();
+      expect(entry, contains('Exec=flatpak run app.miscord.miscord --hidden\n'));
+      expect(entry, contains('X-Flatpak=app.miscord.miscord\n'));
+      expect(await flatpak.read(), (atLogin: true, hidden: true));
     });
 
     test('one turned off in the desktop\'s settings is off', () async {

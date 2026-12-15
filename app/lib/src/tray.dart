@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'flatpak.dart';
+
 /// Miscord's window, as the runner keeps it (linux/runner/my_application.cc).
 abstract final class AppWindow {
   static const _window = MethodChannel('miscord/window');
@@ -296,7 +298,9 @@ class StatusNotifierTray implements TrayItem {
     this.onMute,
     this.onDeafen,
     int? processId,
-  }) : _name = 'org.kde.StatusNotifierItem-${processId ?? pid}-1';
+    bool? sandboxed,
+  }) : _name = 'org.kde.StatusNotifierItem-${processId ?? pid}-1',
+       _sandboxed = sandboxed ?? inFlatpak;
 
   static const watcherName = 'org.kde.StatusNotifierWatcher';
   static const watcherPath = '/StatusNotifierWatcher';
@@ -318,6 +322,11 @@ class StatusNotifierTray implements TrayItem {
   final void Function(bool deafened)? onDeafen;
 
   final String _name;
+
+  /// In a Flatpak, which lets Miscord take only its own names on the bus
+  /// (and whose process IDs other sandboxes share), the tray is told the
+  /// connection's own name instead, as the specification allows.
+  final bool _sandboxed;
   late final _item = _Item(this);
   late final _menu = _Menu(this);
   StreamSubscription<DBusNameOwnerChangedEvent>? _owners;
@@ -339,7 +348,7 @@ class StatusNotifierTray implements TrayItem {
     await _setIcon();
     await bus.registerObject(_item);
     await bus.registerObject(_menu);
-    await bus.requestName(_name, flags: {DBusRequestNameFlag.doNotQueue});
+    if (!_sandboxed) await bus.requestName(_name, flags: {DBusRequestNameFlag.doNotQueue});
     // The panel can restart, or come after us.
     _owners = bus.nameOwnerChanged.where((e) => e.name == watcherName).listen((e) {
       if (e.newOwner == null) {
@@ -355,7 +364,7 @@ class StatusNotifierTray implements TrayItem {
     try {
       final watcher = DBusRemoteObject(bus, name: watcherName, path: DBusObjectPath(watcherPath));
       await watcher.callMethod(watcherName, 'RegisterStatusNotifierItem', [
-        DBusString(_name),
+        DBusString(_sandboxed ? bus.uniqueName : _name),
       ], replySignature: DBusSignature(''));
       final host = await watcher.getProperty(
         watcherName,
@@ -623,7 +632,9 @@ class Autostart {
   /// Marks the entry as ours.
   static const marker = 'X-Miscord-Autostart';
 
-  String get _configHome => _env['XDG_CONFIG_HOME'] ?? '${_env['HOME']}/.config';
+  /// In a Flatpak, the desktop's own folder (which it may write to), not
+  /// the sandbox's config, where XDG_CONFIG_HOME points.
+  String get _configHome => (isFlatpak(_env) ? null : _env['XDG_CONFIG_HOME']) ?? '${_env['HOME']}/.config';
   File get file => File('$_configHome/autostart/app.miscord.miscord.desktop');
 
   /// Whether it starts at login, and hidden.
@@ -647,15 +658,18 @@ class Autostart {
       if (await file.exists()) await file.delete();
       return;
     }
-    // An AppImage runs from a new place each time; the image stays put.
-    final exec = _env['APPIMAGE'] ?? _executable;
+    // An AppImage runs from a new place each time; the image stays put. A
+    // Flatpak is started by Flatpak.
+    final flatpak = _env['FLATPAK_ID'];
+    final exec = flatpak != null ? 'flatpak run $flatpak' : '"${_env['APPIMAGE'] ?? _executable}"';
     await file.parent.create(recursive: true);
     await file.writeAsString(
       '[Desktop Entry]\n'
       'Type=Application\n'
       'Name=Miscord\n'
       'Comment=Chat on Matrix with Discord-style servers\n'
-      'Exec="$exec"${hidden ? ' --hidden' : ''}\n'
+      'Exec=$exec${hidden ? ' --hidden' : ''}\n'
+      '${flatpak != null ? 'X-Flatpak=$flatpak\n' : ''}'
       'Icon=app.miscord.miscord\n'
       'Terminal=false\n'
       'X-GNOME-Autostart-enabled=true\n'

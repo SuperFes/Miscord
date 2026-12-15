@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Miscord's entry in software stores (GNOME Software, Discover). The
+     release line is written by build-flatpak.sh for the version built. -->
+<component type="desktop-application">
+  <id>app.miscord.miscord</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Miscord</name>
+  <summary>Chat on Matrix with Discord-style servers</summary>
+  <developer id="me.miscord">
+    <name>Miscord</name>
+  </developer>
+  <description>
+    <p>
+      Miscord is a Matrix client that feels like Discord: servers with channels, voice and video calls,
+      screen sharing, threads, reactions, emoji packs and stickers, events, and friends, on an open,
+      federated network where your messages can be end-to-end encrypted.
+    </p>
+    <ul>
+      <li>Servers with text and voice channels, roles and permissions</li>
+      <li>Calls with cameras and screen sharing</li>
+      <li>End-to-end encryption, with your history kept across devices</li>
+      <li>Rich cards for links: posts, videos, games and apps</li>
+      <li>What you're playing and listening to, shown only where you choose</li>
+      <li>A proxy or Tor for everything it sends</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">app.miscord.miscord.desktop</launchable>
+  <url type="homepage">https://github.com/SuperFes/Miscord</url>
+  <url type="bugtracker">https://github.com/SuperFes/Miscord/issues</url>
+  <url type="vcs-browser">https://github.com/SuperFes/Miscord</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>A server's channel on the desktop</caption>
+      <image>https://raw.githubusercontent.com/SuperFes/Miscord/main/app/test/screenshots/goldens/home_desktop.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A video call</caption>
+      <image>https://raw.githubusercontent.com/SuperFes/Miscord/main/app/test/screenshots/goldens/call_dm_desktop.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A profile card</caption>
+      <image>https://raw.githubusercontent.com/SuperFes/Miscord/main/app/test/screenshots/goldens/profile_desktop.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Network</category>
+    <category>InstantMessaging</category>
+    <category>Chat</category>
+  </categories>
+  <keywords>
+    <keyword>Matrix</keyword>
+    <keyword>Chat</keyword>
+    <keyword>Messenger</keyword>
+    <keyword>Voice</keyword>
+  </keywords>
+  <provides>
+    <binary>miscord</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <!-- RELEASES -->
+  </releases>
+</component>
