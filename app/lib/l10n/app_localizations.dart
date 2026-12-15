@@ -14896,6 +14896,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'a channel'**
   String get aChannel;
+
+  /// Shown on the start after something broke.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord ran into a problem last time. You can look at what happened, and send it if you like.'**
+  String get miscordRanIntoAProblem;
+
+  /// A button: look at a problem report.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get review;
+
+  /// A problem report that failed to send.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it. Try again, or post it as a GitHub issue.'**
+  String get reportNotSent;
+
+  /// After a problem report was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Thank you!'**
+  String get reportSentThankYou;
+
+  /// A dialog: what went wrong, to send.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem report'**
+  String get problemReport;
+
+  /// Above a problem report, which can be edited.
+  ///
+  /// In en, this message translates to:
+  /// **'This is everything that would be sent. Names, message text, room and user IDs, servers and addresses were taken out already; take out anything else you\'d rather not send.'**
+  String get problemReportHelp;
+
+  /// A button: post the problem report on GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'As a GitHub issue'**
+  String get asAGithubIssue;
+
+  /// A button: send the problem report.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Miscord'**
+  String get sendToMiscord;
+
+  /// Settings → About: a heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem reports'**
+  String get problemReports;
+
+  /// Settings → About: under Problem reports.
+  ///
+  /// In en, this message translates to:
+  /// **'When Miscord breaks, what went wrong is kept on this device, without names, messages or addresses. Nothing is sent unless you send it.'**
+  String get problemReportsHelp;
+
+  /// Settings → About: no problem reports kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing\'s gone wrong lately.'**
+  String get nothingKept;
+
+  /// A setting: problem reports are sent without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Send them by themselves'**
+  String get sendThemByThemselves;
+
+  /// Under the setting to send problem reports without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Without asking each time. Off unless you turn it on.'**
+  String get sendThemByThemselvesHelp;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

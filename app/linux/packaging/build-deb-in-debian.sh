@@ -55,7 +55,8 @@ clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
 flutter build linux --release --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER" \
   --dart-define=KLIPY_KEY="$(clean "${KLIPY_KEY:-}")" \
   --dart-define=GIPHY_KEY="$(clean "${GIPHY_KEY:-}")" \
-  --dart-define=GIFBOX_KEY="$(clean "${GIFBOX_KEY:-}")"
+  --dart-define=GIFBOX_KEY="$(clean "${GIFBOX_KEY:-}")" \
+  --dart-define=PROBLEMS_DSN="$(clean "${PROBLEMS_DSN:-}")"
 
 # The sites' own players (linux/web): Qt WebEngine's, built against this
 # Debian's Qt, used where it's installed (the package suggests it).

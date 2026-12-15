@@ -18,6 +18,9 @@ futures-util.workspace = true
 tracing.workspace = true
 # Logs to stderr when RUST_LOG is set, for finding out why something fails.
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# Problem reports, scrubbed before they're kept (src/problems.rs).
+regex = "1"
+serde_json.workspace = true
 
 # Started from MiscordApplication, see src/android.rs.
 [target.'cfg(target_os = "android")'.dependencies]

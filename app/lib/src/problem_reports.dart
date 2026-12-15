@@ -1,0 +1,269 @@
+/// Problem reports, if you choose: when Miscord breaks, what went wrong is
+/// kept on this device (the core's panics, and the app's errors nothing
+/// caught), scrubbed first of message text, names, room and user IDs,
+/// homeservers and addresses (see [scrub], and the core's problems.rs).
+/// Nothing is sent unless you send it: on the next start, or in Settings →
+/// About, you see exactly what would go, take out anything you like, and
+/// send it to Miscord's collector (GlitchTip, by Sentry's protocol) or as a
+/// GitHub issue. Sending them by themselves is a setting, off unless you
+/// turn it on.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'about.dart';
+import 'rust/api/client.dart' show logFilePath;
+import 'clock.dart';
+
+/// The collector reports go to, as a Sentry DSN: set in release builds
+/// (--dart-define=PROBLEMS_DSN=...). Without one, only a GitHub issue.
+const problemsDsn = String.fromEnvironment('PROBLEMS_DSN');
+
+const _autoKey = 'problems.send_automatically';
+
+/// At most this many are kept; older ones go.
+const _keep = 20;
+
+/// One thing that went wrong.
+@immutable
+class ProblemReport {
+  const ProblemReport({required this.id, required this.at, required this.kind, required this.message, this.stack = ''});
+
+  factory ProblemReport.fromJson(Map<String, Object?> json) => ProblemReport(
+    id: json['id']! as String,
+    at: (json['at']! as num).toInt(),
+    kind: json['kind'] as String? ?? 'app',
+    message: json['message'] as String? ?? '',
+    stack: json['stack'] as String? ?? '',
+  );
+
+  final String id;
+
+  /// When, in milliseconds.
+  final int at;
+
+  /// `core` (a panic in Rust) or `app`.
+  final String kind;
+  final String message;
+  final String stack;
+
+  Map<String, Object?> toJson() => {'id': id, 'at': at, 'kind': kind, 'message': message, 'stack': stack};
+}
+
+final _rules = <(RegExp, String Function(Match))>[
+  // Quoted text: what someone wrote, a name, a room's.
+  (RegExp(r'"[^"\n]*"'), (_) => '"<text>"'),
+  // Single quotes that open a quotation, not an apostrophe (couldn't).
+  (RegExp(r"(^|[\s(\[{:=,])'[^'\n]*'"), (m) => "${m[1]}'<text>'"),
+  (RegExp(r'\bmxc://\S+', caseSensitive: false), (_) => '<media>'),
+  (RegExp(r'\b(?:https?|wss?)://\S+', caseSensitive: false), (_) => '<link>'),
+  (RegExp(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'), (_) => '<email>'),
+  // Matrix IDs: @user:server, !room:server, #alias:server, $event.
+  (RegExp(r"@[^\s:'<>]+:[\w.-]+(?::\d+)?"), (_) => '<user>'),
+  (RegExp(r"![^\s:'<>]+:[\w.-]+(?::\d+)?"), (_) => '<room>'),
+  (RegExp(r"#[^\s:'<>]+:[\w.-]+(?::\d+)?"), (_) => '<alias>'),
+  (RegExp(r'\$[\w+/=-]{10,}(?::[\w.-]+)?'), (_) => '<event>'),
+  (RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'), (_) => '<ip>'),
+  (RegExp(r'\b(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b', caseSensitive: false), (_) => '<ip>'),
+  // Hosts (a homeserver, a site), but not a file of ours.
+  (
+    RegExp(
+      r'\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|me|im|dev|chat|app|xyz|space|social|de|fr|uk|eu|nl|ru|jp|cn|br|ca|au|ch|se|no|fi|pl|it|es|cz|at|be|dk|us|info|online|site|tech|cloud|host|zone|club|one|page|link|tv|cc|co|gg|is)\b(?::\d+)?',
+      caseSensitive: false,
+    ),
+    (_) => '<server>',
+  ),
+  // Tokens and keys: long runs of base64 or hex.
+  (RegExp(r'\b[A-Za-z0-9+/_-]{32,}={0,2}'), (_) => '<secret>'),
+];
+
+/// [text] without what could say who someone is or what they wrote: quoted
+/// text, Matrix IDs, media, links, addresses, hosts, tokens. Kept: what
+/// went wrong, and where in Miscord. The same rules as the core's.
+String scrub(String text) {
+  var out = text;
+  for (final (pattern, replace) in _rules) {
+    out = out.replaceAllMapped(pattern, replace);
+  }
+  return out;
+}
+
+/// Where reports are kept: `reports` beside the log, as the core keeps its.
+class ProblemReports extends ChangeNotifier {
+  ProblemReports({String? Function()? logPath}) : _logPath = logPath ?? logFilePath;
+
+  final String? Function() _logPath;
+
+  /// The same error again soon after isn't another report.
+  final _lately = <String, int>{};
+
+  Directory? get _dir {
+    try {
+      final log = _logPath();
+      if (log == null) return null;
+      return Directory('${File(log).parent.path}${Platform.pathSeparator}reports');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Keeps [error], scrubbed, unless it's the kind that isn't Miscord's to
+  /// fix (the network, a file the system wouldn't give) or came just now.
+  Future<void> keep(Object error, StackTrace? stack) async {
+    if (error is SocketException || error is HttpException || error is TlsException || error is TimeoutException) {
+      return;
+    }
+    final message = scrub('${error.runtimeType}: $error');
+    final now = clock().millisecondsSinceEpoch;
+    final last = _lately[message];
+    if (last != null && now - last < 60 * 1000) return;
+    _lately[message] = now;
+    final dir = _dir;
+    if (dir == null) return;
+    try {
+      await dir.create(recursive: true);
+      final id = '$now-app-${Random().nextInt(1 << 20)}';
+      final report = ProblemReport(id: id, at: now, kind: 'app', message: message, stack: scrub(_frames(stack)));
+      await File('${dir.path}${Platform.pathSeparator}$id.json').writeAsString(jsonEncode(report.toJson()));
+      await _prune(dir);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('problem report not kept: $e');
+    }
+  }
+
+  /// What's kept, newest first.
+  Future<List<ProblemReport>> pending() async {
+    final dir = _dir;
+    if (dir == null || !await dir.exists()) return const [];
+    final reports = <ProblemReport>[];
+    await for (final file in dir.list()) {
+      if (file is! File || !file.path.endsWith('.json')) continue;
+      try {
+        reports.add(ProblemReport.fromJson(jsonDecode(await file.readAsString()) as Map<String, Object?>));
+      } catch (_) {
+        await file.delete().catchError((Object _) => file);
+      }
+    }
+    return reports..sort((a, b) => b.at.compareTo(a.at));
+  }
+
+  Future<void> discard(String id) async {
+    final dir = _dir;
+    if (dir == null) return;
+    final file = File('${dir.path}${Platform.pathSeparator}$id.json');
+    if (await file.exists()) await file.delete();
+    notifyListeners();
+  }
+
+  Future<void> _prune(Directory dir) async {
+    final files = [
+      await for (final f in dir.list())
+        if (f is File && f.path.endsWith('.json')) f,
+    ]..sort((a, b) => a.path.compareTo(b.path));
+    for (final old in files.take(max(0, files.length - _keep))) {
+      await old.delete().catchError((Object _) => old);
+    }
+  }
+
+  /// The log's last warnings and errors, scrubbed: what led up to it.
+  Future<String> logTail({int lines = 40}) async {
+    try {
+      final path = _logPath();
+      if (path == null) return '';
+      final all = await File(path).readAsLines();
+      final kept = all.where((l) => l.contains(' WARN ') || l.contains(' ERROR ')).toList();
+      return scrub(kept.skip(max(0, kept.length - lines)).join('\n'));
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static Future<bool> sendsAutomatically() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_autoKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setSendsAutomatically(bool on) async =>
+      (await SharedPreferences.getInstance()).setBool(_autoKey, on);
+}
+
+/// The app's.
+final problemReports = ProblemReports();
+
+/// The stack's first frames, which say where; the rest is the framework.
+String _frames(StackTrace? stack) {
+  if (stack == null) return '';
+  return stack.toString().split('\n').where((l) => l.trim().isNotEmpty).take(15).join('\n');
+}
+
+/// What's shown, and sent: the report, the version, and the log's recent
+/// warnings.
+String reportText(ProblemReport report, {required String version, String log = ''}) {
+  final at = DateTime.fromMillisecondsSinceEpoch(report.at, isUtc: true).toIso8601String();
+  return [
+    version,
+    '${report.kind == 'core' ? 'In the core' : 'In the app'}, $at',
+    '',
+    report.message,
+    if (report.stack.isNotEmpty) ...['', report.stack],
+    if (log.isNotEmpty) ...['', 'Log:', log],
+  ].join('\n');
+}
+
+/// A GitHub issue with [text] in it, for the person to look over and post.
+Uri githubIssue(String text, {String title = 'Problem report'}) {
+  // Addresses that long are cut off by browsers; the start says the most.
+  final body = text.length > 6000 ? '${text.substring(0, 6000)}\n…' : text;
+  return Uri.parse('$repository/issues/new')
+      .replace(queryParameters: {'title': title, 'body': '```\n$body\n```', 'labels': 'problem report'});
+}
+
+/// Sends [text] to the collector [dsn] as a Sentry event; true if it took
+/// it.
+Future<bool> sendToCollector(String text, {required String version, String dsn = problemsDsn}) async {
+  final parsed = Uri.tryParse(dsn);
+  if (dsn.isEmpty || parsed == null || parsed.userInfo.isEmpty || parsed.pathSegments.isEmpty) return false;
+  final key = parsed.userInfo.split(':').first;
+  final project = parsed.pathSegments.last;
+  final base = parsed.replace(userInfo: '', path: '/api/$project/envelope/');
+  final id = List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
+  final event = {
+    'event_id': id,
+    'timestamp': clock().toUtc().toIso8601String(),
+    'platform': 'other',
+    'level': 'error',
+    'release': version,
+    'message': {'formatted': text},
+  };
+  final envelope = [
+    jsonEncode({'event_id': id, 'dsn': dsn}),
+    jsonEncode({'type': 'event'}),
+    jsonEncode(event),
+  ].join('\n');
+  final client = HttpClient();
+  try {
+    final request = await client.postUrl(base).timeout(const Duration(seconds: 20));
+    request.headers
+      ..set('Content-Type', 'application/x-sentry-envelope')
+      ..set('X-Sentry-Auth', 'Sentry sentry_version=7, sentry_client=miscord/1, sentry_key=$key');
+    request.add(utf8.encode(envelope));
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    await response.drain<void>();
+    return response.statusCode >= 200 && response.statusCode < 300;
+  } catch (e) {
+    debugPrint('problem report not sent: $e');
+    return false;
+  } finally {
+    client.close();
+  }
+}

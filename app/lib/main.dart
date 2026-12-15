@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -55,7 +56,9 @@ import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
 import 'src/errors.dart';
 import 'src/proxy.dart' show startProxy;
-import 'src/jobs.dart' show appMessenger;
+import 'src/jobs.dart' show appMessenger, appNavigator;
+import 'src/problem_reports.dart';
+import 'src/widgets/problem_reports_view.dart';
 
 Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
@@ -66,6 +69,17 @@ Future<void> main(List<String> args) async {
   await startProxy();
   await useDirs();
   startAppLog();
+  // What breaks is kept on this device, scrubbed, for the person to send
+  // if they like (problem_reports.dart).
+  final flutterError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    flutterError?.call(details);
+    unawaited(problemReports.keep(details.exception, details.stack));
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    unawaited(problemReports.keep(error, stack));
+    return false;
+  };
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
@@ -104,6 +118,8 @@ Future<void> main(List<String> args) async {
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
   if (Platform.isLinux) AppWindow.listen();
   unawaited(Tray.start());
+  // What broke last time, offered once the app's up.
+  unawaited(Future<void>.delayed(const Duration(seconds: 4), offerProblemReports));
 }
 
 class MiscordApp extends StatelessWidget {
@@ -130,6 +146,7 @@ class MiscordApp extends StatelessWidget {
             supportedLocales: appLocales,
             localizationsDelegates: appLocalizations,
             scaffoldMessengerKey: appMessenger,
+            navigatorKey: appNavigator,
             theme: themes.light,
             darkTheme: themes.dark,
             // When the system asks for more contrast, as GNOME's, Android's

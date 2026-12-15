@@ -17,6 +17,7 @@ import 'theme.dart';
 import 'updates.dart';
 import 'whats_new.dart';
 import 'l10n.dart';
+import 'widgets/problem_reports_view.dart';
 
 const repository = 'https://github.com/SuperFes/Miscord';
 
@@ -160,6 +161,8 @@ class AboutSection extends StatelessWidget {
               UpdateSettings(check: updates),
               const SizedBox(height: 20),
             ],
+            const ProblemReportsSection(),
+            const SizedBox(height: 20),
             AboutLink(
               icon: Icons.new_releases_outlined,
               title: context.l.changelog,

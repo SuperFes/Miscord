@@ -8,6 +8,9 @@ import 'l10n.dart';
 /// after the screen that started it was left.
 final appMessenger = GlobalKey<ScaffoldMessengerState>();
 
+/// The app's navigator, for a dialog from outside any screen.
+final appNavigator = GlobalKey<NavigatorState>();
+
 /// Says [text] in [appMessenger]'s bar, if there's one.
 void tellApp(String text, {SnackBarAction? action}) =>
     appMessenger.currentState?.showSnackBar(SnackBar(content: Text(text), action: action, persist: false));

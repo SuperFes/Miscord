@@ -6,6 +6,7 @@ mod android;
 pub mod api;
 mod frb_generated;
 mod logging;
+mod problems;
 #[cfg(any(target_os = "android", test))]
 mod screen_sound;
 mod video;

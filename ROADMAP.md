@@ -632,13 +632,14 @@ breaks, you can choose to tell us.
 - [ ] winget's manifest, submitted with each release
 
 ### Telling us when it breaks, if you choose
-- [ ] Crashes and errors kept on the device (the Rust panic, the Dart
+- [x] Crashes and errors kept on the device (the Rust panic, the Dart
       error, the last lines of the log), with nothing sent
-- [ ] On the next start, or in Settings → About: see exactly what would
+- [x] On the next start, or in Settings → About: see exactly what would
       be sent, take out anything, and send it, as a report to our own
-      collector (GlitchTip in the box, Sentry's protocol) or a prefilled
-      GitHub issue; never automatic unless you turn that on
-- [ ] Message text, names, room and user IDs and homeservers taken out
+      collector (Sentry's protocol, the PROBLEMS_DSN secret) or a
+      prefilled GitHub issue; never automatic unless you turn that on
+- [ ] GlitchTip in the box, to be that collector
+- [x] Message text, names, room and user IDs and homeservers taken out
       before anything is kept
 
 ## 0.31, what you're playing, and who with (released 2026-12-14)

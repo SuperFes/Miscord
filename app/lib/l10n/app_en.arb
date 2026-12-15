@@ -12456,5 +12456,57 @@
   "aChannel": "a channel",
   "@aChannel": {
     "description": "A room that has no name: as in \"linked a channel\"."
+  },
+  "miscordRanIntoAProblem": "Miscord ran into a problem last time. You can look at what happened, and send it if you like.",
+  "@miscordRanIntoAProblem": {
+    "description": "Shown on the start after something broke."
+  },
+  "review": "Review",
+  "@review": {
+    "description": "A button: look at a problem report."
+  },
+  "reportNotSent": "Couldn't send it. Try again, or post it as a GitHub issue.",
+  "@reportNotSent": {
+    "description": "A problem report that failed to send."
+  },
+  "reportSentThankYou": "Sent. Thank you!",
+  "@reportSentThankYou": {
+    "description": "After a problem report was sent."
+  },
+  "problemReport": "Problem report",
+  "@problemReport": {
+    "description": "A dialog: what went wrong, to send."
+  },
+  "problemReportHelp": "This is everything that would be sent. Names, message text, room and user IDs, servers and addresses were taken out already; take out anything else you'd rather not send.",
+  "@problemReportHelp": {
+    "description": "Above a problem report, which can be edited."
+  },
+  "asAGithubIssue": "As a GitHub issue",
+  "@asAGithubIssue": {
+    "description": "A button: post the problem report on GitHub."
+  },
+  "sendToMiscord": "Send to Miscord",
+  "@sendToMiscord": {
+    "description": "A button: send the problem report."
+  },
+  "problemReports": "Problem reports",
+  "@problemReports": {
+    "description": "Settings → About: a heading."
+  },
+  "problemReportsHelp": "When Miscord breaks, what went wrong is kept on this device, without names, messages or addresses. Nothing is sent unless you send it.",
+  "@problemReportsHelp": {
+    "description": "Settings → About: under Problem reports."
+  },
+  "nothingKept": "Nothing's gone wrong lately.",
+  "@nothingKept": {
+    "description": "Settings → About: no problem reports kept."
+  },
+  "sendThemByThemselves": "Send them by themselves",
+  "@sendThemByThemselves": {
+    "description": "A setting: problem reports are sent without asking."
+  },
+  "sendThemByThemselvesHelp": "Without asking each time. Off unless you turn it on.",
+  "@sendThemByThemselvesHelp": {
+    "description": "Under the setting to send problem reports without asking."
   }
 }

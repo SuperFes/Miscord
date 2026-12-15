@@ -1,0 +1,73 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/problem_reports.dart';
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('problems'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('who and what go; where it went wrong stays', () {
+    final said = scrub(
+      'couldn\'t send "see you at eight" to !abc:matrix.org for @kai:example.org '
+      '(\$Xy7_long_event_id_here_1234) via https://matrix.example.org/_matrix/x '
+      'from 192.168.1.20, token syt_bG9uZ3Rva2VuYmFzZTY0YmxhaGJsYWhibGFo, '
+      'at package:miscord/src/timeline/composer.dart:120, mxc://example.org/abc',
+    );
+    for (final gone in ['see you', 'abc:', 'kai', 'matrix.org', 'example.org', '192.168', 'syt_', 'Xy7']) {
+      expect(said, isNot(contains(gone)));
+    }
+    expect(said, contains('couldn\'t send'));
+    expect(said, contains('package:miscord/src/timeline/composer.dart:120'));
+  });
+
+  test('an error is kept scrubbed, once a minute, then deleted on asking', () async {
+    File('${dir.path}/miscord.log').writeAsStringSync(
+      '2026-12-15 INFO miscord: fine\n2026-12-15 WARN miscord_core: sync with @me:example.org stalled\n',
+    );
+    final reports = ProblemReports(logPath: () => '${dir.path}/miscord.log');
+    await reports.keep(StateError('no room !abc:example.org'), StackTrace.current);
+    await reports.keep(StateError('no room !abc:example.org'), StackTrace.current);
+    await reports.keep(const SocketException('offline'), null);
+    final pending = await reports.pending();
+    expect(pending, hasLength(1), reason: 'the same again soon after, and the network, aren\'t kept');
+    expect(pending.single.message, 'StateError: Bad state: no room <room>');
+    expect(await reports.logTail(), '2026-12-15 WARN miscord_core: sync with <user> stalled');
+    await reports.discard(pending.single.id);
+    expect(await reports.pending(), isEmpty);
+  });
+
+  test('a GitHub issue has the report in it', () {
+    final url = githubIssue('it broke');
+    expect(url.queryParameters['body'], '```\nit broke\n```');
+    expect(url.path, '/SuperFes/Miscord/issues/new');
+  });
+
+  test('sent to the collector as a Sentry event', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final got = <(String, String?, String)>[];
+    server.listen((request) async {
+      got.add((request.uri.path, request.headers.value('X-Sentry-Auth'), await utf8.decodeStream(request)));
+      request.response.statusCode = 200;
+      await request.response.close();
+    });
+    final sent = await sendToCollector(
+      'it broke',
+      version: 'Miscord 0.33.0',
+      dsn: 'http://key123@127.0.0.1:${server.port}/7',
+    );
+    expect(sent, isTrue);
+    expect(got.single.$1, '/api/7/envelope/');
+    expect(got.single.$2, contains('sentry_key=key123'));
+    final lines = got.single.$3.split('\n');
+    expect(jsonDecode(lines[2])['message']['formatted'], 'it broke');
+    expect(
+      await sendToCollector('x', version: 'v', dsn: ''),
+      isFalse,
+      reason: 'no collector, nothing sent',
+    );
+  });
+}

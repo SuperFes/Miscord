@@ -9394,4 +9394,48 @@ class LEn extends L {
 
   @override
   String get aChannel => 'a channel';
+
+  @override
+  String get miscordRanIntoAProblem =>
+      'Miscord ran into a problem last time. You can look at what happened, and send it if you like.';
+
+  @override
+  String get review => 'Review';
+
+  @override
+  String get reportNotSent =>
+      'Couldn\'t send it. Try again, or post it as a GitHub issue.';
+
+  @override
+  String get reportSentThankYou => 'Sent. Thank you!';
+
+  @override
+  String get problemReport => 'Problem report';
+
+  @override
+  String get problemReportHelp =>
+      'This is everything that would be sent. Names, message text, room and user IDs, servers and addresses were taken out already; take out anything else you\'d rather not send.';
+
+  @override
+  String get asAGithubIssue => 'As a GitHub issue';
+
+  @override
+  String get sendToMiscord => 'Send to Miscord';
+
+  @override
+  String get problemReports => 'Problem reports';
+
+  @override
+  String get problemReportsHelp =>
+      'When Miscord breaks, what went wrong is kept on this device, without names, messages or addresses. Nothing is sent unless you send it.';
+
+  @override
+  String get nothingKept => 'Nothing\'s gone wrong lately.';
+
+  @override
+  String get sendThemByThemselves => 'Send them by themselves';
+
+  @override
+  String get sendThemByThemselvesHelp =>
+      'Without asking each time. Off unless you turn it on.';
 }
