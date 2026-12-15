@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -125,6 +125,10 @@ sealed class EntryContent with _$EntryContent {
   /// A GIF or sticker from the GIF search, sent as its link.
   const factory EntryContent.gif(ExternalGif field0) = EntryContent_Gif;
   const factory EntryContent.poll(Poll field0) = EntryContent_Poll;
+
+  /// A place shared, once or live.
+  const factory EntryContent.location(SharedLocation field0) =
+      EntryContent_Location;
 
   /// A message announcing one of a server's events: shown as its card,
   /// `body` being what other apps show.
@@ -846,6 +850,67 @@ class SenderTime {
           runtimeType == other.runtimeType &&
           offsetMinutes == other.offsetMinutes &&
           zone == other.zone;
+}
+
+/// A place someone shared; see `miscord_core::location`.
+class SharedLocation {
+  /// Where, in degrees; none for a live one with no place sent yet.
+  final double? latitude;
+  final double? longitude;
+
+  /// How far off it may be, in metres.
+  final double? uncertaintyM;
+
+  /// What the place is, when the sender named it.
+  final String? description;
+
+  /// Where the sender is (or was), not a pin they dropped.
+  final bool own;
+
+  /// When it was there (ms since the epoch).
+  final BigInt? atMs;
+
+  /// Shared live: until when (ms since the epoch).
+  final BigInt? liveUntil;
+
+  /// Shared live and still going.
+  final bool live;
+
+  const SharedLocation({
+    this.latitude,
+    this.longitude,
+    this.uncertaintyM,
+    this.description,
+    required this.own,
+    this.atMs,
+    this.liveUntil,
+    required this.live,
+  });
+
+  @override
+  int get hashCode =>
+      latitude.hashCode ^
+      longitude.hashCode ^
+      uncertaintyM.hashCode ^
+      description.hashCode ^
+      own.hashCode ^
+      atMs.hashCode ^
+      liveUntil.hashCode ^
+      live.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SharedLocation &&
+          runtimeType == other.runtimeType &&
+          latitude == other.latitude &&
+          longitude == other.longitude &&
+          uncertaintyM == other.uncertaintyM &&
+          description == other.description &&
+          own == other.own &&
+          atMs == other.atMs &&
+          liveUntil == other.liveUntil &&
+          live == other.live;
 }
 
 /// A warning about who really sent a message.

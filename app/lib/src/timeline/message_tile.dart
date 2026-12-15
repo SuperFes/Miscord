@@ -41,6 +41,7 @@ import 'link_preview.dart';
 import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
+import 'location_card.dart';
 import 'pins.dart';
 import 'polls.dart' show AnonymousPollActions, AnonymousPollCard, PollCard;
 import 'thread_reads.dart';
@@ -1576,7 +1577,10 @@ class _Content extends StatelessWidget {
           valueListenable: gifsEnabled,
           builder: (context, shown, _) => switch (shown) {
             false => _text(context, body: gif.link, style: base),
-            true when actions.blurMedia => SensitiveMedia(id: '${event.id}', child: ExternalGifView(gif: gif)),
+            true when actions.blurMedia => SensitiveMedia(
+              id: '${event.id}',
+              child: ExternalGifView(gif: gif),
+            ),
             true => ExternalGifView(gif: gif),
           },
         );
@@ -1584,6 +1588,8 @@ class _Content extends StatelessWidget {
         return actions.eventCard?.call(serverId, id, body) ?? _text(context, body: body, style: base);
       case EntryContent_VerificationRequest(:final to):
         return actions.verificationCard?.call(event, to) ?? Text('Asked $to to verify', style: faint);
+      case EntryContent_Location(field0: final place):
+        return LocationCard(location: place, sender: name, onOpenLink: (href) => actions.openLink(context, href));
       case EntryContent_Poll(field0: final poll)
           when poll.anonymous != null && actions.anonymousPolls != null && event.id is ItemId_Event:
         return AnonymousPollCard(

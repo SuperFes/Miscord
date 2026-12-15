@@ -41,10 +41,13 @@ to install. Everything not listed here comes after.
       Foundation) and screen sharing; DM calls that start with the camera
       on, ringing as video calls; Android's camera kept going in the
       background
-- [ ] **Shared locations**: a location message from Element or another
-      app (`m.location`, `geo:`) shown as a card with the place and a
-      link to open it in a maps app or OpenStreetMap, rather than as text.
-      Sharing our own, and live location, come later (section 7)
+- [x] **Shared locations** (0.32): a location message from Element or
+      another app (`m.location`, `geo:`, MSC3488's name and pin) shown as
+      a card with the place and a link to open it in a maps app or
+      OpenStreetMap, rather than as text; others' live locations (MSC3672)
+      too, with the newest place and how long it's shared. No map drawn,
+      so no tile server learns where anyone is. Sharing our own, and live
+      location, come later (section 7)
 
 **Matrix's newer pieces**
 

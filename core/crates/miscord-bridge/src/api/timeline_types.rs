@@ -136,6 +136,8 @@ pub enum EntryContent {
     /// A GIF or sticker from the GIF search, sent as its link.
     Gif(ExternalGif),
     Poll(Poll),
+    /// A place shared, once or live.
+    Location(SharedLocation),
     /// A message announcing one of a server's events: shown as its card,
     /// `body` being what other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
@@ -443,6 +445,7 @@ impl From<core::EntryContent> for EntryContent {
                 ends_at: p.ends_at,
                 anonymous: p.anonymous,
             }),
+            C::Location(l) => Self::Location(l.into()),
             C::Redacted => Self::Redacted,
             C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },
             C::Notice { text, room } => Self::Notice { text, room },
@@ -568,6 +571,42 @@ impl From<miscord_core::emotes::PackImage> for PackImage {
             emoticon: i.emoticon,
             sticker: i.sticker,
         }
+    }
+}
+
+/// A place someone shared; see `miscord_core::location`.
+#[derive(Debug, Clone)]
+pub struct SharedLocation {
+    /// Where, in degrees; none for a live one with no place sent yet.
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
+    /// How far off it may be, in metres.
+    pub uncertainty_m: Option<f64>,
+    /// What the place is, when the sender named it.
+    pub description: Option<String>,
+    /// Where the sender is (or was), not a pin they dropped.
+    pub own: bool,
+    /// When it was there (ms since the epoch).
+    pub at_ms: Option<u64>,
+    /// Shared live: until when (ms since the epoch).
+    pub live_until: Option<u64>,
+    /// Shared live and still going.
+    pub live: bool,
+}
+
+impl From<miscord_core::location::Location> for SharedLocation {
+    fn from(l: miscord_core::location::Location) -> Self {
+        let miscord_core::location::Location {
+            latitude,
+            longitude,
+            uncertainty_m,
+            description,
+            own,
+            at_ms,
+            live_until,
+            live,
+        } = l;
+        Self { latitude, longitude, uncertainty_m, description, own, at_ms, live_until, live }
     }
 }
 

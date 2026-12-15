@@ -27060,6 +27060,11 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 return crate::api::timeline_types::EntryContent::Poll(var_field0);
             }
             5 => {
+                let mut var_field0 =
+                    <crate::api::timeline_types::SharedLocation>::sse_decode(deserializer);
+                return crate::api::timeline_types::EntryContent::Location(var_field0);
+            }
+            6 => {
                 let mut var_serverId = <String>::sse_decode(deserializer);
                 let mut var_event = <String>::sse_decode(deserializer);
                 let mut var_body = <String>::sse_decode(deserializer);
@@ -27069,23 +27074,23 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     body: var_body,
                 };
             }
-            6 => {
+            7 => {
                 let mut var_to = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::VerificationRequest {
                     to: var_to,
                 };
             }
-            7 => {
+            8 => {
                 return crate::api::timeline_types::EntryContent::Redacted;
             }
-            8 => {
+            9 => {
                 let mut var_reason =
                     <crate::api::timeline_types::Undecryptable>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::UnableToDecrypt {
                     reason: var_reason,
                 };
             }
-            9 => {
+            10 => {
                 let mut var_text = <String>::sse_decode(deserializer);
                 let mut var_room = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Notice {
@@ -27093,10 +27098,10 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     room: var_room,
                 };
             }
-            10 => {
+            11 => {
                 return crate::api::timeline_types::EntryContent::Joined;
             }
-            11 => {
+            12 => {
                 let mut var_description = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Unsupported {
                     description: var_description,
@@ -27391,6 +27396,13 @@ impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
     }
 }
 
@@ -29526,6 +29538,17 @@ impl SseDecode for Option<crate::api::server_events::EventRepeat> {
     }
 }
 
+impl SseDecode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::timeline_types::Forwarded> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -31353,6 +31376,30 @@ impl SseDecode for crate::api::types::SessionEvent {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::SharedLocation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_latitude = <Option<f64>>::sse_decode(deserializer);
+        let mut var_longitude = <Option<f64>>::sse_decode(deserializer);
+        let mut var_uncertaintyM = <Option<f64>>::sse_decode(deserializer);
+        let mut var_description = <Option<String>>::sse_decode(deserializer);
+        let mut var_own = <bool>::sse_decode(deserializer);
+        let mut var_atMs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_liveUntil = <Option<u64>>::sse_decode(deserializer);
+        let mut var_live = <bool>::sse_decode(deserializer);
+        return crate::api::timeline_types::SharedLocation {
+            latitude: var_latitude,
+            longitude: var_longitude,
+            uncertainty_m: var_uncertaintyM,
+            description: var_description,
+            own: var_own,
+            at_ms: var_atMs,
+            live_until: var_liveUntil,
+            live: var_live,
+        };
     }
 }
 
@@ -35782,33 +35829,36 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
             crate::api::timeline_types::EntryContent::Poll(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::timeline_types::EntryContent::Location(field0) => {
+                [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::timeline_types::EntryContent::EventAnnouncement {
                 server_id,
                 event,
                 body,
             } => [
-                5.into_dart(),
+                6.into_dart(),
                 server_id.into_into_dart().into_dart(),
                 event.into_into_dart().into_dart(),
                 body.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
-                [6.into_dart(), to.into_into_dart().into_dart()].into_dart()
+                [7.into_dart(), to.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::Redacted => [7.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Redacted => [8.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                [8.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+                [9.into_dart(), reason.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => [
-                9.into_dart(),
+                10.into_dart(),
                 text.into_into_dart().into_dart(),
                 room.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::timeline_types::EntryContent::Joined => [10.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Joined => [11.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                [11.into_dart(), description.into_into_dart().into_dart()].into_dart()
+                [12.into_dart(), description.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -38842,6 +38892,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SessionEvent>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::SharedLocation {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.latitude.into_into_dart().into_dart(),
+            self.longitude.into_into_dart().into_dart(),
+            self.uncertainty_m.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.own.into_into_dart().into_dart(),
+            self.at_ms.into_into_dart().into_dart(),
+            self.live_until.into_into_dart().into_dart(),
+            self.live.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::SharedLocation
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::SharedLocation>
+    for crate::api::timeline_types::SharedLocation
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::SharedLocation {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Shield {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -41004,37 +41081,41 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <i32>::sse_encode(4, serializer);
                 <crate::api::timeline_types::Poll>::sse_encode(field0, serializer);
             }
+            crate::api::timeline_types::EntryContent::Location(field0) => {
+                <i32>::sse_encode(5, serializer);
+                <crate::api::timeline_types::SharedLocation>::sse_encode(field0, serializer);
+            }
             crate::api::timeline_types::EntryContent::EventAnnouncement {
                 server_id,
                 event,
                 body,
             } => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <String>::sse_encode(server_id, serializer);
                 <String>::sse_encode(event, serializer);
                 <String>::sse_encode(body, serializer);
             }
             crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(to, serializer);
             }
             crate::api::timeline_types::EntryContent::Redacted => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(8, serializer);
             }
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <crate::api::timeline_types::Undecryptable>::sse_encode(reason, serializer);
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
                 <String>::sse_encode(text, serializer);
                 <Option<String>>::sse_encode(room, serializer);
             }
             crate::api::timeline_types::EntryContent::Joined => {
-                <i32>::sse_encode(10, serializer);
+                <i32>::sse_encode(11, serializer);
             }
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                <i32>::sse_encode(11, serializer);
+                <i32>::sse_encode(12, serializer);
                 <String>::sse_encode(description, serializer);
             }
             _ => {
@@ -41239,6 +41320,13 @@ impl SseEncode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -42883,6 +42971,16 @@ impl SseEncode for Option<crate::api::server_events::EventRepeat> {
     }
 }
 
+impl SseEncode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::timeline_types::Forwarded> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -44275,6 +44373,20 @@ impl SseEncode for crate::api::types::SessionEvent {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::SharedLocation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.latitude, serializer);
+        <Option<f64>>::sse_encode(self.longitude, serializer);
+        <Option<f64>>::sse_encode(self.uncertainty_m, serializer);
+        <Option<String>>::sse_encode(self.description, serializer);
+        <bool>::sse_encode(self.own, serializer);
+        <Option<u64>>::sse_encode(self.at_ms, serializer);
+        <Option<u64>>::sse_encode(self.live_until, serializer);
+        <bool>::sse_encode(self.live, serializer);
     }
 }
 

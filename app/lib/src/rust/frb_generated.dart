@@ -20403,6 +20403,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   Forwarded dco_decode_box_autoadd_forwarded(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_forwarded(raw);
@@ -20586,6 +20592,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_server_tag(raw);
+  }
+
+  @protected
+  SharedLocation dco_decode_box_autoadd_shared_location(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_shared_location(raw);
   }
 
   @protected
@@ -21302,27 +21314,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return EntryContent_Poll(dco_decode_box_autoadd_poll(raw[1]));
       case 5:
+        return EntryContent_Location(
+          dco_decode_box_autoadd_shared_location(raw[1]),
+        );
+      case 6:
         return EntryContent_EventAnnouncement(
           serverId: dco_decode_String(raw[1]),
           event: dco_decode_String(raw[2]),
           body: dco_decode_String(raw[3]),
         );
-      case 6:
-        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
       case 7:
-        return EntryContent_Redacted();
+        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
       case 8:
+        return EntryContent_Redacted();
+      case 9:
         return EntryContent_UnableToDecrypt(
           reason: dco_decode_undecryptable(raw[1]),
         );
-      case 9:
+      case 10:
         return EntryContent_Notice(
           text: dco_decode_String(raw[1]),
           room: dco_decode_opt_String(raw[2]),
         );
-      case 10:
-        return EntryContent_Joined();
       case 11:
+        return EntryContent_Joined();
+      case 12:
         return EntryContent_Unsupported(description: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -21518,6 +21534,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
   }
@@ -22821,6 +22843,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_forwarded(raw);
@@ -24068,6 +24096,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  SharedLocation dco_decode_shared_location(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return SharedLocation(
+      latitude: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      longitude: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      uncertaintyM: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      description: dco_decode_opt_String(arr[3]),
+      own: dco_decode_bool(arr[4]),
+      atMs: dco_decode_opt_box_autoadd_u_64(arr[5]),
+      liveUntil: dco_decode_opt_box_autoadd_u_64(arr[6]),
+      live: dco_decode_bool(arr[7]),
+    );
   }
 
   @protected
@@ -25644,6 +25690,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
   Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_forwarded(deserializer));
@@ -25857,6 +25909,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_server_tag(deserializer));
+  }
+
+  @protected
+  SharedLocation sse_decode_box_autoadd_shared_location(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_shared_location(deserializer));
   }
 
   @protected
@@ -26656,6 +26716,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_field0 = sse_decode_box_autoadd_poll(deserializer);
         return EntryContent_Poll(var_field0);
       case 5:
+        var var_field0 = sse_decode_box_autoadd_shared_location(deserializer);
+        return EntryContent_Location(var_field0);
+      case 6:
         var var_serverId = sse_decode_String(deserializer);
         var var_event = sse_decode_String(deserializer);
         var var_body = sse_decode_String(deserializer);
@@ -26664,21 +26727,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           event: var_event,
           body: var_body,
         );
-      case 6:
+      case 7:
         var var_to = sse_decode_String(deserializer);
         return EntryContent_VerificationRequest(to: var_to);
-      case 7:
-        return EntryContent_Redacted();
       case 8:
+        return EntryContent_Redacted();
+      case 9:
         var var_reason = sse_decode_undecryptable(deserializer);
         return EntryContent_UnableToDecrypt(reason: var_reason);
-      case 9:
+      case 10:
         var var_text = sse_decode_String(deserializer);
         var var_room = sse_decode_opt_String(deserializer);
         return EntryContent_Notice(text: var_text, room: var_room);
-      case 10:
-        return EntryContent_Joined();
       case 11:
+        return EntryContent_Joined();
+      case 12:
         var var_description = sse_decode_String(deserializer);
         return EntryContent_Unsupported(description: var_description);
       default:
@@ -26926,6 +26989,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double sse_decode_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat32();
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
   }
 
   @protected
@@ -28941,6 +29010,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(
     SseDeserializer deserializer,
   ) {
@@ -30514,6 +30594,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  SharedLocation sse_decode_shared_location(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_latitude = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_longitude = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_uncertaintyM = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_description = sse_decode_opt_String(deserializer);
+    var var_own = sse_decode_bool(deserializer);
+    var var_atMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_liveUntil = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_live = sse_decode_bool(deserializer);
+    return SharedLocation(
+      latitude: var_latitude,
+      longitude: var_longitude,
+      uncertaintyM: var_uncertaintyM,
+      description: var_description,
+      own: var_own,
+      atMs: var_atMs,
+      liveUntil: var_liveUntil,
+      live: var_live,
+    );
   }
 
   @protected
@@ -32384,6 +32487,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_forwarded(
     Forwarded self,
     SseSerializer serializer,
@@ -32648,6 +32757,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_server_tag(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_shared_location(
+    SharedLocation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_shared_location(self, serializer);
   }
 
   @protected
@@ -33294,31 +33412,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case EntryContent_Poll(field0: final field0):
         sse_encode_i_32(4, serializer);
         sse_encode_box_autoadd_poll(field0, serializer);
+      case EntryContent_Location(field0: final field0):
+        sse_encode_i_32(5, serializer);
+        sse_encode_box_autoadd_shared_location(field0, serializer);
       case EntryContent_EventAnnouncement(
         serverId: final serverId,
         event: final event,
         body: final body,
       ):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_String(serverId, serializer);
         sse_encode_String(event, serializer);
         sse_encode_String(body, serializer);
       case EntryContent_VerificationRequest(to: final to):
-        sse_encode_i_32(6, serializer);
+        sse_encode_i_32(7, serializer);
         sse_encode_String(to, serializer);
       case EntryContent_Redacted():
-        sse_encode_i_32(7, serializer);
-      case EntryContent_UnableToDecrypt(reason: final reason):
         sse_encode_i_32(8, serializer);
+      case EntryContent_UnableToDecrypt(reason: final reason):
+        sse_encode_i_32(9, serializer);
         sse_encode_undecryptable(reason, serializer);
       case EntryContent_Notice(text: final text, room: final room):
-        sse_encode_i_32(9, serializer);
+        sse_encode_i_32(10, serializer);
         sse_encode_String(text, serializer);
         sse_encode_opt_String(room, serializer);
       case EntryContent_Joined():
-        sse_encode_i_32(10, serializer);
-      case EntryContent_Unsupported(description: final description):
         sse_encode_i_32(11, serializer);
+      case EntryContent_Unsupported(description: final description):
+        sse_encode_i_32(12, serializer);
         sse_encode_String(description, serializer);
     }
   }
@@ -33482,6 +33603,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat32(self);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
   }
 
   @protected
@@ -35211,6 +35338,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
     SseSerializer serializer,
@@ -36442,6 +36579,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(1, serializer);
         sse_encode_bool(softLogout, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_shared_location(
+    SharedLocation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.latitude, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.longitude, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.uncertaintyM, serializer);
+    sse_encode_opt_String(self.description, serializer);
+    sse_encode_bool(self.own, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.atMs, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.liveUntil, serializer);
+    sse_encode_bool(self.live, serializer);
   }
 
   @protected

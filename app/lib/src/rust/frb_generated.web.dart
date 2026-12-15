@@ -549,6 +549,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
   Forwarded dco_decode_box_autoadd_forwarded(dynamic raw);
 
   @protected
@@ -640,6 +643,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw);
+
+  @protected
+  SharedLocation dco_decode_box_autoadd_shared_location(dynamic raw);
 
   @protected
   Shield dco_decode_box_autoadd_shield(dynamic raw);
@@ -841,6 +847,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
 
   @protected
   Forwarded dco_decode_forwarded(dynamic raw);
@@ -1319,6 +1328,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventRepeat? dco_decode_opt_box_autoadd_event_repeat(dynamic raw);
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
 
   @protected
@@ -1637,6 +1649,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionEvent dco_decode_session_event(dynamic raw);
+
+  @protected
+  SharedLocation dco_decode_shared_location(dynamic raw);
 
   @protected
   Shield dco_decode_shield(dynamic raw);
@@ -2258,6 +2273,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExternalGif sse_decode_box_autoadd_external_gif(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -2365,6 +2383,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer);
+
+  @protected
+  SharedLocation sse_decode_box_autoadd_shared_location(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Shield sse_decode_box_autoadd_shield(SseDeserializer deserializer);
@@ -2586,6 +2609,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
   Forwarded sse_decode_forwarded(SseDeserializer deserializer);
@@ -3144,6 +3170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -3508,6 +3537,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionEvent sse_decode_session_event(SseDeserializer deserializer);
+
+  @protected
+  SharedLocation sse_decode_shared_location(SseDeserializer deserializer);
 
   @protected
   Shield sse_decode_shield(SseDeserializer deserializer);
@@ -4239,6 +4271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_forwarded(
     Forwarded self,
     SseSerializer serializer,
@@ -4409,6 +4444,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_server_tag(
     ServerTag self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_shared_location(
+    SharedLocation self,
     SseSerializer serializer,
   );
 
@@ -4696,6 +4737,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
@@ -5435,6 +5479,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
     SseSerializer serializer,
@@ -5874,6 +5921,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shared_location(
+    SharedLocation self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_shield(Shield self, SseSerializer serializer);

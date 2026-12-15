@@ -77,6 +77,7 @@ pub mod gifs;
 pub mod history_share;
 pub mod link_preview;
 pub mod live;
+pub mod location;
 pub mod lockdown;
 pub mod mentions;
 pub mod net;

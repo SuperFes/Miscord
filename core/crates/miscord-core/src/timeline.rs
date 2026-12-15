@@ -132,6 +132,8 @@ pub enum EntryContent {
     /// [`crate::gifs`].
     Gif(crate::gifs::ExternalGif),
     Poll(crate::polls::Poll),
+    /// A place shared, once or live; see [`crate::location`].
+    Location(crate::location::Location),
     /// A message announcing one of a server's events, drawn as its card;
     /// `body` is the text other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
@@ -841,6 +843,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
+        EntryContent::Location(place) => crate::location::summary(&place),
         EntryContent::EventAnnouncement { body, .. } => body.lines().next().unwrap_or_default().to_owned(),
         EntryContent::VerificationRequest { .. } => "Asked to verify".into(),
         EntryContent::Redacted => "Message deleted".into(),
@@ -942,6 +945,10 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 }),
             },
         ),
+        MessageType::Location(l) => match crate::location::of_message(l) {
+            Some(place) => EntryContent::Location(place),
+            None => text(&l.body, None, false, false),
+        },
         MessageType::File(f) => media(
             MediaKind::File,
             MediaParts {
@@ -1026,6 +1033,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
             MsgLikeKind::Poll(p) => EntryContent::Poll(crate::polls::of(p, matrix_sdk::ruma::user_id!("@nobody:invalid"), None)),
             MsgLikeKind::Redacted => EntryContent::Redacted,
             MsgLikeKind::UnableToDecrypt(message) => EntryContent::UnableToDecrypt { reason: undecryptable(message) },
+            MsgLikeKind::LiveLocation(state) => EntryContent::Location(crate::location::of_live(state)),
             _ => EntryContent::Unsupported { description: "Unsupported message".into() },
         },
         TimelineItemContent::MembershipChange(m) => {

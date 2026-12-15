@@ -9172,3 +9172,49 @@ async fn a_join_gate_reaches_those_who_join_after_it() {
     }
     assert!(gone, "no gate once it's taken away");
 }
+
+/// A place shared from Element arrives as a location, not as its text:
+/// the name it was given, whose it is and where.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shared_place_arrives_as_a_location() {
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "placer").await;
+    let bob = register(&hs, "finder").await;
+    let room = create_room(&alice, "places", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room).await.unwrap();
+    alice.sync_once(Default::default()).await.unwrap();
+    let content = serde_json::json!({
+        "msgtype": "m.location",
+        "body": "Location geo:51.5,-0.12;u=20 at 2026-12-14T10:00:00.000Z",
+        "geo_uri": "geo:51.5,-0.12;u=20",
+        "org.matrix.msc3488.location": {"uri": "geo:51.5,-0.12;u=20", "description": "Big Ben"},
+        "org.matrix.msc3488.asset": {"type": "m.pin"},
+    });
+    alice.get_room(&room).unwrap().send_raw("m.room.message", content).await.unwrap();
+
+    let finding = start(&hs, &localpart(&bob), &scratch_dir(), true).await;
+    let mut timeline = None;
+    for _ in 0..100 {
+        if let Ok(t) = finding.timeline(room.as_str(), TimelineKind::Standalone, None).await {
+            timeline = Some(t);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let timeline = timeline.expect("the room, synced");
+    let place = |entries: &[TimelineEntry]| {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) => match &ev.content {
+                EntryContent::Location(place) => Some(place.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    wait_for_entries(&timeline, "the place", |e| place(e).is_some()).await;
+    let place = place(&timeline.subscribe().await.0).unwrap();
+    assert_eq!((place.latitude, place.longitude, place.uncertainty_m), (Some(51.5), Some(-0.12), Some(20.0)));
+    assert_eq!(place.description.as_deref(), Some("Big Ben"));
+    assert!(!place.own && place.live_until.is_none());
+}
