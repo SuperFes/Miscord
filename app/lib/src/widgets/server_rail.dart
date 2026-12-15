@@ -31,6 +31,7 @@ class ServerRail extends StatefulWidget {
     this.pinnedDms = const [],
     this.dmActions,
     this.invites = 0,
+    this.catchUp = 0,
     this.onOpenDm,
     this.onDiscover,
     this.actions,
@@ -69,6 +70,10 @@ class ServerRail extends StatefulWidget {
 
   /// Pending invites, counted on the Home icon.
   final int invites;
+
+  /// Conversations Catch up has, shown on the Home icon as a server with
+  /// something unread is, since Catch up is found there.
+  final int catchUp;
 
   /// Selected server's space ID, or null for home.
   final String? selected;
@@ -470,7 +475,8 @@ class _ServerRailState extends State<ServerRail> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final ServerRail(:selected, :invites, :onSelect, :directMessages, :onOpenDm, :onAddServer, :onDiscover) = widget;
+    final ServerRail(:selected, :invites, :catchUp, :onSelect, :directMessages, :onOpenDm, :onAddServer, :onDiscover) =
+        widget;
     final items = railItems(_servers, widget.folders);
     final byId = {for (final d in directMessages) d.roomId: d};
     final pinned = [for (final id in widget.pinnedDms) ?byId[id]];
@@ -491,6 +497,7 @@ class _ServerRailState extends State<ServerRail> {
           RailIcon(
             tooltip: context.l.home,
             selected: selected == null,
+            unread: catchUp > 0,
             mentions: invites,
             onTap: () => onSelect(null),
             child: const Icon(Icons.forum_rounded, size: 26),

@@ -2807,6 +2807,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           pinnedDms: _list?.pinnedDms ?? const [],
                                           dmActions: _dmActions,
                                           invites: _list?.invites.length ?? 0,
+                                          catchUp: _unreadRooms.length,
                                           selected: _serverId,
                                           onSelect: (id) {
                                             _settlePlace();

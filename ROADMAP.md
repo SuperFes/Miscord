@@ -600,8 +600,10 @@ than one window on the desktop, and bots with buttons.
       is in, and the desktop leaves quietly, nobody seeing you drop
 
 ### Polish from 0.33's first days
-- [ ] Catch up in reach on a phone: its count on the Home icon, and from
-      the top of a conversation
+- [x] Catch up in reach on a phone: the Home icon marked while it has
+      something, as a server with something unread is (its count was
+      already in a conversation's top bar on a phone); its icon no longer
+      draws a dot of its own
 - [ ] Every count and badge (Catch up, Welcome back, the rail, Mentions,
       the app's icon) changes as soon as something's read, here or on
       another device, checked by tests
