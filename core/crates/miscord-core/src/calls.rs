@@ -225,7 +225,7 @@ impl Listener {
         let client = room.client();
         let device = format!("{}{LISTENING}", client.device_id().ok_or(Error::NotLoggedIn)?);
         let room_id = room.room_id().to_string();
-        let service_url = livekit_service_url(&client).await?;
+        let (service_url, _) = call_focus(room, &device).await?;
         let (url, jwt) = sfu_token_as(&client, &service_url, &room_id, &device).await?;
         let mut options = RoomOptions::default();
         options.auto_subscribe = true;
@@ -356,7 +356,8 @@ pub(crate) fn now_ms() -> u64 {
 
 /// Our membership, as Element Call writes it: joined at `created_ts`, and
 /// over `expires` after that.
-fn membership(user: &UserId, device: &str, service_url: &str, created_ts: u64, expires: Duration) -> Value {
+fn membership(user: &UserId, device: &str, foci: &[String], created_ts: u64, expires: Duration) -> Value {
+    let foci: Vec<Value> = foci.iter().map(|url| json!({ "type": "livekit", "livekit_service_url": url })).collect();
     json!({
         "application": "m.call",
         "call_id": "",
@@ -366,8 +367,8 @@ fn membership(user: &UserId, device: &str, service_url: &str, created_ts: u64, e
         "created_ts": created_ts,
         "expires": expires.as_millis() as u64,
         "m.call.intent": "audio",
-        "focus_active": { "type": "livekit", "focus_selection": "multi_sfu" },
-        "foci_preferred": [{ "type": "livekit", "livekit_service_url": service_url }],
+        "focus_active": { "type": "livekit", "focus_selection": "oldest_membership" },
+        "foci_preferred": foci,
     })
 }
 
@@ -397,22 +398,62 @@ fn call_member(json: &Value, now: u64) -> Option<CallMember> {
     Some(CallMember { user, device: OwnedDeviceId::from(device), joined })
 }
 
-/// Who's in the call in `room`, from their memberships.
-pub async fn call_members(room: &Room) -> Vec<CallMember> {
+/// The call memberships in `room`, as JSON.
+async fn membership_events(room: &Room) -> Vec<Value> {
     let Ok(events) = room.get_state_events(MEMBER_EVENT.into()).await else {
         return Vec::new();
     };
-    let now = now_ms();
     events
         .into_iter()
-        .filter_map(|raw| {
-            let json: Value = match raw {
-                matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(e) => e.deserialize_as().ok()?,
-                _ => return None,
-            };
-            call_member(&json, now)
+        .filter_map(|raw| match raw {
+            matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(e) => e.deserialize_as().ok(),
+            _ => None,
         })
         .collect()
+}
+
+/// Who's in the call in `room`, from their memberships.
+pub async fn call_members(room: &Room) -> Vec<CallMember> {
+    let now = now_ms();
+    membership_events(room).await.iter().filter_map(|json| call_member(json, now)).collect()
+}
+
+/// The first LiveKit JWT service a membership prefers.
+fn preferred_focus(json: &Value) -> Option<String> {
+    json["content"]["foci_preferred"].as_array()?.iter().find_map(|f| {
+        let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
+        livekit.then(|| f["livekit_service_url"].as_str()).flatten().map(|u| u.trim_end_matches('/').to_owned())
+    })
+}
+
+/// The LiveKit JWT service of whoever has been in the call longest, other
+/// than `us` (a membership of ours left from before): everyone has to be
+/// on one LiveKit server to see and hear each other, and people from other
+/// homeservers would otherwise each go to their own.
+fn oldest_focus(events: &[Value], us: (&UserId, &str), now: u64) -> Option<String> {
+    events
+        .iter()
+        .filter_map(|json| {
+            let member = call_member(json, now)?;
+            let ours = member.user == us.0 && member.device.as_str() == us.1;
+            (!ours).then_some((member.joined, json))
+        })
+        .filter_map(|(joined, json)| Some((joined, preferred_focus(json)?)))
+        .min_by_key(|(joined, _)| *joined)
+        .map(|(_, focus)| focus)
+}
+
+/// The LiveKit JWT service to join `room`'s call through: the oldest
+/// member's, or our homeserver's for a call nobody's in. Also our
+/// homeserver's own, for our membership to offer after it.
+async fn call_focus(room: &Room, device: &str) -> Result<(String, Option<String>)> {
+    let client = room.client();
+    let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
+    let own = livekit_service_url(&client).await;
+    match oldest_focus(&membership_events(room).await, (&user, device), now_ms()) {
+        Some(focus) => Ok((focus, own.ok())),
+        None => own.map(|own| (own, None)),
+    }
 }
 
 /// Who's in the call in `room`, as (user, device).
@@ -1025,9 +1066,12 @@ impl Call {
         let room_id = room.room_id().to_string();
         info!(%room_id, "joining the call");
         may_join(room, &user).await?;
-        let service_url = livekit_service_url(&client)
+        let (service_url, own) = call_focus(room, &device)
             .await
             .inspect_err(|e| warn!(%room_id, "no LiveKit service for the call: {e}"))?;
+        // The one we're on first, so whoever's left once the others have
+        // gone keeps the call there; then our own, as Element Call offers.
+        let foci: Vec<String> = std::iter::once(service_url.clone()).chain(own.filter(|own| *own != service_url)).collect();
         info!(%room_id, service_url, "asking for the call's token");
         let (url, jwt) = sfu_token(&client, &service_url, &room_id)
             .await
@@ -1084,7 +1128,7 @@ impl Call {
         };
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
-        let content = Raw::new(&membership(&user, &device, &service_url, created_ts, expires))?.cast_unchecked();
+        let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires))?.cast_unchecked();
         // A DM's call rings the others when we start it, as Discord does.
         let ring = room.is_direct().await.unwrap_or(false)
             && room.active_room_call_participants().iter().all(|u| *u == user);
@@ -1167,12 +1211,12 @@ impl Call {
             if delay_id.is_none() {
                 let room = room.clone();
                 let state_key = state_key.clone();
-                let (user, device, service_url) = (user.clone(), device.clone(), service_url.clone());
+                let (user, device, foci) = (user.clone(), device.clone(), foci.clone());
                 tasks.push(tokio::spawn(async move {
                     loop {
                         tokio::time::sleep(RENEW).await;
                         let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
-                        let content = membership(&user, &device, &service_url, created_ts, expires);
+                        let content = membership(&user, &device, &foci, created_ts, expires);
                         let sent = match Raw::new(&content) {
                             Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
                             Err(e) => Some(e.into()),
@@ -1978,6 +2022,29 @@ impl MicTest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn everyone_joins_the_oldest_members_livekit() {
+        let member = |sender: &str, device: &str, joined: u64, url: &str| {
+            json!({ "sender": sender, "content": {
+                "device_id": device, "created_ts": joined, "expires": 900_000,
+                "foci_preferred": [{ "type": "livekit", "livekit_service_url": format!("{url}/") }],
+            }})
+        };
+        let me = UserId::parse("@aaron:miscord.me").unwrap();
+        let events = [
+            member("@bro:matrix.org", "B", 2000, "https://livekit-jwt.call.matrix.org"),
+            member("@pal:example.org", "P", 3000, "https://rtc.example.org"),
+            // Ours, left over from before we restarted: not who to follow.
+            member("@aaron:miscord.me", "A", 1000, "https://rtc.miscord.me/livekit/jwt"),
+        ];
+        assert_eq!(oldest_focus(&events, (&me, "A"), 4000).as_deref(), Some("https://livekit-jwt.call.matrix.org"));
+        // Our other device counts.
+        assert_eq!(oldest_focus(&events, (&me, "OTHER"), 4000).as_deref(), Some("https://rtc.miscord.me/livekit/jwt"));
+        // Run out, or nobody there: our own homeserver's.
+        assert_eq!(oldest_focus(&events[..1], (&me, "A"), 1_000_000), None);
+        assert_eq!(oldest_focus(&[], (&me, "A"), 4000), None);
+    }
 
     #[test]
     fn a_member_is_their_join_and_runs_out() {
