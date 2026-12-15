@@ -12554,5 +12554,37 @@
         "type": "Object"
       }
     }
+  },
+  "someoneAsksToJoin": "Someone asks to join",
+  "@someoneAsksToJoin": {
+    "description": "A notification with its details hidden: someone knocked on a server or room you can let them into"
+  },
+  "nameAsksToJoin": "{name} asks to join",
+  "@nameAsksToJoin": {
+    "description": "A notification: someone knocked on a server or room you can let them into",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameInvitedYouToJoin": "{name} invited you to join",
+  "@nameInvitedYouToJoin": {
+    "description": "A notification for an invite",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "peopleAskingToJoin": "{count, plural, =1{{count} person is asking to join} other{{count} people are asking to join}}",
+  "@peopleAskingToJoin": {
+    "description": "On a server's channel list, for those who can let them in",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

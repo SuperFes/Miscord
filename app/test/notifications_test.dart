@@ -71,6 +71,34 @@ void main() {
       expect((t.title, t.conversation), ('Mira', null));
     });
 
+    test('someone asking to join says who and where, and opens who\'s asking', () {
+      final n = MessageNotification(
+        roomId: '!haven:example.org',
+        eventId: r'$knock',
+        senderId: '@ava:example.org',
+        senderName: 'Ava',
+        roomName: 'Nerd Haven',
+        isDirect: false,
+        body: 'Asks to join',
+        highlight: true,
+        invite: false,
+        timestamp: BigInt.from(1795842266000),
+        joinRequest: true,
+      );
+      final shown = notificationText(n, (channel: null, server: 'Nerd Haven'));
+      expect((shown.title, shown.body), ('Nerd Haven', 'Ava asks to join'));
+      expect(
+        notificationText(n, (channel: null, server: null), content: NotificationContent.sender).body,
+        'Ava asks to join',
+        reason: 'who is the point of it',
+      );
+      expect(
+        notificationText(n, (channel: null, server: null), content: NotificationContent.nothing).body,
+        'Someone asks to join',
+      );
+      expect(decodeTarget(encodeTarget(n))?.event, joinRequestsEvent);
+    });
+
     test('an invite says who invited you where', () {
       final t = notificationText(_message(invite: true), (channel: null, server: null));
       expect((t.title, t.body), ('general', 'Mira invited you to join'));

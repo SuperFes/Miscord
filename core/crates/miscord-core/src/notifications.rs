@@ -76,6 +76,10 @@ pub struct MessageNotification {
     /// through quiet hours, pause and the conversation's cadence.
     #[serde(default)]
     pub vip: bool,
+    /// Someone asking to join a room or server we can let them into
+    /// (a knock): the room is where to answer it.
+    #[serde(default)]
+    pub join_request: bool,
 }
 
 /// How long after posting somewhere replies there stay quiet.
@@ -608,7 +612,27 @@ pub(crate) async fn notification_for(
         talking: posted_lately(room, timestamp).await,
         active_elsewhere_ms: None,
         vip: crate::vip::load(&room.client()).await.covers(room.room_id().as_str(), sender.as_str()),
+        join_request: false,
     }
+}
+
+/// Someone knocking on `room`, for whoever can let them in: a notification
+/// the push rules never give (membership changes are quiet by default).
+/// None when we can't invite there, or it's us.
+pub async fn describe_knock(
+    room: &Room,
+    sender: &matrix_sdk::ruma::UserId,
+    event_id: &str,
+    timestamp: u64,
+) -> Option<MessageNotification> {
+    if sender == room.own_user_id() || !room.power_levels().await.ok()?.user_can_invite(room.own_user_id()) {
+        return None;
+    }
+    let mut n = notification_for(room, sender, Some(event_id.to_owned()), timestamp, "Asks to join".to_owned()).await;
+    n.join_request = true;
+    // Answering it is the point: it isn't held back like chatter.
+    n.highlight = true;
+    Some(n)
 }
 
 /// The thread a message is a reply in.

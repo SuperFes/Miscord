@@ -453,6 +453,7 @@ mod tests {
             talking: false,
             active_elsewhere_ms: None,
             vip: false,
+            join_request: false,
         };
         let image = raw(r#"{"msgtype":"m.image","body":"cat.png"}"#);
         let text = raw(r#"{"msgtype":"m.text","body":"see https://example.org"}"#);

@@ -22967,8 +22967,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MessageNotification dco_decode_message_notification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return MessageNotification(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_opt_String(arr[1]),
@@ -22988,6 +22988,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       talking: dco_decode_opt_box_autoadd_bool(arr[15]),
       activeElsewhereMs: dco_decode_opt_box_autoadd_u_64(arr[16]),
       vip: dco_decode_opt_box_autoadd_bool(arr[17]),
+      joinRequest: dco_decode_opt_box_autoadd_bool(arr[18]),
     );
   }
 
@@ -29119,6 +29120,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_talking = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_activeElsewhereMs = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_vip = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_joinRequest = sse_decode_opt_box_autoadd_bool(deserializer);
     return MessageNotification(
       roomId: var_roomId,
       eventId: var_eventId,
@@ -29138,6 +29140,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       talking: var_talking,
       activeElsewhereMs: var_activeElsewhereMs,
       vip: var_vip,
+      joinRequest: var_joinRequest,
     );
   }
 
@@ -35546,6 +35549,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_bool(self.talking, serializer);
     sse_encode_opt_box_autoadd_u_64(self.activeElsewhereMs, serializer);
     sse_encode_opt_box_autoadd_bool(self.vip, serializer);
+    sse_encode_opt_box_autoadd_bool(self.joinRequest, serializer);
   }
 
   @protected

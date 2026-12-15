@@ -46,12 +46,16 @@ typedef RoomPlace = ({String? channel, String? server});
   if (content == NotificationContent.nothing) {
     return (
       title: NotificationPrivacy.hiddenTitle,
-      body: n.invite ? words.newInvite : NotificationPrivacy.hiddenBody,
+      body: n.invite
+          ? words.newInvite
+          : n.joinRequest == true
+          ? words.someoneAsksToJoin
+          : NotificationPrivacy.hiddenBody,
       conversation: null,
     );
   }
   final shown = _fullText(n, place);
-  if (content == NotificationContent.sender && !n.invite) {
+  if (content == NotificationContent.sender && !n.invite && n.joinRequest != true) {
     return (title: shown.title, body: NotificationPrivacy.hiddenBody, conversation: shown.conversation);
   }
   return shown;
@@ -62,7 +66,10 @@ typedef RoomPlace = ({String? channel, String? server});
   // A background check has no server list; the message says where it is.
   final server = place.server ?? n.serverName;
   if (n.invite) {
-    return (title: room ?? words.invite, body: '${n.senderName} invited you to join', conversation: null);
+    return (title: room ?? words.invite, body: words.nameInvitedYouToJoin(n.senderName), conversation: null);
+  }
+  if (n.joinRequest == true) {
+    return (title: server ?? room ?? words.server, body: words.nameAsksToJoin(n.senderName), conversation: null);
   }
   if (n.isDirect) return (title: n.senderName, body: n.body, conversation: null);
   final where = [if (room != null) server == null ? room : '#$room', ?server].join(', ');
@@ -86,7 +93,7 @@ const desktopLines = 4;
   NotificationContent content = NotificationContent.all,
 }) {
   final one = notificationText(n, place, content: content);
-  if (recent.length < 2 || n.invite) return (title: one.title, body: one.body);
+  if (recent.length < 2 || n.invite || n.joinRequest == true) return (title: one.title, body: one.body);
   final total = math.max(count ?? recent.length, recent.length);
   if (content != NotificationContent.all) {
     final title = switch (content) {
@@ -137,7 +144,11 @@ typedef NotificationTarget = ({String room, String? event, String? thread});
 /// A notification's payload: room, message, thread and account, a line
 /// each.
 String encodeTarget(MessageNotification n, {String account = Accounts.first}) =>
-    [n.roomId, n.eventId ?? '', n.threadRoot ?? '', account].join('\n');
+    [n.roomId, n.joinRequest == true ? joinRequestsEvent : n.eventId ?? '', n.threadRoot ?? '', account].join('\n');
+
+/// The event of a target that's someone asking to join its room: opening it
+/// shows who's asking.
+const joinRequestsEvent = 'join-requests';
 
 /// The target in a payload; older ones are just the room.
 NotificationTarget? decodeTarget(String? payload) {
@@ -505,8 +516,11 @@ class SystemNotifier implements Notifier {
     String account = Accounts.first,
     String? label,
   }) async {
+    // An invite or someone asking to join: something to answer, not a
+    // conversation to reply in.
+    final asks = n.invite || n.joinRequest == true;
     // A VIP gets through quiet hours, and alerts each time.
-    final vip = n.vip == true && !n.invite;
+    final vip = n.vip == true && !asks;
     if (!vip && (await QuietHours.load()).covers(clock())) return;
     final privacy = await NotificationPrivacy.load();
     // While the app lock's locked, they say nothing.
@@ -536,7 +550,7 @@ class SystemNotifier implements Notifier {
       content: content,
     );
 
-    final channel = n.invite
+    final channel = asks
         ? _invites
         : vip
         ? _vip
@@ -572,7 +586,7 @@ class SystemNotifier implements Notifier {
         groupKey: account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account',
         subText: label,
         when: n.timestamp.toInt(),
-        actions: n.invite
+        actions: asks
             ? null
             : [
                 AndroidNotificationAction(
@@ -583,7 +597,7 @@ class SystemNotifier implements Notifier {
                 ),
                 AndroidNotificationAction(markReadAction, words.markAsRead, semanticAction: SemanticAction.markAsRead),
               ],
-        styleInformation: n.invite
+        styleInformation: asks
             ? null
             : MessagingStyleInformation(
                 const Person(name: 'You'),
@@ -596,7 +610,7 @@ class SystemNotifier implements Notifier {
         // A conversation's notifications together.
         threadIdentifier: key,
         subtitle: label,
-        categoryIdentifier: n.invite ? null : _darwinMessage,
+        categoryIdentifier: asks ? null : _darwinMessage,
         presentBanner: alert,
         presentList: true,
         presentSound: alert,
@@ -611,7 +625,7 @@ class SystemNotifier implements Notifier {
         suppressSound: !alert,
         customHints: [
           LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
-          if (_inlineReply && !n.invite)
+          if (_inlineReply && !asks)
             LinuxNotificationCustomHint(
               name: 'x-kde-reply-placeholder-text',
               value: LinuxHintStringValue(
@@ -619,7 +633,7 @@ class SystemNotifier implements Notifier {
               ),
             ),
         ],
-        actions: n.invite
+        actions: asks
             ? const []
             : [
                 LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: words.reply),
@@ -645,8 +659,8 @@ class SystemNotifier implements Notifier {
         ),
         audio: alert ? null : WindowsNotificationAudio.silent(),
         timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
-        inputs: n.invite ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: words.message2)],
-        actions: n.invite
+        inputs: asks ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: words.message2)],
+        actions: asks
             ? const []
             : [
                 WindowsAction(

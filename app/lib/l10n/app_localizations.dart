@@ -15016,6 +15016,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{asker} asked {asked} to verify'**
   String nameAskedNameToVerify(Object asker, Object asked);
+
+  /// A notification with its details hidden: someone knocked on a server or room you can let them into
+  ///
+  /// In en, this message translates to:
+  /// **'Someone asks to join'**
+  String get someoneAsksToJoin;
+
+  /// A notification: someone knocked on a server or room you can let them into
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks to join'**
+  String nameAsksToJoin(Object name);
+
+  /// A notification for an invite
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to join'**
+  String nameInvitedYouToJoin(Object name);
+
+  /// On a server's channel list, for those who can let them in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} person is asking to join} other{{count} people are asking to join}}'**
+  String peopleAskingToJoin(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -268,6 +268,7 @@ mod tests {
             talking: false,
             active_elsewhere_ms: None,
             vip: false,
+            join_request: false,
         }
     }
 

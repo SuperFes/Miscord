@@ -1727,6 +1727,42 @@ impl Session {
                 }
             },
         );
+
+        // Someone knocking where we can let them in: the push rules keep
+        // membership changes quiet, so it's told here.
+        let state = self.notify.clone();
+        self.client.add_event_handler(
+            move |event: matrix_sdk::ruma::events::room::member::OriginalSyncRoomMemberEvent,
+                  room: matrix_sdk::Room| {
+                let state = state.clone();
+                async move {
+                    use matrix_sdk::ruma::events::room::member::MembershipState;
+                    let live = state.live.load(Ordering::SeqCst);
+                    if !live
+                        || event.content.membership != MembershipState::Knock
+                        || room.state() != matrix_sdk::RoomState::Joined
+                        || !state.first_time(event.event_id.as_str())
+                    {
+                        return;
+                    }
+                    let client = room.client();
+                    let describing = Describing::new(&state);
+                    tokio::spawn(async move {
+                        let _describing = describing;
+                        if let Some(n) = crate::notifications::describe_knock(
+                            &room,
+                            &event.sender,
+                            event.event_id.as_str(),
+                            event.origin_server_ts.0.into(),
+                        )
+                        .await
+                        {
+                            deliver(&state, &client, n, live).await;
+                        }
+                    });
+                }
+            },
+        );
     }
 
     /// Asks again about servers whose rooms weren't all described, when

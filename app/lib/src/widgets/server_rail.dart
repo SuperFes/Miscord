@@ -383,7 +383,7 @@ class _ServerRailState extends State<ServerRail> {
     tooltip: s.name ?? s.spaceId,
     selected: widget.selected == s.spaceId,
     unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
-    mentions: s.unread.highlights.toInt(),
+    mentions: railBadge(s),
     onTap: _arranging ? () {} : () => widget.onSelect(s.spaceId),
     onMenu: _arranging ? null : (at) => _menu(context, s, at),
     child: _picture(s),
@@ -406,7 +406,7 @@ class _ServerRailState extends State<ServerRail> {
         final open = openFolders.value.contains(folder.id);
         final color = _folderColor(folder);
         final unread = servers.any((s) => s.unread.hasUnread || s.unread.notifications > BigInt.zero);
-        final mentions = servers.fold(0, (n, s) => n + s.unread.highlights.toInt());
+        final mentions = servers.fold(0, (n, s) => n + railBadge(s));
         final head = RailIcon(
           key: ValueKey('folder:${folder.id}'),
           tooltip: folder.name ?? _folderNames(item),
@@ -778,3 +778,7 @@ class MentionBadge extends StatelessWidget {
     );
   }
 }
+
+/// A server's red count on the rail: mentions, and people asking to join
+/// for whoever can let them in, as that waits on them too.
+int railBadge(Server s) => s.unread.highlights.toInt() + (s.canInvite ? s.joinRequests : 0);

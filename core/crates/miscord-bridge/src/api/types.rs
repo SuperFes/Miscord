@@ -139,6 +139,8 @@ pub struct MessageNotification {
     pub active_elsewhere_ms: Option<u64>,
     /// From a VIP or in a VIP conversation: it always gets through.
     pub vip: Option<bool>,
+    /// Someone asking to join a room or server we can let them into.
+    pub join_request: Option<bool>,
 }
 
 /// People and conversations that always get through; see
@@ -221,6 +223,7 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             talking: Some(n.talking),
             active_elsewhere_ms: n.active_elsewhere_ms,
             vip: Some(n.vip),
+            join_request: Some(n.join_request),
         }
     }
 }

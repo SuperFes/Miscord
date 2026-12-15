@@ -6,7 +6,7 @@ import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart' show ServerHeader;
 import 'package:miscord/src/widgets/join_requests.dart';
-import 'package:miscord/src/widgets/server_rail.dart' show MentionBadge;
+import 'package:miscord/src/widgets/server_rail.dart' show MentionBadge, railBadge;
 import 'package:miscord/src/widgets/server_setup.dart' show InviteDialog;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,7 +42,7 @@ class _AskedClient extends FakeClient {
         closedDirectMessages: sampleServers.closedDirectMessages,
         pinnedDms: sampleServers.pinnedDms,
         friends: const [],
-invites: sampleServers.invites,
+        invites: sampleServers.invites,
       ),
     );
   }
@@ -103,6 +103,21 @@ void main() {
     await _settle(tester);
     expect(find.text('Nobody is asking to join right now.'), findsOneWidget);
     expect(client.answered, ['let in @ava:example.org', 'turned away @spam:example.org']);
+  });
+
+  testWidgets('people asking to join can\'t be missed: a banner over the channels and the server\'s count', (
+    tester,
+  ) async {
+    final client = _AskedClient()..joinRequestsNow = [const JoinRequest(userId: '@ava:example.org', name: 'Ava')];
+    await _open(tester, client);
+    expect(find.text('2 people are asking to join'), findsOneWidget);
+    final haven = (await client.watchServers().first).servers.first;
+    expect(railBadge(haven), haven.unread.highlights.toInt() + 2);
+    await tester.tap(
+      find.descendant(of: find.byKey(const ValueKey('join-requests-banner')), matching: find.text('Review')),
+    );
+    await _settle(tester);
+    expect(find.byType(JoinRequestsDialog), findsOneWidget);
   });
 
   testWidgets('the invite answering our knock is accepted for us, and only that one', (tester) async {

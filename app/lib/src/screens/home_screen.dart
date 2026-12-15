@@ -1798,6 +1798,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // From the tray, the window may be hidden; on Wayland it comes forward
     // with the token the notification's click gave.
     unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));
+    // Someone asking to join: who, to let in or turn away.
+    if (t.event == joinRequestsEvent) {
+      // A server's are listed together; a channel's, in the channel.
+      if (_serverById(t.room) case final server?) {
+        setState(() => _serverId = server.spaceId);
+        unawaited(showJoinRequestsDialog(context, widget.client, server));
+        return;
+      }
+    }
     // An event's reminder: the server's events.
     if (_serverById(t.room) != null) {
       setState(() => _serverId = t.room);

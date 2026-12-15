@@ -1458,6 +1458,9 @@ class MessageNotification {
   /// From a VIP or in a VIP conversation: it always gets through.
   final bool? vip;
 
+  /// Someone asking to join a room or server we can let them into.
+  final bool? joinRequest;
+
   const MessageNotification({
     required this.roomId,
     this.eventId,
@@ -1477,6 +1480,7 @@ class MessageNotification {
     this.talking,
     this.activeElsewhereMs,
     this.vip,
+    this.joinRequest,
   });
 
   @override
@@ -1498,7 +1502,8 @@ class MessageNotification {
       cadence.hashCode ^
       talking.hashCode ^
       activeElsewhereMs.hashCode ^
-      vip.hashCode;
+      vip.hashCode ^
+      joinRequest.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1522,7 +1527,8 @@ class MessageNotification {
           cadence == other.cadence &&
           talking == other.talking &&
           activeElsewhereMs == other.activeElsewhereMs &&
-          vip == other.vip;
+          vip == other.vip &&
+          joinRequest == other.joinRequest;
 }
 
 /// A message by where it is.

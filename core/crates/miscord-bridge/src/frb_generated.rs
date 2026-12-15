@@ -29678,6 +29678,7 @@ impl SseDecode for crate::api::types::MessageNotification {
         let mut var_talking = <Option<bool>>::sse_decode(deserializer);
         let mut var_activeElsewhereMs = <Option<u64>>::sse_decode(deserializer);
         let mut var_vip = <Option<bool>>::sse_decode(deserializer);
+        let mut var_joinRequest = <Option<bool>>::sse_decode(deserializer);
         return crate::api::types::MessageNotification {
             room_id: var_roomId,
             event_id: var_eventId,
@@ -29697,6 +29698,7 @@ impl SseDecode for crate::api::types::MessageNotification {
             talking: var_talking,
             active_elsewhere_ms: var_activeElsewhereMs,
             vip: var_vip,
+            join_request: var_joinRequest,
         };
     }
 }
@@ -37553,6 +37555,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::MessageNotification {
             self.talking.into_into_dart().into_dart(),
             self.active_elsewhere_ms.into_into_dart().into_dart(),
             self.vip.into_into_dart().into_dart(),
+            self.join_request.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -43381,6 +43384,7 @@ impl SseEncode for crate::api::types::MessageNotification {
         <Option<bool>>::sse_encode(self.talking, serializer);
         <Option<u64>>::sse_encode(self.active_elsewhere_ms, serializer);
         <Option<bool>>::sse_encode(self.vip, serializer);
+        <Option<bool>>::sse_encode(self.join_request, serializer);
     }
 }
 

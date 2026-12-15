@@ -236,6 +236,8 @@ class _ChannelListState extends State<ChannelList> {
                   child: MovedBanner(what: 'server', joined: false, go: join),
                 ),
               if (s.bannerUrl case final banner?) ServerBanner(mxc: banner),
+              if (widget.actions?.joinRequests case final review? when s.canInvite && s.joinRequests > 0)
+                JoinRequestsBanner(count: s.joinRequests, onReview: () => review(s)),
               if (widget.onGuide case final onGuide? when s.hasGuide)
                 ShortcutRow(
                   icon: Icons.signpost_outlined,
@@ -939,6 +941,50 @@ class ServerHeader extends StatelessWidget {
           menuItem(context, context.l.leaveServer, Icons.logout_rounded, () => actions.leave(server), danger: true),
         ],
       ],
+    );
+  }
+}
+
+/// People asking to join, said where whoever can let them in will see it:
+/// at the top of the server's channels, with a way to answer them.
+class JoinRequestsBanner extends StatelessWidget {
+  const JoinRequestsBanner({super.key, required this.count, required this.onReview});
+
+  final int count;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      key: const ValueKey('join-requests-banner'),
+      margin: const EdgeInsets.fromLTRB(0, 4, 0, 6),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: ShapeDecoration(
+        color: Color.alphaBlend(c.accent.withValues(alpha: 0.16), c.sidebar),
+        shape: context.shapes.surface(8).copyWith(side: BorderSide(color: c.accent)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.person_add_alt_1_rounded, size: 20, color: c.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l.peopleAskingToJoin(count),
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onPressed: onReview,
+            child: Text(context.l.review),
+          ),
+        ],
+      ),
     );
   }
 }

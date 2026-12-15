@@ -9465,4 +9465,32 @@ class LEn extends L {
   String nameAskedNameToVerify(Object asker, Object asked) {
     return '$asker asked $asked to verify';
   }
+
+  @override
+  String get someoneAsksToJoin => 'Someone asks to join';
+
+  @override
+  String nameAsksToJoin(Object name) {
+    return '$name asks to join';
+  }
+
+  @override
+  String nameInvitedYouToJoin(Object name) {
+    return '$name invited you to join';
+  }
+
+  @override
+  String peopleAskingToJoin(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString people are asking to join',
+      one: '$countString person is asking to join',
+    );
+    return '$_temp0';
+  }
 }
