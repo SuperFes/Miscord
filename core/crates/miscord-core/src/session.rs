@@ -1998,6 +1998,7 @@ impl Session {
         self.register_notification_handler().await;
         self.register_presence_handler();
         self.held.start(&self.client);
+        crate::bots::load_vouched(&self.client).await;
         if !self.verification_handler.swap(true, Ordering::SeqCst) {
             crate::verification::receive(&self.client, self.verifications.clone());
         }

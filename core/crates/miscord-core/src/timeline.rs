@@ -263,6 +263,10 @@ fn shield(event: &EventTimelineItem) -> Option<Shield> {
         State::Grey { code } => (false, code),
         State::None => return None,
     };
+    // Our homeserver's own bots can't verify their devices as people do.
+    if code == Code::UnsignedDevice && crate::bots::vouched(event.sender()) {
+        return None;
+    }
     let reason = match code {
         Code::AuthenticityNotGuaranteed => ShieldReason::AuthenticityNotGuaranteed,
         Code::UnknownDevice => ShieldReason::UnknownDevice,

@@ -15,6 +15,7 @@ use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
 use matrix_sdk::ruma::{Int, OwnedUserId, UserId};
 use matrix_sdk::{Client, Room};
 use serde_json::Value;
+use std::collections::HashSet;
 use tracing::warn;
 
 use crate::session::{Error, Result};
@@ -89,6 +90,7 @@ pub async fn offered(client: &Client) -> Vec<Bot> {
         return Vec::new();
     };
     let mut bots = parse(&json);
+    vouch_for(client, &bots).await;
     for bot in &mut bots {
         let Ok(user) = UserId::parse(&bot.user_id) else { continue };
         if let Ok(profile) = client.account().fetch_user_profile_of(&user).await {
@@ -96,6 +98,66 @@ pub async fn offered(client: &Client) -> Vec<Bot> {
         }
     }
     bots
+}
+
+/// Bots our homeserver offers, by user ID: its own users, which it runs,
+/// so their messages aren't flagged as from a device its owner hasn't
+/// verified. A bot can't verify its device as a person does (hookshot's is
+/// made by the homeserver for it), and the warning would only say that the
+/// homeserver vouches for its own bot, which it does by listing it.
+static VOUCHED: std::sync::LazyLock<std::sync::RwLock<HashSet<OwnedUserId>>> =
+    std::sync::LazyLock::new(Default::default);
+
+const VOUCHED_KEY: &[u8] = b"miscord.bots.vouched";
+
+/// Whether our homeserver (or another account's) offers `user` as a bot of
+/// its own.
+pub fn vouched(user: &UserId) -> bool {
+    VOUCHED.read().unwrap().contains(user)
+}
+
+/// The bots `client`'s homeserver offers of its own: on its server, as a
+/// list on another can't vouch for someone else's users.
+fn own(server: &matrix_sdk::ruma::ServerName, bots: &[Bot]) -> Vec<OwnedUserId> {
+    bots.iter()
+        .filter_map(|b| UserId::parse(&b.user_id).ok())
+        .filter(|u| u.server_name() == server)
+        .collect()
+}
+
+/// Takes `client`'s homeserver's bots as vouched for, in place of what it
+/// listed before, and keeps them for the next start.
+async fn vouch_for(client: &Client, bots: &[Bot]) {
+    let Some(server) = client.user_id().map(|u| u.server_name().to_owned()) else { return };
+    let own = own(&server, bots);
+    {
+        let mut vouched = VOUCHED.write().unwrap();
+        vouched.retain(|u| u.server_name() != server);
+        vouched.extend(own.iter().cloned());
+    }
+    let ids: Vec<&str> = own.iter().map(|u| u.as_str()).collect();
+    if let Ok(bytes) = serde_json::to_vec(&ids)
+        && let Err(e) = client.state_store().set_custom_value(VOUCHED_KEY, bytes).await
+    {
+        warn!("couldn't keep the server's bots: {e}");
+    }
+}
+
+/// The bots `client`'s homeserver vouched for when last asked, from the
+/// store, then asked again: messages shown before the list comes are
+/// already right.
+pub async fn load_vouched(client: &Client) {
+    if let Ok(Some(bytes)) = client.state_store().get_custom_value(VOUCHED_KEY).await
+        && let Ok(ids) = serde_json::from_slice::<Vec<String>>(&bytes)
+    {
+        let server = client.user_id().map(|u| u.server_name().to_owned());
+        let mut vouched = VOUCHED.write().unwrap();
+        vouched.extend(
+            ids.iter().filter_map(|id| UserId::parse(id).ok()).filter(|u| Some(u.server_name()) == server.as_deref()),
+        );
+    }
+    let client = client.clone();
+    tokio::spawn(async move { offered(&client).await });
 }
 
 /// Whether `user` is in `room` or invited to it: from the store, asking
@@ -171,6 +233,16 @@ pub fn user(user_id: &str) -> Result<OwnedUserId> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn only_our_servers_own_bots_are_vouched_for() {
+        let bots = parse(&json!({"bots": [
+            {"user_id": "@hookshot:miscord.me"},
+            {"user_id": "@someone:matrix.org"},
+        ]}));
+        let server = matrix_sdk::ruma::ServerName::parse("miscord.me").unwrap();
+        assert_eq!(own(&server, &bots), vec![UserId::parse("@hookshot:miscord.me").unwrap()]);
+    }
 
     #[test]
     fn the_list_is_read_leniently() {
