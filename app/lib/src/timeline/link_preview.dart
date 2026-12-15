@@ -114,10 +114,12 @@ class LinkPreviewCard extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onOpen(preview.url),
                 child: Tooltip(
+                  excludeFromSemantics: true,
                   message: preview.url,
                   waitDuration: const Duration(milliseconds: 600),
                   child: Text(
                     title,
+                    semanticsLabel: title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: context.colors.link, fontSize: 15, fontWeight: FontWeight.w600),
@@ -136,28 +138,38 @@ class LinkPreviewCard extends StatelessWidget {
       ],
     );
 
-    Widget picture(Size size) => MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => onOpen(preview.url),
-        child: ShapeClip(
-          shape: context.shapes.surface(4),
-          child: SizedBox.fromSize(
-            size: size,
-            child: switch (preview.imageSource) {
-              // Encrypted, bundled by the sender: downloaded and decrypted.
-              final source? => FutureBuilder<ImageProvider?>(
-                future: MediaScope.maybeOf(context)?.attachment(source, null),
-                builder: (context, snap) => snap.data == null
-                    ? ColoredBox(color: c.panel)
-                    : Image(image: snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
-              ),
-              null => MxcImage(
-                mxc: image,
-                size: size.longestSide,
-                placeholder: ColoredBox(color: c.panel),
-              ),
-            },
+    // The picture opens the link as its title does: a link to a screen
+    // reader, named by the title.
+    Widget picture(Size size) => Semantics(
+      container: true,
+      link: true,
+      image: true,
+      label: 'Picture: ${preview.title ?? preview.url}',
+      onTap: () => onOpen(preview.url),
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () => onOpen(preview.url),
+          child: ShapeClip(
+            shape: context.shapes.surface(4),
+            child: SizedBox.fromSize(
+              size: size,
+              child: switch (preview.imageSource) {
+                // Encrypted, bundled by the sender: downloaded and decrypted.
+                final source? => FutureBuilder<ImageProvider?>(
+                  future: MediaScope.maybeOf(context)?.attachment(source, null),
+                  builder: (context, snap) => snap.data == null
+                      ? ColoredBox(color: c.panel)
+                      : Image(image: snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
+                ),
+                null => MxcImage(
+                  mxc: image,
+                  size: size.longestSide,
+                  placeholder: ColoredBox(color: c.panel),
+                ),
+              },
+            ),
           ),
         ),
       ),

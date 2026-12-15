@@ -191,6 +191,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
               decoration: InputDecoration(
                 labelText: 'Recovery key or passphrase',
                 suffixIcon: IconButton(
+                  tooltip: _hidden ? 'Show the key' : 'Hide the key',
                   onPressed: () => setState(() => _hidden = !_hidden),
                   icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                 ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -57,6 +58,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../widgets/notify_menu.dart' show showContextMenu;
 import '../share_origin.dart';
+import 'message_speech.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -681,6 +683,40 @@ class _MessageTileState extends State<MessageTile> {
     ),
   );
 
+  /// The message as one item for a screen reader: who, when and what it
+  /// answers, then what it says, with what can be done to it as actions,
+  /// as its menu has them.
+  Widget _speech(EventEntry e, String name, Widget child) {
+    final a = widget.actions;
+    final show = a.onShowProfile;
+    Offset middle() {
+      final box = _tileKey.currentContext?.findRenderObject() as RenderBox?;
+      return box == null ? Offset.zero : box.localToGlobal(box.size.center(Offset.zero));
+    }
+
+    return Semantics(
+      container: true,
+      onLongPress: _hasActions && touchPlatform(context) ? _showSheet : null,
+      label: messageSpeech(e, name: name, when: formatStamp(context, e.timestampMs)),
+      customSemanticsActions: {
+        if (_hasActions) ...{
+          const CustomSemanticsAction(label: 'Add reaction'): () => showEmojiSheet(
+            context,
+            packs: a.packs,
+            onPick: (r) => a.onReact(e, r),
+            onPickImage: (image) => a.onReact(e, image.url),
+          ),
+          for (final action in _menuActions(favourites: FavouriteGifsScope.read(context)))
+            CustomSemanticsAction(label: action.label): action.onTap,
+        },
+        if (show != null) CustomSemanticsAction(label: '$name\'s profile'): () => show(e.sender, middle()),
+        if (e.replyTo case final reply? when a.onShowEvent != null)
+          const CustomSemanticsAction(label: 'Go to the message it answers'): () => a.onShowEvent!(reply.eventId),
+      },
+      child: child,
+    );
+  }
+
   /// A right-click on the message: reacting, then the rest of the sheet.
   void _showMenu(Offset at) {
     if (!_hasActions) return;
@@ -777,6 +813,7 @@ class _MessageTileState extends State<MessageTile> {
                       children: [
                         for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
                           IconButton(
+                            tooltip: 'React with $r',
                             onPressed: () => run(() {
                               RecentEmojiScope.read(context)?.use(r);
                               a.onReact(e, r);
@@ -983,14 +1020,20 @@ class _MessageTileState extends State<MessageTile> {
         if (!widget.grouped && !compact)
           Padding(
             padding: const EdgeInsets.only(bottom: 1),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 2,
-              children: [for (final piece in layout.shown) ?headerPiece(piece)],
+            // Said in the message's own words (see [_speech]).
+            child: ExcludeSemantics(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 2,
+                children: [for (final piece in layout.shown) ?headerPiece(piece)],
+              ),
             ),
           ),
-        if (e.forwarded case final f?) _ForwardedLabel(forwarded: f, actions: widget.actions),
+        if (e.forwarded case final f?)
+          ExcludeSemantics(
+            child: _ForwardedLabel(forwarded: f, actions: widget.actions),
+          ),
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
           child: switch (MessageShield.shown(e.shield)) {
@@ -1078,18 +1121,22 @@ class _MessageTileState extends State<MessageTile> {
               width: 66,
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: MessageStamp(timestampMs: e.timestampMs, style: layout.stamp, size: 11),
+                child: ExcludeSemantics(
+                  child: MessageStamp(timestampMs: e.timestampMs, style: layout.stamp, size: 11),
+                ),
               ),
             ),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: math.min(280, MediaQuery.sizeOf(context).width * 0.4)),
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 2,
-                children: [for (final piece in timeColumn ? shown.skip(1) : shown) ?headerPiece(piece)],
+              child: ExcludeSemantics(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: [for (final piece in timeColumn ? shown.skip(1) : shown) ?headerPiece(piece)],
+                ),
               ),
             ),
           ),
@@ -1102,24 +1149,26 @@ class _MessageTileState extends State<MessageTile> {
         children: [
           SizedBox(
             width: 58,
-            child: widget.grouped
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      _hover ? formatTime(context, e.timestampMs) : '',
-                      style: TextStyle(color: c.textFaint, fontSize: 10.5),
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: widget.actions.profileTap(
-                        e.sender,
-                        FlairAvatar(userId: e.sender, name: name, mxc: e.senderAvatar, play: _hover),
+            child: ExcludeSemantics(
+              child: widget.grouped
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        _hover ? formatTime(context, e.timestampMs) : '',
+                        style: TextStyle(color: c.textFaint, fontSize: 10.5),
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: widget.actions.profileTap(
+                          e.sender,
+                          FlairAvatar(userId: e.sender, name: name, mxc: e.senderAvatar, play: _hover),
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
           Expanded(child: body),
         ],
@@ -1144,6 +1193,8 @@ class _MessageTileState extends State<MessageTile> {
         if (_hover) setState(() => _hover = false);
       },
       child: GestureDetector(
+        // The long press is the message's own, in [_speech].
+        excludeFromSemantics: true,
         onLongPress: touchPlatform(context) ? _showSheet : null,
         onSecondaryTapUp: touchPlatform(context) ? null : (d) => _showMenu(d.globalPosition),
         child: Stack(
@@ -1168,12 +1219,14 @@ class _MessageTileState extends State<MessageTile> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (reply != null)
-                    _ReplyLine(
-                      reply: reply,
-                      onTap: switch (widget.actions.onShowEvent) {
-                        final show? => () => show(reply.eventId),
-                        null => null,
-                      },
+                    ExcludeSemantics(
+                      child: _ReplyLine(
+                        reply: reply,
+                        onTap: switch (widget.actions.onShowEvent) {
+                          final show? => () => show(reply.eventId),
+                          null => null,
+                        },
+                      ),
                     ),
                   line,
                 ],
@@ -1244,6 +1297,7 @@ class _MessageTileState extends State<MessageTile> {
     );
     // On a touch screen, a swipe left replies.
     if (e.canReply) tile = SwipeToReply(onReply: () => widget.actions.onReply(e), child: tile);
+    tile = _speech(e, name, tile);
     if (look.chatFont != ChatFont.inter) {
       tile = DefaultTextStyle.merge(
         style: TextStyle(fontFamily: look.chatFont.family),
@@ -1820,61 +1874,72 @@ class _ReactionChip extends StatelessWidget {
     };
     final what = shortcode == null ? null : ':$shortcode:';
     final strong = TextStyle(color: c.text, fontWeight: FontWeight.w600);
-    return Tooltip(
-      // Long-pressed on a phone, a moment to read who.
-      showDuration: const Duration(seconds: 3),
-      richMessage: TextSpan(
-        style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.35),
-        children: [
-          // The emoji large, as Discord's card has it.
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: custom
-                  ? EmoteImage(url: reaction.key, alt: what ?? '', size: 32)
-                  : Text(reaction.key, style: const TextStyle(fontSize: 28, height: 1.1)),
-            ),
-          ),
-          if (superReaction)
-            TextSpan(
-              text: 'Super reaction · ',
-              style: TextStyle(color: superColors[0], fontWeight: FontWeight.w700),
-            ),
-          if (what != null) TextSpan(text: '$what ', style: strong),
-          const TextSpan(text: 'reacted by '),
-          TextSpan(text: who, style: strong),
-        ],
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: context.shapes.control(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: ShapeDecoration(
-            color: superReaction ? null : (mine ? c.accent.withValues(alpha: 0.18) : c.panel),
-            gradient: superReaction
-                ? LinearGradient(colors: [for (final s in superColors) s.withValues(alpha: mine ? 0.32 : 0.2)])
-                : null,
-            shape: context.shapes.control().copyWith(
-              side: BorderSide(color: superReaction ? superColors[0] : (mine ? c.accent : c.border)),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (custom)
-                EmoteImage(url: reaction.key, alt: shortcode == null ? '' : ':$shortcode:', size: 18)
-              else
-                Text(reaction.key, style: const TextStyle(fontSize: 15)),
-              const SizedBox(width: 5),
-              Text(
-                '${reaction.count}',
-                style: TextStyle(color: mine ? c.text : c.textMuted, fontWeight: FontWeight.w700, fontSize: 13),
+    // Said as one: the emoji, how many, and who, as the tooltip shows.
+    final glyph = custom ? (what ?? 'a custom emoji') : reaction.key;
+    final spoken = [if (superReaction) 'super reaction', '$glyph ${reaction.count}', 'reacted by $who'].join(', ');
+    return Semantics(
+      container: true,
+      button: true,
+      selected: mine,
+      label: spoken,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Tooltip(
+        // Long-pressed on a phone, a moment to read who.
+        showDuration: const Duration(seconds: 3),
+        richMessage: TextSpan(
+          style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.35),
+          children: [
+            // The emoji large, as Discord's card has it.
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: custom
+                    ? EmoteImage(url: reaction.key, alt: what ?? '', size: 32)
+                    : Text(reaction.key, style: const TextStyle(fontSize: 28, height: 1.1)),
               ),
-            ],
+            ),
+            if (superReaction)
+              TextSpan(
+                text: 'Super reaction · ',
+                style: TextStyle(color: superColors[0], fontWeight: FontWeight.w700),
+              ),
+            if (what != null) TextSpan(text: '$what ', style: strong),
+            const TextSpan(text: 'reacted by '),
+            TextSpan(text: who, style: strong),
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: context.shapes.control(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: ShapeDecoration(
+              color: superReaction ? null : (mine ? c.accent.withValues(alpha: 0.18) : c.panel),
+              gradient: superReaction
+                  ? LinearGradient(colors: [for (final s in superColors) s.withValues(alpha: mine ? 0.32 : 0.2)])
+                  : null,
+              shape: context.shapes.control().copyWith(
+                side: BorderSide(color: superReaction ? superColors[0] : (mine ? c.accent : c.border)),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (custom)
+                  EmoteImage(url: reaction.key, alt: shortcode == null ? '' : ':$shortcode:', size: 18)
+                else
+                  Text(reaction.key, style: const TextStyle(fontSize: 15)),
+                const SizedBox(width: 5),
+                Text(
+                  '${reaction.count}',
+                  style: TextStyle(color: mine ? c.text : c.textMuted, fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2019,19 +2084,22 @@ class _AddReactionChip extends StatelessWidget {
       onPick: onPick,
       packs: packs,
       onPickImage: (image) => onPick(image.url),
-      builder: (context, toggle, open) => Tooltip(
-        message: 'Add reaction',
-        child: InkWell(
-          onTap: toggle,
-          customBorder: context.shapes.control(),
-          child: Container(
-            height: 28,
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-            decoration: ShapeDecoration(
-              color: open ? c.elevated : c.panel,
-              shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
+      builder: (context, toggle, open) => Semantics(
+        container: true,
+        child: Tooltip(
+          message: 'Add reaction',
+          child: InkWell(
+            onTap: toggle,
+            customBorder: context.shapes.control(),
+            child: Container(
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              decoration: ShapeDecoration(
+                color: open ? c.elevated : c.panel,
+                shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
+              ),
+              child: Icon(Icons.add_reaction_outlined, size: 17, color: c.textMuted),
             ),
-            child: Icon(Icons.add_reaction_outlined, size: 17, color: c.textMuted),
           ),
         ),
       ),

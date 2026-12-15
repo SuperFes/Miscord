@@ -1694,6 +1694,7 @@ class _Banner extends StatelessWidget {
             child: DefaultTextStyle.merge(style: const TextStyle(fontSize: 13), child: child),
           ),
           IconButton(
+            tooltip: 'Close',
             onPressed: onClose,
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
@@ -1731,7 +1732,7 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final button = IconButton(
+    return IconButton(
       tooltip: held ? null : tooltip,
       onPressed: onPressed,
       // As high as a line of the box, its border included.
@@ -1742,9 +1743,9 @@ class _RoundButton extends StatelessWidget {
         backgroundColor: filled ? c.accent : c.panel,
         shape: CircleBorder(side: filled ? BorderSide.none : BorderSide(color: c.border)),
       ),
-      icon: Icon(icon, size: 22, color: filled ? c.onAccent : c.textMuted),
+      // Said by the button itself: a label around it would be a node apart.
+      icon: Icon(icon, size: 22, color: filled ? c.onAccent : c.textMuted, semanticLabel: held ? tooltip : null),
     );
-    return held ? Semantics(label: tooltip, child: button) : button;
   }
 }
 

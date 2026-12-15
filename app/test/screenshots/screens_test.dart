@@ -1247,6 +1247,7 @@ void main() {
         capture: find.byType(MaterialApp),
       );
       expect(brokenWords(find.byType(MaterialApp)), isEmpty);
+      expect(unlabelledTargets(), isEmpty);
     }
 
     Future<void> openEvents(WidgetTester t) async {

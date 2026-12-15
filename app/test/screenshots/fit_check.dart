@@ -1,11 +1,13 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart' show DebugCreator;
 import 'package:matcher/src/expect/async_matcher.dart'; // ignore: implementation_imports, depend_on_referenced_packages
 
 /// Matches the golden at [path], after making sure nothing in the picture is
 /// squeezed: no label or title wrapped in the middle of a word ("Somewh /
 /// ere"), which an overflow check doesn't catch. Overflows themselves fail
-/// the test on their own, as Flutter reports them.
+/// the test on their own, as Flutter reports them. Nothing on the screen
+/// can be tapped without a name for screen readers, either.
 AsyncMatcher fitsAndMatchesGolden(String path) => _Fits(matchesGoldenFile(path));
 
 class _Fits extends AsyncMatcher {
@@ -17,6 +19,10 @@ class _Fits extends AsyncMatcher {
   Future<String?> matchAsync(dynamic item) async {
     final broken = item is Finder ? brokenWords(item) : const <String>[];
     if (broken.isNotEmpty) return 'has words broken across lines: ${broken.join(', ')}';
+    final unlabelled = unlabelledTargets();
+    if (unlabelled.isNotEmpty) {
+      return 'has things to tap with nothing for a screen reader to say:\n${unlabelled.join('\n')}';
+    }
     return await golden.matchAsync(item) as String?;
   }
 
@@ -59,4 +65,40 @@ Iterable<String> _broken(RenderParagraph p) sync* {
     }
     if (stop - start <= 20) yield '"${text.substring(start, end)}|${text.substring(end, stop)}"';
   }
+}
+
+/// Things that can be tapped but have nothing for a screen reader to say:
+/// no label and no tooltip, as Flutter's `labeledTapTargetGuideline` finds
+/// them, each with the widgets it came from, to find it by.
+List<String> unlabelledTargets() {
+  final found = <String>[];
+  final binding = TestWidgetsFlutterBinding.instance;
+  final owners = <SemanticsNode, RenderObject>{};
+  void index(RenderObject object) {
+    final node = object.debugSemantics;
+    if (node != null) owners.putIfAbsent(node, () => object);
+    object.visitChildren(index);
+  }
+
+  void visit(SemanticsNode node) {
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+    if (node.isMergedIntoParent || node.isInvisible || node.flagsCollection.isHidden) return;
+    if (node.flagsCollection.isTextField) return;
+    final data = node.getSemanticsData();
+    if (!data.hasAction(SemanticsAction.tap) && !data.hasAction(SemanticsAction.longPress)) return;
+    if (data.label.isNotEmpty || data.tooltip.isNotEmpty) return;
+    final creator = owners[node]?.debugCreator;
+    final chain = creator is DebugCreator ? creator.element.debugGetCreatorChain(20) : '?';
+    found.add('${node.rect} <- $chain');
+  }
+
+  for (final view in binding.renderViews) {
+    index(view);
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root != null) visit(root);
+  }
+  return found;
 }

@@ -1379,6 +1379,7 @@ class RoomHeader extends StatelessWidget {
         children: [
           if (onBack != null)
             IconButton(
+              tooltip: 'Back',
               onPressed: onBack,
               icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
             ),

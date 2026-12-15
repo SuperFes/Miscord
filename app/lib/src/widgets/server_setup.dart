@@ -540,7 +540,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                   selected: !text,
                   icon: Icons.volume_up_rounded,
                   title: 'Voice',
-                  subtitle: 'Hang out together by voice; calls are coming to Miscord soon',
+                  subtitle: 'Hang out together by voice, video and screen sharing',
                 ),
               ],
             ),
@@ -991,31 +991,33 @@ class PrivateSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return InkWell(
-      onTap: onChanged == null ? null : () => onChanged!(!value),
-      customBorder: context.shapes.control(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Icon(Icons.lock_outline_rounded, size: 20, color: c.textMuted),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 13)),
-                ],
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        customBorder: context.shapes.control(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 20, color: c.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Switch(value: value, onChanged: onChanged),
-          ],
+              const SizedBox(width: 12),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
         ),
       ),
     );
@@ -1228,33 +1230,37 @@ class OptionTile<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Material(
-      color: selected ? c.hover : c.elevated,
-      shape: context.shapes.control(),
-      child: InkWell(
-        onTap: () => RadioGroup.maybeOf<T>(context)?.onChanged(value),
-        customBorder: context.shapes.control(),
-        hoverColor: c.hover,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-          child: Row(
-            children: [
-              Icon(icon, color: c.textMuted, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                    ),
-                    Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
-                  ],
+    // One item to a screen reader: the choice, what it means, and whether
+    // it's picked.
+    return MergeSemantics(
+      child: Material(
+        color: selected ? c.hover : c.elevated,
+        shape: context.shapes.control(),
+        child: InkWell(
+          onTap: () => RadioGroup.maybeOf<T>(context)?.onChanged(value),
+          customBorder: context.shapes.control(),
+          hoverColor: c.hover,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            child: Row(
+              children: [
+                Icon(icon, color: c.textMuted, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                      ),
+                      Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                    ],
+                  ),
                 ),
-              ),
-              Radio<T>(value: value),
-            ],
+                Radio<T>(value: value),
+              ],
+            ),
           ),
         ),
       ),

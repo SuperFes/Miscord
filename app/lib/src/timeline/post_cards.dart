@@ -1301,39 +1301,54 @@ class _PictureState extends State<_Picture> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final more = widget.more;
-    return Tooltip(
-      message: widget.media.alt ?? '',
-      waitDuration: const Duration(milliseconds: 800),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: ShapeClip(
-            shape: context.shapes.surface(8),
-            child: SizedBox.fromSize(
-              size: widget.size,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(color: c.chat),
-                  FutureBuilder<ImageProvider?>(
-                    future: _image,
-                    builder: (context, snap) => switch (snap.data) {
-                      final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-                      null => const SizedBox.shrink(),
-                    },
-                  ),
-                  if (more > 0)
-                    ColoredBox(
-                      color: Colors.black54,
-                      child: Center(
-                        child: Text(
-                          '+$more',
-                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+    final what = widget.media.kind == PostMediaKind.video ? 'Video' : 'Picture';
+    return Semantics(
+      container: true,
+      button: true,
+      image: true,
+      label: [
+        switch (widget.media.alt?.trim()) {
+          final alt? when alt.isNotEmpty => '$what: $alt',
+          _ => what,
+        },
+        if (more > 0) 'and $more more',
+      ].join(', '),
+      excludeSemantics: true,
+      onTap: widget.onTap,
+      child: Tooltip(
+        message: widget.media.alt ?? '',
+        waitDuration: const Duration(milliseconds: 800),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: ShapeClip(
+              shape: context.shapes.surface(8),
+              child: SizedBox.fromSize(
+                size: widget.size,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: c.chat),
+                    FutureBuilder<ImageProvider?>(
+                      future: _image,
+                      builder: (context, snap) => switch (snap.data) {
+                        final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+                        null => const SizedBox.shrink(),
+                      },
+                    ),
+                    if (more > 0)
+                      ColoredBox(
+                        color: Colors.black54,
+                        child: Center(
+                          child: Text(
+                            '+$more',
+                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
