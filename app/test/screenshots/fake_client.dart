@@ -213,6 +213,7 @@ final sampleServers = ServerList(
       inviterName: 'Mira',
       request: false,
       friendRequest: false,
+      filtered: false,
     ),
     Invite(
       roomId: '!noor',
@@ -224,6 +225,7 @@ final sampleServers = ServerList(
       // A stranger: a message request.
       request: true,
       friendRequest: false,
+      filtered: false,
     ),
   ],
 );
@@ -1749,6 +1751,18 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<void> blockUser({required String userId}) async => blockCalls.add('block $userId');
+
+  var inviteRulesNow = const InviteRules(mode: InviteMode.anyone, users: [], servers: []);
+
+  @override
+  Future<InviteRules> inviteRules() async => inviteRulesNow;
+
+  @override
+  Future<void> setInviteRules({
+    required InviteMode mode,
+    required List<String> users,
+    required List<String> servers,
+  }) async => inviteRulesNow = InviteRules(mode: mode, users: users, servers: servers);
 
   @override
   Future<void> unblockUser({required String userId}) async => blockCalls.add('unblock $userId');

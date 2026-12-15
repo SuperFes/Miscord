@@ -9218,3 +9218,40 @@ async fn a_shared_place_arrives_as_a_location() {
     assert_eq!(place.description.as_deref(), Some("Big Ben"));
     assert!(!place.own && place.live_until.is_none());
 }
+
+/// Who may invite us: with nobody, the homeserver turns invites away
+/// (MSC4380); with people chosen, those it lets through anyway (its
+/// MSC4155 lists aren't on here) are kept with the message requests.
+#[tokio::test(flavor = "multi_thread")]
+async fn invites_go_only_where_allowed() {
+    use miscord_core::invite_rules::InviteMode;
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "picky").await;
+    let friend = register(&hs, "chosenone").await;
+    let stranger = register(&hs, "pushy").await;
+    let me_id = me.user_id().unwrap().to_owned();
+    let picky = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+
+    picky.set_invite_rules(InviteMode::Nobody, vec![], vec![]).await.unwrap();
+    let (mode, _, _) = picky.invite_rules().await;
+    assert_eq!(mode, InviteMode::Nobody);
+    let room = create_room(&stranger, "spam", false, &[]).await;
+    let refused = stranger.get_room(&room).unwrap().invite_user_by_id(&me_id).await;
+    let refused = refused.expect_err("the homeserver turns it away");
+    assert!(format!("{refused:?}").contains("InviteBlocked"), "{refused:?}");
+
+    let friend_id = friend.user_id().unwrap().to_string();
+    picky.set_invite_rules(InviteMode::Chosen, vec![friend_id.clone()], vec![]).await.unwrap();
+    assert_eq!(picky.invite_rules().await, (InviteMode::Chosen, vec![friend_id], vec![]));
+    stranger.get_room(&room).unwrap().invite_user_by_id(&me_id).await.unwrap();
+    let welcome = create_room(&friend, "welcome", false, &[]).await;
+    friend.get_room(&welcome).unwrap().invite_user_by_id(&me_id).await.unwrap();
+    wait_for(&picky, "both invites", |list| list.invites.len() == 2).await;
+    let list = picky.servers().borrow().clone();
+    let of = |id: &matrix_sdk::ruma::OwnedRoomId| list.invites.iter().find(|i| i.room_id == id.as_str()).unwrap();
+    assert!(of(&room).filtered && of(&room).request, "the stranger's is held back");
+    assert!(!of(&welcome).filtered, "the friend's comes through");
+
+    picky.set_invite_rules(InviteMode::Anyone, vec![], vec![]).await.unwrap();
+    assert_eq!(picky.invite_rules().await.0, InviteMode::Anyone);
+}

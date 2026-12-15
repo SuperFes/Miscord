@@ -22,8 +22,15 @@ void main() {
       pinnedDms: const [],
       friends: const [],
       invites: const [
-        Invite(roomId: '!invite', isServer: false, isDirect: false, request: false, friendRequest: false),
-        Invite(roomId: '!spam', isServer: false, isDirect: true, request: true, friendRequest: false),
+        Invite(
+          roomId: '!invite',
+          isServer: false,
+          isDirect: false,
+          request: false,
+          friendRequest: false,
+          filtered: false,
+        ),
+        Invite(roomId: '!spam', isServer: false, isDirect: true, request: true, friendRequest: false, filtered: false),
       ],
     );
     expect(badgeCount(list), 1 + 3 + 1);

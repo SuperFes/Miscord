@@ -58,8 +58,13 @@ to install. Everything not listed here comes after.
       verified sessions of verified people, and say plainly when
       someone's identity changes, so rooms shared with Element users
       behave the same in both
-- [ ] MSC4155's invite filtering (from section 7): invites only from
-      people or servers you allow, where the homeserver has it
+- [x] MSC4155's invite filtering (from section 7, 0.32): invites only
+      from people or servers you allow, where the homeserver has it.
+      Settings → Privacy → Who can invite you: anyone, people and servers
+      chosen (MSC4155's lists; Synapse needs `msc4155_enabled`) or nobody
+      (MSC4380's `m.invite_permission_config`, which Synapse always
+      honours). Neither is advertised, so invites that arrive against
+      them wait with the message requests, unnotified
 
 **Tried for real**
 

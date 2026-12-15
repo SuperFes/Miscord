@@ -394,8 +394,11 @@ pub async fn describe(client: &Client, room: &Room, notification: &Notification)
                 AnyStrippedStateEvent::RoomMember(ev)
                     if ev.content.membership == MembershipState::Invite && ev.state_key == me =>
                 {
-                    // A message request: shown apart, quietly.
-                    if !crate::snapshot::shares_a_room(client, &ev.sender).await {
+                    // A message request, or one our invite rules turn away:
+                    // shown apart, quietly.
+                    if !crate::snapshot::shares_a_room(client, &ev.sender).await
+                        || !crate::invite_rules::stored(client).await.allows(&ev.sender)
+                    {
                         return None;
                     }
                     let ts = std::time::SystemTime::now()

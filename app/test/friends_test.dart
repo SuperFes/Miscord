@@ -32,6 +32,7 @@ const _request = Invite(
   inviterName: 'Kai',
   request: true,
   friendRequest: true,
+  filtered: false,
 );
 
 ServerList _list({List<Friend> friends = const [], List<Invite> invites = const []}) => ServerList(

@@ -110,6 +110,25 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.unblock_user(&user_id).await }).await?)
     }
 
+    /// Who may invite us, as kept where the homeserver looks.
+    pub async fn invite_rules(&self) -> anyhow::Result<crate::api::types::InviteRules> {
+        let session = self.session();
+        let (mode, users, servers) = on_runtime(async move { session.invite_rules().await }).await?;
+        Ok(crate::api::types::InviteRules { mode: mode.into(), users, servers })
+    }
+
+    /// Keeps who may invite us: anyone, nobody, or `users` and `servers`
+    /// (globs allowed) for [`InviteMode::Chosen`](crate::api::types::InviteMode::Chosen).
+    pub async fn set_invite_rules(
+        &self,
+        mode: crate::api::types::InviteMode,
+        users: Vec<String>,
+        servers: Vec<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_invite_rules(mode.into(), users, servers).await }).await?)
+    }
+
     /// Stream the people we've blocked: now, then every change.
     #[frb(sync)]
     pub fn watch_blocked(&self, sink: StreamSink<Vec<String>>) {

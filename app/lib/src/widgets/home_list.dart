@@ -325,7 +325,7 @@ class HomeList extends StatelessWidget {
   }
 
   /// A friend request waits in Friends, when it's there.
-  bool _inFriends(Invite i) => onFriends != null && i.friendRequest;
+  bool _inFriends(Invite i) => onFriends != null && i.friendRequest && !i.filtered;
 
   void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(context, position, [
     if (onAddPeople case final add? when noun == 'room' || isGroupDm(r)) ...[

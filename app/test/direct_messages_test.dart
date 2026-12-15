@@ -39,6 +39,7 @@ const _invite = Invite(
   inviterName: 'Mira',
   request: false,
   friendRequest: false,
+  filtered: false,
 );
 
 Widget _app(Widget child) => MaterialApp(

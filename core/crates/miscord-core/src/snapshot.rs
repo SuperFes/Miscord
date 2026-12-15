@@ -76,6 +76,9 @@ pub struct Invite {
     pub request: bool,
     /// Marked as a friend request; see [`crate::friends`].
     pub friend_request: bool,
+    /// From someone our invite rules turn away, which the homeserver
+    /// didn't: kept with the message requests. See [`crate::invite_rules`].
+    pub filtered: bool,
 }
 
 /// Everything the main window's left side needs.
@@ -363,12 +366,16 @@ async fn marked_friend_request(room: &Room, client: &Client) -> bool {
 /// Rooms we're invited to, newest first as far as the server's order goes.
 pub async fn invites(client: &Client) -> Vec<Invite> {
     let mut invites = Vec::new();
+    let rules = crate::invite_rules::stored(client).await;
     for room in client.invited_rooms() {
         let details = room.invite_details().await.ok();
         let invitee_says_direct = details.as_ref().is_some_and(|d| invited_to_dm(d.invitee.event()));
         let inviter = details.as_ref().and_then(|d| d.inviter.as_ref());
         let inviter_name = inviter.map(|m| m.name().to_owned());
         let is_direct = invitee_says_direct || room.is_direct().await.unwrap_or(false);
+        let filtered = details
+            .as_ref()
+            .is_some_and(|d| Some(d.inviter_id.as_ref()) != client.user_id() && !rules.allows(&d.inviter_id));
         invites.push(Invite {
             room_id: room.room_id().to_string(),
             // A DM invite's room is usually unnamed; name it after the inviter.
@@ -387,10 +394,12 @@ pub async fn invites(client: &Client) -> Vec<Invite> {
             inviter_id: details.as_ref().map(|d| d.inviter_id.to_string()),
             inviter_name,
             inviter_avatar: inviter.and_then(|m| m.avatar_url()).map(|u| u.to_string()),
-            request: match details.as_ref().map(|d| &d.inviter_id) {
-                Some(id) => Some(id.as_ref()) != client.user_id() && !shares_a_room(client, id).await,
-                None => false,
-            },
+            request: filtered
+                || match details.as_ref().map(|d| &d.inviter_id) {
+                    Some(id) => Some(id.as_ref()) != client.user_id() && !shares_a_room(client, id).await,
+                    None => false,
+                },
+            filtered,
             friend_request: is_direct && marked_friend_request(&room, client).await,
         });
     }

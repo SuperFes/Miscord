@@ -69,7 +69,7 @@ List<FriendRow> friendRows(ServerList list) {
       ),
   ];
   final known = {for (final r in rows) r.userId};
-  for (final i in list.invites.where((i) => i.friendRequest)) {
+  for (final i in list.invites.where((i) => i.friendRequest && !i.filtered)) {
     final who = i.inviterId;
     if (who == null || known.contains(who)) continue;
     rows.add((

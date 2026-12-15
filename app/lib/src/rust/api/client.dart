@@ -582,6 +582,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Brings in an export's settings. Returns how many were set.
   Future<int> importAccountSettings({required AccountExport from});
 
+  /// Who may invite us, as kept where the homeserver looks.
+  Future<InviteRules> inviteRules();
+
   /// Invites people to a server's channel, and to the server when they
   /// aren't in it; accepting either brings them into both.
   Future<void> inviteToChannel({
@@ -1150,6 +1153,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<DiscordMoved> setDiscordReadOnly({
     required String space,
     required bool on_,
+  });
+
+  /// Keeps who may invite us: anyone, nobody, or `users` and `servers`
+  /// (globs allowed) for [`InviteMode::Chosen`](crate::api::types::InviteMode::Chosen).
+  Future<void> setInviteRules({
+    required InviteMode mode,
+    required List<String> users,
+    required List<String> servers,
   });
 
   /// Keeps a server's join gate: the rules newcomers agree to and how

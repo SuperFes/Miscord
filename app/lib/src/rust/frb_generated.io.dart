@@ -919,6 +919,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Invite dco_decode_invite(dynamic raw);
 
   @protected
+  InviteMode dco_decode_invite_mode(dynamic raw);
+
+  @protected
+  InviteRules dco_decode_invite_rules(dynamic raw);
+
+  @protected
   ItemId dco_decode_item_id(dynamic raw);
 
   @protected
@@ -2681,6 +2687,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Invite sse_decode_invite(SseDeserializer deserializer);
+
+  @protected
+  InviteMode sse_decode_invite_mode(SseDeserializer deserializer);
+
+  @protected
+  InviteRules sse_decode_invite_rules(SseDeserializer deserializer);
 
   @protected
   ItemId sse_decode_item_id(SseDeserializer deserializer);
@@ -4813,6 +4825,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_invite(Invite self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invite_mode(InviteMode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invite_rules(InviteRules self, SseSerializer serializer);
 
   @protected
   void sse_encode_item_id(ItemId self, SseSerializer serializer);

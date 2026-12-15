@@ -426,6 +426,9 @@ pub struct Invite {
     pub request: bool,
     /// Marked as a friend request.
     pub friend_request: bool,
+    /// From someone our invite rules turn away, which the homeserver
+    /// didn't: kept with the message requests.
+    pub filtered: bool,
 }
 
 /// Where we stand with someone.
@@ -655,6 +658,7 @@ impl From<snapshot::Invite> for Invite {
             inviter_avatar: i.inviter_avatar,
             request: i.request,
             friend_request: i.friend_request,
+            filtered: i.filtered,
         }
     }
 }
@@ -2556,4 +2560,47 @@ pub struct ChannelBackground {
 pub struct ChannelBackgrounds {
     pub own: Option<ChannelBackground>,
     pub server: Option<ChannelBackground>,
+}
+
+/// Who may invite us; see `miscord_core::invite_rules`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InviteMode {
+    Anyone,
+    /// Only the people and servers listed.
+    Chosen,
+    Nobody,
+    /// Lists another app made, kept until changed here.
+    Custom,
+}
+
+impl From<miscord_core::invite_rules::InviteMode> for InviteMode {
+    fn from(m: miscord_core::invite_rules::InviteMode) -> Self {
+        use miscord_core::invite_rules::InviteMode as M;
+        match m {
+            M::Anyone => Self::Anyone,
+            M::Chosen => Self::Chosen,
+            M::Nobody => Self::Nobody,
+            M::Custom => Self::Custom,
+        }
+    }
+}
+
+impl From<InviteMode> for miscord_core::invite_rules::InviteMode {
+    fn from(m: InviteMode) -> Self {
+        match m {
+            InviteMode::Anyone => Self::Anyone,
+            InviteMode::Chosen => Self::Chosen,
+            InviteMode::Nobody => Self::Nobody,
+            InviteMode::Custom => Self::Custom,
+        }
+    }
+}
+
+/// Who may invite us, and the people and servers allowed when it's those
+/// chosen.
+#[derive(Debug, Clone)]
+pub struct InviteRules {
+    pub mode: InviteMode,
+    pub users: Vec<String>,
+    pub servers: Vec<String>,
 }

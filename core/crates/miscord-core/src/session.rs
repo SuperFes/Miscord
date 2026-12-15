@@ -4357,6 +4357,33 @@ impl Session {
         Ok(self.client.account().ignore_user(&user).await?)
     }
 
+    /// Who may invite us, and the people and servers allowed when it's
+    /// those chosen; see [`crate::invite_rules`].
+    pub async fn invite_rules(&self) -> (crate::invite_rules::InviteMode, Vec<String>, Vec<String>) {
+        let rules = crate::invite_rules::fetched(&self.client).await;
+        (rules.mode(), rules.allowed_users, rules.allowed_servers)
+    }
+
+    /// Keeps who may invite us, where the homeserver looks.
+    pub async fn set_invite_rules(
+        &self,
+        mode: crate::invite_rules::InviteMode,
+        users: Vec<String>,
+        servers: Vec<String>,
+    ) -> Result<()> {
+        if mode == crate::invite_rules::InviteMode::Custom {
+            return Err(Error::Invalid("Pick anyone, nobody, or the people and servers allowed.".into()));
+        }
+        for user in &users {
+            let user = user.trim();
+            if !user.contains('*') && !user.contains('?') && OwnedUserId::try_from(user).is_err() {
+                return Err(Error::Invalid(format!("{user} isn't a Matrix ID, like @name:example.org.")));
+            }
+        }
+        let rules = crate::invite_rules::Rules::chosen(mode, users, servers);
+        crate::invite_rules::keep(&self.client, &rules).await
+    }
+
     pub async fn unblock_user(&self, user_id: &str) -> Result<()> {
         Ok(self.client.account().unignore_user(&OwnedUserId::try_from(user_id)?).await?)
     }
