@@ -194,6 +194,34 @@ pub fn http() -> reqwest::Client {
     })
 }
 
+/// The waits before trying again something a person is waiting on, such
+/// as joining a call: quick, as they're watching.
+pub const QUICK_RETRIES: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
+/// Runs `request` again after each of `waits` while it fails for a reason
+/// another try might not meet (no connection, a stall, the server's own
+/// trouble); an answer that refuses it (4xx) is final.
+pub async fn retrying<T, F, Fut>(waits: &[Duration], mut request: F) -> Result<T, reqwest::Error>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, reqwest::Error>>,
+{
+    let mut waits = waits.iter();
+    loop {
+        match request().await {
+            Ok(done) => return Ok(done),
+            Err(e) if e.status().is_some_and(|s| s.is_client_error()) => return Err(e),
+            Err(e) => match waits.next() {
+                Some(wait) => {
+                    tracing::debug!("{e}; trying again in {wait:?}");
+                    tokio::time::sleep(*wait).await;
+                }
+                None => return Err(e),
+            },
+        }
+    }
+}
+
 /// The waits before each fresh try of a download that broke off.
 const RESUME_AFTER: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(8)];
 
@@ -828,5 +856,34 @@ mod tests {
         .await;
         assert!(result.unwrap_err().contains("404"));
         assert!(started.elapsed() < Duration::from_millis(900));
+    }
+
+    #[tokio::test]
+    async fn requests_are_tried_again_unless_refused() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            for answer in ["503 Service Unavailable", "200 OK", "403 Forbidden"] {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0u8; 1024];
+                let _ = socket.read(&mut buf).await;
+                let reply = format!("HTTP/1.1 {answer}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+                socket.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        let client = http();
+        let url = format!("http://127.0.0.1:{port}/");
+        let tries = std::sync::atomic::AtomicUsize::new(0);
+        let ask = || {
+            tries.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let request = client.get(&url).send();
+            async move { request.await?.error_for_status()?.text().await }
+        };
+        let waits = [Duration::ZERO; 2];
+        assert_eq!(retrying(&waits, ask).await.unwrap(), "ok");
+        assert_eq!(tries.load(std::sync::atomic::Ordering::SeqCst), 2);
+        let refused = retrying(&waits, ask).await.unwrap_err();
+        assert_eq!(refused.status().map(|s| s.as_u16()), Some(403));
+        assert_eq!(tries.load(std::sync::atomic::Ordering::SeqCst), 3);
     }
 }

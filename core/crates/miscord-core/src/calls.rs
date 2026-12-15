@@ -150,16 +150,21 @@ async fn sfu_token_as(client: &Client, service_url: &str, room_id: &str, device:
             "expires_in": openid.expires_in.as_secs(),
         },
     });
-    let response = crate::net::http()
-        .post(format!("{service_url}/sfu/get"))
-        .header("Content-Type", "application/json")
-        .body(body.to_string())
-        .send()
-        .await
-        .map_err(failed("the call's token"))?
-        .error_for_status()
-        .map_err(failed("the call's token"))?;
-    let json: Value = serde_json::from_slice(&response.bytes().await.map_err(failed("the call's token"))?)?;
+    // Someone's waiting to join: a dropped request or a busy service gets
+    // another go or two before the call fails.
+    let http = crate::net::http();
+    let body = body.to_string();
+    let bytes = crate::net::retrying(&crate::net::QUICK_RETRIES, || {
+        let request = http
+            .post(format!("{service_url}/sfu/get"))
+            .header("Content-Type", "application/json")
+            .body(body.clone())
+            .send();
+        async move { request.await?.error_for_status()?.bytes().await }
+    })
+    .await
+    .map_err(failed("the call's token"))?;
+    let json: Value = serde_json::from_slice(&bytes)?;
     match (json["url"].as_str(), json["jwt"].as_str()) {
         (Some(url), Some(jwt)) => Ok((url.to_owned(), jwt.to_owned())),
         _ => Err(Error::Timeline("the call's token service answered oddly".into())),

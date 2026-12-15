@@ -50,8 +50,16 @@ const ENOUGH_MS: u64 = 4 * 60_000;
 const GAP_MS: u64 = 30_000;
 /// How often the player is looked at.
 const EVERY: Duration = Duration::from_secs(5);
-/// How long to wait after the service didn't answer.
+/// How long to wait after the service didn't answer: doubled each time it
+/// still doesn't, up to [RETRY_MOST].
 const RETRY: Duration = Duration::from_secs(60);
+const RETRY_MOST: Duration = Duration::from_secs(15 * 60);
+
+/// When to try again after another failure, and the wait it came from.
+fn retry_after(last: Option<(std::time::Instant, Duration)>) -> (std::time::Instant, Duration) {
+    let wait = last.map_or(RETRY, |(_, wait)| (wait * 2).min(RETRY_MOST));
+    (std::time::Instant::now() + wait, wait)
+}
 /// The most listens kept waiting.
 const QUEUE_MAX: usize = 5000;
 /// The most listens sent at once.
@@ -719,8 +727,8 @@ impl Scrobbling {
         let mut scrobbler = Scrobbler::default();
         let mut settings = Settings::default();
         let mut read_at: Option<std::time::Instant> = None;
-        let mut retry_lb: Option<std::time::Instant> = None;
-        let mut retry_lf: Option<std::time::Instant> = None;
+        let mut retry_lb: Option<(std::time::Instant, Duration)> = None;
+        let mut retry_lf: Option<(std::time::Instant, Duration)> = None;
         let mut heard_at: Option<std::time::Instant> = None;
         let mut hearing = Hearing::default();
         loop {
@@ -755,20 +763,21 @@ impl Scrobbling {
                             }
                         }
                         Said::Listened(play) => {
+                            // Sent when the service is next tried.
                             self.push(&play, &to);
-                            retry_lb = None;
-                            retry_lf = None;
                         }
                     }
                 }
-                let due = |at: Option<std::time::Instant>| at.is_none_or(|at| std::time::Instant::now() >= at);
+                let due = |at: Option<(std::time::Instant, Duration)>| {
+                    at.is_none_or(|(at, _)| std::time::Instant::now() >= at)
+                };
                 if let Some(lb) = &lb
                     && due(retry_lb)
                 {
                     match self.flush(lb).await {
                         Ok(()) => retry_lb = None,
                         Err(Sent::Rejected) => self.turned_away("ListenBrainz", &lb.token),
-                        Err(_) => retry_lb = Some(std::time::Instant::now() + RETRY),
+                        Err(_) => retry_lb = Some(retry_after(retry_lb)),
                     }
                 }
                 if let Some(lf) = &lf
@@ -777,7 +786,7 @@ impl Scrobbling {
                     match self.flush_lastfm(lf).await {
                         Ok(()) => retry_lf = None,
                         Err(Sent::Rejected) => self.turned_away("Last.fm", &lf.session),
-                        Err(_) => retry_lf = Some(std::time::Instant::now() + RETRY),
+                        Err(_) => retry_lf = Some(retry_after(retry_lf)),
                     }
                 }
             } else {
@@ -905,6 +914,18 @@ enum Sent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_service_that_stays_down_is_tried_less_often() {
+        let mut last = None;
+        let mut waits = Vec::new();
+        for _ in 0..7 {
+            let next = retry_after(last);
+            waits.push(next.1.as_secs());
+            last = Some(next);
+        }
+        assert_eq!(waits, [60, 120, 240, 480, 900, 900, 900]);
+    }
     use crate::activity::Activity;
 
     fn track(name: &str, since: u64, ends: Option<u64>, playing: bool) -> Seen {
