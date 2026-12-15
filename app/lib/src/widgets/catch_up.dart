@@ -21,7 +21,9 @@ import 'mentions_inbox.dart' show MentionPlace;
 import 'server_tags.dart' show FlairTag;
 import '../l10n.dart';
 
-const catchUpIcon = Icons.mark_chat_unread_rounded;
+// Not mark_chat_unread: its dot is drawn into the icon, so it always looked
+// as if something were waiting. The count beside it says when there is.
+const catchUpIcon = Icons.dynamic_feed_rounded;
 
 /// How long "Done" waits for Undo before marking a room read.
 const undoFor = Duration(seconds: 5);
