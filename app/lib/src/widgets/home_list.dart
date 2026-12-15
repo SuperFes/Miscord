@@ -7,7 +7,9 @@ import '../presence.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import '../chat_folders.dart';
 import 'catch_up.dart' show catchUpIcon;
+import 'chat_folders.dart';
 import 'channel_list.dart';
 import 'dm_actions.dart';
 import 'friends_view.dart' show friendsIcon, friendRequestsWaiting, friendStanding;
@@ -50,7 +52,11 @@ class HomeList extends StatelessWidget {
     this.onOpenOther,
     this.friendsSelected = false,
     this.onFriends,
+    this.chatFolders,
   });
+
+  /// Folders of conversations, as chips above them; none without it.
+  final ChatFolders? chatFolders;
 
   /// Opens Friends; no shortcut without it.
   final VoidCallback? onFriends;
@@ -118,7 +124,36 @@ class HomeList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final folders = chatFolders;
+    if (folders == null) return _build(context, const [], null);
+    return ListenableBuilder(
+      listenable: Listenable.merge([folders, openChatFolder]),
+      builder: (context, _) {
+        final open = folders.value.where((f) => f.id == openChatFolder.value).firstOrNull;
+        return _build(context, folders.value, open);
+      },
+    );
+  }
+
+  /// Every conversation a folder can take: DMs, then rooms in no server.
+  List<RoomSummary> get _conversations => [...list.directMessages, ...list.orphans];
+
+  int _unreadIn(ChatFolder f) => [
+    for (final dm in list.directMessages)
+      if (f.has(dm, chatKindOf(dm, orphan: false)) && unread(dm)) dm,
+    for (final r in list.orphans)
+      if (f.has(r, ChatKind.rooms) && unread(r)) r,
+  ].length;
+
+  Widget _build(BuildContext context, List<ChatFolder> folders, ChatFolder? open) {
     final c = context.colors;
+    final dms = open == null
+        ? mergeDms(list.directMessages, otherDms)
+        : [
+            for (final dm in list.directMessages)
+              if (open.has(dm, chatKindOf(dm, orphan: false))) dm,
+          ];
+    final orphans = open == null ? list.orphans : [...list.orphans.where((r) => open.has(r, ChatKind.rooms))];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -198,17 +233,39 @@ class HomeList extends StatelessWidget {
                     onDecline: () => onDecline(invite),
                   ),
               ],
+              if (chatFolders case final store? when folders.isNotEmpty)
+                ChatFolderBar(
+                  folders: folders,
+                  open: open?.id,
+                  unreadIn: _unreadIn,
+                  onOpen: setOpenChatFolder,
+                  onEdit: (f) => editChatFolder(context, store, folder: f, conversations: _conversations),
+                ),
               SectionTitle(
-                title: 'Direct messages',
-                action: IconButton(
-                  tooltip: 'New message',
-                  onPressed: onNewMessage,
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 18,
-                  icon: Icon(Icons.add_rounded, color: c.textMuted),
+                title: open == null ? 'Direct messages' : open.name,
+                action: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (chatFolders case final store? when folders.isEmpty && _conversations.length > 1)
+                      IconButton(
+                        key: const ValueKey('folder-new'),
+                        tooltip: 'Make a folder',
+                        onPressed: () => editChatFolder(context, store, conversations: _conversations),
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        icon: Icon(Icons.create_new_folder_outlined, color: c.textMuted),
+                      ),
+                    IconButton(
+                      tooltip: 'New message',
+                      onPressed: onNewMessage,
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      icon: Icon(Icons.add_rounded, color: c.textMuted),
+                    ),
+                  ],
                 ),
               ),
-              for (final entry in mergeDms(list.directMessages, otherDms))
+              for (final entry in dms)
                 if (entry case (:AccountInfo account, :RoomSummary room))
                   DirectMessageRow(
                     key: ValueKey('other-dm-${account.id}-${room.roomId}'),
@@ -226,17 +283,20 @@ class HomeList extends StatelessWidget {
                     onTap: () => onOpen(dm),
                     onMenu: (position) => _menu(context, position, dm, 'conversation'),
                   ),
-              if (list.directMessages.isEmpty && otherDms.isEmpty)
+              if (dms.isEmpty && (open == null || orphans.isEmpty))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                   child: Text(
-                    'No conversations yet. Start one with +.',
+                    open == null
+                        ? 'No conversations yet. Start one with +.'
+                        : 'Nothing in ${open.name} now. Put conversations in it from their menu, or change it with '
+                              'a right click on its name.',
                     style: TextStyle(color: c.textFaint, fontSize: 13),
                   ),
                 ),
-              if (list.orphans.isNotEmpty) ...[
+              if (orphans.isNotEmpty) ...[
                 const SectionTitle(title: 'Other rooms'),
-                for (final r in list.orphans)
+                for (final r in orphans)
                   ChannelRow(
                     leading: Avatar(userId: r.roomId, name: r.name ?? r.roomId, mxc: r.avatarUrl, size: 24),
                     channel: Channel(
@@ -308,6 +368,35 @@ class HomeList extends StatelessWidget {
           _ => null,
         },
       ),
+    if (chatFolders case final store?) ...[
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Divider(height: 1, color: context.colors.border),
+      ),
+      for (final f in store.value)
+        MenuItemButton(
+          key: ValueKey('in-folder-${f.id}'),
+          onPressed: () => store.put(f.withRoom(r.roomId, !f.rooms.contains(r.roomId))).catchError((Object e) {
+            debugPrint('chat folders: $e');
+          }),
+          leadingIcon: SizedBox(
+            width: 18,
+            child: f.rooms.contains(r.roomId)
+                ? Icon(Icons.check_rounded, size: 18, color: context.colors.accent)
+                : null,
+          ),
+          style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+          child: Text(f.rooms.contains(r.roomId) ? 'In ${f.name}' : 'Put in ${f.name}'),
+        ),
+      if (store.value.length < ChatFolder.most)
+        MenuItemButton(
+          onPressed: () => editChatFolder(context, store, conversations: _conversations, putIn: r.roomId),
+          leadingIcon: const SizedBox(width: 18),
+          trailingIcon: Icon(Icons.create_new_folder_outlined, size: 18, color: context.colors.textMuted),
+          style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+          child: const Text('New folder with it'),
+        ),
+    ],
     if (onLeaveRoom case final leave? when noun == 'room') ...[
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

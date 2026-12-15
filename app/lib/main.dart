@@ -44,6 +44,7 @@ import 'src/site_keys.dart' show loadSiteKeys;
 import 'src/timeline/post_cards.dart' show loadPostCardSettings;
 import 'src/widgets/catch_up.dart' show loadCatchUpSettings;
 import 'src/timeline/receipts.dart' show loadReceiptSettings;
+import 'src/chat_folders.dart';
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/call_window.dart';
@@ -81,6 +82,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadReceiptSettings());
   unawaited(loadSiteKeys());
   unawaited(loadOpenFolders());
+  unawaited(loadOpenChatFolder());
   unawaited(CallWindow.instance.loadSize());
   unawaited(ShareAccounts.load());
   unawaited(IncomingHub.instance.start());

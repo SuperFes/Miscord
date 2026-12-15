@@ -685,8 +685,11 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 
 **Everyday basics**
 
-- [ ] **Folders for DMs and rooms**, as server folders are and as
+- [x] **Folders for DMs and rooms**, as server folders are and as
       Telegram's: filters of your own (Work, Family, Bots) on Home
+      (`com.miscord.chat_folders` in account data: conversations put in
+      by hand, whole kinds (one-to-one, groups, rooms in no server), less
+      muted or read; chips with unread counts, the open one per device)
 - [ ] **More than one window** on desktop: open a channel in a window of
       its own, or two side by side, as Slack
 

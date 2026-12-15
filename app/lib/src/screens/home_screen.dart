@@ -16,6 +16,7 @@ import '../event_reminders.dart';
 import '../quiet_hours.dart';
 import '../rust/api/server_events.dart';
 import '../followed_threads.dart';
+import '../chat_folders.dart';
 import '../server_folders.dart';
 import '../share_accounts.dart';
 import '../shortcuts.dart';
@@ -474,6 +475,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Servers grouped on the rail, as the account keeps them.
   ServerFolders? _folders;
+  ChatFolders? _chatFolders;
 
   /// The threads we follow, listed under their channels.
   FollowedThreads? _followed;
@@ -524,6 +526,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
     } catch (e) {
       debugPrint('server folders: $e');
+    }
+    try {
+      _chatFolders = ChatFolders(ClientAccountSettings(widget.client, ChatFolders.kind));
+    } catch (e) {
+      debugPrint('chat folders: $e');
     }
     try {
       _followed = FollowedThreads(widget.client, ClientAccountSettings(widget.client, FollowedThreads.kind));
@@ -1505,6 +1512,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _upcomingTick?.cancel();
     _folders?.dispose();
+    _chatFolders?.dispose();
     _homeFocus.dispose();
     _followed?.dispose();
     _threadRequests.dispose();
@@ -3273,6 +3281,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return HomeList(
       list: list,
       me: widget.client.userId(),
+      chatFolders: _chatFolders,
       selected: mentions || (_room?.saved ?? false) || (_room?.unreads ?? false) || (_room?.friends ?? false)
           ? null
           : _inviteId ?? _room?.roomId,
