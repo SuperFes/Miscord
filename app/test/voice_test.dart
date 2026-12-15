@@ -458,6 +458,12 @@ void main() {
     expect((back.settings.attenuation, back.settings.attenuateOthers, back.settings.attenuateMe), (0.6, false, true));
   });
 
+  test('opening a voice channel joins it only when asked to, and that is kept', () {
+    expect(const VoicePrefs().joinOnOpen, isFalse, reason: 'its Join button joins');
+    expect(VoicePrefs.fromJson(const {}).joinOnOpen, isFalse, reason: 'settings kept before it was a setting');
+    expect(VoicePrefs.fromJson(const VoicePrefs(joinOnOpen: true).toJson()).joinOnOpen, isTrue);
+  });
+
   test('on a phone, the microphone is asked for first and the notification follows the call', () async {
     final backend = _FakeBackend();
     final platform = _FakePlatform();

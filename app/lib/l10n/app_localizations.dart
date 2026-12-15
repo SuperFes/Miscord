@@ -15058,6 +15058,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Lost the connection to the call'**
   String get lostTheConnectionToTheCall;
+
+  /// Settings → Voice & Video: heading for how voice channels are joined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining'**
+  String get joining;
+
+  /// Settings → Voice & Video: switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Join when I open a voice channel'**
+  String get joinWhenIOpenAVoiceChannel;
+
+  /// Settings → Voice & Video: subtitle of the join-on-open switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise opening one shows its chat and who\'s in it, and its Join button connects.'**
+  String get otherwiseItsJoinButtonDoes;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

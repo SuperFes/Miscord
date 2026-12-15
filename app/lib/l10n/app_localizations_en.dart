@@ -9502,4 +9502,14 @@ class LEn extends L {
 
   @override
   String get lostTheConnectionToTheCall => 'Lost the connection to the call';
+
+  @override
+  String get joining => 'Joining';
+
+  @override
+  String get joinWhenIOpenAVoiceChannel => 'Join when I open a voice channel';
+
+  @override
+  String get otherwiseItsJoinButtonDoes =>
+      'Otherwise opening one shows its chat and who\'s in it, and its Join button connects.';
 }

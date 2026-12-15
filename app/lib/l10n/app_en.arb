@@ -12598,5 +12598,17 @@
   "lostTheConnectionToTheCall": "Lost the connection to the call",
   "@lostTheConnectionToTheCall": {
     "description": "The call bar after trying for minutes to get back into a call whose connection dropped."
+  },
+  "joining": "Joining",
+  "@joining": {
+    "description": "Settings → Voice & Video: heading for how voice channels are joined."
+  },
+  "joinWhenIOpenAVoiceChannel": "Join when I open a voice channel",
+  "@joinWhenIOpenAVoiceChannel": {
+    "description": "Settings → Voice & Video: switch."
+  },
+  "otherwiseItsJoinButtonDoes": "Otherwise opening one shows its chat and who's in it, and its Join button connects.",
+  "@otherwiseItsJoinButtonDoes": {
+    "description": "Settings → Voice & Video: subtitle of the join-on-open switch."
   }
 }

@@ -344,6 +344,15 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     _heading(context, 'Video', small: true),
                     _VideoSettings(voice: widget.voice, textures: widget.textures),
                     const SizedBox(height: 24),
+                    _heading(context, context.l.joining, small: true),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.joinWhenIOpenAVoiceChannel, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.otherwiseItsJoinButtonDoes, style: TextStyle(color: c.textMuted)),
+                      value: prefs.joinOnOpen,
+                      onChanged: (on) => _set(prefs.copyWith(joinOnOpen: on)),
+                    ),
+                    const SizedBox(height: 24),
                     _heading(context, 'Sounds', small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,

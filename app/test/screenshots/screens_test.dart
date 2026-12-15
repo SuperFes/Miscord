@@ -1409,6 +1409,7 @@ void main() {
       capture: find.byType(MaterialApp),
       then: (tester) async {
         await tester.tap(find.text('Hacking Hangout'));
+        await _joinVoice(tester);
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 300));
         }
@@ -1432,6 +1433,7 @@ void main() {
       capture: find.byType(MaterialApp),
       then: (tester) async {
         await tester.tap(find.text('Hacking Hangout'));
+        await _joinVoice(tester);
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 300));
         }
@@ -1457,6 +1459,7 @@ void main() {
       client: client,
       then: (tester) async {
         await tester.tap(find.text('Hacking Hangout'));
+        await _joinVoice(tester);
       },
     );
     expect(client.joinedCalls, ['!hangout']);
@@ -1988,6 +1991,7 @@ void main() {
         await t.tap(find.byIcon(Icons.arrow_back_rounded));
         await t.pumpAndSettle();
         await t.tap(find.text('Hacking Hangout'));
+        await _joinVoice(t);
       },
     );
     expect(client.joinedCalls, ['!hangout']);
@@ -2823,4 +2827,13 @@ class _ImportingClient extends FakeClient {
         '!dm2' => const RoomComeback.joined(),
         _ => const RoomComeback.needsInvite(),
       };
+}
+
+/// Opening a voice channel shows it; its Join button joins.
+Future<void> _joinVoice(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  await tester.tap(find.widgetWithText(FilledButton, 'Join voice'));
+  await tester.pump();
 }

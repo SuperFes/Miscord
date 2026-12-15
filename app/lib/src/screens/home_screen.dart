@@ -2410,8 +2410,9 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
     }
-    // A voice channel connects as well as opening its chat, as in Discord.
-    if (ch.kind == ChannelKind.voice) _voice.join(ch.roomId, place: _callPlace(ch.roomId));
+    // A voice channel connects as well as opening its chat, as in Discord,
+    // when that's asked for; otherwise its Join button does.
+    if (ch.kind == ChannelKind.voice && _voice.prefs.joinOnOpen) _voice.join(ch.roomId, place: _callPlace(ch.roomId));
     _openRoom(
       _OpenRoom(
         roomId: ch.roomId,

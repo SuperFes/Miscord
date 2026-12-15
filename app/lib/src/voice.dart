@@ -55,6 +55,7 @@ class VoicePrefs {
     this.attenuateOthers = true,
     this.attenuateMe = false,
     this.camera,
+    this.joinOnOpen = false,
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -97,6 +98,10 @@ class VoicePrefs {
   /// The camera to film with; null for the first there is.
   final String? camera;
 
+  /// Opening a voice channel joins its call, as on Discord; otherwise its
+  /// Join button does.
+  final bool joinOnOpen;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -133,6 +138,7 @@ class VoicePrefs {
     bool? attenuateOthers,
     bool? attenuateMe,
     String? Function()? camera,
+    bool? joinOnOpen,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -151,6 +157,7 @@ class VoicePrefs {
     attenuateOthers: attenuateOthers ?? this.attenuateOthers,
     attenuateMe: attenuateMe ?? this.attenuateMe,
     camera: camera == null ? this.camera : camera(),
+    joinOnOpen: joinOnOpen ?? this.joinOnOpen,
   );
 
   Map<String, Object?> toJson() => {
@@ -171,6 +178,7 @@ class VoicePrefs {
     'attenuate_others': attenuateOthers,
     'attenuate_me': attenuateMe,
     'camera': camera,
+    'join_on_open': joinOnOpen,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -194,6 +202,7 @@ class VoicePrefs {
       attenuateOthers: json['attenuate_others'] as bool? ?? d.attenuateOthers,
       attenuateMe: json['attenuate_me'] as bool? ?? d.attenuateMe,
       camera: json['camera'] as String?,
+      joinOnOpen: json['join_on_open'] as bool? ?? d.joinOnOpen,
     );
   }
 
