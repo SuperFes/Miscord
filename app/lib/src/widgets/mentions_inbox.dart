@@ -115,7 +115,7 @@ class _MentionsInboxState extends State<MentionsInbox> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: c.sidebar,
-        title: Text(count == 1 ? 'Clear 1 mention?' : 'Clear $count mentions?'),
+        title: Text(count == 1 ? context.l.clear1Mention : context.l.clearMentions(count)),
         content: Text(context.l.theyLeaveYourInboxForGood),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
@@ -152,11 +152,11 @@ class _MentionsInboxState extends State<MentionsInbox> {
           RoomHeader(
             name: 'Mentions',
             icon: mentionsIcon,
-            subtitle: widget.scope ?? 'Everywhere',
+            subtitle: widget.scope ?? context.l.everywhere,
             onBack: widget.onBack,
             actions: [
               IconButton(
-                tooltip: _unreadOnly ? 'Show all mentions' : 'Show unread only',
+                tooltip: _unreadOnly ? context.l.showAllMentions : context.l.showUnreadOnly,
                 onPressed: () => setState(() => _unreadOnly = !_unreadOnly),
                 icon: Icon(
                   _unreadOnly ? Icons.mark_chat_unread_rounded : Icons.mark_chat_unread_outlined,
@@ -243,14 +243,12 @@ class _Empty extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            unreadOnly ? 'You\'re all caught up' : 'No mentions yet',
+            unreadOnly ? context.l.youreAllCaughtUp : context.l.noMentionsYet,
             style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
-            unreadOnly
-                ? 'Every mention here has been read.'
-                : 'When someone @mentions you, it shows up here, even in encrypted channels.',
+            unreadOnly ? context.l.everyMentionHereHasBeenRead : context.l.whenSomeoneMentionsYouItShows,
             textAlign: TextAlign.center,
             style: TextStyle(color: c.textMuted, fontSize: 14),
           ),

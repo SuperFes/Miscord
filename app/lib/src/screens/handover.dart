@@ -71,7 +71,7 @@ class _HandoverSectionState extends State<HandoverSection> {
         _waiting = 0;
         _accepted = result.failed == 0
             ? 'Joined ${result.joined}.'
-            : 'Joined ${result.joined}; ${result.failed} couldn\'t be. They\'re still in your invites.';
+            : context.l.joinedCouldntBeTheyreStillIn(result.joined, result.failed);
       });
     } finally {
       if (mounted) setState(() => _accepting = false);
@@ -100,7 +100,7 @@ class _HandoverSectionState extends State<HandoverSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_waiting > 0 || _accepted != null) ...[
-          _heading(context, 'Invites from your other account'),
+          _heading(context, context.l.invitesFromYourOtherAccount),
           if (_accepted case final accepted?)
             Text(
               accepted,
@@ -122,13 +122,13 @@ class _HandoverSectionState extends State<HandoverSection> {
                 icon: _accepting
                     ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.done_all_rounded, size: 18),
-                label: Text(_accepting ? 'Joining…' : 'Accept them all'),
+                label: Text(_accepting ? 'Joining…' : context.l.acceptThemAll),
               ),
             ),
           ],
           const SizedBox(height: 32),
         ],
-        _heading(context, 'Move to another account'),
+        _heading(context, context.l.moveToAnotherAccount),
         Text(context.l.withThisAccountStillSignedIn, style: muted),
         const SizedBox(height: 12),
         TextField(
@@ -218,8 +218,8 @@ class _HandoverScreenState extends State<HandoverScreen> {
     final extra = given.isEmpty ? '' : ', ${given.join(' and ')}';
     return switch (r.reach) {
       HandoverReach_Invited() => 'Invited$extra',
-      HandoverReach_AlreadyIn() => 'Already there$extra',
-      HandoverReach_NoPower() => 'Only some members may invite here: ask one',
+      HandoverReach_AlreadyIn() => context.l.alreadyThere(extra),
+      HandoverReach_NoPower() => context.l.onlySomeMembersMayInviteHere,
       HandoverReach_Failed(:final field0) => 'Couldn\'t: $field0',
     };
   }
@@ -324,7 +324,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: _heading(context, 'Servers, channels and direct messages')),
+            Expanded(child: _heading(context, context.l.serversChannelsAndDirectMessages)),
             if (_stage == _Stage.choosing)
               TextButton(
                 onPressed: () => setState(() {
@@ -334,7 +334,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
                     _picked.addAll(_steps.map((s) => s.roomId));
                   }
                 }),
-                child: Text(_picked.length == _steps.length ? 'None' : 'All'),
+                child: Text(_picked.length == _steps.length ? context.l.none : context.l.all),
               ),
           ],
         ),

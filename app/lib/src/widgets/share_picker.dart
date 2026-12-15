@@ -97,11 +97,11 @@ class _SharePickerState extends State<SharePicker> {
   /// The heading above row [i], where a new group starts.
   String? _heading(int i) {
     if (_searching) return null;
-    if (i < _recentCount) return i == 0 ? 'Recent' : null;
+    if (i < _recentCount) return i == 0 ? context.l.recent : null;
     String group(SwitchTarget t) => switch (t.kind) {
-      SwitchKind.dm => 'Direct messages',
+      SwitchKind.dm => context.l.directMessages,
       SwitchKind.room => 'Rooms',
-      _ => t.server ?? 'Channels',
+      _ => t.server ?? context.l.channels,
     };
     if (i == _recentCount || group(_rows[i - 1]) != group(_rows[i])) return group(_rows[i]);
     return null;
@@ -169,7 +169,7 @@ class _SharePickerState extends State<SharePicker> {
                   ? Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        _searching ? 'Nowhere called that.' : 'No conversations yet.',
+                        _searching ? context.l.nowhereCalledThat : context.l.noConversationsYet,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.textMuted),
                       ),

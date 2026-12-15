@@ -117,14 +117,14 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
             ),
           ),
           const SizedBox(height: 16),
-          note('On a device you\'re signed in on, such as Element X, choose to link a new device and scan this.'),
+          note(context.l.onADeviceYoureSignedIn),
         ],
       ),
       (_, QrStep_EnterCheckCode()) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          note('Type the two digits your other device shows.'),
+          note(context.l.typeTheTwoDigitsYourOther),
           const SizedBox(height: 16),
           TextField(
             controller: _code,
@@ -143,7 +143,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       (_, QrStep_WaitingForApproval(:final userCode)) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          note('Approve this device on your other one.'),
+          note(context.l.approveThisDeviceOnYourOther),
           if (userCode.isNotEmpty) ...[
             const SizedBox(height: 12),
             SelectableText(
@@ -158,7 +158,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          note('Bringing over your keys and verification…'),
+          note(context.l.bringingOverYourKeysAndVerification),
         ],
       ),
     };
@@ -166,7 +166,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       backgroundColor: c.sidebar,
       title: Text(context.l.signInWithAQrCode, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),
-      actions: [TextButton(onPressed: _close, child: Text(_error == null ? 'Cancel' : 'Close'))],
+      actions: [TextButton(onPressed: _close, child: Text(_error == null ? context.l.cancel : context.l.close))],
     );
   }
 }

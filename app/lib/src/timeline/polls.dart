@@ -59,7 +59,7 @@ class PollCard extends StatelessWidget {
     final total = poll.answers.fold<int>(0, (t, a) => t + a.votes);
     final canVote = onVote != null && !poll.ended;
     final ends = poll.endsAt == null ? null : DateTime.fromMillisecondsSinceEpoch(poll.endsAt!.toInt());
-    final rule = poll.maxSelections <= 1 ? 'Pick one' : 'Pick up to ${poll.maxSelections}';
+    final rule = poll.maxSelections <= 1 ? context.l.pickOne : context.l.pickUpTo2(poll.maxSelections);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: Container(
@@ -93,7 +93,7 @@ class PollCard extends StatelessWidget {
               [
                 if (poll.anonymous != null) 'Anonymous',
                 poll.ended
-                    ? 'Final results'
+                    ? context.l.finalResults
                     : shown
                     ? rule
                     : '$rule · results show when it ends',
@@ -125,7 +125,7 @@ class PollCard extends StatelessWidget {
                       if (poll.ended)
                         'Ended'
                       else if (ends != null)
-                        ends.isAfter(clock()) ? 'Ends ${formatSendAt(context, ends)}' : 'Ending',
+                        ends.isAfter(clock()) ? context.l.ends(formatSendAt(context, ends)) : context.l.ending,
                     ].join(' · '),
                     style: TextStyle(color: c.textFaint, fontSize: 12.5),
                   ),
@@ -400,7 +400,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Couldn\'t send the poll: ${errorText(e)}';
+          _error = context.l.couldntSendThePoll(errorText(e));
         });
       }
     }
@@ -446,7 +446,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                         maxLength: 300,
                         onChanged: (_) => setState(() {}),
                         style: TextStyle(color: c.text),
-                        decoration: field('What do you want to ask?'),
+                        decoration: field(context.l.whatDoYouWantToAsk),
                       ),
                       Text(context.l.answers, style: _label(c)),
                       const SizedBox(height: 6),
@@ -534,7 +534,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                     onPressed: _ready ? _send : null,
-                    child: Text(_sending ? 'Posting…' : 'Post'),
+                    child: Text(_sending ? 'Posting…' : context.l.post),
                   ),
                 ],
               ),

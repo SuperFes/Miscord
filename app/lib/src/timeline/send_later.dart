@@ -118,7 +118,7 @@ class _SendTimeDialog extends StatelessWidget {
               const SizedBox(height: 8),
               for (final (:label, :at) in laterChoices(clock()))
                 option(label, formatSendAt(context, at), Icons.schedule_rounded, at),
-              option('Pick a day and time…', null, Icons.calendar_month_rounded, _custom),
+              option(context.l.pickADayAndTime, null, Icons.calendar_month_rounded, _custom),
             ],
           ),
         ),
@@ -296,7 +296,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          m.body ?? 'This device can\'t read it, but it will still be sent.',
+                          m.body ?? context.l.thisDeviceCantReadItBut,
                           maxLines: 6,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -319,7 +319,11 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
                             TextButton(
                               onPressed: busy
                                   ? null
-                                  : () => _act(m, () => later.client.sendScheduledNow(id: m.id), 'Couldn\'t send it'),
+                                  : () => _act(
+                                      m,
+                                      () => later.client.sendScheduledNow(id: m.id),
+                                      context.l.couldntSendIt2,
+                                    ),
                               child: Text(context.l.sendNow),
                             ),
                             if (m.body != null)
@@ -327,7 +331,11 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
                             TextButton(
                               onPressed: busy
                                   ? null
-                                  : () => _act(m, () => later.client.cancelScheduled(id: m.id), 'Couldn\'t cancel it'),
+                                  : () => _act(
+                                      m,
+                                      () => later.client.cancelScheduled(id: m.id),
+                                      context.l.couldntCancelIt,
+                                    ),
                               style: TextButton.styleFrom(foregroundColor: c.mention),
                               child: Text(context.l.dontSend),
                             ),

@@ -107,7 +107,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Couldn\'t load your server profile: ${errorText(e)}';
+          _error = context.l.couldntLoadYourServerProfile(errorText(e));
         });
       }
     }
@@ -145,7 +145,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t save your server profile: ${errorText(e)}';
+          _error = context.l.couldntSaveYourServerProfile(errorText(e));
         });
       }
     }
@@ -236,7 +236,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
           // The theme's filled buttons stretch to fill their row.
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: enabled ? () => _choose(banner: banner) : null,
-          child: Text(banner ? 'Change banner' : 'Change avatar'),
+          child: Text(banner ? context.l.changeBanner : context.l.changeAvatar),
         ),
         if (own)
           TextButton(
@@ -291,7 +291,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
           FieldLabel('Banner'),
           _pictureButtons(banner: true),
           const SizedBox(height: 16),
-          FieldLabel('About me'),
+          FieldLabel(context.l.aboutMe2),
           TextField(
             controller: _bio,
             enabled: !_loading && !_working,
@@ -299,24 +299,24 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
             maxLines: 5,
             maxLength: bioMax,
             decoration: InputDecoration(
-              hintText: widget.profiles?.of(_me)?.bio ?? 'What people in this server should know about you',
+              hintText: widget.profiles?.of(_me)?.bio ?? context.l.whatPeopleInThisServerShould,
               hintMaxLines: 2,
             ),
           ),
           const SizedBox(height: 16),
-          FieldLabel('Name colour'),
+          FieldLabel(context.l.nameColour2),
           NameColorPicker(
             enabled: !_loading && !_working,
             userId: _me,
             name: _value(_nickname) ?? displayName(_me, widget.profiles?.of(_me)?.displayName),
             value: _color,
-            noneLabel: 'Your profile\'s colour',
+            noneLabel: context.l.yourProfilesColour,
             fallback: widget.profiles?.of(_me)?.nameColor,
             onChanged: (color) => setState(() => _color = color),
           ),
           if (tag != null) ...[
             const SizedBox(height: 16),
-            FieldLabel('Server tag'),
+            FieldLabel(context.l.serverTag),
             Material(
               type: MaterialType.transparency,
               child: SwitchListTile(
@@ -333,9 +333,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
                   ],
                 ),
                 subtitle: Text(
-                  replaces
-                      ? 'Beside your name everywhere, in place of the tag you wear now.'
-                      : 'Beside your name everywhere, for everyone to see.',
+                  replaces ? context.l.besideYourNameEverywhereInPlace : context.l.besideYourNameEverywhereForEveryone,
                   style: TextStyle(color: replaces ? c.warning : c.textMuted, fontSize: 13),
                 ),
               ),

@@ -47,7 +47,7 @@ class _ArchiveReaderState extends State<ArchiveReader> {
         actions: [
           IconButton(
             key: const ValueKey('archive-search-toggle'),
-            tooltip: _searching ? 'Stop searching' : 'Search',
+            tooltip: _searching ? context.l.stopSearching : context.l.search,
             icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
             onPressed: () => setState(() {
               _searching = !_searching;
@@ -74,7 +74,10 @@ class _ArchiveReaderState extends State<ArchiveReader> {
                     .toList();
           if (shown.isEmpty) {
             return Center(
-              child: Text(query.isEmpty ? 'No messages' : 'Nothing matches', style: TextStyle(color: c.textMuted)),
+              child: Text(
+                query.isEmpty ? context.l.noMessages : context.l.nothingMatches,
+                style: TextStyle(color: c.textMuted),
+              ),
             );
           }
           final byId = {for (final m in all) m.id: m};

@@ -61,7 +61,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t get a stream key: ${errorText(e)}');
+      if (mounted) setState(() => _error = context.l.couldntGetAStreamKey(errorText(e)));
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -76,7 +76,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t remove it: ${errorText(e)}';
+          _error = context.l.couldntRemoveIt(errorText(e));
         });
       }
     }
@@ -101,7 +101,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
               ),
               if (secret)
                 IconButton(
-                  tooltip: _shown ? 'Hide' : 'Show',
+                  tooltip: _shown ? context.l.hideLabel : context.l.showLabel,
                   onPressed: () => setState(() => _shown = !_shown),
                   icon: Icon(
                     _shown ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -120,7 +120,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
                     await Clipboard.setData(ClipboardData(text: value));
                     if (mounted) setState(() => _copied = label);
                   },
-                  child: Text(_copied == label ? 'Copied' : 'Copy'),
+                  child: Text(_copied == label ? context.l.copied : context.l.copy),
                 ),
               ),
             ],
@@ -149,7 +149,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
               children: [
                 _field('Server', key.url),
                 const SizedBox(height: 14),
-                _field('Stream key', key.key, secret: true),
+                _field(context.l.streamKey, key.key, secret: true),
                 const SizedBox(height: 16),
                 Text(context.l.inObs30OrNewerSettings, style: step),
                 const SizedBox(height: 8),

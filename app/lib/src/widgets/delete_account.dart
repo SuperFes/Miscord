@@ -76,7 +76,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               context: context,
               builder: (_) => PasswordDialog(
                 attempt: (password) => widget.delete(password, _erase),
-                prompt: 'Enter your password to delete your account. This is the last step.',
+                prompt: context.l.enterYourPasswordToDeleteYour,
                 action: context.l.deleteAccount,
                 danger: true,
               ),
@@ -97,7 +97,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Couldn\'t delete it: ${errorText(e)}';
+          _error = context.l.couldntDeleteIt(errorText(e));
         });
       }
     }
@@ -141,19 +141,13 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 context.l.goesForGoodThisCantBe(widget.userId),
                 style: TextStyle(color: c.text, fontSize: 14, height: 1.35),
               ),
-              heading('What goes'),
-              point('You\'re signed out on every device, and Miscord forgets the account here.'),
-              point('You leave every server, channel, group and DM.'),
-              point('Nobody can take ${widget.userId} again, you included.'),
-              heading('What stays'),
-              point(
-                'Messages, pictures and files you sent stay with everyone who has them, under your name. '
-                'Deleting them one by one first is the only way to take them back.',
-              ),
-              point(
-                'Servers carry on without you. Where you\'re the only admin, make someone else one first, '
-                'or nobody can manage it afterwards.',
-              ),
+              heading(context.l.whatGoes),
+              point(context.l.youreSignedOutOnEveryDevice),
+              point(context.l.youLeaveEveryServerChannelGroup),
+              point(context.l.nobodyCanTakeAgainYouIncluded(widget.userId)),
+              heading(context.l.whatStays),
+              point(context.l.messagesPicturesAndFilesYouSent),
+              point(context.l.serversCarryOnWithoutYouWhere),
               const SizedBox(height: 6),
               Text(context.l.wantACopyFirstSettingsYour, style: TextStyle(color: c.textMuted, fontSize: 13)),
               if (!widget.onServicePage) ...[
@@ -201,7 +195,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(0, 40)),
           onPressed: _confirmed && !_busy ? _go : null,
-          child: Text(widget.onServicePage ? 'Continue on your account page' : 'Delete account'),
+          child: Text(widget.onServicePage ? context.l.continueOnYourAccountPage : context.l.deleteAccount),
         ),
       ],
     );

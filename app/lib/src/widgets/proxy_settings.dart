@@ -116,12 +116,7 @@ class _ProxySectionState extends State<ProxySection> {
       final restart = !widget.appliesNow && _settings != (widget.inUse ?? proxyInUse);
       setState(() {
         _saved = _settings;
-        _status = (
-          ok: true,
-          text: restart
-              ? 'Saved. Restart Miscord to use it: the connection to your homeserver was made without it.'
-              : 'Saved.',
-        );
+        _status = (ok: true, text: restart ? context.l.savedRestartMiscordToUseIt : 'Saved.');
       });
     } catch (e) {
       if (mounted) setState(() => _status = (ok: false, text: context.l.couldntSaveIt(errorText(e))));
@@ -167,10 +162,7 @@ class _ProxySectionState extends State<ProxySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        detail(
-          'Everything Miscord sends can go through a proxy: for networks that block Matrix, or to use Tor. '
-          'Your homeserver then sees the proxy\'s address instead of yours.',
-        ),
+        detail(context.l.everythingMiscordSendsCanGoThrough),
         const SizedBox(height: 8),
         RadioGroup<ProxyMode>(
           groupValue: s.mode,
@@ -184,24 +176,21 @@ class _ProxySectionState extends State<ProxySection> {
                 contentPadding: EdgeInsets.zero,
                 value: ProxyMode.off,
                 title: title('Off'),
-                subtitle: detail('Connect directly.'),
+                subtitle: detail(context.l.connectDirectly),
               ),
               RadioListTile<ProxyMode>(
                 key: const ValueKey('proxy-tor'),
                 contentPadding: EdgeInsets.zero,
                 value: ProxyMode.tor,
                 title: title('Tor'),
-                subtitle: detail(
-                  'Through Tor running on this device: the Tor service, or Orbot on Android. Tor Browser\'s '
-                  'port is 9150.',
-                ),
+                subtitle: detail(context.l.throughTorRunningOnThisDevice),
               ),
               RadioListTile<ProxyMode>(
                 key: const ValueKey('proxy-other'),
                 contentPadding: EdgeInsets.zero,
                 value: ProxyMode.other,
-                title: title('Another proxy'),
-                subtitle: detail('A SOCKS5 or HTTP proxy.'),
+                title: title(context.l.anotherProxy),
+                subtitle: detail(context.l.aSocks5OrHttpProxy),
               ),
             ],
           ),
@@ -209,7 +198,7 @@ class _ProxySectionState extends State<ProxySection> {
         if (s.mode == ProxyMode.tor)
           field(
             _torPort,
-            'Tor\'s port',
+            context.l.torsPort,
             (v) => _change(s.copyWith(torPort: int.tryParse(v) ?? 0)),
             key: const ValueKey('tor-port'),
             number: true,
@@ -249,7 +238,7 @@ class _ProxySectionState extends State<ProxySection> {
               ),
             ],
           ),
-          field(_user, 'Username (if it asks for one)', (v) => _change(s.copyWith(user: v))),
+          field(_user, context.l.usernameIfItAsksForOne, (v) => _change(s.copyWith(user: v))),
           field(_password, 'Password', (v) => _change(s.copyWith(password: v)), secret: true),
         ],
         if (s.on) ...[
@@ -259,16 +248,10 @@ class _ProxySectionState extends State<ProxySection> {
             contentPadding: EdgeInsets.zero,
             value: s.callsDirect,
             onChanged: _busy ? null : (on) => _change(s.copyWith(callsDirect: on)),
-            title: title('Let calls connect directly'),
-            subtitle: detail(
-              'Calls can\'t go through a proxy. Off, they don\'t connect while it\'s on; on, the call server '
-              'sees your device\'s address.',
-            ),
+            title: title(context.l.letCallsConnectDirectly),
+            subtitle: detail(context.l.callsCantGoThroughAProxy),
           ),
-          detail(
-            'While it\'s on, the sites\' own players don\'t play in messages (play opens the site), and pages '
-            'that open in your browser, such as signing in, go the browser\'s own way.',
-          ),
+          detail(context.l.whileItsOnTheSitesOwn),
         ],
         if (problemShown) ...[
           const SizedBox(height: 10),

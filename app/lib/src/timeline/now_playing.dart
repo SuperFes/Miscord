@@ -206,7 +206,7 @@ class MiniPlayer extends StatelessWidget {
                         builder: (context, snap) {
                           final on = snap.data ?? false;
                           return IconButton(
-                            tooltip: on ? 'Pause' : 'Play',
+                            tooltip: on ? context.l.pause : context.l.play,
                             onPressed: playing.player.playOrPause,
                             icon: Icon(on ? Icons.pause_rounded : Icons.play_arrow_rounded, color: c.text),
                           );

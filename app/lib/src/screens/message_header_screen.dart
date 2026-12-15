@@ -107,7 +107,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                             ])
                               ButtonSegment(
                                 value: density,
-                                label: Text(density == s.density ? '$name (in use)' : name),
+                                label: Text(density == s.density ? context.l.inUse(name) : name),
                               ),
                           ],
                           selected: {_editing},
@@ -126,7 +126,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          heading('What shows, in order'),
+                          heading(context.l.whatShowsInOrder),
                           detail(
                             'Drag a piece by its handle to move it; switch it off to leave it out. '
                             '${_appearance.phone ? 'Your phones' : 'Your computers'} share this; '
@@ -146,7 +146,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                                   piece: piece,
                                   icon: _icon(piece),
                                   about: piece == HeaderPiece.serverTag && tagsOff
-                                      ? 'Off while server tags are hidden, under Other people\'s flair'
+                                      ? context.l.offWhileServerTagsAreHidden
                                       : _about(piece),
                                   on: layout.shows(piece) && !(piece == HeaderPiece.serverTag && tagsOff),
                                   onChanged: piece == HeaderPiece.name || (piece == HeaderPiece.serverTag && tagsOff)
@@ -161,7 +161,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                                 ),
                             ],
                           ),
-                          heading('The time'),
+                          heading(context.l.theTime),
                           RadioGroup<StampStyle>(
                             groupValue: layout.stamp,
                             onChanged: (stamp) {
@@ -185,7 +185,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
                           ),
                           const SizedBox(height: 4),
-                          detail('For every time in Miscord, cozy or compact.'),
+                          detail(context.l.forEveryTimeInMiscordCozy),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,

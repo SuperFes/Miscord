@@ -417,8 +417,8 @@ class _RoomViewState extends State<RoomView> {
       if (sameRoom) {
         _toast(
           around == null
-              ? 'Couldn\'t load new messages: ${errorText(e)}'
-              : 'Couldn\'t load that message: ${errorText(e)}',
+              ? context.l.couldntLoadNewMessages(errorText(e))
+              : context.l.couldntLoadThatMessage(errorText(e)),
         );
       } else {
         setState(() => _error = e);
@@ -522,7 +522,7 @@ class _RoomViewState extends State<RoomView> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(pin ? 'Message pinned' : 'Message unpinned'),
+        content: Text(pin ? context.l.messagePinned : context.l.messageUnpinned),
         // Gone after a while, Undo or not, as Flutter keeps those with an
         // action until they're tapped.
         persist: false,
@@ -571,12 +571,12 @@ class _RoomViewState extends State<RoomView> {
       for (final ch in widget.channels)
         if (ch.joined) ch.roomId,
     ];
-    return [(label: widget.resolveRoom(server) ?? 'This server', rooms: channels), here, _everywhere];
+    return [(label: widget.resolveRoom(server) ?? context.l.thisServer, rooms: channels), here, _everywhere];
   }
 
   String _placeOf(MessageNotification m) => switch (widget.resolveRoom(m.roomId)) {
     final name? => '#$name',
-    null => m.roomName ?? (m.isDirect ? m.senderName : 'Conversation'),
+    null => m.roomName ?? (m.isDirect ? m.senderName : context.l.conversation),
   };
 
   void _openResult(MessageNotification m) {
@@ -1056,9 +1056,9 @@ class _RoomViewState extends State<RoomView> {
                                 ? Icons.alternate_email_rounded
                                 : null),
                   subtitle: widget._activity
-                      ? 'Joins, renames and server changes, once instead of in every channel'
+                      ? context.l.joinsRenamesAndServerChangesOnce
                       : widget.selfNote
-                      ? 'Only you can see this: notes, links and drafts, on all your devices'
+                      ? context.l.onlyYouCanSeeThisNotes
                       : widget.topic,
                   membersOpen: membersOpen,
                   profileToggle: widget._oneToOne,
@@ -1446,10 +1446,10 @@ class RoomHeader extends StatelessWidget {
             if (onToggleMembers != null)
               IconButton(
                 tooltip: switch ((profileToggle, membersOpen)) {
-                  (true, true) => 'Hide user profile',
-                  (true, false) => 'Show user profile',
-                  (false, true) => 'Hide member list',
-                  (false, false) => 'Show member list',
+                  (true, true) => context.l.hideUserProfile,
+                  (true, false) => context.l.showUserProfile,
+                  (false, true) => context.l.hideMemberList,
+                  (false, false) => context.l.showMemberList,
                 },
                 onPressed: onToggleMembers,
                 icon: Icon(

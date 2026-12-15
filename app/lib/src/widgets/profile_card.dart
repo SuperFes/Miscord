@@ -290,7 +290,7 @@ class _ProfileCardState extends State<ProfileCard> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            has ? 'Couldn\'t give ${role.name}: ${errorText(e)}' : 'Couldn\'t take ${role.name} away: ${errorText(e)}',
+            has ? context.l.couldntGive(role.name, errorText(e)) : context.l.couldntTakeAway(role.name, errorText(e)),
           ),
         ),
       );
@@ -578,7 +578,7 @@ class ProfileCardView extends StatelessWidget {
           until: p.until?.toInt(),
           child: section(playingHeading(p), PlayingNowView(playing: p)),
         ),
-      if (bio != null) section('ABOUT ME', SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
+      if (bio != null) section(context.l.aboutMe, SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
       if (rolesShown)
         section(
           'ROLES',
@@ -606,7 +606,7 @@ class ProfileCardView extends StatelessWidget {
         ),
       if (offset != null)
         section(
-          'LOCAL TIME',
+          context.l.localTime,
           Text(
             card?.timeZone == null
                 ? localTime(context, offset)
@@ -615,10 +615,13 @@ class ProfileCardView extends StatelessWidget {
           ),
         ),
       if (memberSince case final since?)
-        section('MEMBER SINCE', Text(memberSinceText(context, since), style: TextStyle(color: c.text, fontSize: 14))),
+        section(
+          context.l.memberSince,
+          Text(memberSinceText(context, since), style: TextStyle(color: c.text, fontSize: 14)),
+        ),
       if (linked.isNotEmpty)
         section(
-          'ALSO THEM',
+          context.l.alsoThem,
           Column(
             key: const ValueKey('profile-linked'),
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,8 +645,8 @@ class ProfileCardView extends StatelessWidget {
             ],
           ),
         ),
-      if (tags case final tags?) section('TAGS (ONLY YOU CAN SEE THEM)', tags),
-      if (note case final note?) section('NOTE (ONLY YOU CAN SEE IT)', note),
+      if (tags case final tags?) section(context.l.tagsOnlyYouCanSeeThem, tags),
+      if (note case final note?) section(context.l.noteOnlyYouCanSeeIt, note),
     ];
 
     // An open card plays its animated avatar and banner.
@@ -741,7 +744,7 @@ class ProfileCardView extends StatelessWidget {
                           if (onSetStatus case final onSet?) ...[
                             const SizedBox(height: 10),
                             Tooltip(
-                              message: status == null ? 'Set a custom status' : 'Edit custom status',
+                              message: status == null ? context.l.setACustomStatus : context.l.editCustomStatus,
                               child: _StatusBubble(status: status, onTap: onSet),
                             ),
                           ] else if (status != null) ...[
@@ -803,7 +806,7 @@ class ProfileCardView extends StatelessWidget {
                                         vips.has(userId) ? Icons.star_rounded : Icons.star_outline_rounded,
                                         size: 16,
                                       ),
-                                      label: Text(vips.has(userId) ? 'VIP' : 'Make VIP'),
+                                      label: Text(vips.has(userId) ? 'VIP' : context.l.makeVip),
                                     ),
                                   TextButton.icon(
                                     key: const ValueKey('profile-block'),
@@ -813,7 +816,7 @@ class ProfileCardView extends StatelessWidget {
                                     ),
                                     onPressed: () => toggleBlock(context, userId, shown),
                                     icon: const Icon(Icons.block_rounded, size: 16),
-                                    label: Text(blocking.has(userId) ? 'Unblock' : 'Block'),
+                                    label: Text(blocking.has(userId) ? context.l.unblock : context.l.block2),
                                   ),
                                 ],
                               ),

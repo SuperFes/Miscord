@@ -115,7 +115,7 @@ class ChatFolderBar extends StatelessWidget {
           if (folders.length < ChatFolder.most)
             IconButton(
               key: const ValueKey('folder-new'),
-              tooltip: folders.isEmpty ? 'Make a folder' : 'New folder',
+              tooltip: folders.isEmpty ? context.l.makeAFolder : context.l.newFolder,
               visualDensity: VisualDensity.compact,
               iconSize: 18,
               onPressed: () => onEdit(null),
@@ -220,7 +220,7 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
         if (needle.isEmpty || (r.name ?? r.roomId).toLowerCase().contains(needle)) r,
     ];
     return SetupDialog(
-      title: widget.folder == null ? 'New folder' : 'Change folder',
+      title: widget.folder == null ? context.l.newFolder : context.l.changeFolder,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -255,27 +255,27 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
             ],
           ),
           const SizedBox(height: 14),
-          label('EVERY ONE OF THESE'),
+          label(context.l.everyOneOfThese),
           check(
-            'One-to-one messages',
+            context.l.oneToOneMessages,
             _kinds.contains(ChatKind.people),
             (on) => setState(() => _kinds = on ? {..._kinds, ChatKind.people} : ({..._kinds}..remove(ChatKind.people))),
             key: const ValueKey('folder-people'),
           ),
           check(
-            'Group messages',
+            context.l.groupMessages,
             _kinds.contains(ChatKind.groups),
             (on) => setState(() => _kinds = on ? {..._kinds, ChatKind.groups} : ({..._kinds}..remove(ChatKind.groups))),
             key: const ValueKey('folder-groups'),
           ),
           check(
-            'Rooms in no server',
+            context.l.roomsInNoServer,
             _kinds.contains(ChatKind.rooms),
             (on) => setState(() => _kinds = on ? {..._kinds, ChatKind.rooms} : ({..._kinds}..remove(ChatKind.rooms))),
             key: const ValueKey('folder-rooms'),
           ),
           const SizedBox(height: 8),
-          label('LEAVE OUT'),
+          label(context.l.leaveOut),
           check(
             'Muted',
             _exclude.contains(ChatExclusion.muted),
@@ -349,7 +349,7 @@ class _ChatFolderDialogState extends State<ChatFolderDialog> {
           key: const ValueKey('folder-save'),
           style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
           onPressed: _ready ? _save : null,
-          child: Text(widget.folder == null ? 'Make it' : 'Save'),
+          child: Text(widget.folder == null ? context.l.makeIt : context.l.save),
         ),
       ],
     );

@@ -165,8 +165,8 @@ class _AccountDataSectionState extends State<AccountDataSection> {
   String? get _problem {
     final p = _passphrase.text;
     if (p.isEmpty) return null;
-    if (p.length < 8) return 'At least 8 characters';
-    if (_again.text.isNotEmpty && _again.text != p) return 'The two don\'t match';
+    if (p.length < 8) return context.l.atLeast8Characters;
+    if (_again.text.isNotEmpty && _again.text != p) return context.l.theTwoDontMatch;
     return null;
   }
 
@@ -241,9 +241,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
         ];
         final list = [parts.join(', '), ...extras];
         final said = list.length == 1 ? list.single : '${list.take(list.length - 1).join(', ')}, and ${list.last}';
-        _done =
-            'Saved to $where: your profile, ${summary.settings} settings, $said. Keep the passphrase: the file '
-            'can\'t be opened without it.';
+        _done = context.l.savedToYourProfileSettingsKeep(where, summary.settings, said);
         _passphrase.clear();
         _again.clear();
       });
@@ -262,9 +260,8 @@ class _AccountDataSectionState extends State<AccountDataSection> {
   /// What the export is doing, while it runs.
   String get _status {
     final p = _progress;
-    if (p == null || p.conversation == 0) return 'Getting it ready…';
-    return 'Saving messages: conversation ${p.conversation} of ${p.conversations}, '
-        '${_number(p.messages.toInt())} so far';
+    if (p == null || p.conversation == 0) return context.l.gettingItReady;
+    return context.l.savingMessagesConversationOfSoFar(p.conversation, p.conversations, _number(p.messages.toInt()));
   }
 
   Future<void> _bringIn() async {
@@ -301,7 +298,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, 'Download your data'),
+        _heading(context, context.l.downloadYourData),
         Text(context.l.oneFileWithYourProfileYour, style: muted),
         const SizedBox(height: 8),
         SwitchListTile(
@@ -330,7 +327,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             contentPadding: EdgeInsets.zero,
             title: Text(context.l.keepChannelsMessagesToo, style: TextStyle(color: c.text)),
             subtitle: Text(
-              _channels.isEmpty ? 'None picked' : '${_count(_channels.length, 'channel')} picked',
+              _channels.isEmpty ? context.l.nonePicked : '${_count(_channels.length, 'channel')} picked',
               style: TextStyle(color: c.textMuted),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
@@ -364,7 +361,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             icon: _busy
                 ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.download_rounded, size: 18),
-            label: Text(_busy ? 'Getting it ready…' : 'Download'),
+            label: Text(_busy ? context.l.gettingItReady : context.l.download),
           ),
         ),
         if (_busy && _history.isNotEmpty) ...[
@@ -401,7 +398,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           ),
         ],
         const SizedBox(height: 32),
-        _heading(context, 'Bring in your data'),
+        _heading(context, context.l.bringInYourData),
         Text(context.l.fromAFileDownloadedFromAnother, style: muted),
         const SizedBox(height: 12),
         Align(
@@ -452,7 +449,7 @@ class _ChannelPickerState extends State<_ChannelPicker> {
     final rows = <Widget>[];
     String? group;
     for (final choice in widget.choices) {
-      final server = choice.server ?? 'Other rooms';
+      final server = choice.server ?? context.l.otherRooms;
       if (server != group) {
         group = server;
         rows.add(Padding(padding: const EdgeInsets.only(top: 12), child: _heading(context, server)));
@@ -560,7 +557,7 @@ class _UnlockDialogState extends State<_UnlockDialog> {
       FilledButton(
         key: const ValueKey('import-unlock'),
         onPressed: _busy ? null : _unlock,
-        child: Text(_busy ? 'Unlocking…' : 'Unlock'),
+        child: Text(_busy ? 'Unlocking…' : context.l.unlock),
       ),
     ],
   );
@@ -757,7 +754,7 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
-  String _roomName(ExportedRoom r) => r.name ?? (r.dmWith.isNotEmpty ? r.dmWith.join(', ') : 'Unnamed room');
+  String _roomName(ExportedRoom r) => r.name ?? (r.dmWith.isNotEmpty ? r.dmWith.join(', ') : context.l.unnamedRoom);
 
   Widget _check(String title, bool value, ValueChanged<bool>? onChanged, {String? result, Key? key}) {
     final c = context.colors;
@@ -814,16 +811,16 @@ class _ImportScreenState extends State<ImportScreen> {
     final (Widget lead, String? note) = switch (outcome) {
       null => (const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)), null),
       RoomComeback_Joined() => (Icon(Icons.check_circle_rounded, color: c.online), 'Joined'),
-      RoomComeback_AlreadyIn() => (Icon(Icons.check_circle_rounded, color: c.online), 'Already in'),
+      RoomComeback_AlreadyIn() => (Icon(Icons.check_circle_rounded, color: c.online), context.l.alreadyIn),
       RoomComeback_NeedsInvite() => (
         Icon(Icons.mail_outline_rounded, color: c.warning),
         r.kind == ExportedRoomKind.direct
             ? (_askedBack.contains(r.id)
-                  ? 'Asked them to let you back in'
+                  ? context.l.askedThemToLetYouBack
                   : _dmsStarted.contains(r.id)
-                  ? 'Asked them to a new conversation'
-                  : 'Takes an invite from them')
-            : 'Takes an invite: ask someone in it',
+                  ? context.l.askedThemToANewConversation
+                  : context.l.takesAnInviteFromThem)
+            : context.l.takesAnInviteAskSomeoneIn,
       ),
       RoomComeback_Failed(:final field0) => (Icon(Icons.error_outline_rounded, color: c.mention), field0),
     };
@@ -901,14 +898,14 @@ class _ImportScreenState extends State<ImportScreen> {
         const SizedBox(height: 16),
         _heading(context, 'You'),
         _check(
-          'Profile: name, avatar, about me',
+          context.l.profileNameAvatarAboutMe,
           _profile,
           (v) => setState(() => _profile = v),
           result: _profileResult,
           key: const ValueKey('import-profile'),
         ),
         _check(
-          'Settings: ${export.settings} of them, from notifications to emoji',
+          context.l.settingsOfThemFromNotificationsTo(export.settings),
           _settings,
           (v) => setState(() => _settings = v),
           result: _settingsResult,
@@ -916,7 +913,7 @@ class _ImportScreenState extends State<ImportScreen> {
         ),
         if (_identityKey != null)
           _check(
-            'Link this account with ${export.userId}, to show they\'re the same person',
+            context.l.linkThisAccountWithToShow(export.userId),
             _link,
             (v) => setState(() => _link = v),
             result: _linkResult,
@@ -924,7 +921,7 @@ class _ImportScreenState extends State<ImportScreen> {
           ),
         if (export.hasKeys)
           _check(
-            'Message keys, to read your encrypted history',
+            context.l.messageKeysToReadYourEncrypted,
             _keys,
             (v) => setState(() => _keys = v),
             result: _keysResult,
@@ -934,7 +931,7 @@ class _ImportScreenState extends State<ImportScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: _heading(context, 'Servers, rooms and direct messages')),
+              Expanded(child: _heading(context, context.l.serversRoomsAndDirectMessages)),
               if (_stage == _Stage.choosing)
                 TextButton(
                   onPressed: () => setState(() {
@@ -944,7 +941,7 @@ class _ImportScreenState extends State<ImportScreen> {
                       _picked.addAll(_rooms.map((r) => r.id));
                     }
                   }),
-                  child: Text(_picked.length == _rooms.length ? 'None' : 'All'),
+                  child: Text(_picked.length == _rooms.length ? context.l.none : context.l.all),
                 ),
             ],
           ),
@@ -952,7 +949,7 @@ class _ImportScreenState extends State<ImportScreen> {
         ],
         if (_histories.isNotEmpty) ...[
           const SizedBox(height: 16),
-          _heading(context, 'Messages kept'),
+          _heading(context, context.l.messagesKept),
           Text(context.l.toReadHereOrKeepAs, style: TextStyle(color: c.textMuted, height: 1.4)),
           const SizedBox(height: 4),
           for (final h in _histories)

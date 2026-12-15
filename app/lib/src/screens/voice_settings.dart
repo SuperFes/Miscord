@@ -210,13 +210,13 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       onChanged: (v) => _set(prefs.copyWith(outputVolume: v)),
                     ),
                     const SizedBox(height: 24),
-                    _heading(context, 'Mic test', small: true),
+                    _heading(context, context.l.micTest, small: true),
                     Text(
                       _micRefused
-                          ? 'Miscord isn\'t allowed to use the microphone. Allow it in Android\'s settings for the app.'
+                          ? context.l.miscordIsntAllowedToUseThe
                           : _loopback
-                          ? 'You\'re hearing yourself as others will, filters and all.'
-                          : 'Say something: the bar lights up when you\'d be heard.',
+                          ? context.l.youreHearingYourselfAsOthersWill
+                          : context.l.saySomethingTheBarLightsUp,
                       style: TextStyle(color: _micRefused ? c.mention : c.textMuted, height: 1.4),
                     ),
                     const SizedBox(height: 12),
@@ -229,18 +229,18 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                             setState(() => _loopback = !_loopback);
                             _startMic();
                           },
-                          child: Text(_loopback ? 'Stop hearing myself' : 'Hear myself'),
+                          child: Text(_loopback ? context.l.stopHearingMyself : context.l.hearMyself),
                         ),
                         const SizedBox(width: 16),
                         Expanded(child: MicMeter(level: _level)),
                       ],
                     ),
                     const SizedBox(height: 24),
-                    _heading(context, 'Input mode', small: true),
+                    _heading(context, context.l.inputMode, small: true),
                     FitSegments<bool>(
                       segments: [
-                        (value: false, label: 'Voice activity', icon: null),
-                        (value: true, label: 'Push to talk', icon: null),
+                        (value: false, label: context.l.voiceActivity, icon: null),
+                        (value: true, label: context.l.pushToTalk, icon: null),
                       ],
                       selected: prefs.pushToTalk,
                       onChanged: (ptt) => _set(prefs.copyWith(pushToTalk: ptt)),
@@ -249,7 +249,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     if (prefs.pushToTalk)
                       _PushToTalkSettings(voice: widget.voice, phone: !_pickDevices)
                     else ...[
-                      _heading(context, 'Input sensitivity', small: true),
+                      _heading(context, context.l.inputSensitivity, small: true),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(context.l.decideAutomatically, style: TextStyle(color: c.text)),
@@ -278,7 +278,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       ],
                     ],
                     const SizedBox(height: 24),
-                    _heading(context, 'Voice processing', small: true),
+                    _heading(context, context.l.voiceProcessing, small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(context.l.noiseSuppression, style: TextStyle(color: c.text)),
@@ -447,13 +447,14 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
           ListenableBuilder(
             listenable: shortcut,
             builder: (context, _) => row(
-              'Shortcut anywhere',
-              shortcut.trigger ??
-                  shortcut.error ??
-                  'Not set: your desktop asks for the keys, or set them in its shortcut settings.',
+              context.l.shortcutAnywhere,
+              shortcut.trigger ?? shortcut.error ?? context.l.notSetYourDesktopAsksFor,
               [
                 if (shortcut.configurable)
-                  TextButton(onPressed: shortcut.configure, child: Text(shortcut.trigger == null ? 'Set' : 'Change')),
+                  TextButton(
+                    onPressed: shortcut.configure,
+                    child: Text(shortcut.trigger == null ? context.l.setLabel : context.l.change2),
+                  ),
               ],
             ),
           ),
@@ -463,15 +464,22 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
           onFocusChange: (focused) {
             if (!focused && _recording) setState(() => _recording = false);
           },
-          child: row('Key while Miscord is focused', _recording ? 'Press a key… (Esc to cancel)' : keyName ?? 'None', [
-            if (keyName != null && !_recording)
-              IconButton(
-                tooltip: context.l.clear,
-                onPressed: () => voice.setPrefs(voice.prefs.copyWith(talkKey: () => null)),
-                icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+          child: row(
+            context.l.keyWhileMiscordIsFocused,
+            _recording ? context.l.pressAKeyEscToCancel : keyName ?? context.l.none,
+            [
+              if (keyName != null && !_recording)
+                IconButton(
+                  tooltip: context.l.clear,
+                  onPressed: () => voice.setPrefs(voice.prefs.copyWith(talkKey: () => null)),
+                  icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+                ),
+              TextButton(
+                onPressed: _recording ? null : _record,
+                child: Text(keyName == null ? context.l.setLabel : context.l.change2),
               ),
-            TextButton(onPressed: _recording ? null : _record, child: Text(keyName == null ? 'Set' : 'Change')),
-          ]),
+            ],
+          ),
         ),
       ],
     );
@@ -564,8 +572,8 @@ class _VideoSettingsState extends State<_VideoSettings> {
                         padding: const EdgeInsets.all(16),
                         child: Text(
                           error != null
-                              ? 'Couldn\'t use the camera: ${errorText(error)}'
-                              : 'See how you look before you turn it on.',
+                              ? context.l.couldntUseTheCamera(errorText(error))
+                              : context.l.seeHowYouLookBeforeYou,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: error != null ? c.mention : c.textMuted, height: 1.4),
                         ),
@@ -578,7 +586,7 @@ class _VideoSettingsState extends State<_VideoSettings> {
         FilledButton.tonal(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: cameras == null || cameras.isEmpty ? null : () => _test(!_testing),
-          child: Text(_testing ? 'Stop video test' : 'Test video'),
+          child: Text(_testing ? context.l.stopVideoTest : context.l.testVideo),
         ),
       ],
     );
@@ -630,7 +638,7 @@ class DevicePicker extends StatelessWidget {
               DropdownMenuItem(
                 value: null,
                 child: Text(
-                  defaultName == null ? 'Default' : 'Default ($defaultName)',
+                  defaultName == null ? context.l.defaultLabel : 'Default ($defaultName)',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -716,7 +724,7 @@ class MicMeter extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
-      label: level.speaking ? 'Microphone: speaking' : 'Microphone: quiet',
+      label: level.speaking ? context.l.microphoneSpeaking : context.l.microphoneQuiet,
       child: SizedBox(
         height: 12,
         child: LayoutBuilder(

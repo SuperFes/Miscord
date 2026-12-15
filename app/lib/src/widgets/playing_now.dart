@@ -186,7 +186,7 @@ class PlayingActions extends StatelessWidget {
           menuChildren: [
             for (final (site, url) in [
               ('Spotify', Uri.https('open.spotify.com', '/search/$search')),
-              ('YouTube Music', Uri.https('music.youtube.com', '/search', {'q': search})),
+              (context.l.youtubeMusic, Uri.https('music.youtube.com', '/search', {'q': search})),
             ])
               MenuItemButton(onPressed: () => open(url), child: Text(context.l.onLabel3(site))),
           ],

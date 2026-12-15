@@ -256,7 +256,11 @@ class PersonVolumeMenu extends StatelessWidget {
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
         );
-        final stream = slider('Stream volume', person.screenVolume, (v) => voice.setPerson(userId, screenVolume: v));
+        final stream = slider(
+          context.l.streamVolume,
+          person.screenVolume,
+          (v) => voice.setPerson(userId, screenVolume: v),
+        );
         return SizedBox(
           width: 240,
           child: Column(
@@ -264,7 +268,7 @@ class PersonVolumeMenu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!streamOnly) ...[
-                slider('User volume', person.volume, (v) => voice.setPerson(userId, volume: v)),
+                slider(context.l.userVolume, person.volume, (v) => voice.setPerson(userId, volume: v)),
                 item(
                   'Mute',
                   () => voice.setPerson(userId, muted: !person.muted),
@@ -274,11 +278,11 @@ class PersonVolumeMenu extends StatelessWidget {
                     color: person.muted ? c.accent : c.textMuted,
                   ),
                 ),
-                if (person.volume != 1) item('Reset volume', () => voice.setPerson(userId, volume: 1)),
+                if (person.volume != 1) item(context.l.resetVolume, () => voice.setPerson(userId, volume: 1)),
               ],
               if (streamOnly || sharing) stream,
               if ((streamOnly || sharing) && person.screenVolume != 1)
-                item('Reset stream volume', () => voice.setPerson(userId, screenVolume: 1)),
+                item(context.l.resetStreamVolume, () => voice.setPerson(userId, screenVolume: 1)),
             ],
           ),
         );
@@ -320,11 +324,11 @@ class VoicePanel extends StatelessWidget {
     if (state == null) return const SizedBox.shrink();
     final (label, color) = switch (state.phase) {
       CallPhase.connecting => ('Connecting…', c.warning),
-      CallPhase.connected when state.message != null && state.audio => ('Connected, no microphone', c.warning),
-      CallPhase.connected when state.message != null => ('Connected, no sound', c.warning),
-      CallPhase.connected => ('Voice connected', c.online),
+      CallPhase.connected when state.message != null && state.audio => (context.l.connectedNoMicrophone, c.warning),
+      CallPhase.connected when state.message != null => (context.l.connectedNoSound, c.warning),
+      CallPhase.connected => (context.l.voiceConnected, c.online),
       CallPhase.reconnecting => ('Reconnecting…', c.warning),
-      CallPhase.failed => ('Couldn\'t connect', c.mention),
+      CallPhase.failed => (context.l.couldntConnect, c.mention),
       CallPhase.ended => ('Disconnected', c.textMuted),
     };
     final live = voice.roomId != null;
@@ -425,10 +429,10 @@ class CameraButton extends StatelessWidget {
     final error = voice.cameraError;
     return IconButton(
       tooltip: on
-          ? 'Turn off camera'
+          ? context.l.turnOffCamera
           : error != null
-          ? 'Couldn\'t use the camera: ${errorText(error)}'
-          : 'Turn on camera',
+          ? context.l.couldntUseTheCamera(errorText(error))
+          : context.l.turnOnCamera,
       visualDensity: VisualDensity.compact,
       isSelected: on,
       onPressed: () => voice.setCamera(!on),
@@ -499,10 +503,10 @@ class _ScreenButtonState extends State<ScreenButton> {
             style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
           ),
         ),
-        item(Icons.volume_off_rounded, 'Without sound', const ScreenSound.none()),
+        item(Icons.volume_off_rounded, context.l.withoutSound, const ScreenSound.none()),
         item(
           Icons.volume_up_rounded,
-          Platform.isAndroid ? 'With the phone\'s sound' : 'With all sound',
+          Platform.isAndroid ? context.l.withThePhonesSound : context.l.withAllSound,
           const ScreenSound.everything(),
         ),
         if (_apps.isNotEmpty) const Divider(height: 8),
@@ -511,11 +515,11 @@ class _ScreenButtonState extends State<ScreenButton> {
       child: IconButton(
         tooltip: on
             ? soundError != null
-                  ? 'Stop sharing your screen (its sound couldn\'t be shared: $soundError)'
+                  ? context.l.stopSharingYourScreenItsSound(soundError)
                   : 'Stop sharing your screen'
             : error != null
-            ? 'Couldn\'t share your screen: ${errorText(error)}'
-            : 'Share your screen',
+            ? context.l.couldntShareYourScreen(errorText(error))
+            : context.l.shareYourScreen2,
         visualDensity: VisualDensity.compact,
         isSelected: on,
         onPressed: _pressed,
@@ -603,14 +607,14 @@ class VoiceButtons extends StatelessWidget {
         children: [
           button(
             on: voice.muted || voice.deafened,
-            tooltip: voice.muted || voice.deafened ? 'Unmute' : 'Mute',
+            tooltip: voice.muted || voice.deafened ? context.l.unmute2 : context.l.mute,
             icon: Icons.mic_rounded,
             off: Icons.mic_off_rounded,
             onPressed: () => voice.setMuted(!(voice.muted || voice.deafened)),
           ),
           button(
             on: voice.deafened,
-            tooltip: voice.deafened ? 'Undeafen' : 'Deafen',
+            tooltip: voice.deafened ? context.l.undeafen : context.l.deafen,
             icon: Icons.headset_rounded,
             off: Icons.headset_off_rounded,
             onPressed: () => voice.setDeafened(!voice.deafened),
@@ -709,10 +713,10 @@ class VoiceChannelCard extends StatelessWidget {
     if (dm && people.isEmpty && !ours) return const SizedBox.shrink();
     final title = switch (people.length) {
       _ when connecting => 'Connecting…',
-      _ when ours && dm => 'You\'re in the call',
-      _ when ours => 'You\'re in voice',
-      _ when dm => 'In a call',
-      0 => 'No one\'s in voice',
+      _ when ours && dm => context.l.youreInTheCall,
+      _ when ours => context.l.youreInVoice,
+      _ when dm => context.l.inACall,
+      0 => context.l.noOnesInVoice,
       1 => '1 person in voice',
       final n => '$n people in voice',
     };
@@ -808,10 +812,10 @@ class VoiceChannelCard extends StatelessWidget {
               onPressed: () => voice.join(roomId, place: name),
               child: Text(
                 elsewhere
-                    ? 'Switch here'
+                    ? context.l.switchHere
                     : dm
-                    ? 'Join call'
-                    : 'Join voice',
+                    ? context.l.joinCall
+                    : context.l.joinVoice,
               ),
             ),
         ],
@@ -839,10 +843,10 @@ class DmCallButton extends StatelessWidget {
     final going = voice.calls[roomId]?.isNotEmpty ?? false;
     return IconButton(
       tooltip: ours
-          ? 'In this call'
+          ? context.l.inThisCall
           : going
-          ? 'Join the call'
-          : 'Start a call',
+          ? context.l.joinTheCall
+          : context.l.startACall,
       onPressed: ours ? null : () => voice.join(roomId, place: name),
       icon: Icon(Icons.call_rounded, size: 22, color: ours || going ? c.online : c.textMuted),
     );
@@ -896,7 +900,7 @@ class IncomingCallCard extends StatelessWidget {
                         style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        where == name ? 'Incoming call…' : 'Incoming call in $where…',
+                        where == name ? context.l.incomingCall : context.l.incomingCallIn(where),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.textMuted, fontSize: 13),

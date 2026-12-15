@@ -82,9 +82,7 @@ class VerifyBanner extends StatelessWidget {
         runSpacing: 4,
         children: [
           Text(
-            noBackup
-                ? 'Your account has no secure backup, so older encrypted messages can\'t be recovered here.'
-                : 'Verify this session to read your encrypted messages.',
+            noBackup ? context.l.yourAccountHasNoSecureBackup : context.l.verifyThisSessionToReadYour,
             style: const TextStyle(color: Color(0xFF1A1300), fontWeight: FontWeight.w600),
           ),
           if (noBackup)
@@ -187,7 +185,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
               decoration: InputDecoration(
                 labelText: context.l.recoveryKeyOrPassphrase,
                 suffixIcon: IconButton(
-                  tooltip: _hidden ? 'Show the key' : 'Hide the key',
+                  tooltip: _hidden ? context.l.showTheKey : context.l.hideTheKey,
                   onPressed: () => setState(() => _hidden = !_hidden),
                   icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                 ),
@@ -314,7 +312,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
       if (mounted) {
         setState(() {
           _step = back;
-          _error = back == _ResetStep.password ? 'That password didn\'t work. (${errorText(e)})' : errorText(e);
+          _error = back == _ResetStep.password ? context.l.thatPasswordDidntWork(errorText(e)) : errorText(e);
         });
       }
     }
@@ -350,19 +348,12 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
     Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
     final body = switch (_step) {
       _ResetStep.warning || _ResetStep.starting => [
-        text(
-          'Only do this if you have no other signed-in session and no recovery key or passphrase. '
-          'You\'ll get a new identity and a new recovery key:',
-        ),
+        text(context.l.onlyDoThisIfYouHave),
         const SizedBox(height: 10),
-        text(
-          '• Encrypted messages from before can\'t be read again, here or on new sessions.\n'
-          '• People who verified you will see your identity changed, and can verify you again.\n'
-          '• Your other sessions, if any turn up, will need verifying again.',
-        ),
+        text(context.l.encryptedMessagesFromBeforeCantBe),
       ],
       _ResetStep.password => [
-        text('Enter your account\'s password to confirm it\'s you.'),
+        text(context.l.enterYourAccountsPasswordToConfirm),
         const SizedBox(height: 16),
         TextField(
           controller: _password,
@@ -374,21 +365,10 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
           decoration: InputDecoration(labelText: context.l.password),
         ),
       ],
-      _ResetStep.browser => [
-        text(
-          'Your homeserver wants you to approve this on your account\'s page. Open it, approve the reset, '
-          'and come back: Miscord carries on by itself.',
-        ),
-      ],
-      _ResetStep.unsupported => [
-        text(
-          'Your homeserver confirms it\'s you in a way Miscord can\'t offer here. Your old backup is gone '
-          'already; reset your identity from another Matrix app, then verify this session with its new '
-          'recovery key.',
-        ),
-      ],
+      _ResetStep.browser => [text(context.l.yourHomeserverWantsYouToApprove)],
+      _ResetStep.unsupported => [text(context.l.yourHomeserverConfirmsItsYouIn)],
       _ResetStep.finishing => [
-        text(_url != null ? 'Waiting for you to approve it on your account\'s page…' : 'Making your new identity…'),
+        text(_url != null ? context.l.waitingForYouToApproveIt : context.l.makingYourNewIdentity),
         const SizedBox(height: 16),
         const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
       ],
@@ -504,12 +484,12 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
       backgroundColor: c.sidebar,
       title: Text(
         key != null
-            ? 'Save your recovery key'
+            ? context.l.saveYourRecoveryKey
             : widget.replacing
-            ? 'Make a new recovery key'
+            ? context.l.makeANewRecoveryKey
             : widget.afterReset
-            ? 'Your identity is new: set up backup'
-            : 'Set up secure backup',
+            ? context.l.yourIdentityIsNewSetUp
+            : context.l.setUpSecureBackup,
       ),
       content: SizedBox(
         width: 460,
@@ -537,10 +517,8 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
               : [
                   Text(
                     widget.replacing
-                        ? 'Your current recovery key and passphrase will stop working. Sessions already signed in '
-                              'keep their messages.'
-                        : 'Your message keys are stored on your homeserver, encrypted, so you can read your history '
-                              'when you sign in somewhere new. You\'ll get a recovery key to unlock them.',
+                        ? context.l.yourCurrentRecoveryKeyAndPassphrase
+                        : context.l.yourMessageKeysAreStoredOn,
                     style: TextStyle(color: c.textMuted, height: 1.4),
                   ),
                   const SizedBox(height: 16),
@@ -569,7 +547,7 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                   if (mounted) setState(() => _copied = true);
                 },
                 icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
-                label: Text(_copied ? 'Copied' : 'Copy'),
+                label: Text(_copied ? context.l.copied : context.l.copy),
               ),
               FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l.iveSavedIt)),
             ]
@@ -580,7 +558,7 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                 onPressed: _busy ? null : _start,
                 child: _busy
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(widget.replacing ? 'Make new key' : 'Set up'),
+                    : Text(widget.replacing ? context.l.makeNewKey : context.l.setUp),
               ),
             ],
     );

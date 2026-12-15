@@ -167,17 +167,15 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       builder: (context) => AlertDialog(
         title: Text(
           one
-              ? 'Sign out ${deviceLabel(devices.single)}?'
+              ? context.l.signOut2(deviceLabel(devices.single))
               : 'Sign out ${devices.length}${inactive ? ' inactive' : ''} sessions?',
         ),
         content: Text(
           inactive && !one
-              ? 'None of them has been used for ${inactiveAfter.inDays} days. Each will need to sign in again to '
-                    'read your messages.'
+              ? context.l.noneOfThemHasBeenUsed(inactiveAfter.inDays)
               : one
-              ? 'It will need to sign in again to read your messages. If it isn\'t verified, encrypted messages '
-                    'only it could read are lost.'
-              : 'Each of them will need to sign in again to read your messages.',
+              ? context.l.itWillNeedToSignIn
+              : context.l.eachOfThemWillNeedTo,
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
@@ -206,10 +204,10 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       if (!mounted) return;
       switch (result) {
         case SignOut_Done():
-          _say(one ? 'Signed out ${deviceLabel(devices.single)}.' : 'Signed out ${devices.length} sessions.');
+          _say(one ? context.l.signedOut(deviceLabel(devices.single)) : context.l.signedOutSessions(devices.length));
           await _load();
         case SignOut_AccountPage(field0: final url):
-          _say('Finish signing out on your account page.');
+          _say(context.l.finishSigningOutOnYourAccount);
           await _openAccountPage(url);
         case SignOut_NeedsPassword() || SignOut_WrongPassword():
           break;
@@ -248,7 +246,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                 if (_error case final error?)
                   Text(context.l.couldntLoadYourSessions(errorText(error)), style: TextStyle(color: c.mention)),
                 if (current != null) ...[
-                  _heading(context, 'This session'),
+                  _heading(context, context.l.thisSession),
                   _SessionTile(
                     device: current,
                     onRename: () => _rename(current),
@@ -258,7 +256,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                   const SizedBox(height: 24),
                 ],
                 if (devices != null) ...[
-                  _heading(context, 'Other sessions — ${others.length}'),
+                  _heading(context, context.l.otherSessions(others.length)),
                   if (others.isEmpty)
                     Text(context.l.youreNotSignedInAnywhereElse, style: TextStyle(color: c.textMuted)),
                   for (final device in others)
@@ -285,8 +283,8 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                           icon: const Icon(Icons.bedtime_outlined),
                           label: Text(
                             inactive.length == 1
-                                ? 'Sign out of the inactive session'
-                                : 'Sign out of ${inactive.length} inactive sessions',
+                                ? context.l.signOutOfTheInactiveSession
+                                : context.l.signOutOfInactiveSessions(inactive.length),
                           ),
                         ),
                       if (others.length > 1)
@@ -401,8 +399,8 @@ class _SessionTile extends StatelessWidget {
     final inactive = isInactive(device);
     final (badge, badgeColor, badgeIcon) = switch (device.verified) {
       true => ('Verified', c.online, Icons.verified_user_rounded),
-      false => ('Not verified', c.warning, Icons.gpp_maybe_rounded),
-      null => ('No encryption', c.textFaint, Icons.no_encryption_outlined),
+      false => (context.l.notVerified, c.warning, Icons.gpp_maybe_rounded),
+      null => (context.l.noEncryption, c.textFaint, Icons.no_encryption_outlined),
     };
     final details = [
       if (device.current)
@@ -410,7 +408,7 @@ class _SessionTile extends StatelessWidget {
       else if (inactive)
         'Inactive for ${away!.inDays ~/ 30} months'
       else if (seen != null)
-        'Last active ${ago(context, seen)}',
+        context.l.lastActive(ago(context, seen)),
       ?device.lastSeenIp,
       // Named after its ID already when it has no name.
       if (device.displayName != null) device.deviceId,
@@ -457,7 +455,7 @@ class _SessionTile extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            device.pushed ? 'Push notifications' : 'Notifications',
+                            device.pushed ? context.l.pushNotifications : context.l.notifications,
                             style: TextStyle(color: c.textMuted, fontSize: 12),
                           ),
                         ),
@@ -580,7 +578,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
       if (result is SignOut_WrongPassword) {
         setState(() {
           _busy = false;
-          _error = 'That password isn\'t right.';
+          _error = context.l.thatPasswordIsntRight;
         });
       } else {
         Navigator.pop(context, result);

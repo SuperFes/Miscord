@@ -109,7 +109,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
       final s = await widget.client.lockDown(serverId: widget.serverId, until: until, newcomersMinutes: _newcomers);
       if (mounted) setState(() => _state = s);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t lock it down: ${errorText(e)}');
+      if (mounted) setState(() => _error = context.l.couldntLockItDown(errorText(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -125,7 +125,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
       final s = await widget.client.serverLockdown(serverId: widget.serverId);
       if (mounted) setState(() => _state = s);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t lift it: ${errorText(e)}');
+      if (mounted) setState(() => _error = context.l.couldntLiftIt(errorText(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -138,7 +138,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
     Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, fontSize: 13));
     final Widget body;
     if (_loadError != null) {
-      body = detail('Couldn\'t load it: ${errorText(_loadError!)}');
+      body = detail(context.l.couldntLoadIt(errorText(_loadError!)));
     } else if (s == null) {
       body = const Padding(
         padding: EdgeInsets.all(24),
@@ -149,11 +149,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          detail(
-            'For a raid: nobody new can join, by the server\'s link or by asking, and only moderators can '
-            'invite. Those who joined just before it can\'t post until it\'s lifted. When it ends, who could '
-            'join and invite goes back to how it was.',
-          ),
+          detail(context.l.forARaidNobodyNewCan),
           const SizedBox(height: 14),
           if (s.active) ...[
             Row(
@@ -173,7 +169,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
           ],
           if (s.canChange) ...[
             Text(
-              s.active ? 'Change it' : 'How long',
+              s.active ? context.l.changeIt : context.l.howLong,
               style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
@@ -198,9 +194,9 @@ class _LockdownDialogState extends State<LockdownDialog> {
               items: [for (final (label, m) in lockdownNewcomers) DropdownMenuItem(value: m, child: Text(label))],
             ),
             const SizedBox(height: 6),
-            detail('Moderators can always post. Members who were already here aren\'t affected.'),
+            detail(context.l.moderatorsCanAlwaysPostMembersWho),
           ] else
-            detail('Only those who can change who joins the server and its roles can lock it down.'),
+            detail(context.l.onlyThoseWhoCanChangeWho),
         ],
       );
     }
@@ -223,7 +219,7 @@ class _LockdownDialogState extends State<LockdownDialog> {
             key: const ValueKey('lockdown-start'),
             style: FilledButton.styleFrom(minimumSize: const Size(88, 40), backgroundColor: c.mentionFill),
             onPressed: _busy ? null : _lock,
-            child: Text(s.active ? 'Change' : 'Lock it down'),
+            child: Text(s.active ? context.l.change2 : context.l.lockItDown),
           ),
       ],
     );

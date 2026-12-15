@@ -236,11 +236,11 @@ class VerificationPill extends StatelessWidget {
     final (String label, Color color) = switch (step) {
       _ when d.over && !done => ('Stopped', c.textMuted),
       VerificationStep_Done() => ('Verified', c.online),
-      VerificationStep_Incoming() => ('Wants to verify you', c.accent),
-      VerificationStep_Emojis() => ('Compare the emoji', c.accent),
-      VerificationStep_Ready() => ('Getting the emoji…', c.textMuted),
-      VerificationStep_Confirmed() => ('Waiting for them…', c.textMuted),
-      _ => ('Waiting to accept…', c.textMuted),
+      VerificationStep_Incoming() => (context.l.wantsToVerifyYou, c.accent),
+      VerificationStep_Emojis() => (context.l.compareTheEmoji, c.accent),
+      VerificationStep_Ready() => (context.l.gettingTheEmoji, c.textMuted),
+      VerificationStep_Confirmed() => (context.l.waitingForThem, c.textMuted),
+      _ => (context.l.waitingToAccept, c.textMuted),
     };
     return Material(
       key: const ValueKey('verification-pill'),

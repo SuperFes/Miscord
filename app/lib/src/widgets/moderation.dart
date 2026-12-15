@@ -65,10 +65,8 @@ class _RemovalDialogState extends State<_RemovalDialog> {
     return SetupDialog(
       title: '${ban ? 'Ban' : 'Kick'} ${widget.name}?',
       subtitle: ban
-          ? 'They\'re taken out of ${widget.server} and every channel in it, and can\'t come back until the ban '
-                'is lifted.'
-          : 'They\'re taken out of ${widget.server} and every channel in it. They can come back if invited, or by '
-                'its link.',
+          ? context.l.theyreTakenOutOfAndEvery(widget.server)
+          : context.l.theyreTakenOutOfAndEvery2(widget.server),
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,7 +103,7 @@ class _RemovalDialogState extends State<_RemovalDialog> {
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mentionFill, minimumSize: const Size(88, 40)),
           onPressed: _done,
-          child: Text(ban ? 'Ban' : 'Kick'),
+          child: Text(ban ? context.l.ban : context.l.kick),
         ),
       ],
     );
@@ -216,7 +214,7 @@ Future<String?> confirmReport(BuildContext context, {required String name}) => s
     title: context.l.reportMessage,
     subtitle: context.l.yourHomeserversAdminsGetTheMessage(name),
     action: context.l.report,
-    helper: 'Only the admins see it',
+    helper: context.l.onlyTheAdminsSeeIt,
   ),
 );
 

@@ -115,14 +115,14 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
             ),
           ),
           const SizedBox(height: 16),
-          note('On the new device, choose to sign in with a QR code, and scan this.'),
+          note(context.l.onTheNewDeviceChooseTo),
         ],
       ),
       (_, LinkStep_EnterCheckCode()) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          note('Type the two digits the new device shows.'),
+          note(context.l.typeTheTwoDigitsTheNew),
           const SizedBox(height: 16),
           TextField(
             controller: _code,
@@ -143,7 +143,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          note('Approve the new device on the page that opened in your browser.'),
+          note(context.l.approveTheNewDeviceOnThe),
           TextButton(onPressed: () => _open(url), child: Text(context.l.openItAgain)),
         ],
       ),
@@ -152,7 +152,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          note('Handing over your keys and verification…'),
+          note(context.l.handingOverYourKeysAndVerification),
         ],
       ),
     };
@@ -160,7 +160,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
       backgroundColor: c.sidebar,
       title: Text(context.l.linkANewDevice, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),
-      actions: [TextButton(onPressed: _close, child: Text(_error == null ? 'Cancel' : 'Close'))],
+      actions: [TextButton(onPressed: _close, child: Text(_error == null ? context.l.cancel : context.l.close))],
     );
   }
 }

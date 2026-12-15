@@ -713,9 +713,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   }
 
   String get _title => switch (widget.kind) {
-    SettingsKind.server => 'Server settings',
-    SettingsKind.category => 'Category settings',
-    _ => 'Channel settings',
+    SettingsKind.server => context.l.serverSettings,
+    SettingsKind.category => context.l.categorySettings,
+    _ => context.l.channelSettings,
   };
 
   @override
@@ -778,9 +778,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         gap(),
       ],
       FieldLabel(switch (widget.kind) {
-        SettingsKind.server => 'Server name',
-        SettingsKind.category => 'Category name',
-        _ => 'Channel name',
+        SettingsKind.server => context.l.serverName,
+        SettingsKind.category => context.l.categoryName,
+        _ => context.l.channelName,
       }),
       TextField(
         controller: _name,
@@ -798,7 +798,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       why(saved.canRename),
       if (_hasTopic) ...[
         gap(),
-        FieldLabel(_server ? 'Description' : 'Channel topic'),
+        FieldLabel(_server ? context.l.description : context.l.channelTopic),
         TextField(
           controller: _topic,
           enabled: saved.canChangeTopic && !_saving,
@@ -807,7 +807,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           maxLength: 1024,
           decoration: InputDecoration(
             counterText: '',
-            hintText: _server ? 'What\'s this server about?' : 'Let everyone know how to use this channel',
+            hintText: _server ? context.l.whatsThisServerAbout : context.l.letEveryoneKnowHowToUse,
           ),
         ),
         why(saved.canChangeTopic),
@@ -890,11 +890,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         gap(),
         FieldLabel('Permissions'),
         PrivateSwitch(
-          title: widget.kind == SettingsKind.category ? 'Private category' : 'Private channel',
+          title: widget.kind == SettingsKind.category ? context.l.privateCategory : context.l.privateChannel,
           subtitle: widget.kind == SettingsKind.category
-              ? 'Only people you add, and the roles you pick, can see this category and its channels that '
-                    'aren\'t private themselves.'
-              : 'Only people you add, and the roles you pick, can see and join this channel.',
+              ? context.l.onlyPeopleYouAddAndThe
+              : context.l.onlyPeopleYouAddAndThe2,
           value: _private,
           onChanged: saved.canChangeAccess && !_saving ? (v) => setState(() => _private = v) : null,
         ),
@@ -929,9 +928,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              _private
-                  ? 'People already in it keep it. Add anyone else who should see it once it\'s saved.'
-                  : 'Everyone in the server will be able to see and join it.',
+              _private ? context.l.peopleAlreadyInItKeepIt : context.l.everyoneInTheServerWillBe,
               style: TextStyle(color: c.warning, fontSize: 13),
             ),
           ),
@@ -1013,7 +1010,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         why(saved.canChangeBackground),
         gap(),
-        FieldLabel('Slow mode'),
+        FieldLabel(context.l.slowMode),
         DropdownButtonFormField<int>(
           initialValue: _slowModeValue,
           key: ValueKey(('slow', _slowModeValue)),
@@ -1060,7 +1057,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           saved,
           shown: _banner ?? _shownBanner,
           url: saved.bannerUrl,
-          hint: 'Shown above the channels',
+          hint: context.l.shownAboveTheChannels,
           noun: 'banner',
           choose: _chooseBanner,
           remove: () => setState(() => _banner = _NoIcon()),
@@ -1077,7 +1074,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           decoration: InputDecoration(hintText: context.l.whatTheServerIsAboutIn),
         ),
         gap(),
-        FieldLabel('Invite splash'),
+        FieldLabel(context.l.inviteSplash),
         Text(context.l.behindTheServersGuideAndIts, style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         _wideRow(
@@ -1085,13 +1082,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           saved,
           shown: _splash ?? _shownSplash,
           url: saved.splashUrl,
-          hint: 'Shown behind invites',
+          hint: context.l.shownBehindInvites,
           noun: 'splash',
           choose: _chooseSplash,
           remove: () => setState(() => _splash = _NoIcon()),
         ),
         gap(),
-        FieldLabel('Accent colour'),
+        FieldLabel(context.l.accentColour2),
         Text(context.l.tintsTheServersChannelListFor, style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         AccentPicker(
@@ -1101,7 +1098,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           onChanged: (hex) => setState(() => _accent = hex),
         ),
         gap(),
-        FieldLabel('Server tag'),
+        FieldLabel(context.l.serverTag),
         Text(context.l.upToLettersMembersCanWear(tagMax), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         ServerTagEditor(
@@ -1119,7 +1116,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       ],
       if (_server) ...[
         gap(),
-        FieldLabel('Who can join'),
+        FieldLabel(context.l.whoCanJoin),
         IgnorePointer(
           ignoring: !saved.canChangeAccess || _saving,
           child: Opacity(
@@ -1164,9 +1161,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              _access == ServerAccess.link
-                  ? 'Channels made from now on won\'t be encrypted. Ones that already are stay that way.'
-                  : 'Channels made from now on will be encrypted. Ones that aren\'t stay that way.',
+              _access == ServerAccess.link ? context.l.channelsMadeFromNowOnWont : context.l.channelsMadeFromNowOnWill,
               style: TextStyle(color: c.warning, fontSize: 13),
             ),
           ),
@@ -1180,10 +1175,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            _findable
-                ? 'List it in your homeserver\'s directory, where anyone can find it. Some homeservers only '
-                      'let their admins do this.'
-                : 'Only servers anyone can join, or ask to, can be listed.',
+            _findable ? context.l.listItInYourHomeserversDirectory : context.l.onlyServersAnyoneCanJoinOr,
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
         ),
@@ -1199,13 +1191,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             hintText: 'name',
             helperText: saved.address != null && _savedAddressName.isEmpty
                 ? 'Now ${saved.address}. Give it one on your homeserver here.'
-                : 'People can join by this address, and the server\'s link uses it. Leave it empty for none.',
+                : context.l.peopleCanJoinByThisAddress,
             helperMaxLines: 2,
           ),
         ),
         why(saved.canChangeAddress),
         gap(),
-        FieldLabel('Welcome channel'),
+        FieldLabel(context.l.welcomeChannel),
         DropdownButtonFormField<String?>(
           initialValue: _welcomeValue,
           key: ValueKey(('welcome', _welcomeValue)),
@@ -1234,7 +1226,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         why(saved.canChangeLook),
         gap(),
-        FieldLabel('Default notifications'),
+        FieldLabel(context.l.defaultNotifications),
         DropdownButtonFormField<NotifyLevel?>(
           initialValue: _defaultNotify,
           key: ValueKey(('notify', _defaultNotify)),
@@ -1446,9 +1438,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             ),
             icon: const Icon(Icons.delete_outline_rounded, size: 18),
             label: Text(switch (widget.kind) {
-              SettingsKind.server => 'Delete server',
-              SettingsKind.category => 'Delete category',
-              _ => 'Delete channel',
+              SettingsKind.server => context.l.deleteServer,
+              SettingsKind.category => context.l.deleteCategory,
+              _ => context.l.deleteChannel,
             }),
             onPressed: () {
               Navigator.pop(context);
@@ -1560,7 +1552,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             FilledButton.tonal(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: allowed ? choose : null,
-              child: Text(hasPicture ? 'Change $noun' : 'Upload $noun'),
+              child: Text(hasPicture ? context.l.change(noun) : context.l.upload3(noun)),
             ),
             if (hasPicture) TextButton(onPressed: allowed ? remove : null, child: Text(context.l.remove2)),
           ],
@@ -1610,7 +1602,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                   FilledButton.tonal(
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                     onPressed: allowed ? _chooseIcon : null,
-                    child: Text(hasIcon ? 'Change icon' : 'Upload icon'),
+                    child: Text(hasIcon ? context.l.changeIcon : context.l.uploadIcon),
                   ),
                   if (hasIcon)
                     TextButton(
@@ -1670,7 +1662,7 @@ class _SymbolPicker extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        choice(null, kind == ChannelKind.voice ? 'Speaker' : '#', channelGlyph(kind, null)),
+        choice(null, kind == ChannelKind.voice ? context.l.speaker : '#', channelGlyph(kind, null)),
         for (final s in channelSymbols) choice(s.name, s.label, s.icon),
       ],
     );

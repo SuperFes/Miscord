@@ -42,7 +42,7 @@ class _ReauthScreenState extends State<ReauthScreen> {
     try {
       await widget.onPassword(_password.text);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t sign in: ${errorText(e)}');
+      if (mounted) setState(() => _error = context.l.couldntSignIn(errorText(e)));
     } finally {
       if (mounted) setState(() => _working = false);
     }

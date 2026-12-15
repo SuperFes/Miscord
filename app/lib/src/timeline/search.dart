@@ -527,22 +527,17 @@ class _SearchPanelState extends State<SearchPanel> {
     );
 
     if (_problem case final problem?) {
-      return note(Icons.filter_alt_off_rounded, 'Can\'t search that', problem);
+      return note(Icons.filter_alt_off_rounded, context.l.cantSearchThat, problem);
     }
     if (_searched.isEmpty) {
-      return note(
-        searchIcon,
-        'Search messages',
-        'Narrow it down with from:, in:, has:, before:, after: or during:. '
-            'Encrypted channels are searched on this device, as far back as it has loaded.',
-      );
+      return note(searchIcon, context.l.searchMessages, context.l.narrowItDownWithFromIn);
     }
     if (_error != null && _results.isEmpty) {
-      return note(Icons.error_outline_rounded, 'Search didn\'t work', '$_error');
+      return note(Icons.error_outline_rounded, context.l.searchDidntWork, '$_error');
     }
     if (_results.isEmpty && _loading) return const Center(child: CircularProgressIndicator());
     if (_results.isEmpty) {
-      return note(searchIcon, 'Nothing found', 'Try other words, or a wider search.');
+      return note(searchIcon, context.l.nothingFound, context.l.tryOtherWordsOrAWider);
     }
     final terms = _terms(parseQuery(_searched).text);
     return NotificationListener<ScrollNotification>(

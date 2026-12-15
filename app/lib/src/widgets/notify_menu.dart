@@ -105,15 +105,15 @@ List<Widget> notifyMenuItems(
   final muted = level == NotifyLevel.mute;
   return [
     if (!unread && onMarkUnread != null)
-      item('Mark as unread', onMarkUnread, icon: Icons.mark_chat_unread_outlined)
+      item(context.l.markAsUnread, onMarkUnread, icon: Icons.mark_chat_unread_outlined)
     else
-      item('Mark as read', unread ? onMarkRead : null, icon: Icons.done_all_rounded),
+      item(context.l.markAsRead, unread ? onMarkRead : null, icon: Icons.done_all_rounded),
     item(
-      muted ? 'Unmute $noun' : 'Mute $noun',
+      muted ? context.l.unmute3(noun) : context.l.mute2(noun),
       () => onLevel(muted ? NotifyLevel.all : NotifyLevel.mute),
       icon: muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
     ),
-    if (onLinkPreviews != null) item('Link previews…', onLinkPreviews, icon: Icons.link_rounded),
+    if (onLinkPreviews != null) item(context.l.linkPreviews2, onLinkPreviews, icon: Icons.link_rounded),
     if (onBackground != null) item('Background…', onBackground, icon: Icons.wallpaper_rounded),
     if (vipId != null && vips.canSet(vipId))
       MenuItemButton(

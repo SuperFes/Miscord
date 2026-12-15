@@ -9,6 +9,7 @@ import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import 'emotes.dart';
 import '../widgets/roles.dart';
+import '../l10n.dart';
 
 /// What the word being typed asks for.
 enum TriggerKind { user, channel, emoji, command }
@@ -337,13 +338,13 @@ class _SuggestionRow extends StatelessWidget {
           style: main.copyWith(color: parseHexColor(role.color)),
         ),
         role.members.length == 1
-            ? 'Notify the 1 person with this role'
-            : 'Notify the ${role.members.length} people with this role',
+            ? context.l.notifyThe1PersonWithThis
+            : context.l.notifyThePeopleWithThisRole(role.members.length),
       ),
       RoomMentionSuggestion() => (
         Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),
         Text('@room', style: main),
-        'Notify everyone in this room',
+        context.l.notifyEveryoneInThisRoom,
       ),
       CommandSuggestion(:final usage, :final description) => (
         Icon(Icons.terminal_rounded, size: 20, color: c.textFaint),

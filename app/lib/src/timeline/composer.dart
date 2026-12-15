@@ -503,7 +503,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 child: const Icon(Icons.mic_rounded, color: Colors.white),
               )
             : _RoundButton(
-                tooltip: recording != null ? 'Send voice message' : 'Record a voice message',
+                tooltip: recording != null ? context.l.sendVoiceMessage : context.l.recordAVoiceMessage,
                 icon: recording != null ? Icons.send_rounded : Icons.mic_rounded,
                 filled: recording != null,
                 onPressed: recording != null ? _sendVoice : () => _startVoice(locked: true),
@@ -515,7 +515,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       onLongPressStart: (d) => _sendMenu(d.globalPosition),
       onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
       child: _RoundButton(
-        tooltip: editing != null ? 'Save' : 'Send',
+        tooltip: editing != null ? context.l.save : context.l.send,
         icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
         filled: _canSend,
         onPressed: _send,
@@ -626,10 +626,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       final message = await _c.submitLater(text, at, mentions: mentions);
       _mentions.clear();
       if (!message.onServer && mounted) {
-        widget.onError(
-          'Your homeserver can\'t send it later, so this device will, '
-          '${formatSendAt(context, at)}: keep Miscord running until then.',
-        );
+        widget.onError(context.l.yourHomeserverCantSendItLater(formatSendAt(context, at)));
       }
     } catch (e) {
       if (_text.text.isEmpty) _text.text = text;
@@ -821,7 +818,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         style: _style(c),
         strutStyle: _strut,
         decoration: InputDecoration(
-          hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+          hintText: widget.hint ?? context.l.message4(widget.roomPrefix, widget.roomName),
           hintStyle: TextStyle(color: c.textFaint, fontSize: _fontSize, height: _lineHeight / _fontSize),
           hintMaxLines: 1,
           filled: false,
@@ -1099,10 +1096,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         transitionDuration: const Duration(milliseconds: 220),
         reverseTransitionDuration: const Duration(milliseconds: 180),
         pageBuilder: (context, _, _) => _FullEditor(
-          title: editing != null ? 'Editing message' : widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+          title: editing != null
+              ? context.l.editingMessage
+              : widget.hint ?? context.l.message4(widget.roomPrefix, widget.roomName),
           text: _text,
           canSend: () => _canSend,
-          sendLabel: editing != null ? 'Save' : 'Send',
+          sendLabel: editing != null ? context.l.save : context.l.send,
           field: _field(c, editing, const EdgeInsets.fromLTRB(16, 12, 16, 16), focus: fullFocus, expands: true),
         ),
         transitionsBuilder: (context, animation, _, child) => SlideTransition(
@@ -1193,7 +1192,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
               padding: const EdgeInsets.only(right: 8),
               child: Builder(
                 builder: (button) => _RoundButton(
-                  tooltip: _c.later == null ? 'Upload a file' : 'Upload a file or make a poll',
+                  tooltip: _c.later == null ? context.l.uploadAFile : context.l.uploadAFileOrMakeA,
                   icon: Icons.add_rounded,
                   onPressed: () => _plus(button),
                 ),
@@ -1271,7 +1270,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                               right: -2,
                               bottom: -2,
                               child: IconButton(
-                                tooltip: open ? 'Keyboard' : 'Emoji',
+                                tooltip: open ? context.l.keyboard : context.l.emoji,
                                 constraints: const BoxConstraints.tightFor(width: 40, height: 40),
                                 padding: EdgeInsets.zero,
                                 onPressed: open ? _keyboardTakesOver : () => _openPanel(_lastTab),
@@ -1343,7 +1342,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     child: slot(
                       Builder(
                         builder: (button) => IconButton(
-                          tooltip: _c.later == null ? 'Upload a file' : 'Upload a file or make a poll',
+                          tooltip: _c.later == null ? context.l.uploadAFile : context.l.uploadAFileOrMakeA,
                           onPressed: () => _plus(button),
                           icon: Icon(Icons.add_circle_rounded, color: c.textMuted),
                         ),
@@ -1408,7 +1407,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                         onLongPressStart: (d) => _sendMenu(d.globalPosition),
                         onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
                         child: IconButton(
-                          tooltip: editing != null ? 'Save' : 'Send (right-click to send later)',
+                          tooltip: editing != null ? context.l.save : context.l.sendRightClickToSendLater,
                           onPressed: _send,
                           icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
                         ),
@@ -1469,7 +1468,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       banner = _Banner(
         onClose: () => _c.edit(null),
         child: Text(
-          _touch ? 'Editing message' : 'Editing message · Escape to cancel · Enter to save',
+          _touch ? context.l.editingMessage : context.l.editingMessageEscapeToCancelEnter,
           style: TextStyle(color: c.textMuted),
         ),
       );
@@ -1514,9 +1513,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 Expanded(
                   child: Text(
                     until == null
-                        ? 'This server is locked down for now. Newcomers can post once a moderator lifts it.'
-                        : 'This server is locked down until ${lockdownEnd(until)}. Newcomers can post once it\'s '
-                              'lifted.',
+                        ? context.l.thisServerIsLockedDownFor
+                        : context.l.thisServerIsLockedDownUntil(lockdownEnd(until)),
                     style: TextStyle(color: c.textFaint, fontSize: _fontSize),
                   ),
                 ),
@@ -1548,7 +1546,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     gate.agreed
                         ? 'This server has newcomers wait a little: you can post in ${wait! ~/ 60 + 1} '
                               'minute${wait ~/ 60 == 0 ? '' : 's'}.'
-                        : 'This server asks you to agree to its rules before you post.',
+                        : context.l.thisServerAsksYouToAgree,
                     style: TextStyle(color: c.textFaint, fontSize: _fontSize),
                   ),
                 ),
@@ -1581,9 +1579,10 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 Expanded(
                   child: Text(
                     timedOut != null
-                        ? 'You\'re timed out until ${formatStamp(context, BigInt.from(timedOut.millisecondsSinceEpoch))}. '
-                              'You can still read.'
-                        : 'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
+                        ? context.l.youreTimedOutUntilYouCan(
+                            formatStamp(context, BigInt.from(timedOut.millisecondsSinceEpoch)),
+                          )
+                        : context.l.youCantPostInOnlySome(widget.roomPrefix, widget.roomName),
                     style: TextStyle(color: c.textFaint, fontSize: _fontSize),
                   ),
                 ),

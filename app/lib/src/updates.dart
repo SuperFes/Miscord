@@ -280,7 +280,7 @@ class UpdateAction extends StatelessWidget {
           ],
         ),
         SelfUpdateReady(:final version) when version == update.version => button(
-          'Restart to update',
+          context.l.restartToUpdate,
           Icons.restart_alt_rounded,
           () async {
             // Restarting leaves the call.
@@ -301,7 +301,7 @@ class UpdateAction extends StatelessWidget {
           spacing: 8,
           children: [
             Text(context.l.couldntUpdate(reason), style: TextStyle(color: fg)),
-            button('Try again', Icons.refresh_rounded, () => self.start(update)),
+            button(context.l.tryAgain, Icons.refresh_rounded, () => self.start(update)),
             download,
           ],
         ),
@@ -328,7 +328,7 @@ Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<
           Navigator.pop(context);
           selfUpdate.canUpdate(update) ? selfUpdate.start(update) : downloadUpdate(update);
         },
-        child: Text(selfUpdate.canUpdate(update) ? 'Update' : 'Download'),
+        child: Text(selfUpdate.canUpdate(update) ? context.l.update : context.l.download),
       ),
     ],
   ),
@@ -423,7 +423,7 @@ class _UpdateSettingsState extends State<UpdateSettings> {
       _ => selfUpdate.update,
     };
     final found = updateStatus.found ?? busy;
-    final status = updateStatus.status ?? (found == null ? null : 'Miscord ${found.version} is out.');
+    final status = updateStatus.status ?? (found == null ? null : context.l.miscordIsOut(found.version));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -105,7 +105,7 @@ class _IdentityWarningsState extends State<IdentityWarnings> {
                   TextButton(
                     key: ValueKey('identity-ok-${w.userId}'),
                     onPressed: _busy.contains(w.userId) ? null : () => _acknowledge(w),
-                    child: Text(w.change == IdentityChange.verifiedChanged ? 'Withdraw verification' : 'OK'),
+                    child: Text(w.change == IdentityChange.verifiedChanged ? context.l.withdrawVerification : 'OK'),
                   ),
                 ],
               ),
@@ -160,10 +160,8 @@ class _VerifiedSessionsOnlyTileState extends State<VerifiedSessionsOnlyTile> {
       title: Text(context.l.onlySessionsTheirOwnersVerified, style: TextStyle(color: c.text)),
       subtitle: Text(
         [
-          'Encrypted messages go only to sessions their owner verified, and ones from unverified sessions '
-              'aren\'t opened, so a session someone else added to an account can\'t read along. Accounts that '
-              'never set up verification, as some bots and bridges, can\'t read what you send.',
-          if (_on != _started) 'Takes effect when Miscord next starts.',
+          context.l.encryptedMessagesGoOnlyToSessions,
+          if (_on != _started) context.l.takesEffectWhenMiscordNextStarts,
         ].join(' '),
         style: TextStyle(color: c.textMuted, fontSize: 13),
       ),

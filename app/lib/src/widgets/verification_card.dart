@@ -122,7 +122,7 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
     final c = context.colors;
     final other = _other;
     final title = _mine
-        ? 'You asked ${_name(widget.to)} to verify'
+        ? context.l.youAskedToVerify(_name(widget.to))
         : other != null
         ? '${_name(widget.event.sender)} wants to verify you'
         : '${_name(widget.event.sender)} asked ${_name(widget.to)} to verify';
@@ -134,7 +134,7 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
         style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
         onPressed: _open,
         icon: const Icon(Icons.compare_arrows_rounded, size: 18),
-        label: Text(_mine ? 'Open' : 'Verify'),
+        label: Text(_mine ? context.l.open : context.l.verify),
       ),
       _ when _verified == true => Row(
         mainAxisSize: MainAxisSize.min,
@@ -184,9 +184,7 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  going
-                      ? 'Compare emoji together, in person or on a call, so you know nobody\'s in between.'
-                      : 'By comparing emoji, so they know nobody\'s in between.',
+                  going ? context.l.compareEmojiTogetherInPersonOr : context.l.byComparingEmojiSoTheyKnow,
                   style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.35),
                 ),
                 if (action != null) ...[const SizedBox(height: 10), action],

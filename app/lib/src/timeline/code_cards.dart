@@ -5,6 +5,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'code_block.dart' show codePalette, highlightCode;
+import '../l10n.dart';
 
 /// Whether links to code get cards, a choice in Settings → Privacy, since
 /// GitHub, GitLab and Codeberg are asked about them straight from the device.
@@ -149,7 +150,7 @@ class CodeCardView extends StatelessWidget {
     final edge = state?.$1 ?? c.border;
     final kind = switch (card.kind) {
       CodeCardKind.issue => 'Issue',
-      CodeCardKind.pullRequest => card.forge == 'GitLab' ? 'Merge request' : 'Pull request',
+      CodeCardKind.pullRequest => card.forge == 'GitLab' ? context.l.mergeRequest : context.l.pullRequest,
       CodeCardKind.commit => 'Commit',
       CodeCardKind.lines => 'Code',
     };

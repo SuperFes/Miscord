@@ -428,7 +428,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             // The theme's filled buttons stretch to fill their row.
             style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: banner && !extras ? null : () => _choose(banner: banner),
-            child: Text(banner ? 'Change banner' : 'Change avatar'),
+            child: Text(banner ? context.l.changeBanner : context.l.changeAvatar),
           ),
           if (hasOne)
             TextButton(
@@ -439,7 +439,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
                   _avatar = _Removed();
                 }
               }),
-              child: Text(banner ? 'Remove banner' : 'Remove avatar'),
+              child: Text(banner ? context.l.removeBanner : context.l.removeAvatar),
             ),
         ],
       );
@@ -457,22 +457,22 @@ class _ProfileEditorState extends State<ProfileEditor> {
             ),
             child: Text(context.l.yourHomeserverDoesntSupportExtendedProfiles, style: TextStyle(color: c.text)),
           ),
-        label('DISPLAY NAME'),
+        label(context.l.displayName),
         TextField(controller: _name, maxLength: 64, decoration: field(displayName(_me, null))),
         label('PRONOUNS'),
         TextField(controller: _pronouns, enabled: extras, maxLength: 40, decoration: field('they/them')),
         label('AVATAR'),
         pictureButtons(banner: false),
-        label('BANNER', hint: 'A wide picture across the top of your card'),
+        label('BANNER', hint: context.l.aWidePictureAcrossTheTop),
         pictureButtons(banner: true),
-        label('ACCENT COLOUR', hint: 'Tints your card'),
+        label(context.l.accentColour, hint: context.l.tintsYourCard),
         AccentPicker(
           enabled: extras,
           value: _accent,
           text: _accentText,
           onChanged: (hex) => setState(() => _accent = hex),
         ),
-        label('NAME COLOUR', hint: 'Your name in chats, unless a role colours it'),
+        label(context.l.nameColour, hint: context.l.yourNameInChatsUnlessA),
         NameColorPicker(
           enabled: extras,
           userId: _me,
@@ -480,9 +480,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
           value: _nameColor,
           onChanged: (color) => setState(() => _nameColor = color),
         ),
-        label('PROFILE THEME', hint: 'Two colours down your card'),
+        label(context.l.profileTheme, hint: context.l.twoColoursDownYourCard),
         ThemeColorsPicker(enabled: extras, value: _theme, onChanged: (colors) => setState(() => _theme = colors)),
-        label('AVATAR DECORATION', hint: 'Plays when someone opens your card'),
+        label(context.l.avatarDecoration, hint: context.l.playsWhenSomeoneOpensYourCard),
         DecorationPicker(
           enabled: extras,
           userId: _me,
@@ -492,14 +492,14 @@ class _ProfileEditorState extends State<ProfileEditor> {
           value: _decoration,
           onChanged: (id) => setState(() => _decoration = id),
         ),
-        label('PROFILE EFFECT', hint: 'Plays across your card when someone opens it'),
+        label(context.l.profileEffect, hint: context.l.playsAcrossYourCardWhenSomeone),
         ProfileEffectPicker(
           enabled: extras,
           colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
           value: _effect,
           onChanged: (id) => setState(() => _effect = id),
         ),
-        label('NAMEPLATE', hint: 'Behind your name in member lists'),
+        label('NAMEPLATE', hint: context.l.behindYourNameInMemberLists),
         NameplatePicker(
           enabled: extras,
           userId: _me,
@@ -510,7 +510,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           value: _nameplate,
           onChanged: (id) => setState(() => _nameplate = id),
         ),
-        label('SERVER TAG', hint: 'Beside your name everywhere'),
+        label(context.l.serverTag2, hint: context.l.besideYourNameEverywhere),
         WornTagPicker(
           enabled: extras,
           tags: [
@@ -541,7 +541,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 controller: _statusText,
                 enabled: extras,
                 maxLength: 128,
-                decoration: field('What\'s up?'),
+                decoration: field(context.l.whatsUp),
               ),
             ),
             if (_status != null)
@@ -587,14 +587,14 @@ class _ProfileEditorState extends State<ProfileEditor> {
             ],
           ),
         StatusOnMessagesSwitch(account: ClientAccountSettings(widget.client, messageStatusKind)),
-        label('ABOUT ME'),
+        label(context.l.aboutMe),
         TextField(
           controller: _bio,
           enabled: extras,
           minLines: 3,
           maxLines: 8,
           maxLength: bioMax,
-          decoration: field('Tell people a little about yourself'),
+          decoration: field(context.l.tellPeopleALittleAboutYourself),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -837,13 +837,13 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              box(_top, widget.across ? 'Start' : 'Top'),
+              box(_top, widget.across ? context.l.start : context.l.top),
               Icon(
                 widget.across ? Icons.arrow_forward_rounded : Icons.arrow_downward_rounded,
                 size: 16,
                 color: c.textFaint,
               ),
-              box(_bottom, widget.across ? 'End' : 'Bottom'),
+              box(_bottom, widget.across ? context.l.end : context.l.bottom),
             ],
           ),
         ],
@@ -1019,8 +1019,8 @@ class _NameColorPickerState extends State<NameColorPicker> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              box(_onDark, 'On dark'),
-              box(_onLight, 'On light'),
+              box(_onDark, context.l.onDark),
+              box(_onLight, context.l.onLight),
               sample(const Color(0xFF313338)),
               sample(const Color(0xFFFFFFFF)),
             ],
@@ -1060,7 +1060,7 @@ class DecorationPicker extends StatelessWidget {
     Widget tile(AvatarDecoration? decoration) {
       final selected = value == decoration?.id;
       return Tooltip(
-        message: decoration?.name ?? 'No decoration',
+        message: decoration?.name ?? context.l.noDecoration,
         child: Material(
           color: selected ? c.selected : c.sidebar,
           shape: context.shapes
@@ -1088,7 +1088,7 @@ class DecorationPicker extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    decoration?.name ?? 'None',
+                    decoration?.name ?? context.l.none,
                     style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
                   ),
                 ],
@@ -1129,7 +1129,7 @@ class ProfileEffectPicker extends StatelessWidget {
       final selected = value == effect?.id;
       final shape = context.shapes.control(10);
       return Tooltip(
-        message: effect?.name ?? 'No effect',
+        message: effect?.name ?? context.l.noEffect,
         child: Material(
           color: selected ? c.selected : c.sidebar,
           shape: shape.copyWith(
@@ -1172,7 +1172,10 @@ class ProfileEffectPicker extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(effect?.name ?? 'None', style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12)),
+                  Text(
+                    effect?.name ?? context.l.none,
+                    style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
+                  ),
                   const SizedBox(height: 6),
                 ],
               ),
@@ -1220,7 +1223,7 @@ class NameplatePicker extends StatelessWidget {
       final selected = value == plate?.id;
       final shape = context.shapes.control(10);
       return Tooltip(
-        message: plate?.name ?? 'No nameplate',
+        message: plate?.name ?? context.l.noNameplate,
         child: Material(
           color: selected ? c.selected : c.sidebar,
           shape: shape.copyWith(
@@ -1270,7 +1273,7 @@ class NameplatePicker extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
                       child: Text(
-                        plate?.name ?? 'None',
+                        plate?.name ?? context.l.none,
                         style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
                       ),
                     ),

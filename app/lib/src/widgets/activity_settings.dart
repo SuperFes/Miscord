@@ -304,59 +304,39 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           contentPadding: EdgeInsets.zero,
           value: on,
           onChanged: (v) => _set(_choices.copyWith(enabled: v)),
-          title: title('Share what you\'re playing'),
-          subtitle: detail(
-            'Your computers say what music or game is on, beside your status, on your profile and in other apps that '
-            'show rich presence. Each device says only what it sees: a song paused on one doesn\'t hide one '
-            'playing on another.',
-          ),
+          title: title(context.l.shareWhatYourePlaying),
+          subtitle: detail(context.l.yourComputersSayWhatMusicOr),
         ),
+        toggle('Music', context.l.fromThePlayersOnYourComputer, _choices.music, (v) => _choices.copyWith(music: v)),
         toggle(
-          'Music',
-          'From the players on your computer (Linux and Windows): Spotify, Elisa, foobar2000 and the like',
-          _choices.music,
-          (v) => _choices.copyWith(music: v),
-        ),
-        toggle(
-          'Music in web browsers',
-          'A browser\'s tab may be a video or a call rather than music, so it\'s off unless you want it',
+          context.l.musicInWebBrowsers,
+          context.l.aBrowsersTabMayBeA,
           _choices.browsers,
           (v) => _choices.copyWith(browsers: v),
         ),
-        toggle(
-          'Games',
-          'Started from Steam (Linux and Windows), Lutris or Heroic on Linux, or one you\'ve added below. '
-              'Games that tell Discord what they\'re doing are heard too, while no Discord is open',
-          _choices.games,
-          (v) => _choices.copyWith(games: v),
-        ),
+        toggle('Games', context.l.startedFromSteamLinuxAndWindows, _choices.games, (v) => _choices.copyWith(games: v)),
         // Only computers have Discord's socket to keep.
         if (widget.programs != null)
           SwitchListTile(
             contentPadding: const EdgeInsets.only(left: 32),
             value: _choices.withDiscord,
             onChanged: on && _choices.games ? (v) => _set(_choices.copyWith(withDiscord: v)) : null,
-            title: title('Hear games while Discord is open too'),
-            subtitle: detail(
-              'Miscord keeps listening when Discord (or Vesktop and the like) starts, and passes each game on to it '
-              'just as the game said it, so both show what you\'re doing. Miscord has to start before Discord: '
-              'when Discord was there first, games go to it alone.',
-            ),
+            title: title(context.l.hearGamesWhileDiscordIsOpen),
+            subtitle: detail(context.l.miscordKeepsListeningWhenDiscordOr),
           ),
         toggle(
-          'On your messages too',
-          'Each message you send keeps what was on as you sent it, for those who show it beside your name. '
-              'It stays on the message after the song or game ends',
+          context.l.onYourMessagesToo,
+          context.l.eachMessageYouSendKeepsWhat,
           _choices.messages,
           (v) => _choices.copyWith(messages: v),
         ),
         const SizedBox(height: 16),
-        title('Where it\'s shown'),
+        title(context.l.whereItsShown),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           segments: [
             ButtonSegment(value: false, label: Text('Everywhere')),
-            ButtonSegment(value: true, label: Text('Servers you choose')),
+            ButtonSegment(value: true, label: Text(context.l.serversYouChoose)),
           ],
           selected: {_choices.byServer},
           onSelectionChanged: on
@@ -372,22 +352,17 @@ class _ActivitySettingsState extends State<ActivitySettings> {
               : null,
         ),
         const SizedBox(height: 6),
-        detail(
-          _choices.byServer
-              ? 'Each server turned on below sees it, in Miscord. Other apps, such as Element, see only your profile.'
-              : 'On your profile, which everyone in a server or DM with you can see, in Miscord and in other apps '
-                    'such as Element.',
-        ),
+        detail(_choices.byServer ? context.l.eachServerTurnedOnBelowSees : context.l.onYourProfileWhichEveryoneIn),
         if (_choices.byServer) ...[
           toggle(
-            'Your profile',
-            'For DMs, and anyone who looks you up, in any app. Off, other apps don\'t see it at all',
+            context.l.yourProfile,
+            context.l.forDmsAndAnyoneWhoLooks,
             _choices.profile,
             (v) => _choices.copyWith(profile: v),
           ),
           toggle(
-            'Servers you join later',
-            'Whether a server you join is shown it until you choose',
+            context.l.serversYouJoinLater,
+            context.l.whetherAServerYouJoinIs,
             _choices.newServers,
             (v) => _choices.copyWith(newServers: v),
           ),
@@ -397,15 +372,13 @@ class _ActivitySettingsState extends State<ActivitySettings> {
               value: _choices.shownIn(server.id),
               onChanged: on ? (v) => _set(_choices.copyWith(servers: {..._choices.servers, server.id: v})) : null,
               title: title(server.name),
-              subtitle: server.may
-                  ? null
-                  : detail('Its admins haven\'t let members show this there yet: it\'s in its server settings'),
+              subtitle: server.may ? null : detail(context.l.itsAdminsHaventLetMembersShow),
             ),
         ],
         const SizedBox(height: 16),
-        title('Never show'),
+        title(context.l.neverShow),
         const SizedBox(height: 2),
-        detail('Games and players by name, such as "Firefox" or a game you\'d rather keep to yourself.'),
+        detail(context.l.gamesAndPlayersByNameSuch),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -415,7 +388,7 @@ class _ActivitySettingsState extends State<ActivitySettings> {
               InputChip(
                 label: Text(name),
                 onDeleted: () => _set(_choices.copyWith(hidden: [..._choices.hidden]..remove(name))),
-                deleteButtonTooltipMessage: 'Show $name again',
+                deleteButtonTooltipMessage: context.l.showAgain(name),
               ),
           ],
         ),
@@ -439,12 +412,9 @@ class _ActivitySettingsState extends State<ActivitySettings> {
         ),
         if (widget.programs != null) ...[
           const SizedBox(height: 20),
-          title('Games you add'),
+          title(context.l.gamesYouAdd),
           const SizedBox(height: 2),
-          detail(
-            'A game no launcher tells us about, known by its program. While it runs, it\'s shown by the name you '
-            'give it, on each of your computers.',
-          ),
+          detail(context.l.aGameNoLauncherTellsUs),
           const SizedBox(height: 4),
           for (final game in _choices.own)
             ListTile(
@@ -580,7 +550,7 @@ class _AddGameDialogState extends State<AddGameDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          const FieldLabel('Name it'),
+          FieldLabel(context.l.nameIt),
           TextField(
             controller: _name,
             style: TextStyle(color: c.text),
@@ -680,12 +650,12 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
         ),
         subtitle: Text(
           !enabled
-              ? 'You don\'t share what you\'re playing: that\'s in Settings → Activity'
+              ? context.l.youDontShareWhatYourePlaying
               : _may == false
-              ? 'Its admins haven\'t let members show this here yet: it\'s in its server settings'
+              ? context.l.itsAdminsHaventLetMembersShow2
               : choices!.byServer
-              ? 'Music and games, to this server\'s members, in Miscord'
-              : 'Turning it off here shows it only in the servers you choose, from Settings → Activity',
+              ? context.l.musicAndGamesToThisServers
+              : context.l.turningItOffHereShowsIt,
           style: TextStyle(color: c.textMuted, height: 1.3),
         ),
       ),

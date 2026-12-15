@@ -200,7 +200,7 @@ class UserTagChips extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(left: leading),
       child: Tooltip(
-        message: markOnly ? 'Your tags: ${tags.map((t) => t.label).join(', ')}' : 'Your tags: only you see them',
+        message: markOnly ? 'Your tags: ${tags.map((t) => t.label).join(', ')}' : context.l.yourTagsOnlyYouSeeThem,
         child: shown,
       ),
     );
@@ -232,7 +232,7 @@ class UserTagsSection extends StatelessWidget {
         for (final t in tags) UserTagChip(tag: t, size: 12),
         ActionChip(
           avatar: Icon(tags.isEmpty ? Icons.add_rounded : Icons.edit_outlined, size: 16, color: c.textMuted),
-          label: Text(tags.isEmpty ? 'Add a tag' : 'Edit', style: TextStyle(color: c.text, fontSize: 12)),
+          label: Text(tags.isEmpty ? context.l.addATag : context.l.edit, style: TextStyle(color: c.text, fontSize: 12)),
           visualDensity: VisualDensity.compact,
           onPressed: () => showUserTagEditor(context, userId: userId, name: name),
         ),
@@ -322,7 +322,7 @@ class _UserTagEditorState extends State<UserTagEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t save your tags: ${errorText(e)}';
+          _error = context.l.couldntSaveYourTags(errorText(e));
         });
       }
     }
@@ -331,7 +331,7 @@ class _UserTagEditorState extends State<UserTagEditor> {
   String _where(UserTag t) => switch (t.server) {
     null => 'Everywhere',
     final s when s == widget.server => 'Only in ${widget.serverName ?? 'this server'}',
-    _ => 'Only in another server',
+    _ => context.l.onlyInAnotherServer,
   };
 
   @override
@@ -370,7 +370,7 @@ class _UserTagEditorState extends State<UserTagEditor> {
             maxLength: tagLabelMax,
             style: TextStyle(color: c.text),
             decoration: InputDecoration(
-              hintText: _full ? 'That\'s as many as one person can have' : 'A new tag, such as "Knows Rust"',
+              hintText: _full ? context.l.thatsAsManyAsOnePerson : context.l.aNewTagSuchAsKnows,
               hintStyle: TextStyle(color: c.textFaint),
               counterText: '',
             ),

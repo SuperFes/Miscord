@@ -33,11 +33,11 @@ class _AppLockSettingsState extends State<AppLockSettings> {
   }
 
   Future<void> _turnOff() async {
-    if (await askPin(context, widget.lock, 'Turn the lock off') && mounted) await widget.lock.turnOff();
+    if (await askPin(context, widget.lock, context.l.turnTheLockOff) && mounted) await widget.lock.turnOff();
   }
 
   Future<void> _changePin() async {
-    if (!await askPin(context, widget.lock, 'Change your PIN') || !mounted) return;
+    if (!await askPin(context, widget.lock, context.l.changeYourPin) || !mounted) return;
     final pin = await askNewPin(context);
     if (pin != null) await widget.lock.setPin(pin);
   }
@@ -83,10 +83,10 @@ class _AppLockSettingsState extends State<AppLockSettings> {
                       DropdownMenuItem(
                         value: m,
                         child: Text(switch (m) {
-                          0 => 'As soon as I leave',
-                          60 => 'After an hour away',
-                          1 => 'After a minute away',
-                          _ => 'After $m minutes away',
+                          0 => context.l.asSoonAsILeave,
+                          60 => context.l.afterAnHourAway,
+                          1 => context.l.afterAMinuteAway,
+                          _ => context.l.afterMinutesAway(m),
                         }, style: TextStyle(color: c.text)),
                       ),
                   ],
@@ -99,7 +99,7 @@ class _AppLockSettingsState extends State<AppLockSettings> {
                   value: lock.useBiometrics,
                   onChanged: (on) async {
                     // Checked first, so it's known to work.
-                    if (on && !await lock.biometrics.check('Use your fingerprint or face for Miscord')) return;
+                    if (on && !await lock.biometrics.check(context.l.useYourFingerprintOrFaceFor)) return;
                     await lock.setUseBiometrics(on);
                   },
                   title: Text(context.l.unlockWithFingerprintOrFace, style: TextStyle(color: c.text)),
@@ -182,9 +182,9 @@ class _NewPinDialogState extends State<_NewPinDialog> {
   void _done() {
     final pin = _first.text;
     if (pin.length < AppLock.pinLengths.min) {
-      setState(() => _error = 'At least ${AppLock.pinLengths.min} digits');
+      setState(() => _error = context.l.atLeastDigits(AppLock.pinLengths.min));
     } else if (_again.text != pin) {
-      setState(() => _error = 'The two don\'t match');
+      setState(() => _error = context.l.theTwoDontMatch);
     } else {
       Navigator.pop(context, pin);
     }
@@ -250,7 +250,7 @@ class _PinDialogState extends State<_PinDialog> {
     if (ok) {
       Navigator.pop(context, true);
     } else {
-      setState(() => _error = 'That\'s not it');
+      setState(() => _error = context.l.thatsNotIt);
     }
   }
 

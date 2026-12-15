@@ -81,7 +81,7 @@ class TypingText extends StatelessWidget {
         if (i > 0) spans.add(TextSpan(text: i == names.length - 1 ? ' and ' : ', '));
         spans.add(TextSpan(text: names[i], style: bold));
       }
-      spans.add(TextSpan(text: names.length == 1 ? ' is typing…' : ' are typing…'));
+      spans.add(TextSpan(text: names.length == 1 ? context.l.isTyping : context.l.areTyping));
     }
     return Text.rich(
       TextSpan(children: spans),

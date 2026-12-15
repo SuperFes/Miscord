@@ -255,7 +255,7 @@ class _PictureEditorState extends State<PictureEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t save it: ${errorText(e)}';
+          _error = context.l.couldntSaveIt(errorText(e));
         });
       }
     }

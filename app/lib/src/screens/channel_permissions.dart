@@ -312,7 +312,7 @@ class _OverrideRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 choice(OverrideState.deny, Icons.close_rounded, c.mention, 'Deny'),
-                choice(OverrideState.inherit, Icons.horizontal_rule_rounded, c.textFaint, 'As the role has it'),
+                choice(OverrideState.inherit, Icons.horizontal_rule_rounded, c.textFaint, context.l.asTheRoleHasIt),
                 choice(OverrideState.allow, Icons.check_rounded, c.online, 'Allow'),
               ],
             ),

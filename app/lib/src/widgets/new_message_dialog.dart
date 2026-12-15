@@ -140,7 +140,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
       if (mounted) {
         setState(() {
           _starting = false;
-          _error = 'Couldn\'t start the conversation: ${errorText(e)}';
+          _error = context.l.couldntStartTheConversation(errorText(e));
         });
       }
     }
@@ -155,12 +155,12 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
     try {
       final roomId = await widget.client.noteToSelf();
       if (!mounted) return;
-      Navigator.pop<StartedDm>(context, (roomId: roomId, name: 'Note to self', group: false, selfNote: true));
+      Navigator.pop<StartedDm>(context, (roomId: roomId, name: context.l.noteToSelf, group: false, selfNote: true));
     } catch (e) {
       if (mounted) {
         setState(() {
           _starting = false;
-          _error = 'Couldn\'t open your note to self: ${errorText(e)}';
+          _error = context.l.couldntOpenYourNoteToSelf(errorText(e));
         });
       }
     }
@@ -244,7 +244,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
                     style: FilledButton.styleFrom(minimumSize: const Size(120, 40)),
                     child: _starting
                         ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(group ? 'Create group DM' : 'Message'),
+                        : Text(group ? context.l.createGroupDm : context.l.message2),
                   ),
                 ],
               ),
@@ -261,9 +261,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
       final hint = Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          term.isEmpty
-              ? 'Search people you share a room with, or type someone\'s full Matrix ID.'
-              : 'Nobody found. Try their full Matrix ID, like @name:example.org.',
+          term.isEmpty ? context.l.searchPeopleYouShareARoom : context.l.nobodyFoundTryTheirFullMatrix,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),

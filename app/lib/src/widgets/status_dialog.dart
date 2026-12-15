@@ -116,7 +116,7 @@ class _StatusDialogState extends State<StatusDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t set your status: ${errorText(e)}';
+          _error = context.l.couldntSetYourStatus(errorText(e));
         });
       }
     }

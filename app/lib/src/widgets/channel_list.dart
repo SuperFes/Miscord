@@ -255,7 +255,9 @@ class _ChannelListState extends State<ChannelList> {
                   label: context.l.events,
                   selected: widget.eventsSelected,
                   onTap: onEvents,
-                  note: widget.liveEvent ? 'Live' : (widget.upcomingEvents > 0 ? '${widget.upcomingEvents}' : null),
+                  note: widget.liveEvent
+                      ? context.l.live2
+                      : (widget.upcomingEvents > 0 ? '${widget.upcomingEvents}' : null),
                   noteColor: widget.liveEvent ? c.online : null,
                 ),
               if (widget.onMentions case final onMentions?)
@@ -283,7 +285,7 @@ class _ChannelListState extends State<ChannelList> {
                 _draggable(
                   drag && s.canManage,
                   _Dragged(cat.spaceId, category: true),
-                  _DragLabel(icon: Icons.folder_outlined, label: cat.name ?? 'Unnamed'),
+                  _DragLabel(icon: Icons.folder_outlined, label: cat.name ?? context.l.unnamed),
                   _DropZone(
                     accepts: (item) => drag && (item.category ? s.canManage : cat.canManage),
                     // A channel goes to the top of the category; a category before or after it.
@@ -293,7 +295,7 @@ class _ChannelListState extends State<ChannelList> {
                         ? _drop(item.id, before: above ? cat.spaceId : s.categories.elementAtOrNull(i + 1)?.spaceId)
                         : _drop(item.id, into: cat.spaceId, before: cat.channels.firstOrNull?.roomId),
                     child: _CategoryHeader(
-                      name: cat.name ?? 'Unnamed',
+                      name: cat.name ?? context.l.unnamed,
                       private: cat.private,
                       collapsed: _collapsed.contains(cat.spaceId),
                       onTap: () => toggleCategory(cat.spaceId),
@@ -308,21 +310,26 @@ class _ChannelListState extends State<ChannelList> {
                           [
                             menuItem(
                               context,
-                              'Edit category',
+                              context.l.editCategory,
                               Icons.settings_rounded,
                               () => actions.editCategory(s, cat),
                             ),
-                            menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
+                            menuItem(
+                              context,
+                              context.l.createChannel,
+                              Icons.add_rounded,
+                              () => actions.createChannel(s, cat),
+                            ),
                             if (cat.private && actions.addMembers != null)
                               menuItem(
                                 context,
-                                'Add members',
+                                context.l.addMembers,
                                 Icons.person_add_alt_1_rounded,
                                 () => actions.addMembers!(s, cat.spaceId, cat.name ?? 'the category'),
                               ),
                             menuItem(
                               context,
-                              'Delete category',
+                              context.l.deleteCategory,
                               Icons.delete_outline_rounded,
                               () => actions.deleteCategory(s, cat),
                               danger: true,
@@ -404,40 +411,51 @@ class _ChannelListState extends State<ChannelList> {
               ? null
               : () => notify.background!(ch.roomId, '#${ch.name ?? ch.roomId}'),
           cadence: notify.ownCadence(ch.roomId),
-          inherited: 'As the server',
+          inherited: context.l.asTheServer,
           onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),
           vipId: ch.roomId,
         ),
       if (ch.joined && !ch.private && s.canInvite && actions?.inviteToChannel != null) ...[
         if (notify != null) menuDivider(context),
-        menuItem(context, 'Invite people', Icons.person_add_alt_1_rounded, () => actions!.inviteToChannel!(s, ch)),
+        menuItem(
+          context,
+          context.l.invitePeople,
+          Icons.person_add_alt_1_rounded,
+          () => actions!.inviteToChannel!(s, ch),
+        ),
       ],
       if (ch.joined &&
           ch.kind == ChannelKind.voice &&
           actions?.streamFromObs != null &&
           (actions?.canGoLive?.call() ?? false)) ...[
         if (notify != null) menuDivider(context),
-        menuItem(context, 'Stream from OBS', Icons.cast_rounded, () => actions!.streamFromObs!(s, ch)),
+        menuItem(context, context.l.streamFromObs, Icons.cast_rounded, () => actions!.streamFromObs!(s, ch)),
       ],
       if (ch.joined &&
           ch.kind == ChannelKind.voice &&
           actions?.callLink != null &&
           (actions?.canMakeCallLinks?.call() ?? false)) ...[
         if (notify != null) menuDivider(context),
-        menuItem(context, 'Get a call link', Icons.add_link_rounded, () => actions!.callLink!(s, ch)),
+        menuItem(context, context.l.getACallLink, Icons.add_link_rounded, () => actions!.callLink!(s, ch)),
       ],
       if (ch.joined && actions?.leaveChannel != null) ...[
         if (notify != null) menuDivider(context),
-        menuItem(context, 'Leave channel', Icons.logout_rounded, () => actions!.leaveChannel!(s, ch), danger: true),
+        menuItem(
+          context,
+          context.l.leaveChannel,
+          Icons.logout_rounded,
+          () => actions!.leaveChannel!(s, ch),
+          danger: true,
+        ),
       ],
       if (deletable) ...[
         if (notify != null && ch.joined) menuDivider(context),
         if (ch.joined)
-          menuItem(context, 'Edit channel', Icons.settings_rounded, () => actions.editChannel(s, category, ch)),
+          menuItem(context, context.l.editChannel, Icons.settings_rounded, () => actions.editChannel(s, category, ch)),
         if (ch.joined && ch.private && actions.addMembers != null)
           menuItem(
             context,
-            'Add members',
+            context.l.addMembers,
             Icons.person_add_alt_1_rounded,
             () => actions.addMembers!(
               s,
@@ -447,7 +465,7 @@ class _ChannelListState extends State<ChannelList> {
           ),
         menuItem(
           context,
-          'Delete channel',
+          context.l.deleteChannel,
           Icons.delete_outline_rounded,
           () => actions.deleteChannel(s, category, ch),
           danger: true,
@@ -501,7 +519,7 @@ class _ChannelListState extends State<ChannelList> {
     return _draggable(
       drag && manageable,
       _Dragged(ch.roomId),
-      _DragLabel(icon: channelGlyph(ch.kind, ch.symbol), label: ch.name ?? 'Unknown channel'),
+      _DragLabel(icon: channelGlyph(ch.kind, ch.symbol), label: ch.name ?? context.l.unknownChannel),
       _DropZone(
         accepts: (item) => drag && !item.category && manageable,
         onDrop: (item, above) {
@@ -865,7 +883,7 @@ class ServerHeader extends StatelessWidget {
         if (actions?.share case final share? when server.shareable)
           item(
             sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
-            sharesLinks(context) ? 'Share server' : 'Copy server link',
+            sharesLinks(context) ? context.l.shareServer : context.l.copyServerLink,
             () => share(server),
           ),
         if (actions?.joinRequests case final requests? when server.canInvite && server.joinRequests > 0)
@@ -879,18 +897,19 @@ class ServerHeader extends StatelessWidget {
             ),
           ),
         if (actions != null && server.canManage) ...[
-          item(Icons.add_circle_outline_rounded, 'Create channel', () => actions.createChannel(server, null)),
-          item(Icons.create_new_folder_outlined, 'Create category', () => actions.createCategory(server)),
-          if (onArrange case final onArrange?) item(Icons.swap_vert_rounded, 'Arrange channels', onArrange),
+          item(Icons.add_circle_outline_rounded, context.l.createChannel, () => actions.createChannel(server, null)),
+          item(Icons.create_new_folder_outlined, context.l.createCategory, () => actions.createCategory(server)),
+          if (onArrange case final onArrange?) item(Icons.swap_vert_rounded, context.l.arrangeChannels, onArrange),
           if (actions.editGuide case final editGuide?)
-            item(Icons.signpost_outlined, 'Server guide', () => editGuide(server)),
-          item(Icons.settings_rounded, 'Server settings', () => actions.settings(server)),
+            item(Icons.signpost_outlined, context.l.serverGuide, () => editGuide(server)),
+          item(Icons.settings_rounded, context.l.serverSettings, () => actions.settings(server)),
         ],
         if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),
-        item(Icons.notifications_none_rounded, 'Server activity', onActivity),
-        if (actions?.serverProfile case final edit?) item(Icons.badge_outlined, 'Server profile', () => edit(server)),
+        item(Icons.notifications_none_rounded, context.l.serverActivity, onActivity),
+        if (actions?.serverProfile case final edit?)
+          item(Icons.badge_outlined, context.l.serverProfile, () => edit(server)),
         if (actions?.privacy case final privacy?) item(Icons.shield_outlined, 'Privacy', () => privacy(server)),
-        if (onEmoji case final onEmoji?) item(Icons.emoji_emotions_outlined, 'Emoji and stickers', onEmoji),
+        if (onEmoji case final onEmoji?) item(Icons.emoji_emotions_outlined, context.l.emojiAndStickers, onEmoji),
         if (notify case final notify?) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -914,10 +933,10 @@ class ServerHeader extends StatelessWidget {
             child: Divider(height: 1, color: c.border),
           ),
         ],
-        item(Icons.copy_rounded, 'Copy server ID', () => Clipboard.setData(ClipboardData(text: server.spaceId))),
+        item(Icons.copy_rounded, context.l.copyServerId, () => Clipboard.setData(ClipboardData(text: server.spaceId))),
         if (actions != null) ...[
           menuDivider(context),
-          menuItem(context, 'Leave server', Icons.logout_rounded, () => actions.leave(server), danger: true),
+          menuItem(context, context.l.leaveServer, Icons.logout_rounded, () => actions.leave(server), danger: true),
         ],
       ],
     );
@@ -1229,7 +1248,7 @@ class ChannelRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                ch.name ?? 'Unknown channel',
+                ch.name ?? context.l.unknownChannel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

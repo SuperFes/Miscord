@@ -141,11 +141,11 @@ class _LinkedAccountsSectionState extends State<LinkedAccountsSection> {
                 final running = widget.clientOf(a.id) != null;
                 final other = _published[a.id] != null && !_linked(a);
                 final subtitle = !running
-                    ? 'Open it once to link it'
+                    ? context.l.openItOnceToLinkIt
                     : other
-                    ? 'Linked with a key that isn\'t on this device; turning it on links it with this one\'s'
+                    ? context.l.linkedWithAKeyThatIsnt
                     : _pending == a.id
-                    ? 'Pick another to link it to'
+                    ? context.l.pickAnotherToLinkItTo
                     : null;
                 return SwitchListTile(
                   key: ValueKey('link-${a.id}'),

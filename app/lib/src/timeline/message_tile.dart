@@ -602,7 +602,11 @@ class _MessageTileState extends State<MessageTile> {
         _MenuAction(Icons.copy_rounded, 'Copy', () => Clipboard.setData(ClipboardData(text: selection))),
       if (e.canReply) _MenuAction(Icons.reply_rounded, 'Reply', () => a.onReply(e)),
       if (a.canThread(e))
-        _MenuAction(threadIcon, e.thread == null ? 'Create thread' : 'Open thread', () => a.onOpenThread!(e)),
+        _MenuAction(
+          threadIcon,
+          e.thread == null ? context.l.createThread : context.l.openThread,
+          () => a.onOpenThread!(e),
+        ),
       if (e.editable) _MenuAction(Icons.edit_rounded, 'Edit', () => a.onEdit(e)),
       if (a.onForward != null && a.forwardable(e))
         _MenuAction(Icons.shortcut_rounded, 'Forward', () => a.onForward!(e)),
@@ -617,16 +621,16 @@ class _MessageTileState extends State<MessageTile> {
       if (a.pinnable(e) != null)
         _MenuAction(
           a.isPinned(e) ? unpinIcon : pinIcon,
-          a.isPinned(e) ? 'Unpin message' : 'Pin message',
+          a.isPinned(e) ? context.l.unpinMessage : context.l.pinMessage,
           () => a.togglePin(e),
         ),
       if (a.savable(e) case final id?) ...[
         _MenuAction(
           a.saved!.isSaved(id) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined,
-          a.saved!.isSaved(id) ? 'Remove from saved' : 'Save for later',
+          a.saved!.isSaved(id) ? context.l.removeFromSaved : context.l.saveForLater,
           () => a.saved!.onToggle(id),
         ),
-        _MenuAction(Icons.alarm_rounded, 'Remind me…', () => a.saved!.onRemind(id)),
+        _MenuAction(Icons.alarm_rounded, context.l.remindMe2, () => a.saved!.onRemind(id)),
       ],
       if ((favourites, gif) case (final favourites?, final gif?))
         _MenuAction(
@@ -642,20 +646,22 @@ class _MessageTileState extends State<MessageTile> {
           'Tag ${displayName(e.sender, e.senderName)}…',
           () => showUserTagEditor(context, userId: e.sender, name: displayName(e.sender, e.senderName)),
         ),
-      if (a.canRemovePreviews(e)) _MenuAction(Icons.link_off_rounded, 'Remove embeds', () => a.onRemovePreviews!(e)),
+      if (a.canRemovePreviews(e))
+        _MenuAction(Icons.link_off_rounded, context.l.removeEmbeds, () => a.onRemovePreviews!(e)),
       if (body != null)
-        _MenuAction(Icons.copy_all_rounded, 'Copy text', () => Clipboard.setData(ClipboardData(text: body))),
+        _MenuAction(Icons.copy_all_rounded, context.l.copyText, () => Clipboard.setData(ClipboardData(text: body))),
       // A phone's text isn't selectable in the list, where a long press is
       // for this menu: here it is, to pick out a part.
-      if (body != null && phone) _MenuAction(Icons.text_fields_rounded, 'Select text', () => _selectText(body)),
+      if (body != null && phone) _MenuAction(Icons.text_fields_rounded, context.l.selectText, () => _selectText(body)),
       if (link != null)
-        _MenuAction(Icons.link_rounded, 'Copy message link', () => Clipboard.setData(ClipboardData(text: link))),
-      if (a.canReport(e)) _MenuAction(Icons.flag_outlined, 'Report message', () => a.onReport!(e), danger: true),
+        _MenuAction(Icons.link_rounded, context.l.copyMessageLink, () => Clipboard.setData(ClipboardData(text: link))),
+      if (a.canReport(e))
+        _MenuAction(Icons.flag_outlined, context.l.reportMessage2, () => a.onReport!(e), danger: true),
       if (!e.isOwn && blocking.canBlock(e.sender))
         _MenuAction(
           Icons.block_rounded,
           blocking.has(e.sender)
-              ? 'Unblock ${displayName(e.sender, e.senderName)}'
+              ? context.l.unblock3(displayName(e.sender, e.senderName))
               : 'Block ${displayName(e.sender, e.senderName)}',
           () => toggleBlock(context, e.sender, displayName(e.sender, e.senderName)),
           danger: !blocking.has(e.sender),
@@ -740,7 +746,7 @@ class _MessageTileState extends State<MessageTile> {
       child: Text(label, style: danger ? TextStyle(color: c.mention) : null),
     );
     showContextMenu(context, at, [
-      item(Icons.add_reaction_outlined, 'Add reaction', () {
+      item(Icons.add_reaction_outlined, context.l.addReaction, () {
         showEmojiSheet(
           context,
           packs: a.packs,
@@ -749,7 +755,7 @@ class _MessageTileState extends State<MessageTile> {
         );
       }),
       if (a.onSuperReact != null && _eventId != null)
-        item(Icons.auto_awesome_rounded, 'Super reaction', () {
+        item(Icons.auto_awesome_rounded, context.l.superReaction, () {
           showEmojiSheet(
             context,
             packs: a.packs,
@@ -1683,44 +1689,17 @@ class _Content extends StatelessWidget {
         return Text(context.l.messageDeleted, style: faint);
       case EntryContent_UnableToDecrypt(:final reason):
         final (icon, text) = switch (reason) {
-          Undecryptable.waiting => (Icons.lock_clock_rounded, 'Waiting for the key to decrypt this message'),
-          Undecryptable.beforeJoined => (
-            Icons.lock_rounded,
-            'Sent before you joined. Waiting for someone who was here to share it',
-          ),
-          Undecryptable.notMarkedShared => (
-            Icons.lock_rounded,
-            'Sent before you joined, and not marked as history for newcomers, so nobody can share it',
-          ),
-          Undecryptable.historyNotShared => (
-            Icons.lock_rounded,
-            'Sent before you joined. History here isn\'t shared with newcomers',
-          ),
-          Undecryptable.nobodyHasKeys => (
-            Icons.lock_rounded,
-            'Sent before you joined. Those who were here no longer have the keys to share it',
-          ),
-          Undecryptable.nobodyToAsk => (
-            Icons.lock_rounded,
-            'Sent before you joined. Nobody who was here is around to share it yet',
-          ),
-          Undecryptable.verifyThisSession => (
-            Icons.gpp_maybe_rounded,
-            'Verify this session to read messages from before it signed in',
-          ),
-          Undecryptable.noBackup => (
-            Icons.lock_rounded,
-            'From before this session signed in. Set up key backup on another session to read history here',
-          ),
-          Undecryptable.withheldUnverified => (
-            Icons.gpp_maybe_rounded,
-            'The sender only shares keys with verified sessions: verify this one to read new messages',
-          ),
-          Undecryptable.withheld => (Icons.lock_rounded, 'The sender didn\'t share this message with you'),
-          Undecryptable.untrustedSender => (
-            Icons.gpp_bad_rounded,
-            'Hidden: sent from a device its owner hasn\'t verified',
-          ),
+          Undecryptable.waiting => (Icons.lock_clock_rounded, context.l.waitingForTheKeyToDecrypt),
+          Undecryptable.beforeJoined => (Icons.lock_rounded, context.l.sentBeforeYouJoinedWaitingFor),
+          Undecryptable.notMarkedShared => (Icons.lock_rounded, context.l.sentBeforeYouJoinedAndNot),
+          Undecryptable.historyNotShared => (Icons.lock_rounded, context.l.sentBeforeYouJoinedHistoryHere),
+          Undecryptable.nobodyHasKeys => (Icons.lock_rounded, context.l.sentBeforeYouJoinedThoseWho),
+          Undecryptable.nobodyToAsk => (Icons.lock_rounded, context.l.sentBeforeYouJoinedNobodyWho),
+          Undecryptable.verifyThisSession => (Icons.gpp_maybe_rounded, context.l.verifyThisSessionToReadMessages),
+          Undecryptable.noBackup => (Icons.lock_rounded, context.l.fromBeforeThisSessionSignedIn),
+          Undecryptable.withheldUnverified => (Icons.gpp_maybe_rounded, context.l.theSenderOnlySharesKeysWith),
+          Undecryptable.withheld => (Icons.lock_rounded, context.l.theSenderDidntShareThisMessage),
+          Undecryptable.untrustedSender => (Icons.gpp_bad_rounded, context.l.hiddenSentFromADeviceIts),
         };
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -1828,7 +1807,7 @@ class _ReplyLine extends StatelessWidget {
           ],
           Expanded(
             child: Text(
-              (reply.body ?? 'Loading message…').replaceAll('\n', ' '),
+              (reply.body ?? context.l.loadingMessage).replaceAll('\n', ' '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: c.textMuted, fontSize: 13),
@@ -2022,14 +2001,14 @@ class _HoverBar extends StatelessWidget {
             if (actions.canThread(event))
               button(
                 threadIcon,
-                event.thread == null ? 'Create thread' : 'Open thread',
+                event.thread == null ? context.l.createThread : context.l.openThread,
                 () => actions.onOpenThread!(event),
               ),
             if (event.editable) button(Icons.edit_rounded, 'Edit', () => actions.onEdit(event)),
             if (actions.pinnable(event) != null)
               actions.isPinned(event)
-                  ? button(unpinIcon, 'Unpin message', () => actions.togglePin(event))
-                  : button(pinIcon, 'Pin message', () => actions.togglePin(event)),
+                  ? button(unpinIcon, context.l.unpinMessage, () => actions.togglePin(event))
+                  : button(pinIcon, context.l.pinMessage, () => actions.togglePin(event)),
             if (actions.canDelete(event))
               button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
             if (onMore case final onMore?)
@@ -2064,7 +2043,7 @@ class _ReactionMenu extends StatelessWidget {
       onPickImage: (image) => onPick(image.url),
       onOpenChanged: onOpenChanged,
       builder: (context, toggle, _) => Tooltip(
-        message: superReaction ? 'Super reaction' : 'Add reaction',
+        message: superReaction ? context.l.superReaction : context.l.addReaction,
         child: InkWell(
           onTap: toggle,
           customBorder: context.shapes.control(4),
@@ -2265,7 +2244,7 @@ class ExternalGifView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final size = fitSize(gif.width, gif.height, gif.sticker ? const Size(160, 160) : const Size(300, 250));
-    final label = gif.title.isEmpty ? (gif.sticker ? 'Sticker' : 'GIF') : gif.title;
+    final label = gif.title.isEmpty ? (gif.sticker ? context.l.sticker3 : 'GIF') : gif.title;
     void open() => showImageViewer(context, Future.value(NetworkImage(gif.url)), filename: label);
     final image = SizedBox.fromSize(
       size: size,
@@ -2543,7 +2522,7 @@ class _ForwardedLabel extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              room == null ? 'Forwarded from $who' : 'Forwarded from $who in #$room',
+              room == null ? context.l.forwardedFrom(who) : context.l.forwardedFromIn(who, room),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: c.textFaint, fontSize: 12.5, fontStyle: FontStyle.italic),
@@ -2706,7 +2685,7 @@ class SentPlaying extends StatelessWidget {
               first.game ? Icons.sports_esports_rounded : Icons.music_note_rounded,
               size: 13,
               color: c.textFaint,
-              semanticLabel: first.game ? 'Playing' : 'Listening to',
+              semanticLabel: first.game ? context.l.playing2 : context.l.listeningTo2,
             ),
             const SizedBox(width: 3),
             Flexible(

@@ -961,12 +961,12 @@ class _RoomStart extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            voice ? 'Welcome to $name!' : 'Welcome to #$name!',
+            voice ? context.l.welcomeTo(name) : context.l.welcomeTo2(name),
             style: TextStyle(color: c.text, fontSize: 28, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            voice ? 'This is the start of $name\'s chat.' : 'This is the start of the #$name channel.',
+            voice ? context.l.thisIsTheStartOfS(name) : context.l.thisIsTheStartOfThe(name),
             style: TextStyle(color: c.textMuted),
           ),
           if (onEarlierVersion case final open?) ...[

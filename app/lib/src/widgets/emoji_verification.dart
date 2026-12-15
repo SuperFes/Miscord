@@ -233,36 +233,22 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, null || VerificationStep_Waiting()) => (
-        waiting(
-          person
-              ? 'Waiting for $other to accept. The request is in your DM with them.'
-              : 'Open Miscord, or Element, on $other and accept the request there. '
-                    'It\'s waiting for you.',
-        ),
+        waiting(person ? context.l.waitingForToAcceptTheRequest(other) : context.l.openMiscordOrElementOnAnd(other)),
         [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Incoming()) when !person && _canVouch == false => (
-        text(
-          'Another of your sessions asks to be verified, but this one can\'t vouch for it: it doesn\'t hold '
-          'your account\'s keys, so matching emoji here wouldn\'t verify it. Accept on a session verified with '
-          'your recovery key instead, or verify this one with the key first (Element calls it the Security Key).',
-        ),
+        text(context.l.anotherOfYourSessionsAsksTo),
         [TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: Text(context.l.decline))],
       ),
       (_, VerificationStep_Incoming()) => (
-        text(
-          person
-              ? '$other wants to verify you. Compare the emoji together, in person or on a call, '
-                    'so you know nobody\'s in between.'
-              : 'Another of your sessions asks to be verified. Accept on this device only if you just asked for it.',
-        ),
+        text(person ? context.l.wantsToVerifyYouCompareThe(other) : context.l.anotherOfYourSessionsAsksTo2),
         [
           TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: Text(context.l.decline)),
           FilledButton(onPressed: _busy ? null : () => _do((f) => f.accept()), child: Text(context.l.accept)),
         ],
       ),
       (_, VerificationStep_Ready()) => (
-        waiting('Getting the emoji…'),
+        waiting(context.l.gettingTheEmoji),
         [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Emojis(:final field0)) => (
@@ -270,11 +256,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            text(
-              person
-                  ? 'Check that $other sees these emoji, in this order.'
-                  : 'Check that $other shows these emoji, in this order.',
-            ),
+            text(person ? context.l.checkThatSeesTheseEmojiIn(other) : context.l.checkThatShowsTheseEmojiIn(other)),
             const SizedBox(height: 20),
             Wrap(
               alignment: WrapAlignment.center,
@@ -294,21 +276,15 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         ],
       ),
       (_, VerificationStep_Confirmed()) => (
-        waiting('Waiting for $other to say they match too…'),
+        waiting(context.l.waitingForToSayTheyMatch(other)),
         [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
       (_, VerificationStep_Done()) when widget.trusted != null && _trusted == null => (
-        waiting('They match. Waiting for your other session to vouch for this one…'),
+        waiting(context.l.theyMatchWaitingForYourOther),
         [TextButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, VerificationStep_Done()) when _trusted == false => (
-        text(
-          'The emoji matched, but this session still isn\'t trusted. Your other session vouches for it only if it '
-          'holds your account\'s keys: a session verified with the recovery key does, one verified by matching '
-          'emoji doesn\'t. If yours was verified with the key, make sure both are on the latest Miscord and try '
-          'again, and send the logs from both (Settings → Troubleshooting) if it still fails. Verifying here with your '
-          'recovery key (Element calls it the Security Key) always works.',
-        ),
+        text(context.l.theEmojiMatchedButThisSession),
         [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, VerificationStep_Done()) => (
@@ -319,8 +295,8 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
             Expanded(
               child: Text(
                 person
-                    ? '$other is verified. Their sessions are trusted, and you\'ll be told if that changes.'
-                    : 'Verified. Your sessions trust each other, and encrypted messages will decrypt here.',
+                    ? context.l.isVerifiedTheirSessionsAreTrusted(other)
+                    : context.l.verifiedYourSessionsTrustEachOther,
                 style: TextStyle(color: c.text, height: 1.4),
               ),
             ),

@@ -56,7 +56,7 @@ class _FolderSettingsState extends State<_FolderSettings> {
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('Folder name'),
+        FieldLabel(context.l.folderName),
         TextField(
           controller: _name,
           autofocus: true,
@@ -65,12 +65,12 @@ class _FolderSettingsState extends State<_FolderSettings> {
           decoration: InputDecoration(counterText: '', hintText: widget.servers),
         ),
         const SizedBox(height: 16),
-        const FieldLabel('Folder colour'),
+        FieldLabel(context.l.folderColour),
         AccentPicker(
           enabled: true,
           value: _colorHex,
           text: _colorText,
-          noneLabel: 'Accent colour',
+          noneLabel: context.l.accentColour2,
           onChanged: (hex) => setState(() => _colorHex = hex),
         ),
       ],

@@ -78,7 +78,7 @@ class _ServerGuideViewState extends State<ServerGuideView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RoomHeader(
-            name: 'Server Guide',
+            name: context.l.serverGuide2,
             icon: Icons.signpost_outlined,
             onBack: widget.onBack,
             actions: [
@@ -188,7 +188,7 @@ class _GuideBody extends StatelessWidget {
                       ),
                     ),
                   if (starters.isNotEmpty) ...[
-                    _heading(c, 'Get started'),
+                    _heading(c, context.l.getStarted),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final columns = constraints.maxWidth >= 520 ? 2 : 1;
@@ -547,7 +547,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
                   children: [
-                    label('Welcome', 'What newcomers read first. Leave everything empty to have no guide.'),
+                    label('Welcome', context.l.whatNewcomersReadFirstLeaveEverything),
                     TextField(
                       controller: _welcome,
                       enabled: !_saving,
@@ -600,7 +600,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                             : () => setState(() => _rules.add(TextEditingController())),
                       ),
                     ),
-                    label('Get started', 'Up to $_channelsMax channels for newcomers to start in, each with a line.'),
+                    label(context.l.getStarted, context.l.upToChannelsForNewcomersTo(_channelsMax)),
                     for (final ch in _textChannels)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),

@@ -182,7 +182,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
               value: prefs.inputVolume,
               onChanged: (v) => set(prefs.copyWith(inputVolume: v)),
             ),
-            heading(_pickDevices ? 'Speakers' : 'Sound'),
+            heading(_pickDevices ? context.l.speakers : context.l.sound),
             if (_pickDevices)
               DevicePicker(
                 width: null,
@@ -209,30 +209,30 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
                 onChanged: (id) => set(prefs.copyWith(camera: () => id)),
               ),
             ],
-            heading('Voice processing'),
+            heading(context.l.voiceProcessing),
             toggle(
-              'Noise suppression',
-              'Takes out fans, keyboards and hum',
+              context.l.noiseSuppression,
+              context.l.takesOutFansKeyboardsAndHum,
               prefs.noiseSuppression,
               (on) => set(prefs.copyWith(noiseSuppression: on)),
             ),
             toggle(
-              'Reduce rumble and pops',
-              'Desk knocks and breathing on the mic',
+              context.l.reduceRumbleAndPops,
+              context.l.deskKnocksAndBreathingOnThe,
               prefs.highPass,
               (on) => set(prefs.copyWith(highPass: on)),
             ),
             // Phones cancel echo themselves.
             if (!Platform.isAndroid)
               toggle(
-                'Echo cancellation',
-                'Others don\'t hear themselves through your speakers',
+                context.l.echoCancellation,
+                context.l.othersDontHearThemselvesThroughYour,
                 prefs.echoCancellation,
                 (on) => set(prefs.copyWith(echoCancellation: on)),
               ),
             toggle(
-              'Automatic gain',
-              'Evens out a quiet or loud voice',
+              context.l.automaticGain,
+              context.l.evensOutAQuietOrLoud,
               prefs.autoGain,
               (on) => set(prefs.copyWith(autoGain: on)),
             ),
@@ -296,7 +296,7 @@ class _PersonRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    person.muted ? 'Muted' : '${(person.volume * 100).round()}%',
+                    person.muted ? context.l.muted : '${(person.volume * 100).round()}%',
                     style: TextStyle(color: c.textMuted, fontSize: 12),
                   ),
                 ],
@@ -314,7 +314,7 @@ class _PersonRow extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: person.muted ? 'Unmute $name' : 'Mute $name for you',
+          tooltip: person.muted ? context.l.unmute(name) : context.l.muteForYou(name),
           onPressed: () => voice.setPerson(userId, muted: !person.muted),
           icon: Icon(
             person.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
@@ -392,12 +392,12 @@ class Soundboard extends StatelessWidget {
               ),
               Text(
                 ready
-                    ? 'Everyone in the call hears it.'
+                    ? context.l.everyoneInTheCallHearsIt
                     : voice.deafened
-                    ? 'Undeafen to play sounds.'
+                    ? context.l.undeafenToPlaySounds
                     : voice.muted
-                    ? 'Unmute to play sounds: the others wouldn\'t hear them.'
-                    : 'Join a call to play sounds.',
+                    ? context.l.unmuteToPlaySoundsTheOthers
+                    : context.l.joinACallToPlaySounds,
                 style: TextStyle(color: c.textMuted, fontSize: 13),
               ),
               const SizedBox(height: 12),

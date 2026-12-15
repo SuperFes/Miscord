@@ -152,7 +152,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
         DBusArray(DBusSignature('(sa{sv})'), [
           DBusStruct([
             const DBusString(_id),
-            DBusDict.stringVariant({'description': const DBusString('Push to talk')}),
+            DBusDict.stringVariant({'description': DBusString('Push to talk')}),
           ]),
         ]),
         const DBusString(''),

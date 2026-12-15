@@ -345,7 +345,7 @@ class _GifPickerState extends State<GifPicker> {
               ),
             _CategoryTile(
               key: const ValueKey('trending'),
-              label: _kind == GifKind.gifs ? 'Trending GIFs' : 'Trending stickers',
+              label: _kind == GifKind.gifs ? context.l.trendingGifs : context.l.trendingStickers,
               icon: Icons.trending_up_rounded,
               color: c.accent,
               onTap: () => _browse(const _Trending()),
@@ -395,7 +395,7 @@ class _GifPickerState extends State<GifPicker> {
       final what = _kind == GifKind.gifs ? 'GIFs' : 'stickers';
       return Center(
         child: Text(switch (_view) {
-          _Search(:final query) => 'No $what for “$query”',
+          _Search(:final query) => context.l.noFor(what, query),
           _ => 'No $what',
         }, style: TextStyle(color: c.textMuted)),
       );
@@ -552,7 +552,7 @@ class _GifTileState extends State<_GifTile> {
                 top: 2,
                 right: 2,
                 child: IconButton(
-                  tooltip: starred ? 'Remove from favourites' : 'Add to favourites',
+                  tooltip: starred ? context.l.removeFromFavourites : context.l.addToFavourites,
                   visualDensity: VisualDensity.compact,
                   onPressed: star,
                   style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.45)),

@@ -326,7 +326,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             Icon(Icons.travel_explore_rounded, size: 48, color: c.textFaint),
             const SizedBox(height: 12),
             Text(
-              term.isEmpty ? 'No public servers here yet' : 'Nothing matches "$term"',
+              term.isEmpty ? context.l.noPublicServersHereYet : context.l.nothingMatches2(term),
               style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
@@ -357,7 +357,7 @@ class ServerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = server;
-    final name = s.name ?? s.alias ?? 'Unnamed server';
+    final name = s.name ?? s.alias ?? context.l.unnamedServer;
     return Material(
       color: c.sidebar,
       shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),

@@ -82,10 +82,10 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
     try {
       final opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        setState(() => _error = 'Nothing on this device opens that kind of link. Copy it instead.');
+        setState(() => _error = context.l.nothingOnThisDeviceOpensThat);
       }
     } catch (_) {
-      if (mounted) setState(() => _error = 'Nothing on this device opens that kind of link. Copy it instead.');
+      if (mounted) setState(() => _error = context.l.nothingOnThisDeviceOpensThat);
     }
   }
 
@@ -105,9 +105,8 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
           children: [
             Text(
               _stopped
-                  ? 'The feed is stopped. Calendars subscribed to it stop getting $name\'s events.'
-                  : 'Your calendar app shows $name\'s events and keeps them up to date: new ones, changes and '
-                        'cancellations show up there by themselves, within a few hours.',
+                  ? context.l.theFeedIsStoppedCalendarsSubscribed(name)
+                  : context.l.yourCalendarAppShowsSEvents(name),
               style: TextStyle(color: c.textMuted, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -149,7 +148,7 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
                         if (mounted) setState(() => _copied = true);
                       },
                       icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 16),
-                      label: Text(_copied ? 'Copied' : 'Copy'),
+                      label: Text(_copied ? context.l.copied : context.l.copy),
                     ),
                   ],
                 ),
@@ -182,7 +181,7 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
         ] else if (_stopped || (_error != null && feed == null))
           TextButton(
             onPressed: _busy ? null : () => _get(reset: _stopped),
-            child: Text(_stopped ? 'Start again' : 'Try again'),
+            child: Text(_stopped ? context.l.startAgain : context.l.tryAgain),
           ),
         TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done)),
       ],

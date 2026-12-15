@@ -121,7 +121,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
     }
   }
 
-  void _announce() => _run('announce', widget.calls.announce, done: 'Posted in Discord.');
+  void _announce() => _run('announce', widget.calls.announce, done: context.l.postedInDiscord);
 
   Future<void> _sendLinks() async {
     var sending = 0;
@@ -132,7 +132,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
     if (mounted && _error == null) {
       setState(
         () => _done = sending == 0
-            ? 'Everyone on Discord has their link already.'
+            ? context.l.everyoneOnDiscordHasTheirLink
             : 'Sending $sending ${sending == 1 ? 'link' : 'links'}, a second apart.',
       );
     }
@@ -189,7 +189,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
         const SizedBox(height: 6),
         note(
           moved.invited == 0
-              ? 'Nobody has asked for their link yet.'
+              ? context.l.nobodyHasAskedForTheirLink
               : '${moved.invited} ${moved.invited == 1 ? 'has' : 'have'} their own link.',
         ),
         if (moved.people.isNotEmpty) ...[
@@ -216,7 +216,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
             ),
           if (others > 0) note('and $others more'),
         ],
-        heading('TELL EVERYONE'),
+        heading(context.l.tellEveryone),
         note(
           moved.commands
               ? 'Posts in Discord that the server is moving. Each person types /\u2060miscord there to get their own '
@@ -245,12 +245,12 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
           ],
         ),
         const SizedBox(height: 6),
-        note('DMs go to everyone who hasn\'t moved or had one yet, a second apart.'),
+        note(context.l.dmsGoToEveryoneWhoHasnt),
         if (_done case final done?) ...[
           const SizedBox(height: 8),
           Text(done, style: TextStyle(color: c.online, fontSize: 13)),
         ],
-        heading('DISCORD\'S SIDE'),
+        heading(context.l.discordsSide),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: moved.readOnly,
@@ -281,14 +281,12 @@ class DiscordJoinCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            info.claimed ? 'This link has been used' : 'Joining ${info.guild} as ${info.name}',
+            info.claimed ? context.l.thisLinkHasBeenUsed : context.l.joiningAs(info.guild, info.name),
             style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
-            info.claimed
-                ? 'Sign in with the account that used it, and ${info.guild} is there.'
-                : 'Sign in, or make an account, and you\'ll be in ${info.guild} with your roles.',
+            info.claimed ? context.l.signInWithTheAccountThat(info.guild) : context.l.signInOrMakeAnAccount(info.guild),
             style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
           if (token != null && !info.claimed) ...[

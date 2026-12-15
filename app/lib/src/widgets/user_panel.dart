@@ -163,9 +163,9 @@ class UserPanel extends StatelessWidget {
                           onTap: verified ? onSetStatus : null,
                           child: Text(
                             !verified
-                                ? 'Session not verified'
+                                ? context.l.sessionNotVerified
                                 : pausedUntil != null && status == null
-                                ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
+                                ? context.l.pausedUntil(formatSendAt(context, pausedUntil!))
                                 : status == null
                                 ? statusLabel(presence)
                                 : statusLine(status!),
@@ -185,7 +185,7 @@ class UserPanel extends StatelessWidget {
           MenuAnchor(
             alignmentOffset: const Offset(-160, 8),
             menuChildren: [
-              if (!verified) item(Icons.verified_user_rounded, 'Verify this session', onVerify, color: c.warning),
+              if (!verified) item(Icons.verified_user_rounded, context.l.verifyThisSession, onVerify, color: c.warning),
               if (onPresence case final onPresence?)
                 SubmenuButton(
                   leadingIcon: _StatusDot(
@@ -222,15 +222,20 @@ class UserPanel extends StatelessWidget {
               if (onSetStatus case final onSet?)
                 item(
                   Icons.emoji_emotions_outlined,
-                  status == null ? 'Set a custom status' : 'Edit custom status',
+                  status == null ? context.l.setACustomStatus : context.l.editCustomStatus,
                   () => onSet(context),
                 ),
               if (onPause case final onPause?) _PauseMenu(pausedUntil: pausedUntil, onPause: onPause),
-              if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
-              if (onSwitchAccount case final onSwitch?) item(Icons.switch_account_rounded, 'Switch accounts', onSwitch),
+              if (onEditProfile case final onEdit?) item(Icons.badge_outlined, context.l.editProfile, onEdit),
+              if (onSwitchAccount case final onSwitch?)
+                item(Icons.switch_account_rounded, context.l.switchAccounts, onSwitch),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
-              item(Icons.alternate_email_rounded, 'Copy user ID', () => Clipboard.setData(ClipboardData(text: userId))),
-              item(Icons.logout_rounded, 'Log out', onLogout, color: c.mention),
+              item(
+                Icons.alternate_email_rounded,
+                context.l.copyUserId2,
+                () => Clipboard.setData(ClipboardData(text: userId)),
+              ),
+              item(Icons.logout_rounded, context.l.logOut, onLogout, color: c.mention),
             ],
             builder: (context, controller, _) => IconButton(
               tooltip: context.l.userSettings,
@@ -395,20 +400,20 @@ class _PauseMenu extends StatelessWidget {
       menuChildren: [
         if (until != null)
           choice(
-            'Resume now',
+            context.l.resumeNow,
             () => onPause(null),
-            detail: 'Paused until ${formatSendAt(context, until)}',
+            detail: context.l.pausedUntil(formatSendAt(context, until)),
             icon: Icons.notifications_active_outlined,
           ),
         for (final (:label, :at) in pauseChoices(clock()))
           choice(label, () => onPause(at), detail: label.startsWith('Until') ? formatSendAt(context, at) : null),
-        choice('Pick a time…', () async {
+        choice(context.l.pickATime, () async {
           final at = await pickDayAndTime(context, initial: until);
           if (at != null) onPause(at);
         }, icon: Icons.calendar_month_rounded),
       ],
       child: Text(
-        until == null ? 'Pause notifications' : 'Notifications paused',
+        until == null ? context.l.pauseNotifications : context.l.notificationsPaused,
         style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
       ),
     );

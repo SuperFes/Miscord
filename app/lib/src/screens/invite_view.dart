@@ -80,7 +80,7 @@ class _InviteViewState extends State<InviteView> {
         : invite.isDirect
         ? 'to a direct message'
         : 'to join a room';
-    final blockLabel = inviter == null ? null : 'Decline and block $inviter';
+    final blockLabel = inviter == null ? null : context.l.declineAndBlock(inviter);
     final splash = _look?.splashUrl ?? _look?.bannerUrl;
     return Container(
       color: c.chat,
@@ -134,7 +134,7 @@ class _InviteViewState extends State<InviteView> {
                           InviteAvatar(invite: invite, size: 88),
                         const SizedBox(height: 16),
                         Text(
-                          inviter == null ? 'You were invited $what' : '$inviter invited you $what',
+                          inviter == null ? context.l.youWereInvited(what) : '$inviter invited you $what',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: c.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
                         ),
@@ -221,7 +221,7 @@ class _InviteViewState extends State<InviteView> {
                                         dimension: 18,
                                         child: CircularProgressIndicator(strokeWidth: 2),
                                       )
-                                    : Text(invite.isServer ? 'Join server' : 'Accept'),
+                                    : Text(invite.isServer ? context.l.joinServer : context.l.accept),
                               ),
                             ),
                           ],

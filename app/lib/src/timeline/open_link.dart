@@ -47,7 +47,7 @@ Future<void> _launch(BuildContext context, String href) async {
   try {
     uri = Uri.parse(href);
   } on FormatException {
-    _tell(context, 'That link isn\'t a valid address.', copy: href);
+    _tell(context, context.l.thatLinkIsntAValidAddress, copy: href);
     return;
   }
   var opened = false;
@@ -57,7 +57,7 @@ Future<void> _launch(BuildContext context, String href) async {
     debugPrint('open $href: $e');
   }
   if (!opened && context.mounted) {
-    _tell(context, 'Nothing on this device opens ${uri.scheme}: links.', copy: href);
+    _tell(context, context.l.nothingOnThisDeviceOpensLinks(uri.scheme), copy: href);
   }
 }
 

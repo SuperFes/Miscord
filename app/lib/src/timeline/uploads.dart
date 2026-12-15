@@ -415,7 +415,7 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                   _corner(
                     context,
                     key: const ValueKey('edit-upload'),
-                    tip: 'Edit: crop, draw, hide a part',
+                    tip: context.l.editCropDrawHideAPart,
                     icon: Icon(Icons.edit_rounded, size: 17, color: file.edit == null ? c.textMuted : c.accent),
                     onTap: _edit,
                   ),
@@ -425,7 +425,7 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                   _corner(
                     context,
                     key: const ValueKey('describe-upload'),
-                    tip: alt == null ? 'Describe it (alt text)' : 'Change its description',
+                    tip: alt == null ? context.l.describeItAltText : context.l.changeItsDescription,
                     icon: SizedBox(
                       height: 17,
                       child: Padding(
@@ -453,7 +453,7 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                 ],
                 _corner(
                   context,
-                  tip: 'Remove attachment',
+                  tip: context.l.removeAttachment,
                   icon: Icon(Icons.delete_outline_rounded, size: 17, color: c.mention),
                   onTap: widget.onRemove,
                 ),

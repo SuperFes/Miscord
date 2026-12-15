@@ -112,14 +112,11 @@ class DesktopSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, 'Scripts and shortcuts'),
+        _heading(context, context.l.scriptsAndShortcuts),
         _PrefSwitch(
           pref: DesktopPrefs.api,
           title: context.l.letProgramsHereControlMiscord,
-          detail:
-              'Your own programs on this computer can mute and deafen, push to talk, leave the call, set your '
-              'status and what you\'re playing, and open rooms; and see unread counts and whether you\'re in a '
-              'call. Never your messages. For desktop shortcuts, Stream Deck and scripts.',
+          detail: context.l.yourOwnProgramsOnThisComputer,
         ),
         const SizedBox(height: 8),
         ValueListenableBuilder(
@@ -133,13 +130,13 @@ class DesktopSection extends StatelessWidget {
                       Platform.isWindows
                           ? 'miscord-ctl.exe is beside Miscord.exe. Programs can also use the pipe '
                                 r'\\.\pipe\miscord-api.'
-                          : 'Programs can also use D-Bus: app.miscord.miscord.Api on the session bus.',
+                          : context.l.programsCanAlsoUseDBus,
                       style: TextStyle(color: c.textMuted, height: 1.3),
                     ),
                     const SizedBox(height: 8),
                     _Example('$ctl mute toggle', 'mute or unmute'),
                     _Example('$ctl talk on', 'push-to-talk, then talk off'),
-                    _Example('$ctl status dnd', 'Do Not Disturb'),
+                    _Example('$ctl status dnd', context.l.doNotDisturb),
                     _Example('$ctl state', 'unread, mentions, the call'),
                     _Example('$ctl watch', 'events, one a line'),
                   ],
@@ -149,18 +146,18 @@ class DesktopSection extends StatelessWidget {
           _PrefSwitch(
             pref: DesktopPrefs.runner,
             title: context.l.findRoomsFromPlasmasSearch,
-            detail: 'Your channels, DMs and rooms come up in KRunner by name, and open here when picked.',
+            detail: context.l.yourChannelsDmsAndRoomsCome,
           ),
         const SizedBox(height: 20),
         _heading(context, 'Calls'),
         _PrefSwitch(
           pref: DesktopPrefs.awake,
           title: context.l.stayAwakeDuringCalls,
-          detail: 'The screen doesn\'t dim, lock or sleep while you\'re in a call.',
+          detail: context.l.theScreenDoesntDimLockOr,
         ),
         if (Platform.isLinux) ...[
           const SizedBox(height: 20),
-          _heading(context, 'Your phone\'s calls'),
+          _heading(context, context.l.yourPhonesCalls),
           Text(context.l.withKdeConnectMiscordHearsWhen, style: TextStyle(color: c.textMuted, height: 1.3)),
           const SizedBox(height: 4),
           ValueListenableBuilder(
@@ -172,7 +169,7 @@ class DesktopSection extends StatelessWidget {
               },
               child: Column(
                 children: [
-                  for (final (action, label) in const [
+                  for (final (action, label) in [
                     (PhoneAction.mute, 'Mute me in a voice call'),
                     (PhoneAction.muteAndDeafen, 'Mute and deafen me in a voice call'),
                     (PhoneAction.status, 'Say "On the phone" as my status'),
@@ -194,30 +191,25 @@ class DesktopSection extends StatelessWidget {
           _PrefSwitch(
             pref: DesktopPrefs.mediaControls,
             title: context.l.showInTheMediaControls,
-            detail:
-                'Voice messages and videos playing here answer media keys and the desktop\'s media controls. So '
-                'does your call: pausing it deafens you, playing it hears again, and KDE Connect pauses it while '
-                'your phone rings.',
+            detail: context.l.voiceMessagesAndVideosPlayingHere,
           ),
         const SizedBox(height: 20),
-        _heading(context, 'Do Not Disturb'),
+        _heading(context, context.l.doNotDisturb),
         _PrefSwitch(
           pref: DesktopPrefs.followQuiet,
-          title: Platform.isWindows ? 'Follow Windows\' quiet times' : 'Follow the desktop\'s Do Not Disturb',
-          detail: Platform.isWindows
-              ? 'Your status turns to Do Not Disturb while you present, or in Windows\' quiet hours, and back after.'
-              : 'Your status turns to Do Not Disturb while Plasma\'s or GNOME\'s is on, and back after.',
+          title: Platform.isWindows ? context.l.followWindowsQuietTimes : context.l.followTheDesktopsDoNotDisturb,
+          detail: Platform.isWindows ? context.l.yourStatusTurnsToDoNot : context.l.yourStatusTurnsToDoNot2,
         ),
         if (Platform.isLinux)
           _PrefSwitch(
             pref: DesktopPrefs.shareQuiet,
             title: context.l.putPlasmasOnWithOurs,
-            detail: 'While you\'re on Do Not Disturb in Miscord, Plasma keeps its notifications quiet too.',
+            detail: context.l.whileYoureOnDoNotDisturb,
           ),
         _PrefSwitch(
           pref: DesktopPrefs.idleOnLock,
           title: context.l.idleWhenTheScreenLocks,
-          detail: 'Others see you as idle as soon as you lock the screen, not ten minutes later.',
+          detail: context.l.othersSeeYouAsIdleAs,
         ),
       ],
     );

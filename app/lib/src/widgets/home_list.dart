@@ -251,7 +251,7 @@ class HomeList extends StatelessWidget {
                   onEdit: (f) => editChatFolder(context, store, folder: f, conversations: _conversations),
                 ),
               SectionTitle(
-                title: open == null ? 'Direct messages' : open.name,
+                title: open == null ? context.l.directMessages : open.name,
                 action: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -297,9 +297,8 @@ class HomeList extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                   child: Text(
                     open == null
-                        ? 'No conversations yet. Start one with +.'
-                        : 'Nothing in ${open.name} now. Put conversations in it from their menu, or change it with '
-                              'a right click on its name.',
+                        ? context.l.noConversationsYetStartOneWith
+                        : context.l.nothingInNowPutConversationsIn(open.name),
                     style: TextStyle(color: c.textFaint, fontSize: 13),
                   ),
                 ),
@@ -395,7 +394,7 @@ class HomeList extends StatelessWidget {
                 : null,
           ),
           style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
-          child: Text(f.rooms.contains(r.roomId) ? 'In ${f.name}' : 'Put in ${f.name}'),
+          child: Text(f.rooms.contains(r.roomId) ? context.l.inLabel(f.name) : context.l.putIn(f.name)),
         ),
       if (store.value.length < ChatFolder.most)
         MenuItemButton(
@@ -666,7 +665,7 @@ class DirectMessageRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          room.name ?? 'Conversation',
+                          room.name ?? context.l.conversation,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -884,7 +883,7 @@ class _InviteRowState extends State<InviteRow> {
               const SizedBox(width: 4),
             ],
             _RoundButton(
-              tooltip: invite.request ? 'Delete' : 'Decline',
+              tooltip: invite.request ? context.l.delete2 : context.l.decline,
               icon: Icons.close_rounded,
               color: c.mention,
               onPressed: () => _run(widget.onDecline),

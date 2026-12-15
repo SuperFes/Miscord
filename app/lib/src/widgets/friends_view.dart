@@ -189,7 +189,7 @@ class _FriendsViewState extends State<FriendsView> {
     return () => _do(
       r.userId,
       () => invite != null ? widget.calls.acceptInvite(invite.roomId) : widget.calls.add(r.userId),
-      'Couldn\'t accept',
+      context.l.couldntAccept,
     );
   }
 
@@ -199,7 +199,7 @@ class _FriendsViewState extends State<FriendsView> {
     return () => _do(
       r.userId,
       () => invite != null ? widget.calls.declineInvite(invite.roomId) : widget.calls.remove(r.userId),
-      r.standing == FriendStanding.sent ? 'Couldn\'t cancel it' : 'Couldn\'t ignore it',
+      r.standing == FriendStanding.sent ? context.l.couldntCancelIt : context.l.couldntIgnoreIt,
     );
   }
 
@@ -244,7 +244,7 @@ class _FriendsViewState extends State<FriendsView> {
                   switch (_tab) {
                     _Tab.online when !presenceWorks => 'Friends — ${list.length}',
                     _Tab.online => 'Online — ${list.length}',
-                    _Tab.all => 'All friends — ${list.length}',
+                    _Tab.all => context.l.allFriends(list.length),
                     _ => 'Pending — ${list.length}',
                   }.toUpperCase(),
                   style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
@@ -276,7 +276,7 @@ class _FriendsViewState extends State<FriendsView> {
                 for (final (tab, label) in [
                   (_Tab.online, 'Online'),
                   (_Tab.all, 'All'),
-                  (_Tab.pending, waiting > 0 ? 'Pending · $waiting' : 'Pending'),
+                  (_Tab.pending, waiting > 0 ? 'Pending · $waiting' : context.l.pending),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -339,8 +339,8 @@ class _FriendTile extends StatelessWidget {
     final c = context.colors;
     final p = PresenceScope.maybeOf(context)?.of(row.userId);
     final line = switch (row.standing) {
-      FriendStanding.received => 'Wants to be friends',
-      FriendStanding.sent => 'Friend request sent',
+      FriendStanding.received => context.l.wantsToBeFriends,
+      FriendStanding.sent => context.l.friendRequestSent,
       FriendStanding.friends =>
         p?.statusMsg?.trim().isNotEmpty == true
             ? p!.statusMsg!.trim()
@@ -392,7 +392,11 @@ class _FriendTile extends StatelessWidget {
                 button('Message', Icons.chat_bubble_rounded, onMessage),
               if (onAccept != null) button('Accept', Icons.check_rounded, onAccept, color: c.online),
               if (onDecline != null)
-                button(row.standing == FriendStanding.sent ? 'Cancel' : 'Ignore', Icons.close_rounded, onDecline),
+                button(
+                  row.standing == FriendStanding.sent ? context.l.cancel : context.l.ignore,
+                  Icons.close_rounded,
+                  onDecline,
+                ),
               if (onRemove != null)
                 MenuAnchor(
                   menuChildren: [
@@ -421,9 +425,9 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (title, line) = switch (tab) {
-      _Tab.online => ('Nobody\'s around', 'Friends who are online show up here.'),
-      _Tab.pending => ('No friend requests', 'Requests you send or get wait here until they\'re answered.'),
-      _ => ('No friends yet', 'Add someone by their Matrix ID, or from their profile or your DM with them.'),
+      _Tab.online => (context.l.nobodysAround, context.l.friendsWhoAreOnlineShowUp),
+      _Tab.pending => (context.l.noFriendRequests, context.l.requestsYouSendOrGetWait),
+      _ => (context.l.noFriendsYet, context.l.addSomeoneByTheirMatrixId),
     };
     return Center(
       child: Padding(
@@ -571,7 +575,7 @@ class _AddFriendState extends State<_AddFriend> {
               FriendStanding.sent => Text(context.l.sent, style: TextStyle(color: c.textMuted)),
               final s => TextButton(
                 onPressed: _sending.contains(p.userId) ? null : () => _send(p.userId, p.displayName ?? p.userId),
-                child: Text(s == FriendStanding.received ? 'Accept' : 'Add'),
+                child: Text(s == FriendStanding.received ? context.l.accept : context.l.add2),
               ),
             },
           ),

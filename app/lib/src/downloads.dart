@@ -106,10 +106,20 @@ Future<(DownloadPlace, String?)?> askDownloadPlace(BuildContext context) async {
               DownloadPlace.downloads,
               Icons.download_rounded,
               'Download/Miscord',
-              'In your Downloads, where your file manager and other apps find them',
+              context.l.inYourDownloadsWhereYourFile2,
             ),
-            option(DownloadPlace.folder, Icons.folder_open_rounded, 'A folder you pick', 'Every download goes there'),
-            option(DownloadPlace.ask, Icons.help_outline_rounded, 'Ask each time', 'Choose the place for every file'),
+            option(
+              DownloadPlace.folder,
+              Icons.folder_open_rounded,
+              context.l.aFolderYouPick,
+              context.l.everyDownloadGoesThere,
+            ),
+            option(
+              DownloadPlace.ask,
+              Icons.help_outline_rounded,
+              context.l.askEachTime,
+              context.l.chooseThePlaceForEveryFile,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(context.l.youCanChangeThisInSettings, style: TextStyle(color: c.textFaint, fontSize: 12)),

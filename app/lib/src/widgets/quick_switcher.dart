@@ -278,7 +278,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                     ? Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          empty ? 'Type part of a channel, person or server name.' : 'Nowhere called that.',
+                          empty ? context.l.typePartOfAChannelPerson : context.l.nowhereCalledThat,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: c.textMuted, fontSize: 13),
                         ),

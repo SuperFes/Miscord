@@ -239,7 +239,7 @@ class _ServerRailState extends State<ServerRail> {
   }
 
   (String, IconData, VoidCallback)? get _arrangeItem => !_desktop && widget.onMoveServer != null
-      ? ('Arrange servers', Icons.swap_vert_rounded, () => setState(() => _arranging = true))
+      ? (context.l.arrangeServers, Icons.swap_vert_rounded, () => setState(() => _arranging = true))
       : null;
 
   void _menu(BuildContext context, Server server, Offset at) {
@@ -247,23 +247,27 @@ class _ServerRailState extends State<ServerRail> {
     final share = actions?.share;
     _showMenu(context, at, [
       if (actions != null && server.canInvite)
-        ('Invite people', Icons.person_add_alt_1_rounded, () => actions.invite(server)),
+        (context.l.invitePeople, Icons.person_add_alt_1_rounded, () => actions.invite(server)),
       if (share != null && server.shareable)
         (
-          sharesLinks(context) ? 'Share server' : 'Copy server link',
+          sharesLinks(context) ? context.l.shareServer : context.l.copyServerLink,
           sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
           () => share(server),
         ),
       if (_canFold && folderOf(widget.folders, server.spaceId) != null)
-        ('Remove from folder', Icons.drive_file_move_rtl_outlined, () => _outOfFolder(server)),
+        (context.l.removeFromFolder, Icons.drive_file_move_rtl_outlined, () => _outOfFolder(server)),
       ?_arrangeItem,
     ]);
   }
 
   void _folderMenu(BuildContext context, RailFolder f, Offset at) => _showMenu(context, at, [
     if (_canFold) ...[
-      ('Folder settings', Icons.edit_outlined, () => _folderSettings(f)),
-      ('Ungroup folder', Icons.folder_off_outlined, () => _fold([...widget.folders.where((x) => x.id != f.folder.id)])),
+      (context.l.folderSettings, Icons.edit_outlined, () => _folderSettings(f)),
+      (
+        context.l.ungroupFolder,
+        Icons.folder_off_outlined,
+        () => _fold([...widget.folders.where((x) => x.id != f.folder.id)]),
+      ),
     ],
     ?_arrangeItem,
   ]);
@@ -348,7 +352,7 @@ class _ServerRailState extends State<ServerRail> {
 
   Widget _dmIcon(RoomSummary dm) => RailIcon(
     key: ValueKey('dm:${dm.roomId}'),
-    tooltip: dm.name ?? 'Direct message',
+    tooltip: dm.name ?? context.l.directMessage,
     selected: false,
     mentions: dmBadgeCount(dm),
     onTap: () => widget.onOpenDm?.call(dm),

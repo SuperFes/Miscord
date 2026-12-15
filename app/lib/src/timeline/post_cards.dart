@@ -693,7 +693,7 @@ class GameDetails extends StatelessWidget {
     final ends = game.saleEndsMs;
     final release = game.release;
     final about = [
-      ?(release == null ? null : (game.comingSoon ? 'Coming $release' : release)),
+      ?(release == null ? null : (game.comingSoon ? context.l.coming(release) : release)),
       if (game.developers.isNotEmpty) game.developers.join(', '),
     ].join(' · ');
     return Column(
@@ -862,7 +862,7 @@ class GameDetails extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final g in [
-                if (game.earlyAccess && !game.genres.contains('Early Access')) 'Early Access',
+                if (game.earlyAccess && !game.genres.contains('Early Access')) context.l.earlyAccess,
                 ...game.genres,
               ])
                 Container(
@@ -1062,7 +1062,7 @@ class _AppDetailsState extends State<AppDetails> {
                   ),
                 ),
                 IconButton(
-                  tooltip: _copied ? 'Copied' : 'Copy',
+                  tooltip: _copied ? context.l.copied : context.l.copy,
                   visualDensity: VisualDensity.compact,
                   iconSize: 16,
                   onPressed: () => _copy(command),
@@ -1154,7 +1154,7 @@ class _WarningBar extends StatelessWidget {
               style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
             ),
           ),
-          TextButton(onPressed: onToggle, child: Text(shown ? 'Hide' : 'Show')),
+          TextButton(onPressed: onToggle, child: Text(shown ? context.l.hideLabel : context.l.showLabel)),
         ],
       ),
     );
@@ -1253,13 +1253,13 @@ class _PostMediaView extends StatelessWidget {
             ),
             PostMediaKind.audio => AudioAttachment(
               key: ValueKey(m.url),
-              filename: m.alt ?? 'Audio',
+              filename: m.alt ?? context.l.audio,
               link: m.url,
               onOpenLink: onOpenPost,
             ),
             _ => VideoAttachment(
               key: ValueKey(m.url),
-              filename: m.alt ?? (m.kind == PostMediaKind.gif ? 'GIF' : 'Video'),
+              filename: m.alt ?? (m.kind == PostMediaKind.gif ? 'GIF' : context.l.video),
               link: m.url,
               posterUrl: m.preview,
               duration: switch (m.durationSecs) {
@@ -1313,7 +1313,7 @@ class _PictureState extends State<_Picture> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final more = widget.more;
-    final what = widget.media.kind == PostMediaKind.video ? 'Video' : 'Picture';
+    final what = widget.media.kind == PostMediaKind.video ? context.l.video : context.l.picture3;
     return Pressable(
       onTap: widget.onTap,
       shape: context.shapes.surface(8),
@@ -1555,7 +1555,7 @@ class _EmbedPosterState extends State<_EmbedPoster> {
       onTap: _play,
       shape: context.shapes.surface(8),
       child: Tooltip(
-        message: here ? 'Play' : 'Play on ${widget.site}',
+        message: here ? context.l.play : context.l.playOn(widget.site),
         waitDuration: const Duration(milliseconds: 800),
         child: GestureDetector(
           // The press is the Pressable's, to the keyboard and screen readers.

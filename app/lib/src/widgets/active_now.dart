@@ -246,7 +246,7 @@ class _Card extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    roomName(room) ?? 'A voice channel',
+                    roomName(room) ?? context.l.aVoiceChannel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),

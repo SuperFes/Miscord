@@ -499,10 +499,10 @@ class _Menu extends DBusObject {
   }
 
   Map<int, Map<String, DBusValue>> get _items => {
-    open: {'label': const DBusString('Open Miscord')},
+    open: {'label': DBusString('Open Miscord')},
     if (tray._state.busy case final on?)
       busy: {
-        'label': const DBusString('Do Not Disturb'),
+        'label': DBusString('Do Not Disturb'),
         'toggle-type': const DBusString('checkmark'),
         'toggle-state': DBusInt32(on ? 1 : 0),
       },
@@ -521,7 +521,7 @@ class _Menu extends DBusObject {
         'toggle-state': DBusInt32(on ? 1 : 0),
       },
     separator: {'type': const DBusString('separator')},
-    quit: {'label': const DBusString('Quit Miscord')},
+    quit: {'label': DBusString('Quit Miscord')},
   };
 
   DBusStruct _layout(int id, Map<String, DBusValue> props, List<DBusValue> children) =>

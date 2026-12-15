@@ -424,7 +424,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
               controller: controller,
               draftKey: '${widget.roomId}/thread/${widget.rootId}',
               roomName: widget.roomName,
-              hint: 'Reply in thread',
+              hint: context.l.replyInThread,
               onError: widget.onError,
               members: widget.members,
               channels: widget.channels,
@@ -751,7 +751,7 @@ class FollowButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return IconButton(
-      tooltip: following ? 'Unfollow thread' : 'Follow thread: every reply notifies',
+      tooltip: following ? context.l.unfollowThread : context.l.followThreadEveryReplyNotifies,
       isSelected: following,
       onPressed: () => onChanged(!following),
       icon: Icon(

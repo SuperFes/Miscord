@@ -374,7 +374,7 @@ class _EmojiGridState extends State<EmojiGrid> {
 
     final sections = [
       if (frequent.isNotEmpty)
-        _Section('Frequently Used', const Icon(Icons.schedule_rounded, size: 20), frequent.length, frequentCell),
+        _Section(context.l.frequentlyUsed, const Icon(Icons.schedule_rounded, size: 20), frequent.length, frequentCell),
       for (final p in packs)
         _Section(
           p.name,

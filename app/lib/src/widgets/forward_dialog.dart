@@ -123,12 +123,12 @@ class _ForwardDialogState extends State<ForwardDialog> {
       final count = _picked.length;
       Navigator.of(context).pop();
       ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(count == 1 ? 'Forwarded.' : 'Forwarded to $count places.')));
+          ?.showSnackBar(SnackBar(content: Text(count == 1 ? 'Forwarded.' : context.l.forwardedToPlaces(count))));
     } catch (e) {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Couldn\'t forward it: ${errorText(e)}';
+          _error = context.l.couldntForwardIt(errorText(e));
         });
       }
     }
@@ -249,7 +249,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      _picked.isEmpty ? 'Pick up to $maxTargets' : '${_picked.length} of $maxTargets picked',
+                      _picked.isEmpty ? context.l.pickUpTo(maxTargets) : '${_picked.length} of $maxTargets picked',
                       style: TextStyle(color: c.textFaint, fontSize: 12),
                     ),
                   ),
@@ -258,7 +258,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                     onPressed: _picked.isEmpty || _sending ? null : _send,
-                    child: Text(_sending ? 'Sending…' : 'Send'),
+                    child: Text(_sending ? 'Sending…' : context.l.send),
                   ),
                 ],
               ),

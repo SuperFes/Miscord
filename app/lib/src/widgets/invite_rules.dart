@@ -111,17 +111,14 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
     final c = context.colors;
     Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, fontSize: 13));
     final rules = _rules;
-    if (_loadError != null) return detail('Couldn\'t load it: ${errorText(_loadError!)}');
+    if (_loadError != null) return detail(context.l.couldntLoadIt(errorText(_loadError!)));
     if (rules == null) return const LinearProgressIndicator();
     final me = widget.client.userId() ?? '';
     final myServer = me.contains(':') ? me.substring(me.indexOf(':') + 1) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        detail(
-          'Kept with your account, where your homeserver can turn other invites away before they reach you. '
-          'Any it still lets through wait with your message requests, without a notification.',
-        ),
+        detail(context.l.keptWithYourAccountWhereYour),
         if (rules.mode == InviteMode.custom)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -146,17 +143,9 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
           child: Column(
             children: [
               for (final (value, label, text) in [
-                (InviteMode.anyone, 'Anyone', 'Strangers\' invites still wait apart, as message requests.'),
-                (
-                  InviteMode.chosen,
-                  'Only people and servers I choose',
-                  'Turned away by homeservers that have it (MSC4155); on others Miscord holds the rest back.',
-                ),
-                (
-                  InviteMode.nobody,
-                  'Nobody',
-                  'No new DMs, servers or friend requests by invite. Your homeserver\'s admins still can.',
-                ),
+                (InviteMode.anyone, 'Anyone', context.l.strangersInvitesStillWaitApartAs),
+                (InviteMode.chosen, context.l.onlyPeopleAndServersIChoose, context.l.turnedAwayByHomeserversThatHave),
+                (InviteMode.nobody, 'Nobody', context.l.noNewDmsServersOrFriend),
               ])
                 RadioListTile<InviteMode>(
                   key: ValueKey('invite-${value.name}'),
@@ -185,11 +174,11 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
                 InputChip(
                   key: ValueKey('invite-allowed-$s'),
                   avatar: const Icon(Icons.dns_rounded, size: 16),
-                  label: Text(s == '*' ? 'Every server' : 'Everyone on $s'),
+                  label: Text(s == '*' ? 'Every server' : context.l.everyoneOn2(s)),
                   onDeleted: () =>
                       _save(InviteRules(mode: rules.mode, users: rules.users, servers: [...rules.servers]..remove(s))),
                 ),
-              if (rules.users.isEmpty && rules.servers.isEmpty) detail('Nobody yet: add someone below.'),
+              if (rules.users.isEmpty && rules.servers.isEmpty) detail(context.l.nobodyYetAddSomeoneBelow),
             ],
           ),
           const SizedBox(height: 8),

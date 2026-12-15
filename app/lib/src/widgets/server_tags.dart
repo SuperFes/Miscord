@@ -210,7 +210,7 @@ class ServerTagEditor extends StatelessWidget {
     Widget badgeTile(TagBadge? b) {
       final selected = badge == b?.id;
       return Tooltip(
-        message: b?.name ?? 'No badge',
+        message: b?.name ?? context.l.noBadge,
         child: InkWell(
           onTap: enabled ? () => onBadge(b?.id) : null,
           customBorder: context.shapes.control(8),
@@ -296,7 +296,7 @@ class ServerTagEditor extends StatelessWidget {
             value: colors,
             onChanged: onColors,
             across: true,
-            noneLabel: 'App accent',
+            noneLabel: context.l.appAccent,
           ),
         ],
       ),
@@ -355,7 +355,7 @@ class WornTagPicker extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                t == null ? 'None' : t.serverName ?? 'A server',
+                t == null ? context.l.none : t.serverName ?? 'A server',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),

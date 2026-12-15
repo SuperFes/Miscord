@@ -153,7 +153,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
     final waiting = view?.waiting ?? 0;
     String listens(int n) => '$n ${n == 1 ? 'listen' : 'listens'} waiting to send';
     final about = !connected
-        ? 'Not connected'
+        ? context.l.notConnected
         : [
             'Connected as ${view?.listenbrainzUser ?? 'you'}',
             if (view?.listenbrainzUrl case final url?) 'on $url',
@@ -161,7 +161,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
     final lastFm = view?.lastfmConnected ?? false;
     final lastFmWaiting = view?.lastfmWaiting ?? 0;
     final lastFmAbout = !lastFm
-        ? 'Not connected'
+        ? context.l.notConnected
         : ['Connected as ${view?.lastfmUser ?? 'you'}', if (view?.lastfmUrl case final url?) 'on $url'].join(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,22 +170,9 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
         title('Scrobbling'),
         const SizedBox(height: 2),
         detail(
-          widget.playersHere
-              ? 'What this computer plays, told to ListenBrainz or Last.fm as you listen, whether or not it\'s '
-                    'shared. Each of your devices tells what it plays itself, so nothing counts twice. A track counts '
-                    'once it\'s played for half its length or four minutes; ones under 30 seconds don\'t. What you '
-                    'connect is kept encrypted in your account, for your other devices.'
-              : 'Your computers tell ListenBrainz or Last.fm what they play. This phone can\'t see what other apps '
-                    'play, so it doesn\'t scrobble, but it can show what your scrobbler says you\'re playing. What you '
-                    'connect is kept encrypted in your account, for your other devices.',
+          widget.playersHere ? context.l.whatThisComputerPlaysToldTo : context.l.yourComputersTellListenbrainzOrLast,
         ),
-        if (view?.locked ?? false) ...[
-          const SizedBox(height: 8),
-          detail(
-            'This device doesn\'t have the key to your scrobbling yet: open Miscord on another of your devices, or '
-            'enter your recovery key, and it gets it.',
-          ),
-        ],
+        if (view?.locked ?? false) ...[const SizedBox(height: 8), detail(context.l.thisDeviceDoesntHaveTheKey)],
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.graphic_eq_rounded, color: c.textMuted),
@@ -193,7 +180,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
           subtitle: Text(
             [
               about,
-              if (view?.listenbrainzRejected ?? false) 'The token stopped working: connect again',
+              if (view?.listenbrainzRejected ?? false) context.l.theTokenStoppedWorkingConnectAgain,
               if (waiting > 0) listens(waiting),
             ].join(' · '),
             style: TextStyle(color: c.textMuted),
@@ -214,7 +201,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
           subtitle: Text(
             [
               lastFmAbout,
-              if (view?.lastfmRejected ?? false) 'Last.fm stopped taking it: connect again',
+              if (view?.lastfmRejected ?? false) context.l.lastFmStoppedTakingItConnect,
               if (lastFmWaiting > 0) listens(lastFmWaiting),
             ].join(' · '),
             style: TextStyle(color: c.textMuted),
@@ -240,9 +227,9 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
         ),
         if (widget.playersHere) ...[
           const SizedBox(height: 12),
-          title('Left to the player'),
+          title(context.l.leftToThePlayer),
           const SizedBox(height: 2),
-          detail('Players that scrobble on their own, such as Amarok or Spotify when they\'re connected themselves.'),
+          detail(context.l.playersThatScrobbleOnTheirOwn),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -254,7 +241,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
                   onDeleted: ready
                       ? () => _try(() => widget.scrobbling.setSkipPlayers([...view.skipPlayers]..remove(name)))
                       : null,
-                  deleteButtonTooltipMessage: 'Scrobble $name here',
+                  deleteButtonTooltipMessage: context.l.scrobbleHere(name),
                 ),
             ],
           ),
@@ -356,7 +343,7 @@ class _ListenBrainzDialogState extends State<ListenBrainzDialog> {
             onSubmitted: (_) => _connect(),
           ),
           const SizedBox(height: 16),
-          const FieldLabel('Server (if not ListenBrainz)'),
+          FieldLabel(context.l.serverIfNotListenbrainz),
           TextField(
             controller: _server,
             style: TextStyle(color: c.text),
@@ -496,22 +483,19 @@ class _LastFmDialogState extends State<LastFmDialog> {
   Widget _dialog(BuildContext context, MiscordColors c, Text Function(String) note, Uri? page) {
     return SetupDialog(
       title: context.l.connectLastFm,
-      subtitle: page == null ? 'With an API key of your own' : 'Approve Miscord on Last.fm',
+      subtitle: page == null ? context.l.withAnApiKeyOfYour : context.l.approveMiscordOnLastFm,
       error: _error,
       body: page != null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                note(
-                  'Last.fm\'s page is open in your browser: choose "Yes, allow access" there, and this finishes by '
-                  'itself.',
-                ),
+                note(context.l.lastFmsPageIsOpenIn),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                     const SizedBox(width: 12),
-                    Expanded(child: note('Waiting for Last.fm')),
+                    Expanded(child: note(context.l.waitingForLastFm)),
                     TextButton(onPressed: () => widget.scrobbling.open(page), child: Text(context.l.openItAgain)),
                   ],
                 ),
@@ -525,7 +509,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   'and description will do, and the callback can be left empty.',
                 ),
                 const SizedBox(height: 16),
-                const FieldLabel('API key'),
+                FieldLabel(context.l.apiKey),
                 TextField(
                   controller: _key,
                   autofocus: true,
@@ -537,7 +521,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   onSubmitted: (_) => _begin(),
                 ),
                 const SizedBox(height: 16),
-                const FieldLabel('Shared secret'),
+                FieldLabel(context.l.sharedSecret),
                 TextField(
                   controller: _secret,
                   obscureText: true,
@@ -549,7 +533,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   onSubmitted: (_) => _begin(),
                 ),
                 const SizedBox(height: 16),
-                const FieldLabel('Server (if not Last.fm)'),
+                FieldLabel(context.l.serverIfNotLastFm),
                 TextField(
                   controller: _server,
                   style: TextStyle(color: c.text),
@@ -560,7 +544,7 @@ class _LastFmDialogState extends State<LastFmDialog> {
                   onSubmitted: (_) => _begin(),
                 ),
                 const SizedBox(height: 6),
-                note('For Libre.fm or another server that speaks Last.fm\'s API, its API\'s address.'),
+                note(context.l.forLibreFmOrAnotherServer),
               ],
             ),
       actions: [

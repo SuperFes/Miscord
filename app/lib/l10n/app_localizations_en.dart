@@ -3566,4 +3566,3178 @@ class LEn extends L {
 
   @override
   String get resetTone => 'Reset tone';
+
+  @override
+  String get atLeast8Characters => 'At least 8 characters';
+
+  @override
+  String get theTwoDontMatch => 'The two don\'t match';
+
+  @override
+  String savedToYourProfileSettingsKeep(
+    Object where,
+    Object settings,
+    Object said,
+  ) {
+    return 'Saved to $where: your profile, $settings settings, $said. Keep the passphrase: the file can\'t be opened without it.';
+  }
+
+  @override
+  String get gettingItReady => 'Getting it ready…';
+
+  @override
+  String savingMessagesConversationOfSoFar(
+    Object conversation,
+    Object conversations,
+    Object number,
+  ) {
+    return 'Saving messages: conversation $conversation of $conversations, $number so far';
+  }
+
+  @override
+  String get downloadYourData => 'Download your data';
+
+  @override
+  String get nonePicked => 'None picked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get setLabel => 'Set';
+
+  @override
+  String get unnamedRoom => 'Unnamed room';
+
+  @override
+  String get alreadyIn => 'Already in';
+
+  @override
+  String get askedThemToLetYouBack => 'Asked them to let you back in';
+
+  @override
+  String get askedThemToANewConversation => 'Asked them to a new conversation';
+
+  @override
+  String get takesAnInviteFromThem => 'Takes an invite from them';
+
+  @override
+  String get takesAnInviteAskSomeoneIn => 'Takes an invite: ask someone in it';
+
+  @override
+  String get profileNameAvatarAboutMe => 'Profile: name, avatar, about me';
+
+  @override
+  String settingsOfThemFromNotificationsTo(Object settings) {
+    return 'Settings: $settings of them, from notifications to emoji';
+  }
+
+  @override
+  String linkThisAccountWithToShow(Object userId) {
+    return 'Link this account with $userId, to show they\'re the same person';
+  }
+
+  @override
+  String get messageKeysToReadYourEncrypted =>
+      'Message keys, to read your encrypted history';
+
+  @override
+  String get serversRoomsAndDirectMessages =>
+      'Servers, rooms and direct messages';
+
+  @override
+  String get messagesKept => 'Messages kept';
+
+  @override
+  String get stopSearching => 'Stop searching';
+
+  @override
+  String get noMessages => 'No messages';
+
+  @override
+  String get nothingMatches => 'Nothing matches';
+
+  @override
+  String get asTheRoleHasIt => 'As the role has it';
+
+  @override
+  String get noPublicServersHereYet => 'No public servers here yet';
+
+  @override
+  String nothingMatches2(Object term) {
+    return 'Nothing matches \"$term\"';
+  }
+
+  @override
+  String get unnamedServer => 'Unnamed server';
+
+  @override
+  String get askToJoin => 'Ask to join';
+
+  @override
+  String get addAWebpCopyInstead => 'Add a WebP copy instead?';
+
+  @override
+  String get addWebpCopiesInstead => 'Add WebP copies instead?';
+
+  @override
+  String get useAWebpCopy => 'Use a WebP copy';
+
+  @override
+  String get useWebpCopies => 'Use WebP copies';
+
+  @override
+  String leftOut(Object s) {
+    return 'Left out $s';
+  }
+
+  @override
+  String get everyoneCanUseTheseInThe =>
+      'Everyone can use these in the server\'s channels, as emoji in messages and reactions, or as stickers. Other Matrix apps that support image packs show them too.';
+
+  @override
+  String get yoursToUseInEveryRoom =>
+      'Yours to use in every room, on all your devices.';
+
+  @override
+  String get emojiAndSticker => 'Emoji and sticker';
+
+  @override
+  String get alreadyUsedAbove => 'Already used above';
+
+  @override
+  String joinedCouldntBeTheyreStillIn(Object joined, Object failed) {
+    return 'Joined $joined; $failed couldn\'t be. They\'re still in your invites.';
+  }
+
+  @override
+  String get invitesFromYourOtherAccount => 'Invites from your other account';
+
+  @override
+  String get acceptThemAll => 'Accept them all';
+
+  @override
+  String alreadyThere(Object extra) {
+    return 'Already there$extra';
+  }
+
+  @override
+  String get onlySomeMembersMayInviteHere =>
+      'Only some members may invite here: ask one';
+
+  @override
+  String get serversChannelsAndDirectMessages =>
+      'Servers, channels and direct messages';
+
+  @override
+  String startsInMinutes(Object inMinutes) {
+    return 'Starts in $inMinutes minutes';
+  }
+
+  @override
+  String areYouSureYouWantTo4(Object name) {
+    return 'Are you sure you want to leave $name? It\'s private, so you\'ll need to be added again to come back.';
+  }
+
+  @override
+  String areYouSureYouWantTo5(Object name) {
+    return 'Are you sure you want to leave $name? It goes from your list, and unless anyone can join it, you\'ll need a new invite to come back.';
+  }
+
+  @override
+  String get leaveChannel => 'Leave channel';
+
+  @override
+  String get call => 'Call';
+
+  @override
+  String get server => 'Server';
+
+  @override
+  String get conversation => 'Conversation';
+
+  @override
+  String get theServer => 'The server';
+
+  @override
+  String get unnamedCategory => 'Unnamed category';
+
+  @override
+  String get thisServer => 'This server';
+
+  @override
+  String declineAndBlock(Object inviter) {
+    return 'Decline and block $inviter';
+  }
+
+  @override
+  String youWereInvited(Object what) {
+    return 'You were invited $what';
+  }
+
+  @override
+  String get openItOnceToLinkIt => 'Open it once to link it';
+
+  @override
+  String get linkedWithAKeyThatIsnt =>
+      'Linked with a key that isn\'t on this device; turning it on links it with this one\'s';
+
+  @override
+  String get pickAnotherToLinkItTo => 'Pick another to link it to';
+
+  @override
+  String signInDidntFinish(Object errorText) {
+    return 'Sign-in didn\'t finish: $errorText';
+  }
+
+  @override
+  String couldntAskAboutSigningUp(Object hostOf, Object errorText) {
+    return 'Couldn\'t ask $hostOf about signing up: $errorText';
+  }
+
+  @override
+  String couldntOpenABrowserOpenThis(Object url) {
+    return 'Couldn\'t open a browser. Open this address yourself:\n$url';
+  }
+
+  @override
+  String get welcomeToMiscord => 'Welcome to Miscord';
+
+  @override
+  String get addAnAccount => 'Add an account';
+
+  @override
+  String get continueInBrowser => 'Continue in browser';
+
+  @override
+  String continueWith(Object providerName) {
+    return 'Continue with $providerName';
+  }
+
+  @override
+  String get proxyOn => 'Proxy: on';
+
+  @override
+  String get useAProxyOrTor => 'Use a proxy or Tor';
+
+  @override
+  String isntTakingNewAccounts(Object host) {
+    return '$host isn\'t taking new accounts.';
+  }
+
+  @override
+  String asksForSomethingWhenSigningUp(Object host) {
+    return '$host asks for something when signing up (such as a captcha or an email) that only its website does.';
+  }
+
+  @override
+  String aNewAccountOn(Object host) {
+    return 'A new account on $host.';
+  }
+
+  @override
+  String inUse(Object name) {
+    return '$name (in use)';
+  }
+
+  @override
+  String get whatShowsInOrder => 'What shows, in order';
+
+  @override
+  String get offWhileServerTagsAreHidden =>
+      'Off while server tags are hidden, under Other people\'s flair';
+
+  @override
+  String get theTime => 'The time';
+
+  @override
+  String get forEveryTimeInMiscordCozy =>
+      'For every time in Miscord, cozy or compact.';
+
+  @override
+  String get fromTheLink => 'From the link';
+
+  @override
+  String get fromYourServers => 'From your servers';
+
+  @override
+  String get fromYourRooms => 'From your rooms';
+
+  @override
+  String get noPacksInYourRoomsYet => 'No packs in your rooms yet';
+
+  @override
+  String get noPacksMatch => 'No packs match';
+
+  @override
+  String get copyToMyEmoji => 'Copy to my emoji';
+
+  @override
+  String get oneOfYourOwn => 'One of your own';
+
+  @override
+  String fromIn(Object pName, Object w) {
+    return 'From $pName in $w';
+  }
+
+  @override
+  String get changeBanner => 'Change banner';
+
+  @override
+  String get changeAvatar => 'Change avatar';
+
+  @override
+  String get removeBanner => 'Remove banner';
+
+  @override
+  String get removeAvatar => 'Remove avatar';
+
+  @override
+  String get displayName => 'DISPLAY NAME';
+
+  @override
+  String get aWidePictureAcrossTheTop =>
+      'A wide picture across the top of your card';
+
+  @override
+  String get accentColour => 'ACCENT COLOUR';
+
+  @override
+  String get tintsYourCard => 'Tints your card';
+
+  @override
+  String get nameColour => 'NAME COLOUR';
+
+  @override
+  String get yourNameInChatsUnlessA =>
+      'Your name in chats, unless a role colours it';
+
+  @override
+  String get profileTheme => 'PROFILE THEME';
+
+  @override
+  String get twoColoursDownYourCard => 'Two colours down your card';
+
+  @override
+  String get avatarDecoration => 'AVATAR DECORATION';
+
+  @override
+  String get playsWhenSomeoneOpensYourCard =>
+      'Plays when someone opens your card';
+
+  @override
+  String get profileEffect => 'PROFILE EFFECT';
+
+  @override
+  String get playsAcrossYourCardWhenSomeone =>
+      'Plays across your card when someone opens it';
+
+  @override
+  String get behindYourNameInMemberLists => 'Behind your name in member lists';
+
+  @override
+  String get serverTag2 => 'SERVER TAG';
+
+  @override
+  String get besideYourNameEverywhere => 'Beside your name everywhere';
+
+  @override
+  String get aboutMe => 'ABOUT ME';
+
+  @override
+  String get tellPeopleALittleAboutYourself =>
+      'Tell people a little about yourself';
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get top => 'Top';
+
+  @override
+  String get end => 'End';
+
+  @override
+  String get bottom => 'Bottom';
+
+  @override
+  String get noColour => 'No colour';
+
+  @override
+  String get onDark => 'On dark';
+
+  @override
+  String get onLight => 'On light';
+
+  @override
+  String get noDecoration => 'No decoration';
+
+  @override
+  String get noEffect => 'No effect';
+
+  @override
+  String get noNameplate => 'No nameplate';
+
+  @override
+  String get onADeviceYoureSignedIn =>
+      'On a device you\'re signed in on, such as Element X, choose to link a new device and scan this.';
+
+  @override
+  String get typeTheTwoDigitsYourOther =>
+      'Type the two digits your other device shows.';
+
+  @override
+  String get approveThisDeviceOnYourOther =>
+      'Approve this device on your other one.';
+
+  @override
+  String get bringingOverYourKeysAndVerification =>
+      'Bringing over your keys and verification…';
+
+  @override
+  String couldntSignIn(Object errorText) {
+    return 'Couldn\'t sign in: $errorText';
+  }
+
+  @override
+  String get roleName => 'Role name';
+
+  @override
+  String editRole(Object savedName) {
+    return 'Edit role — $savedName';
+  }
+
+  @override
+  String get roleColour => 'Role colour';
+
+  @override
+  String get whatEveryMemberOfTheServer =>
+      'What every member of the server can do, whatever their roles.';
+
+  @override
+  String get matrixGivesEachPersonOnePower =>
+      'Matrix gives each person one power level, so a role can also do anything the roles below it can.';
+
+  @override
+  String get everyoneAlreadyHasIt => 'Everyone already has it.';
+
+  @override
+  String get nobodyMatches => 'Nobody matches.';
+
+  @override
+  String add4(Object chosenLength) {
+    return 'Add $chosenLength';
+  }
+
+  @override
+  String get whoCanJoin => 'Who can join';
+
+  @override
+  String get inviteSplash => 'Invite splash';
+
+  @override
+  String get accentColour2 => 'Accent colour';
+
+  @override
+  String get slowMode => 'Slow mode';
+
+  @override
+  String get welcomeChannel => 'Welcome channel';
+
+  @override
+  String get defaultNotifications => 'Default notifications';
+
+  @override
+  String get serverSettings => 'Server settings';
+
+  @override
+  String get categorySettings => 'Category settings';
+
+  @override
+  String get channelSettings => 'Channel settings';
+
+  @override
+  String get serverName => 'Server name';
+
+  @override
+  String get categoryName => 'Category name';
+
+  @override
+  String get channelName => 'Channel name';
+
+  @override
+  String get channelTopic => 'Channel topic';
+
+  @override
+  String get whatsThisServerAbout => 'What\'s this server about?';
+
+  @override
+  String get letEveryoneKnowHowToUse =>
+      'Let everyone know how to use this channel';
+
+  @override
+  String get onlyPeopleYouAddAndThe =>
+      'Only people you add, and the roles you pick, can see this category and its channels that aren\'t private themselves.';
+
+  @override
+  String get onlyPeopleYouAddAndThe2 =>
+      'Only people you add, and the roles you pick, can see and join this channel.';
+
+  @override
+  String get peopleAlreadyInItKeepIt =>
+      'People already in it keep it. Add anyone else who should see it once it\'s saved.';
+
+  @override
+  String get everyoneInTheServerWillBe =>
+      'Everyone in the server will be able to see and join it.';
+
+  @override
+  String get shownAboveTheChannels => 'Shown above the channels';
+
+  @override
+  String get shownBehindInvites => 'Shown behind invites';
+
+  @override
+  String get channelsMadeFromNowOnWont =>
+      'Channels made from now on won\'t be encrypted. Ones that already are stay that way.';
+
+  @override
+  String get channelsMadeFromNowOnWill =>
+      'Channels made from now on will be encrypted. Ones that aren\'t stay that way.';
+
+  @override
+  String get listItInYourHomeserversDirectory =>
+      'List it in your homeserver\'s directory, where anyone can find it. Some homeservers only let their admins do this.';
+
+  @override
+  String get onlyServersAnyoneCanJoinOr =>
+      'Only servers anyone can join, or ask to, can be listed.';
+
+  @override
+  String get peopleCanJoinByThisAddress =>
+      'People can join by this address, and the server\'s link uses it. Leave it empty for none.';
+
+  @override
+  String change(Object noun) {
+    return 'Change $noun';
+  }
+
+  @override
+  String upload3(Object noun) {
+    return 'Upload $noun';
+  }
+
+  @override
+  String get uploadIcon => 'Upload icon';
+
+  @override
+  String get speaker => 'Speaker';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get whatNewcomersReadFirstLeaveEverything =>
+      'What newcomers read first. Leave everything empty to have no guide.';
+
+  @override
+  String upToChannelsForNewcomersTo(Object channelsMax) {
+    return 'Up to $channelsMax channels for newcomers to start in, each with a line.';
+  }
+
+  @override
+  String signOut2(Object deviceLabel) {
+    return 'Sign out $deviceLabel?';
+  }
+
+  @override
+  String noneOfThemHasBeenUsed(Object inDays) {
+    return 'None of them has been used for $inDays days. Each will need to sign in again to read your messages.';
+  }
+
+  @override
+  String get itWillNeedToSignIn =>
+      'It will need to sign in again to read your messages. If it isn\'t verified, encrypted messages only it could read are lost.';
+
+  @override
+  String get eachOfThemWillNeedTo =>
+      'Each of them will need to sign in again to read your messages.';
+
+  @override
+  String signedOut(Object deviceLabel) {
+    return 'Signed out $deviceLabel.';
+  }
+
+  @override
+  String signedOutSessions(Object devicesLength) {
+    return 'Signed out $devicesLength sessions.';
+  }
+
+  @override
+  String get finishSigningOutOnYourAccount =>
+      'Finish signing out on your account page.';
+
+  @override
+  String get thisSession => 'This session';
+
+  @override
+  String otherSessions(Object othersLength) {
+    return 'Other sessions — $othersLength';
+  }
+
+  @override
+  String get signOutOfTheInactiveSession => 'Sign out of the inactive session';
+
+  @override
+  String signOutOfInactiveSessions(Object inactiveLength) {
+    return 'Sign out of $inactiveLength inactive sessions';
+  }
+
+  @override
+  String get noEncryption => 'No encryption';
+
+  @override
+  String lastActive(Object ago) {
+    return 'Last active $ago';
+  }
+
+  @override
+  String get pushNotifications => 'Push notifications';
+
+  @override
+  String get thatPasswordIsntRight => 'That password isn\'t right.';
+
+  @override
+  String get offSetItUpToKeep =>
+      'Off: set it up to keep your encrypted messages when you sign in somewhere new';
+
+  @override
+  String get onMakeANewRecoveryKey =>
+      'On. Make a new recovery key if you lost yours or think someone else has it';
+
+  @override
+  String get appSettings => 'App settings';
+
+  @override
+  String get uploadsWhereDownloadsGoAndSpelling =>
+      'Uploads, where downloads go, and spelling and grammar in the message box';
+
+  @override
+  String get uploadsAndSpellingAndGrammarIn =>
+      'Uploads, and spelling and grammar in the message box';
+
+  @override
+  String get whenMiscordIsClosed => 'When Miscord is closed';
+
+  @override
+  String get onIphoneMessagesNotifyYouWhile =>
+      'On iPhone, messages notify you while Miscord is open, and for a little while after you leave it, until iOS puts it to sleep. Event reminders still come, as they\'re set ahead of time.';
+
+  @override
+  String get onThisDeviceNotificationsShowWhile =>
+      'On this device notifications show while Miscord is running.';
+
+  @override
+  String get installAUnifiedpushDistributorSuchAs =>
+      'Install a UnifiedPush distributor, such as ntfy from F-Droid or Google Play, to use this.';
+
+  @override
+  String get directMessages => 'Direct messages';
+
+  @override
+  String get groupDmsAndChannels => 'Group DMs and channels';
+
+  @override
+  String get howOften => 'How often';
+
+  @override
+  String activeInTheLastMin(Object m) {
+    return 'Active in the last $m min';
+  }
+
+  @override
+  String get darkOrLightAsYourDesktop =>
+      'Dark or light as your desktop is. Pick a theme for each.';
+
+  @override
+  String get turnOnToGoDarkOr =>
+      'Turn on to go dark or light with your desktop.';
+
+  @override
+  String get whenItsDark => 'When it\'s dark';
+
+  @override
+  String get dark => 'Dark';
+
+  @override
+  String get whenItsLight => 'When it\'s light';
+
+  @override
+  String get light => 'Light';
+
+  @override
+  String get addYourOwnThemesAsJson =>
+      'Add your own themes as JSON files in the themes folder: a name and colours, at least background, foreground and accent, or a gradient.';
+
+  @override
+  String get yourDesktopDoesntShareAnAccent =>
+      'Your desktop doesn\'t share an accent colour.';
+
+  @override
+  String get appIcon => 'App icon';
+
+  @override
+  String get howMiscordLooksInYourApp =>
+      'How Miscord looks in your app menu and launcher.';
+
+  @override
+  String get howIconsAvatarsButtonsAndPanels =>
+      'How icons, avatars, buttons and panels are cut, on this device.';
+
+  @override
+  String get howMessagesAreLaidOutOn =>
+      'How messages are laid out, on this device.';
+
+  @override
+  String get avatarsWithNamesAboveTheMessages =>
+      'Avatars, with names above the messages.';
+
+  @override
+  String get moreOnScreenALineEach =>
+      'More on screen: a line each, with the time and name beside it.';
+
+  @override
+  String get otherPeoplesFlair => 'Other people\'s flair';
+
+  @override
+  String get whatPeopleChooseToStandOut =>
+      'What people choose to stand out with. Turned off, it isn\'t shown to you, anywhere in Miscord.';
+
+  @override
+  String get lessColourEverywhereInMiscordNames =>
+      'Less colour everywhere in Miscord: names, roles, themes and pictures.';
+
+  @override
+  String get onBecauseYourSystemAsksFor =>
+      'On, because your system asks for less motion.';
+
+  @override
+  String get avatarDecorationsAndOtherFlairStay =>
+      'Avatar decorations and other flair stay still, and fewer things slide and fade.';
+
+  @override
+  String get onlyMine => 'Only mine';
+
+  @override
+  String get screenSecurity => 'Screen security';
+
+  @override
+  String get noScreenshotsOrScreenRecordingsOf =>
+      'No screenshots or screen recordings of Miscord, and a blank card for it in the app switcher.';
+
+  @override
+  String get incognitoKeyboard => 'Incognito keyboard';
+
+  @override
+  String get asksTheKeyboardNotToLearn =>
+      'Asks the keyboard not to learn from or suggest what you type in messages and searches. Most keyboards go along with it.';
+
+  @override
+  String get blurPicturesFromStrangers => 'Blur pictures from strangers';
+
+  @override
+  String get inDmsFromPeopleYouShare =>
+      'In DMs from people you share no server with, pictures and videos stay blurred till you tap them. Kept on this device.';
+
+  @override
+  String get sendReadReceipts => 'Send read receipts';
+
+  @override
+  String get othersSeeHowFarYouveRead =>
+      'Others see how far you\'ve read. Turned off, your receipts are private: your other devices still know what you\'ve read, nobody else does.';
+
+  @override
+  String get showReadReceipts => 'Show read receipts';
+
+  @override
+  String get littleFacesBesideMessagesShowWho =>
+      'Little faces beside messages show who has read up to there. Just on this device; it doesn\'t change what others see of you.';
+
+  @override
+  String get showWhenYoureTyping => 'Show when you\'re typing';
+
+  @override
+  String get othersSeeTypingWhileYouWrite =>
+      'Others see \"typing…\" while you write a message.';
+
+  @override
+  String get seeTheGifsOthersSend => 'See the GIFs others send.';
+
+  @override
+  String searchGifsAndStickersAndSee(Object label) {
+    return 'Search GIFs and stickers, and see the ones others send. What you search for goes to $label.';
+  }
+
+  @override
+  String gifsFrom(Object label) {
+    return 'GIFs from $label';
+  }
+
+  @override
+  String theSiteAGifComesFrom(Object what) {
+    return '$what The site a GIF comes from sees your device\'s address when it loads. Turned off, GIFs show as links.';
+  }
+
+  @override
+  String get searchGifsOn => 'Search GIFs on';
+
+  @override
+  String get cardsForLinksToCode => 'Cards for links to code';
+
+  @override
+  String get issuesPullRequestsCommitsAndLines =>
+      'Issues, pull requests, commits and lines of code on GitHub, GitLab and Codeberg show as cards. Miscord asks the site about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get playLinkedVideosAndSongs => 'Play linked videos and songs';
+
+  @override
+  String get linksStraightToAVideoOr =>
+      'Links straight to a video or audio file (.mp4, .webm, .mp3…) get a player in the message. Nothing is fetched until you press play; then the site sees your device\'s address.';
+
+  @override
+  String get playVideosInPostsByThemselves =>
+      'Play videos in posts by themselves';
+
+  @override
+  String get videosPlayOnceAndGifsLoop =>
+      'Videos play once and GIFs loop, without sound, while they\'re on screen; tap one for sound. Store trailers wait for play. Off, nothing is fetched until you press play.';
+
+  @override
+  String get blueskyPosts => 'Bluesky posts';
+
+  @override
+  String get linksToBlueskyPostsShowThe =>
+      'Links to Bluesky posts show the post, its pictures and video. Miscord asks Bluesky about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get fediversePostsMastodonLemmyMisskeyPixelfed =>
+      'Fediverse posts: Mastodon, Lemmy, Misskey, Pixelfed, PeerTube';
+
+  @override
+  String get linksToPostsOnMastodonLemmy =>
+      'Links to posts on Mastodon, Lemmy, PieFed, Misskey, Pixelfed and servers like them, and to PeerTube videos, show the post, its pictures and video. Miscord asks the post\'s server about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get streamableVideos => 'Streamable videos';
+
+  @override
+  String get linksToStreamableVideosPlayIn =>
+      'Links to Streamable videos play in the message. Miscord asks Streamable about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get youtubeVimeoTiktokTwitchMedalSpotify =>
+      'YouTube, Vimeo, TikTok, Twitch, Medal, Spotify, SoundCloud and Bandcamp';
+
+  @override
+  String get linksShowTheVideoOrSongs =>
+      'Links show the video or song\'s picture, title and who made it; play opens it on the site. Miscord asks the site about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get playThemInMiscord => 'Play them in Miscord';
+
+  @override
+  String get playStartsTheSitesOwnPlayer =>
+      'Play starts the site\'s own player in the message instead of opening the site. The site sees your device\'s address, as it would in a browser; nothing it stores is kept from one play to the next.';
+
+  @override
+  String get xTwitterPosts => 'X (Twitter) posts';
+
+  @override
+  String get linksToXPostsShowWho =>
+      'Links to X posts show who wrote them and what they say. Miscord asks about each link itself, so whoever it asks sees your device\'s address and the link.';
+
+  @override
+  String get picturesAndVideoThroughFxtwitter =>
+      'Pictures and video through FxTwitter';
+
+  @override
+  String get xOnlySharesAPostsText =>
+      'X only shares a post\'s text for free. FxTwitter, a third-party service, has its pictures, video and counts, so Miscord asks it first; off, only X is asked.';
+
+  @override
+  String get instagramPosts => 'Instagram posts';
+
+  @override
+  String get linksToInstagramPostsAndReels =>
+      'Links to Instagram posts and reels show who posted them, the caption, pictures and video, from the page Instagram makes for other sites to show a post on. Miscord asks Instagram about each link itself, so Instagram sees your device\'s address and the link.';
+
+  @override
+  String get tumblrPosts => 'Tumblr posts';
+
+  @override
+  String get linksToTumblrPostsShowThe =>
+      'Links to Tumblr posts show the post, its pictures and video. Miscord asks Tumblr about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get pinterestDeviantartAndPixiv => 'Pinterest, DeviantArt and pixiv';
+
+  @override
+  String get linksToPinsAndArtworkShow =>
+      'Links to pins and artwork show the picture, its title and who made it. Miscord asks the site about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get pixivOnlyShowsItsPicturesOn =>
+      'pixiv only shows its pictures on its own pages. pixiv.re, a third-party service, fetches them for other apps, so it sees your device\'s address and the picture; off, pixiv cards have no pictures.';
+
+  @override
+  String get gameStores => 'Game stores';
+
+  @override
+  String get linksToGamesOnSteamEpic =>
+      'Links to games on Steam, Epic, GOG, Xbox, PlayStation, Nintendo, Humble, itch.io and GamersGate show the price where you are, a sale and when it ends, the reviews and where it plays. Miscord asks the store about each link itself, so it sees your device\'s address and the link.';
+
+  @override
+  String get appStores => 'App stores';
+
+  @override
+  String get linksToAppsOnTheApp =>
+      'Links to apps on the App Store, Flathub, the Snap Store, F-Droid, IzzyOnDroid, Homebrew, the AUR, Open VSX and JetBrains Marketplace show the app\'s icon, who makes it, its version, rating and screenshots, and how to install it. Miscord asks the store about each link itself, so it sees your device\'s address and the link. Microsoft Store apps come with the game stores.';
+
+  @override
+  String get redditAndImgurOnlyAnswerApps =>
+      'Reddit and Imgur only answer apps with a key of their own. Bring yours and their posts show as cards too, asked from your device with your key; without one, their links get the ordinary preview.';
+
+  @override
+  String get whoCanInviteYou => 'Who can invite you';
+
+  @override
+  String get blockedPeople => 'Blocked people';
+
+  @override
+  String get nobodyBlockSomeoneFromTheirProfile =>
+      'Nobody. Block someone from their profile, the member list or one of their messages.';
+
+  @override
+  String get historyForNewcomers => 'History for newcomers';
+
+  @override
+  String get someoneWhoJoinsAChannelAfter =>
+      'Someone who joins a channel after you can\'t read what was said before. Their Miscord asks the people who were there for it, and yours can send it: only for channels that share history with new members, and only to a device its owner has verified.';
+
+  @override
+  String get openMiscordWhenYouLogIn => 'Open Miscord when you log in';
+
+  @override
+  String get soMessagesAndCallsReachYou =>
+      'So messages and calls reach you without opening it.';
+
+  @override
+  String get startInTheTray => 'Start in the tray';
+
+  @override
+  String get whenItOpensAtLoginMiscord =>
+      'When it opens at login, Miscord waits in the system tray instead of opening a window.';
+
+  @override
+  String get whenItOpensAtLoginMiscord2 =>
+      'When it opens at login, Miscord waits in the system tray instead of opening a window, once there\'s a tray.';
+
+  @override
+  String get systemTray => 'System tray';
+
+  @override
+  String get closeToTheTray => 'Close to the tray';
+
+  @override
+  String get closingTheWindowKeepsMiscordRunning =>
+      'Closing the window keeps Miscord running in the system tray, for notifications and calls. Quit from the tray\'s menu.';
+
+  @override
+  String get inYourDownloadsWhereYourFile =>
+      'In your Downloads, where your file manager finds them';
+
+  @override
+  String get aFolderYouPick => 'A folder you pick';
+
+  @override
+  String get everyDownloadGoesThere => 'Every download goes there';
+
+  @override
+  String get theFolderIsGoneOrMiscord =>
+      'The folder is gone, or Miscord may no longer use it: pick another';
+
+  @override
+  String get askEachTime => 'Ask each time';
+
+  @override
+  String get chooseThePlaceForEveryFile => 'Choose the place for every file';
+
+  @override
+  String get checkSpelling => 'Check spelling';
+
+  @override
+  String get misspelledWordsAreUnderlinedAsYou =>
+      'Misspelled words are underlined as you type, by your keyboard\'s spell checker.';
+
+  @override
+  String get noDictionariesAreInstalledInstallHunspell =>
+      'No dictionaries are installed. Install Hunspell dictionaries for your language (often a package called hunspell-en or similar), then restart Miscord.';
+
+  @override
+  String get misspelledWordsAreUnderlinedInRed =>
+      'Misspelled words are underlined in red as you type; right-click one for suggestions.';
+
+  @override
+  String get checkGrammar => 'Check grammar';
+
+  @override
+  String get grammarAndStyleAreUnderlinedIn =>
+      'Grammar and style are underlined in blue, by Harper, in English. It runs on this computer; nothing is sent anywhere.';
+
+  @override
+  String get installHarperHarperLsToHave =>
+      'Install Harper (harper-ls) to have grammar checked too, in English. It runs on this computer; nothing is sent anywhere.';
+
+  @override
+  String notSetLinksGetTheOrdinary(Object site) {
+    return 'Not set: $site links get the ordinary preview';
+  }
+
+  @override
+  String setPostsShowAsCards(Object site) {
+    return 'Set: $site posts show as cards';
+  }
+
+  @override
+  String get change2 => 'Change';
+
+  @override
+  String get micTest => 'Mic test';
+
+  @override
+  String get miscordIsntAllowedToUseThe =>
+      'Miscord isn\'t allowed to use the microphone. Allow it in Android\'s settings for the app.';
+
+  @override
+  String get youreHearingYourselfAsOthersWill =>
+      'You\'re hearing yourself as others will, filters and all.';
+
+  @override
+  String get saySomethingTheBarLightsUp =>
+      'Say something: the bar lights up when you\'d be heard.';
+
+  @override
+  String get stopHearingMyself => 'Stop hearing myself';
+
+  @override
+  String get hearMyself => 'Hear myself';
+
+  @override
+  String get inputMode => 'Input mode';
+
+  @override
+  String get voiceActivity => 'Voice activity';
+
+  @override
+  String get pushToTalk => 'Push to talk';
+
+  @override
+  String get inputSensitivity => 'Input sensitivity';
+
+  @override
+  String get voiceProcessing => 'Voice processing';
+
+  @override
+  String get shortcutAnywhere => 'Shortcut anywhere';
+
+  @override
+  String get notSetYourDesktopAsksFor =>
+      'Not set: your desktop asks for the keys, or set them in its shortcut settings.';
+
+  @override
+  String get keyWhileMiscordIsFocused => 'Key while Miscord is focused';
+
+  @override
+  String get pressAKeyEscToCancel => 'Press a key… (Esc to cancel)';
+
+  @override
+  String couldntUseTheCamera(Object errorText) {
+    return 'Couldn\'t use the camera: $errorText';
+  }
+
+  @override
+  String get seeHowYouLookBeforeYou =>
+      'See how you look before you turn it on.';
+
+  @override
+  String get stopVideoTest => 'Stop video test';
+
+  @override
+  String get testVideo => 'Test video';
+
+  @override
+  String get defaultLabel => 'Default';
+
+  @override
+  String get microphoneSpeaking => 'Microphone: speaking';
+
+  @override
+  String get microphoneQuiet => 'Microphone: quiet';
+
+  @override
+  String get aVoiceChannel => 'A voice channel';
+
+  @override
+  String get shareWhatYourePlaying => 'Share what you\'re playing';
+
+  @override
+  String get yourComputersSayWhatMusicOr =>
+      'Your computers say what music or game is on, beside your status, on your profile and in other apps that show rich presence. Each device says only what it sees: a song paused on one doesn\'t hide one playing on another.';
+
+  @override
+  String get fromThePlayersOnYourComputer =>
+      'From the players on your computer (Linux and Windows): Spotify, Elisa, foobar2000 and the like';
+
+  @override
+  String get musicInWebBrowsers => 'Music in web browsers';
+
+  @override
+  String get aBrowsersTabMayBeA =>
+      'A browser\'s tab may be a video or a call rather than music, so it\'s off unless you want it';
+
+  @override
+  String get startedFromSteamLinuxAndWindows =>
+      'Started from Steam (Linux and Windows), Lutris or Heroic on Linux, or one you\'ve added below. Games that tell Discord what they\'re doing are heard too, while no Discord is open';
+
+  @override
+  String get hearGamesWhileDiscordIsOpen =>
+      'Hear games while Discord is open too';
+
+  @override
+  String get miscordKeepsListeningWhenDiscordOr =>
+      'Miscord keeps listening when Discord (or Vesktop and the like) starts, and passes each game on to it just as the game said it, so both show what you\'re doing. Miscord has to start before Discord: when Discord was there first, games go to it alone.';
+
+  @override
+  String get onYourMessagesToo => 'On your messages too';
+
+  @override
+  String get eachMessageYouSendKeepsWhat =>
+      'Each message you send keeps what was on as you sent it, for those who show it beside your name. It stays on the message after the song or game ends';
+
+  @override
+  String get whereItsShown => 'Where it\'s shown';
+
+  @override
+  String get serversYouChoose => 'Servers you choose';
+
+  @override
+  String get eachServerTurnedOnBelowSees =>
+      'Each server turned on below sees it, in Miscord. Other apps, such as Element, see only your profile.';
+
+  @override
+  String get onYourProfileWhichEveryoneIn =>
+      'On your profile, which everyone in a server or DM with you can see, in Miscord and in other apps such as Element.';
+
+  @override
+  String get yourProfile => 'Your profile';
+
+  @override
+  String get forDmsAndAnyoneWhoLooks =>
+      'For DMs, and anyone who looks you up, in any app. Off, other apps don\'t see it at all';
+
+  @override
+  String get serversYouJoinLater => 'Servers you join later';
+
+  @override
+  String get whetherAServerYouJoinIs =>
+      'Whether a server you join is shown it until you choose';
+
+  @override
+  String get itsAdminsHaventLetMembersShow =>
+      'Its admins haven\'t let members show this there yet: it\'s in its server settings';
+
+  @override
+  String get neverShow => 'Never show';
+
+  @override
+  String get gamesAndPlayersByNameSuch =>
+      'Games and players by name, such as \"Firefox\" or a game you\'d rather keep to yourself.';
+
+  @override
+  String showAgain(Object name) {
+    return 'Show $name again';
+  }
+
+  @override
+  String get gamesYouAdd => 'Games you add';
+
+  @override
+  String get aGameNoLauncherTellsUs =>
+      'A game no launcher tells us about, known by its program. While it runs, it\'s shown by the name you give it, on each of your computers.';
+
+  @override
+  String get nameIt => 'Name it';
+
+  @override
+  String get youDontShareWhatYourePlaying =>
+      'You don\'t share what you\'re playing: that\'s in Settings → Activity';
+
+  @override
+  String get itsAdminsHaventLetMembersShow2 =>
+      'Its admins haven\'t let members show this here yet: it\'s in its server settings';
+
+  @override
+  String get musicAndGamesToThisServers =>
+      'Music and games, to this server\'s members, in Miscord';
+
+  @override
+  String get turningItOffHereShowsIt =>
+      'Turning it off here shows it only in the servers you choose, from Settings → Activity';
+
+  @override
+  String get turnTheLockOff => 'Turn the lock off';
+
+  @override
+  String get changeYourPin => 'Change your PIN';
+
+  @override
+  String get asSoonAsILeave => 'As soon as I leave';
+
+  @override
+  String get afterAnHourAway => 'After an hour away';
+
+  @override
+  String get afterAMinuteAway => 'After a minute away';
+
+  @override
+  String afterMinutesAway(Object m) {
+    return 'After $m minutes away';
+  }
+
+  @override
+  String get useYourFingerprintOrFaceFor =>
+      'Use your fingerprint or face for Miscord';
+
+  @override
+  String atLeastDigits(Object min) {
+    return 'At least $min digits';
+  }
+
+  @override
+  String get thatsNotIt => 'That\'s not it';
+
+  @override
+  String couldntAgree(Object errorText) {
+    return 'Couldn\'t agree: $errorText';
+  }
+
+  @override
+  String couldntLoadAutomod(Object errorText) {
+    return 'Couldn\'t load AutoMod: $errorText';
+  }
+
+  @override
+  String couldntAddAutomod(Object errorText) {
+    return 'Couldn\'t add AutoMod: $errorText';
+  }
+
+  @override
+  String get writeTheRulesNewcomersAgreeTo =>
+      'Write the rules newcomers agree to, or turn the join gate off.';
+
+  @override
+  String couldntSave(Object errorText) {
+    return 'Couldn\'t save: $errorText';
+  }
+
+  @override
+  String get yourHomeserverDoesntOfferAutomodsBot =>
+      'Your homeserver doesn\'t offer AutoMod\'s bot, so these rules are kept but nothing enforces them.';
+
+  @override
+  String get automodIsntInThisServerYet => 'AutoMod isn\'t in this server yet.';
+
+  @override
+  String automodIsInOfThisServers(Object channelsLength) {
+    return 'AutoMod is in $channelsLength of this server\'s rooms.';
+  }
+
+  @override
+  String get addAutomod => 'Add AutoMod';
+
+  @override
+  String get addToEveryChannel => 'Add to every channel';
+
+  @override
+  String get noWait => 'No wait';
+
+  @override
+  String notAPattern(Object p) {
+    return 'Not a pattern: $p';
+  }
+
+  @override
+  String get addAtLeastOne => 'Add at least one.';
+
+  @override
+  String get nameOptional => 'Name (optional)';
+
+  @override
+  String get oneALineBadwordScamFree =>
+      'One a line: badword, scam*, free nitro';
+
+  @override
+  String get allowedDomainsOneALineExample =>
+      'Allowed domains, one a line: example.org';
+
+  @override
+  String get theirSubdomainsAreAllowedToo => 'Their subdomains are allowed too';
+
+  @override
+  String get mentionsAllowedInOneMessageRoom =>
+      'Mentions allowed in one message (@room counts as one)';
+
+  @override
+  String get notInAnyChannel => 'Not in any channel';
+
+  @override
+  String add5(Object botName) {
+    return 'Add $botName';
+  }
+
+  @override
+  String get pickTheChannelsItsInUnticking =>
+      'Pick the channels it\'s in. Unticking one takes it out.';
+
+  @override
+  String get nothingOnThisDeviceOpensThat =>
+      'Nothing on this device opens that kind of link. Copy it instead.';
+
+  @override
+  String theFeedIsStoppedCalendarsSubscribed(Object name) {
+    return 'The feed is stopped. Calendars subscribed to it stop getting $name\'s events.';
+  }
+
+  @override
+  String yourCalendarAppShowsSEvents(Object name) {
+    return 'Your calendar app shows $name\'s events and keeps them up to date: new ones, changes and cancellations show up there by themselves, within a few hours.';
+  }
+
+  @override
+  String get startAgain => 'Start again';
+
+  @override
+  String couldntEndIt(Object errorText) {
+    return 'Couldn\'t end it: $errorText';
+  }
+
+  @override
+  String get makeALink => 'Make a link';
+
+  @override
+  String get speakers => 'Speakers';
+
+  @override
+  String get sound => 'Sound';
+
+  @override
+  String get takesOutFansKeyboardsAndHum => 'Takes out fans, keyboards and hum';
+
+  @override
+  String get deskKnocksAndBreathingOnThe =>
+      'Desk knocks and breathing on the mic';
+
+  @override
+  String get othersDontHearThemselvesThroughYour =>
+      'Others don\'t hear themselves through your speakers';
+
+  @override
+  String get automaticGain => 'Automatic gain';
+
+  @override
+  String get evensOutAQuietOrLoud => 'Evens out a quiet or loud voice';
+
+  @override
+  String unmute(Object name) {
+    return 'Unmute $name';
+  }
+
+  @override
+  String muteForYou(Object name) {
+    return 'Mute $name for you';
+  }
+
+  @override
+  String get everyoneInTheCallHearsIt => 'Everyone in the call hears it.';
+
+  @override
+  String get undeafenToPlaySounds => 'Undeafen to play sounds.';
+
+  @override
+  String get unmuteToPlaySoundsTheOthers =>
+      'Unmute to play sounds: the others wouldn\'t hear them.';
+
+  @override
+  String get joinACallToPlaySounds => 'Join a call to play sounds.';
+
+  @override
+  String screensSound(Object errorText) {
+    return 'Screen\'s sound: $errorText';
+  }
+
+  @override
+  String couldntOpenAWindowForThe(Object errorText) {
+    return 'Couldn\'t open a window for the call: $errorText';
+  }
+
+  @override
+  String get yourStream => 'Your stream';
+
+  @override
+  String get yourScreen => 'Your screen';
+
+  @override
+  String get yourCamera => 'Your camera';
+
+  @override
+  String get streamVolume => 'Stream volume';
+
+  @override
+  String get unmute2 => 'Unmute';
+
+  @override
+  String get mute => 'Mute';
+
+  @override
+  String get undeafen => 'Undeafen';
+
+  @override
+  String get deafen => 'Deafen';
+
+  @override
+  String get everywhere => 'Everywhere';
+
+  @override
+  String get nothingNewHere => 'Nothing new here';
+
+  @override
+  String get youreAllCaughtUp => 'You\'re all caught up';
+
+  @override
+  String get pickAllToSeeTheRest => 'Pick All to see the rest.';
+
+  @override
+  String get newMessagesInYourChannelsAnd =>
+      'New messages in your channels and DMs show up here until you\'ve read them. Muted ones stay out.';
+
+  @override
+  String message3(Object placeName) {
+    return 'Message $placeName';
+  }
+
+  @override
+  String get live2 => 'Live';
+
+  @override
+  String get unnamed => 'Unnamed';
+
+  @override
+  String get editCategory => 'Edit category';
+
+  @override
+  String get asTheServer => 'As the server';
+
+  @override
+  String get getACallLink => 'Get a call link';
+
+  @override
+  String get unknownChannel => 'Unknown channel';
+
+  @override
+  String get shareServer => 'Share server';
+
+  @override
+  String get copyServerLink => 'Copy server link';
+
+  @override
+  String get arrangeChannels => 'Arrange channels';
+
+  @override
+  String get serverActivity => 'Server activity';
+
+  @override
+  String get copyServerId => 'Copy server ID';
+
+  @override
+  String get newFolder => 'New folder';
+
+  @override
+  String get changeFolder => 'Change folder';
+
+  @override
+  String get everyOneOfThese => 'EVERY ONE OF THESE';
+
+  @override
+  String get oneToOneMessages => 'One-to-one messages';
+
+  @override
+  String get groupMessages => 'Group messages';
+
+  @override
+  String get roomsInNoServer => 'Rooms in no server';
+
+  @override
+  String get leaveOut => 'LEAVE OUT';
+
+  @override
+  String get makeIt => 'Make it';
+
+  @override
+  String get isAnyoneUpForAGame => 'Is anyone up for a game tonight?';
+
+  @override
+  String get thinkingAroundEight => 'Thinking around eight.';
+
+  @override
+  String get countMeInIllBringSnacks => 'Count me in! I\'ll bring snacks 🍿';
+
+  @override
+  String get theCrunch => 'The Crunch';
+
+  @override
+  String get enterYourPasswordToDeleteYour =>
+      'Enter your password to delete your account. This is the last step.';
+
+  @override
+  String couldntDeleteIt(Object errorText) {
+    return 'Couldn\'t delete it: $errorText';
+  }
+
+  @override
+  String get whatGoes => 'What goes';
+
+  @override
+  String get youreSignedOutOnEveryDevice =>
+      'You\'re signed out on every device, and Miscord forgets the account here.';
+
+  @override
+  String get youLeaveEveryServerChannelGroup =>
+      'You leave every server, channel, group and DM.';
+
+  @override
+  String nobodyCanTakeAgainYouIncluded(Object userId) {
+    return 'Nobody can take $userId again, you included.';
+  }
+
+  @override
+  String get whatStays => 'What stays';
+
+  @override
+  String get messagesPicturesAndFilesYouSent =>
+      'Messages, pictures and files you sent stay with everyone who has them, under your name. Deleting them one by one first is the only way to take them back.';
+
+  @override
+  String get serversCarryOnWithoutYouWhere =>
+      'Servers carry on without you. Where you\'re the only admin, make someone else one first, or nobody can manage it afterwards.';
+
+  @override
+  String get continueOnYourAccountPage => 'Continue on your account page';
+
+  @override
+  String get scriptsAndShortcuts => 'Scripts and shortcuts';
+
+  @override
+  String get yourOwnProgramsOnThisComputer =>
+      'Your own programs on this computer can mute and deafen, push to talk, leave the call, set your status and what you\'re playing, and open rooms; and see unread counts and whether you\'re in a call. Never your messages. For desktop shortcuts, Stream Deck and scripts.';
+
+  @override
+  String get programsCanAlsoUseDBus =>
+      'Programs can also use D-Bus: app.miscord.miscord.Api on the session bus.';
+
+  @override
+  String get doNotDisturb => 'Do Not Disturb';
+
+  @override
+  String get yourChannelsDmsAndRoomsCome =>
+      'Your channels, DMs and rooms come up in KRunner by name, and open here when picked.';
+
+  @override
+  String get theScreenDoesntDimLockOr =>
+      'The screen doesn\'t dim, lock or sleep while you\'re in a call.';
+
+  @override
+  String get yourPhonesCalls => 'Your phone\'s calls';
+
+  @override
+  String get voiceMessagesAndVideosPlayingHere =>
+      'Voice messages and videos playing here answer media keys and the desktop\'s media controls. So does your call: pausing it deafens you, playing it hears again, and KDE Connect pauses it while your phone rings.';
+
+  @override
+  String get followWindowsQuietTimes => 'Follow Windows\' quiet times';
+
+  @override
+  String get followTheDesktopsDoNotDisturb =>
+      'Follow the desktop\'s Do Not Disturb';
+
+  @override
+  String get yourStatusTurnsToDoNot =>
+      'Your status turns to Do Not Disturb while you present, or in Windows\' quiet hours, and back after.';
+
+  @override
+  String get yourStatusTurnsToDoNot2 =>
+      'Your status turns to Do Not Disturb while Plasma\'s or GNOME\'s is on, and back after.';
+
+  @override
+  String get whileYoureOnDoNotDisturb =>
+      'While you\'re on Do Not Disturb in Miscord, Plasma keeps its notifications quiet too.';
+
+  @override
+  String get othersSeeYouAsIdleAs =>
+      'Others see you as idle as soon as you lock the screen, not ten minutes later.';
+
+  @override
+  String get serverMembersIntent => 'Server Members Intent';
+
+  @override
+  String get messageContentIntent => 'Message Content Intent';
+
+  @override
+  String couldntReachTheDiscordBridge(Object errorText) {
+    return 'Couldn\'t reach the Discord bridge: $errorText';
+  }
+
+  @override
+  String couldntTakeTheBotBack(Object errorText) {
+    return 'Couldn\'t take the bot back: $errorText';
+  }
+
+  @override
+  String couldntBringOver(Object guildName, Object errorText) {
+    return 'Couldn\'t bring $guildName over: $errorText';
+  }
+
+  @override
+  String couldntOpen2(Object url) {
+    return 'Couldn\'t open $url';
+  }
+
+  @override
+  String get pickTheServer => 'Pick the server';
+
+  @override
+  String get itArrivesWithItsChannelsAnd =>
+      'It arrives with its channels and recent messages, and Discord\'s side keeps talking with this one while people move. First, the server needs a bot of its own: whoever owns it on Discord makes one, once.';
+
+  @override
+  String get openIt => 'Open it';
+
+  @override
+  String get bringOver => 'Bring over';
+
+  @override
+  String get inDiscordsDeveloperPortalMakeA =>
+      'In Discord\'s Developer Portal, make a ';
+
+  @override
+  String get newApplication => 'New Application';
+
+  @override
+  String get namedForYourCommunity => ', named for your community.';
+
+  @override
+  String get andSave => ', and save.';
+
+  @override
+  String get stillUnderBot => 'Still under Bot, ';
+
+  @override
+  String get resetToken => 'Reset Token';
+
+  @override
+  String get copyItAndPasteItHere => ', copy it, and paste it here.';
+
+  @override
+  String get botToken => 'Bot token';
+
+  @override
+  String get serversTheBotIsIn => 'Servers the bot is in';
+
+  @override
+  String get waitingForTheBotToJoin =>
+      'Waiting for the bot to join one: open the link above, pick your server in Discord and authorize it.';
+
+  @override
+  String get waitingForTheBotToJoin2 =>
+      'Waiting for the bot to join one. Add it to your Discord server from its page in the Developer Portal (OAuth2, then URL Generator, with the bot scope), and it shows here.';
+
+  @override
+  String get postedInDiscord => 'Posted in Discord.';
+
+  @override
+  String get everyoneOnDiscordHasTheirLink =>
+      'Everyone on Discord has their link already.';
+
+  @override
+  String get nobodyHasAskedForTheirLink =>
+      'Nobody has asked for their link yet.';
+
+  @override
+  String get tellEveryone => 'TELL EVERYONE';
+
+  @override
+  String get dmsGoToEveryoneWhoHasnt =>
+      'DMs go to everyone who hasn\'t moved or had one yet, a second apart.';
+
+  @override
+  String get discordsSide => 'DISCORD\'S SIDE';
+
+  @override
+  String get thisLinkHasBeenUsed => 'This link has been used';
+
+  @override
+  String joiningAs(Object guild, Object infoName) {
+    return 'Joining $guild as $infoName';
+  }
+
+  @override
+  String signInWithTheAccountThat(Object guild) {
+    return 'Sign in with the account that used it, and $guild is there.';
+  }
+
+  @override
+  String signInOrMakeAnAccount(Object guild) {
+    return 'Sign in, or make an account, and you\'ll be in $guild with your roles.';
+  }
+
+  @override
+  String get acceptFriendRequest => 'Accept friend request';
+
+  @override
+  String get ignoreFriendRequest => 'Ignore friend request';
+
+  @override
+  String get cancelFriendRequest => 'Cancel friend request';
+
+  @override
+  String get unpinFromSidebar => 'Unpin from sidebar';
+
+  @override
+  String get pinToSidebar => 'Pin to sidebar';
+
+  @override
+  String get closeDm => 'Close DM';
+
+  @override
+  String get frequentlyUsed => 'Frequently Used';
+
+  @override
+  String waitingForToAcceptTheRequest(Object other) {
+    return 'Waiting for $other to accept. The request is in your DM with them.';
+  }
+
+  @override
+  String openMiscordOrElementOnAnd(Object other) {
+    return 'Open Miscord, or Element, on $other and accept the request there. It\'s waiting for you.';
+  }
+
+  @override
+  String get anotherOfYourSessionsAsksTo =>
+      'Another of your sessions asks to be verified, but this one can\'t vouch for it: it doesn\'t hold your account\'s keys, so matching emoji here wouldn\'t verify it. Accept on a session verified with your recovery key instead, or verify this one with the key first (Element calls it the Security Key).';
+
+  @override
+  String wantsToVerifyYouCompareThe(Object other) {
+    return '$other wants to verify you. Compare the emoji together, in person or on a call, so you know nobody\'s in between.';
+  }
+
+  @override
+  String get anotherOfYourSessionsAsksTo2 =>
+      'Another of your sessions asks to be verified. Accept on this device only if you just asked for it.';
+
+  @override
+  String get gettingTheEmoji => 'Getting the emoji…';
+
+  @override
+  String checkThatSeesTheseEmojiIn(Object other) {
+    return 'Check that $other sees these emoji, in this order.';
+  }
+
+  @override
+  String checkThatShowsTheseEmojiIn(Object other) {
+    return 'Check that $other shows these emoji, in this order.';
+  }
+
+  @override
+  String waitingForToSayTheyMatch(Object other) {
+    return 'Waiting for $other to say they match too…';
+  }
+
+  @override
+  String get theyMatchWaitingForYourOther =>
+      'They match. Waiting for your other session to vouch for this one…';
+
+  @override
+  String get theEmojiMatchedButThisSession =>
+      'The emoji matched, but this session still isn\'t trusted. Your other session vouches for it only if it holds your account\'s keys: a session verified with the recovery key does, one verified by matching emoji doesn\'t. If yours was verified with the key, make sure both are on the latest Miscord and try again, and send the logs from both (Settings → Troubleshooting) if it still fails. Verifying here with your recovery key (Element calls it the Security Key) always works.';
+
+  @override
+  String isVerifiedTheirSessionsAreTrusted(Object other) {
+    return '$other is verified. Their sessions are trusted, and you\'ll be told if that changes.';
+  }
+
+  @override
+  String get verifiedYourSessionsTrustEachOther =>
+      'Verified. Your sessions trust each other, and encrypted messages will decrypt here.';
+
+  @override
+  String get last => 'Last';
+
+  @override
+  String get folderName => 'Folder name';
+
+  @override
+  String get folderColour => 'Folder colour';
+
+  @override
+  String forwardedToPlaces(Object count) {
+    return 'Forwarded to $count places.';
+  }
+
+  @override
+  String couldntForwardIt(Object errorText) {
+    return 'Couldn\'t forward it: $errorText';
+  }
+
+  @override
+  String pickUpTo(Object maxTargets) {
+    return 'Pick up to $maxTargets';
+  }
+
+  @override
+  String get couldntAccept => 'Couldn\'t accept';
+
+  @override
+  String get couldntCancelIt => 'Couldn\'t cancel it';
+
+  @override
+  String get couldntIgnoreIt => 'Couldn\'t ignore it';
+
+  @override
+  String allFriends(Object listLength) {
+    return 'All friends — $listLength';
+  }
+
+  @override
+  String get pending => 'Pending';
+
+  @override
+  String get wantsToBeFriends => 'Wants to be friends';
+
+  @override
+  String get friendRequestSent => 'Friend request sent';
+
+  @override
+  String get ignore => 'Ignore';
+
+  @override
+  String get nobodysAround => 'Nobody\'s around';
+
+  @override
+  String get friendsWhoAreOnlineShowUp =>
+      'Friends who are online show up here.';
+
+  @override
+  String get noFriendRequests => 'No friend requests';
+
+  @override
+  String get requestsYouSendOrGetWait =>
+      'Requests you send or get wait here until they\'re answered.';
+
+  @override
+  String get noFriendsYet => 'No friends yet';
+
+  @override
+  String get addSomeoneByTheirMatrixId =>
+      'Add someone by their Matrix ID, or from their profile or your DM with them.';
+
+  @override
+  String get trendingGifs => 'Trending GIFs';
+
+  @override
+  String get trendingStickers => 'Trending stickers';
+
+  @override
+  String noFor(Object what, Object query) {
+    return 'No $what for “$query”';
+  }
+
+  @override
+  String get removeFromFavourites => 'Remove from favourites';
+
+  @override
+  String get addToFavourites => 'Add to favourites';
+
+  @override
+  String get noConversationsYetStartOneWith =>
+      'No conversations yet. Start one with +.';
+
+  @override
+  String nothingInNowPutConversationsIn(Object openName) {
+    return 'Nothing in $openName now. Put conversations in it from their menu, or change it with a right click on its name.';
+  }
+
+  @override
+  String inLabel(Object fName) {
+    return 'In $fName';
+  }
+
+  @override
+  String putIn(Object fName) {
+    return 'Put in $fName';
+  }
+
+  @override
+  String get withdrawVerification => 'Withdraw verification';
+
+  @override
+  String get encryptedMessagesGoOnlyToSessions =>
+      'Encrypted messages go only to sessions their owner verified, and ones from unverified sessions aren\'t opened, so a session someone else added to an account can\'t read along. Accounts that never set up verification, as some bots and bridges, can\'t read what you send.';
+
+  @override
+  String get takesEffectWhenMiscordNextStarts =>
+      'Takes effect when Miscord next starts.';
+
+  @override
+  String couldntLoadIt(Object errorText) {
+    return 'Couldn\'t load it: $errorText';
+  }
+
+  @override
+  String get keptWithYourAccountWhereYour =>
+      'Kept with your account, where your homeserver can turn other invites away before they reach you. Any it still lets through wait with your message requests, without a notification.';
+
+  @override
+  String get strangersInvitesStillWaitApartAs =>
+      'Strangers\' invites still wait apart, as message requests.';
+
+  @override
+  String get onlyPeopleAndServersIChoose => 'Only people and servers I choose';
+
+  @override
+  String get turnedAwayByHomeserversThatHave =>
+      'Turned away by homeservers that have it (MSC4155); on others Miscord holds the rest back.';
+
+  @override
+  String get noNewDmsServersOrFriend =>
+      'No new DMs, servers or friend requests by invite. Your homeserver\'s admins still can.';
+
+  @override
+  String everyoneOn2(Object s) {
+    return 'Everyone on $s';
+  }
+
+  @override
+  String get nobodyYetAddSomeoneBelow => 'Nobody yet: add someone below.';
+
+  @override
+  String get onTheNewDeviceChooseTo =>
+      'On the new device, choose to sign in with a QR code, and scan this.';
+
+  @override
+  String get typeTheTwoDigitsTheNew =>
+      'Type the two digits the new device shows.';
+
+  @override
+  String get approveTheNewDeviceOnThe =>
+      'Approve the new device on the page that opened in your browser.';
+
+  @override
+  String get handingOverYourKeysAndVerification =>
+      'Handing over your keys and verification…';
+
+  @override
+  String couldntLockItDown(Object errorText) {
+    return 'Couldn\'t lock it down: $errorText';
+  }
+
+  @override
+  String couldntLiftIt(Object errorText) {
+    return 'Couldn\'t lift it: $errorText';
+  }
+
+  @override
+  String get forARaidNobodyNewCan =>
+      'For a raid: nobody new can join, by the server\'s link or by asking, and only moderators can invite. Those who joined just before it can\'t post until it\'s lifted. When it ends, who could join and invite goes back to how it was.';
+
+  @override
+  String get changeIt => 'Change it';
+
+  @override
+  String get howLong => 'How long';
+
+  @override
+  String get moderatorsCanAlwaysPostMembersWho =>
+      'Moderators can always post. Members who were already here aren\'t affected.';
+
+  @override
+  String get onlyThoseWhoCanChangeWho =>
+      'Only those who can change who joins the server and its roles can lock it down.';
+
+  @override
+  String get lockItDown => 'Lock it down';
+
+  @override
+  String tooManyTriesTryAgainIn(Object seconds) {
+    return 'Too many tries. Try again in ${seconds}s.';
+  }
+
+  @override
+  String get thatsNotIt2 => 'That\'s not it.';
+
+  @override
+  String get enterYourPin => 'Enter your PIN';
+
+  @override
+  String get clear1Mention => 'Clear 1 mention?';
+
+  @override
+  String clearMentions(Object count) {
+    return 'Clear $count mentions?';
+  }
+
+  @override
+  String get showAllMentions => 'Show all mentions';
+
+  @override
+  String get showUnreadOnly => 'Show unread only';
+
+  @override
+  String get noMentionsYet => 'No mentions yet';
+
+  @override
+  String get everyMentionHereHasBeenRead => 'Every mention here has been read.';
+
+  @override
+  String get whenSomeoneMentionsYouItShows =>
+      'When someone @mentions you, it shows up here, even in encrypted channels.';
+
+  @override
+  String theyreTakenOutOfAndEvery(Object server) {
+    return 'They\'re taken out of $server and every channel in it, and can\'t come back until the ban is lifted.';
+  }
+
+  @override
+  String theyreTakenOutOfAndEvery2(Object server) {
+    return 'They\'re taken out of $server and every channel in it. They can come back if invited, or by its link.';
+  }
+
+  @override
+  String get ban => 'Ban';
+
+  @override
+  String get kick => 'Kick';
+
+  @override
+  String get onlyTheAdminsSeeIt => 'Only the admins see it';
+
+  @override
+  String get whatsSaidNowIsSaidThere => 'What\'s said now is said there.';
+
+  @override
+  String get itsAdminsUpgradedItJoinThe =>
+      'Its admins upgraded it; join the new one to carry on.';
+
+  @override
+  String get goThere => 'Go there';
+
+  @override
+  String get joinTheNewVersion => 'Join the new version';
+
+  @override
+  String couldntStartTheConversation(Object errorText) {
+    return 'Couldn\'t start the conversation: $errorText';
+  }
+
+  @override
+  String couldntOpenYourNoteToSelf(Object errorText) {
+    return 'Couldn\'t open your note to self: $errorText';
+  }
+
+  @override
+  String get createGroupDm => 'Create group DM';
+
+  @override
+  String get searchPeopleYouShareARoom =>
+      'Search people you share a room with, or type someone\'s full Matrix ID.';
+
+  @override
+  String get nobodyFoundTryTheirFullMatrix =>
+      'Nobody found. Try their full Matrix ID, like @name:example.org.';
+
+  @override
+  String get markAsUnread => 'Mark as unread';
+
+  @override
+  String get markAsRead => 'Mark as read';
+
+  @override
+  String unmute3(Object noun) {
+    return 'Unmute $noun';
+  }
+
+  @override
+  String mute2(Object noun) {
+    return 'Mute $noun';
+  }
+
+  @override
+  String get linkPreviews2 => 'Link previews…';
+
+  @override
+  String becomesAnOwnerWithEveryPower(Object chosenName) {
+    return '$chosenName becomes an owner, with every power over the server, its channels and roles. You created it, so Matrix keeps you an owner too.';
+  }
+
+  @override
+  String becomesAnOwnerWithEveryPower2(Object chosenName) {
+    return '$chosenName becomes an owner, with every power over the server, its channels and roles, including deleting it.';
+  }
+
+  @override
+  String get nobodyElseIsInTheServer => 'Nobody else is in the server yet.';
+
+  @override
+  String get youtubeMusic => 'YouTube Music';
+
+  @override
+  String couldntGive(Object roleName, Object errorText) {
+    return 'Couldn\'t give $roleName: $errorText';
+  }
+
+  @override
+  String couldntTakeAway(Object roleName, Object errorText) {
+    return 'Couldn\'t take $roleName away: $errorText';
+  }
+
+  @override
+  String get localTime => 'LOCAL TIME';
+
+  @override
+  String get memberSince => 'MEMBER SINCE';
+
+  @override
+  String get alsoThem => 'ALSO THEM';
+
+  @override
+  String get tagsOnlyYouCanSeeThem => 'TAGS (ONLY YOU CAN SEE THEM)';
+
+  @override
+  String get noteOnlyYouCanSeeIt => 'NOTE (ONLY YOU CAN SEE IT)';
+
+  @override
+  String get editCustomStatus => 'Edit custom status';
+
+  @override
+  String get makeVip => 'Make VIP';
+
+  @override
+  String get savedRestartMiscordToUseIt =>
+      'Saved. Restart Miscord to use it: the connection to your homeserver was made without it.';
+
+  @override
+  String get everythingMiscordSendsCanGoThrough =>
+      'Everything Miscord sends can go through a proxy: for networks that block Matrix, or to use Tor. Your homeserver then sees the proxy\'s address instead of yours.';
+
+  @override
+  String get connectDirectly => 'Connect directly.';
+
+  @override
+  String get throughTorRunningOnThisDevice =>
+      'Through Tor running on this device: the Tor service, or Orbot on Android. Tor Browser\'s port is 9150.';
+
+  @override
+  String get anotherProxy => 'Another proxy';
+
+  @override
+  String get aSocks5OrHttpProxy => 'A SOCKS5 or HTTP proxy.';
+
+  @override
+  String get torsPort => 'Tor\'s port';
+
+  @override
+  String get usernameIfItAsksForOne => 'Username (if it asks for one)';
+
+  @override
+  String get letCallsConnectDirectly => 'Let calls connect directly';
+
+  @override
+  String get callsCantGoThroughAProxy =>
+      'Calls can\'t go through a proxy. Off, they don\'t connect while it\'s on; on, the call server sees your device\'s address.';
+
+  @override
+  String get whileItsOnTheSitesOwn =>
+      'While it\'s on, the sites\' own players don\'t play in messages (play opens the site), and pages that open in your browser, such as signing in, go the browser\'s own way.';
+
+  @override
+  String get typePartOfAChannelPerson =>
+      'Type part of a channel, person or server name.';
+
+  @override
+  String get nowhereCalledThat => 'Nowhere called that.';
+
+  @override
+  String get removeTimeout => 'Remove timeout';
+
+  @override
+  String get notAVip => 'Not a VIP';
+
+  @override
+  String get makeVipAlwaysNotify => 'Make VIP: always notify';
+
+  @override
+  String get thisMessageCantBeFoundDeleted =>
+      'This message can\'t be found: deleted, or in a room you left.';
+
+  @override
+  String get noReminder => 'No reminder';
+
+  @override
+  String get changeTheReminder => 'Change the reminder';
+
+  @override
+  String get whatThisComputerPlaysToldTo =>
+      'What this computer plays, told to ListenBrainz or Last.fm as you listen, whether or not it\'s shared. Each of your devices tells what it plays itself, so nothing counts twice. A track counts once it\'s played for half its length or four minutes; ones under 30 seconds don\'t. What you connect is kept encrypted in your account, for your other devices.';
+
+  @override
+  String get yourComputersTellListenbrainzOrLast =>
+      'Your computers tell ListenBrainz or Last.fm what they play. This phone can\'t see what other apps play, so it doesn\'t scrobble, but it can show what your scrobbler says you\'re playing. What you connect is kept encrypted in your account, for your other devices.';
+
+  @override
+  String get thisDeviceDoesntHaveTheKey =>
+      'This device doesn\'t have the key to your scrobbling yet: open Miscord on another of your devices, or enter your recovery key, and it gets it.';
+
+  @override
+  String get theTokenStoppedWorkingConnectAgain =>
+      'The token stopped working: connect again';
+
+  @override
+  String get lastFmStoppedTakingItConnect =>
+      'Last.fm stopped taking it: connect again';
+
+  @override
+  String get leftToThePlayer => 'Left to the player';
+
+  @override
+  String get playersThatScrobbleOnTheirOwn =>
+      'Players that scrobble on their own, such as Amarok or Spotify when they\'re connected themselves.';
+
+  @override
+  String scrobbleHere(Object name) {
+    return 'Scrobble $name here';
+  }
+
+  @override
+  String get serverIfNotListenbrainz => 'Server (if not ListenBrainz)';
+
+  @override
+  String get withAnApiKeyOfYour => 'With an API key of your own';
+
+  @override
+  String get approveMiscordOnLastFm => 'Approve Miscord on Last.fm';
+
+  @override
+  String get lastFmsPageIsOpenIn =>
+      'Last.fm\'s page is open in your browser: choose \"Yes, allow access\" there, and this finishes by itself.';
+
+  @override
+  String get waitingForLastFm => 'Waiting for Last.fm';
+
+  @override
+  String get apiKey => 'API key';
+
+  @override
+  String get sharedSecret => 'Shared secret';
+
+  @override
+  String get serverIfNotLastFm => 'Server (if not Last.fm)';
+
+  @override
+  String get forLibreFmOrAnotherServer =>
+      'For Libre.fm or another server that speaks Last.fm\'s API, its API\'s address.';
+
+  @override
+  String get planAGameNightAWatch =>
+      'Plan a game night, a watch party or a meetup: everyone sees it here, and can say they\'re going.';
+
+  @override
+  String get whenSomethingsPlannedItShowsHere =>
+      'When something\'s planned it shows here, and you can say you\'re going.';
+
+  @override
+  String get voiceChannel => 'Voice channel';
+
+  @override
+  String get doesntRepeat => 'Doesn\'t repeat';
+
+  @override
+  String get giveItAName => 'Give it a name.';
+
+  @override
+  String get itHasToEndAfterIt => 'It has to end after it starts.';
+
+  @override
+  String get endsOptional => 'Ends (optional)';
+
+  @override
+  String get announceIn => 'Announce in';
+
+  @override
+  String get newEvent => 'New event';
+
+  @override
+  String get eventsPlannedInYourServersShow =>
+      'Events planned in your servers show here, soonest first.';
+
+  @override
+  String couldntLoadYourServerProfile(Object errorText) {
+    return 'Couldn\'t load your server profile: $errorText';
+  }
+
+  @override
+  String couldntSaveYourServerProfile(Object errorText) {
+    return 'Couldn\'t save your server profile: $errorText';
+  }
+
+  @override
+  String get aboutMe2 => 'About me';
+
+  @override
+  String get whatPeopleInThisServerShould =>
+      'What people in this server should know about you';
+
+  @override
+  String get nameColour2 => 'Name colour';
+
+  @override
+  String get yourProfilesColour => 'Your profile\'s colour';
+
+  @override
+  String get besideYourNameEverywhereInPlace =>
+      'Beside your name everywhere, in place of the tag you wear now.';
+
+  @override
+  String get besideYourNameEverywhereForEveryone =>
+      'Beside your name everywhere, for everyone to see.';
+
+  @override
+  String get arrangeServers => 'Arrange servers';
+
+  @override
+  String get removeFromFolder => 'Remove from folder';
+
+  @override
+  String get ungroupFolder => 'Ungroup folder';
+
+  @override
+  String get directMessage => 'Direct message';
+
+  @override
+  String get couldntCreateTheServer => 'Couldn\'t create the server';
+
+  @override
+  String get couldntJoin4 => 'Couldn\'t join';
+
+  @override
+  String get customizeYourServer => 'Customize your server';
+
+  @override
+  String get yourServerIsWhereYouAnd =>
+      'Your server is where you and your friends hang out. Make your own, or join one you\'ve been sent.';
+
+  @override
+  String giveItANameAndAn(Object title, Object channels) {
+    return '$title: $channels. Give it a name and an icon.';
+  }
+
+  @override
+  String get giveYourNewServerAPersonality =>
+      'Give your new server a personality with a name and an icon.';
+
+  @override
+  String get enterAnInviteLinkOrA =>
+      'Enter an invite link or a server\'s address.';
+
+  @override
+  String get chooseAnIcon => 'Choose an icon';
+
+  @override
+  String get changeTheIcon => 'Change the icon';
+
+  @override
+  String get inviteLinkOrAddress => 'Invite link or address';
+
+  @override
+  String get theyLookLike => 'They look like';
+
+  @override
+  String couldntCreateTheChannel(Object errorText) {
+    return 'Couldn\'t create the channel: $errorText';
+  }
+
+  @override
+  String get channelType => 'Channel type';
+
+  @override
+  String get newChannel => 'New Channel';
+
+  @override
+  String couldntCreateTheCategory(Object errorText) {
+    return 'Couldn\'t create the category: $errorText';
+  }
+
+  @override
+  String onlyPeopleWhoAreInvitedCan(Object name) {
+    return 'Only people who are invited can join $name.';
+  }
+
+  @override
+  String couldntGetItsLink(Object errorText) {
+    return 'Couldn\'t get its link: $errorText';
+  }
+
+  @override
+  String addMembersTo2(Object name) {
+    return 'Add members to $name';
+  }
+
+  @override
+  String inviteFriendsTo(Object name) {
+    return 'Invite friends to $name';
+  }
+
+  @override
+  String onlyPeopleYouAddCanSee(Object name) {
+    return 'Only people you add can see $name.';
+  }
+
+  @override
+  String onlyPeopleYouInviteCanJoin(Object name) {
+    return 'Only people you invite can join $name.';
+  }
+
+  @override
+  String get orSendItsLink => 'Or send its link';
+
+  @override
+  String orSendALinkTo(Object name) {
+    return 'Or send a link to $name';
+  }
+
+  @override
+  String get orSendAServerInviteLink => 'Or send a server invite link';
+
+  @override
+  String get findPeopleYouShareARoom =>
+      'Find people you share a room with, or type someone\'s full Matrix ID.';
+
+  @override
+  String get added => 'Added';
+
+  @override
+  String get invited => 'Invited';
+
+  @override
+  String get invite => 'Invite';
+
+  @override
+  String get noBadge => 'No badge';
+
+  @override
+  String get appAccent => 'App accent';
+
+  @override
+  String get recent => 'Recent';
+
+  @override
+  String couldntSetYourStatus(Object errorText) {
+    return 'Couldn\'t set your status: $errorText';
+  }
+
+  @override
+  String couldntGetAStreamKey(Object errorText) {
+    return 'Couldn\'t get a stream key: $errorText';
+  }
+
+  @override
+  String couldntRemoveIt(Object errorText) {
+    return 'Couldn\'t remove it: $errorText';
+  }
+
+  @override
+  String get hideLabel => 'Hide';
+
+  @override
+  String get showLabel => 'Show';
+
+  @override
+  String get streamKey => 'Stream key';
+
+  @override
+  String get sessionNotVerified => 'Session not verified';
+
+  @override
+  String pausedUntil(Object formatSendAt) {
+    return 'Paused until $formatSendAt';
+  }
+
+  @override
+  String get logOut => 'Log out';
+
+  @override
+  String get resumeNow => 'Resume now';
+
+  @override
+  String get pickATime => 'Pick a time…';
+
+  @override
+  String get pauseNotifications => 'Pause notifications';
+
+  @override
+  String get notificationsPaused => 'Notifications paused';
+
+  @override
+  String youAskedToVerify(Object name) {
+    return 'You asked $name to verify';
+  }
+
+  @override
+  String get compareEmojiTogetherInPersonOr =>
+      'Compare emoji together, in person or on a call, so you know nobody\'s in between.';
+
+  @override
+  String get byComparingEmojiSoTheyKnow =>
+      'By comparing emoji, so they know nobody\'s in between.';
+
+  @override
+  String get wantsToVerifyYou => 'Wants to verify you';
+
+  @override
+  String get compareTheEmoji => 'Compare the emoji';
+
+  @override
+  String get waitingForThem => 'Waiting for them…';
+
+  @override
+  String get waitingToAccept => 'Waiting to accept…';
+
+  @override
+  String get yourAccountHasNoSecureBackup =>
+      'Your account has no secure backup, so older encrypted messages can\'t be recovered here.';
+
+  @override
+  String get verifyThisSessionToReadYour =>
+      'Verify this session to read your encrypted messages.';
+
+  @override
+  String get showTheKey => 'Show the key';
+
+  @override
+  String get hideTheKey => 'Hide the key';
+
+  @override
+  String thatPasswordDidntWork(Object errorText) {
+    return 'That password didn\'t work. ($errorText)';
+  }
+
+  @override
+  String get onlyDoThisIfYouHave =>
+      'Only do this if you have no other signed-in session and no recovery key or passphrase. You\'ll get a new identity and a new recovery key:';
+
+  @override
+  String get encryptedMessagesFromBeforeCantBe =>
+      '• Encrypted messages from before can\'t be read again, here or on new sessions.\n• People who verified you will see your identity changed, and can verify you again.\n• Your other sessions, if any turn up, will need verifying again.';
+
+  @override
+  String get enterYourAccountsPasswordToConfirm =>
+      'Enter your account\'s password to confirm it\'s you.';
+
+  @override
+  String get yourHomeserverWantsYouToApprove =>
+      'Your homeserver wants you to approve this on your account\'s page. Open it, approve the reset, and come back: Miscord carries on by itself.';
+
+  @override
+  String get yourHomeserverConfirmsItsYouIn =>
+      'Your homeserver confirms it\'s you in a way Miscord can\'t offer here. Your old backup is gone already; reset your identity from another Matrix app, then verify this session with its new recovery key.';
+
+  @override
+  String get waitingForYouToApproveIt =>
+      'Waiting for you to approve it on your account\'s page…';
+
+  @override
+  String get makingYourNewIdentity => 'Making your new identity…';
+
+  @override
+  String get saveYourRecoveryKey => 'Save your recovery key';
+
+  @override
+  String get makeANewRecoveryKey => 'Make a new recovery key';
+
+  @override
+  String get yourIdentityIsNewSetUp => 'Your identity is new: set up backup';
+
+  @override
+  String get setUpSecureBackup => 'Set up secure backup';
+
+  @override
+  String get yourCurrentRecoveryKeyAndPassphrase =>
+      'Your current recovery key and passphrase will stop working. Sessions already signed in keep their messages.';
+
+  @override
+  String get yourMessageKeysAreStoredOn =>
+      'Your message keys are stored on your homeserver, encrypted, so you can read your history when you sign in somewhere new. You\'ll get a recovery key to unlock them.';
+
+  @override
+  String get makeNewKey => 'Make new key';
+
+  @override
+  String get setUp => 'Set up';
+
+  @override
+  String get userVolume => 'User volume';
+
+  @override
+  String get resetVolume => 'Reset volume';
+
+  @override
+  String get resetStreamVolume => 'Reset stream volume';
+
+  @override
+  String get connectedNoMicrophone => 'Connected, no microphone';
+
+  @override
+  String get connectedNoSound => 'Connected, no sound';
+
+  @override
+  String get voiceConnected => 'Voice connected';
+
+  @override
+  String get couldntConnect => 'Couldn\'t connect';
+
+  @override
+  String get turnOffCamera => 'Turn off camera';
+
+  @override
+  String get turnOnCamera => 'Turn on camera';
+
+  @override
+  String get withoutSound => 'Without sound';
+
+  @override
+  String get withThePhonesSound => 'With the phone\'s sound';
+
+  @override
+  String get withAllSound => 'With all sound';
+
+  @override
+  String stopSharingYourScreenItsSound(Object soundError) {
+    return 'Stop sharing your screen (its sound couldn\'t be shared: $soundError)';
+  }
+
+  @override
+  String couldntShareYourScreen(Object errorText) {
+    return 'Couldn\'t share your screen: $errorText';
+  }
+
+  @override
+  String get shareYourScreen2 => 'Share your screen';
+
+  @override
+  String get youreInTheCall => 'You\'re in the call';
+
+  @override
+  String get youreInVoice => 'You\'re in voice';
+
+  @override
+  String get inACall => 'In a call';
+
+  @override
+  String get noOnesInVoice => 'No one\'s in voice';
+
+  @override
+  String get switchHere => 'Switch here';
+
+  @override
+  String get joinCall => 'Join call';
+
+  @override
+  String get inThisCall => 'In this call';
+
+  @override
+  String get joinTheCall => 'Join the call';
+
+  @override
+  String get startACall => 'Start a call';
+
+  @override
+  String get incomingCall => 'Incoming call…';
+
+  @override
+  String incomingCallIn(Object where) {
+    return 'Incoming call in $where…';
+  }
+
+  @override
+  String couldntPlay(Object filename, Object errorText) {
+    return 'Couldn\'t play $filename: $errorText';
+  }
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get couldntPlayIt => 'Couldn\'t play it';
+
+  @override
+  String get notifyThe1PersonWithThis => 'Notify the 1 person with this role';
+
+  @override
+  String notifyThePeopleWithThisRole(Object membersLength) {
+    return 'Notify the $membersLength people with this role';
+  }
+
+  @override
+  String get notifyEveryoneInThisRoom => 'Notify everyone in this room';
+
+  @override
+  String get mergeRequest => 'Merge request';
+
+  @override
+  String get pullRequest => 'Pull request';
+
+  @override
+  String yourHomeserverCantSendItLater(Object formatSendAt) {
+    return 'Your homeserver can\'t send it later, so this device will, $formatSendAt: keep Miscord running until then.';
+  }
+
+  @override
+  String message4(Object roomPrefix, Object roomName) {
+    return 'Message $roomPrefix$roomName';
+  }
+
+  @override
+  String get editingMessage => 'Editing message';
+
+  @override
+  String get uploadAFileOrMakeA => 'Upload a file or make a poll';
+
+  @override
+  String get keyboard => 'Keyboard';
+
+  @override
+  String get sendRightClickToSendLater => 'Send (right-click to send later)';
+
+  @override
+  String get editingMessageEscapeToCancelEnter =>
+      'Editing message · Escape to cancel · Enter to save';
+
+  @override
+  String get thisServerIsLockedDownFor =>
+      'This server is locked down for now. Newcomers can post once a moderator lifts it.';
+
+  @override
+  String thisServerIsLockedDownUntil(Object lockdownEnd) {
+    return 'This server is locked down until $lockdownEnd. Newcomers can post once it\'s lifted.';
+  }
+
+  @override
+  String get thisServerAsksYouToAgree =>
+      'This server asks you to agree to its rules before you post.';
+
+  @override
+  String youreTimedOutUntilYouCan(Object formatStamp) {
+    return 'You\'re timed out until $formatStamp. You can still read.';
+  }
+
+  @override
+  String youCantPostInOnlySome(Object roomPrefix, Object roomName) {
+    return 'You can\'t post in $roomPrefix$roomName. Only some roles can.';
+  }
+
+  @override
+  String liveUntil(Object formatSendAt) {
+    return 'Live until $formatSendAt';
+  }
+
+  @override
+  String get liveLocationEnded => 'Live location ended';
+
+  @override
+  String get noPlaceSentYet => 'No place sent yet';
+
+  @override
+  String lastSent(Object formatSendAt) {
+    return 'Last sent $formatSendAt';
+  }
+
+  @override
+  String get openInMaps => 'Open in maps';
+
+  @override
+  String get openMap => 'Open map';
+
+  @override
+  String welcomeTo(Object name) {
+    return 'Welcome to $name!';
+  }
+
+  @override
+  String welcomeTo2(Object name) {
+    return 'Welcome to #$name!';
+  }
+
+  @override
+  String thisIsTheStartOfS(Object name) {
+    return 'This is the start of $name\'s chat.';
+  }
+
+  @override
+  String thisIsTheStartOfThe(Object name) {
+    return 'This is the start of the #$name channel.';
+  }
+
+  @override
+  String get createThread => 'Create thread';
+
+  @override
+  String get openThread => 'Open thread';
+
+  @override
+  String get unpinMessage => 'Unpin message';
+
+  @override
+  String get pinMessage => 'Pin message';
+
+  @override
+  String get saveForLater => 'Save for later';
+
+  @override
+  String get remindMe2 => 'Remind me…';
+
+  @override
+  String get copyText => 'Copy text';
+
+  @override
+  String get copyMessageLink => 'Copy message link';
+
+  @override
+  String get reportMessage2 => 'Report message';
+
+  @override
+  String unblock3(Object displayName) {
+    return 'Unblock $displayName';
+  }
+
+  @override
+  String get waitingForTheKeyToDecrypt =>
+      'Waiting for the key to decrypt this message';
+
+  @override
+  String get sentBeforeYouJoinedWaitingFor =>
+      'Sent before you joined. Waiting for someone who was here to share it';
+
+  @override
+  String get sentBeforeYouJoinedAndNot =>
+      'Sent before you joined, and not marked as history for newcomers, so nobody can share it';
+
+  @override
+  String get sentBeforeYouJoinedHistoryHere =>
+      'Sent before you joined. History here isn\'t shared with newcomers';
+
+  @override
+  String get sentBeforeYouJoinedThoseWho =>
+      'Sent before you joined. Those who were here no longer have the keys to share it';
+
+  @override
+  String get sentBeforeYouJoinedNobodyWho =>
+      'Sent before you joined. Nobody who was here is around to share it yet';
+
+  @override
+  String get verifyThisSessionToReadMessages =>
+      'Verify this session to read messages from before it signed in';
+
+  @override
+  String get fromBeforeThisSessionSignedIn =>
+      'From before this session signed in. Set up key backup on another session to read history here';
+
+  @override
+  String get theSenderOnlySharesKeysWith =>
+      'The sender only shares keys with verified sessions: verify this one to read new messages';
+
+  @override
+  String get theSenderDidntShareThisMessage =>
+      'The sender didn\'t share this message with you';
+
+  @override
+  String get hiddenSentFromADeviceIts =>
+      'Hidden: sent from a device its owner hasn\'t verified';
+
+  @override
+  String get loadingMessage => 'Loading message…';
+
+  @override
+  String get sticker3 => 'Sticker';
+
+  @override
+  String forwardedFrom(Object who) {
+    return 'Forwarded from $who';
+  }
+
+  @override
+  String forwardedFromIn(Object who, Object room) {
+    return 'Forwarded from $who in #$room';
+  }
+
+  @override
+  String get playing2 => 'Playing';
+
+  @override
+  String get listeningTo2 => 'Listening to';
+
+  @override
+  String get thatLinkIsntAValidAddress => 'That link isn\'t a valid address.';
+
+  @override
+  String nothingOnThisDeviceOpensLinks(Object scheme) {
+    return 'Nothing on this device opens $scheme: links.';
+  }
+
+  @override
+  String get pickOne => 'Pick one';
+
+  @override
+  String pickUpTo2(Object maxSelections) {
+    return 'Pick up to $maxSelections';
+  }
+
+  @override
+  String get finalResults => 'Final results';
+
+  @override
+  String ends(Object formatSendAt) {
+    return 'Ends $formatSendAt';
+  }
+
+  @override
+  String get ending => 'Ending';
+
+  @override
+  String couldntSendThePoll(Object errorText) {
+    return 'Couldn\'t send the poll: $errorText';
+  }
+
+  @override
+  String get whatDoYouWantToAsk => 'What do you want to ask?';
+
+  @override
+  String get post => 'Post';
+
+  @override
+  String coming(Object release) {
+    return 'Coming $release';
+  }
+
+  @override
+  String get earlyAccess => 'Early Access';
+
+  @override
+  String get audio => 'Audio';
+
+  @override
+  String get video => 'Video';
+
+  @override
+  String get picture3 => 'Picture';
+
+  @override
+  String playOn(Object site) {
+    return 'Play on $site';
+  }
+
+  @override
+  String readBy2(Object readersSummary) {
+    return 'Read by $readersSummary';
+  }
+
+  @override
+  String couldntLoadNewMessages(Object errorText) {
+    return 'Couldn\'t load new messages: $errorText';
+  }
+
+  @override
+  String couldntLoadThatMessage(Object errorText) {
+    return 'Couldn\'t load that message: $errorText';
+  }
+
+  @override
+  String get messagePinned => 'Message pinned';
+
+  @override
+  String get messageUnpinned => 'Message unpinned';
+
+  @override
+  String get joinsRenamesAndServerChangesOnce =>
+      'Joins, renames and server changes, once instead of in every channel';
+
+  @override
+  String get onlyYouCanSeeThisNotes =>
+      'Only you can see this: notes, links and drafts, on all your devices';
+
+  @override
+  String get hideUserProfile => 'Hide user profile';
+
+  @override
+  String get showUserProfile => 'Show user profile';
+
+  @override
+  String get hideMemberList => 'Hide member list';
+
+  @override
+  String get showMemberList => 'Show member list';
+
+  @override
+  String get cantSearchThat => 'Can\'t search that';
+
+  @override
+  String get narrowItDownWithFromIn =>
+      'Narrow it down with from:, in:, has:, before:, after: or during:. Encrypted channels are searched on this device, as far back as it has loaded.';
+
+  @override
+  String get searchDidntWork => 'Search didn\'t work';
+
+  @override
+  String get nothingFound => 'Nothing found';
+
+  @override
+  String get tryOtherWordsOrAWider => 'Try other words, or a wider search.';
+
+  @override
+  String get pickADayAndTime => 'Pick a day and time…';
+
+  @override
+  String get thisDeviceCantReadItBut =>
+      'This device can\'t read it, but it will still be sent.';
+
+  @override
+  String get couldntSendIt2 => 'Couldn\'t send it';
+
+  @override
+  String get replyInThread => 'Reply in thread';
+
+  @override
+  String get unfollowThread => 'Unfollow thread';
+
+  @override
+  String get followThreadEveryReplyNotifies =>
+      'Follow thread: every reply notifies';
+
+  @override
+  String get isTyping => ' is typing…';
+
+  @override
+  String get editCropDrawHideAPart => 'Edit: crop, draw, hide a part';
+
+  @override
+  String get describeItAltText => 'Describe it (alt text)';
+
+  @override
+  String get changeItsDescription => 'Change its description';
+
+  @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
+  String version(Object label) {
+    return 'Version $label';
+  }
+
+  @override
+  String get whatsNewInEachVersion => 'What\'s new in each version';
+
+  @override
+  String whatsNewInAndEachVersion(Object version) {
+    return 'What\'s new in $version, and each version before';
+  }
+
+  @override
+  String get copyright2026AaronNixonAndContributors =>
+      'Copyright © 2026 Aaron Nixon and contributors. MIT licence.';
+
+  @override
+  String get backgroundForEveryone => 'Background for everyone';
+
+  @override
+  String get yourBackground => 'Your background';
+
+  @override
+  String shownBehindSMessagesForEveryone(Object roomName) {
+    return 'Shown behind $roomName\'s messages for everyone in Miscord, unless they set their own or turn backgrounds off.';
+  }
+
+  @override
+  String shownBehindSMessagesForYou(Object roomName) {
+    return 'Shown behind $roomName\'s messages for you, over the server\'s, on each of your devices.';
+  }
+
+  @override
+  String get chooseAPicture => 'Choose a picture';
+
+  @override
+  String get changePicture => 'Change picture';
+
+  @override
+  String get inYourDownloadsWhereYourFile2 =>
+      'In your Downloads, where your file manager and other apps find them';
+
+  @override
+  String yesterdayAt(Object at) {
+    return 'Yesterday at $at';
+  }
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String get aMinuteAgo => 'A minute ago';
+
+  @override
+  String get anHourAgo => 'An hour ago';
+
+  @override
+  String get restartToUpdate => 'Restart to update';
+
+  @override
+  String get update => 'Update';
+
+  @override
+  String get yourTagsOnlyYouSeeThem => 'Your tags: only you see them';
+
+  @override
+  String get addATag => 'Add a tag';
+
+  @override
+  String couldntSaveYourTags(Object errorText) {
+    return 'Couldn\'t save your tags: $errorText';
+  }
+
+  @override
+  String get onlyInAnotherServer => 'Only in another server';
+
+  @override
+  String get thatsAsManyAsOnePerson => 'That\'s as many as one person can have';
+
+  @override
+  String get aNewTagSuchAsKnows => 'A new tag, such as \"Knows Rust\"';
 }

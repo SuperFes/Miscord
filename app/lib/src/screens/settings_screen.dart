@@ -169,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
         ],
-        _sectionHeading(context, 'User settings', small: true),
+        _sectionHeading(context, context.l.userSettings, small: true),
         if (onEditProfile case final onEdit?)
           _LinkTile(
             icon: Icons.badge_outlined,
@@ -203,7 +203,7 @@ class SettingsScreen extends StatelessWidget {
           icon: Icons.shield_outlined,
           title: context.l.accountSecurity,
           subtitle: context.l.whereYoureSignedInSecureBackup,
-          onTap: () => _open(context, 'Account & security', [
+          onTap: () => _open(context, context.l.accountSecurity, [
             _LinkTile(
               icon: Icons.devices_rounded,
               title: context.l.sessions,
@@ -218,9 +218,7 @@ class SettingsScreen extends StatelessWidget {
               _LinkTile(
                 icon: Icons.key_rounded,
                 title: context.l.secureBackup,
-                subtitle: recovery == Recovery.disabled
-                    ? 'Off: set it up to keep your encrypted messages when you sign in somewhere new'
-                    : 'On. Make a new recovery key if you lost yours or think someone else has it',
+                subtitle: recovery == Recovery.disabled ? context.l.offSetItUpToKeep : context.l.onMakeANewRecoveryKey,
                 onTap: () => showDialog<void>(
                   context: context,
                   barrierDismissible: false,
@@ -231,7 +229,7 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.drive_file_move_outlined,
               title: context.l.yourData,
               subtitle: context.l.downloadItBringItInOr,
-              onTap: () => _open(context, 'Your data', [
+              onTap: () => _open(context, context.l.yourData, [
                 AccountDataSection(client: client),
                 const SizedBox(height: 32),
                 HandoverSection(
@@ -253,7 +251,7 @@ class SettingsScreen extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 16),
-        _sectionHeading(context, 'App settings', small: true),
+        _sectionHeading(context, context.l.appSettings, small: true),
         if (appearance != null)
           _LinkTile(
             icon: Icons.palette_outlined,
@@ -299,7 +297,7 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.power_settings_new_rounded,
             title: context.l.startupTray,
             subtitle: context.l.openingMiscordWhenYouLogIn,
-            onTap: () => _open(context, 'Startup & tray', [const TraySection()]),
+            onTap: () => _open(context, context.l.startupTray, [const TraySection()]),
           ),
         if (Platform.isLinux || Platform.isWindows)
           _LinkTile(
@@ -312,8 +310,8 @@ class SettingsScreen extends StatelessWidget {
           icon: Icons.chat_bubble_outline_rounded,
           title: context.l.messages,
           subtitle: Platform.isAndroid
-              ? 'Uploads, where downloads go, and spelling and grammar in the message box'
-              : 'Uploads, and spelling and grammar in the message box',
+              ? context.l.uploadsWhereDownloadsGoAndSpelling
+              : context.l.uploadsAndSpellingAndGrammarIn,
           onTap: () => _open(context, 'Messages', [
             const UploadSection(),
             if (Platform.isAndroid) ...[const SizedBox(height: 32), const DownloadSection()],
@@ -489,13 +487,12 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const SizedBox(height: 24),
         _VipList(client: widget.client),
         const SizedBox(height: 24),
-        _heading(context, 'When Miscord is closed', small: true),
+        _heading(context, context.l.whenMiscordIsClosed, small: true),
         if (!_supported)
           Text(
             !kIsWeb && Platform.isIOS
-                ? 'On iPhone, messages notify you while Miscord is open, and for a little while after you leave '
-                      'it, until iOS puts it to sleep. Event reminders still come, as they\'re set ahead of time.'
-                : 'On this device notifications show while Miscord is running.',
+                ? context.l.onIphoneMessagesNotifyYouWhile
+                : context.l.onThisDeviceNotificationsShowWhile,
             style: TextStyle(color: c.textMuted, height: 1.4),
           )
         else if (delivery == null)
@@ -522,7 +519,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                     ),
                     subtitle: Text(
                       d == Delivery.unifiedPush && _distributors.isEmpty
-                          ? 'Install a UnifiedPush distributor, such as ntfy from F-Droid or Google Play, to use this.'
+                          ? context.l.installAUnifiedpushDistributorSuchAs
                           : d.detail,
                       style: TextStyle(color: c.textMuted, height: 1.3),
                     ),
@@ -719,18 +716,18 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         _sectionHeading(context, 'Defaults', small: true),
         Text(context.l.forConversationsYouHaventChosenA, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 8),
-        level('Direct messages', true, d.direct),
-        level('Group DMs and channels', false, d.group),
+        level(context.l.directMessages, true, d.direct),
+        level(context.l.groupDmsAndChannels, false, d.group),
         const SizedBox(height: 8),
         ReactionNotifySetting(account: ClientAccountSettings(widget.client, reactionNotifyKind)),
         if (_cadence case final cadence?) ...[
           const SizedBox(height: 24),
-          _sectionHeading(context, 'How often', small: true),
+          _sectionHeading(context, context.l.howOften, small: true),
           Text(context.l.whetherEachMessageAlertsOrA, style: TextStyle(color: c.textMuted, height: 1.4)),
           const SizedBox(height: 8),
           for (final (label, direct, value) in [
-            ('Direct messages', true, cadence.direct),
-            ('Group DMs and channels', false, cadence.default_),
+            (context.l.directMessages, true, cadence.direct),
+            (context.l.groupDmsAndChannels, false, cadence.default_),
           ])
             Row(
               children: [
@@ -899,7 +896,7 @@ class _QuietWhileActiveSettingState extends State<_QuietWhileActiveSetting> {
             for (final m in QuietWhileActive.choices)
               DropdownMenuItem(
                 value: m,
-                child: Text(m == 0 ? 'Off' : 'Active in the last $m min', style: TextStyle(color: c.text)),
+                child: Text(m == 0 ? context.l.off : context.l.activeInTheLastMin(m), style: TextStyle(color: c.text)),
               ),
           ],
           onChanged: (m) {
@@ -1187,23 +1184,14 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             context.l.syncWithDesktop,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
-          subtitle: detail(
-            syncing
-                ? 'Dark or light as your desktop is. Pick a theme for each.'
-                : 'Turn on to go dark or light with your desktop.',
-          ),
+          subtitle: detail(syncing ? context.l.darkOrLightAsYourDesktop : context.l.turnOnToGoDarkOr),
         ),
-        gallery(syncing ? 'When it\'s dark' : 'Dark', Brightness.dark),
-        gallery(syncing ? 'When it\'s light' : 'Light', Brightness.light),
+        gallery(syncing ? context.l.whenItsDark : context.l.dark, Brightness.dark),
+        gallery(syncing ? context.l.whenItsLight : context.l.light, Brightness.light),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: detail(
-                'Add your own themes as JSON files in the themes folder: a name and colours, at least '
-                'background, foreground and accent, or a gradient.',
-              ),
-            ),
+            Expanded(child: detail(context.l.addYourOwnThemesAsJson)),
             const SizedBox(width: 12),
             TextButton.icon(
               onPressed: _addThemeFile,
@@ -1224,7 +1212,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           ],
         ),
         const SizedBox(height: 20),
-        _sectionHeading(context, 'Accent colour', small: true),
+        _sectionHeading(context, context.l.accentColour2, small: true),
         RadioGroup<AccentSource>(
           groupValue: s.accent,
           onChanged: (source) {
@@ -1245,7 +1233,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
                 value: AccentSource.desktop,
                 enabled: desktopAccent != null,
                 title: Text(context.l.yourDesktops, style: TextStyle(color: c.text)),
-                subtitle: desktopAccent == null ? detail('Your desktop doesn\'t share an accent colour.') : null,
+                subtitle: desktopAccent == null ? detail(context.l.yourDesktopDoesntShareAnAccent) : null,
                 secondary: desktopAccent == null ? null : _Dot(color: desktopAccent),
               ),
               RadioListTile<AccentSource>(
@@ -1263,7 +1251,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               enabled: true,
               value: s.customAccent == null ? null : hexColor(s.customAccent!),
               text: _accentText,
-              noneLabel: 'The theme\'s',
+              noneLabel: context.l.theThemes,
               onChanged: (hex) => switch (parseHexColor(hex)) {
                 final color? => appearance.setAccent(AccentSource.custom, custom: color),
                 null => appearance.setAccent(AccentSource.theme),
@@ -1272,14 +1260,14 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           ),
         if (widget.appIcons case final setter?) ...[
           const SizedBox(height: 20),
-          _sectionHeading(context, 'App icon', small: true),
-          detail('How Miscord looks in your app menu and launcher.'),
+          _sectionHeading(context, context.l.appIcon, small: true),
+          detail(context.l.howMiscordLooksInYourApp),
           const SizedBox(height: 12),
           AppIconPicker(setter: setter),
         ],
         const SizedBox(height: 20),
         _sectionHeading(context, 'Shapes', small: true),
-        detail('How icons, avatars, buttons and panels are cut, on this device.'),
+        detail(context.l.howIconsAvatarsButtonsAndPanels),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -1290,7 +1278,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (final (style, name, like) in const [
+                for (final (style, name, like) in [
                   (ShapeStyle.round, 'Round', 'Like Element'),
                   (ShapeStyle.rounded, 'Rounded', 'Like Discord'),
                   (ShapeStyle.squircle, 'Squircle', 'Smooth corners'),
@@ -1313,7 +1301,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         ),
         const SizedBox(height: 20),
         _sectionHeading(context, 'Chat', small: true),
-        detail('How messages are laid out, on this device.'),
+        detail(context.l.howMessagesAreLaidOutOn),
         const SizedBox(height: 12),
         const ChatPreview(),
         const SizedBox(height: 12),
@@ -1332,13 +1320,13 @@ class _AppearanceSectionState extends State<AppearanceSection> {
                 contentPadding: EdgeInsets.zero,
                 value: MessageDensity.cozy,
                 title: Text(context.l.cozy, style: TextStyle(color: c.text)),
-                subtitle: detail('Avatars, with names above the messages.'),
+                subtitle: detail(context.l.avatarsWithNamesAboveTheMessages),
               ),
               RadioListTile<MessageDensity>(
                 contentPadding: EdgeInsets.zero,
                 value: MessageDensity.compact,
                 title: Text(context.l.compact, style: TextStyle(color: c.text)),
-                subtitle: detail('More on screen: a line each, with the time and name beside it.'),
+                subtitle: detail(context.l.moreOnScreenALineEach),
               ),
             ],
           ),
@@ -1393,8 +1381,8 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           onChanged: appearance.setGroupSpacing,
         ),
         const SizedBox(height: 20),
-        _sectionHeading(context, 'Other people\'s flair', small: true),
-        detail('What people choose to stand out with. Turned off, it isn\'t shown to you, anywhere in Miscord.'),
+        _sectionHeading(context, context.l.otherPeoplesFlair, small: true),
+        detail(context.l.whatPeopleChooseToStandOut),
         for (final flair in Flair.values)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -1407,7 +1395,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         _sectionHeading(context, 'Accessibility', small: true),
         _SliderSetting(
           label: context.l.saturation,
-          detail: 'Less colour everywhere in Miscord: names, roles, themes and pictures.',
+          detail: context.l.lessColourEverywhereInMiscordNames,
           value: s.saturation * 100,
           min: 0,
           max: 100,
@@ -1429,8 +1417,8 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           ),
           subtitle: Text(
             !s.reduceMotion && (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-                ? 'On, because your system asks for less motion.'
-                : 'Avatar decorations and other flair stay still, and fewer things slide and fade.',
+                ? context.l.onBecauseYourSystemAsksFor
+                : context.l.avatarDecorationsAndOtherFlairStay,
             style: TextStyle(color: c.textMuted),
           ),
         ),
@@ -1456,7 +1444,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           key: const ValueKey('shown-backgrounds'),
           segments: [
             (value: ShownBackgrounds.all, label: 'All', icon: null),
-            (value: ShownBackgrounds.mine, label: 'Only mine', icon: null),
+            (value: ShownBackgrounds.mine, label: context.l.onlyMine, icon: null),
             (value: ShownBackgrounds.none, label: 'None', icon: null),
           ],
           selected: s.backgrounds,
@@ -1779,10 +1767,8 @@ class _PrivacySectionState extends State<PrivacySection> {
               contentPadding: EdgeInsets.zero,
               value: on,
               onChanged: (on) => setSecureScreen(on),
-              title: title('Screen security'),
-              subtitle: detail(
-                'No screenshots or screen recordings of Miscord, and a blank card for it in the app switcher.',
-              ),
+              title: title(context.l.screenSecurity),
+              subtitle: detail(context.l.noScreenshotsOrScreenRecordingsOf),
             ),
           ),
         if (Theme.of(context).platform case TargetPlatform.android || TargetPlatform.iOS)
@@ -1793,11 +1779,8 @@ class _PrivacySectionState extends State<PrivacySection> {
               contentPadding: EdgeInsets.zero,
               value: on,
               onChanged: (on) => setIncognitoKeyboard(on),
-              title: title('Incognito keyboard'),
-              subtitle: detail(
-                'Asks the keyboard not to learn from or suggest what you type in messages and searches. Most '
-                'keyboards go along with it.',
-              ),
+              title: title(context.l.incognitoKeyboard),
+              subtitle: detail(context.l.asksTheKeyboardNotToLearn),
             ),
           ),
         ValueListenableBuilder(
@@ -1807,11 +1790,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setBlurStrangerPictures(on),
-            title: title('Blur pictures from strangers'),
-            subtitle: detail(
-              'In DMs from people you share no server with, pictures and videos stay blurred till you tap them. '
-              'Kept on this device.',
-            ),
+            title: title(context.l.blurPicturesFromStrangers),
+            subtitle: detail(context.l.inDmsFromPeopleYouShare),
           ),
         ),
         const SizedBox(height: 8),
@@ -1819,11 +1799,8 @@ class _PrivacySectionState extends State<PrivacySection> {
           contentPadding: EdgeInsets.zero,
           value: _settings.readReceipts,
           onChanged: (on) => _set(_with(readReceipts: on)),
-          title: title('Send read receipts'),
-          subtitle: detail(
-            'Others see how far you\'ve read. Turned off, your receipts are private: your other devices still '
-            'know what you\'ve read, nobody else does.',
-          ),
+          title: title(context.l.sendReadReceipts),
+          subtitle: detail(context.l.othersSeeHowFarYouveRead),
         ),
         ValueListenableBuilder(
           valueListenable: showReadReceipts,
@@ -1831,19 +1808,16 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setShowReadReceipts(on),
-            title: title('Show read receipts'),
-            subtitle: detail(
-              'Little faces beside messages show who has read up to there. Just on this device; it doesn\'t '
-              'change what others see of you.',
-            ),
+            title: title(context.l.showReadReceipts),
+            subtitle: detail(context.l.littleFacesBesideMessagesShowWho),
           ),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _settings.typing,
           onChanged: (on) => _set(_with(typing: on)),
-          title: title('Show when you\'re typing'),
-          subtitle: detail('Others see "typing…" while you write a message.'),
+          title: title(context.l.showWhenYoureTyping),
+          subtitle: detail(context.l.othersSeeTypingWhileYouWrite),
         ),
         ListenableBuilder(
           listenable: Listenable.merge([gifsEnabled, chosenGifProvider]),
@@ -1852,9 +1826,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             final provider = gifProvider;
             final available = availableGifProviders;
             final what = provider == null
-                ? 'See the GIFs others send.'
-                : 'Search GIFs and stickers, and see the ones others send. What you search for goes to '
-                      '${provider.label}.';
+                ? context.l.seeTheGifsOthersSend
+                : context.l.searchGifsAndStickersAndSee(provider.label);
 
             return Column(
               children: [
@@ -1862,16 +1835,13 @@ class _PrivacySectionState extends State<PrivacySection> {
                   contentPadding: EdgeInsets.zero,
                   value: on,
                   onChanged: (on) => setGifsEnabled(on),
-                  title: title(available.length == 1 ? 'GIFs from ${provider!.label}' : 'GIFs'),
-                  subtitle: detail(
-                    '$what The site a GIF comes from sees your device\'s address when it loads. Turned off, GIFs '
-                    'show as links.',
-                  ),
+                  title: title(available.length == 1 ? context.l.gifsFrom(provider!.label) : 'GIFs'),
+                  subtitle: detail(context.l.theSiteAGifComesFrom(what)),
                 ),
                 if (on && provider != null && available.length > 1)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: title('Search GIFs on'),
+                    title: title(context.l.searchGifsOn),
                     trailing: DropdownButton<GifProvider>(
                       key: const ValueKey('gif-provider'),
                       value: provider,
@@ -1891,11 +1861,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setCodeCardsEnabled(on),
-            title: title('Cards for links to code'),
-            subtitle: detail(
-              'Issues, pull requests, commits and lines of code on GitHub, GitLab and Codeberg show as cards. '
-              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.cardsForLinksToCode),
+            subtitle: detail(context.l.issuesPullRequestsCommitsAndLines),
           ),
         ),
         ValueListenableBuilder(
@@ -1904,11 +1871,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setLinkedMediaEnabled(on),
-            title: title('Play linked videos and songs'),
-            subtitle: detail(
-              'Links straight to a video or audio file (.mp4, .webm, .mp3…) get a player in the message. '
-              'Nothing is fetched until you press play; then the site sees your device\'s address.',
-            ),
+            title: title(context.l.playLinkedVideosAndSongs),
+            subtitle: detail(context.l.linksStraightToAVideoOr),
           ),
         ),
         ValueListenableBuilder(
@@ -1917,11 +1881,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setCardVideosAutoplay(on),
-            title: title('Play videos in posts by themselves'),
-            subtitle: detail(
-              'Videos play once and GIFs loop, without sound, while they\'re on screen; tap one for sound. Store trailers wait for play. '
-              'Off, nothing is fetched until you press play.',
-            ),
+            title: title(context.l.playVideosInPostsByThemselves),
+            subtitle: detail(context.l.videosPlayOnceAndGifsLoop),
           ),
         ),
         ValueListenableBuilder(
@@ -1930,11 +1891,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setBlueskyPostsEnabled(on),
-            title: title('Bluesky posts'),
-            subtitle: detail(
-              'Links to Bluesky posts show the post, its pictures and video. '
-              'Miscord asks Bluesky about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.blueskyPosts),
+            subtitle: detail(context.l.linksToBlueskyPostsShowThe),
           ),
         ),
         ValueListenableBuilder(
@@ -1943,12 +1901,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setFediversePostsEnabled(on),
-            title: title('Fediverse posts: Mastodon, Lemmy, Misskey, Pixelfed, PeerTube'),
-            subtitle: detail(
-              'Links to posts on Mastodon, Lemmy, PieFed, Misskey, Pixelfed and servers like them, and to PeerTube videos, '
-              'show the post, its pictures and video. '
-              'Miscord asks the post\'s server about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.fediversePostsMastodonLemmyMisskeyPixelfed),
+            subtitle: detail(context.l.linksToPostsOnMastodonLemmy),
           ),
         ),
         ValueListenableBuilder(
@@ -1957,11 +1911,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setStreamableEnabled(on),
-            title: title('Streamable videos'),
-            subtitle: detail(
-              'Links to Streamable videos play in the message. '
-              'Miscord asks Streamable about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.streamableVideos),
+            subtitle: detail(context.l.linksToStreamableVideosPlayIn),
           ),
         ),
         ValueListenableBuilder(
@@ -1970,11 +1921,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setEmbedCardsEnabled(on),
-            title: title('YouTube, Vimeo, TikTok, Twitch, Medal, Spotify, SoundCloud and Bandcamp'),
-            subtitle: detail(
-              'Links show the video or song\'s picture, title and who made it; play opens it on the site. '
-              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.youtubeVimeoTiktokTwitchMedalSpotify),
+            subtitle: detail(context.l.linksShowTheVideoOrSongs),
           ),
         ),
         FutureBuilder<bool>(
@@ -1990,12 +1938,8 @@ class _PrivacySectionState extends State<PrivacySection> {
                       contentPadding: const EdgeInsets.only(left: 16),
                       value: on,
                       onChanged: cardsOn ? (on) => setEmbedPlayers(on) : null,
-                      title: title('Play them in Miscord'),
-                      subtitle: detail(
-                        'Play starts the site\'s own player in the message instead of opening the site. The site '
-                        'sees your device\'s address, as it would in a browser; nothing it stores is kept from one '
-                        'play to the next.',
-                      ),
+                      title: title(context.l.playThemInMiscord),
+                      subtitle: detail(context.l.playStartsTheSitesOwnPlayer),
                     ),
                   ),
                 ),
@@ -2006,11 +1950,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setXPostsEnabled(on),
-            title: title('X (Twitter) posts'),
-            subtitle: detail(
-              'Links to X posts show who wrote them and what they say. '
-              'Miscord asks about each link itself, so whoever it asks sees your device\'s address and the link.',
-            ),
+            title: title(context.l.xTwitterPosts),
+            subtitle: detail(context.l.linksToXPostsShowWho),
           ),
         ),
         ValueListenableBuilder(
@@ -2021,11 +1962,8 @@ class _PrivacySectionState extends State<PrivacySection> {
               contentPadding: const EdgeInsets.only(left: 16),
               value: on,
               onChanged: xOn ? (on) => setXViaFxTwitter(on) : null,
-              title: title('Pictures and video through FxTwitter'),
-              subtitle: detail(
-                'X only shares a post\'s text for free. FxTwitter, a third-party service, has its pictures, video and '
-                'counts, so Miscord asks it first; off, only X is asked.',
-              ),
+              title: title(context.l.picturesAndVideoThroughFxtwitter),
+              subtitle: detail(context.l.xOnlySharesAPostsText),
             ),
           ),
         ),
@@ -2036,12 +1974,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setInstagramPostsEnabled(on),
-            title: title('Instagram posts'),
-            subtitle: detail(
-              'Links to Instagram posts and reels show who posted them, the caption, pictures and video, from the page '
-              'Instagram makes for other sites to show a post on. Miscord asks Instagram about each link itself, so '
-              'Instagram sees your device\'s address and the link.',
-            ),
+            title: title(context.l.instagramPosts),
+            subtitle: detail(context.l.linksToInstagramPostsAndReels),
           ),
         ),
         ValueListenableBuilder(
@@ -2050,11 +1984,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setTumblrPostsEnabled(on),
-            title: title('Tumblr posts'),
-            subtitle: detail(
-              'Links to Tumblr posts show the post, its pictures and video. '
-              'Miscord asks Tumblr about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.tumblrPosts),
+            subtitle: detail(context.l.linksToTumblrPostsShowThe),
           ),
         ),
         ValueListenableBuilder(
@@ -2063,11 +1994,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setArtCardsEnabled(on),
-            title: title('Pinterest, DeviantArt and pixiv'),
-            subtitle: detail(
-              'Links to pins and artwork show the picture, its title and who made it. '
-              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.pinterestDeviantartAndPixiv),
+            subtitle: detail(context.l.linksToPinsAndArtworkShow),
           ),
         ),
         ValueListenableBuilder(
@@ -2080,10 +2008,7 @@ class _PrivacySectionState extends State<PrivacySection> {
               value: on,
               onChanged: artOn ? (on) => setPixivViaProxy(on) : null,
               title: title('pixiv pictures through pixiv.re'),
-              subtitle: detail(
-                'pixiv only shows its pictures on its own pages. pixiv.re, a third-party service, fetches them for '
-                'other apps, so it sees your device\'s address and the picture; off, pixiv cards have no pictures.',
-              ),
+              subtitle: detail(context.l.pixivOnlyShowsItsPicturesOn),
             ),
           ),
         ),
@@ -2094,12 +2019,8 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setStoreCardsEnabled(on),
-            title: title('Game stores'),
-            subtitle: detail(
-              'Links to games on Steam, Epic, GOG, Xbox, PlayStation, Nintendo, Humble, itch.io and GamersGate show '
-              'the price where you are, a sale and when it ends, the reviews and where it plays. Miscord asks the '
-              'store about each link itself, so it sees your device\'s address and the link.',
-            ),
+            title: title(context.l.gameStores),
+            subtitle: detail(context.l.linksToGamesOnSteamEpic),
           ),
         ),
         ValueListenableBuilder(
@@ -2109,20 +2030,12 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setAppCardsEnabled(on),
-            title: title('App stores'),
-            subtitle: detail(
-              'Links to apps on the App Store, Flathub, the Snap Store, F-Droid, IzzyOnDroid, Homebrew, the AUR, '
-              'Open VSX and JetBrains Marketplace show the app\'s icon, who makes it, its version, rating and '
-              'screenshots, and how to install it. Miscord asks the store about each link itself, so it sees your '
-              'device\'s address and the link. Microsoft Store apps come with the game stores.',
-            ),
+            title: title(context.l.appStores),
+            subtitle: detail(context.l.linksToAppsOnTheApp),
           ),
         ),
         const SizedBox(height: 8),
-        detail(
-          'Reddit and Imgur only answer apps with a key of their own. Bring yours and their posts show as cards '
-          'too, asked from your device with your key; without one, their links get the ordinary preview.',
-        ),
+        detail(context.l.redditAndImgurOnlyAnswerApps),
         _SiteKeyTile(
           site: 'Reddit',
           label: context.l.redditAppId,
@@ -2142,7 +2055,7 @@ class _PrivacySectionState extends State<PrivacySection> {
               'its Client ID. The client secret isn\'t needed.',
         ),
         const SizedBox(height: 16),
-        _sectionHeading(context, 'Link previews', small: true),
+        _sectionHeading(context, context.l.linkPreviews, small: true),
         RadioGroup<PreviewLinks>(
           groupValue: _settings.linkPreviews,
           onChanged: (p) {
@@ -2150,7 +2063,7 @@ class _PrivacySectionState extends State<PrivacySection> {
           },
           child: Column(
             children: [
-              for (final (value, label, text) in const [
+              for (final (value, label, text) in [
                 (PreviewLinks.off, 'Off', 'Links show as plain links.'),
                 (
                   PreviewLinks.unencrypted,
@@ -2175,17 +2088,17 @@ class _PrivacySectionState extends State<PrivacySection> {
           ),
         ),
         const SizedBox(height: 16),
-        _sectionHeading(context, 'Who can invite you', small: true),
+        _sectionHeading(context, context.l.whoCanInviteYou, small: true),
         InviteRulesSection(client: widget.client),
         const SizedBox(height: 16),
         _sectionHeading(context, 'Encryption', small: true),
         VerifiedSessionsOnlyTile(client: widget.client),
         const SizedBox(height: 16),
-        _sectionHeading(context, 'Blocked people', small: true),
+        _sectionHeading(context, context.l.blockedPeople, small: true),
         ValueListenableBuilder(
           valueListenable: blocking,
           builder: (context, blocked, _) => blocked.isEmpty
-              ? detail('Nobody. Block someone from their profile, the member list or one of their messages.')
+              ? detail(context.l.nobodyBlockSomeoneFromTheirProfile)
               : Column(
                   children: [
                     for (final userId in [...blocked]..sort())
@@ -2203,12 +2116,8 @@ class _PrivacySectionState extends State<PrivacySection> {
                 ),
         ),
         const SizedBox(height: 16),
-        _sectionHeading(context, 'History for newcomers', small: true),
-        detail(
-          'Someone who joins a channel after you can\'t read what was said before. Their Miscord asks the people who '
-          'were there for it, and yours can send it: only for channels that share history with new members, and only '
-          'to a device its owner has verified.',
-        ),
+        _sectionHeading(context, context.l.historyForNewcomers, small: true),
+        detail(context.l.someoneWhoJoinsAChannelAfter),
         RadioGroup<SendHistory>(
           groupValue: _settings.sendHistory,
           onChanged: (h) {
@@ -2216,7 +2125,7 @@ class _PrivacySectionState extends State<PrivacySection> {
           },
           child: Column(
             children: [
-              for (final (value, label, text) in const [
+              for (final (value, label, text) in [
                 (
                   SendHistory.automatically,
                   'Send it automatically',
@@ -2300,34 +2209,26 @@ class _TraySectionState extends State<TraySection> {
             contentPadding: EdgeInsets.zero,
             value: start?.atLogin ?? false,
             onChanged: start == null ? null : (on) => _setStart(atLogin: on),
-            title: title('Open Miscord when you log in'),
-            subtitle: detail('So messages and calls reach you without opening it.'),
+            title: title(context.l.openMiscordWhenYouLogIn),
+            subtitle: detail(context.l.soMessagesAndCallsReachYou),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: start?.hidden ?? false,
             onChanged: start?.atLogin ?? false ? (on) => _setStart(hidden: on) : null,
-            title: title('Start in the tray'),
-            subtitle: detail(
-              tray
-                  ? 'When it opens at login, Miscord waits in the system tray instead of opening a window.'
-                  : 'When it opens at login, Miscord waits in the system tray instead of opening a window, '
-                        'once there\'s a tray.',
-            ),
+            title: title(context.l.startInTheTray),
+            subtitle: detail(tray ? context.l.whenItOpensAtLoginMiscord : context.l.whenItOpensAtLoginMiscord2),
           ),
           const SizedBox(height: 16),
-          _sectionHeading(context, 'System tray', small: true),
+          _sectionHeading(context, context.l.systemTray, small: true),
           ValueListenableBuilder(
             valueListenable: closeToTray,
             builder: (context, on, _) => SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: on,
               onChanged: setCloseToTray,
-              title: title('Close to the tray'),
-              subtitle: detail(
-                'Closing the window keeps Miscord running in the system tray, for notifications and calls. '
-                'Quit from the tray\'s menu.',
-              ),
+              title: title(context.l.closeToTheTray),
+              subtitle: detail(context.l.closingTheWindowKeepsMiscordRunning),
             ),
           ),
           if (!tray)
@@ -2463,21 +2364,17 @@ class _DownloadSectionState extends State<DownloadSection> {
           },
           child: Column(
             children: [
-              option(
-                DownloadPlace.downloads,
-                'Download/Miscord',
-                'In your Downloads, where your file manager finds them',
-              ),
+              option(DownloadPlace.downloads, 'Download/Miscord', context.l.inYourDownloadsWhereYourFile),
               option(
                 DownloadPlace.folder,
-                'A folder you pick',
+                context.l.aFolderYouPick,
                 !folder
-                    ? 'Every download goes there'
+                    ? context.l.everyDownloadGoesThere
                     : _folder == null
-                    ? 'The folder is gone, or Miscord may no longer use it: pick another'
+                    ? context.l.theFolderIsGoneOrMiscord
                     : 'Now: $_folder',
               ),
-              option(DownloadPlace.ask, 'Ask each time', 'Choose the place for every file'),
+              option(DownloadPlace.ask, context.l.askEachTime, context.l.chooseThePlaceForEveryFile),
             ],
           ),
         ),
@@ -2547,14 +2444,13 @@ class _SpellingSectionState extends State<SpellingSection> {
               contentPadding: EdgeInsets.zero,
               value: settings.spelling && !noDictionaries,
               onChanged: noDictionaries ? null : (on) => setSpellingSettings(settings.copyWith(spelling: on)),
-              title: title('Check spelling'),
+              title: title(context.l.checkSpelling),
               subtitle: detail(
                 !checksHere
-                    ? 'Misspelled words are underlined as you type, by your keyboard\'s spell checker.'
+                    ? context.l.misspelledWordsAreUnderlinedAsYou
                     : noDictionaries
-                    ? 'No dictionaries are installed. Install Hunspell dictionaries for your language (often a '
-                          'package called hunspell-en or similar), then restart Miscord.'
-                    : 'Misspelled words are underlined in red as you type; right-click one for suggestions.',
+                    ? context.l.noDictionariesAreInstalledInstallHunspell
+                    : context.l.misspelledWordsAreUnderlinedInRed,
               ),
             ),
             if (checksHere && _languages.length > 1)
@@ -2575,13 +2471,9 @@ class _SpellingSectionState extends State<SpellingSection> {
                 contentPadding: EdgeInsets.zero,
                 value: settings.grammar && _grammar,
                 onChanged: _grammar ? (on) => setSpellingSettings(settings.copyWith(grammar: on)) : null,
-                title: title('Check grammar'),
+                title: title(context.l.checkGrammar),
                 subtitle: detail(
-                  _grammar
-                      ? 'Grammar and style are underlined in blue, by Harper, in English. It runs on this '
-                            'computer; nothing is sent anywhere.'
-                      : 'Install Harper (harper-ls) to have grammar checked too, in English. It runs on this '
-                            'computer; nothing is sent anywhere.',
+                  _grammar ? context.l.grammarAndStyleAreUnderlinedIn : context.l.installHarperHarperLsToHave,
                 ),
               ),
           ],
@@ -2985,14 +2877,17 @@ class _SiteKeyTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(label),
         subtitle: Text(
-          value == null ? 'Not set: $site links get the ordinary preview' : 'Set: $site posts show as cards',
+          value == null ? context.l.notSetLinksGetTheOrdinary(site) : context.l.setPostsShowAsCards(site),
           style: TextStyle(color: c.textMuted),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (value != null) TextButton(onPressed: () => onSave(null), child: Text(context.l.remove2)),
-            TextButton(onPressed: () => _edit(context), child: Text(value == null ? 'Add' : 'Change')),
+            TextButton(
+              onPressed: () => _edit(context),
+              child: Text(value == null ? context.l.add2 : context.l.change2),
+            ),
           ],
         ),
       ),

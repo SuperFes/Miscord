@@ -340,7 +340,7 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
       builder: (context, _) {
         final current = _current;
         return AlertDialog(
-          title: Text(widget.everyone ? 'Background for everyone' : 'Your background'),
+          title: Text(widget.everyone ? context.l.backgroundForEveryone : context.l.yourBackground),
           content: SizedBox(
             width: 420,
             child: Column(
@@ -349,10 +349,8 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
               children: [
                 Text(
                   widget.everyone
-                      ? 'Shown behind ${widget.roomName}\'s messages for everyone in Miscord, unless they set their '
-                            'own or turn backgrounds off.'
-                      : 'Shown behind ${widget.roomName}\'s messages for you, over the server\'s, on each of your '
-                            'devices.',
+                      ? context.l.shownBehindSMessagesForEveryone(widget.roomName)
+                      : context.l.shownBehindSMessagesForYou(widget.roomName),
                   style: TextStyle(color: c.textMuted, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
@@ -404,7 +402,7 @@ class _BackgroundDialogState extends State<_BackgroundDialog> {
             TextButton(
               key: const ValueKey('background-choose'),
               onPressed: _busy ? null : _choose,
-              child: Text(current == null ? 'Choose a picture' : 'Change picture'),
+              child: Text(current == null ? context.l.chooseAPicture : context.l.changePicture),
             ),
             TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close)),
           ],

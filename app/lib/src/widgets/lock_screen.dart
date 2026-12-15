@@ -199,11 +199,11 @@ class _LockScreenState extends State<LockScreen> {
     final String message;
     if (wait != null) {
       final seconds = wait.difference(DateTime.now()).inSeconds + 1;
-      message = 'Too many tries. Try again in ${seconds}s.';
+      message = context.l.tooManyTriesTryAgainIn(seconds);
     } else if (_wrong) {
-      message = 'That\'s not it.';
+      message = context.l.thatsNotIt2;
     } else {
-      message = 'Enter your PIN';
+      message = context.l.enterYourPin;
     }
     Widget key(String label, {VoidCallback? onTap, Widget? child, Key? key}) => Padding(
       padding: const EdgeInsets.all(6),

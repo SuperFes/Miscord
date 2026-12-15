@@ -644,7 +644,7 @@ class SystemNotifier implements Notifier {
         ),
         audio: alert ? null : WindowsNotificationAudio.silent(),
         timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
-        inputs: n.invite ? const [] : const [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],
+        inputs: n.invite ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],
         actions: n.invite
             ? const []
             : [

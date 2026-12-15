@@ -476,7 +476,7 @@ class _MemberRowState extends State<_MemberRow> {
       if (onTimeout != null)
         m.timedOutUntil == null
             ? danger('Timeout ${m.name}', Icons.timer_outlined, onTimeout)
-            : danger('Remove timeout', Icons.timer_off_outlined, onTimeout),
+            : danger(context.l.removeTimeout, Icons.timer_off_outlined, onTimeout),
       if (onKick != null) danger('Kick ${m.name}', Icons.person_remove_outlined, onKick),
       if (onBan != null) danger('Ban ${m.name}', Icons.block_rounded, onBan),
       if (blocking.canBlock(m.userId)) ...[
@@ -492,7 +492,7 @@ class _MemberRowState extends State<_MemberRow> {
             ),
             style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
             child: Text(
-              vips.has(m.userId) ? 'Not a VIP' : 'Make VIP: always notify',
+              vips.has(m.userId) ? context.l.notAVip : context.l.makeVipAlwaysNotify,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
             ),
           ),

@@ -120,7 +120,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
       if (!mounted) return;
       setState(() {
         if (first) _step = _Step.bot;
-        _error = 'Couldn\'t reach the Discord bridge: ${errorText(e)}';
+        _error = context.l.couldntReachTheDiscordBridge(errorText(e));
       });
     }
   }
@@ -193,7 +193,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t take the bot back: ${errorText(e)}';
+          _error = context.l.couldntTakeTheBotBack(errorText(e));
         });
       }
     }
@@ -214,7 +214,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t bring ${guild.name} over: ${errorText(e)}';
+          _error = context.l.couldntBringOver(guild.name, errorText(e));
         });
         _keepPolling();
       }
@@ -230,7 +230,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
 
   Future<void> _open(String url) async {
     if (!await widget.openUrl(Uri.parse(url)) && mounted) {
-      setState(() => _error = 'Couldn\'t open $url');
+      setState(() => _error = context.l.couldntOpen2(url));
     }
   }
 
@@ -241,14 +241,12 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
     return SetupDialog(
       busy: _working,
       title: switch (_step) {
-        _Step.loading || _Step.bot => 'Bring over a Discord server',
-        _Step.pick => 'Pick the server',
+        _Step.loading || _Step.bot => context.l.bringOverADiscordServer,
+        _Step.pick => context.l.pickTheServer,
       },
       subtitle: switch (_step) {
         _Step.loading => null,
-        _Step.bot =>
-          'It arrives with its channels and recent messages, and Discord\'s side keeps talking with this one while '
-              'people move. First, the server needs a bot of its own: whoever owns it on Discord makes one, once.',
+        _Step.bot => context.l.itArrivesWithItsChannelsAnd,
         _Step.pick =>
           'Add ${bot == null || bot.name.isEmpty ? 'your bot' : bot.name} to your Discord server, then pick it here.',
       },
@@ -270,7 +268,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         _Step.pick => [
           TextButton(onPressed: _working ? null : _signOut, child: Text(context.l.changeBot)),
           WorkingButton(
-            label: picked?.space != null ? 'Open it' : 'Bring over',
+            label: picked?.space != null ? context.l.openIt : context.l.bringOver,
             working: _working,
             onPressed: picked == null
                 ? null
@@ -315,9 +313,9 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         step(1, [
-          TextSpan(text: 'In Discord\'s Developer Portal, make a '),
-          TextSpan(text: 'New Application', style: bold),
-          TextSpan(text: ', named for your community.'),
+          TextSpan(text: context.l.inDiscordsDeveloperPortalMakeA),
+          TextSpan(text: context.l.newApplication, style: bold),
+          TextSpan(text: context.l.namedForYourCommunity),
         ]),
         Padding(
           padding: const EdgeInsets.only(left: 32, bottom: 12),
@@ -334,18 +332,18 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
           TextSpan(text: 'Under '),
           TextSpan(text: 'Bot', style: bold),
           TextSpan(text: ', turn on '),
-          TextSpan(text: 'Server Members Intent', style: bold),
+          TextSpan(text: context.l.serverMembersIntent, style: bold),
           TextSpan(text: ' and '),
-          TextSpan(text: 'Message Content Intent', style: bold),
-          TextSpan(text: ', and save.'),
+          TextSpan(text: context.l.messageContentIntent, style: bold),
+          TextSpan(text: context.l.andSave),
         ]),
         step(3, [
-          TextSpan(text: 'Still under Bot, '),
-          TextSpan(text: 'Reset Token', style: bold),
-          TextSpan(text: ', copy it, and paste it here.'),
+          TextSpan(text: context.l.stillUnderBot),
+          TextSpan(text: context.l.resetToken, style: bold),
+          TextSpan(text: context.l.copyItAndPasteItHere),
         ]),
         const SizedBox(height: 4),
-        const FieldLabel('Bot token'),
+        FieldLabel(context.l.botToken),
         TextField(
           key: const Key('discord-token'),
           controller: _token,
@@ -384,13 +382,12 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
             child: Text(context.l.theBridgeIsntConnectedToDiscord, style: TextStyle(color: c.textMuted, fontSize: 13)),
           ),
         const SizedBox(height: 16),
-        const FieldLabel('Servers the bot is in'),
+        FieldLabel(context.l.serversTheBotIsIn),
         if (guilds.isEmpty)
           Text(
             (status?.inviteUrl ?? _checkedInvite) != null
-                ? 'Waiting for the bot to join one: open the link above, pick your server in Discord and authorize it.'
-                : 'Waiting for the bot to join one. Add it to your Discord server from its page in the Developer '
-                      'Portal (OAuth2, then URL Generator, with the bot scope), and it shows here.',
+                ? context.l.waitingForTheBotToJoin
+                : context.l.waitingForTheBotToJoin2,
             style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
         RadioGroup<String>(

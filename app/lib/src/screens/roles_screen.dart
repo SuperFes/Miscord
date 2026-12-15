@@ -318,7 +318,7 @@ class _NewRoleDialogState extends State<_NewRoleDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FieldLabel('Role name'),
+          FieldLabel(context.l.roleName),
           TextField(
             controller: _name,
             autofocus: true,
@@ -524,7 +524,7 @@ class _RoleEditorState extends State<RoleEditor> {
       appBar: AppBar(
         backgroundColor: c.sidebar,
         foregroundColor: c.text,
-        title: Text(_everyone ? '@everyone' : 'Edit role — ${_saved.name}'),
+        title: Text(_everyone ? '@everyone' : context.l.editRole(_saved.name)),
       ),
       body: Stack(
         children: [
@@ -537,7 +537,7 @@ class _RoleEditorState extends State<RoleEditor> {
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
                   children: [
                     if (!_everyone) ...[
-                      const FieldLabel('Role name'),
+                      FieldLabel(context.l.roleName),
                       TextField(
                         controller: _name,
                         enabled: edit,
@@ -548,14 +548,14 @@ class _RoleEditorState extends State<RoleEditor> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      const FieldLabel('Role colour'),
+                      FieldLabel(context.l.roleColour),
                       Text(context.l.membersTakeTheColourOfTheir, style: TextStyle(color: c.textMuted, fontSize: 13)),
                       const SizedBox(height: 8),
                       AccentPicker(
                         enabled: edit,
                         value: _color,
                         text: _colorText,
-                        noneLabel: 'No colour',
+                        noneLabel: context.l.noColour,
                         onChanged: (hex) => setState(() => _color = hex),
                       ),
                       const SizedBox(height: 20),
@@ -569,10 +569,7 @@ class _RoleEditorState extends State<RoleEditor> {
                     ],
                     const FieldLabel('Permissions'),
                     Text(
-                      _everyone
-                          ? 'What every member of the server can do, whatever their roles.'
-                          : 'Matrix gives each person one power level, so a role can also do anything the roles '
-                                'below it can.',
+                      _everyone ? context.l.whatEveryMemberOfTheServer : context.l.matrixGivesEachPersonOnePower,
                       style: TextStyle(color: c.textMuted, fontSize: 13),
                     ),
                     const SizedBox(height: 8),
@@ -784,7 +781,7 @@ class _PickMembersDialogState extends State<PickMembersDialog> {
               child: shown.isEmpty
                   ? Center(
                       child: Text(
-                        widget.people.isEmpty ? 'Everyone already has it.' : 'Nobody matches.',
+                        widget.people.isEmpty ? context.l.everyoneAlreadyHasIt : context.l.nobodyMatches,
                         style: TextStyle(color: c.textFaint),
                       ),
                     )
@@ -811,7 +808,7 @@ class _PickMembersDialogState extends State<PickMembersDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           onPressed: _chosen.isEmpty ? null : () => Navigator.pop(context, _chosen.toList()),
-          child: Text(_chosen.length > 1 ? 'Add ${_chosen.length}' : 'Add'),
+          child: Text(_chosen.length > 1 ? context.l.add4(_chosen.length) : context.l.add2),
         ),
       ],
     );

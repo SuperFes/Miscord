@@ -1081,7 +1081,7 @@ class _HomeScreenState extends State<HomeScreen> {
       roomName: server?.name,
       // Its own title, not someone's message.
       isDirect: true,
-      body: ['Starts in ${eventReminderLead.inMinutes} minutes', ?place, ?server?.name].join(' · '),
+      body: [context.l.startsInMinutes(eventReminderLead.inMinutes), ?place, ?server?.name].join(' · '),
       highlight: true,
       invite: false,
       timestamp: BigInt.from(at.millisecondsSinceEpoch),
@@ -1438,11 +1438,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final sure = await confirmDanger(
         context,
         title: context.l.leave(name),
-        body: channel
-            ? 'Are you sure you want to leave $name? It\'s private, so you\'ll need to be added again to come back.'
-            : 'Are you sure you want to leave $name? It goes from your list, and unless anyone can join it, '
-                  'you\'ll need a new invite to come back.',
-        action: channel ? 'Leave channel' : 'Leave room',
+        body: channel ? context.l.areYouSureYouWantTo4(name) : context.l.areYouSureYouWantTo5(name),
+        action: channel ? context.l.leaveChannel : context.l.leaveRoom,
       );
       if (!sure || !mounted) return;
     }
@@ -1589,9 +1586,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages, ...?_list?.orphans]) {
-      if (r.roomId == roomId) return r.name ?? 'Call';
+      if (r.roomId == roomId) return r.name ?? context.l.call;
     }
-    return _roomName(roomId) ?? 'Call';
+    return _roomName(roomId) ?? context.l.call;
   }
 
   /// The voice panel's channel, or DM, opened.
@@ -1647,7 +1644,7 @@ class _HomeScreenState extends State<HomeScreen> {
   MentionPlace _conversationPlace(String roomId, MessageNotification? m) {
     for (final s in _list?.servers ?? const <Server>[]) {
       for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
-        if (ch.roomId == roomId) return (name: ch.name ?? 'channel', server: s.name ?? 'Server', direct: false);
+        if (ch.roomId == roomId) return (name: ch.name ?? 'channel', server: s.name ?? context.l.server, direct: false);
       }
     }
     final dms = [...?_list?.directMessages, ...?_list?.closedDirectMessages];
@@ -1655,7 +1652,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final direct = dm != null || (m?.isDirect ?? false);
     final other = [...?_list?.orphans].where((r) => r.roomId == roomId).firstOrNull;
     return (
-      name: m?.roomName ?? dm?.name ?? other?.name ?? m?.senderName ?? 'Conversation',
+      name: m?.roomName ?? dm?.name ?? other?.name ?? m?.senderName ?? context.l.conversation,
       server: null,
       direct: direct,
     );
@@ -2099,7 +2096,7 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final source in sources)
         () {
           final byId = {for (final t in shareTargets(source.list)) t.id: t};
-          final servers = {for (final s in source.list.servers) s.name ?? 'Server': s};
+          final servers = {for (final s in source.list.servers) s.name ?? context.l.server: s};
           return [
             for (final id in source.recent)
               if (byId[id] case final t?) (source: source, target: t, servers: servers),
@@ -2483,7 +2480,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (s.spaceId == serverId) server = s;
     }
     final places = <String, String>{
-      serverId: server?.name ?? 'The server',
+      serverId: server?.name ?? context.l.theServer,
       for (final c in server?.categories ?? const <Category>[]) c.spaceId: c.name ?? 'A category',
       for (final ch in [...?server?.channels, ...?server?.categories.expand((c) => c.channels)])
         ch.roomId: ch.kind == ChannelKind.text ? '#${ch.name ?? 'channel'}' : ch.name ?? 'a channel',
@@ -2532,7 +2529,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!(category?.canManage ?? server.canManage)) return null;
     final categories = [
       for (final c in server.categories)
-        if (c.canManage || c.spaceId == category?.spaceId) (c.spaceId, c.name ?? 'Unnamed category'),
+        if (c.canManage || c.spaceId == category?.spaceId) (c.spaceId, c.name ?? context.l.unnamedCategory),
     ];
     if (categories.isEmpty) return null;
     return ChannelPlaces(
@@ -2573,7 +2570,7 @@ class _HomeScreenState extends State<HomeScreen> {
     settings: (server) => _settingsPage(
       server.spaceId,
       SettingsKind.server,
-      onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
+      onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? context.l.server)),
       onRoles: () => _manageRoles(server.spaceId),
       onDelete: () => _deleteServer(server),
       onAuditLog: () => _auditLog(server.spaceId),
@@ -3202,7 +3199,7 @@ class _HomeScreenState extends State<HomeScreen> {
               client: widget.client,
               scopes: [
                 if (server != null)
-                  (label: server.name ?? 'This server', rooms: [for (final ch in channels) ch.roomId]),
+                  (label: server.name ?? context.l.thisServer, rooms: [for (final ch in channels) ch.roomId]),
                 everywhere,
               ],
               members: members,
@@ -3212,7 +3209,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               placeOf: (m) => switch (_roomName(m.roomId)) {
                 final name? => '#$name',
-                null => m.roomName ?? (m.isDirect ? m.senderName : 'Conversation'),
+                null => m.roomName ?? (m.isDirect ? m.senderName : context.l.conversation),
               },
               onClose: () => Navigator.pop(page),
               onOpen: (m) {
@@ -3259,7 +3256,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onMentions: () => _openRoom(_OpenRoom.mentions(server.spaceId)),
         onSearch: mobile ? () => _searchPage(server) : null,
         notify: _notify,
-        onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
+        onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? context.l.server)),
         actions: _serverActions,
         flair: parseHexColor(_card?.accentColor),
         followed: _followed,

@@ -136,7 +136,7 @@ class AboutSection extends StatelessWidget {
                         style: TextStyle(color: c.text, fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
-                      SelectableText(v == null ? '' : 'Version ${v.label}', style: TextStyle(color: c.textMuted)),
+                      SelectableText(v == null ? '' : context.l.version(v.label), style: TextStyle(color: c.textMuted)),
                       Text(v?.platform ?? '', style: TextStyle(color: c.textFaint, fontSize: 12)),
                     ],
                   ),
@@ -164,8 +164,8 @@ class AboutSection extends StatelessWidget {
               icon: Icons.new_releases_outlined,
               title: context.l.changelog,
               subtitle: v == null || v.dev
-                  ? 'What\'s new in each version'
-                  : 'What\'s new in ${v.version}, and each version before',
+                  ? context.l.whatsNewInEachVersion
+                  : context.l.whatsNewInAndEachVersion(v.version),
               onTap: () async {
                 final navigator = Navigator.of(context);
                 final notes = await allReleaseNotes();
@@ -207,7 +207,7 @@ class AboutSection extends StatelessWidget {
                     child: Image.asset('assets/app-icons/default.png', width: 48, height: 48),
                   ),
                 ),
-                applicationLegalese: 'Copyright © 2026 Aaron Nixon and contributors. MIT licence.',
+                applicationLegalese: context.l.copyright2026AaronNixonAndContributors,
               ),
             ),
           ],

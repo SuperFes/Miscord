@@ -216,7 +216,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
         access: _access,
         template: _template,
       ),
-      'Couldn\'t create the server',
+      context.l.couldntCreateTheServer,
     );
   }
 
@@ -225,10 +225,10 @@ class _AddServerDialogState extends State<AddServerDialog> {
     if (address.isEmpty) return;
     // A Discord person's own link, from a Discord server that moved here.
     if (discordJoinCode(address) case final code?) {
-      _run(() async => (await widget.client.claimDiscordLink(code: code)).space, 'Couldn\'t join');
+      _run(() async => (await widget.client.claimDiscordLink(code: code)).space, context.l.couldntJoin4);
       return;
     }
-    _run(() => widget.client.joinServer(space: address, via: const []), 'Couldn\'t join');
+    _run(() => widget.client.joinServer(space: address, via: const []), context.l.couldntJoin4);
   }
 
   Future<void> _chooseIcon() async {
@@ -242,19 +242,20 @@ class _AddServerDialogState extends State<AddServerDialog> {
   Widget build(BuildContext context) => SetupDialog(
     busy: _working,
     title: switch (_step) {
-      _Step.choose => 'Add a server',
-      _Step.create => 'Customize your server',
-      _Step.join => 'Join a server',
+      _Step.choose => context.l.addAServer,
+      _Step.create => context.l.customizeYourServer,
+      _Step.join => context.l.joinAServer,
     },
     subtitle: switch (_step) {
-      _Step.choose =>
-        'Your server is where you and your friends hang out. Make your own, or join one you\'ve been sent.',
+      _Step.choose => context.l.yourServerIsWhereYouAnd,
       _Step.create => switch (serverTemplates[_template]) {
-        (final title, _, final channels) when _template != ServerTemplate.starter =>
-          '$title: $channels. Give it a name and an icon.',
-        _ => 'Give your new server a personality with a name and an icon.',
+        (final title, _, final channels) when _template != ServerTemplate.starter => context.l.giveItANameAndAn(
+          title,
+          channels,
+        ),
+        _ => context.l.giveYourNewServerAPersonality,
       },
-      _Step.join => 'Enter an invite link or a server\'s address.',
+      _Step.join => context.l.enterAnInviteLinkOrA,
     },
     error: _error,
     body: switch (_step) {
@@ -339,7 +340,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
       children: [
         Center(
           child: Tooltip(
-            message: icon == null ? 'Choose an icon' : 'Change the icon',
+            message: icon == null ? context.l.chooseAnIcon : context.l.changeTheIcon,
             child: InkWell(
               key: const Key('server-icon'),
               onTap: _working ? null : _chooseIcon,
@@ -379,7 +380,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
           ),
         ),
         const SizedBox(height: 16),
-        FieldLabel('Server name'),
+        FieldLabel(context.l.serverName),
         TextField(
           controller: _name,
           autofocus: true,
@@ -390,7 +391,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
           decoration: const InputDecoration(counterText: ''),
         ),
         const SizedBox(height: 16),
-        FieldLabel('Who can join'),
+        FieldLabel(context.l.whoCanJoin),
         RadioGroup<ServerAccess>(
           groupValue: _access,
           onChanged: (v) {
@@ -425,7 +426,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FieldLabel('Invite link or address'),
+        FieldLabel(context.l.inviteLinkOrAddress),
         TextField(
           controller: _address,
           autofocus: true,
@@ -434,7 +435,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
           decoration: const InputDecoration(hintText: 'https://matrix.to/#/#community:example.org'),
         ),
         const SizedBox(height: 12),
-        FieldLabel('They look like'),
+        FieldLabel(context.l.theyLookLike),
         for (final example in const ['https://matrix.to/#/#community:example.org', '#community:example.org'])
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
@@ -498,7 +499,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t create the channel: ${errorText(e)}';
+          _error = context.l.couldntCreateTheChannel(errorText(e));
         });
       }
     }
@@ -516,7 +517,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FieldLabel('Channel type'),
+          FieldLabel(context.l.channelType),
           RadioGroup<ChannelKind>(
             groupValue: _kind,
             onChanged: (v) {
@@ -544,7 +545,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             ),
           ),
           const SizedBox(height: 16),
-          FieldLabel('Channel name'),
+          FieldLabel(context.l.channelName),
           TextField(
             controller: _name,
             autofocus: true,
@@ -554,7 +555,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             onSubmitted: (_) => _create(),
             decoration: InputDecoration(
               counterText: '',
-              hintText: text ? 'new-channel' : 'New Channel',
+              hintText: text ? 'new-channel' : context.l.newChannel,
               prefixIcon: Icon(text ? Icons.tag_rounded : Icons.volume_up_rounded, size: 18, color: c.textMuted),
             ),
           ),
@@ -623,7 +624,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t create the category: ${errorText(e)}';
+          _error = context.l.couldntCreateTheCategory(errorText(e));
         });
       }
     }
@@ -637,7 +638,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FieldLabel('Category name'),
+        FieldLabel(context.l.categoryName),
         TextField(
           controller: _name,
           autofocus: true,
@@ -694,10 +695,10 @@ Future<void> shareServer(BuildContext context, MiscordClient client, Server serv
   try {
     final link = await client.serverInviteLink(serverId: server.spaceId);
     if (!context.mounted) return;
-    if (link == null) return say('Only people who are invited can join $name.');
+    if (link == null) return say(context.l.onlyPeopleWhoAreInvitedCan(name));
     await shareLink(context, link, name: name);
   } catch (e) {
-    if (context.mounted) say('Couldn\'t get its link: ${errorText(e)}');
+    if (context.mounted) say(context.l.couldntGetItsLink(errorText(e)));
   }
 }
 
@@ -834,7 +835,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
     final adding = _adding;
     final name = widget.roomName ?? widget.server?.name ?? 'the server';
     return SetupDialog(
-      title: adding ? 'Add members to $name' : 'Invite friends to $name',
+      title: adding ? context.l.addMembersTo2(name) : context.l.inviteFriendsTo(name),
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -872,7 +873,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        adding ? 'Only people you add can see $name.' : 'Only people you invite can join $name.',
+                        adding ? context.l.onlyPeopleYouAddCanSee(name) : context.l.onlyPeopleYouInviteCanJoin(name),
                         style: TextStyle(color: c.textMuted, fontSize: 13),
                       ),
                     ),
@@ -884,10 +885,10 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                 children: [
                   FieldLabel(
                     widget.server == null
-                        ? 'Or send its link'
+                        ? context.l.orSendItsLink
                         : widget.channel
-                        ? 'Or send a link to $name'
-                        : 'Or send a server invite link',
+                        ? context.l.orSendALinkTo(name)
+                        : context.l.orSendAServerInviteLink,
                   ),
                   Container(
                     padding: const EdgeInsets.only(left: 12),
@@ -914,7 +915,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                               await Clipboard.setData(ClipboardData(text: link));
                               if (mounted) setState(() => _copied = true);
                             },
-                            child: Text(_copied ? 'Copied' : 'Copy'),
+                            child: Text(_copied ? context.l.copied : context.l.copy),
                           ),
                         ),
                       ],
@@ -936,9 +937,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          term.isEmpty
-              ? 'Find people you share a room with, or type someone\'s full Matrix ID.'
-              : 'Nobody found. Try their full Matrix ID, like @name:example.org.',
+          term.isEmpty ? context.l.findPeopleYouShareARoom : context.l.nobodyFoundTryTheirFullMatrix,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),
@@ -959,7 +958,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
     final button = switch (state) {
       _Invited.sent => TextButton(
         onPressed: null,
-        child: Text(_adding ? 'Added' : 'Invited', style: TextStyle(color: c.textMuted)),
+        child: Text(_adding ? context.l.added : context.l.invited, style: TextStyle(color: c.textMuted)),
       ),
       _Invited.sending => const SizedBox(
         width: 80,
@@ -972,7 +971,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
           minimumSize: const Size(80, 32),
         ),
         onPressed: () => _invite(p),
-        child: Text(failed != null ? 'Retry' : (_adding ? 'Add' : 'Invite')),
+        child: Text(failed != null ? context.l.retry : (_adding ? context.l.add2 : context.l.invite)),
       ),
     };
     return failed == null ? button : Tooltip(message: failed, child: button);

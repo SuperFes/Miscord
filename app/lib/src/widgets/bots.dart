@@ -145,7 +145,7 @@ class _BotsDialogState extends State<BotsDialog> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        where.isEmpty ? 'Not in any channel' : 'In ${where.join(', ')}',
+                        where.isEmpty ? context.l.notInAnyChannel : 'In ${where.join(', ')}',
                         style: TextStyle(color: c.textFaint, fontSize: 12),
                       ),
                     ),
@@ -252,8 +252,8 @@ class _BotChannelsDialogState extends State<BotChannelsDialog> {
     final c = context.colors;
     final rights = botRights(widget.bot.level);
     return SetupDialog(
-      title: widget.bot.channels.isEmpty ? 'Add ${widget.bot.name}' : '${widget.bot.name}\'s channels',
-      subtitle: ['Pick the channels it\'s in. Unticking one takes it out.', ?rights].join(' '),
+      title: widget.bot.channels.isEmpty ? context.l.add5(widget.bot.name) : '${widget.bot.name}\'s channels',
+      subtitle: [context.l.pickTheChannelsItsInUnticking, ?rights].join(' '),
       error: _error,
       body: widget.channels.isEmpty
           ? Text(context.l.theServerHasNoTextChannels, style: TextStyle(color: c.textMuted))

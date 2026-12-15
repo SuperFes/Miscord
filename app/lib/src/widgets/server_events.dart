@@ -367,9 +367,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
               (final events?, _) when events.events.isEmpty => _Message(
                 icon: eventsIcon,
                 title: context.l.nothingPlannedYet,
-                detail: canManage
-                    ? 'Plan a game night, a watch party or a meetup: everyone sees it here, and can say they\'re going.'
-                    : 'When something\'s planned it shows here, and you can say you\'re going.',
+                detail: canManage ? context.l.planAGameNightAWatch : context.l.whenSomethingsPlannedItShowsHere,
                 action: canManage
                     ? FilledButton(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
@@ -633,7 +631,7 @@ class EventCard extends StatelessWidget {
     final live = eventLive(e);
     final a = answers;
     final place = switch (e.place) {
-      EventPlace_Channel() => (Icons.volume_up_rounded, channelName ?? 'Voice channel'),
+      EventPlace_Channel() => (Icons.volume_up_rounded, channelName ?? context.l.voiceChannel),
       EventPlace_Somewhere(:final field0) => (Icons.place_outlined, field0),
       EventPlace_Link(:final field0) => (Icons.link_rounded, field0),
       null => null,
@@ -1004,7 +1002,7 @@ class _EventEditorState extends State<_EventEditor> {
             DropdownMenuItem(
               value: i,
               child: Text(
-                o == null ? 'Doesn\'t repeat' : repeatLabel(o, _start),
+                o == null ? context.l.doesntRepeat : repeatLabel(o, _start),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1065,15 +1063,15 @@ class _EventEditorState extends State<_EventEditor> {
 
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
-      setState(() => _error = 'Give it a name.');
+      setState(() => _error = context.l.giveItAName);
       return;
     }
     if (_end case final end? when !end.isAfter(_start)) {
-      setState(() => _error = 'It has to end after it starts.');
+      setState(() => _error = context.l.itHasToEndAfterIt);
       return;
     }
     if (widget.existing == null && !_start.isAfter(clock())) {
-      setState(() => _error = 'That time has already gone.');
+      setState(() => _error = context.l.thatTimeHasAlreadyGone);
       return;
     }
     setState(() {
@@ -1100,7 +1098,7 @@ class _EventEditorState extends State<_EventEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t save it: ${errorText(e)}';
+          _error = context.l.couldntSaveIt(errorText(e));
         });
       }
     }
@@ -1177,7 +1175,7 @@ class _EventEditorState extends State<_EventEditor> {
               for (final ch in _voice)
                 DropdownMenuItem(
                   value: ch.roomId,
-                  child: Text(ch.name ?? 'Voice channel', overflow: TextOverflow.ellipsis),
+                  child: Text(ch.name ?? context.l.voiceChannel, overflow: TextOverflow.ellipsis),
                 ),
             ],
             onChanged: (v) => setState(() => _channel = v),
@@ -1219,14 +1217,14 @@ class _EventEditorState extends State<_EventEditor> {
           });
         }),
         const SizedBox(height: 8),
-        _timeButton('Ends (optional)', _end, () async {
+        _timeButton(context.l.endsOptional, _end, () async {
           final at = await _pick(_end ?? _start.add(const Duration(hours: 2)));
           if (at != null && mounted) setState(() => _end = at);
         }, onClear: () => setState(() => _end = null)),
         const SizedBox(height: 8),
         _repeatPicker(),
         if (widget.existing == null && _text.isNotEmpty) ...[
-          _heading('Announce in'),
+          _heading(context.l.announceIn),
           DropdownButtonFormField<String?>(
             initialValue: _announceIn,
             isExpanded: true,
@@ -1256,11 +1254,15 @@ class _EventEditorState extends State<_EventEditor> {
       ),
       null => null,
     };
-    final title = widget.existing != null ? 'Edit event' : (widget.fullScreen ? 'New event' : 'Create event');
+    final title = widget.existing != null
+        ? context.l.editEvent
+        : (widget.fullScreen ? context.l.newEvent : context.l.createEvent);
     final save = FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
       onPressed: _saving ? null : _save,
-      child: Text(widget.existing == null ? (widget.fullScreen ? 'Create' : 'Create event') : 'Save'),
+      child: Text(
+        widget.existing == null ? (widget.fullScreen ? context.l.create : context.l.createEvent) : context.l.save,
+      ),
     );
     if (widget.fullScreen) {
       return Scaffold(
@@ -1676,7 +1678,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
             for (final e in events)
               if (eventOn(widget.client, e, _day!)) e,
           ];
-    final names = {for (final s in widget.servers) s.spaceId: s.name ?? 'Server'};
+    final names = {for (final s in widget.servers) s.spaceId: s.name ?? context.l.server};
     final children = <Widget>[
       if (_month && events != null) ...[
         EventsMonth(client: widget.client, events: events, selected: _day, onSelect: (d) => setState(() => _day = d)),
@@ -1735,7 +1737,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
               [] => _Message(
                 icon: eventsIcon,
                 title: context.l.nothingComingUp,
-                detail: 'Events planned in your servers show here, soonest first.',
+                detail: context.l.eventsPlannedInYourServersShow,
               ),
               _ => RefreshIndicator(
                 onRefresh: _load,

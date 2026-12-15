@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'clock.dart';
+import 'l10n.dart';
 
 /// The pieces of the line above a message (beside it, in compact mode),
 /// each of which can be shown or not and put in any order.
@@ -244,7 +245,7 @@ String formatStampAs(BuildContext context, DateTime time, StampStyle stamp, Cloc
   String dated() => '${l.formatCompactDate(time)}, $at';
   String daily() => switch (day) {
     _ when day == today => at,
-    _ when day == today.subtract(const Duration(days: 1)) => 'Yesterday at $at',
+    _ when day == today.subtract(const Duration(days: 1)) => context.l.yesterdayAt(at),
     _ => dated(),
   };
   return switch (stamp) {
@@ -252,10 +253,11 @@ String formatStampAs(BuildContext context, DateTime time, StampStyle stamp, Cloc
     StampStyle.date => dated(),
     StampStyle.day => daily(),
     StampStyle.relative => switch (now.difference(time)) {
-      final ago when ago < const Duration(minutes: 1) => 'Just now',
+      final ago when ago < const Duration(minutes: 1) => context.l.justNow,
       final ago when ago < const Duration(hours: 1) =>
-        ago.inMinutes == 1 ? 'A minute ago' : '${ago.inMinutes} minutes ago',
-      final ago when ago < const Duration(hours: 6) => ago.inHours == 1 ? 'An hour ago' : '${ago.inHours} hours ago',
+        ago.inMinutes == 1 ? context.l.aMinuteAgo : '${ago.inMinutes} minutes ago',
+      final ago when ago < const Duration(hours: 6) =>
+        ago.inHours == 1 ? context.l.anHourAgo : '${ago.inHours} hours ago',
       _ => daily(),
     },
   };

@@ -142,10 +142,8 @@ class _HandOverDialogState extends State<_HandOverDialog> {
       return SetupDialog(
         title: context.l.handTo(widget.server, chosen.name),
         subtitle: widget.creator
-            ? '${chosen.name} becomes an owner, with every power over the server, its channels and roles. You '
-                  'created it, so Matrix keeps you an owner too.'
-            : '${chosen.name} becomes an owner, with every power over the server, its channels and roles, '
-                  'including deleting it.',
+            ? context.l.becomesAnOwnerWithEveryPower(chosen.name)
+            : context.l.becomesAnOwnerWithEveryPower2(chosen.name),
         body: widget.creator
             ? const SizedBox.shrink()
             : CheckboxListTile(
@@ -191,7 +189,7 @@ class _HandOverDialogState extends State<_HandOverDialog> {
               null when _error == null => const Center(child: CircularProgressIndicator()),
               _ when found.isEmpty => Center(
                 child: Text(
-                  members?.isEmpty ?? true ? 'Nobody else is in the server yet.' : 'Nobody matches.',
+                  members?.isEmpty ?? true ? context.l.nobodyElseIsInTheServer : context.l.nobodyMatches,
                   style: TextStyle(color: c.textMuted),
                 ),
               ),

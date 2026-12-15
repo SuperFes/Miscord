@@ -83,14 +83,14 @@ class LocationCard extends StatelessWidget {
     final status = [
       if (live != null)
         location.live
-            ? 'Live until ${formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(live.toInt()))}'
-            : 'Live location ended',
-      if (lat != null && lon != null) coordinates(lat, lon) else 'No place sent yet',
+            ? context.l.liveUntil(formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(live.toInt())))
+            : context.l.liveLocationEnded,
+      if (lat != null && lon != null) coordinates(lat, lon) else context.l.noPlaceSentYet,
       if (location.uncertaintyM case final u? when u > 0) '± ${u.round()} m',
     ].join(' · ');
     final when = location.atMs;
     final updated = live != null && when != null && clock().millisecondsSinceEpoch - when.toInt() > 60000
-        ? 'Last sent ${formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(when.toInt()))}'
+        ? context.l.lastSent(formatSendAt(context, DateTime.fromMillisecondsSinceEpoch(when.toInt())))
         : null;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
@@ -147,7 +147,7 @@ class LocationCard extends StatelessWidget {
                       key: const ValueKey('location-open'),
                       onPressed: () => _open(context, lat, lon),
                       icon: const Icon(Icons.map_outlined, size: 18),
-                      label: Text(_phone(context) ? 'Open in maps' : 'Open map'),
+                      label: Text(_phone(context) ? context.l.openInMaps : context.l.openMap),
                     ),
                     TextButton.icon(
                       key: const ValueKey('location-copy'),

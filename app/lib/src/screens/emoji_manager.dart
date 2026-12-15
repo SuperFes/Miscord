@@ -223,7 +223,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     final choice = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(one ? 'Add a WebP copy instead?' : 'Add WebP copies instead?'),
+        title: Text(one ? context.l.addAWebpCopyInstead : context.l.addWebpCopiesInstead),
         content: Text(context.l.whichMiscordShowsButSomeOther(which, kinds)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l.cancel)),
@@ -231,7 +231,7 @@ class _EmojiManagerState extends State<EmojiManager> {
           TextButton(
             key: const ValueKey('webp-copies'),
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(one ? 'Use a WebP copy' : 'Use WebP copies'),
+            child: Text(one ? context.l.useAWebpCopy : context.l.useWebpCopies),
           ),
         ],
       ),
@@ -364,7 +364,7 @@ class _EmojiManagerState extends State<EmojiManager> {
         [
           if (added > 0) '$added added',
           for (final f in failed) 'Couldn\'t add :${f.shortcode}:: ${f.error}',
-          ...skipped.take(3).map((s) => 'Left out $s'),
+          ...skipped.take(3).map((s) => context.l.leftOut(s)),
           if (skipped.length > 3) 'and ${skipped.length - 3} more left out',
         ].join('\n'),
       );
@@ -464,7 +464,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     final c = context.colors;
     final title = switch (widget.source) {
       ServerEmoji(:final name) => '$name emoji',
-      PersonalEmoji() => 'Your emoji',
+      PersonalEmoji() => context.l.yourEmoji,
     };
     final packs = _packs;
     final images = [for (final p in packs ?? const <ImagePack>[]) ...p.images];
@@ -480,10 +480,8 @@ class _EmojiManagerState extends State<EmojiManager> {
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
         children: [
           Text(switch (widget.source) {
-            ServerEmoji() =>
-              'Everyone can use these in the server\'s channels, as emoji in messages and reactions, '
-                  'or as stickers. Other Matrix apps that support image packs show them too.',
-            PersonalEmoji() => 'Yours to use in every room, on all your devices.',
+            ServerEmoji() => context.l.everyoneCanUseTheseInThe,
+            PersonalEmoji() => context.l.yoursToUseInEveryRoom,
           }, style: TextStyle(color: c.textMuted)),
           if (!_canEdit) ...[
             const SizedBox(height: 12),
@@ -647,7 +645,7 @@ class _ImageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final use = switch ((image.emoticon, image.sticker)) {
-      (true, true) => 'Emoji and sticker',
+      (true, true) => context.l.emojiAndSticker,
       (false, true) => 'Sticker',
       _ => 'Emoji',
     };
@@ -927,7 +925,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                                 prefixText: ':',
                                 suffixText: ':',
                                 errorText: codes[i].isEmpty || _shortcode.hasMatch(codes[i])
-                                    ? (codes.indexOf(codes[i]) != i ? 'Already used above' : null)
+                                    ? (codes.indexOf(codes[i]) != i ? context.l.alreadyUsedAbove : null)
                                     : 'Letters, numbers, _, - and + only',
                               ),
                             ),

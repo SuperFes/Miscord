@@ -722,7 +722,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
         child: Tooltip(
-          message: error == null ? widget.filename : 'Couldn\'t play ${widget.filename}: ${errorText(error!)}',
+          message: error == null ? widget.filename : context.l.couldntPlay(widget.filename, errorText(error!)),
           waitDuration: const Duration(milliseconds: 800),
           child: ShapeClip(
             shape: context.shapes.surface(8),
@@ -892,7 +892,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
               child: IconButton.filled(
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
-                tooltip: playing ? 'Pause' : 'Play',
+                tooltip: playing ? context.l.pause : context.l.play,
                 onPressed: widget.sourceJson == null || loading ? null : _toggle,
                 icon: loading
                     ? const SizedBox.square(
@@ -943,7 +943,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
             filename: widget.filename,
             size: widget.size,
             sourceJson: widget.sourceJson,
-            subtitle: error == null ? null : 'Couldn\'t play it',
+            subtitle: error == null ? null : context.l.couldntPlayIt,
             onOpenLink: widget.onOpenLink,
           ),
           const SizedBox(height: 6),
@@ -965,7 +965,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
                     child: IconButton.filled(
                       padding: EdgeInsets.zero,
                       style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
-                      tooltip: playing ? 'Pause' : 'Play',
+                      tooltip: playing ? context.l.pause : context.l.play,
                       onPressed: (widget.sourceJson == null && widget.link == null) || loading ? null : _toggle,
                       icon: loading
                           ? SizedBox.square(
@@ -1044,7 +1044,7 @@ class _VolumeButton extends StatelessWidget {
       builder: (context, snap) {
         final muted = (snap.data ?? 100) == 0;
         return IconButton(
-          tooltip: muted ? 'Unmute' : 'Mute',
+          tooltip: muted ? context.l.unmute2 : context.l.mute,
           visualDensity: VisualDensity.compact,
           onPressed: () => player.setVolume(muted ? 100 : 0),
           icon: Icon(

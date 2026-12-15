@@ -203,7 +203,7 @@ class _PackBrowserState extends State<PackBrowser> {
                     ),
             ),
           ),
-          if (_linked case final linked?) section('From the link', linked),
+          if (_linked case final linked?) section(context.l.fromTheLink, linked),
           const SizedBox(height: 12),
           TextField(
             key: const Key('pack-search'),
@@ -214,8 +214,8 @@ class _PackBrowserState extends State<PackBrowser> {
             ),
           ),
           if (yours.isNotEmpty) section('Yours', yours),
-          if (servers.isNotEmpty) section('From your servers', servers),
-          if (rooms.isNotEmpty) section('From your rooms', rooms),
+          if (servers.isNotEmpty) section(context.l.fromYourServers, servers),
+          if (rooms.isNotEmpty) section(context.l.fromYourRooms, rooms),
           if (yours.isEmpty && servers.isEmpty && rooms.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 48),
@@ -224,7 +224,7 @@ class _PackBrowserState extends State<PackBrowser> {
                   Icon(Icons.collections_outlined, size: 48, color: c.textFaint),
                   const SizedBox(height: 12),
                   Text(
-                    _query.isEmpty ? 'No packs in your rooms yet' : 'No packs match',
+                    _query.isEmpty ? context.l.noPacksInYourRoomsYet : context.l.noPacksMatch,
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ],
@@ -256,7 +256,7 @@ class PackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final pack = found.pack;
-    final where = pack.roomId == null ? 'Your own' : found.roomName;
+    final where = pack.roomId == null ? context.l.yourOwn : found.roomName;
     return Material(
       color: c.sidebar,
       shape: context.shapes.control(12).copyWith(side: BorderSide(color: c.border)),
@@ -608,7 +608,7 @@ class _PackPageState extends State<_PackPage> {
             if (!mine)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: _CopyButtons(calls: widget.calls, onCopy: _copy, mineLabel: 'Copy to my emoji'),
+                child: _CopyButtons(calls: widget.calls, onCopy: _copy, mineLabel: context.l.copyToMyEmoji),
               )
             else
               const SizedBox(height: 16),
@@ -691,8 +691,8 @@ class _EmoteCard extends StatelessWidget {
 
     final from = switch ((pack, where)) {
       (null, _) => 'A custom $kind',
-      (final p?, _) when p.roomId == null => 'One of your own',
-      (final p?, final w?) when w.isNotEmpty && w != p.name => 'From ${p.name} in $w',
+      (final p?, _) when p.roomId == null => context.l.oneOfYourOwn,
+      (final p?, final w?) when w.isNotEmpty && w != p.name => context.l.fromIn(p.name, w),
       (final p?, _) => 'From ${p.name}',
     };
 

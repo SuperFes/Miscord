@@ -60,9 +60,7 @@ class _MovedBannerState extends State<MovedBanner> {
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                   ),
                   TextSpan(
-                    text: widget.joined
-                        ? 'What\'s said now is said there.'
-                        : 'Its admins upgraded it; join the new one to carry on.',
+                    text: widget.joined ? context.l.whatsSaidNowIsSaidThere : context.l.itsAdminsUpgradedItJoinThe,
                     style: TextStyle(color: c.textMuted),
                   ),
                 ],
@@ -74,7 +72,7 @@ class _MovedBannerState extends State<MovedBanner> {
             key: const ValueKey('moved-go'),
             style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, minimumSize: const Size(0, 36)),
             onPressed: _busy ? null : _go,
-            child: Text(widget.joined ? 'Go there' : 'Join the new version'),
+            child: Text(widget.joined ? context.l.goThere : context.l.joinTheNewVersion),
           ),
         ],
       ),

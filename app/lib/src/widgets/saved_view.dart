@@ -235,8 +235,7 @@ class _SavedRow extends StatelessWidget {
                         ],
                       ),
                     Text(
-                      m?.body ??
-                          (loading ? 'Loading…' : 'This message can\'t be found: deleted, or in a room you left.'),
+                      m?.body ?? (loading ? 'Loading…' : context.l.thisMessageCantBeFoundDeleted),
                       maxLines: 6,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -257,7 +256,7 @@ class _SavedRow extends StatelessWidget {
                           side: BorderSide.none,
                           onPressed: onRemind,
                           onDeleted: onClearReminder,
-                          deleteButtonTooltipMessage: 'No reminder',
+                          deleteButtonTooltipMessage: context.l.noReminder,
                           deleteIconColor: c.textMuted,
                         ),
                       ),
@@ -267,7 +266,7 @@ class _SavedRow extends StatelessWidget {
               Column(
                 children: [
                   IconButton(
-                    tooltip: item.remindAt == null ? 'Remind me' : 'Change the reminder',
+                    tooltip: item.remindAt == null ? context.l.remindMe : context.l.changeTheReminder,
                     visualDensity: VisualDensity.compact,
                     onPressed: onRemind,
                     icon: Icon(Icons.alarm_add_rounded, size: 20, color: c.textMuted),

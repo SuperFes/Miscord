@@ -229,7 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted && (login == null || _pending == login)) {
         setState(() {
           _pending = null;
-          _error = 'Sign-in didn\'t finish: ${errorText(e)}';
+          _error = context.l.signInDidntFinish(errorText(e));
         });
       }
     } finally {
@@ -264,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final registration = await widget.store.registration(options.homeserver);
       if (mounted && _options == options) setState(() => _registration = registration);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t ask ${_hostOf(_server)} about signing up: ${errorText(e)}');
+      if (mounted) setState(() => _error = context.l.couldntAskAboutSigningUp(_hostOf(_server), errorText(e)));
     }
   }
 
@@ -288,7 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _openBrowser(PendingLogin login) async {
     final url = Uri.parse(login.url());
     if (!await widget.openUrl(url) && mounted) {
-      setState(() => _error = 'Couldn\'t open a browser. Open this address yourself:\n$url');
+      setState(() => _error = context.l.couldntOpenABrowserOpenThis(url));
     }
   }
 
@@ -338,7 +338,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        onCancel == null ? 'Welcome to Miscord' : 'Add an account',
+                        onCancel == null ? context.l.welcomeToMiscord : context.l.addAnAccount,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.text, fontSize: 24, fontWeight: FontWeight.w800),
                       ),
@@ -440,7 +440,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         Text(context.l.signsYouInOnItsOwn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 20),
-        browserButton('Continue in browser', _browserLogin),
+        browserButton(context.l.continueInBrowser, _browserLogin),
         TextButton.icon(
           onPressed: _busy ? null : _qrLogin,
           icon: const Icon(Icons.qr_code_2_rounded, size: 18),
@@ -456,11 +456,11 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(context.l.signsYouInOnItsOwn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 20),
         if (options.ssoProviders.isEmpty)
-          browserButton('Continue in browser', () => _browserLogin(sso: true))
+          browserButton(context.l.continueInBrowser, () => _browserLogin(sso: true))
         else
           for (final (i, provider) in options.ssoProviders.indexed) ...[
             if (i > 0) const SizedBox(height: 8),
-            browserButton('Continue with ${provider.name}', () => _browserLogin(sso: true, provider: provider)),
+            browserButton(context.l.continueWith(provider.name), () => _browserLogin(sso: true, provider: provider)),
           ],
         if (options.password)
           TextButton(
@@ -515,7 +515,7 @@ class _LoginScreenState extends State<LoginScreen> {
           key: const ValueKey('login-proxy'),
           onPressed: _busy ? null : _proxy,
           icon: const Icon(Icons.vpn_lock_outlined, size: 18),
-          label: Text(proxyInUse.on ? 'Proxy: on' : 'Use a proxy or Tor'),
+          label: Text(proxyInUse.on ? context.l.proxyOn : context.l.useAProxyOrTor),
         ),
       ],
     ];
@@ -559,18 +559,14 @@ class _LoginScreenState extends State<LoginScreen> {
         back,
       ];
     }
-    if (!registration.open) return [note('$host isn\'t taking new accounts.'), const SizedBox(height: 12), back];
+    if (!registration.open) return [note(context.l.isntTakingNewAccounts(host)), const SizedBox(height: 12), back];
     if (!registration.here) {
-      return [
-        note('$host asks for something when signing up (such as a captcha or an email) that only its website does.'),
-        const SizedBox(height: 12),
-        back,
-      ];
+      return [note(context.l.asksForSomethingWhenSigningUp(host)), const SizedBox(height: 12), back];
     }
     final ready =
         _username.text.trim().isNotEmpty && _password.text.isNotEmpty && (registration.terms.isEmpty || _agreed);
     return [
-      note('A new account on $host.'),
+      note(context.l.aNewAccountOn(host)),
       const SizedBox(height: 12),
       TextField(
         controller: _username,

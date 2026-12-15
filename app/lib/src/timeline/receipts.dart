@@ -166,7 +166,7 @@ class ReadReceipts extends StatelessWidget {
     ];
     final width = _size + (slots.length - 1) * (_size - _overlap);
 
-    final readBy = 'Read by ${readersSummary([for (final id in userIds) _name(id)])}';
+    final readBy = context.l.readBy2(readersSummary([for (final id in userIds) _name(id)]));
     return Pressable(
       onTap: () => _showAll(context),
       label: readBy,

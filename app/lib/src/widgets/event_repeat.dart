@@ -414,7 +414,7 @@ class _CustomRepeatState extends State<_CustomRepeat> {
                 for (final n in [1, 2, 3, 4, -1])
                   FilterChip(
                     key: ValueKey('repeat-nth-$n'),
-                    label: Text(n == -1 ? 'Last' : ordinal(n)),
+                    label: Text(n == -1 ? context.l.last : ordinal(n)),
                     selected: _nths.contains(n),
                     onSelected: (on) => setState(() => on ? _nths.add(n) : _nths.remove(n)),
                   ),

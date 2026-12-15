@@ -128,8 +128,8 @@ class _CallStageState extends State<CallStage> {
     final errors = [
       if (voice.cameraError case final e?) 'Camera: ${errorText(e)}',
       if (voice.screenError case final e?) 'Screen: ${errorText(e)}',
-      if (voice.screenSoundError case final e?) 'Screen\'s sound: ${errorText(e)}',
-      if (window.error case final e? when !fill) 'Couldn\'t open a window for the call: ${errorText(e)}',
+      if (voice.screenSoundError case final e?) context.l.screensSound(errorText(e)),
+      if (window.error case final e? when !fill) context.l.couldntOpenAWindowForThe(errorText(e)),
     ];
     // Dragged to a share of the window, it keeps it; otherwise it takes
     // what it needs, up to a share that leaves the chat room.
@@ -249,11 +249,11 @@ class _CallStageState extends State<CallStage> {
     final stream = tile.video?.participant.endsWith(':obs') ?? false;
     final label = mine
         ? (stream
-              ? 'Your stream'
+              ? context.l.yourStream
               : tile.screen
-              ? 'Your screen'
+              ? context.l.yourScreen
               : tile.own
-              ? 'Your camera'
+              ? context.l.yourCamera
               : 'You')
         : stream
         ? '$name\'s stream'
@@ -290,7 +290,7 @@ class _CallStageState extends State<CallStage> {
                   child: _OnHover(
                     child: Builder(
                       builder: (button) => IconButton.filled(
-                        tooltip: tile.screen ? 'Stream volume' : 'Volume',
+                        tooltip: tile.screen ? context.l.streamVolume : context.l.volume,
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.black54,
                           foregroundColor: Colors.white,
@@ -418,14 +418,14 @@ class _Controls extends StatelessWidget {
         children: [
           round(
             IconButton(
-              tooltip: muted ? 'Unmute' : 'Mute',
+              tooltip: muted ? context.l.unmute2 : context.l.mute,
               onPressed: () => voice.setMuted(!muted),
               icon: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, color: muted ? c.mention : c.text),
             ),
           ),
           round(
             IconButton(
-              tooltip: voice.deafened ? 'Undeafen' : 'Deafen',
+              tooltip: voice.deafened ? context.l.undeafen : context.l.deafen,
               onPressed: () => voice.setDeafened(!voice.deafened),
               icon: Icon(
                 voice.deafened ? Icons.headset_off_rounded : Icons.headset_rounded,
@@ -710,12 +710,12 @@ class _CallPopOutState extends State<CallPopOut> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
-                      tooltip: muted ? 'Unmute' : 'Mute',
+                      tooltip: muted ? context.l.unmute2 : context.l.mute,
                       onPressed: () => voice.setMuted(!muted),
                       icon: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, color: muted ? c.mention : c.text),
                     ),
                     IconButton(
-                      tooltip: voice.deafened ? 'Undeafen' : 'Deafen',
+                      tooltip: voice.deafened ? context.l.undeafen : context.l.deafen,
                       onPressed: () => voice.setDeafened(!voice.deafened),
                       icon: Icon(
                         voice.deafened ? Icons.headset_off_rounded : Icons.headset_rounded,

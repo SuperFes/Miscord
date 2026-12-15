@@ -97,7 +97,7 @@ class _RulesDialogState extends State<_RulesDialog> {
                               if (mounted) {
                                 setState(() {
                                   _busy = false;
-                                  _error = 'Couldn\'t agree: ${errorText(e)}';
+                                  _error = context.l.couldntAgree(errorText(e));
                                 });
                               }
                             }
@@ -238,7 +238,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Couldn\'t load AutoMod: ${errorText(e)}';
+          _error = context.l.couldntLoadAutomod(errorText(e));
         });
       }
     }
@@ -252,14 +252,14 @@ class _AutoModDialogState extends State<AutoModDialog> {
       await widget.client.addBotEverywhere(serverId: widget.serverId, userId: bot.userId);
       await _load();
     } catch (e) {
-      setState(() => _error = 'Couldn\'t add AutoMod: ${errorText(e)}');
+      setState(() => _error = context.l.couldntAddAutomod(errorText(e)));
     }
     if (mounted) setState(() => _saving = false);
   }
 
   Future<void> _save() async {
     if (_gate && _gateRules.text.trim().isEmpty) {
-      setState(() => _error = 'Write the rules newcomers agree to, or turn the join gate off.');
+      setState(() => _error = context.l.writeTheRulesNewcomersAgreeTo);
       return;
     }
     setState(() {
@@ -283,7 +283,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t save: ${errorText(e)}';
+          _error = context.l.couldntSave(errorText(e));
         });
       }
     }
@@ -351,18 +351,19 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                   Expanded(
                                     child: Text(
                                       bot == null
-                                          ? 'Your homeserver doesn\'t offer AutoMod\'s bot, so these rules are kept '
-                                                'but nothing enforces them.'
+                                          ? context.l.yourHomeserverDoesntOfferAutomodsBot
                                           : bot.channels.isEmpty
-                                          ? 'AutoMod isn\'t in this server yet.'
-                                          : 'AutoMod is in ${bot.channels.length} of this server\'s rooms.',
+                                          ? context.l.automodIsntInThisServerYet
+                                          : context.l.automodIsInOfThisServers(bot.channels.length),
                                       style: TextStyle(color: c.text, fontSize: 13),
                                     ),
                                   ),
                                   if (bot != null)
                                     TextButton(
                                       onPressed: _saving ? null : _addBot,
-                                      child: Text(bot.channels.isEmpty ? 'Add AutoMod' : 'Add to every channel'),
+                                      child: Text(
+                                        bot.channels.isEmpty ? context.l.addAutomod : context.l.addToEveryChannel,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -500,7 +501,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                                 ),
                                 items: [
                                   for (final m in const [0, 5, 10, 30, 60])
-                                    DropdownMenuItem(value: m, child: Text(m == 0 ? 'No wait' : '$m minutes')),
+                                    DropdownMenuItem(value: m, child: Text(m == 0 ? context.l.noWait : '$m minutes')),
                                 ],
                                 onChanged: (v) => setState(() => _gateWait = v ?? 0),
                               ),
@@ -523,7 +524,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
                         FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                           onPressed: _saving ? null : _save,
-                          child: Text(_saving ? 'Saving…' : 'Save'),
+                          child: Text(_saving ? 'Saving…' : context.l.save),
                         ),
                       ],
                     ),
@@ -574,13 +575,13 @@ class _RuleDialogState extends State<_RuleDialog> {
         try {
           RegExp(p);
         } on FormatException {
-          setState(() => _error = 'Not a pattern: $p');
+          setState(() => _error = context.l.notAPattern(p));
           return;
         }
       }
     }
     if ((kind == AutoModKind.words || kind == AutoModKind.patterns) && items.isEmpty) {
-      setState(() => _error = 'Add at least one.');
+      setState(() => _error = context.l.addAtLeastOne);
       return;
     }
     Navigator.of(context).pop(
@@ -631,7 +632,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               TextField(
                 controller: _name,
                 style: TextStyle(color: c.text),
-                decoration: field('Name (optional)'),
+                decoration: field(context.l.nameOptional),
               ),
               const SizedBox(height: 8),
               if (widget.rule.kind case AutoModKind.words || AutoModKind.patterns || AutoModKind.links)
@@ -641,16 +642,16 @@ class _RuleDialogState extends State<_RuleDialog> {
                   maxLines: 8,
                   style: TextStyle(color: c.text),
                   decoration: field(switch (widget.rule.kind) {
-                    AutoModKind.words => 'One a line: badword, scam*, free nitro',
+                    AutoModKind.words => context.l.oneALineBadwordScamFree,
                     AutoModKind.patterns => r'One a line: \bbuy\s+now\b',
-                    _ => 'Allowed domains, one a line: example.org',
-                  }, helper: widget.rule.kind == AutoModKind.links ? 'Their subdomains are allowed too' : null),
+                    _ => context.l.allowedDomainsOneALineExample,
+                  }, helper: widget.rule.kind == AutoModKind.links ? context.l.theirSubdomainsAreAllowedToo : null),
                 ),
               if (widget.rule.kind == AutoModKind.mentions)
                 DropdownButtonFormField<int>(
                   initialValue: _max,
                   dropdownColor: c.elevated,
-                  decoration: field('', helper: 'Mentions allowed in one message (@room counts as one)'),
+                  decoration: field('', helper: context.l.mentionsAllowedInOneMessageRoom),
                   items: [
                     for (final n in const [2, 3, 5, 8, 10, 20]) DropdownMenuItem(value: n, child: Text('$n')),
                   ],

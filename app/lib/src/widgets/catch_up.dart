@@ -527,10 +527,10 @@ class _CatchUpViewState extends State<CatchUpView> {
         child: Column(
           children: [
             RoomHeader(
-              name: 'Catch up',
+              name: context.l.catchUp,
               icon: catchUpIcon,
               subtitle: unread.isEmpty
-                  ? 'Everywhere'
+                  ? context.l.everywhere
                   : '${unread.length} ${unread.length == 1 ? 'conversation' : 'conversations'}'
                         '${_touch ? '' : ' · J / K to move, E when done'}',
               onBack: widget.onBack,
@@ -718,14 +718,12 @@ class _CaughtUp extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            filtered ? 'Nothing new here' : 'You\'re all caught up',
+            filtered ? context.l.nothingNewHere : context.l.youreAllCaughtUp,
             style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
-            filtered
-                ? 'Pick All to see the rest.'
-                : 'New messages in your channels and DMs show up here until you\'ve read them. Muted ones stay out.',
+            filtered ? context.l.pickAllToSeeTheRest : context.l.newMessagesInYourChannelsAnd,
             textAlign: TextAlign.center,
             style: TextStyle(color: c.textMuted, fontSize: 14),
           ),
@@ -1060,7 +1058,7 @@ class _RoomCardState extends State<_RoomCard> {
             style: TextStyle(color: c.text, fontSize: 14.5),
             decoration: InputDecoration(
               isDense: true,
-              hintText: widget.place.direct ? 'Message ${widget.place.name}' : 'Message #${widget.place.name}',
+              hintText: widget.place.direct ? context.l.message3(widget.place.name) : 'Message #${widget.place.name}',
               suffixIcon: IconButton(
                 tooltip: context.l.send,
                 onPressed: _sending ? null : _send,
@@ -1194,7 +1192,7 @@ class CatchUpButton extends StatelessWidget {
     final c = context.colors;
     final n = scope.rooms;
     return IconButton(
-      tooltip: n == 0 ? 'Catch up' : 'Catch up: $n unread ${n == 1 ? 'conversation' : 'conversations'}',
+      tooltip: n == 0 ? context.l.catchUp : 'Catch up: $n unread ${n == 1 ? 'conversation' : 'conversations'}',
       onPressed: scope.onOpen,
       icon: Badge(
         isLabelVisible: n > 0,

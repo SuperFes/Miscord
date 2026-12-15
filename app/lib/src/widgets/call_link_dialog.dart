@@ -65,7 +65,7 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t end it: ${errorText(e)}';
+          _error = context.l.couldntEndIt(errorText(e));
         });
       }
     }
@@ -122,7 +122,7 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
                           Clipboard.setData(ClipboardData(text: link.url));
                           setState(() => _copied = true);
                         },
-                        child: Text(_copied ? 'Copied' : 'Copy'),
+                        child: Text(_copied ? context.l.copied : context.l.copy),
                       ),
                     ],
                   ),
@@ -152,14 +152,14 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
                   const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text(link == null ? 'Cancel' : 'Done'),
+                    child: Text(link == null ? context.l.cancel : context.l.done),
                   ),
                   if (link == null) ...[
                     const SizedBox(width: 8),
                     FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                       onPressed: _working ? null : _make,
-                      child: Text(_working ? 'Making…' : 'Make a link'),
+                      child: Text(_working ? 'Making…' : context.l.makeALink),
                     ),
                   ],
                 ],

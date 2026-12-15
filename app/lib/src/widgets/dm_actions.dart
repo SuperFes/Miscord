@@ -53,23 +53,23 @@ List<Widget> dmMenuItems(
     ),
     if ((actions.friend, friend) case (final act?, (:final standing)?))
       ...switch (standing) {
-        null => [item('Add friend', () => act(dm, true), Icons.person_add_alt_1_rounded)],
+        null => [item(context.l.addFriend, () => act(dm, true), Icons.person_add_alt_1_rounded)],
         FriendStanding.received => [
-          item('Accept friend request', () => act(dm, true), Icons.how_to_reg_rounded),
-          item('Ignore friend request', () => act(dm, false), Icons.person_off_rounded),
+          item(context.l.acceptFriendRequest, () => act(dm, true), Icons.how_to_reg_rounded),
+          item(context.l.ignoreFriendRequest, () => act(dm, false), Icons.person_off_rounded),
         ],
-        FriendStanding.sent => [item('Cancel friend request', () => act(dm, false), Icons.person_remove_rounded)],
+        FriendStanding.sent => [item(context.l.cancelFriendRequest, () => act(dm, false), Icons.person_remove_rounded)],
         FriendStanding.friends => [
-          item('Remove friend', () => act(dm, false), Icons.person_remove_rounded, danger: true),
+          item(context.l.removeFriend, () => act(dm, false), Icons.person_remove_rounded, danger: true),
         ],
       },
-    if (group) item('Rename group', () => actions.rename(dm), Icons.edit_rounded),
+    if (group) item(context.l.renameGroup, () => actions.rename(dm), Icons.edit_rounded),
     if (dm.pinned)
-      item('Unpin from sidebar', () => actions.pin(dm, false), Icons.push_pin_outlined)
+      item(context.l.unpinFromSidebar, () => actions.pin(dm, false), Icons.push_pin_outlined)
     else
-      item('Pin to sidebar', () => actions.pin(dm, true), Icons.push_pin_rounded),
-    if (!dm.pinned) item('Close DM', () => actions.close(dm), Icons.close_rounded),
-    if (group) item('Leave group', () => actions.leave(dm), Icons.logout_rounded, danger: true),
+      item(context.l.pinToSidebar, () => actions.pin(dm, true), Icons.push_pin_rounded),
+    if (!dm.pinned) item(context.l.closeDm, () => actions.close(dm), Icons.close_rounded),
+    if (group) item(context.l.leaveGroup, () => actions.leave(dm), Icons.logout_rounded, danger: true),
   ];
 }
 
