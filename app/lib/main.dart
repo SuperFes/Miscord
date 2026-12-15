@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/widgets/escape_pages.dart';
 import 'src/app_lock.dart';
 import 'src/screen_security.dart';
 import 'src/sensitive.dart';
@@ -131,7 +132,7 @@ class MiscordApp extends StatelessWidget {
               lock: AppLock.instance,
               child: Stack(
                 children: [
-                  child!,
+                  EscapeLeavesPages(child: child!),
                   Positioned.fill(child: VerificationDockView(dock: verificationDock)),
                 ],
               ),
