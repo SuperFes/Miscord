@@ -646,6 +646,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Leaves a server and all its channels.
   Future<void> leaveServer({required String serverId});
 
+  /// Lifts a server's lockdown, putting back who could join and invite.
+  Future<void> liftLockdown({required String serverId});
+
   /// Prepares linking a new device; then [`PendingLink::run`].
   PendingLink linkDevice();
 
@@ -669,6 +672,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Watches who's speaking in the calls in `room_ids`, which we're not
   /// in, as Discord's sidebar shows them, and stops watching any others.
   Future<void> listenToCalls({required List<String> roomIds});
+
+  /// Locks a server down until `until` (ms since the epoch; none until
+  /// lifted): nobody new gets in, only moderators invite, and members who
+  /// joined in the last `newcomers_minutes` can't post.
+  Future<ServerLockdown> lockDown({
+    required String serverId,
+    BigInt? until,
+    required int newcomersMinutes,
+  });
 
   /// Mark a room read up to its newest message.
   Future<void> markRead({required String roomId});
@@ -1028,6 +1040,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId});
+
+  /// A server's lockdown during a raid, and whether we may change it.
+  Future<ServerLockdown> serverLockdown({required String serverId});
 
   /// How a server looks to newcomers: ours, or one we're invited or linked
   /// to (empty unless its homeserver lets us see).

@@ -682,9 +682,12 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 
 **Privacy and safety**
 
-- [ ] **Lockdown during a raid**: one switch in server settings pausing
+- [x] **Lockdown during a raid**: one switch in server settings pausing
       invites and joins (and knocking), and what newcomers can send,
-      until turned off or a chosen time
+      until turned off or a chosen time (`com.miscord.lockdown`: the join
+      rule goes invite only and inviting to moderators, both put back
+      after; Miscord and AutoMod hold back recent joiners; one that runs
+      out is lifted by the first moderator's Miscord to see it)
 
 **Calls**
 

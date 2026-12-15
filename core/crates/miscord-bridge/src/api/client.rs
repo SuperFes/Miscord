@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, UserTag, UserTagsView, KeptCard,
-    AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
@@ -1247,6 +1247,33 @@ impl MiscordClient {
     pub async fn set_join_gate(&self, server_id: String, rules: Option<String>, wait_minutes: u32) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_join_gate(&server_id, rules.map(|r| (r, wait_minutes))).await }).await?)
+    }
+
+    /// A server's lockdown during a raid, and whether we may change it.
+    pub async fn server_lockdown(&self, server_id: String) -> anyhow::Result<ServerLockdown> {
+        let session = self.session.clone();
+        let (lockdown, can) = on_runtime(async move { session.server_lockdown(&server_id).await }).await?;
+        Ok(ServerLockdown::from_core(lockdown, can))
+    }
+
+    /// Locks a server down until `until` (ms since the epoch; none until
+    /// lifted): nobody new gets in, only moderators invite, and members who
+    /// joined in the last `newcomers_minutes` can't post.
+    pub async fn lock_down(
+        &self,
+        server_id: String,
+        until: Option<u64>,
+        newcomers_minutes: u32,
+    ) -> anyhow::Result<ServerLockdown> {
+        let session = self.session.clone();
+        let state = on_runtime(async move { session.lock_down(&server_id, until, newcomers_minutes).await }).await?;
+        Ok(ServerLockdown::from_core(Some(state), true))
+    }
+
+    /// Lifts a server's lockdown, putting back who could join and invite.
+    pub async fn lift_lockdown(&self, server_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.lift_lockdown(&server_id).await }).await?)
     }
 
     /// Agrees to a server's join gate.

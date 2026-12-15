@@ -1212,6 +1212,43 @@ pub struct Posting {
     /// The server's join gate, which keeps us from posting until we've
     /// agreed to its rules (and waited).
     pub join_gate: Option<GateStatus>,
+    /// Held back as a newcomer while the server's locked down: until then
+    /// (ms since the epoch), or `u64::MAX` until it's lifted.
+    pub held_until: Option<u64>,
+}
+
+/// A server's lockdown during a raid, for its settings.
+#[derive(Debug, Clone)]
+pub struct ServerLockdown {
+    pub active: bool,
+    /// When it began and ends (ms since the epoch); no end until lifted.
+    pub since: Option<u64>,
+    pub until: Option<u64>,
+    /// Members who joined less than this many minutes before it (or during
+    /// it) can't post; 0 holds nobody back.
+    pub newcomers_minutes: u32,
+    /// Who turned it on.
+    pub by: Option<String>,
+    /// We may turn it on and off.
+    pub can_change: bool,
+}
+
+impl ServerLockdown {
+    pub(crate) fn from_core(lockdown: Option<miscord_core::lockdown::Lockdown>, can_change: bool) -> Self {
+        match lockdown {
+            Some(l) => Self {
+                active: true,
+                since: Some(l.since),
+                until: l.until,
+                newcomers_minutes: l.newcomers_minutes,
+                by: Some(l.by).filter(|b| !b.is_empty()),
+                can_change,
+            },
+            None => {
+                Self { active: false, since: None, until: None, newcomers_minutes: 0, by: None, can_change }
+            }
+        }
+    }
 }
 
 /// Where we stand with a server's join gate.
@@ -1331,6 +1368,7 @@ impl From<miscord_core::servers::Posting> for Posting {
             timed_out_until: p.timed_out_until,
             can_connect: p.can_connect,
             join_gate: p.join_gate.map(|g| GateStatus { rules: g.rules, agreed: g.agreed, wait_until: g.wait_until }),
+            held_until: p.held_until,
         }
     }
 }

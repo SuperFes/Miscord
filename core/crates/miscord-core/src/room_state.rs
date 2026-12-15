@@ -14,7 +14,7 @@ use serde_json::Value;
 use tokio::sync::Notify;
 
 /// The event types followed.
-const TYPES: [&str; 2] = [crate::friends::EVENT, crate::activity_servers::EVENT];
+const TYPES: [&str; 3] = [crate::friends::EVENT, crate::activity_servers::EVENT, crate::lockdown::LOCKDOWN];
 
 /// How many are asked for at once.
 const AT_ONCE: usize = 8;

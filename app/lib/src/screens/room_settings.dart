@@ -12,6 +12,7 @@ import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
 import '../widgets/discord_moving.dart';
+import '../widgets/lockdown.dart';
 import '../widgets/moderation.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
@@ -1366,6 +1367,27 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               context: context,
               builder: (_) =>
                   AutoModDialog(client: widget.client, serverId: widget.roomId, channels: widget.welcomeChoices),
+            ),
+          ),
+          gap(),
+          ListTile(
+            key: const ValueKey('lockdown'),
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.lock_outline_rounded, color: c.textMuted),
+            title: Text('Lockdown', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'During a raid: nobody new joins, and newcomers can\'t post until it\'s lifted',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => LockdownDialog(
+                client: widget.client,
+                serverId: widget.roomId,
+                serverName: _saved?.name ?? 'the server',
+              ),
             ),
           ),
         ],

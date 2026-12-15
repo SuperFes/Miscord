@@ -130,7 +130,7 @@ pub struct GateStatus {
 }
 
 /// A state event's content in `room`, from the store.
-async fn stored(room: &Room, kind: &str, key: &str) -> Option<(Value, Option<u64>)> {
+pub(crate) async fn stored(room: &Room, kind: &str, key: &str) -> Option<(Value, Option<u64>)> {
     let raw = room.get_state_event(StateEventType::from(kind), key).await.ok()??;
     let json = match raw {
         RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),

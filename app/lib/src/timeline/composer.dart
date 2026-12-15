@@ -59,6 +59,8 @@ class Composer extends StatefulWidget {
     this.canPost = true,
     this.slowMode = 0,
     this.timedOutUntil,
+    this.lockedDown = false,
+    this.lockedDownUntil,
     this.memberOf,
     this.joinGate,
     this.onAgree,
@@ -99,6 +101,12 @@ class Composer extends StatefulWidget {
 
   /// We're timed out of the server until then, and the box says so.
   final DateTime? timedOutUntil;
+
+  /// The server's locked down during a raid, and we joined too recently to
+  /// post until it's lifted: at [lockedDownUntil], or when a moderator
+  /// lifts it.
+  final bool lockedDown;
+  final DateTime? lockedDownUntil;
 
   /// Seconds we wait between messages, 0 for none (or when we're exempt).
   final int slowMode;
@@ -634,13 +642,13 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   @override
   void type(String text) {
-    if (!mounted || !widget.canPost || widget.timedOutUntil != null) return;
+    if (!mounted || !widget.canPost || widget.timedOutUntil != null || widget.lockedDown) return;
     _insert(text);
   }
 
   @override
   void upload() {
-    if (!mounted || !widget.canPost || widget.timedOutUntil != null) return;
+    if (!mounted || !widget.canPost || widget.timedOutUntil != null || widget.lockedDown) return;
     _pick();
   }
 
@@ -1485,6 +1493,39 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           )
         : Column(mainAxisSize: MainAxisSize.min, children: [box, typing]);
 
+    // Locked down during a raid, and we've only just come.
+    if (widget.lockedDown) {
+      final until = widget.lockedDownUntil;
+      return withTyping(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: _touch ? 10 : 16),
+          child: Container(
+            key: const ValueKey('locked-down'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: ShapeDecoration(
+              color: c.panel,
+              shape: context.shapes.surface(_touch ? 22 : 12).copyWith(side: BorderSide(color: c.border)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.lock_clock_rounded, size: 20, color: c.textFaint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    until == null
+                        ? 'This server is locked down for now. Newcomers can post once a moderator lifts it.'
+                        : 'This server is locked down until ${lockdownEnd(until)}. Newcomers can post once it\'s '
+                              'lifted.',
+                    style: TextStyle(color: c.textFaint, fontSize: _fontSize),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     // The server's join gate: its rules to agree to, then maybe a wait.
     if (widget.joinGate case final gate? when !gate.agreed || _gateWait(gate) != null) {
       final wait = _gateWait(gate);
@@ -1782,4 +1823,14 @@ class _FullEditor extends StatelessWidget {
       ),
     );
   }
+}
+
+/// When a lockdown ends, as the composer and server settings say it: the
+/// time today, else the day and time.
+String lockdownEnd(DateTime until, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final hm = '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}';
+  if (until.year == today.year && until.month == today.month && until.day == today.day) return hm;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${months[until.month - 1]} ${until.day}, $hm';
 }

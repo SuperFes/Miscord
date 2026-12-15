@@ -309,6 +309,7 @@ class _RoomViewState extends State<RoomView> {
 
   @override
   void dispose() {
+    _lockdownCheck?.cancel();
     _presence?.unfollow(this);
     widget.threadRequests?.removeListener(_threadRequested);
     _pinsSub?.cancel();
@@ -438,9 +439,34 @@ class _RoomViewState extends State<RoomView> {
     _openTimeline();
   }
 
+  /// Held back by a lockdown: asked again now and then, so the box opens
+  /// when it's lifted.
+  Timer? _lockdownCheck;
+
+  void _followLockdown(String roomId) {
+    _lockdownCheck?.cancel();
+    _lockdownCheck = null;
+    if (_posting.heldUntil == null) return;
+    _lockdownCheck = Timer.periodic(const Duration(seconds: 30), (_) async {
+      try {
+        final posting = await widget.client.posting(roomId: roomId);
+        if (!mounted || widget.roomId != roomId) return;
+        setState(() => _posting = posting);
+        if (posting.heldUntil == null) {
+          _lockdownCheck?.cancel();
+          _lockdownCheck = null;
+        }
+      } catch (e) {
+        debugPrint('posting in $roomId: $e');
+      }
+    });
+  }
+
   Future<void> _watchPins(String roomId) async {
     _pinsSub?.cancel();
     _pinsSub = null;
+    _lockdownCheck?.cancel();
+    _lockdownCheck = null;
     setState(() {
       _pins = const [];
       _canPin = false;
@@ -460,7 +486,10 @@ class _RoomViewState extends State<RoomView> {
     }
     try {
       widget.client.posting(roomId: roomId).then((posting) {
-        if (mounted && widget.roomId == roomId) setState(() => _posting = posting);
+        if (mounted && widget.roomId == roomId) {
+          setState(() => _posting = posting);
+          _followLockdown(roomId);
+        }
       }, onError: (Object e) => debugPrint('posting in $roomId: $e'));
       final everyone = await widget.client.canMentionRoom(roomId: roomId);
       if (mounted && widget.roomId == roomId) {
@@ -1193,6 +1222,13 @@ class _RoomViewState extends State<RoomView> {
                                     final until? => DateTime.fromMillisecondsSinceEpoch(until.toInt()),
                                     null => null,
                                   },
+                                  lockedDown: _posting.heldUntil != null,
+                                  lockedDownUntil: switch (_posting.heldUntil) {
+                                    final until? when until < _foreverMs => DateTime.fromMillisecondsSinceEpoch(
+                                      until.toInt(),
+                                    ),
+                                    _ => null,
+                                  },
                                   slowMode: _posting.exempt ? 0 : _posting.slowMode,
                                   memberOf: (userId) => _memberById[userId],
                                   joinGate: _posting.joinGate,
@@ -1421,3 +1457,6 @@ class RoomHeader extends StatelessWidget {
     );
   }
 }
+
+/// `u64::MAX`, which a lockdown's hold is until when it lasts until lifted.
+final _foreverMs = BigInt.parse('18446744073709551615');

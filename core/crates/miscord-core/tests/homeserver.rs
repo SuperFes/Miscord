@@ -9021,3 +9021,79 @@ async fn everything_goes_through_a_socks_proxy() {
     let port = url.port_or_known_default().unwrap();
     assert!(asked.lock().unwrap().iter().filter(|a| **a == format!("proxied.test:{port}")).count() >= 2);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_lockdown_stops_joins_and_holds_newcomers_back() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "keeper").await;
+    let newcomer = register(&hs, "raider").await;
+    let latecomer = register(&hs, "latecomer").await;
+    let owner = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let newcomer = start(&hs, &localpart(&newcomer), &scratch_dir(), true).await;
+    let latecomer = start(&hs, &localpart(&latecomer), &scratch_dir(), true).await;
+
+    let server = owner.create_server("Keep", None, Access::Link, false).await.unwrap();
+    let lobby = owner.create_channel(&server, None, "lobby", ChannelKind::Text, false).await.unwrap();
+    let link = async |owner: &miscord_core::session::Session| {
+        for _ in 0..100 {
+            if let Some(link) = owner.server_invite_link(&server).await.unwrap() {
+                return Some(link);
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        None
+    };
+    let open = link(&owner).await.expect("an open server's link");
+    newcomer.join_server(&open, &[]).await.unwrap();
+    newcomer.join_room(&lobby, &[]).await.unwrap();
+    assert_eq!(newcomer.posting(&lobby).await.unwrap().held_until, None);
+
+    // Locked down: no link, nobody new, and those who just came can't post.
+    let state = owner.lock_down(&server, None, 60).await.unwrap();
+    assert_eq!(state.newcomers_minutes, 60);
+    let (shown, can) = owner.server_lockdown(&server).await.unwrap();
+    assert!(shown.is_some() && can);
+    let mut gone = false;
+    for _ in 0..100 {
+        if owner.server_invite_link(&server).await.unwrap().is_none() {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(gone, "no link while it's locked down");
+    assert!(latecomer.join_server(&open, &[]).await.is_err(), "nobody new gets in");
+    let mut held = None;
+    for _ in 0..100 {
+        held = newcomer.posting(&lobby).await.unwrap().held_until;
+        if held.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(held, Some(u64::MAX), "held back until it's lifted");
+    assert_eq!(owner.posting(&lobby).await.unwrap().held_until, None, "moderators aren't");
+
+    // Lifted: the link and joining come back, and the newcomer may post.
+    owner.lift_lockdown(&server).await.unwrap();
+    assert!(owner.server_lockdown(&server).await.unwrap().0.is_none());
+    let again = link(&owner).await.expect("the link, back");
+    latecomer.join_server(&again, &[]).await.unwrap();
+    let mut free = false;
+    for _ in 0..100 {
+        if newcomer.posting(&lobby).await.unwrap().held_until.is_none() {
+            free = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(free, "the newcomer may post again");
+
+    // One that runs out is lifted by the first who can and sees it.
+    let soon = miscord_core::model::roles::now_ms() + 1500;
+    owner.lock_down(&server, Some(soon), 0).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(2000)).await;
+    assert!(owner.server_lockdown(&server).await.unwrap().0.is_none(), "it ran out");
+    assert!(link(&owner).await.is_some(), "and the link came back by itself");
+}

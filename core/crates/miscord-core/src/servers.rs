@@ -1188,6 +1188,10 @@ pub struct Posting {
     /// The server's join gate, which keeps us from posting until we've
     /// agreed to its rules (and waited); see [`crate::automod`].
     pub join_gate: Option<crate::automod::GateStatus>,
+    /// Held back as a newcomer while the server's locked down: until then
+    /// (ms since the epoch), or `u64::MAX` until it's lifted; see
+    /// [`crate::lockdown`].
+    pub held_until: Option<u64>,
 }
 
 pub async fn posting(room: &Room) -> Posting {
@@ -1203,6 +1207,7 @@ pub async fn posting(room: &Room) -> Posting {
             || levels.user_can_send_state(me, StateEventType::from(CHANNEL_EVENT)),
         timed_out_until: None,
         join_gate: None,
+        held_until: None,
     }
 }
 

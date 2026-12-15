@@ -2636,13 +2636,82 @@ impl Session {
         let server = self.server_of(room_id);
         posting.timed_out_until =
             server.as_ref().and_then(|s| self.roles.get(s)).and_then(|c| c.timed_out(&me, crate::model::roles::now_ms()));
-        // Moderators are let through, as the bot lets them.
-        if let Some(server) = server.as_deref().and_then(|s| self.joined_room(s).ok())
-            && !posting.exempt
-        {
-            posting.join_gate = self.gate_status(&server).await;
+        if let Some(server) = server.as_deref().and_then(|s| self.joined_room(s).ok()) {
+            let now = crate::model::roles::now_ms();
+            let lockdown = self.lockdown_of(&server, now).await;
+            // Moderators are let through, as the bot lets them.
+            if !posting.exempt {
+                posting.join_gate = self.gate_status(&server).await;
+                if let Some(lockdown) = lockdown {
+                    posting.held_until = lockdown.holds_back(crate::lockdown::joined_at(&server, &me).await, now);
+                }
+            }
         }
         Ok(posting)
+    }
+
+    /// `server`'s lockdown while it's on. One that has run out is lifted by
+    /// whoever's Miscord can and sees it first.
+    async fn lockdown_of(&self, server: &matrix_sdk::Room, now: u64) -> Option<crate::lockdown::Lockdown> {
+        let lockdown = self.kept_lockdown(server).await?;
+        if lockdown.on(now) {
+            return Some(lockdown);
+        }
+        if crate::lockdown::can_lock(server).await {
+            let server = server.clone();
+            let room_state = self.room_state.clone();
+            tokio::spawn(async move {
+                match crate::lockdown::end(&server, lockdown).await {
+                    Ok(()) => lifted(&room_state, &server),
+                    Err(e) => warn!("couldn't lift a lockdown that ran out: {e}"),
+                }
+            });
+        }
+        None
+    }
+
+    /// `server`'s lockdown as kept, even one that has run out.
+    async fn kept_lockdown(&self, server: &matrix_sdk::Room) -> Option<crate::lockdown::Lockdown> {
+        let event =
+            self.room_state.get_now(&self.client, server.room_id().as_str(), crate::lockdown::LOCKDOWN, "").await?;
+        crate::lockdown::from_event(&event)
+    }
+
+    /// A server's lockdown while it's on, and whether we may change it.
+    pub async fn server_lockdown(&self, server_id: &str) -> Result<(Option<crate::lockdown::Lockdown>, bool)> {
+        let server = self.joined_room(server_id)?;
+        let now = crate::model::roles::now_ms();
+        Ok((self.lockdown_of(&server, now).await, crate::lockdown::can_lock(&server).await))
+    }
+
+    /// Locks a server down until `until` (ms; none until lifted), holding
+    /// back members who joined in the last `newcomers_minutes`.
+    pub async fn lock_down(
+        &self,
+        server_id: &str,
+        until: Option<u64>,
+        newcomers_minutes: u32,
+    ) -> Result<crate::lockdown::Lockdown> {
+        let server = self.joined_room(server_id)?;
+        let old = self.kept_lockdown(&server).await;
+        let state = crate::lockdown::start(&server, old, until, newcomers_minutes, crate::model::roles::now_ms()).await?;
+        self.room_state.wrote(
+            server_id,
+            crate::lockdown::LOCKDOWN,
+            "",
+            server.own_user_id().as_str(),
+            serde_json::to_value(&state)?,
+        );
+        Ok(state)
+    }
+
+    /// Lifts a server's lockdown.
+    pub async fn lift_lockdown(&self, server_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let Some(state) = self.kept_lockdown(&server).await else { return Ok(()) };
+        crate::lockdown::end(&server, state).await?;
+        lifted(&self.room_state, &server);
+        Ok(())
     }
 
     /// Where we stand with `server`'s join gate, putting back an agreement
@@ -5937,6 +6006,18 @@ async fn forget_sync_v2_to_device_token(data_dir: &Path, passphrase: Option<&str
 
 pub(crate) fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
     Ok(via.iter().map(|s| s.parse()).collect::<Result<_, _>>()?)
+}
+
+
+/// Notes a lockdown we lifted, before sync brings it back.
+fn lifted(room_state: &crate::room_state::RoomState, server: &matrix_sdk::Room) {
+    room_state.wrote(
+        server.room_id().as_str(),
+        crate::lockdown::LOCKDOWN,
+        "",
+        server.own_user_id().as_str(),
+        serde_json::json!({}),
+    );
 }
 
 #[cfg(test)]

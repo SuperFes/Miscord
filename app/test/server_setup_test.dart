@@ -712,13 +712,13 @@ void settingsTests() {
   testWidgets('a server\'s banner and accent colour', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);
-    await tester.ensureVisible(find.byTooltip('#eb459e'));
-    await tester.tap(find.byTooltip('#eb459e'));
-    await tester.pump();
     await tester.ensureVisible(find.text('Upload banner'));
     await tester.tap(find.text('Upload banner'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.byTooltip('#eb459e'));
+    await tester.tap(find.byTooltip('#eb459e'));
+    await tester.pump();
     await tester.tap(find.text('Save changes'));
     await tester.pump();
     expect(client.serverCalls, ['banner !haven new.png', 'accent !haven #eb459e']);

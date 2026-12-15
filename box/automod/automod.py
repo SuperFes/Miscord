@@ -9,6 +9,10 @@ before they can post. Miscord adds this bot to the server, its categories and
 channels, as moderator; from a channel it finds the server through the
 channels' parents.
 
+While a server's locked down during a raid (`com.miscord.lockdown`, turned
+on in Miscord, which also makes the server invite only), members who joined
+shortly before it, or during it, can't post: what they send is deleted.
+
 What it does with a message that breaks a rule: `block` deletes it, `warn`
 replies to it saying which rule, `alert` tells the server's alert channel;
 `block` tells the alert channel too, where there is one. Moderators (power 50
@@ -40,6 +44,7 @@ PORT = int(os.environ.get("AUTOMOD_PORT", "8080"))
 
 AUTOMOD = "com.miscord.automod"
 JOIN_GATE = "com.miscord.join_gate"
+LOCKDOWN = "com.miscord.lockdown"
 AGREED = "com.miscord.agreed"
 MODERATOR = 50
 # A newcomer is told why their message went once in this long, not each time.
@@ -153,6 +158,23 @@ def gate_says(gate: dict, member: dict | None, now_ms: int) -> str | None:
     return None
 
 
+def lockdown_says(lockdown: dict, member: dict | None, now_ms: int) -> str | None:
+    """Why someone can't post while a server's locked down: they joined
+    too recently. None when they can, or it's over."""
+    if not isinstance(lockdown, dict) or not isinstance(lockdown.get("since"), int):
+        return None
+    until = lockdown.get("until")
+    if isinstance(until, int) and now_ms >= until:
+        return None
+    minutes = lockdown.get("newcomers_minutes") or 0
+    if not isinstance(minutes, int) or minutes <= 0:
+        return None
+    joined = (member or {}).get("origin_server_ts")
+    if not isinstance(joined, int) or joined < lockdown["since"] - minutes * 60_000:
+        return None
+    return "the server is locked down, and newcomers can post once it's lifted"
+
+
 # ---- The homeserver ----
 
 
@@ -215,9 +237,10 @@ class Homeserver:
         if kind == "m.space.parent":
             self.state.pop((room, "m.space.parent", "*"), None)
 
-    async def server_of(self, room: str) -> tuple[str, dict | None, dict | None] | None:
+    async def server_of(self, room: str) -> tuple[str, dict | None, dict | None, dict | None] | None:
         """The server a channel is in (up through its category), with its
-        AutoMod rules and join gate; None for a room in no server with any."""
+        AutoMod rules, join gate and lockdown; None for a room in no server
+        with any."""
         seen, todo = set(), [room]
         for _ in range(4):
             next_todo = []
@@ -227,8 +250,14 @@ class Homeserver:
                 seen.add(r)
                 rules = await self.get_state(r, AUTOMOD)
                 gate = await self.get_state(r, JOIN_GATE)
-                if rules or gate:
-                    return r, (rules or {}).get("content"), (gate or {}).get("content")
+                lockdown = await self.get_state(r, LOCKDOWN)
+                if rules or gate or (lockdown or {}).get("content"):
+                    return (
+                        r,
+                        (rules or {}).get("content"),
+                        (gate or {}).get("content"),
+                        (lockdown or {}).get("content"),
+                    )
                 next_todo += await self.parents(r)
             todo = next_todo
             if not todo:
@@ -287,13 +316,19 @@ async def on_event(hs: Homeserver, event: dict):
     found = await hs.server_of(room)
     if not found:
         return
-    server, rules, gate = found
+    server, rules, gate, lockdown = found
     if await hs.level(room, sender) >= MODERATOR:
         return
     event_id = event.get("event_id")
 
     member = await hs.get_state(server, "m.room.member", sender)
-    why = gate_says(gate, member, int(time.time() * 1000)) if gate else None
+    now = int(time.time() * 1000)
+    if why := (lockdown_says(lockdown, member, now) if lockdown else None):
+        await hs.redact(room, event_id, f"Lockdown: {why}")
+        if hs.should_notice(room, sender):
+            await hs.send(room, notice(f"Your message was removed: {why}.", sender))
+        return
+    why = gate_says(gate, member, now) if gate else None
     if why:
         await hs.redact(room, event_id, f"Join gate: {why}")
         if hs.should_notice(room, sender):

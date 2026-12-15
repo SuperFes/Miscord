@@ -10,7 +10,7 @@ os.environ.setdefault("MISCORD_DOMAIN", "example.org")
 os.environ.setdefault("AUTOMOD_AS_TOKEN", "x")
 os.environ.setdefault("AUTOMOD_HS_TOKEN", "y")
 
-from automod import broken_rule, gate_says, words_match  # noqa: E402
+from automod import broken_rule, gate_says, lockdown_says, words_match  # noqa: E402
 
 
 def msg(body, **extra):
@@ -75,6 +75,21 @@ class Gate(unittest.TestCase):
         self.assertIsNone(gate_says(self.gate, self.member(agreed=2), now))
         self.assertIn("join", gate_says(self.gate, None, now))
         self.assertIsNone(gate_says(self.gate | {"enabled": False}, None, now))
+
+
+
+class Lockdown(unittest.TestCase):
+    def test_newcomers_are_held_back_while_it_lasts(self):
+        hour = 3_600_000
+        lockdown = {"since": 10 * hour, "until": 12 * hour, "newcomers_minutes": 60}
+        member = lambda joined: {"origin_server_ts": joined, "content": {"membership": "join"}}  # noqa: E731
+        self.assertIsNotNone(lockdown_says(lockdown, member(9 * hour + hour // 2), 10 * hour))
+        self.assertIsNotNone(lockdown_says(lockdown, member(11 * hour), 11 * hour), "joined during it")
+        self.assertIsNone(lockdown_says(lockdown, member(8 * hour), 10 * hour), "long-standing members")
+        self.assertIsNone(lockdown_says(lockdown, member(11 * hour), 12 * hour), "it's over")
+        self.assertIsNone(lockdown_says({"since": 10 * hour}, member(10 * hour), 10 * hour), "nobody held back")
+        self.assertIsNone(lockdown_says({}, member(10 * hour), 10 * hour), "lifted")
+        self.assertIsNotNone(lockdown_says({"since": 10 * hour, "newcomers_minutes": 5}, member(10 * hour), 99 * hour))
 
 
 if __name__ == "__main__":
