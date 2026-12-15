@@ -9,8 +9,16 @@ import '../rust/api/timeline_types.dart';
 
 /// [name] sent [e] at [when] (as the screen shows it). [content] adds what
 /// it holds in words, for where that isn't on the screen to be read.
-String messageSpeech(EventEntry e, {required String name, required String when, bool content = false}) {
+/// [warning] is what its shield says, when it has one.
+String messageSpeech(
+  EventEntry e, {
+  required String name,
+  required String when,
+  bool content = false,
+  String? warning,
+}) {
   final parts = <String>[name, when];
+  if (warning != null) parts.add(warning);
   if (e.forwarded != null) parts.add('forwarded');
   if (e.replyTo case final reply?) {
     final to = reply.senderName ?? reply.sender;

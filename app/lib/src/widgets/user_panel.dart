@@ -7,6 +7,7 @@ import '../rust/api/types.dart';
 import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import '../timeline/send_later.dart' show formatSendAt, pickDayAndTime;
 import '../background_accounts.dart' show Waiting;
 import 'account_switcher.dart' show WaitingBadge;
@@ -109,75 +110,72 @@ class UserPanel extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: MouseRegion(
-              cursor: onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(context, d.globalPosition),
-                onLongPress: onSwitchAccount,
-                child: Row(
-                  children: [
-                    _WithBadge(
-                      badge: othersWaiting == Waiting.none ? null : WaitingBadge(waiting: othersWaiting),
-                      child: HoverPlay(
-                        child: DecoratedAvatar(
-                          decoration: card?.avatarDecoration,
+            child: Pressable(
+              onTap: null,
+              onTapAt: onShowProfile == null ? null : (at) => onShowProfile!(context, at),
+              onLongPress: onSwitchAccount,
+              child: Row(
+                children: [
+                  _WithBadge(
+                    badge: othersWaiting == Waiting.none ? null : WaitingBadge(waiting: othersWaiting),
+                    child: HoverPlay(
+                      child: DecoratedAvatar(
+                        decoration: card?.avatarDecoration,
+                        size: 36,
+                        colors: decorationColors(
+                          theme: card?.themeColors ?? const [],
+                          accent: card?.accentColor,
+                          fallback: c.accent,
+                        ),
+                        dot: PresenceDot(
                           size: 36,
-                          colors: decorationColors(
-                            theme: card?.themeColors ?? const [],
-                            accent: card?.accentColor,
-                            fallback: c.accent,
-                          ),
-                          dot: PresenceDot(
-                            size: 36,
-                            color: statusColor(c, presence),
-                            hollow: presence == PresenceStatus.invisible,
-                            paused: pausedUntil != null,
-                          ),
-                          child: Avatar(
-                            userId: userId,
-                            name: name,
-                            mxc: profile?.avatarUrl,
-                            size: 36,
-                            presence: statusColor(c, presence),
-                            presenceHollow: presence == PresenceStatus.invisible,
-                            presencePaused: pausedUntil != null,
-                          ),
+                          color: statusColor(c, presence),
+                          hollow: presence == PresenceStatus.invisible,
+                          paused: pausedUntil != null,
+                        ),
+                        child: Avatar(
+                          userId: userId,
+                          name: name,
+                          mxc: profile?.avatarUrl,
+                          size: 36,
+                          presence: statusColor(c, presence),
+                          presenceHollow: presence == PresenceStatus.invisible,
+                          presencePaused: pausedUntil != null,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                        _StatusLine(
+                          onTap: verified ? onSetStatus : null,
+                          child: Text(
+                            !verified
+                                ? 'Session not verified'
+                                : pausedUntil != null && status == null
+                                ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
+                                : status == null
+                                ? statusLabel(presence)
+                                : statusLine(status!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+                            style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
                           ),
-                          _StatusLine(
-                            onTap: verified ? onSetStatus : null,
-                            child: Text(
-                              !verified
-                                  ? 'Session not verified'
-                                  : pausedUntil != null && status == null
-                                  ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
-                                  : status == null
-                                  ? statusLabel(presence)
-                                  : statusLine(status!),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -292,12 +290,9 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final onTap = this.onTap;
     if (onTap == null) return child;
-    return Tooltip(
-      message: 'Set a custom status',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap(context), child: child),
-      ),
+    return Pressable(
+      onTap: () => onTap(context),
+      child: Tooltip(message: 'Set a custom status', child: child),
     );
   }
 }

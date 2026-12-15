@@ -16,6 +16,7 @@ import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import 'emoji_verification.dart';
 import 'verification_dock.dart';
 import '../themes.dart' show readableOn;
@@ -719,8 +720,9 @@ class ProfileCardView extends StatelessWidget {
                               // A nickname in a server: their own name too.
                               if (card?.displayName case final global? when name != null && global != name)
                                 Text('$global  ·  ', style: TextStyle(color: c.textMuted, fontSize: 13)),
-                              GestureDetector(
+                              Pressable(
                                 onTap: () => Clipboard.setData(ClipboardData(text: userId)),
+                                label: 'Copy user ID $userId',
                                 child: Tooltip(
                                   message: 'Copy user ID',
                                   child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),

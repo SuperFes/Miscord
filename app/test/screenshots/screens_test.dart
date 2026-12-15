@@ -1248,6 +1248,7 @@ void main() {
       );
       expect(brokenWords(find.byType(MaterialApp)), isEmpty);
       expect(unlabelledTargets(), isEmpty);
+      expect(unfocusableTargets(), isEmpty);
     }
 
     Future<void> openEvents(WidgetTester t) async {

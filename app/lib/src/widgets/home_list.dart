@@ -6,6 +6,7 @@ import '../media.dart';
 import '../presence.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import 'avatar.dart';
 import '../chat_folders.dart';
 import 'catch_up.dart' show catchUpIcon;
@@ -907,14 +908,14 @@ class _RoundButtonState extends State<_RoundButton> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Tooltip(
-      message: widget.tooltip,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onPressed,
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Pressable(
+        onTap: widget.onPressed,
+        shape: const CircleBorder(),
+        child: Tooltip(
+          message: widget.tooltip,
           child: Container(
             width: 30,
             height: 30,

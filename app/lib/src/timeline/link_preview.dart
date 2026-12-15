@@ -4,6 +4,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'attachments.dart';
+import '../widgets/pressable.dart';
 
 /// Discord's link embeds: a card per previewed page under the message.
 class LinkPreviews extends StatelessWidget {
@@ -109,21 +110,18 @@ class LinkPreviewCard extends StatelessWidget {
         if (preview.title case final title?)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                onTap: () => onOpen(preview.url),
-                child: Tooltip(
-                  excludeFromSemantics: true,
-                  message: preview.url,
-                  waitDuration: const Duration(milliseconds: 600),
-                  child: Text(
-                    title,
-                    semanticsLabel: title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.colors.link, fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
+            child: Pressable(
+              onTap: () => onOpen(preview.url),
+              child: Tooltip(
+                excludeFromSemantics: true,
+                message: preview.url,
+                waitDuration: const Duration(milliseconds: 600),
+                child: Text(
+                  title,
+                  semanticsLabel: title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.colors.link, fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
             ),

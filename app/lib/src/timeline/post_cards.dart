@@ -6,6 +6,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../site_keys.dart';
 import '../theme.dart';
+import '../widgets/pressable.dart';
 import 'attachments.dart';
 import 'message_tile.dart' show formatStamp;
 import '../web_player.dart';
@@ -1302,10 +1303,9 @@ class _PictureState extends State<_Picture> {
     final c = context.colors;
     final more = widget.more;
     final what = widget.media.kind == PostMediaKind.video ? 'Video' : 'Picture';
-    return Semantics(
-      container: true,
-      button: true,
-      image: true,
+    return Pressable(
+      onTap: widget.onTap,
+      shape: context.shapes.surface(8),
       label: [
         switch (widget.media.alt?.trim()) {
           final alt? when alt.isNotEmpty => '$what: $alt',
@@ -1313,41 +1313,41 @@ class _PictureState extends State<_Picture> {
         },
         if (more > 0) 'and $more more',
       ].join(', '),
-      excludeSemantics: true,
-      onTap: widget.onTap,
-      child: Tooltip(
-        message: widget.media.alt ?? '',
-        waitDuration: const Duration(milliseconds: 800),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: ShapeClip(
-              shape: context.shapes.surface(8),
-              child: SizedBox.fromSize(
-                size: widget.size,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ColoredBox(color: c.chat),
-                    FutureBuilder<ImageProvider?>(
-                      future: _image,
-                      builder: (context, snap) => switch (snap.data) {
-                        final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-                        null => const SizedBox.shrink(),
-                      },
-                    ),
-                    if (more > 0)
-                      ColoredBox(
-                        color: Colors.black54,
-                        child: Center(
-                          child: Text(
-                            '+$more',
-                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: widget.media.alt ?? '',
+          waitDuration: const Duration(milliseconds: 800),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: ShapeClip(
+                shape: context.shapes.surface(8),
+                child: SizedBox.fromSize(
+                  size: widget.size,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(color: c.chat),
+                      FutureBuilder<ImageProvider?>(
+                        future: _image,
+                        builder: (context, snap) => switch (snap.data) {
+                          final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+                          null => const SizedBox.shrink(),
+                        },
+                      ),
+                      if (more > 0)
+                        ColoredBox(
+                          color: Colors.black54,
+                          child: Center(
+                            child: Text(
+                              '+$more',
+                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1540,83 +1540,90 @@ class _EmbedPosterState extends State<_EmbedPoster> {
       );
     }
     final here = _playsHere;
-    return Tooltip(
-      message: here ? 'Play' : 'Play on ${widget.site}',
-      waitDuration: const Duration(milliseconds: 800),
-      child: GestureDetector(
-        onTap: _play,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: ShapeClip(
-            shape: context.shapes.surface(8),
-            child: SizedBox.fromSize(
-              size: size,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Twitch's players come without a picture: its colours.
-                  if (media.preview == null && widget.site == 'Twitch')
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF9146FF), Color(0xFF3A1C70)],
-                        ),
-                      ),
-                    )
-                  else
-                    ColoredBox(color: c.chat),
-                  FutureBuilder<ImageProvider?>(
-                    future: _image,
-                    builder: (context, snap) => switch (snap.data) {
-                      final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-                      null => const SizedBox.shrink(),
-                    },
-                  ),
-                  Center(
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
-                    ),
-                  ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    // Played here, the corner still opens the site.
-                    child: GestureDetector(
-                      key: const ValueKey('embed-open-site'),
-                      onTap: widget.onOpen,
-                      child: Tooltip(
-                        message: 'Open on ${widget.site}',
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                          child: Padding(
-                            padding: EdgeInsets.all(6),
-                            child: Icon(Icons.open_in_new_rounded, color: Colors.white, size: 16),
+    return Pressable(
+      onTap: _play,
+      shape: context.shapes.surface(8),
+      child: Tooltip(
+        message: here ? 'Play' : 'Play on ${widget.site}',
+        waitDuration: const Duration(milliseconds: 800),
+        child: GestureDetector(
+          // The press is the Pressable's, to the keyboard and screen readers.
+          excludeFromSemantics: true,
+          onTap: _play,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: ShapeClip(
+              shape: context.shapes.surface(8),
+              child: SizedBox.fromSize(
+                size: size,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Twitch's players come without a picture: its colours.
+                    if (media.preview == null && widget.site == 'Twitch')
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF9146FF), Color(0xFF3A1C70)],
                           ),
                         ),
+                      )
+                    else
+                      ColoredBox(color: c.chat),
+                    FutureBuilder<ImageProvider?>(
+                      future: _image,
+                      builder: (context, snap) => switch (snap.data) {
+                        final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+                        null => const SizedBox.shrink(),
+                      },
+                    ),
+                    Center(
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
                       ),
                     ),
-                  ),
-                  if (media.durationSecs case final secs?)
                     Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          child: Text(
-                            formatDuration(Duration(seconds: secs)),
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      top: 6,
+                      right: 6,
+                      // Played here, the corner still opens the site.
+                      child: Pressable(
+                        key: const ValueKey('embed-open-site'),
+                        onTap: widget.onOpen,
+                        shape: const CircleBorder(),
+                        child: Tooltip(
+                          message: 'Open on ${widget.site}',
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                            child: Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(Icons.open_in_new_rounded, color: Colors.white, size: 16),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                ],
+                    if (media.durationSecs case final secs?)
+                      Positioned(
+                        left: 8,
+                        bottom: 8,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            child: Text(
+                              formatDuration(Duration(seconds: secs)),
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

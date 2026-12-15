@@ -610,7 +610,9 @@ breaks, you can choose to tell us.
       shows moved into them (plurals and dates by locale); the core's
       messages that reach the screen given codes the app words
 - [ ] The language chosen in Settings, following the system by default
-- [ ] A page on how to translate; the translations themselves after 1.0
+- [ ] Translations given by anyone, through Weblate (free for open
+      source projects), and a page on how to; the translations themselves
+      come as people give them
 
 ### Debian packages
 - [ ] A .deb for amd64 and arm64 with each release, built on Debian

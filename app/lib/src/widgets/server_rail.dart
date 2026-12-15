@@ -5,6 +5,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../server_folders.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import 'avatar.dart' show userColor;
 import 'dm_actions.dart';
 import 'folder_settings.dart';
@@ -696,17 +697,19 @@ class _RailIconState extends State<RailIcon> {
                 ),
               ),
             ),
-            Tooltip(
-              message: widget.tooltip,
-              preferBelow: false,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                onEnter: (_) => setState(() => _hover = true),
-                onExit: (_) => setState(() => _hover = false),
-                child: GestureDetector(
-                  onTap: widget.onTap,
-                  onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-                  onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+            MouseRegion(
+              onEnter: (_) => setState(() => _hover = true),
+              onExit: (_) => setState(() => _hover = false),
+              child: Pressable(
+                onTap: widget.onTap,
+                onMenu: widget.onMenu,
+                selected: widget.selected,
+                shape: context.shapes.icon(48, active: active),
+                child: Tooltip(
+                  message: widget.tooltip,
+                  preferBelow: false,
+                  // A long press is the menu's; the tooltip is the pointer's.
+                  triggerMode: TooltipTriggerMode.manual,
                   child: AnimatedContainer(
                     duration: duration,
                     curve: curve,

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart' show DebugCreator;
@@ -22,6 +24,10 @@ class _Fits extends AsyncMatcher {
     final unlabelled = unlabelledTargets();
     if (unlabelled.isNotEmpty) {
       return 'has things to tap with nothing for a screen reader to say:\n${unlabelled.join('\n')}';
+    }
+    final unreachable = unfocusableTargets();
+    if (unreachable.isNotEmpty) {
+      return 'has things to tap that the keyboard can\'t reach:\n${unreachable.join('\n')}';
     }
     return await golden.matchAsync(item) as String?;
   }
@@ -92,13 +98,54 @@ List<String> unlabelledTargets() {
     if (data.label.isNotEmpty || data.tooltip.isNotEmpty) return;
     final creator = owners[node]?.debugCreator;
     final chain = creator is DebugCreator ? creator.element.debugGetCreatorChain(20) : '?';
-    found.add('${node.rect} <- $chain');
+    found.add('${node.toStringDeep()} <- $chain');
   }
 
   for (final view in binding.renderViews) {
     index(view);
     final root = view.owner?.semanticsOwner?.rootSemanticsNode;
     if (root != null) visit(root);
+  }
+  return found;
+}
+
+/// Things that can be tapped but not reached with Tab: no focus to take,
+/// so the keyboard can't get to them. Left out: links in text (reached as
+/// the text is), a dialog's barrier (Escape closes it), suggestions (the
+/// arrow keys move through them from the box) and Material's own buttons.
+List<String> unfocusableTargets() {
+  final found = <String>[];
+  final binding = TestWidgetsFlutterBinding.instance;
+  final owners = <SemanticsNode, RenderObject>{};
+  void index(RenderObject object) {
+    final node = object.debugSemantics;
+    if (node != null) owners.putIfAbsent(node, () => object);
+    object.visitChildren(index);
+  }
+
+  for (final view in binding.renderViews) {
+    index(view);
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root == null) continue;
+    final screen = view.size;
+    void visit(SemanticsNode node) {
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+      if (node.isMergedIntoParent || node.isInvisible || node.flagsCollection.isHidden) return;
+      final data = node.getSemanticsData();
+      if (!data.hasAction(SemanticsAction.tap)) return;
+      final flags = data.flagsCollection;
+      if (flags.isFocused != Tristate.none || flags.isLink || flags.isTextField) return;
+      if (node.rect.size == screen) return;
+      final creator = owners[node]?.debugCreator;
+      final chain = creator is DebugCreator ? creator.element.debugGetCreatorChain(30) : '?';
+      if (RegExp(r'SuggestionList|^Semantics ← (Filled|Text|Elevated|Outlined|Icon)Button').hasMatch(chain)) return;
+      found.add('"${data.label.replaceAll('\n', ' ')}${data.tooltip}" <- $chain');
+    }
+
+    visit(root);
   }
   return found;
 }

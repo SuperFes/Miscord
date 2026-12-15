@@ -16,6 +16,7 @@ import '../downloads.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
+import '../widgets/pressable.dart';
 import 'now_playing.dart';
 import 'uploads.dart';
 import '../share_origin.dart';
@@ -606,8 +607,9 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     final preview = _previewVideo;
     final Widget body;
     if (video == null && preview != null) {
-      body = GestureDetector(
+      body = Pressable(
         onTap: _playFromPreview,
+        label: 'Play video',
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Stack(
@@ -660,8 +662,9 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
       );
     } else {
       final poster = _poster;
-      body = GestureDetector(
+      body = Pressable(
         onTap: play,
+        label: 'Play video',
         child: MouseRegion(
           cursor: play == null ? MouseCursor.defer : SystemMouseCursors.click,
           child: Stack(

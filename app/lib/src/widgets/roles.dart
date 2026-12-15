@@ -7,6 +7,7 @@ import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import '../themes.dart' show legible;
 import 'avatar.dart';
 import 'decorations.dart';
@@ -131,13 +132,15 @@ class _ServerRoleChipState extends State<ServerRoleChip> {
     );
     if (onRemove == null) return chip;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: Tooltip(
-        message: 'Remove ${widget.role.name}',
-        waitDuration: const Duration(milliseconds: 600),
-        child: GestureDetector(onTap: onRemove, child: chip),
+      child: Pressable(
+        onTap: onRemove,
+        child: Tooltip(
+          message: 'Remove ${widget.role.name}',
+          waitDuration: const Duration(milliseconds: 600),
+          child: chip,
+        ),
       ),
     );
   }
@@ -507,22 +510,23 @@ class _MemberRowState extends State<_MemberRow> {
     ]);
     final onShowProfile = widget.onShowProfile;
     return MouseRegion(
-      cursor: !hasMenu && onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTapUp: onShowProfile != null
+      child: Pressable(
+        onTap: null,
+        onTapAt: onShowProfile != null
             // From the row's left edge, so the card opens beside the list, not over it.
-            ? (d) {
+            ? (at) {
                 final box = context.findRenderObject() as RenderBox;
-                onShowProfile(Offset(box.localToGlobal(Offset.zero).dx, d.globalPosition.dy));
+                onShowProfile(Offset(box.localToGlobal(Offset.zero).dx, at.dy));
               }
             : !hasMenu
             ? null
-            : (d) => menu(d.globalPosition),
-        onSecondaryTapUp: !hasMenu ? null : (d) => menu(d.globalPosition),
-        onLongPressStart: !hasMenu ? null : (d) => menu(d.globalPosition),
+            : menu,
+        onMenu: !hasMenu ? null : menu,
         child: Tooltip(
+          // A long press is the menu's; the tooltip is the pointer's.
+          triggerMode: TooltipTriggerMode.manual,
           message: m.userId,
           waitDuration: const Duration(milliseconds: 600),
           child: Container(

@@ -32,7 +32,9 @@ class EmoteBuilder extends MarkdownElementBuilder {
         child: switch (onTap) {
           final tap? when url.startsWith('mxc://') => MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(onTap: () => tap(url, alt), child: image),
+            // Read as its shortcode, in the text's flow; its card is a
+            // pointer's extra, not a stop for Tab on every emoji.
+            child: GestureDetector(excludeFromSemantics: true, onTap: () => tap(url, alt), child: image),
           ),
           _ => image,
         },

@@ -6,6 +6,7 @@ import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../rust/api/screen.dart' show ScreenSound, SoundApp;
 import '../theme.dart';
+import 'pressable.dart';
 import '../voice.dart';
 import 'avatar.dart';
 import 'call_settings.dart';
@@ -134,10 +135,9 @@ class VoiceMemberRow extends StatelessWidget {
     final c = context.colors;
     final card = ProfileScope.maybeOf(context)?.of(userId);
     final name = displayName(userId, card?.displayName);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-      onLongPressStart: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
+    return Pressable(
+      onTap: null,
+      onMenu: onMenu,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Row(

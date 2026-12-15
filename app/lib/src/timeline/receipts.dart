@@ -5,6 +5,7 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/pressable.dart';
 
 /// Whether others' read receipts show beside messages, on this device.
 final showReadReceipts = ValueNotifier(true);
@@ -164,13 +165,15 @@ class ReadReceipts extends StatelessWidget {
     ];
     final width = _size + (slots.length - 1) * (_size - _overlap);
 
-    return Tooltip(
-      message: 'Read by ${readersSummary([for (final id in userIds) _name(id)])}',
-      waitDuration: const Duration(milliseconds: 300),
-      child: GestureDetector(
-        onTap: () => _showAll(context),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+    final readBy = 'Read by ${readersSummary([for (final id in userIds) _name(id)])}';
+    return Pressable(
+      onTap: () => _showAll(context),
+      label: readBy,
+      shape: const StadiumBorder(),
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: readBy,
+          waitDuration: const Duration(milliseconds: 300),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -8,6 +8,7 @@ import '../media.dart';
 import '../server_folders.dart' show collapsedCategories, loadCollapsedCategories, toggleCategory;
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import '../themes.dart';
 import 'avatar.dart' show parseHexColor;
 import 'moved_banner.dart';
@@ -1011,14 +1012,11 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
     final c = context.colors;
     final color = _hover ? c.text : c.textFaint;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
+      child: Pressable(
         onTap: widget.onTap,
-        onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-        onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-        behavior: HitTestBehavior.opaque,
+        onMenu: widget.onMenu,
         child: Padding(
           padding: EdgeInsets.fromLTRB(4, 18, widget.onAdd == null ? 8 : 0, 4),
           child: Row(
@@ -1109,13 +1107,12 @@ class _RowShellState extends State<RowShell> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: MouseRegion(
-        cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: Pressable(
           onTap: widget.onTap,
-          onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-          onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+          onMenu: widget.onMenu,
+          selected: widget.selected,
           child: Stack(
             clipBehavior: Clip.none,
             children: [

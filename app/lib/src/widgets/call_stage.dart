@@ -10,6 +10,7 @@ import '../call_window.dart';
 import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../theme.dart';
+import 'pressable.dart';
 import '../voice.dart';
 import 'avatar.dart';
 import 'call_settings.dart';
@@ -258,21 +259,16 @@ class _CallStageState extends State<CallStage> {
         : tile.screen
         ? '$name\'s screen'
         : name;
-    return Semantics(
+    return Pressable(
       label: label,
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        onSecondaryTapUp: mine
-            ? null
-            : (details) => tile.screen
-                  ? showStreamVolume(context, voice, tile.userId, details.globalPosition)
-                  : showPersonVolume(context, voice, tile.userId, details.globalPosition),
-        onLongPressStart: mine
-            ? null
-            : (details) => tile.screen
-                  ? showStreamVolume(context, voice, tile.userId, details.globalPosition)
-                  : showPersonVolume(context, voice, tile.userId, details.globalPosition),
+      shape: context.shapes.surface(),
+      onTap: onTap,
+      onMenu: mine
+          ? null
+          : (at) => tile.screen
+                ? showStreamVolume(context, voice, tile.userId, at)
+                : showPersonVolume(context, voice, tile.userId, at),
+      child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           clipBehavior: Clip.antiAlias,
