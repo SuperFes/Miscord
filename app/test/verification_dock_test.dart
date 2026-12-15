@@ -12,6 +12,11 @@ import 'package:miscord/src/widgets/verification_dock.dart';
 import 'screenshots/fake_client.dart';
 
 class _FakeFlow implements VerificationFlow {
+  _FakeFlow([this.flowId]);
+
+  @override
+  final String? flowId;
+
   final controller = StreamController<VerificationStep>.broadcast();
   final log = <String>[];
 
@@ -145,6 +150,79 @@ void main() {
     expect(find.text('Verifying Kai'), findsNothing);
   });
 
+  testWidgets('one with someone at a time: asking again brings back the one going, whoever asked', (tester) async {
+    final dock = VerificationDock();
+    await _app(tester, dock);
+    final incoming = dock.show(flow: Future.value(_FakeFlow('f1')), other: 'Kai', id: 'f1', userId: '@kai:x');
+    dock.putAside(incoming);
+    var asked = 0;
+    final again = dock.verify(
+      start: () {
+        asked++;
+        return Future.value(_FakeFlow('f2'));
+      },
+      other: 'Kai',
+      userId: '@kai:x',
+    );
+    await tester.pump();
+    expect(asked, 0, reason: 'no second request, which would cancel both');
+    expect(again, same(incoming));
+    expect(incoming.aside, isFalse);
+    expect(dock.open, hasLength(1));
+  });
+
+  testWidgets('a request asked for that turns out to be one here already isn\'t shown twice', (tester) async {
+    final dock = VerificationDock();
+    await _app(tester, dock);
+    final first = dock.show(flow: Future.value(_FakeFlow('f1')), other: 'Kai', id: 'f1');
+    dock.show(flow: Future.value(_FakeFlow('f1')), other: 'Kai');
+    await tester.pump();
+    expect(dock.open, [first]);
+  });
+
+  testWidgets('a stopped one can be closed from its pill, and goes by itself soon after', (tester) async {
+    final dock = VerificationDock(stoppedStays: const Duration(seconds: 10));
+    final one = _FakeFlow('f1');
+    final two = _FakeFlow('f2');
+    await _app(tester, dock);
+    final a = dock.show(flow: Future.value(one), other: 'Kai', id: 'f1', userId: '@kai:x');
+    final b = dock.show(flow: Future.value(two), other: 'Lee', id: 'f2', userId: '@lee:x');
+    await tester.pump();
+    dock
+      ..putAside(a)
+      ..putAside(b);
+    one.controller.add(const VerificationStep.cancelled('The user cancelled the verification.'));
+    two.controller.add(const VerificationStep.cancelled(''));
+    await tester.pump();
+    expect(find.text(' · Stopped'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('Close').first);
+    await tester.pump();
+    expect(dock.open, [b]);
+
+    await tester.pump(const Duration(seconds: 11));
+    expect(dock.open, isEmpty, reason: 'nothing left to do with it');
+    expect(find.text(' · Stopped'), findsNothing);
+  });
+
+  testWidgets('a stopped one brought back stays until closed', (tester) async {
+    final dock = VerificationDock(stoppedStays: const Duration(seconds: 10));
+    final one = _FakeFlow('f1');
+    await _app(tester, dock);
+    final a = dock.show(flow: Future.value(one), other: 'Kai', id: 'f1');
+    await tester.pump();
+    dock.putAside(a);
+    one.controller.add(const VerificationStep.cancelled(''));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('verification-pill')));
+    await tester.pump(const Duration(seconds: 11));
+    expect(dock.open, [a], reason: 'being read');
+    expect(find.text('Verification stopped: cancelled'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pump();
+    expect(dock.open, isEmpty);
+  });
+
   group('a request in a chat', () {
     Future<void> card(WidgetTester tester, FakeClient client, EventEntry event, String to, VerificationDock dock) =>
         tester.pumpWidget(
@@ -167,6 +245,32 @@ void main() {
       await tester.pump();
       expect(client.verifyAsked, ['@kai:example.org'], reason: 'over: a new one');
       expect(dock.open.single.other, 'Kai');
+    });
+
+    testWidgets('verifying from it while one with them is going brings that one back', (tester) async {
+      final client = FakeClient();
+      final dock = VerificationDock();
+      final going = dock.show(flow: Future.value(_FakeFlow('f9')), other: 'Kai', id: 'f9', userId: '@kai:example.org');
+      dock.putAside(going);
+      await card(tester, client, _request(from: '@kai:example.org', to: me), me, dock);
+      await tester.pump();
+      await tester.tap(find.text('Verify'));
+      await tester.pump();
+      expect(client.verifyAsked, isEmpty, reason: 'a second request cancels both');
+      expect(dock.open, [going]);
+      expect(going.aside, isFalse);
+    });
+
+    testWidgets('pressed later, it asks again whether its request is going rather than starting another', (
+      tester,
+    ) async {
+      final client = FakeClient();
+      final dock = VerificationDock();
+      await card(tester, client, _request(from: '@kai:example.org', to: me), me, dock);
+      await tester.pump();
+      await tester.tap(find.text('Verify'));
+      await tester.pump();
+      expect(client.resumeAsked, [r'$request', r'$request']);
     });
 
     testWidgets('an old one isn\'t asked after, and says when they\'re verified', (tester) async {

@@ -9438,4 +9438,31 @@ class LEn extends L {
   @override
   String get sendThemByThemselvesHelp =>
       'Without asking each time. Off unless you turn it on.';
+
+  @override
+  String get verificationStopped => 'Stopped';
+
+  @override
+  String get they => 'they';
+
+  @override
+  String get yourOtherSession => 'your other session';
+
+  @override
+  String get verificationStoppedCancelled => 'Verification stopped: cancelled';
+
+  @override
+  String verificationStoppedBecause(Object reason) {
+    return 'Verification stopped: $reason';
+  }
+
+  @override
+  String nameWantsToVerifyYou(Object name) {
+    return '$name wants to verify you';
+  }
+
+  @override
+  String nameAskedNameToVerify(Object asker, Object asked) {
+    return '$asker asked $asked to verify';
+  }
 }

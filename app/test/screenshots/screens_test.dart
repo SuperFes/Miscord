@@ -2551,6 +2551,9 @@ class _FixedIcon implements AppIconSetter {
 
 /// Calls that never connect, for the voice settings.
 class _StepsFlow implements VerificationFlow {
+  @override
+  String? get flowId => null;
+
   _StepsFlow(this.steps);
 
   @override
@@ -2695,6 +2698,9 @@ class _SteadyMic implements MicListener {
 
 /// A verification that stays at [step].
 class _StillFlow implements VerificationFlow {
+  @override
+  String? get flowId => null;
+
   _StillFlow(this.step);
 
   final VerificationStep step;

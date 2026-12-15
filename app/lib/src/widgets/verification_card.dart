@@ -69,19 +69,20 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
     _load();
   }
 
+  /// This card's request, if it's still going.
+  Future<SessionVerification?> _resume(String other) {
+    final sent = DateTime.fromMillisecondsSinceEpoch(widget.event.timestampMs.toInt());
+    final flow = _flowId;
+    // An old one is over, and not worth asking about.
+    if (flow == null || clock().difference(sent) > verificationRequestLife) return Future.value();
+    return widget.client.resumeVerification(userId: other, flowId: flow);
+  }
+
   Future<void> _load() async {
     final other = _other;
     if (other == null) return;
-    final sent = DateTime.fromMillisecondsSinceEpoch(widget.event.timestampMs.toInt());
-    final flow = _flowId;
     try {
-      final (verified, going) = await (
-        widget.client.userVerified(userId: other),
-        // An old one is over, and not worth asking about.
-        flow == null || clock().difference(sent) > verificationRequestLife
-            ? Future<SessionVerification?>.value()
-            : widget.client.resumeVerification(userId: other, flowId: flow),
-      ).wait;
+      final (verified, going) = await (widget.client.userVerified(userId: other), _resume(other)).wait;
       if (mounted) {
         setState(() {
           _verified = verified;
@@ -101,19 +102,32 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
     return displayName(userId, profiles?.of(userId)?.displayName);
   }
 
-  void _open() {
+  /// Brings up the verification with them: this card's request while it's
+  /// going (it may have started since the card was drawn), or the one
+  /// already going with them from anywhere else; only a new one when
+  /// there's neither, as a second request has both sides cancel both.
+  Future<void> _open() async {
     final other = _other!;
-    final going = _going;
+    final name = _name(other);
+    final here = _dock.find(id: _flowId, userId: other);
+    if (here != null) {
+      _dock.expand(here);
+      return;
+    }
     try {
-      _dock.show(
-        flow: going != null
+      final going = _going ?? await _resume(other).catchError((Object _) => null);
+      if (!mounted) return;
+      _dock.verify(
+        start: () => going != null
             ? Future.value(RustVerificationFlow(going))
+            // The core gives the request still going with them, if any.
             : widget.client.verifyUser(userId: other).then(RustVerificationFlow.new),
-        other: _name(other),
+        other: name,
         id: going?.flowId(),
+        userId: other,
       );
     } catch (e) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(errorText(e))));
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -124,8 +138,8 @@ class _VerificationRequestCardState extends State<VerificationRequestCard> {
     final title = _mine
         ? context.l.youAskedToVerify(_name(widget.to))
         : other != null
-        ? '${_name(widget.event.sender)} wants to verify you'
-        : '${_name(widget.event.sender)} asked ${_name(widget.to)} to verify';
+        ? context.l.nameWantsToVerifyYou(_name(widget.event.sender))
+        : context.l.nameAskedNameToVerify(_name(widget.event.sender), _name(widget.to));
     final going = _going != null;
     final Widget? action = switch (other) {
       null => null,

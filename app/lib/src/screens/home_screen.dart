@@ -428,6 +428,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
   StreamSubscription<SessionVerification>? _verificationSub;
+
+  /// Requests between our own sessions shown in a dialog now, by flow.
+  final _selfVerifying = <String>{};
   StreamSubscription<List<NewSession>>? _newSessionsSub;
   List<NewSession> _newSessions = const [];
   StreamSubscription<List<Handoff>>? _handoffSub;
@@ -568,9 +571,13 @@ class _HomeScreenState extends State<HomeScreen> {
             flow: Future.value(RustVerificationFlow(request)),
             other: displayName(who, _profiles.of(who)?.displayName),
             id: request.flowId(),
+            userId: who,
           );
           return;
         }
+        // The same request heard again isn't a second dialog.
+        final flowId = request.flowId();
+        if (!_selfVerifying.add(flowId)) return;
         showDialog<void>(
           context: context,
           barrierDismissible: false,
@@ -578,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
             flow: Future.value(RustVerificationFlow(request)),
             canVouch: widget.client.canVouch(),
           ),
-        );
+        ).whenComplete(() => _selfVerifying.remove(flowId));
       });
     } catch (e) {
       // Clients without them, such as in tests, just never say.

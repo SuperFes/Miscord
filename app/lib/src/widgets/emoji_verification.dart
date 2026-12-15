@@ -9,6 +9,8 @@ import '../l10n.dart';
 
 /// A verification under way, as the dialog needs it; a fake in tests.
 abstract interface class VerificationFlow {
+  /// Which request it is, when known: the same for every look at it.
+  String? get flowId;
   Stream<VerificationStep> get steps;
   Future<void> accept();
   Future<void> confirm();
@@ -20,6 +22,9 @@ class RustVerificationFlow implements VerificationFlow {
   RustVerificationFlow(this._inner);
 
   final SessionVerification _inner;
+
+  @override
+  String? get flowId => _inner.flowId();
 
   @override
   late final Stream<VerificationStep> steps = _inner.steps().asBroadcastStream();
@@ -218,7 +223,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final person = widget.person;
-    final other = widget.other ?? (person ? 'they' : 'your other session');
+    final other = widget.other ?? (person ? context.l.they : context.l.yourOtherSession);
     Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
     Widget waiting(String s) => Row(
       children: [
@@ -305,7 +310,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.done))],
       ),
       (_, VerificationStep_Cancelled(:final field0)) => (
-        text('Verification stopped: ${field0.isEmpty ? 'cancelled' : field0}'),
+        text(field0.isEmpty ? context.l.verificationStoppedCancelled : context.l.verificationStoppedBecause(field0)),
         [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
     };

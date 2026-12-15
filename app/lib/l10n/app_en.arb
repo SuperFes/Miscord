@@ -12508,5 +12508,51 @@
   "sendThemByThemselvesHelp": "Without asking each time. Off unless you turn it on.",
   "@sendThemByThemselvesHelp": {
     "description": "Under the setting to send problem reports without asking."
+  },
+  "verificationStopped": "Stopped",
+  "@verificationStopped": {
+    "description": "A verification that ended without verifying, on its pill"
+  },
+  "they": "they",
+  "@they": {
+    "description": "Someone being verified, when their name is unknown"
+  },
+  "yourOtherSession": "your other session",
+  "@yourOtherSession": {
+    "description": "Another session of the same account, when its name is unknown"
+  },
+  "verificationStoppedCancelled": "Verification stopped: cancelled",
+  "@verificationStoppedCancelled": {
+    "description": "A verification that was cancelled"
+  },
+  "verificationStoppedBecause": "Verification stopped: {reason}",
+  "@verificationStoppedBecause": {
+    "description": "A verification that ended, and the reason given (in English, from Matrix)",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameWantsToVerifyYou": "{name} wants to verify you",
+  "@nameWantsToVerifyYou": {
+    "description": "On a verification request in a chat",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameAskedNameToVerify": "{asker} asked {asked} to verify",
+  "@nameAskedNameToVerify": {
+    "description": "On a verification request between two other people in a chat",
+    "placeholders": {
+      "asker": {
+        "type": "Object"
+      },
+      "asked": {
+        "type": "Object"
+      }
+    }
   }
 }

@@ -14974,6 +14974,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Without asking each time. Off unless you turn it on.'**
   String get sendThemByThemselvesHelp;
+
+  /// A verification that ended without verifying, on its pill
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get verificationStopped;
+
+  /// Someone being verified, when their name is unknown
+  ///
+  /// In en, this message translates to:
+  /// **'they'**
+  String get they;
+
+  /// Another session of the same account, when its name is unknown
+  ///
+  /// In en, this message translates to:
+  /// **'your other session'**
+  String get yourOtherSession;
+
+  /// A verification that was cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Verification stopped: cancelled'**
+  String get verificationStoppedCancelled;
+
+  /// A verification that ended, and the reason given (in English, from Matrix)
+  ///
+  /// In en, this message translates to:
+  /// **'Verification stopped: {reason}'**
+  String verificationStoppedBecause(Object reason);
+
+  /// On a verification request in a chat
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to verify you'**
+  String nameWantsToVerifyYou(Object name);
+
+  /// On a verification request between two other people in a chat
+  ///
+  /// In en, this message translates to:
+  /// **'{asker} asked {asked} to verify'**
+  String nameAskedNameToVerify(Object asker, Object asked);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -7,6 +7,9 @@ import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/emoji_verification.dart';
 
 class _FakeFlow implements VerificationFlow {
+  @override
+  String? get flowId => null;
+
   final controller = StreamController<VerificationStep>.broadcast();
   final log = <String>[];
 

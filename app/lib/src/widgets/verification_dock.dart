@@ -11,24 +11,69 @@ import '../l10n.dart';
 /// need stays usable: each a card over the corner, put aside into a pill
 /// and brought back with a tap.
 class VerificationDock extends ChangeNotifier {
+  VerificationDock({this.stoppedStays = const Duration(seconds: 10)});
+
+  /// How long one that stopped stays while put aside, before it goes by
+  /// itself; its pill can be closed before then.
+  final Duration stoppedStays;
+
   final _open = <DockedVerification>[];
 
   List<DockedVerification> get open => List.unmodifiable(_open);
 
-  /// Shows a verification with [other], or brings the one with [id] back
-  /// when it's here already.
-  DockedVerification show({required Future<VerificationFlow> flow, required String other, String? id}) {
-    if (id != null) {
-      for (final d in _open) {
-        if (d.id == id) {
-          expand(d);
-          return d;
-        }
-      }
+  /// The one here with [id], or still going with [userId].
+  DockedVerification? find({String? id, String? userId}) {
+    for (final d in _open) {
+      if (id != null && d.id == id) return d;
     }
-    final docked = DockedVerification._(flow: flow, other: other, id: id);
+    for (final d in _open) {
+      if (userId != null && d.userId == userId && !d.over) return d;
+    }
+    return null;
+  }
+
+  /// Shows a verification with [other], or brings back the one here
+  /// already: the same request ([id]), or one still going with the same
+  /// person ([userId]). Only one with someone at a time: a second request
+  /// would have both sides cancel both.
+  DockedVerification show({
+    required Future<VerificationFlow> flow,
+    required String other,
+    String? id,
+    String? userId,
+  }) => verify(start: () => flow, other: other, id: id, userId: userId);
+
+  /// As [show], with the verification asked for by [start] only when
+  /// there's none here to bring back.
+  DockedVerification verify({
+    required Future<VerificationFlow> Function() start,
+    required String other,
+    String? id,
+    String? userId,
+  }) {
+    if (find(id: id, userId: userId) case final here?) {
+      expand(here);
+      return here;
+    }
+    final flow = start();
+    final docked = DockedVerification._(flow: flow, other: other, id: id, userId: userId);
     _open.add(docked);
     notifyListeners();
+    // Once it's known which request it is: if that's one here already
+    // (asked for again from elsewhere), that one stays.
+    unawaited(
+      flow.then((f) {
+        final flowId = f.flowId;
+        if (flowId == null || docked.id != null) return;
+        final twin = _open.where((d) => d != docked && d.id == flowId).firstOrNull;
+        if (twin != null) {
+          close(docked);
+          expand(twin);
+        } else {
+          docked.id = flowId;
+        }
+      }, onError: (Object _) {}),
+    );
     return docked;
   }
 
@@ -38,16 +83,19 @@ class VerificationDock extends ChangeNotifier {
   void putAside(DockedVerification d) {
     if (d.aside) return;
     d.aside = true;
+    _goSoonIfStopped(d);
     notifyListeners();
   }
 
   void expand(DockedVerification d) {
+    d._going?.cancel();
     if (!d.aside) return;
     d.aside = false;
     notifyListeners();
   }
 
   void close(DockedVerification d) {
+    d._going?.cancel();
     if (_open.remove(d)) notifyListeners();
   }
 
@@ -55,13 +103,21 @@ class VerificationDock extends ChangeNotifier {
     d
       ..step = step
       ..over = over;
+    _goSoonIfStopped(d);
     notifyListeners();
+  }
+
+  /// One that stopped, put aside, has nothing left to do: it goes soon.
+  void _goSoonIfStopped(DockedVerification d) {
+    if (!d.aside || !d.over || d.step is VerificationStep_Done || d._going != null) return;
+    d._going = Timer(stoppedStays, () => close(d));
   }
 
   /// Takes them all away, cancelling those still going: another account's
   /// screen is opening.
   void clear() {
     for (final d in _open) {
+      d._going?.cancel();
       if (!d.over) unawaited(d.flow.then((f) => f.cancel()).catchError((_) {}));
     }
     _open.clear();
@@ -74,7 +130,7 @@ final verificationDock = VerificationDock();
 
 /// One verification in the [VerificationDock].
 class DockedVerification {
-  DockedVerification._({required this.flow, required this.other, this.id});
+  DockedVerification._({required this.flow, required this.other, this.id, this.userId});
 
   final Future<VerificationFlow> flow;
 
@@ -82,7 +138,13 @@ class DockedVerification {
   final String other;
 
   /// Its request's flow, when known, so it isn't shown twice.
-  final String? id;
+  String? id;
+
+  /// Who it's with, so there's one at a time with them.
+  final String? userId;
+
+  /// Taking it away, once it's stopped and put aside.
+  Timer? _going;
 
   /// Put aside into a pill.
   bool aside = false;
@@ -212,7 +274,7 @@ class _Docked extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (d.aside) VerificationPill(docked: d, onTap: () => dock.expand(d)),
+        if (d.aside) VerificationPill(docked: d, onTap: () => dock.expand(d), onClose: () => dock.close(d)),
         Visibility(visible: !d.aside, maintainState: true, child: card),
       ],
     );
@@ -222,10 +284,13 @@ class _Docked extends StatelessWidget {
 /// A verification put aside: who with and where it is, lit up when it
 /// waits on you.
 class VerificationPill extends StatelessWidget {
-  const VerificationPill({super.key, required this.docked, required this.onTap});
+  const VerificationPill({super.key, required this.docked, required this.onTap, this.onClose});
 
   final DockedVerification docked;
   final VoidCallback onTap;
+
+  /// Takes it away; offered once it's over.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -234,8 +299,8 @@ class VerificationPill extends StatelessWidget {
     final step = d.step;
     final done = step is VerificationStep_Done;
     final (String label, Color color) = switch (step) {
-      _ when d.over && !done => ('Stopped', c.textMuted),
-      VerificationStep_Done() => ('Verified', c.online),
+      _ when d.over && !done => (context.l.verificationStopped, c.textMuted),
+      VerificationStep_Done() => (context.l.verified, c.online),
       VerificationStep_Incoming() => (context.l.wantsToVerifyYou, c.accent),
       VerificationStep_Emojis() => (context.l.compareTheEmoji, c.accent),
       VerificationStep_Ready() => (context.l.gettingTheEmoji, c.textMuted),
@@ -270,6 +335,17 @@ class VerificationPill extends StatelessWidget {
                 ' · $label',
                 style: TextStyle(color: color, fontWeight: FontWeight.w500),
               ),
+              if (d.over && onClose != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: context.l.close,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  onPressed: onClose,
+                  icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+                ),
+              ],
             ],
           ),
         ),

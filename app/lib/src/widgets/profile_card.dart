@@ -92,9 +92,10 @@ Future<void> showProfileCard(
       onVerify: onMessage == null
           ? null
           : closing(
-              () => verificationDock.show(
-                flow: client.verifyUser(userId: user.userId).then(RustVerificationFlow.new),
+              () => verificationDock.verify(
+                start: () => client.verifyUser(userId: user.userId).then(RustVerificationFlow.new),
                 other: user.name ?? user.userId,
+                userId: user.userId,
               ),
             ),
     );

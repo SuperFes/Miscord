@@ -16,7 +16,7 @@ use matrix_sdk::encryption::verification::{
     SasState, SasVerification, Verification as Flow, VerificationRequest, VerificationRequestState,
 };
 use tokio::sync::watch;
-use tracing::{debug, info};
+use tracing::{info, warn};
 
 use crate::session::{Error, Result};
 
@@ -39,8 +39,11 @@ pub enum Step {
 }
 
 /// How long the side that was asked waits for the asker to start
-/// comparing before starting itself.
+/// comparing before starting itself: between our sessions it comes
+/// to-device, quickly; in a chat by sync, which can take a while, and both
+/// starting at once only slows it down.
 const START_GRACE: Duration = Duration::from_secs(3);
+const START_GRACE_IN_ROOM: Duration = Duration::from_secs(10);
 
 /// One verification, from the request to done.
 #[derive(Clone)]
@@ -198,8 +201,10 @@ impl Verification {
                     if !self.request.we_started() {
                         let request = self.request.clone();
                         let this = self.clone();
+                        let grace =
+                            if request.is_self_verification() { START_GRACE } else { START_GRACE_IN_ROOM };
                         tokio::spawn(async move {
-                            tokio::time::sleep(START_GRACE).await;
+                            tokio::time::sleep(grace).await;
                             if request.is_ready() && this.sas.lock().unwrap().is_none() {
                                 this.start_sas().await;
                             }
@@ -228,8 +233,8 @@ impl Verification {
         // The request moves on to it, and `drive` follows it from there.
         match self.request.start_sas().await {
             Ok(Some(_)) => {}
-            Ok(None) => debug!("the other side can't compare emoji"),
-            Err(e) => debug!("couldn't start comparing emoji: {e}"),
+            Ok(None) => info!(flow = self.request.flow_id(), "the other side can't compare emoji"),
+            Err(e) => warn!(flow = self.request.flow_id(), "couldn't start comparing emoji: {e}"),
         }
     }
 
@@ -247,7 +252,7 @@ impl Verification {
         if matches!(sas.state(), SasState::Started { .. })
             && let Err(e) = sas.accept().await
         {
-            debug!("couldn't accept comparing emoji: {e}");
+            warn!(flow = self.request.flow_id(), "couldn't accept comparing emoji: {e}");
         }
         let this = self.clone();
         tokio::spawn(async move {
@@ -319,8 +324,28 @@ fn failed(e: impl std::fmt::Display) -> Error {
     Error::Timeline(format!("verification: {e}"))
 }
 
-/// Asks our other sessions to verify this one.
+/// The verification still going that `matches`, of those this session
+/// follows: asking again gives that one rather than a second request,
+/// which the other side would take as a reason to cancel both.
+fn ongoing(client: &Client, matches: impl Fn(&Verification) -> bool) -> Option<Verification> {
+    let user = client.user_id().map(ToString::to_string).unwrap_or_default();
+    let device = client.device_id().map(ToString::to_string).unwrap_or_default();
+    FOLLOWED
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|((u, d, _), _)| *u == user && *d == device)
+        .map(|(_, v)| v)
+        .find(|v| !v.is_over() && !v.request.is_done() && !v.request.is_cancelled() && matches(v))
+        .cloned()
+}
+
+/// Asks our other sessions to verify this one, or gives the request already
+/// going between them.
 pub async fn verify_this_session(client: &Client) -> Result<Verification> {
+    if let Some(going) = ongoing(client, |v| v.request.is_self_verification()) {
+        return Ok(going);
+    }
     let user = client.user_id().ok_or(Error::NotLoggedIn)?;
     let identity = client
         .encryption()
@@ -333,9 +358,13 @@ pub async fn verify_this_session(client: &Client) -> Result<Verification> {
 }
 
 /// Asks `user_id` to verify with us, in our DM with them (made if there's
-/// none).
+/// none), or gives the request already going with them, whichever side
+/// asked.
 pub async fn verify_user(client: &Client, user_id: &str) -> Result<Verification> {
     let user = matrix_sdk::ruma::UserId::parse(user_id)?;
+    if let Some(going) = ongoing(client, |v| !v.request.is_self_verification() && v.request.other_user_id() == user) {
+        return Ok(going);
+    }
     let identity = client
         .encryption()
         .get_user_identity(&user)
@@ -370,8 +399,13 @@ pub async fn user_verified(client: &Client, user_id: &str) -> Result<Option<bool
     Ok(identity.map(|i| i.is_verified()))
 }
 
-/// Asks our session `device_id` to verify with this one.
+/// Asks our session `device_id` to verify with this one, or gives the
+/// request already going between our sessions (one at a time: a second
+/// would cancel both).
 pub async fn verify_device(client: &Client, device_id: &str) -> Result<Verification> {
+    if let Some(going) = ongoing(client, |v| v.request.is_self_verification()) {
+        return Ok(going);
+    }
     let user = client.user_id().ok_or(Error::NotLoggedIn)?;
     let device = client
         .encryption()
