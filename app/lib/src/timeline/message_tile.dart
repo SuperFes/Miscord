@@ -1859,10 +1859,10 @@ class _ReactionChip extends StatelessWidget {
     final shown = names.take(_named).toList();
     final others = reaction.count - shown.length;
     final who = switch ((shown.length, others)) {
-      (0, _) => '${reaction.count} ${reaction.count == 1 ? 'person' : 'people'}',
+      (0, _) => words.nPeople(reaction.count),
       (1, <= 0) => shown.single,
       (_, <= 0) => '${shown.sublist(0, shown.length - 1).join(', ')} and ${shown.last}',
-      _ => '${shown.join(', ')} and $others ${others == 1 ? 'other' : 'others'}',
+      _ => words.andOthers(shown.join(', '), words.nOthers(others)),
     };
     final what = shortcode == null ? null : ':$shortcode:';
     final strong = TextStyle(color: c.text, fontWeight: FontWeight.w600);

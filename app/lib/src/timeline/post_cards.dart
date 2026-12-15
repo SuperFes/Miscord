@@ -649,7 +649,7 @@ String saleEnds(DateTime end, DateTime now) {
   final left = end.difference(now);
   if (left.isNegative) return 'ended';
   if (left.inMinutes < 60) return 'ends in ${left.inMinutes < 1 ? 1 : left.inMinutes} min';
-  if (left.inHours < 48) return 'ends in ${left.inHours} ${left.inHours == 1 ? 'hour' : 'hours'}';
+  if (left.inHours < 48) return words.endsInHours(left.inHours);
   if (left.inDays < 7) return 'ends in ${left.inDays} days';
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   final local = end.toLocal();
@@ -777,7 +777,7 @@ class GameDetails extends StatelessWidget {
                     style: muted,
                   )
                 else if (game.reviewCount case final n?)
-                  TextSpan(text: '  ${compactCount(n)} ${n == 1 ? 'rating' : 'ratings'}', style: muted),
+                  TextSpan(text: '  ${words.nRatingsCompact(n, compactCount(n))}', style: muted),
               ],
             ),
           ),
@@ -1028,12 +1028,12 @@ class _AppDetailsState extends State<AppDetails> {
                       style: TextStyle(color: c.warning, fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     if (app.ratingCount case final n?)
-                      TextSpan(text: '  ${compactCount(n)} ${n == 1 ? 'rating' : 'ratings'}', style: muted),
+                      TextSpan(text: '  ${words.nRatingsCompact(n, compactCount(n))}', style: muted),
                   ],
                 ),
               ),
             if (installs != null) Text('${compactCount(installs)} installs', style: muted),
-            if (app.votes case final n?) Text('${compactCount(n)} ${n == 1 ? 'vote' : 'votes'}', style: muted),
+            if (app.votes case final n?) Text(words.nVotesCompact(n, compactCount(n)), style: muted),
             if (app.ageRating case final age?)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),

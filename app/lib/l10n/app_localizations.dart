@@ -9218,8 +9218,8 @@ abstract class L {
   /// In lib/src/widgets/forward_dialog.dart.
   ///
   /// In en, this message translates to:
-  /// **'Forwarded to {count} places.'**
-  String forwardedToPlaces(Object count);
+  /// **'{count, plural, =1{Forwarded.} other{Forwarded to {count} places.}}'**
+  String forwardedToPlaces(int count);
 
   /// In lib/src/widgets/forward_dialog.dart.
   ///
@@ -13684,6 +13684,324 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Medium-dark'**
   String get mediumDark;
+
+  /// How long ago, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String nMinutesAgo(int count);
+
+  /// How long ago, in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String nHoursAgo(int count);
+
+  /// How long ago, in days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String nDaysAgo(int count);
+
+  /// How long ago, in months.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month ago} other{{count} months ago}}'**
+  String nMonthsAgo(int count);
+
+  /// How long ago, in years.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year ago} other{{count} years ago}}'**
+  String nYearsAgo(int count);
+
+  /// A length of time, in weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String nWeeks(int count);
+
+  /// A length of time, in days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String nDays(int count);
+
+  /// A length of time, in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String nHours(int count);
+
+  /// A count of stickers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sticker} other{{count} stickers}}'**
+  String nStickers(int count);
+
+  /// A count of pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{count} pictures}}'**
+  String nPictures(int count);
+
+  /// A count of servers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server} other{{count} servers}}'**
+  String nServers(int count);
+
+  /// A count of rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room} other{{count} rooms}}'**
+  String nRooms(int count);
+
+  /// A count of direct messages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 direct message} other{{count} direct messages}}'**
+  String nDirectMessages(int count);
+
+  /// A count of conversations.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 conversation} other{{count} conversations}}'**
+  String nConversations(int count);
+
+  /// A count of channels.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 channel} other{{count} channels}}'**
+  String nChannels(int count);
+
+  /// A count of DMs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 DM} other{{count} DMs}}'**
+  String nDms(int count);
+
+  /// A count of members.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String nMembers(int count);
+
+  /// A count of comments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 comment} other{{count} comments}}'**
+  String nComments(int count);
+
+  /// A count of messages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String nMessages(int count);
+
+  /// A count of votes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 vote} other{{count} votes}}'**
+  String nVotes(int count);
+
+  /// A count of results.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result} other{{count} results}}'**
+  String nResults(int count);
+
+  /// A count of others.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other} other{{count} others}}'**
+  String nOthers(int count);
+
+  /// A count of ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String nRatings(int count);
+
+  /// A count of links.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 link} other{{count} links}}'**
+  String nLinks(int count);
+
+  /// A count of places.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}}'**
+  String nPlaces(int count);
+
+  /// A count of roles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 role} other{{count} roles}}'**
+  String nRoles(int count);
+
+  /// A count of listens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 listen} other{{count} listens}}'**
+  String nListens(int count);
+
+  /// A count of unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread} other{{count} unread}}'**
+  String nUnreads(int count);
+
+  /// A count of custom emoji in a pack.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 emoji} other{{count} emoji}}'**
+  String nEmoji(int count);
+
+  /// After copying a pack: {pictures} is "1 picture", "3 pictures".
+  ///
+  /// In en, this message translates to:
+  /// **'Added {pictures} to your emoji'**
+  String addedToYourEmoji(Object pictures);
+
+  /// A person's status: not online.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offline;
+
+  /// After "Last seen": moments ago.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get lastSeenJustNow;
+
+  /// Moving to another account: places offered to the new one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your other account on this device asked this one into 1 place: its servers, channels and direct messages.} other{Your other account on this device asked this one into {count} places: its servers, channels and direct messages.}}'**
+  String askedIntoPlaces(int count);
+
+  /// Moving accounts: what the new account was given, as in "Invited, given your level and your 3 roles".
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{your role} other{your {count} roles}}'**
+  String yourRoles(int count);
+
+  /// Moving accounts: as in "Invited, given your level and your role".
+  ///
+  /// In en, this message translates to:
+  /// **'given your level'**
+  String get givenYourLevel;
+
+  /// Moving from Discord: the bot sends each person their link.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sending 1 link, a second apart.} other{Sending {count} links, a second apart.}}'**
+  String sendingLinks(int count);
+
+  /// Moving from Discord: how many asked for their link.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 has their own link.} other{{count} have their own link.}}'**
+  String haveTheirOwnLink(int count);
+
+  /// Bringing a Discord server over: settings of the bot (named in {names}) still off; 'Bot' is a page in Discord's Developer Portal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{bot} still has {names} off. Turn it on under Bot in the Developer Portal, save, then try again.} other{{bot} still has {names} off. Turn them on under Bot in the Developer Portal, save, then try again.}}'**
+  String botStillHasOff(int count, Object bot, Object names);
+
+  /// Adding an emoji pack: its pictures are reused.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture already on Matrix, added as it is, without uploading it again.} other{{count} pictures already on Matrix, added as they are, without uploading them again.}}'**
+  String picturesAlreadyOnMatrix(int count);
+
+  /// Asking before clearing the mentions inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Clear 1 mention?} other{Clear {count} mentions?}}'**
+  String clearMentionsCount(int count);
+
+  /// Welcome back: as in "3 DMs, 2 mentions of you".
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mentioning you} other{{count} mentions of you}}'**
+  String nMentionsOfYou(int count);
+
+  /// Catch up, with a keyboard: J and K are keys moving between conversations, E marks one done.
+  ///
+  /// In en, this message translates to:
+  /// **'J / K to move, E when done'**
+  String get catchUpKeys;
+
+  /// Tooltip of the Catch up button.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Catch up: 1 unread conversation} other{Catch up: {count} unread conversations}}'**
+  String catchUpUnread(int count);
+
+  /// After a moderator deletes someone's recent messages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Deleted 1 message from {name}.} other{Deleted {count} messages from {name}.}}'**
+  String deletedMessagesFrom(int count, Object name);
+
+  /// Scrobbling: songs heard but not yet sent to the service.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 listen waiting to send} other{{count} listens waiting to send}}'**
+  String listensWaiting(int count);
+
+  /// What a linked Matrix room is: a server (a space).
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get serverKind;
+
+  /// What a linked Matrix room is: a room.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get roomKind;
+
+  /// A count of replies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reply} other{{count} replies}}'**
+  String nReplies(int count);
+
+  /// A count of people.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String nPeople(int count);
+
+  /// A poll or giveaway on a linked site: time left.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{ends in 1 hour} other{ends in {count} hours}}'**
+  String endsInHours(int count);
+
+  /// A count of ratings, written short ("12K").
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{n} ratings}}'**
+  String nRatingsCompact(int count, Object n);
+
+  /// A count of votes, written short ("12K").
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 vote} other{{n} votes}}'**
+  String nVotesCompact(int count, Object n);
+
+  /// Who reacted: {names} is a list of names, {others} "1 other", "3 others".
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {others}'**
+  String andOthers(Object names, Object others);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

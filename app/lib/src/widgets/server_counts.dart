@@ -4,6 +4,7 @@ import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// At most this many of a server's members are followed for its online
 /// count, as the core follows no more; past that the count is of those.
@@ -101,10 +102,7 @@ class _ServerCountsState extends State<ServerCounts> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (online != null) ...[dot(c.online), Text('$online online', style: style), const SizedBox(width: 10)],
-        if (members > 0) ...[
-          dot(color.withValues(alpha: 0.6)),
-          Text('$members ${members == 1 ? 'member' : 'members'}', style: style),
-        ],
+        if (members > 0) ...[dot(color.withValues(alpha: 0.6)), Text(context.l.nMembers(members), style: style)],
       ],
     );
   }

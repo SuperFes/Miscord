@@ -53,13 +53,11 @@ class PackCalls {
   final Future<void> Function(String packId, bool on) setEverywhere;
 }
 
-String _count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
-
 /// "12 emoji · 3 stickers".
 String packSummary(ImagePack pack) {
   final emoji = pack.images.where((i) => i.emoticon).length;
   final stickers = pack.images.where((i) => i.sticker && !i.emoticon).length;
-  return [if (emoji > 0) '$emoji emoji', if (stickers > 0) _count(stickers, 'sticker')].join(' · ');
+  return [if (emoji > 0) words.nEmoji(emoji), if (stickers > 0) words.nStickers(stickers)].join(' · ');
 }
 
 /// Every emoji and sticker pack in the rooms and servers you're in, and any
@@ -503,7 +501,7 @@ class _PackPageState extends State<_PackPage> {
       switch (to) {
         case ToMine():
           final added = await widget.calls.copyImages('user', pack.images);
-          _toast(added == 0 ? words.youHaveAllOfTheseAlready : 'Added ${_count(added, 'picture')} to your emoji');
+          _toast(added == 0 ? words.youHaveAllOfTheseAlready : words.addedToYourEmoji(words.nPictures(added)));
         case ToServer(:final server):
           await widget.calls.copyPack(server.roomId, pack);
           _toast('${pack.name} is now in ${server.name}');

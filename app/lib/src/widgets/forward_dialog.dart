@@ -122,8 +122,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
       }
       final count = _picked.length;
       Navigator.of(context).pop();
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(count == 1 ? 'Forwarded.' : context.l.forwardedToPlaces(count))));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.forwardedToPlaces(count))));
     } catch (e) {
       if (mounted) {
         setState(() {

@@ -194,7 +194,7 @@ class _RolesScreenState extends State<RolesScreen> {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: _RoleTile(
                         role: role,
-                        subtitle: count == 1 ? '1 member' : '$count members',
+                        subtitle: context.l.nMembers(count),
                         onTap: () => _open(role),
                         handle: roles.canManage && ranked.length > 1
                             ? ReorderableDragStartListener(

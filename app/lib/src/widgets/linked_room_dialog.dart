@@ -73,7 +73,7 @@ class LinkedRoomDialog extends StatelessWidget {
               ),
             const SizedBox(height: 4),
             Text(
-              '${room.space ? 'Server' : 'Room'} · $members ${members == 1 ? 'member' : 'members'}',
+              '${room.space ? context.l.serverKind : context.l.roomKind} · ${context.l.nMembers(members)}',
               style: TextStyle(color: c.textMuted),
             ),
             if (room.topic case final topic? when topic.trim().isNotEmpty) ...[

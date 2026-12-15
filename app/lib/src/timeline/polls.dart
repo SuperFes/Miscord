@@ -121,7 +121,7 @@ class PollCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     [
-                      poll.voters == 1 ? '1 vote' : '${poll.voters} votes',
+                      context.l.nVotes(poll.voters),
                       if (poll.ended)
                         'Ended'
                       else if (ends != null)

@@ -115,7 +115,7 @@ class _MentionsInboxState extends State<MentionsInbox> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: c.sidebar,
-        title: Text(count == 1 ? context.l.clear1Mention : context.l.clearMentions(count)),
+        title: Text(context.l.clearMentionsCount(count)),
         content: Text(context.l.theyLeaveYourInboxForGood),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),

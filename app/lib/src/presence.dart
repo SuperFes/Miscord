@@ -250,19 +250,18 @@ String activityLabel(UserPresence p) => switch (p.activity) {
   Activity.busy => words.doNotDisturb,
   Activity.offline => switch (p.lastActiveTs) {
     final ts? => words.lastSeen(_ago(DateTime.fromMillisecondsSinceEpoch(ts.toInt()))),
-    null => 'Offline',
+    null => words.offline,
   },
 };
 
 String _ago(DateTime then) {
   final d = clock().difference(then);
-  String n(int count, String unit) => '$count $unit${count == 1 ? '' : 's'} ago';
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inHours < 1) return n(d.inMinutes, 'minute');
-  if (d.inDays < 1) return n(d.inHours, 'hour');
-  if (d.inDays < 30) return n(d.inDays, 'day');
-  if (d.inDays < 365) return n(d.inDays ~/ 30, 'month');
-  return n(d.inDays ~/ 365, 'year');
+  if (d.inMinutes < 1) return words.lastSeenJustNow;
+  if (d.inHours < 1) return words.nMinutesAgo(d.inMinutes);
+  if (d.inDays < 1) return words.nHoursAgo(d.inHours);
+  if (d.inDays < 30) return words.nDaysAgo(d.inDays);
+  if (d.inDays < 365) return words.nMonthsAgo(d.inDays ~/ 30);
+  return words.nYearsAgo(d.inDays ~/ 365);
 }
 
 /// Discord's member list: role groups hold who's online, and everyone

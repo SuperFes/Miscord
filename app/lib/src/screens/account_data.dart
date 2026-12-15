@@ -229,14 +229,14 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       _forget(file.path);
       accountExport.clear();
       final parts = [
-        _count(summary.servers, 'server'),
-        _count(summary.rooms, 'room'),
-        _count(summary.direct, 'direct message'),
+        _count(summary.servers, words.nServers),
+        _count(summary.rooms, words.nRooms),
+        _count(summary.direct, words.nDirectMessages),
       ].where((p) => p.isNotEmpty);
       setState(() {
         final extras = [
           if (summary.conversations > 0)
-            'the messages of ${_count(summary.conversations, 'conversation')} (${_number(summary.messages)})',
+            'the messages of ${_count(summary.conversations, words.nConversations)} (${_number(summary.messages)})',
           if (summary.keys) 'your message keys',
         ];
         final list = [parts.join(', '), ...extras];
@@ -314,7 +314,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           contentPadding: EdgeInsets.zero,
           title: Text(context.l.keepYourDirectMessages, style: TextStyle(color: c.text)),
           subtitle: Text(
-            'Every message of ${_count(_choices.where((c) => c.direct).length, 'conversation').ifEmpty('your conversations')}, '
+            'Every message of ${_count(_choices.where((c) => c.direct).length, words.nConversations).ifEmpty('your conversations')}, '
             'to read later in Miscord or as a web page',
             style: TextStyle(color: c.textMuted),
           ),
@@ -327,7 +327,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             contentPadding: EdgeInsets.zero,
             title: Text(context.l.keepChannelsMessagesToo, style: TextStyle(color: c.text)),
             subtitle: Text(
-              _channels.isEmpty ? context.l.nonePicked : '${_count(_channels.length, 'channel')} picked',
+              _channels.isEmpty ? context.l.nonePicked : '${_count(_channels.length, words.nChannels)} picked',
               style: TextStyle(color: c.textMuted),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
@@ -416,11 +416,8 @@ class _AccountDataSectionState extends State<AccountDataSection> {
   }
 }
 
-String _count(int n, String what) => switch (n) {
-  0 => '',
-  1 => '1 $what',
-  _ => '${_number(n)} ${what}s',
-};
+/// [n] things as [say] words it, or nothing for none.
+String _count(int n, String Function(int) say) => n == 0 ? '' : say(n);
 
 /// 12,345.
 String _number(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
@@ -964,7 +961,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 style: TextStyle(color: c.text),
               ),
               subtitle: Text(
-                '${_count(h.messages, 'message').ifEmpty('No messages')}${h.complete ? '' : ', the later ones'}',
+                '${_count(h.messages, words.nMessages).ifEmpty('No messages')}${h.complete ? '' : ', the later ones'}',
                 style: TextStyle(color: c.textMuted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

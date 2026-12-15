@@ -154,11 +154,7 @@ class CodeCardView extends StatelessWidget {
       CodeCardKind.commit => 'Commit',
       CodeCardKind.lines => 'Code',
     };
-    final meta = [
-      ?card.shortSha,
-      ?card.author,
-      if (card.comments case final n? when n > 0) '$n ${n == 1 ? 'comment' : 'comments'}',
-    ];
+    final meta = [?card.shortSha, ?card.author, if (card.comments case final n? when n > 0) words.nComments(n)];
     return Container(
       constraints: const BoxConstraints(maxWidth: 520),
       margin: const EdgeInsets.only(top: 6),

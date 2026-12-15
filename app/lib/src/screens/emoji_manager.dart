@@ -290,10 +290,7 @@ class _EmojiManagerState extends State<EmojiManager> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(context.l.add(pack.name)),
-        content: Text(
-          '${pack.images.length} ${pack.images.length == 1 ? 'picture' : 'pictures'} already on Matrix, '
-          'added as they are, without uploading them again.',
-        ),
+        content: Text(context.l.picturesAlreadyOnMatrix(pack.images.length)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
           TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(context.l.add2)),

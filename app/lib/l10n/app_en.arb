@@ -7269,12 +7269,13 @@
   "@folderColour": {
     "description": "In lib/src/widgets/folder_settings.dart."
   },
-  "forwardedToPlaces": "Forwarded to {count} places.",
+  "forwardedToPlaces": "{count, plural, =1{Forwarded.} other{Forwarded to {count} places.}}",
   "@forwardedToPlaces": {
     "description": "In lib/src/widgets/forward_dialog.dart.",
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -11268,5 +11269,515 @@
   "mediumDark": "Medium-dark",
   "@mediumDark": {
     "description": "An emoji skin tone, in the emoji picker."
+  },
+  "nMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@nMinutesAgo": {
+    "description": "How long ago, in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@nHoursAgo": {
+    "description": "How long ago, in hours.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@nDaysAgo": {
+    "description": "How long ago, in days.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "@nMonthsAgo": {
+    "description": "How long ago, in months.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nYearsAgo": "{count, plural, =1{1 year ago} other{{count} years ago}}",
+  "@nYearsAgo": {
+    "description": "How long ago, in years.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@nWeeks": {
+    "description": "A length of time, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@nDays": {
+    "description": "A length of time, in days.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@nHours": {
+    "description": "A length of time, in hours.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nStickers": "{count, plural, =1{1 sticker} other{{count} stickers}}",
+  "@nStickers": {
+    "description": "A count of stickers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nPictures": "{count, plural, =1{1 picture} other{{count} pictures}}",
+  "@nPictures": {
+    "description": "A count of pictures.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nServers": "{count, plural, =1{1 server} other{{count} servers}}",
+  "@nServers": {
+    "description": "A count of servers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nRooms": "{count, plural, =1{1 room} other{{count} rooms}}",
+  "@nRooms": {
+    "description": "A count of rooms.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nDirectMessages": "{count, plural, =1{1 direct message} other{{count} direct messages}}",
+  "@nDirectMessages": {
+    "description": "A count of direct messages.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nConversations": "{count, plural, =1{1 conversation} other{{count} conversations}}",
+  "@nConversations": {
+    "description": "A count of conversations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nChannels": "{count, plural, =1{1 channel} other{{count} channels}}",
+  "@nChannels": {
+    "description": "A count of channels.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nDms": "{count, plural, =1{1 DM} other{{count} DMs}}",
+  "@nDms": {
+    "description": "A count of DMs.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nMembers": "{count, plural, =1{1 member} other{{count} members}}",
+  "@nMembers": {
+    "description": "A count of members.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nComments": "{count, plural, =1{1 comment} other{{count} comments}}",
+  "@nComments": {
+    "description": "A count of comments.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nMessages": "{count, plural, =1{1 message} other{{count} messages}}",
+  "@nMessages": {
+    "description": "A count of messages.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nVotes": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "@nVotes": {
+    "description": "A count of votes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nResults": "{count, plural, =1{1 result} other{{count} results}}",
+  "@nResults": {
+    "description": "A count of results.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nOthers": "{count, plural, =1{1 other} other{{count} others}}",
+  "@nOthers": {
+    "description": "A count of others.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nRatings": "{count, plural, =1{1 rating} other{{count} ratings}}",
+  "@nRatings": {
+    "description": "A count of ratings.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nLinks": "{count, plural, =1{1 link} other{{count} links}}",
+  "@nLinks": {
+    "description": "A count of links.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nPlaces": "{count, plural, =1{1 place} other{{count} places}}",
+  "@nPlaces": {
+    "description": "A count of places.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nRoles": "{count, plural, =1{1 role} other{{count} roles}}",
+  "@nRoles": {
+    "description": "A count of roles.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nListens": "{count, plural, =1{1 listen} other{{count} listens}}",
+  "@nListens": {
+    "description": "A count of listens.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nUnreads": "{count, plural, =1{1 unread} other{{count} unread}}",
+  "@nUnreads": {
+    "description": "A count of unread.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nEmoji": "{count, plural, =1{1 emoji} other{{count} emoji}}",
+  "@nEmoji": {
+    "description": "A count of custom emoji in a pack.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "addedToYourEmoji": "Added {pictures} to your emoji",
+  "@addedToYourEmoji": {
+    "description": "After copying a pack: {pictures} is \"1 picture\", \"3 pictures\".",
+    "placeholders": {
+      "pictures": {
+        "type": "Object"
+      }
+    }
+  },
+  "offline": "Offline",
+  "@offline": {
+    "description": "A person's status: not online."
+  },
+  "lastSeenJustNow": "just now",
+  "@lastSeenJustNow": {
+    "description": "After \"Last seen\": moments ago."
+  },
+  "askedIntoPlaces": "{count, plural, =1{Your other account on this device asked this one into 1 place: its servers, channels and direct messages.} other{Your other account on this device asked this one into {count} places: its servers, channels and direct messages.}}",
+  "@askedIntoPlaces": {
+    "description": "Moving to another account: places offered to the new one.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yourRoles": "{count, plural, =1{your role} other{your {count} roles}}",
+  "@yourRoles": {
+    "description": "Moving accounts: what the new account was given, as in \"Invited, given your level and your 3 roles\".",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "givenYourLevel": "given your level",
+  "@givenYourLevel": {
+    "description": "Moving accounts: as in \"Invited, given your level and your role\"."
+  },
+  "sendingLinks": "{count, plural, =1{Sending 1 link, a second apart.} other{Sending {count} links, a second apart.}}",
+  "@sendingLinks": {
+    "description": "Moving from Discord: the bot sends each person their link.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "haveTheirOwnLink": "{count, plural, =1{1 has their own link.} other{{count} have their own link.}}",
+  "@haveTheirOwnLink": {
+    "description": "Moving from Discord: how many asked for their link.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "botStillHasOff": "{count, plural, =1{{bot} still has {names} off. Turn it on under Bot in the Developer Portal, save, then try again.} other{{bot} still has {names} off. Turn them on under Bot in the Developer Portal, save, then try again.}}",
+  "@botStillHasOff": {
+    "description": "Bringing a Discord server over: settings of the bot (named in {names}) still off; 'Bot' is a page in Discord's Developer Portal.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "bot": {
+        "type": "Object"
+      },
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "picturesAlreadyOnMatrix": "{count, plural, =1{1 picture already on Matrix, added as it is, without uploading it again.} other{{count} pictures already on Matrix, added as they are, without uploading them again.}}",
+  "@picturesAlreadyOnMatrix": {
+    "description": "Adding an emoji pack: its pictures are reused.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "clearMentionsCount": "{count, plural, =1{Clear 1 mention?} other{Clear {count} mentions?}}",
+  "@clearMentionsCount": {
+    "description": "Asking before clearing the mentions inbox.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nMentionsOfYou": "{count, plural, =1{1 mentioning you} other{{count} mentions of you}}",
+  "@nMentionsOfYou": {
+    "description": "Welcome back: as in \"3 DMs, 2 mentions of you\".",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catchUpKeys": "J / K to move, E when done",
+  "@catchUpKeys": {
+    "description": "Catch up, with a keyboard: J and K are keys moving between conversations, E marks one done."
+  },
+  "catchUpUnread": "{count, plural, =1{Catch up: 1 unread conversation} other{Catch up: {count} unread conversations}}",
+  "@catchUpUnread": {
+    "description": "Tooltip of the Catch up button.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "deletedMessagesFrom": "{count, plural, =1{Deleted 1 message from {name}.} other{Deleted {count} messages from {name}.}}",
+  "@deletedMessagesFrom": {
+    "description": "After a moderator deletes someone's recent messages.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "listensWaiting": "{count, plural, =1{1 listen waiting to send} other{{count} listens waiting to send}}",
+  "@listensWaiting": {
+    "description": "Scrobbling: songs heard but not yet sent to the service.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "serverKind": "Server",
+  "@serverKind": {
+    "description": "What a linked Matrix room is: a server (a space)."
+  },
+  "roomKind": "Room",
+  "@roomKind": {
+    "description": "What a linked Matrix room is: a room."
+  },
+  "nReplies": "{count, plural, =1{1 reply} other{{count} replies}}",
+  "@nReplies": {
+    "description": "A count of replies.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@nPeople": {
+    "description": "A count of people.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "endsInHours": "{count, plural, =1{ends in 1 hour} other{ends in {count} hours}}",
+  "@endsInHours": {
+    "description": "A poll or giveaway on a linked site: time left.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nRatingsCompact": "{count, plural, =1{1 rating} other{{n} ratings}}",
+  "@nRatingsCompact": {
+    "description": "A count of ratings, written short (\"12K\").",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "nVotesCompact": "{count, plural, =1{1 vote} other{{n} votes}}",
+  "@nVotesCompact": {
+    "description": "A count of votes, written short (\"12K\").",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "andOthers": "{names} and {others}",
+  "@andOthers": {
+    "description": "Who reacted: {names} is a list of names, {others} \"1 other\", \"3 others\".",
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      },
+      "others": {
+        "type": "Object"
+      }
+    }
   }
 }

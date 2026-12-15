@@ -70,11 +70,7 @@ class UnreadBadge {
     try {
       await _window.invokeMethod('setBadge', switch (count) {
         0 => null,
-        _ => {
-          'rgba': await badgePixels(count, badgeSize),
-          'size': badgeSize,
-          'label': count == 1 ? '1 unread' : '$count unread',
-        },
+        _ => {'rgba': await badgePixels(count, badgeSize), 'size': badgeSize, 'label': words.nUnreads(count)},
       });
     } on PlatformException catch (e) {
       debugPrint('taskbar badge: $e');

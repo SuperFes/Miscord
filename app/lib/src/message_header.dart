@@ -255,9 +255,9 @@ String formatStampAs(BuildContext context, DateTime time, StampStyle stamp, Cloc
     StampStyle.relative => switch (now.difference(time)) {
       final ago when ago < const Duration(minutes: 1) => context.l.justNow,
       final ago when ago < const Duration(hours: 1) =>
-        ago.inMinutes == 1 ? context.l.aMinuteAgo : '${ago.inMinutes} minutes ago',
+        ago.inMinutes == 1 ? context.l.aMinuteAgo : context.l.nMinutesAgo(ago.inMinutes),
       final ago when ago < const Duration(hours: 6) =>
-        ago.inHours == 1 ? context.l.anHourAgo : '${ago.inHours} hours ago',
+        ago.inHours == 1 ? context.l.anHourAgo : context.l.nHoursAgo(ago.inHours),
       _ => daily(),
     },
   };

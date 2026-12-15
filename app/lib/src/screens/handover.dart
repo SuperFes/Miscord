@@ -108,11 +108,7 @@ class _HandoverSectionState extends State<HandoverSection> {
               style: TextStyle(color: c.text, height: 1.4),
             )
           else ...[
-            Text(
-              'Your other account on this device asked this one into ${_waiting == 1 ? '1 place' : '$_waiting places'}: '
-              'its servers, channels and direct messages.',
-              style: muted,
-            ),
+            Text(context.l.askedIntoPlaces(_waiting), style: muted),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
@@ -211,10 +207,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
   }
 
   String? _note(HandedOn r) {
-    final given = [
-      if (r.level != null) 'given your level',
-      if (r.roles > 0) r.roles == 1 ? 'your role' : 'your ${r.roles} roles',
-    ];
+    final given = [if (r.level != null) words.givenYourLevel, if (r.roles > 0) words.yourRoles(r.roles)];
     final extra = given.isEmpty ? '' : ', ${given.join(' and ')}';
     return switch (r.reach) {
       HandoverReach_Invited() => 'Invited$extra',

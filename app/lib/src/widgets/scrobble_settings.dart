@@ -151,7 +151,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
     final ready = view != null && !view.locked;
     final connected = view?.listenbrainzConnected ?? false;
     final waiting = view?.waiting ?? 0;
-    String listens(int n) => '$n ${n == 1 ? 'listen' : 'listens'} waiting to send';
+    String listens(int n) => words.listensWaiting(n);
     final about = !connected
         ? context.l.notConnected
         : [

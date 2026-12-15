@@ -129,17 +129,16 @@ typedef NewSince = ({int dms, int channels, int mentions, List<String> servers})
 
 /// "3 days", "5 hours": roughly how long [away] was.
 String awayFor(Duration away) {
-  String n(int count, String unit) => '$count $unit${count == 1 ? '' : 's'}';
-  if (away.inDays >= 14) return n(away.inDays ~/ 7, 'week');
-  if (away.inDays >= 1) return n(away.inDays, 'day');
-  return n(away.inHours, 'hour');
+  if (away.inDays >= 14) return words.nWeeks(away.inDays ~/ 7);
+  if (away.inDays >= 1) return words.nDays(away.inDays);
+  return words.nHours(away.inHours);
 }
 
 /// What Home says after a long time away: how much is new and where.
 String welcomeBackText(Duration away, NewSince news) {
   final parts = <String>[
-    if (news.dms > 0) '${news.dms} ${news.dms == 1 ? 'DM' : 'DMs'}',
-    if (news.channels > 0) '${news.channels} ${news.channels == 1 ? 'channel' : 'channels'}${_where(news.servers)}',
+    if (news.dms > 0) words.nDms(news.dms),
+    if (news.channels > 0) '${words.nChannels(news.channels)}${_where(news.servers)}',
   ];
   final what = switch (parts) {
     [] => 'nothing new',
@@ -147,9 +146,7 @@ String welcomeBackText(Duration away, NewSince news) {
     [final a, final b] => 'new messages in $a and $b',
     _ => 'new messages in ${parts.join(', ')}',
   };
-  final mentions = news.mentions == 0
-      ? ''
-      : ', ${news.mentions} ${news.mentions == 1 ? 'mentioning you' : 'mentions of you'}';
+  final mentions = news.mentions == 0 ? '' : ', ${words.nMentionsOfYou(news.mentions)}';
   return words.youWereAway(awayFor(away), what, mentions);
 }
 
@@ -368,7 +365,7 @@ class _CatchUpViewState extends State<CatchUpView> {
         _focused = rest.isEmpty ? null : rest[at.clamp(0, rest.length - 1)].roomId;
       }
     });
-    final name = rooms.length == 1 ? _nameOf(rooms.single) : '${rooms.length} conversations';
+    final name = rooms.length == 1 ? _nameOf(rooms.single) : words.nConversations(rooms.length);
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(
@@ -531,8 +528,7 @@ class _CatchUpViewState extends State<CatchUpView> {
               icon: catchUpIcon,
               subtitle: unread.isEmpty
                   ? context.l.everywhere
-                  : '${unread.length} ${unread.length == 1 ? 'conversation' : 'conversations'}'
-                        '${_touch ? '' : ' · J / K to move, E when done'}',
+                  : [context.l.nConversations(unread.length), if (!_touch) context.l.catchUpKeys].join(' · '),
               onBack: widget.onBack,
               actions: [
                 IconButton(
@@ -1192,7 +1188,7 @@ class CatchUpButton extends StatelessWidget {
     final c = context.colors;
     final n = scope.rooms;
     return IconButton(
-      tooltip: n == 0 ? context.l.catchUp : 'Catch up: $n unread ${n == 1 ? 'conversation' : 'conversations'}',
+      tooltip: n == 0 ? context.l.catchUp : context.l.catchUpUnread(n),
       onPressed: scope.onOpen,
       icon: Badge(
         isLabelVisible: n > 0,

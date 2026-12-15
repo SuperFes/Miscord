@@ -33,7 +33,7 @@ String ago(BuildContext context, BigInt timestampMs) {
   return MaterialLocalizations.of(context).formatCompactDate(time);
 }
 
-String _replies(int n) => n == 1 ? '1 reply' : '$n replies';
+String _replies(int n) => words.nReplies(n);
 
 /// A thread's name, Discord-style: the start of the message it grew from.
 String threadTitle(EventEntry root) {

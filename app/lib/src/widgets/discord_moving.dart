@@ -130,11 +130,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
       return null;
     });
     if (mounted && _error == null) {
-      setState(
-        () => _done = sending == 0
-            ? context.l.everyoneOnDiscordHasTheirLink
-            : 'Sending $sending ${sending == 1 ? 'link' : 'links'}, a second apart.',
-      );
+      setState(() => _done = sending == 0 ? context.l.everyoneOnDiscordHasTheirLink : context.l.sendingLinks(sending));
     }
   }
 
@@ -187,11 +183,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
           child: LinearProgressIndicator(value: share, minHeight: 8, backgroundColor: c.chat),
         ),
         const SizedBox(height: 6),
-        note(
-          moved.invited == 0
-              ? context.l.nobodyHasAskedForTheirLink
-              : '${moved.invited} ${moved.invited == 1 ? 'has' : 'have'} their own link.',
-        ),
+        note(moved.invited == 0 ? context.l.nobodyHasAskedForTheirLink : context.l.haveTheirOwnLink(moved.invited)),
         if (moved.people.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final person in moved.people.take(4))

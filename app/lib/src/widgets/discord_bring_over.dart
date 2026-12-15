@@ -150,9 +150,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         if (mounted) {
           setState(() {
             _working = false;
-            _error =
-                '${check.bot.name} still has $names off. Turn ${check.missing.length == 1 ? 'it' : 'them'} on '
-                'under Bot in the Developer Portal, save, then try again.';
+            _error = words.botStillHasOff(check.missing.length, check.bot.name, names);
           });
         }
         return;

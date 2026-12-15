@@ -558,10 +558,7 @@ class _SearchPanelState extends State<SearchPanel> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2, color: c.textFaint),
                       )
-                    : Text(
-                        '${_results.length} ${_results.length == 1 ? 'result' : 'results'}',
-                        style: TextStyle(color: c.textFaint, fontSize: 12),
-                      ),
+                    : Text(context.l.nResults(_results.length), style: TextStyle(color: c.textFaint, fontSize: 12)),
               ),
             );
           }

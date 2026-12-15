@@ -757,7 +757,7 @@ class _RoomViewState extends State<RoomView> {
           hours: removal.purgeHours,
           reason: reason.trim().isEmpty ? null : reason,
         );
-        _toast('Deleted $n ${n == 1 ? 'message' : 'messages'} from ${member.name}.');
+        _toast(words.deletedMessagesFrom(n, member.name));
       } catch (e) {
         _toast(words.couldntDeleteSMessages(member.name, errorText(e)));
       }
