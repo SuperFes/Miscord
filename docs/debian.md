@@ -49,7 +49,7 @@ docker run --rm -v "$PWD/..:/src" -w /src/app -v ~/deb-cache:/cache \
 ## The repository (for maintainers)
 
 The release workflow's `apt` job publishes the repository to GitHub Pages
-when a release is tagged. It needs two things set up once:
+when a release is tagged. It needs three things set up once:
 
 1. **A signing key**, kept as the `APT_SIGNING_KEY` secret: an armoured
    private key with no passphrase, used only for this.
@@ -63,5 +63,14 @@ when a release is tagged. It needs two things set up once:
    ```
 
 2. **GitHub Pages** on, with "GitHub Actions" as its source (Settings → Pages).
+3. **Release tags allowed to publish it.** Pages' environment only lets
+   `main` deploy at first, and the repository is published from a release's
+   tag. In Settings → Environments → github-pages → Deployment branches and
+   tags, add a tag rule `v*`, or:
+
+   ```sh
+   gh api -X POST repos/SuperFes/Miscord/environments/github-pages/deployment-branch-policies \
+     -f name='v*' -f type=tag
+   ```
 
 Only the newest release's packages are kept: apt only needs the newest.
