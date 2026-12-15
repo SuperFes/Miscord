@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedTimelineEvent;
 use matrix_sdk::notification_settings::{IsEncrypted, IsOneToOne, NotificationSettings, RoomNotificationMode};
-use tracing::debug;
+use tracing::{debug, warn};
 use matrix_sdk::ruma::OwnedEventId;
 use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
 use matrix_sdk::ruma::events::receipt::ReceiptThread;
@@ -342,17 +342,28 @@ pub async fn mark_room_read(client: &Client, room: &Room, receipt: ReceiptType) 
     if room.is_marked_unread() {
         room.set_unread_flag(false).await?;
     }
-    let Some(cache) = client.event_cache() else {
-        return Ok(());
+    // The newest event loaded here; for a room not opened since starting,
+    // whose events aren't loaded, the newest one sync told of (as the room
+    // list shows it). Without either, nothing would be marked, and it would
+    // stay unread however often it was read.
+    let in_memory = match client.event_cache() {
+        Some(cache) => match cache.room(room.room_id()).await {
+            Ok((events, _drop)) => events
+                .rfind_map_event_in_memory_by(|event| event.event_id().map(ToOwned::to_owned))
+                .await
+                .ok()
+                .flatten(),
+            Err(e) => {
+                debug!(room = %room.room_id(), "no event cache for marking read: {e}");
+                None
+            }
+        },
+        None => None,
     };
-    let (events, _drop) = cache
-        .room(room.room_id())
-        .await
-        .map_err(|e| Error::Notifications(e.to_string()))?;
-    let latest: Option<OwnedEventId> = events
-        .rfind_map_event_in_memory_by(|event| event.event_id().map(ToOwned::to_owned))
-        .await
-        .map_err(|e| Error::Notifications(e.to_string()))?;
+    let latest: Option<OwnedEventId> = in_memory.or_else(|| room.latest_event().event_id());
+    if latest.is_none() {
+        warn!(room = %room.room_id(), "nothing to mark read up to");
+    }
     if let Some(event_id) = latest {
         room.send_single_receipt(receipt, ReceiptThread::Unthreaded, event_id.clone())
             .await?;
