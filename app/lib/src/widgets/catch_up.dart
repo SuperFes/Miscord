@@ -373,6 +373,9 @@ class _CatchUpViewState extends State<CatchUpView> {
     messenger?.showSnackBar(
       SnackBar(
         duration: undoFor,
+        // Gone when Undo runs out: Flutter keeps one with an action until
+        // it's tapped, otherwise.
+        persist: false,
         content: Text('Marked $name read'),
         action: SnackBarAction(label: 'Undo', onPressed: () => _undo(rooms)),
       ),

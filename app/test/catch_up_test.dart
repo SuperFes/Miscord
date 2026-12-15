@@ -164,6 +164,10 @@ void main() {
     await tester.pump(undoFor);
     await tester.pumpAndSettle();
     expect(fake.marked.last, ['!b']);
+    // Its time counts from when it's finished coming in, after the last.
+    await tester.pump(undoFor);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing, reason: 'gone with its Undo, tapped or not');
   });
 
   testWidgets('leaving marks what was done read straight away', (tester) async {

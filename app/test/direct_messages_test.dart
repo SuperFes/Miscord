@@ -148,6 +148,46 @@ void main() {
     expect(calls, ['open !cafe', 'accept !cafe', 'decline !cafe', 'new']);
   });
 
+  testWidgets('Catch up is offered only while something is unread, or it\'s open', (tester) async {
+    Widget list({required int unread, bool open = false}) => _app(
+      SizedBox(
+        width: 300,
+        child: HomeList(
+          list: ServerList(
+            servers: const [],
+            orphans: const [],
+            directMessages: const [],
+            closedDirectMessages: const [],
+            pinnedDms: const [],
+            friends: const [],
+            invites: const [],
+          ),
+          selected: null,
+          onOpen: (_) {},
+          onInvite: (_) {},
+          onAccept: (_) async {},
+          onDecline: (_) async {},
+          onNewMessage: () {},
+          notify: NotifyActions(
+            setLevel: (_, _) {},
+            markRead: (_) {},
+            setServerLevel: (_, _) {},
+            markServerRead: (_) {},
+          ),
+          onUnreads: () {},
+          unreadRooms: unread,
+          unreadsSelected: open,
+        ),
+      ),
+    );
+    await tester.pumpWidget(list(unread: 2));
+    expect(find.text('Catch up'), findsOneWidget);
+    await tester.pumpWidget(list(unread: 0, open: true));
+    expect(find.text('Catch up'), findsOneWidget, reason: 'still where it was while it\'s open');
+    await tester.pumpWidget(list(unread: 0));
+    expect(find.text('Catch up'), findsNothing);
+  });
+
   testWidgets('new message: pick someone and start the DM', (tester) async {
     final client = _Client();
     StartedDm? started;

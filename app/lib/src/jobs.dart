@@ -8,7 +8,7 @@ final appMessenger = GlobalKey<ScaffoldMessengerState>();
 
 /// Says [text] in [appMessenger]'s bar, if there's one.
 void tellApp(String text, {SnackBarAction? action}) =>
-    appMessenger.currentState?.showSnackBar(SnackBar(content: Text(text), action: action));
+    appMessenger.currentState?.showSnackBar(SnackBar(content: Text(text), action: action, persist: false));
 
 /// Work started from a screen that carries on when the screen's left:
 /// whether it's running, what it came to, or what went wrong, for the

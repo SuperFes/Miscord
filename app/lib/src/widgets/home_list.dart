@@ -190,7 +190,8 @@ class HomeList extends StatelessWidget {
                     badge: unreadMentions,
                   ),
                 ),
-              if (onUnreads case final onUnreads?)
+              // Only while there's something to catch up on, or it's open.
+              if (onUnreads case final onUnreads? when unreadRooms > 0 || unreadsSelected)
                 ShortcutRow(
                   icon: catchUpIcon,
                   label: 'Catch up',
