@@ -191,6 +191,27 @@ void main() {
     expect(timeline.reads, before + 1);
   });
 
+  testWidgets('a screen reader says a new message as it comes, but not history or our own', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      accessibleNavigation: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final timeline = _Timeline();
+    await show(tester, timeline: timeline);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeAnnouncements(), isEmpty, reason: 'what was there when it opened');
+
+    timeline._diffs.add([TimelineDiff.pushBack(value: _message(_total))]);
+    await tester.pump();
+    final said = tester.takeAnnouncements();
+    expect(said.map((a) => a.message), [contains('message $_total')]);
+    expect(said.single.message, startsWith('a, '), reason: 'who sent it, first');
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeAnnouncements(), isEmpty, reason: 'older ones loaded on the way up');
+  });
+
   testWidgets('scrolling back offers a jump to the present', (tester) async {
     await show(tester);
     expect(find.text('Jump to present'), findsNothing);

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor, SliverMultiBoxAdaptorParentData;
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
@@ -12,9 +13,11 @@ import '../screens/pack_browser.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/avatar.dart' show displayName;
 import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'emotes.dart';
+import 'message_speech.dart';
 import 'message_tile.dart';
 import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
@@ -291,8 +294,28 @@ class _MessageListState extends State<MessageList> {
     });
   }
 
+  /// The newest message so far, for saying the ones after it aloud.
+  String? _newestSaid;
+
+  /// A message from someone else arriving at the bottom of the open
+  /// channel is said by a screen reader, politely, after what it's saying;
+  /// what's loaded from history isn't, nor our own.
+  void _sayNew() {
+    final newest = _c.entries.reversed.whereType<TimelineEntry_Event>().firstOrNull?.field0;
+    if (newest == null) return;
+    final id = newest.id.toString();
+    final before = _newestSaid;
+    _newestSaid = id;
+    if (before == null || before == id || newest.isOwn || !_c.reachedEnd || !mounted) return;
+    if (!(MediaQuery.maybeAccessibleNavigationOf(context) ?? false)) return;
+    final name = widget.memberOf?.call(newest.sender)?.name ?? displayName(newest.sender, newest.senderName);
+    final said = messageSpeech(newest, name: name, when: '', content: true);
+    SemanticsService.sendAnnouncement(View.of(context), said, Directionality.of(context));
+  }
+
   void _onChange() {
     _findSupers();
+    _sayNew();
     // Not enough history to fill the screen yet: keep loading.
     if (_c.entries.length < 30 && !_c.reachedStart && !_c.paginationFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _guard(_c.loadOlder));

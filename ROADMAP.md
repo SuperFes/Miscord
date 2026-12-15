@@ -589,20 +589,20 @@ system; Windows gets an installer that updates itself; and when Miscord
 breaks, you can choose to tell us.
 
 ### Accessibility
-- [ ] Every button, icon and picture labelled for screen readers
+- [x] Every button, icon and picture labelled for screen readers
       (TalkBack, Orca, Narrator), with what it does rather than what it
       looks like; messages read as one item (who, when, what, reactions)
       and new ones announced in the open channel
-- [ ] The keyboard reaching everything on desktop: a visible focus ring,
+- [x] The keyboard reaching everything on desktop: a visible focus ring,
       Tab order that follows the screen, Escape out of every dialog and
       panel, and shortcuts listed (Ctrl+/)
-- [ ] Large text (the system's scale up to 200%) checked on every screen
+- [x] Large text (the system's scale up to 200%) checked on every screen
       and in the screenshot tests, nothing cut off or overlapping
-- [ ] A high contrast theme, and every theme's text checked against its
+- [x] A high contrast theme, and every theme's text checked against its
       background (WCAG AA)
-- [ ] Reduced motion followed: effects, animated emoji and GIFs still
+- [x] Reduced motion followed: effects, animated emoji and GIFs still
       when the system asks
-- [ ] Tested by a semantics check over every screenshot screen, so new
+- [x] Tested by a semantics check over every screenshot screen, so new
       screens can't come in unlabelled
 
 ### Ready to translate

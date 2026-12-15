@@ -604,6 +604,10 @@ void main() {
       expect(cardPreview(autoplay: false, store: false, kind: kind).plays, isFalse, reason: '$kind');
     }
     expect(cardPreview(autoplay: true, store: false, kind: PostMediaKind.video), (plays: true, loops: false));
+    expect(cardPreview(autoplay: true, store: false, kind: PostMediaKind.gif, still: true), (
+      plays: false,
+      loops: false,
+    ), reason: 'less motion asked for');
     expect(cardPreview(autoplay: true, store: false, kind: PostMediaKind.gif), (plays: true, loops: true));
   });
 }

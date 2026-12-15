@@ -58,10 +58,16 @@ final cardVideosAutoplay = ValueNotifier(true);
 
 /// Whether a card's video or GIF plays by itself, silent, and whether it
 /// starts over: a store's trailers wait for play (they're adverts), videos
-/// play once, and only GIFs go round.
+/// play once, and only GIFs go round. Asked for less motion ([still]),
+/// none of them moves until it's pressed.
 @visibleForTesting
-({bool plays, bool loops}) cardPreview({required bool autoplay, required bool store, required PostMediaKind kind}) {
-  final plays = autoplay && !store;
+({bool plays, bool loops}) cardPreview({
+  required bool autoplay,
+  required bool store,
+  required PostMediaKind kind,
+  bool still = false,
+}) {
+  final plays = autoplay && !store && !still;
   return (plays: plays, loops: plays && kind == PostMediaKind.gif);
 }
 
@@ -1264,11 +1270,13 @@ class _PostMediaView extends StatelessWidget {
                 autoplay: cardVideosAutoplay.value,
                 store: card.game != null || card.app != null,
                 kind: m.kind,
+                still: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
               ).plays,
               loopPreview: cardPreview(
                 autoplay: cardVideosAutoplay.value,
                 store: card.game != null || card.app != null,
                 kind: m.kind,
+                still: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
               ).loops,
             ),
           },
