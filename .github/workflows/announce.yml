@@ -1,0 +1,44 @@
+name: announce
+
+# A published release, told to a Matrix room through a hookshot webhook:
+# its name, the first paragraph of its notes and a link. Needs
+# RELEASE_WEBHOOK, the webhook's URL (secret: anyone with it can post);
+# without it this says so and stops.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to announce (0.33.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK: ${{ secrets.RELEASE_WEBHOOK }}
+          TAG: ${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::notice::No RELEASE_WEBHOOK secret, so no announcement"
+            exit 0
+          fi
+          release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,url,body)
+          name=$(jq -r '.name // empty' <<<"$release")
+          url=$(jq -r .url <<<"$release")
+          # The notes' first paragraph, which says what the release is.
+          summary=$(jq -r .body <<<"$release" | awk 'NF { print; found = 1; next } found { exit }')
+          title="Miscord ${TAG#v} is out"
+          [ -n "$name" ] && [ "$name" != "$TAG" ] && title="$title: $name"
+          jq -n --arg title "$title" --arg summary "$summary" --arg url "$url" '{
+            text: "\($title)\n\n\($summary)\n\n\($url)",
+            html: "<p><strong>\($title | @html)</strong></p><p>\($summary | @html)</p><p><a href=\"\($url | @html)\">What’s new and downloads</a></p>"
+          }' | curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' --data @- "$WEBHOOK"
