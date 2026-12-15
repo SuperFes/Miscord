@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/l10n.dart';
 import 'src/widgets/escape_pages.dart';
 import 'src/app_lock.dart';
 import 'src/screen_security.dart';
@@ -93,7 +94,12 @@ Future<void> main(List<String> args) async {
   unawaited(AppLock.instance.load());
   unawaited(loadScreenSecurity());
   unawaited(loadBlurStrangerPictures());
-  runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
+  runApp(
+    MiscordApp(
+      appearance: await Appearance.load(desktop: desktop),
+      language: await Language.load(),
+    ),
+  );
   if (Platform.isLinux) unawaited(AppImageEntry().refresh());
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
   if (Platform.isLinux) AppWindow.listen();
@@ -101,52 +107,60 @@ Future<void> main(List<String> args) async {
 }
 
 class MiscordApp extends StatelessWidget {
-  const MiscordApp({super.key, required this.appearance});
+  const MiscordApp({super.key, required this.appearance, required this.language});
 
   final Appearance appearance;
+  final Language language;
 
   @override
   Widget build(BuildContext context) => AppearanceScope(
     appearance: appearance,
-    child: ListenableBuilder(
-      // A new emoji style is a new font fallback, in the theme.
-      listenable: Listenable.merge([appearance, emojiStyleFamily]),
-      builder: (context, _) {
-        final themes = appearance.build();
-        return MaterialApp(
-          title: 'Miscord',
-          debugShowCheckedModeBanner: false,
-          scaffoldMessengerKey: appMessenger,
-          theme: themes.light,
-          darkTheme: themes.dark,
-          // When the system asks for more contrast, as GNOME's, Android's
-          // and Windows' settings can.
-          highContrastTheme: themes.highLight,
-          highContrastDarkTheme: themes.highDark,
-          themeMode: themes.mode,
-          builder: (context, child) {
-            final s = appearance.value;
-            // Verifications with people float over every screen and dialog;
-            // the app lock over them all.
-            Widget app = AppLockGate(
-              lock: AppLock.instance,
-              child: Stack(
-                children: [
-                  EscapeLeavesPages(child: child!),
-                  Positioned.fill(child: VerificationDockView(dock: verificationDock)),
-                ],
-              ),
-            );
-            // Asking for less motion here does what the system's setting does.
-            if (s.reduceMotion) {
-              app = MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);
-            }
-            if (s.saturation < 1) app = ColorFiltered(colorFilter: saturationFilter(s.saturation), child: app);
-            return app;
-          },
-          home: const AuthGate(),
-        );
-      },
+    child: LanguageScope(
+      language: language,
+      child: ListenableBuilder(
+        // A new emoji style is a new font fallback, in the theme.
+        listenable: Listenable.merge([appearance, emojiStyleFamily, language]),
+        builder: (context, _) {
+          final themes = appearance.build();
+          return MaterialApp(
+            title: 'Miscord',
+            debugShowCheckedModeBanner: false,
+            // The language picked in Settings, else the system's.
+            locale: language.value,
+            supportedLocales: appLocales,
+            localizationsDelegates: appLocalizations,
+            scaffoldMessengerKey: appMessenger,
+            theme: themes.light,
+            darkTheme: themes.dark,
+            // When the system asks for more contrast, as GNOME's, Android's
+            // and Windows' settings can.
+            highContrastTheme: themes.highLight,
+            highContrastDarkTheme: themes.highDark,
+            themeMode: themes.mode,
+            builder: (context, child) {
+              final s = appearance.value;
+              // Verifications with people float over every screen and dialog;
+              // the app lock over them all.
+              Widget app = AppLockGate(
+                lock: AppLock.instance,
+                child: Stack(
+                  children: [
+                    EscapeLeavesPages(child: child!),
+                    Positioned.fill(child: VerificationDockView(dock: verificationDock)),
+                  ],
+                ),
+              );
+              // Asking for less motion here does what the system's setting does.
+              if (s.reduceMotion) {
+                app = MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);
+              }
+              if (s.saturation < 1) app = ColorFiltered(colorFilter: saturationFilter(s.saturation), child: app);
+              return app;
+            },
+            home: const AuthGate(),
+          );
+        },
+      ),
     ),
   );
 }

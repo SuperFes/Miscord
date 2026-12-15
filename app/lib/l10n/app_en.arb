@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "languageSystem": "The system's",
+  "@languageSystem": {
+    "description": "Settings → Language: following the language the system is set to."
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings: the page for the language Miscord is shown in."
+  },
+  "languageSubtitle": "The system's, or one you pick",
+  "@languageSubtitle": {
+    "description": "Settings: under Language."
+  },
+  "languageHelp": "Miscord's words are translated by the people who use it. Missing words show in English.",
+  "@languageHelp": {
+    "description": "Settings → Language: under the list of languages."
+  },
+  "languageTranslate": "Help translate Miscord",
+  "@languageTranslate": {
+    "description": "Settings → Language: a button opening the translation site."
+  }
+}

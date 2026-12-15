@@ -1,0 +1,10 @@
+# The app's words: lib/l10n/app_en.arb is English, and what translators
+# work from (see ../docs/translating.md); the others come from Weblate.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: L
+nullable-getter: true
+# Translations short of some words fall back to English for those.
+untranslated-messages-file: build/untranslated.json

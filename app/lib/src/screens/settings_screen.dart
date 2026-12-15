@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n.dart';
+import '../widgets/language_picker.dart';
 import '../blocking.dart';
 import '../vip.dart';
 import '../about.dart';
@@ -261,6 +263,13 @@ class SettingsScreen extends StatelessWidget {
             title: 'Appearance',
             subtitle: 'Theme, accent colour, app icon, shapes, chat font and accessibility',
             onTap: () => _open(context, 'Appearance', [AppearanceSection(appearance: appearance)]),
+          ),
+        if (LanguageScope.maybeOf(context) case final language?)
+          _LinkTile(
+            icon: Icons.translate_rounded,
+            title: context.l.language,
+            subtitle: context.l.languageSubtitle,
+            onTap: () => _open(context, context.l.language, [LanguagePicker(language: language)]),
           ),
         _LinkTile(
           icon: Icons.notifications_none_rounded,
