@@ -580,6 +580,51 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
+## Next: 0.34, calls everywhere, more windows, and bots that do things
+
+Picked on 2026-12-15, while 0.33 built: the last big 1.0 item (video in
+every call, on every system), what the first days of 0.33 showed (counts
+that change as soon as you've read, Catch up in reach on a phone), more
+than one window on the desktop, and bots with buttons.
+
+### Calls everywhere
+- [ ] Windows: video drawn in the window, the camera (Media Foundation)
+      and sharing a screen or a window, as Linux and Android have
+- [ ] DM calls that start with the camera on, ringing as video calls,
+      with the camera's preview before answering
+- [ ] Android's camera kept going in the background (a camera-type
+      foreground service), as the microphone is
+- [ ] Background blur and virtual backgrounds, done on the device (a
+      person-segmentation model), with a few pictures and your own
+- [ ] Move a call to another device: answer on the phone what the desktop
+      is in, and the desktop leaves quietly, nobody seeing you drop
+
+### Polish from 0.33's first days
+- [ ] Catch up in reach on a phone: its count on the Home icon, and from
+      the top of a conversation
+- [ ] Every count and badge (Catch up, Welcome back, the rail, Mentions,
+      the app's icon) changes as soon as something's read, here or on
+      another device, checked by tests
+- [ ] The rest of "one of a thing, not two": everywhere something is
+      started, the one already going brought back instead
+
+### More than one window
+- [ ] A channel or DM opened in a window of its own (its menu, or
+      Shift+click), with its own composer, threads and members; closing
+      it puts nothing away
+- [ ] Windows and X11 too, as the call's pop-out has only Wayland now;
+      where a second window can't open, the button isn't offered
+- [ ] Which windows were open, and where, kept for the next start
+
+### Bots that do things
+- [ ] Buttons, menus and forms in bots' messages, as Discord's
+      components: `com.miscord.components`, written up as an MSC, with
+      text other clients show in their place; pressing one tells the bot
+      as a reply it can read
+- [ ] Workflows, run by a service in the box and set up from server
+      settings with no code: when someone joins, send this; every Monday,
+      post that; a form whose answers go to a channel
+
 ## 0.33, for everyone, and easy to install (released 2026-12-15)
 
 Picked on 2026-12-14: the 1.0 items that open Miscord to more people and
