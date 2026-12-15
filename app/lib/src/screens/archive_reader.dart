@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/account_export.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Reading one conversation kept in an export: its messages oldest first,
 /// by day, with a search.
@@ -40,7 +41,7 @@ class _ArchiveReaderState extends State<ArchiveReader> {
                 controller: _search,
                 autofocus: true,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(hintText: 'Search these messages', border: InputBorder.none),
+                decoration: InputDecoration(hintText: context.l.searchTheseMessages, border: InputBorder.none),
               )
             : Text(widget.history.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
@@ -91,7 +92,7 @@ class _ArchiveReaderState extends State<ArchiveReader> {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          'Only the later messages: the earlier ones weren\'t saved.',
+                          context.l.onlyTheLaterMessagesTheEarlier,
                           style: TextStyle(color: c.textFaint, fontSize: 12),
                         ),
                       );
@@ -208,15 +209,12 @@ class _MessageRow extends StatelessWidget {
                 TextSpan(text: m.kind == ExportedMessageKind.emote ? '* ${m.senderName} ${m.body}' : m.body),
                 if (m.edited)
                   TextSpan(
-                    text: ' (edited)',
+                    text: context.l.edited,
                     style: TextStyle(color: c.textFaint, fontSize: 11),
                   ),
               ],
             ),
-            style: TextStyle(
-              color: m.kind == ExportedMessageKind.notice ? c.textMuted : c.text,
-              height: 1.4,
-            ),
+            style: TextStyle(color: m.kind == ExportedMessageKind.notice ? c.textMuted : c.text, height: 1.4),
           ),
       ],
     );

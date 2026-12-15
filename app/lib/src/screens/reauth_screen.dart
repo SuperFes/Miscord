@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// The server ended this session but kept the device (a soft logout): sign
 /// back in with the password, and the messages and keys on this device
@@ -77,14 +78,13 @@ class _ReauthScreenState extends State<ReauthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Sign in again',
+                        context.l.signInAgain,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.text, fontSize: 24, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Your homeserver ended this session. Enter the password for ${widget.userId} to carry '
-                        'on: this device keeps its messages and encryption keys.',
+                        context.l.yourHomeserverEndedThisSessionEnter(widget.userId),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.textMuted, height: 1.4),
                       ),
@@ -95,7 +95,7 @@ class _ReauthScreenState extends State<ReauthScreen> {
                         obscureText: true,
                         enabled: !_working,
                         autofillHints: const [AutofillHints.password],
-                        decoration: const InputDecoration(labelText: 'Password'),
+                        decoration: InputDecoration(labelText: context.l.password),
                         onSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 16),
@@ -103,10 +103,10 @@ class _ReauthScreenState extends State<ReauthScreen> {
                         onPressed: _working ? null : _submit,
                         child: _working
                             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Sign in'),
+                            : Text(context.l.signIn),
                       ),
                       const SizedBox(height: 8),
-                      TextButton(onPressed: _working ? null : widget.onSignOut, child: const Text('Sign out instead')),
+                      TextButton(onPressed: _working ? null : widget.onSignOut, child: Text(context.l.signOutInstead)),
                       if (_error case final error?) ...[
                         const SizedBox(height: 12),
                         SelectableText(error, style: TextStyle(color: c.mention)),

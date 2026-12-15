@@ -7,6 +7,7 @@ import '../timeline/room_view.dart' show RoomHeader;
 import '../widgets/avatar.dart';
 import '../widgets/home_list.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// An invite opened in the conversation pane: what it's for, who sent it,
 /// and accept / decline / block.
@@ -207,7 +208,7 @@ class _InviteViewState extends State<InviteView> {
                                   foregroundColor: c.text,
                                   side: BorderSide(color: c.border),
                                 ),
-                                child: const Text('Decline'),
+                                child: Text(context.l.decline),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -231,7 +232,7 @@ class _InviteViewState extends State<InviteView> {
                             onPressed: _busy ? null : () => _report(report),
                             style: TextButton.styleFrom(foregroundColor: c.mention),
                             icon: const Icon(Icons.flag_outlined, size: 18),
-                            label: const Text('Report as spam'),
+                            label: Text(context.l.reportAsSpam),
                           ),
                         ],
                         if (blockLabel != null) ...[
@@ -246,7 +247,7 @@ class _InviteViewState extends State<InviteView> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              'Joining also joins the server\'s suggested channels.',
+                              context.l.joiningAlsoJoinsTheServersSuggested,
                               textAlign: TextAlign.center,
                               style: TextStyle(color: c.textFaint, fontSize: 12),
                             ),
@@ -285,25 +286,25 @@ class _ReportDialogState extends State<_ReportDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: context.colors.sidebar,
-    title: const Text('Report as spam?'),
+    title: Text(context.l.reportAsSpam2),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Your homeserver\'s admins hear of it, and the request goes, its sender blocked.'),
+        Text(context.l.yourHomeserversAdminsHearOfIt),
         const SizedBox(height: 12),
         TextField(
           controller: _reason,
-          decoration: const InputDecoration(hintText: 'Why (optional)'),
+          decoration: InputDecoration(hintText: context.l.whyOptional),
         ),
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
         onPressed: () => Navigator.pop(context, _reason.text),
-        child: const Text('Report'),
+        child: Text(context.l.report),
       ),
     ],
   );

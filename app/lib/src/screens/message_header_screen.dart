@@ -6,6 +6,7 @@ import '../clock.dart';
 import '../message_header.dart';
 import '../theme.dart';
 import '../widgets/chat_preview.dart';
+import '../l10n.dart';
 
 /// Lays out the line above each message: which pieces show, in what order,
 /// and how its time is written, with the chat shown as it'll look. Cozy and
@@ -79,9 +80,9 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
           appBar: AppBar(
             backgroundColor: c.sidebar,
             foregroundColor: c.text,
-            title: const Text('Message header'),
+            title: Text(context.l.messageHeader),
             actions: [
-              TextButton(onPressed: layout == standard ? null : () => save(standard), child: const Text('Reset')),
+              TextButton(onPressed: layout == standard ? null : () => save(standard), child: Text(context.l.reset)),
               const SizedBox(width: 8),
             ],
           ),
@@ -180,7 +181,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Clock',
+                            context.l.clock,
                             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
                           ),
                           const SizedBox(height: 4),
@@ -207,7 +208,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                             contentPadding: EdgeInsets.zero,
                             value: s.clock.seconds,
                             onChanged: (on) => _appearance.setClock(ClockLook(style: s.clock.style, seconds: on)),
-                            title: Text('Seconds', style: TextStyle(color: c.text)),
+                            title: Text(context.l.seconds, style: TextStyle(color: c.text)),
                           ),
                         ],
                       ),
@@ -264,8 +265,8 @@ class _PieceRow extends StatelessWidget {
     final c = context.colors;
     return Semantics(
       customSemanticsActions: {
-        if (!first) const CustomSemanticsAction(label: 'Move up'): () => onMove(-1),
-        if (!last) const CustomSemanticsAction(label: 'Move down'): () => onMove(1),
+        if (!first) CustomSemanticsAction(label: context.l.moveUp): () => onMove(-1),
+        if (!last) CustomSemanticsAction(label: context.l.moveDown): () => onMove(1),
       },
       child: ReorderableDelayedDragStartListener(
         index: index,
@@ -280,7 +281,7 @@ class _PieceRow extends StatelessWidget {
                   child: MouseRegion(
                     cursor: SystemMouseCursors.grab,
                     child: Tooltip(
-                      message: 'Drag to move',
+                      message: context.l.dragToMove,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
                         child: Icon(Icons.drag_indicator_rounded, color: c.textFaint),
@@ -303,14 +304,14 @@ class _PieceRow extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<int>(
-                  tooltip: 'Move',
+                  tooltip: context.l.move,
                   icon: Icon(Icons.more_vert_rounded, color: c.textFaint, size: 20),
                   onSelected: onMove,
                   itemBuilder: (_) => [
-                    PopupMenuItem(value: -100, enabled: !first, child: const Text('Move to the start')),
-                    PopupMenuItem(value: -1, enabled: !first, child: const Text('Move up')),
-                    PopupMenuItem(value: 1, enabled: !last, child: const Text('Move down')),
-                    PopupMenuItem(value: 100, enabled: !last, child: const Text('Move to the end')),
+                    PopupMenuItem(value: -100, enabled: !first, child: Text(context.l.moveToTheStart)),
+                    PopupMenuItem(value: -1, enabled: !first, child: Text(context.l.moveUp)),
+                    PopupMenuItem(value: 1, enabled: !last, child: Text(context.l.moveDown)),
+                    PopupMenuItem(value: 100, enabled: !last, child: Text(context.l.moveToTheEnd)),
                   ],
                 ),
                 if (piece == HeaderPiece.name)
@@ -318,7 +319,7 @@ class _PieceRow extends StatelessWidget {
                   SizedBox(
                     width: 60,
                     child: Tooltip(
-                      message: 'Always shown',
+                      message: context.l.alwaysShown,
                       child: Icon(Icons.lock_outline_rounded, size: 20, color: c.textFaint),
                     ),
                   )

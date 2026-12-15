@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Signing in by showing a QR code to a device already signed in, which
 /// approves this one and hands over its keys. Pops the signed-in client, or
@@ -98,7 +99,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       style: TextStyle(color: c.textMuted, height: 1.4),
     );
     final Widget body = switch ((_error, _step)) {
-      (final error?, _) => Text('Couldn\'t sign in this way: $error', style: TextStyle(color: c.mention)),
+      (final error?, _) => Text(context.l.couldntSignInThisWay(error), style: TextStyle(color: c.mention)),
       (_, null) => const Center(
         child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
       ),
@@ -136,7 +137,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
             onSubmitted: (_) => _sendCode(),
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _sending ? null : _sendCode, child: const Text('Continue')),
+          FilledButton(onPressed: _sending ? null : _sendCode, child: Text(context.l.continueLabel)),
         ],
       ),
       (_, QrStep_WaitingForApproval(:final userCode)) => Column(
@@ -163,7 +164,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
-      title: Text('Sign in with a QR code', style: TextStyle(color: c.text)),
+      title: Text(context.l.signInWithAQrCode, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),
       actions: [TextButton(onPressed: _close, child: Text(_error == null ? 'Cancel' : 'Close'))],
     );

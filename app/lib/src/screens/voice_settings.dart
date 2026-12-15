@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../voice.dart';
 import '../widgets/call_video.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Listening to the microphone for the meter; a fake in tests.
 abstract interface class MicListener {
@@ -161,7 +162,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
     final prefs = widget.voice.prefs;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Voice & Video')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.voiceVideo)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -169,36 +170,27 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
             children: !_supported
-                ? [
-                    Text(
-                      'Voice on this device is still to come: you can see who\'s in voice channels, but not join yet.',
-                      style: TextStyle(color: c.textMuted, height: 1.4),
-                    ),
-                  ]
+                ? [Text(context.l.voiceOnThisDeviceIsStill, style: TextStyle(color: c.textMuted, height: 1.4))]
                 : [
                     _heading(context, 'Devices', small: true),
                     if (!_pickDevices)
-                      Text(
-                        'Your phone picks the microphone and speaker: a headset when one is connected, '
-                        'otherwise the speaker.',
-                        style: TextStyle(color: c.textMuted, height: 1.4),
-                      )
+                      Text(context.l.yourPhonePicksTheMicrophoneAnd, style: TextStyle(color: c.textMuted, height: 1.4))
                     else if (_devicesError case final error?)
-                      Text('Couldn\'t list devices: ${errorText(error)}', style: TextStyle(color: c.mention))
+                      Text(context.l.couldntListDevices(errorText(error)), style: TextStyle(color: c.mention))
                     else
                       Wrap(
                         spacing: 16,
                         runSpacing: 16,
                         children: [
                           DevicePicker(
-                            label: 'Input device',
+                            label: context.l.inputDevice,
                             devices: _devices?.inputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultInput,
                             value: prefs.inputDevice,
                             onChanged: (id) => _set(prefs.copyWith(inputDevice: () => id), restartMic: true),
                           ),
                           DevicePicker(
-                            label: 'Output device',
+                            label: context.l.outputDevice,
                             devices: _devices?.outputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultOutput,
                             value: prefs.outputDevice,
@@ -208,12 +200,12 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       ),
                     const SizedBox(height: 20),
                     VolumeSlider(
-                      label: 'Input volume',
+                      label: context.l.inputVolume,
                       value: prefs.inputVolume,
                       onChanged: (v) => _set(prefs.copyWith(inputVolume: v)),
                     ),
                     VolumeSlider(
-                      label: 'Output volume',
+                      label: context.l.outputVolume,
                       value: prefs.outputVolume,
                       onChanged: (v) => _set(prefs.copyWith(outputVolume: v)),
                     ),
@@ -246,7 +238,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     const SizedBox(height: 24),
                     _heading(context, 'Input mode', small: true),
                     FitSegments<bool>(
-                      segments: const [
+                      segments: [
                         (value: false, label: 'Voice activity', icon: null),
                         (value: true, label: 'Push to talk', icon: null),
                       ],
@@ -260,19 +252,16 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       _heading(context, 'Input sensitivity', small: true),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('Decide automatically', style: TextStyle(color: c.text)),
+                        title: Text(context.l.decideAutomatically, style: TextStyle(color: c.text)),
                         subtitle: Text(
-                          'Voice detection tells your speech from everything else.',
+                          context.l.voiceDetectionTellsYourSpeechFrom,
                           style: TextStyle(color: c.textMuted),
                         ),
                         value: prefs.autoSensitivity,
                         onChanged: (on) => _set(prefs.copyWith(autoSensitivity: on)),
                       ),
                       if (!prefs.autoSensitivity) ...[
-                        Text(
-                          'You\'re heard when the meter passes the line.',
-                          style: TextStyle(color: c.textMuted, height: 1.4),
-                        ),
+                        Text(context.l.youreHeardWhenTheMeterPasses, style: TextStyle(color: c.textMuted, height: 1.4)),
                         const SizedBox(height: 12),
                         MicMeter(level: _level, threshold: prefs.threshold),
                         // Lined up with the meter, so the line follows the thumb.
@@ -282,7 +271,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                           min: _floor,
                           max: 0,
                           divisions: 80,
-                          label: '${prefs.threshold.round()} dB',
+                          label: context.l.db(prefs.threshold.round()),
                           semanticFormatterCallback: (v) => '${v.round()} decibels',
                           onChanged: (v) => _set(prefs.copyWith(threshold: v)),
                         ),
@@ -292,9 +281,9 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     _heading(context, 'Voice processing', small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Noise suppression', style: TextStyle(color: c.text)),
+                      title: Text(context.l.noiseSuppression, style: TextStyle(color: c.text)),
                       subtitle: Text(
-                        'Takes out fans, keyboards and background hum.',
+                        context.l.takesOutFansKeyboardsAndBackground,
                         style: TextStyle(color: c.textMuted),
                       ),
                       value: prefs.noiseSuppression,
@@ -302,11 +291,8 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Reduce rumble and pops', style: TextStyle(color: c.text)),
-                      subtitle: Text(
-                        'Filters out the low thumps of desk knocks and breathing on the mic.',
-                        style: TextStyle(color: c.textMuted),
-                      ),
+                      title: Text(context.l.reduceRumbleAndPops, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.filtersOutTheLowThumpsOf, style: TextStyle(color: c.textMuted)),
                       value: prefs.highPass,
                       onChanged: (on) => _set(prefs.copyWith(highPass: on)),
                     ),
@@ -314,9 +300,9 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     if (!Platform.isAndroid)
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('Echo cancellation', style: TextStyle(color: c.text)),
+                        title: Text(context.l.echoCancellation, style: TextStyle(color: c.text)),
                         subtitle: Text(
-                          'Keeps the others from hearing themselves through your speakers.',
+                          context.l.keepsTheOthersFromHearingThemselves,
                           style: TextStyle(color: c.textMuted),
                         ),
                         value: prefs.echoCancellation,
@@ -324,11 +310,8 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Automatic gain control', style: TextStyle(color: c.text)),
-                      subtitle: Text(
-                        'Evens out your volume when you\'re too quiet or too loud.',
-                        style: TextStyle(color: c.textMuted),
-                      ),
+                      title: Text(context.l.automaticGainControl, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.evensOutYourVolumeWhenYoure, style: TextStyle(color: c.textMuted)),
                       value: prefs.autoGain,
                       onChanged: (on) => _set(prefs.copyWith(autoGain: on)),
                     ),
@@ -336,26 +319,23 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     if (_attenuates) ...[
                       const SizedBox(height: 24),
                       _heading(context, 'Attenuation', small: true),
-                      Text(
-                        'Turns other apps down while the call is talking, such as music or a game.',
-                        style: TextStyle(color: c.textMuted, height: 1.4),
-                      ),
+                      Text(context.l.turnsOtherAppsDownWhileThe, style: TextStyle(color: c.textMuted, height: 1.4)),
                       const SizedBox(height: 8),
                       VolumeSlider(
-                        label: 'Turn down by',
+                        label: context.l.turnDownBy,
                         value: prefs.attenuation,
                         max: 1,
                         onChanged: (v) => _set(prefs.copyWith(attenuation: v)),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('When others speak', style: TextStyle(color: c.text)),
+                        title: Text(context.l.whenOthersSpeak, style: TextStyle(color: c.text)),
                         value: prefs.attenuateOthers,
                         onChanged: prefs.attenuation > 0 ? (on) => _set(prefs.copyWith(attenuateOthers: on)) : null,
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('When I speak', style: TextStyle(color: c.text)),
+                        title: Text(context.l.whenISpeak, style: TextStyle(color: c.text)),
                         value: prefs.attenuateMe,
                         onChanged: prefs.attenuation > 0 ? (on) => _set(prefs.copyWith(attenuateMe: on)) : null,
                       ),
@@ -367,11 +347,8 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     _heading(context, 'Sounds', small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Call sounds', style: TextStyle(color: c.text)),
-                      subtitle: Text(
-                        'A chime when someone joins or leaves, and when you mute or deafen.',
-                        style: TextStyle(color: c.textMuted),
-                      ),
+                      title: Text(context.l.callSounds, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.aChimeWhenSomeoneJoinsOr, style: TextStyle(color: c.textMuted)),
                       value: prefs.sounds,
                       onChanged: (on) => _set(prefs.copyWith(sounds: on)),
                     ),
@@ -438,7 +415,7 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
     final c = context.colors;
     final voice = widget.voice;
     if (widget.phone) {
-      return Text('Hold Talk in the call bar to be heard.', style: TextStyle(color: c.textMuted, height: 1.4));
+      return Text(context.l.holdTalkInTheCallBar, style: TextStyle(color: c.textMuted, height: 1.4));
     }
     final key = switch (voice.prefs.talkKey) {
       final id? => LogicalKeyboardKey.findKeyByKeyId(id),
@@ -489,7 +466,7 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
           child: row('Key while Miscord is focused', _recording ? 'Press a key… (Esc to cancel)' : keyName ?? 'None', [
             if (keyName != null && !_recording)
               IconButton(
-                tooltip: 'Clear',
+                tooltip: context.l.clear,
                 onPressed: () => voice.setPrefs(voice.prefs.copyWith(talkKey: () => null)),
                 icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
               ),
@@ -561,12 +538,12 @@ class _VideoSettingsState extends State<_VideoSettings> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_camerasError case final error?)
-          Text('Couldn\'t list cameras: ${errorText(error)}', style: TextStyle(color: c.mention))
+          Text(context.l.couldntListCameras(errorText(error)), style: TextStyle(color: c.mention))
         else if (cameras != null && cameras.isEmpty)
-          Text('There\'s no camera to use.', style: TextStyle(color: c.textMuted, height: 1.4))
+          Text(context.l.theresNoCameraToUse, style: TextStyle(color: c.textMuted, height: 1.4))
         else
           DevicePicker(
-            label: 'Camera',
+            label: context.l.camera,
             devices: cameras?.map((d) => (id: d.id, name: d.name)).toList(),
             systemDefault: cameras?.firstOrNull?.id,
             value: voice.prefs.camera,
@@ -665,7 +642,7 @@ class DevicePicker extends StatelessWidget {
               if (!known)
                 DropdownMenuItem(
                   value: value,
-                  child: Text('Not connected', overflow: TextOverflow.ellipsis),
+                  child: Text(context.l.notConnected, overflow: TextOverflow.ellipsis),
                 ),
             ],
           ),

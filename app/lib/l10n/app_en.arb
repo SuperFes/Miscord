@@ -19,5 +19,1918 @@
   "languageTranslate": "Help translate Miscord",
   "@languageTranslate": {
     "description": "Settings → Language: a button opening the translation site."
+  },
+  "oneFileWithYourProfileYour": "One file with your profile, your settings, the servers, rooms and direct messages you're in, the keys to your encrypted messages, and the messages themselves if you like. Bring it into another account, on any Matrix server, to pick up where you left off.",
+  "@oneFileWithYourProfileYour": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "includeMessageKeys": "Include message keys",
+  "@includeMessageKeys": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "soTheOtherAccountCanRead": "So the other account can read your encrypted history",
+  "@soTheOtherAccountCanRead": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "keepYourDirectMessages": "Keep your direct messages",
+  "@keepYourDirectMessages": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "keepChannelsMessagesToo": "Keep channels' messages too",
+  "@keepChannelsMessagesToo": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "passphraseToLockItWith": "Passphrase to lock it with",
+  "@passphraseToLockItWith": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "thePassphraseAgain": "The passphrase again",
+  "@thePassphraseAgain": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "yourExportIsReady": "Your export is ready.",
+  "@yourExportIsReady": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "saveIt": "Save it",
+  "@saveIt": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "fromAFileDownloadedFromAnother": "From a file downloaded from another account. Your profile and settings come over, Miscord joins the servers and rooms it can by itself, and tells you who to ask about the rest.",
+  "@fromAFileDownloadedFromAnother": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "chooseAFile": "Choose a file…",
+  "@chooseAFile": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "channelsToKeep": "Channels to keep",
+  "@channelsToKeep": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "theirMessagesAreSavedAsFar": "Their messages are saved as far back as the server has them. A busy channel can take a while.",
+  "@theirMessagesAreSavedAsFar": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "done": "Done",
+  "@done": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "unlockYourData": "Unlock your data",
+  "@unlockYourData": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "thePassphraseItWasLockedWith": "The passphrase it was locked with",
+  "@thePassphraseItWasLockedWith": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "couldnt": "Couldn't: {errorText}",
+  "@couldnt": {
+    "description": "In lib/src/screens/account_data.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "askBackIn": "Ask back in",
+  "@askBackIn": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "messageThem": "Message them",
+  "@messageThem": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "stopBringingItIn": "Stop bringing it in?",
+  "@stopBringingItIn": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "whatsBeenBroughtInSoFar": "What's been brought in so far stays. The rest of the rooms you picked won't be, unless you open the export again.",
+  "@whatsBeenBroughtInSoFar": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "bringInYourData": "Bring in your data",
+  "@bringInYourData": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "bringItIn": "Bring it in",
+  "@bringItIn": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "fromSaved": "From {who}, saved {when}.",
+  "@fromSaved": {
+    "description": "In lib/src/screens/account_data.dart.",
+    "placeholders": {
+      "who": {
+        "type": "Object"
+      },
+      "when": {
+        "type": "Object"
+      }
+    }
+  },
+  "roomsOf": "Rooms: {finished} of {total}",
+  "@roomsOf": {
+    "description": "In lib/src/screens/account_data.dart.",
+    "placeholders": {
+      "finished": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "toReadHereOrKeepAs": "To read here, or keep as a web page. They stay the old account's: they can't be posted again from this one.",
+  "@toReadHereOrKeepAs": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "saveAsAWebPage": "Save as a web page",
+  "@saveAsAWebPage": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "privateRoomsAndDirectMessagesTake": "Private rooms and direct messages take an invite: the old account is a different person to them. Ask someone in each to invite you, or message the people you talked with from here.",
+  "@privateRoomsAndDirectMessagesTake": {
+    "description": "In lib/src/screens/account_data.dart."
+  },
+  "searchTheseMessages": "Search these messages",
+  "@searchTheseMessages": {
+    "description": "In lib/src/screens/archive_reader.dart."
+  },
+  "onlyTheLaterMessagesTheEarlier": "Only the later messages: the earlier ones weren't saved.",
+  "@onlyTheLaterMessagesTheEarlier": {
+    "description": "In lib/src/screens/archive_reader.dart."
+  },
+  "edited": " (edited)",
+  "@edited": {
+    "description": "In lib/src/screens/archive_reader.dart."
+  },
+  "auditLog": "Audit log",
+  "@auditLog": {
+    "description": "In lib/src/screens/audit_log.dart."
+  },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "In lib/src/screens/audit_log.dart."
+  },
+  "couldntLoadTheAuditLog": "Couldn't load the audit log: {error}",
+  "@couldntLoadTheAuditLog": {
+    "description": "In lib/src/screens/audit_log.dart.",
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "nothingHereYet": "Nothing here yet.",
+  "@nothingHereYet": {
+    "description": "In lib/src/screens/audit_log.dart."
+  },
+  "fromTheRecentHistoryOfThe": "From the recent history of the server and the channels you're in.",
+  "@fromTheRecentHistoryOfThe": {
+    "description": "In lib/src/screens/audit_log.dart."
+  },
+  "couldntSaveThePermissions": "Couldn't save the permissions: {errorText}",
+  "@couldntSaveThePermissions": {
+    "description": "In lib/src/screens/channel_permissions.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeWhatARoleCanDo": "Change what a role can do in this channel, over what it can do across the server. Matrix gives each person one power level here, so allowing something for a role allows it for the roles above it, and denying it denies the roles below.",
+  "@changeWhatARoleCanDo": {
+    "description": "In lib/src/screens/channel_permissions.dart."
+  },
+  "youDontHavePermissionToChange": "You don't have permission to change this.",
+  "@youDontHavePermissionToChange": {
+    "description": "In lib/src/screens/channel_permissions.dart."
+  },
+  "canStillHereBecauseARole": "{roleName} can still {toLowerCase} here, because a role below it can.",
+  "@canStillHereBecauseARole": {
+    "description": "In lib/src/screens/channel_permissions.dart.",
+    "placeholders": {
+      "roleName": {
+        "type": "Object"
+      },
+      "toLowerCase": {
+        "type": "Object"
+      }
+    }
+  },
+  "permissions": "Permissions — {channelName}",
+  "@permissions": {
+    "description": "In lib/src/screens/channel_permissions.dart.",
+    "placeholders": {
+      "channelName": {
+        "type": "Object"
+      }
+    }
+  },
+  "discover": "Discover",
+  "@discover": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "findYourCommunityOnMatrix": "Find your community on Matrix",
+  "@findYourCommunityOnMatrix": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "fromGamingToMusicToLearning": "From gaming to music to learning, there's a place for you.",
+  "@fromGamingToMusicToLearning": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "exploreCommunities": "Explore communities",
+  "@exploreCommunities": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "browsing": "Browsing {own}",
+  "@browsing": {
+    "description": "In lib/src/screens/discover_screen.dart.",
+    "placeholders": {
+      "own": {
+        "type": "Object"
+      }
+    }
+  },
+  "browseAnotherHomeserversDirectory": "Browse another homeserver's directory",
+  "@browseAnotherHomeserversDirectory": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "couldntLoadSDirectory": "Couldn't load {own}'s directory: {errorText}",
+  "@couldntLoadSDirectory": {
+    "description": "In lib/src/screens/discover_screen.dart.",
+    "placeholders": {
+      "own": {
+        "type": "Object"
+      },
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "serversShowUpWhenTheirAdmins": "Servers show up when their admins list them in {own}'s directory. Try another homeserver, like matrix.org.",
+  "@serversShowUpWhenTheirAdmins": {
+    "description": "In lib/src/screens/discover_screen.dart.",
+    "placeholders": {
+      "own": {
+        "type": "Object"
+      }
+    }
+  },
+  "browseAHomeserver": "Browse a homeserver",
+  "@browseAHomeserver": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "browse": "Browse",
+  "@browse": {
+    "description": "In lib/src/screens/discover_screen.dart."
+  },
+  "whichMiscordShowsButSomeOther": "{which} {kinds}, which Miscord shows but some other Matrix apps don't. A WebP copy shows everywhere; one that moves keeps only its first frame.",
+  "@whichMiscordShowsButSomeOther": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "which": {
+        "type": "Object"
+      },
+      "kinds": {
+        "type": "Object"
+      }
+    }
+  },
+  "keepAsItIs": "Keep as it is",
+  "@keepAsItIs": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "add": "Add \"{packName}\"?",
+  "@add": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "packName": {
+        "type": "Object"
+      }
+    }
+  },
+  "add2": "Add",
+  "@add2": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "rename": "Rename :{shortcode}:",
+  "@rename": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "shortcode": {
+        "type": "Object"
+      }
+    }
+  },
+  "name": "Name",
+  "@name": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "renameThePack": "Rename the pack",
+  "@renameThePack": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "remove": "Remove :{shortcode}:?",
+  "@remove": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "shortcode": {
+        "type": "Object"
+      }
+    }
+  },
+  "messagesThatAlreadyUseItKeep": "Messages that already use it keep showing it.",
+  "@messagesThatAlreadyUseItKeep": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "remove2": "Remove",
+  "@remove2": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "onlyPeopleWithPermissionToManage": "Only people with permission to manage the server can change these.",
+  "@onlyPeopleWithPermissionToManage": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "noEmojiYet": "No emoji yet",
+  "@noEmojiYet": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "uploadAPictureToMakeThe": "Upload a picture to make the first one.",
+  "@uploadAPictureToMakeThe": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "findPacks": "Find packs",
+  "@findPacks": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "upload": "Upload",
+  "@upload": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "packOptions": "Pack options",
+  "@packOptions": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "renamePack": "Rename pack",
+  "@renamePack": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "changeIcon": "Change icon",
+  "@changeIcon": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "removeIcon": "Remove icon",
+  "@removeIcon": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "useInAllYourRooms": "Use in all your rooms",
+  "@useInAllYourRooms": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "onlyForYouTheseShowIn": "Only for you: these show in your picker everywhere, not just in this server.",
+  "@onlyForYouTheseShowIn": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "remove3": "Remove :{shortcode}:",
+  "@remove3": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "shortcode": {
+        "type": "Object"
+      }
+    }
+  },
+  "addEmoji": "Add emoji",
+  "@addEmoji": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "cropOrTurn": "Crop or turn",
+  "@cropOrTurn": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "emoji": "Emoji",
+  "@emoji": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "addEmoji2": "Add {filesLength} emoji",
+  "@addEmoji2": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "filesLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "aNewPack": "A new pack",
+  "@aNewPack": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "packName": "Pack name",
+  "@packName": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "add3": "Add {filesLength}",
+  "@add3": {
+    "description": "In lib/src/screens/emoji_manager.dart.",
+    "placeholders": {
+      "filesLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "save": "Save",
+  "@save": {
+    "description": "In lib/src/screens/emoji_manager.dart."
+  },
+  "withThisAccountStillSignedIn": "With this account still signed in: it asks your new account into each server, channel and direct message it's in, and can give it your roles. The people there see the invite.",
+  "@withThisAccountStillSignedIn": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "yourNewAccount": "Your new account",
+  "@yourNewAccount": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "chooseWhatToMove": "Choose what to move…",
+  "@chooseWhatToMove": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "stopMoving": "Stop moving?",
+  "@stopMoving": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "roomsAlreadyHandedOnStaySo": "Rooms already handed on stay so. The rest stay with this account; you can move them later.",
+  "@roomsAlreadyHandedOnStaySo": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "moveToAnotherAccount": "Move to another account",
+  "@moveToAnotherAccount": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "move": "Move",
+  "@move": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "fromToEachPlaceGetsAn": "From {ownUserId} to {to}. Each place gets an invite saying you're moving, which the people there can see. Nothing is left: this account stays where it is until you leave.",
+  "@fromToEachPlaceGetsAn": {
+    "description": "In lib/src/screens/handover.dart.",
+    "placeholders": {
+      "ownUserId": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "giveItYourRolesAndPower": "Give it your roles and power",
+  "@giveItYourRolesAndPower": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "whereYouCanTheLevelYou": "Where you can: the level you have in each place, and your roles in each server. Once it's level with you, this account can't take that back.",
+  "@whereYouCanTheLevelYou": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "thisAccountIsntInAnythingYet": "This account isn't in anything yet.",
+  "@thisAccountIsntInAnythingYet": {
+    "description": "In lib/src/screens/handover.dart."
+  },
+  "nowOpenSwitchToItOr": "Now open {to} (switch to it, or sign in to it) and accept the invites. In Settings → Your data there, they can all be accepted at once.",
+  "@nowOpenSwitchToItOr": {
+    "description": "In lib/src/screens/handover.dart.",
+    "placeholders": {
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "leave": "Leave {name}",
+  "@leave": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "askingToJoin": "Asking to join…",
+  "@askingToJoin": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "couldntOpen": "Couldn't open {room}",
+  "@couldntOpen": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "room": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntFindACallIn": "Couldn't find a call in {asked}",
+  "@couldntFindACallIn": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "asked": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntJoinFromYourDiscordLink": "Couldn't join from your Discord link: {errorText}",
+  "@couldntJoinFromYourDiscordLink": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteChannel": "Delete channel",
+  "@deleteChannel": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "areYouSureYouWantTo": "Are you sure you want to delete {name}? Everyone you outrank is taken out of it and it closes for good, so it's gone for them too.",
+  "@areYouSureYouWantTo": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteCategory": "Delete category",
+  "@deleteCategory": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "leave2": "Leave '{name}'",
+  "@leave2": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "areYouSureYouWantTo2": "Are you sure you want to leave {name}? You'll need a new invite, or its link, to come back.",
+  "@areYouSureYouWantTo2": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "leaveServer": "Leave server",
+  "@leaveServer": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "pickAChannelToStartChatting": "Pick a channel to start chatting",
+  "@pickAChannelToStartChatting": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "reconnecting": "Reconnecting…",
+  "@reconnecting": {
+    "description": "In lib/src/screens/home_screen.dart."
+  },
+  "syncStopped": "Sync stopped: {message}",
+  "@syncStopped": {
+    "description": "In lib/src/screens/home_screen.dart.",
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "decline": "Decline",
+  "@decline": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "reportAsSpam": "Report as spam",
+  "@reportAsSpam": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "joiningAlsoJoinsTheServersSuggested": "Joining also joins the server's suggested channels.",
+  "@joiningAlsoJoinsTheServersSuggested": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "reportAsSpam2": "Report as spam?",
+  "@reportAsSpam2": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "yourHomeserversAdminsHearOfIt": "Your homeserver's admins hear of it, and the request goes, its sender blocked.",
+  "@yourHomeserversAdminsHearOfIt": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "whyOptional": "Why (optional)",
+  "@whyOptional": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "report": "Report",
+  "@report": {
+    "description": "In lib/src/screens/invite_view.dart."
+  },
+  "linkedAccounts": "LINKED ACCOUNTS",
+  "@linkedAccounts": {
+    "description": "In lib/src/screens/linked_accounts.dart."
+  },
+  "showThatAccountsAreTheSame": "Show that accounts are the same person. Each one you pick shows the others on its profile, signed with a key kept on this device, and a new account can ask back into the old one's direct messages. An account you leave off shows nothing that ties it to the others.",
+  "@showThatAccountsAreTheSame": {
+    "description": "In lib/src/screens/linked_accounts.dart."
+  },
+  "signInWithYourMatrixAccount": "Sign in with your Matrix account",
+  "@signInWithYourMatrixAccount": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "back": "Back",
+  "@back": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "homeserver": "Homeserver",
+  "@homeserver": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "continueLabel": "Continue",
+  "@continueLabel": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "signsYouInOnItsOwn": "{hostOf} signs you in on its own page. Your password never passes through Miscord.",
+  "@signsYouInOnItsOwn": {
+    "description": "In lib/src/screens/login_screen.dart.",
+    "placeholders": {
+      "hostOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "signInWithAQrCode": "Sign in with a QR code",
+  "@signInWithAQrCode": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "useAPasswordInstead": "Use a password instead",
+  "@useAPasswordInstead": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "username": "Username",
+  "@username": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "password": "Password",
+  "@password": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "logIn": "Log In",
+  "@logIn": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "signInWithTheBrowserInstead": "Sign in with the browser instead",
+  "@signInWithTheBrowserInstead": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "offersNoWayToSignIn": "{hostOf} offers no way to sign in that Miscord knows.",
+  "@offersNoWayToSignIn": {
+    "description": "In lib/src/screens/login_screen.dart.",
+    "placeholders": {
+      "hostOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "createAnAccount": "Create an account",
+  "@createAnAccount": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "proxy": "Proxy",
+  "@proxy": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "backToSigningIn": "Back to signing in",
+  "@backToSigningIn": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "iAgreeToS": "I agree to {host}'s",
+  "@iAgreeToS": {
+    "description": "In lib/src/screens/login_screen.dart.",
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "createAccount": "Create account",
+  "@createAccount": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "finishSigningInInYourBrowser": "Finish signing in in your browser",
+  "@finishSigningInInYourBrowser": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "miscordCarriesOnOnceSendsYou": "Miscord carries on once {hostOf} sends you back here.",
+  "@miscordCarriesOnOnceSendsYou": {
+    "description": "In lib/src/screens/login_screen.dart.",
+    "placeholders": {
+      "hostOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTheBrowserAgain": "Open the browser again",
+  "@openTheBrowserAgain": {
+    "description": "In lib/src/screens/login_screen.dart."
+  },
+  "messageHeader": "Message header",
+  "@messageHeader": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "reset": "Reset",
+  "@reset": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "clock": "Clock",
+  "@clock": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "seconds": "Seconds",
+  "@seconds": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "moveUp": "Move up",
+  "@moveUp": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "moveDown": "Move down",
+  "@moveDown": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "dragToMove": "Drag to move",
+  "@dragToMove": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "moveToTheStart": "Move to the start",
+  "@moveToTheStart": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "moveToTheEnd": "Move to the end",
+  "@moveToTheEnd": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "alwaysShown": "Always shown",
+  "@alwaysShown": {
+    "description": "In lib/src/screens/message_header_screen.dart."
+  },
+  "couldntLookForPacks": "Couldn't look for packs: {errorText}",
+  "@couldntLookForPacks": {
+    "description": "In lib/src/screens/pack_browser.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "emojiAndStickerPacksFromYour": "Emoji and sticker packs from your servers and rooms. Use one in all your rooms, or copy it to your own emoji or a server you run. Packs made in Element, Cinny or FluffyChat work too.",
+  "@emojiAndStickerPacksFromYour": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "pasteARoomsLinkOrAddress": "Paste a room's link or address to see its packs",
+  "@pasteARoomsLinkOrAddress": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "look": "Look",
+  "@look": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "searchPacksAndEmoji": "Search packs and emoji",
+  "@searchPacksAndEmoji": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "emojiPacks": "Emoji packs",
+  "@emojiPacks": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "inYourPickerInEveryRoom": "In your picker in every room",
+  "@inYourPickerInEveryRoom": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "addToAServer": "Add to a server",
+  "@addToAServer": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "useInAllMyRooms": "Use in all my rooms",
+  "@useInAllMyRooms": {
+    "description": "In lib/src/screens/pack_browser.dart."
+  },
+  "onlyForYouAndNothingIs": "Only for you, and nothing is copied: it stays {roomName}'s.",
+  "@onlyForYouAndNothingIs": {
+    "description": "In lib/src/screens/pack_browser.dart.",
+    "placeholders": {
+      "roomName": {
+        "type": "Object"
+      }
+    }
+  },
+  "seeTheWholePack": "See the whole pack ({imagesLength})",
+  "@seeTheWholePack": {
+    "description": "In lib/src/screens/pack_browser.dart.",
+    "placeholders": {
+      "imagesLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "preview": "PREVIEW",
+  "@preview": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "profile": "Profile",
+  "@profile": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "yourHomeserverDoesntSupportExtendedProfiles": "Your homeserver doesn't support extended profiles yet, so only your name and avatar can be changed.",
+  "@yourHomeserverDoesntSupportExtendedProfiles": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "statusEmoji": "Status emoji",
+  "@statusEmoji": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "clearStatus": "Clear status",
+  "@clearStatus": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "clearAfter": "Clear after",
+  "@clearAfter": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "showMyLocalTime": "Show my local time",
+  "@showMyLocalTime": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "putsThisDevicesTimeZoneOn": "Puts this device's time zone on your profile, so people can see what time it is for you. It follows you as you travel.",
+  "@putsThisDevicesTimeZoneOn": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "discardYourChanges": "Discard your changes?",
+  "@discardYourChanges": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "youHaventSavedThemAndTheyll": "You haven't saved them, and they'll be lost.",
+  "@youHaventSavedThemAndTheyll": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "keepEditing": "Keep editing",
+  "@keepEditing": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "discard": "Discard",
+  "@discard": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "carefulYouHaveUnsavedChanges": "Careful, you have unsaved changes!",
+  "@carefulYouHaveUnsavedChanges": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "saveChanges": "Save changes",
+  "@saveChanges": {
+    "description": "In lib/src/screens/profile_editor.dart."
+  },
+  "couldntSignInThisWay": "Couldn't sign in this way: {error}",
+  "@couldntSignInThisWay": {
+    "description": "In lib/src/screens/qr_login_dialog.dart.",
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "signInAgain": "Sign in again",
+  "@signInAgain": {
+    "description": "In lib/src/screens/reauth_screen.dart."
+  },
+  "yourHomeserverEndedThisSessionEnter": "Your homeserver ended this session. Enter the password for {userId} to carry on: this device keeps its messages and encryption keys.",
+  "@yourHomeserverEndedThisSessionEnter": {
+    "description": "In lib/src/screens/reauth_screen.dart.",
+    "placeholders": {
+      "userId": {
+        "type": "Object"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "@signIn": {
+    "description": "In lib/src/screens/reauth_screen.dart."
+  },
+  "signOutInstead": "Sign out instead",
+  "@signOutInstead": {
+    "description": "In lib/src/screens/reauth_screen.dart."
+  },
+  "useRolesToGroupTheServers": "Use roles to group the server's members and give them permissions. A private channel can be opened to a role, so everyone with it can see it.",
+  "@useRolesToGroupTheServers": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "defaultPermissionsForEveryMember": "Default permissions for every member",
+  "@defaultPermissionsForEveryMember": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "createRole": "Create role",
+  "@createRole": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "noRolesYet": "No roles yet.",
+  "@noRolesYet": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "dragToOrderThemHigherRoles": "Drag to order them: higher roles come first in the member list, and a role can do anything the roles below it can.",
+  "@dragToOrderThemHigherRoles": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "roles": "Roles",
+  "@roles": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "moderator": "Moderator",
+  "@moderator": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "create": "Create",
+  "@create": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "couldntSaveTheRole": "Couldn't save the role: {errorText}",
+  "@couldntSaveTheRole": {
+    "description": "In lib/src/screens/roles_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "addMembersTo": "Add members to {savedName}",
+  "@addMembersTo": {
+    "description": "In lib/src/screens/roles_screen.dart.",
+    "placeholders": {
+      "savedName": {
+        "type": "Object"
+      }
+    }
+  },
+  "delete": "Delete {savedName}?",
+  "@delete": {
+    "description": "In lib/src/screens/roles_screen.dart.",
+    "placeholders": {
+      "savedName": {
+        "type": "Object"
+      }
+    }
+  },
+  "everyoneWithItLosesItAnd": "Everyone with it loses it, and private channels it opened stay open only to the people and roles added to them.",
+  "@everyoneWithItLosesItAnd": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "delete2": "Delete",
+  "@delete2": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "membersTakeTheColourOfTheir": "Members take the colour of their highest role that has one.",
+  "@membersTakeTheColourOfTheir": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "allowAnyoneToMentionThisRole": "Allow anyone to @mention this role",
+  "@allowAnyoneToMentionThisRole": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "mentioningItNotifiesEveryoneWhoHas": "Mentioning it notifies everyone who has it. People who can mention @room can mention any role.",
+  "@mentioningItNotifiesEveryoneWhoHas": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "addMembers": "Add members",
+  "@addMembers": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "nobodyHasThisRoleYet": "Nobody has this role yet.",
+  "@nobodyHasThisRoleYet": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "deleteRole": "Delete role",
+  "@deleteRole": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "removeFromRole": "Remove from role",
+  "@removeFromRole": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "searchMembers": "Search members",
+  "@searchMembers": {
+    "description": "In lib/src/screens/roles_screen.dart."
+  },
+  "upgradeThe": "Upgrade the {what}",
+  "@upgradeThe": {
+    "description": "In lib/src/screens/room_settings.dart.",
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "upgrade": "Upgrade",
+  "@upgrade": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "overview": "Overview",
+  "@overview": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "joinNewMembersToThisChannel": "Join new members to this channel",
+  "@joinNewMembersToThisChannel": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "newcomersAreInItAsSoon": "Newcomers are in it as soon as they join the server. Turned off, it waits in the channel list for them to join themselves. The welcome channel is always joined.",
+  "@newcomersAreInItAsSoon": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "ageRestrictedChannel": "Age-restricted channel",
+  "@ageRestrictedChannel": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "forAdultsMembersSayTheyre18": "For adults: members say they're 18 or over before it opens the first time, and its pictures and videos are blurred till tapped. Shown in Miscord; other Matrix apps don't know the mark.",
+  "@forAdultsMembersSayTheyre18": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "noCategory": "No category",
+  "@noCategory": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "itGoesAtTheBottomOf": "It goes at the bottom of the category. Drag it in the channel list to put it somewhere else.",
+  "@itGoesAtTheBottomOf": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "rolesThatCanSeeIt": "Roles that can see it",
+  "@rolesThatCanSeeIt": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "everyoneWithTheseRolesIsLet": "Everyone with these roles is let in, and anyone given one later.",
+  "@everyoneWithTheseRolesIsLet": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "rolePermissions": "Role permissions",
+  "@rolePermissions": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "whatEachRoleCanDoHere": "What each role can do here: who can post, react, mention @room and manage messages",
+  "@whatEachRoleCanDoHere": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "linkPreviews": "Link previews",
+  "@linkPreviews": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "showWhatLinkedPagesAreAbout": "Show what linked pages are about, for everyone whose settings allow it here. Anyone can still choose for themselves from the channel's menu.",
+  "@showWhatLinkedPagesAreAbout": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "background": "Background",
+  "@background": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "aPictureBehindTheChannelsMessages": "A picture behind the channel's messages, for everyone in Miscord. Anyone can set their own instead from the channel's menu, or turn them off in Settings → Appearance.",
+  "@aPictureBehindTheChannelsMessages": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "howLongEveryoneWaitsBetweenMessages": "How long everyone waits between messages, unless they can manage messages. Miscord holds it; other Matrix apps don't know of it.",
+  "@howLongEveryoneWaitsBetweenMessages": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "announcementChannel": "Announcement channel",
+  "@announcementChannel": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "onlyRolesAllowedToPostHere": "Only roles allowed to post here can, under Role permissions; everyone else reads.",
+  "@onlyRolesAllowedToPostHere": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "aLineUnderTheServersName": "A line under the server's name on its invites and guide.",
+  "@aLineUnderTheServersName": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "whatTheServerIsAboutIn": "What the server is about, in a line",
+  "@whatTheServerIsAboutIn": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "behindTheServersGuideAndIts": "Behind the server's guide, and its invites and links when anyone can read the server (Matrix shows others nothing more of a server they aren't in).",
+  "@behindTheServersGuideAndIts": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "tintsTheServersChannelListFor": "Tints the server's channel list for everyone using Miscord.",
+  "@tintsTheServersChannelListFor": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "upToLettersMembersCanWear": "Up to {tagMax} letters members can wear beside their name everywhere, with a badge in the server's colours. Clear the letters to remove it.",
+  "@upToLettersMembersCanWear": {
+    "description": "In lib/src/screens/room_settings.dart.",
+    "placeholders": {
+      "tagMax": {
+        "type": "Object"
+      }
+    }
+  },
+  "onlyPeopleInvited": "Only people invited",
+  "@onlyPeopleInvited": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "membersInviteWhoeverTheyLikeNobody": "Members invite whoever they like; nobody else gets in",
+  "@membersInviteWhoeverTheyLikeNobody": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "anyoneCanAskToJoin": "Anyone can ask to join",
+  "@anyoneCanAskToJoin": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "peopleWithTheLinkAskAnd": "People with the link ask, and anyone who can invite lets them in",
+  "@peopleWithTheLinkAskAnd": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "anyoneWithTheLink": "Anyone with the link",
+  "@anyoneWithTheLink": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "theServersLinkOrAddressIs": "The server's link or address is all anyone needs",
+  "@theServersLinkOrAddressIs": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "showInDiscover": "Show in Discover",
+  "@showInDiscover": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "theFirstChannel": "The first channel",
+  "@theFirstChannel": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "wherePeopleLandWhenTheyJoin": "Where people land when they join, even if it isn't one everyone joins.",
+  "@wherePeopleLandWhenTheyJoin": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "eachMembersOwnDefault": "Each member's own default",
+  "@eachMembersOwnDefault": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "allMessages": "All messages",
+  "@allMessages": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "onlyMentions": "Only @mentions",
+  "@onlyMentions": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "whatTheServersChannelsNotifyMembers": "What the server's channels notify members for until they choose for themselves. Busy servers are quieter on mentions only.",
+  "@whatTheServersChannelsNotifyMembers": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "groupMembersGiveThemPermissionsAnd": "Group members, give them permissions and open private channels to them",
+  "@groupMembersGiveThemPermissionsAnd": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "bans": "Bans",
+  "@bans": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "peopleBannedFromTheServerAnd": "People banned from the server, and lifting a ban",
+  "@peopleBannedFromTheServerAnd": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "automodAndJoinGate": "AutoMod and join gate",
+  "@automodAndJoinGate": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "blockedWordsLinksInvitesAndMass": "Blocked words, links, invites and mass mentions; newcomers agree to the rules before posting",
+  "@blockedWordsLinksInvitesAndMass": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "lockdown": "Lockdown",
+  "@lockdown": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "duringARaidNobodyNewJoins": "During a raid: nobody new joins, and newcomers can't post until it's lifted",
+  "@duringARaidNobodyNewJoins": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "movingFromDiscord": "Moving from Discord",
+  "@movingFromDiscord": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "whoHasComeOverTellingEveryone": "Who has come over, telling everyone how, and making Discord's side read only",
+  "@whoHasComeOverTellingEveryone": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "bots": "Bots",
+  "@bots": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "whoKickedBannedDeletedMessagesAnd": "Who kicked, banned, deleted messages and changed roles and settings",
+  "@whoKickedBannedDeletedMessagesAnd": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "emojiAndStickers": "Emoji and stickers",
+  "@emojiAndStickers": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "transferOwnership": "Transfer ownership",
+  "@transferOwnership": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "makeSomeoneElseAnOwnerOf": "Make someone else an owner of the server, and step down if you like",
+  "@makeSomeoneElseAnOwnerOf": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "upgradeToRoomVersion": "Upgrade to room version {version}",
+  "@upgradeToRoomVersion": {
+    "description": "In lib/src/screens/room_settings.dart.",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "itsOnVersionYourHomeserverMakes": "It's on version {version}; your homeserver makes new rooms on {version2}.",
+  "@itsOnVersionYourHomeserverMakes": {
+    "description": "In lib/src/screens/room_settings.dart.",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      },
+      "version2": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntTransferOwnership": "Couldn't transfer ownership: {errorText}",
+  "@couldntTransferOwnership": {
+    "description": "In lib/src/screens/room_settings.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "weRecommendAnImageOfAt": "We recommend an image of at least 512×512.",
+  "@weRecommendAnImageOfAt": {
+    "description": "In lib/src/screens/room_settings.dart."
+  },
+  "editGuide": "Edit guide",
+  "@editGuide": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "noGuideYet": "No guide yet",
+  "@noGuideYet": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "aGuideWelcomesNewcomersWithThe": "A guide welcomes newcomers with the server's rules and the channels to start in.",
+  "@aGuideWelcomesNewcomersWithThe": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "setUpTheGuide": "Set up the guide",
+  "@setUpTheGuide": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "couldntSaveTheGuide": "Couldn't save the guide: {errorText}",
+  "@couldntSaveTheGuide": {
+    "description": "In lib/src/screens/server_guide.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "serverGuide": "Server guide",
+  "@serverGuide": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "welcomeHeresHowThingsWorkAround": "Welcome! Here's how things work around here…",
+  "@welcomeHeresHowThingsWorkAround": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "aRule": "A rule",
+  "@aRule": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "removeRule": "Remove rule",
+  "@removeRule": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "addRule": "Add rule",
+  "@addRule": {
+    "description": "In lib/src/screens/server_guide.dart."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "sessions": "Sessions",
+  "@sessions": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "everywhereYourAccountIsSignedIn": "Everywhere your account is signed in. Verified sessions can read your encrypted messages; sign out any you don't recognise.",
+  "@everywhereYourAccountIsSignedIn": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "couldntLoadYourSessions": "Couldn't load your sessions: {errorText}",
+  "@couldntLoadYourSessions": {
+    "description": "In lib/src/screens/sessions_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "youreNotSignedInAnywhereElse": "You're not signed in anywhere else.",
+  "@youreNotSignedInAnywhereElse": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "signOutOfAllOtherSessions": "Sign out of all other sessions",
+  "@signOutOfAllOtherSessions": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "linkANewDevice": "Link a new device",
+  "@linkANewDevice": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "signInOnAPhoneOr": "Sign in on a phone or computer by scanning a code, already verified.",
+  "@signInOnAPhoneOr": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "sessionsOnYourAccountPage": "Sessions on your account page",
+  "@sessionsOnYourAccountPage": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "yourHomeserverSignsSessionsOutThere": "Your homeserver signs sessions out there, in the browser.",
+  "@yourHomeserverSignsSessionsOutThere": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "sessionOptions": "Session options",
+  "@sessionOptions": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "rename2": "Rename",
+  "@rename2": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "renameSession": "Rename session",
+  "@renameSession": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "everyoneCheckingYourKeysCanSee": "Everyone checking your keys can see this name.",
+  "@everyoneCheckingYourKeysCanSee": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "confirmItsYou": "Confirm it's you",
+  "@confirmItsYou": {
+    "description": "In lib/src/screens/sessions_screen.dart."
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "allAccountsDirectMessagesTogether": "All accounts' direct messages together",
+  "@allAccountsDirectMessagesTogether": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "eachAccountsConversationsInOneList": "Each account's conversations in one list, marked with whose they are. Opening one switches to its account.",
+  "@eachAccountsConversationsInOneList": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "nameAvatarBannerAccentColourStatus": "Name, avatar, banner, accent colour, status and about me",
+  "@nameAvatarBannerAccentColourStatus": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "yourEmoji": "Your emoji",
+  "@yourEmoji": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "customEmojiAndStickersYouCan": "Custom emoji and stickers you can use in every room",
+  "@customEmojiAndStickersYouCan": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "activity": "Activity",
+  "@activity": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "shareWhatYoureListeningToAnd": "Share what you're listening to and playing, and scrobble it",
+  "@shareWhatYoureListeningToAnd": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "accountSecurity": "Account & security",
+  "@accountSecurity": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "whereYoureSignedInSecureBackup": "Where you're signed in, secure backup, your data, email and password",
+  "@whereYoureSignedInSecureBackup": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "whereYoureSignedInVerifyRename": "Where you're signed in: verify, rename or sign out",
+  "@whereYoureSignedInVerifyRename": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "secureBackup": "Secure backup",
+  "@secureBackup": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "yourData": "Your data",
+  "@yourData": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "downloadItBringItInOr": "Download it, bring it in, or move to another account",
+  "@downloadItBringItInOr": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "appearance": "Appearance",
+  "@appearance": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "themeAccentColourAppIconShapes": "Theme, accent colour, app icon, shapes, chat font and accessibility",
+  "@themeAccentColourAppIconShapes": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "howTheyArriveWhileMiscordIs": "How they arrive while Miscord is closed, defaults, keywords and quiet hours",
+  "@howTheyArriveWhileMiscordIs": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "privacy": "Privacy",
+  "@privacy": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "typingReadReceiptsAndLinkPreviews": "Typing, read receipts and link previews",
+  "@typingReadReceiptsAndLinkPreviews": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "aSocksOrHttpProxyOr": "A SOCKS or HTTP proxy, or Tor, for networks that block Matrix",
+  "@aSocksOrHttpProxyOr": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "voiceVideo": "Voice & Video",
+  "@voiceVideo": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "microphoneSpeakersAndCameraVolumesMic": "Microphone, speakers and camera, volumes, mic test and noise suppression",
+  "@microphoneSpeakersAndCameraVolumesMic": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "startupTray": "Startup & tray",
+  "@startupTray": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "openingMiscordWhenYouLogIn": "Opening Miscord when you log in, and keeping it in the system tray",
+  "@openingMiscordWhenYouLogIn": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "desktop": "Desktop",
+  "@desktop": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "scriptsAndShortcutsPhoneCallsStaying": "Scripts and shortcuts, phone calls, staying awake and Do Not Disturb",
+  "@scriptsAndShortcutsPhoneCallsStaying": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "messages": "Messages",
+  "@messages": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "troubleshooting": "Troubleshooting",
+  "@troubleshooting": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "theLogToSendAlongWhen": "The log, to send along when something goes wrong",
+  "@theLogToSendAlongWhen": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "about": "About",
+  "@about": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "versionSourceCodeReleaseNotesAnd": "Version, source code, release notes and open-source licences",
+  "@versionSourceCodeReleaseNotesAnd": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "couldntChangeIt": "Couldn't change it: {errorText}",
+  "@couldntChangeIt": {
+    "description": "In lib/src/screens/settings_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "chooseWhatNotifiesYouPerChannel": "Choose what notifies you per channel, DM or server from its menu: right-click it, or long-press on a phone. Those choices are saved to your account, so other Matrix apps follow them too.",
+  "@chooseWhatNotifiesYouPerChannel": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "distributor": "Distributor",
+  "@distributor": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "callsRingAsAPopUp": "Calls ring as a pop-up notification rather than full screen over the lock screen: Android hasn't allowed Miscord full-screen notifications.",
+  "@callsRingAsAPopUp": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "allowFullScreenCalls": "Allow full-screen calls",
+  "@allowFullScreenCalls": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "forConversationsYouHaventChosenA": "For conversations you haven't chosen a level for.",
+  "@forConversationsYouHaventChosenA": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "whetherEachMessageAlertsOrA": "Whether each message alerts, or a conversation's notification updates quietly once it's up. Mentions always get through. Servers and channels can have their own, from their menus.",
+  "@whetherEachMessageAlertsOrA": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "messagesWithTheseWordsNotifyYou": "Messages with these words notify you even where only @mentions do.",
+  "@messagesWithTheseWordsNotifyYou": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "addAKeyword": "Add a keyword",
+  "@addAKeyword": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "peopleAndConversationsThatAlwaysNotify": "People and conversations that always notify you: even muted, in quiet hours, paused or set to Do Not Disturb, and every message. Your homeserver pushes them to all your devices, and other Matrix apps let them through too.",
+  "@peopleAndConversationsThatAlwaysNotify": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "nobodyYetMakeSomeoneAVip": "Nobody yet. Make someone a VIP from their profile or the member list, or a channel or DM from its menu.",
+  "@nobodyYetMakeSomeoneAVip": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "quietWhileImAtTheComputer": "Quiet while I'm at the computer",
+  "@quietWhileImAtTheComputer": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "notificationsHereWhileMiscordIsClosed": "Notifications here, while Miscord is closed, don't make a sound when you were just active somewhere else. Needs your homeserver to share presence.",
+  "@notificationsHereWhileMiscordIsClosed": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "whatNotificationsShow": "What notifications show",
+  "@whatNotificationsShow": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "forScreensOthersCanSeeKept": "For screens others can see. Kept on this device.",
+  "@forScreensOthersCanSeeKept": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "keepMessagesOffTheLockScreen": "Keep messages off the lock screen",
+  "@keepMessagesOffTheLockScreen": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "theyStillSoundAndShowOnce": "They still sound, and show once your phone's unlocked.",
+  "@theyStillSoundAndShowOnce": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "toHideThemOnTheLock": "To hide them on the lock screen, set Show Previews to When Unlocked in iOS Settings → Notifications → Miscord.",
+  "@toHideThemOnTheLock": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "quietHours": "Quiet hours",
+  "@quietHours": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "noNotificationsOnThisDeviceBetween": "No notifications on this device between these times. Unread counts carry on.",
+  "@noNotificationsOnThisDeviceBetween": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "from": "From",
+  "@from": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "syncWithDesktop": "Sync with desktop",
+  "@syncWithDesktop": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "addThemeFile": "Add theme file",
+  "@addThemeFile": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "openThemesFolder": "Open themes folder",
+  "@openThemesFolder": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "reloadThemes": "Reload themes",
+  "@reloadThemes": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "theThemes": "The theme's",
+  "@theThemes": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "yourDesktops": "Your desktop's",
+  "@yourDesktops": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "yourOwn": "Your own",
+  "@yourOwn": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "messageDisplay": "Message display",
+  "@messageDisplay": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "cozy": "Cozy",
+  "@cozy": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "compact": "Compact",
+  "@compact": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "chatFont": "Chat font",
+  "@chatFont": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "chatTextSize": "Chat text size",
+  "@chatTextSize": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "spaceBetweenMessageGroups": "Space between message groups",
+  "@spaceBetweenMessageGroups": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "saturation": "Saturation",
+  "@saturation": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "reduceMotion": "Reduce motion",
+  "@reduceMotion": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "messageEffects": "Message effects",
+  "@messageEffects": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "confettiSnowAndTheRestPlay": "Confetti, snow and the rest play over the room as a message with them comes in, as sent with /confetti or a 🎉. Never while motion is reduced.",
+  "@confettiSnowAndTheRestPlay": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "channelBackgrounds": "Channel backgrounds",
+  "@channelBackgrounds": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "picturesBehindChannelsMessagesSetBy": "Pictures behind channels' messages: set by a server's admins, or by you from a channel's menu.",
+  "@picturesBehindChannelsMessagesSetBy": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "redditAppId": "Reddit app ID",
+  "@redditAppId": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "imgurClientId": "Imgur Client ID",
+  "@imgurClientId": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "unblock": "Unblock",
+  "@unblock": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "theresNoSystemTrayHereSo": "There's no system tray here, so closing the window quits Miscord. On GNOME, the AppIndicator extension adds one.",
+  "@theresNoSystemTrayHereSo": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "sendSmallerPictures": "Send smaller pictures",
+  "@sendSmallerPictures": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "bigPhotosGoAsASmaller": "Big photos go as a smaller copy, at most 2048 pixels across, and without what's stored in them, such as where they were taken. Animated pictures stay as they are.",
+  "@bigPhotosGoAsASmaller": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "notChosenYetMiscordAsksOn": "Not chosen yet: Miscord asks on your first download.",
+  "@notChosenYetMiscordAsksOn": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "pickAnotherFolder": "Pick another folder",
+  "@pickAnotherFolder": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "systemLanguage": "System language",
+  "@systemLanguage": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "couldntReadTheLog": "Couldn't read the log: {errorText}",
+  "@couldntReadTheLog": {
+    "description": "In lib/src/screens/settings_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "miscordKeepsALogOfWhat": "Miscord keeps a log of what it does, without your messages. If something goes wrong, sending it along helps find out why.",
+  "@miscordKeepsALogOfWhat": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "sendInAMessage": "Send in a message",
+  "@sendInAMessage": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "share": "Share",
+  "@share": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "openFolder": "Open folder",
+  "@openFolder": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "pathCopied": "Path copied",
+  "@pathCopied": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "copyPath": "Copy path",
+  "@copyPath": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "account": "Account",
+  "@account": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "emailAndPasswordOnYourHomeservers": "Email and password, on your homeserver's page",
+  "@emailAndPasswordOnYourHomeservers": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "finishOnYourAccountPageMiscord": "Finish on your account page. Miscord signs out once it's done.",
+  "@finishOnYourAccountPageMiscord": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "deleteAccount": "Delete account",
+  "@deleteAccount": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "forGoodWhatGoesAndWhat": "For good: what goes and what stays is said first",
+  "@forGoodWhatGoesAndWhat": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "couldntGetThoseEmoji": "Couldn't get those emoji: {errorText}",
+  "@couldntGetThoseEmoji": {
+    "description": "In lib/src/screens/settings_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "howEmojiLookToYouOthers": "How emoji look to you. Others see their own choice. Sets other than your device's are downloaded when picked.",
+  "@howEmojiLookToYouOthers": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "thisDevicesEmojiArentAllIn": "This device's emoji aren't all in colour here. Pick a set above to fix that.",
+  "@thisDevicesEmojiArentAllIn": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "voiceOnThisDeviceIsStill": "Voice on this device is still to come: you can see who's in voice channels, but not join yet.",
+  "@voiceOnThisDeviceIsStill": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "yourPhonePicksTheMicrophoneAnd": "Your phone picks the microphone and speaker: a headset when one is connected, otherwise the speaker.",
+  "@yourPhonePicksTheMicrophoneAnd": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "couldntListDevices": "Couldn't list devices: {errorText}",
+  "@couldntListDevices": {
+    "description": "In lib/src/screens/voice_settings.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "inputDevice": "Input device",
+  "@inputDevice": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "outputDevice": "Output device",
+  "@outputDevice": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "inputVolume": "Input volume",
+  "@inputVolume": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "outputVolume": "Output volume",
+  "@outputVolume": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "decideAutomatically": "Decide automatically",
+  "@decideAutomatically": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "voiceDetectionTellsYourSpeechFrom": "Voice detection tells your speech from everything else.",
+  "@voiceDetectionTellsYourSpeechFrom": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "youreHeardWhenTheMeterPasses": "You're heard when the meter passes the line.",
+  "@youreHeardWhenTheMeterPasses": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "db": "{round} dB",
+  "@db": {
+    "description": "In lib/src/screens/voice_settings.dart.",
+    "placeholders": {
+      "round": {
+        "type": "Object"
+      }
+    }
+  },
+  "noiseSuppression": "Noise suppression",
+  "@noiseSuppression": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "takesOutFansKeyboardsAndBackground": "Takes out fans, keyboards and background hum.",
+  "@takesOutFansKeyboardsAndBackground": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "reduceRumbleAndPops": "Reduce rumble and pops",
+  "@reduceRumbleAndPops": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "filtersOutTheLowThumpsOf": "Filters out the low thumps of desk knocks and breathing on the mic.",
+  "@filtersOutTheLowThumpsOf": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "echoCancellation": "Echo cancellation",
+  "@echoCancellation": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "keepsTheOthersFromHearingThemselves": "Keeps the others from hearing themselves through your speakers.",
+  "@keepsTheOthersFromHearingThemselves": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "automaticGainControl": "Automatic gain control",
+  "@automaticGainControl": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "evensOutYourVolumeWhenYoure": "Evens out your volume when you're too quiet or too loud.",
+  "@evensOutYourVolumeWhenYoure": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "turnsOtherAppsDownWhileThe": "Turns other apps down while the call is talking, such as music or a game.",
+  "@turnsOtherAppsDownWhileThe": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "turnDownBy": "Turn down by",
+  "@turnDownBy": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "whenOthersSpeak": "When others speak",
+  "@whenOthersSpeak": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "whenISpeak": "When I speak",
+  "@whenISpeak": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "callSounds": "Call sounds",
+  "@callSounds": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "aChimeWhenSomeoneJoinsOr": "A chime when someone joins or leaves, and when you mute or deafen.",
+  "@aChimeWhenSomeoneJoinsOr": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "holdTalkInTheCallBar": "Hold Talk in the call bar to be heard.",
+  "@holdTalkInTheCallBar": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "couldntListCameras": "Couldn't list cameras: {errorText}",
+  "@couldntListCameras": {
+    "description": "In lib/src/screens/voice_settings.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "theresNoCameraToUse": "There's no camera to use.",
+  "@theresNoCameraToUse": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "camera": "Camera",
+  "@camera": {
+    "description": "In lib/src/screens/voice_settings.dart."
+  },
+  "notConnected": "Not connected",
+  "@notConnected": {
+    "description": "In lib/src/screens/voice_settings.dart."
   }
 }

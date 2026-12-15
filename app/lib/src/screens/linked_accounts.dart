@@ -5,6 +5,7 @@ import '../rust/api/client.dart';
 import '../rust/api/identity.dart' as identity;
 import '../session_store.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// Where the identity key is kept, and how a new one is made: the device's
 /// keychain and the core's, or a test's stand-ins.
@@ -89,7 +90,13 @@ class _LinkedAccountsSectionState extends State<LinkedAccountsSection> {
         final client = widget.clientOf(a.id);
         if (client == null) continue;
         if (publish.contains(a)) {
-          await client.linkIdentity(key: key, others: [for (final o in publish) if (o.id != a.id) o.userId]);
+          await client.linkIdentity(
+            key: key,
+            others: [
+              for (final o in publish)
+                if (o.id != a.id) o.userId,
+            ],
+          );
           _published[a.id] = _ours;
         } else if (_published[a.id] != null) {
           await client.unlinkIdentity();
@@ -116,16 +123,11 @@ class _LinkedAccountsSectionState extends State<LinkedAccountsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'LINKED ACCOUNTS',
+          context.l.linkedAccounts,
           style: TextStyle(color: c.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
         ),
         const SizedBox(height: 8),
-        Text(
-          'Show that accounts are the same person. Each one you pick shows the others on its profile, signed with '
-          'a key kept on this device, and a new account can ask back into the old one\'s direct messages. An '
-          'account you leave off shows nothing that ties it to the others.',
-          style: TextStyle(color: c.textMuted, height: 1.4),
-        ),
+        Text(context.l.showThatAccountsAreTheSame, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 4),
         if (_loading)
           const Padding(

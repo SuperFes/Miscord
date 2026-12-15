@@ -22,6 +22,7 @@ import '../errors.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../l10n.dart';
 
 export '../widgets/status_dialog.dart' show statusLasts, statusClears, statusExpiry;
 
@@ -330,7 +331,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'PREVIEW',
+                context.l.preview,
                 style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
               ),
               const SizedBox(height: 8),
@@ -369,7 +370,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     }
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Profile')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.profile)),
       body: Stack(
         children: [
           Positioned.fill(child: body),
@@ -454,10 +455,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
               color: c.warning.withValues(alpha: 0.12),
               shape: context.shapes.control().copyWith(side: BorderSide(color: c.warning.withValues(alpha: 0.4))),
             ),
-            child: Text(
-              'Your homeserver doesn\'t support extended profiles yet, so only your name and avatar can be changed.',
-              style: TextStyle(color: c.text),
-            ),
+            child: Text(context.l.yourHomeserverDoesntSupportExtendedProfiles, style: TextStyle(color: c.text)),
           ),
         label('DISPLAY NAME'),
         TextField(controller: _name, maxLength: 64, decoration: field(displayName(_me, null))),
@@ -530,7 +528,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             EmojiPickerAnchor(
               onPick: (emoji) => setState(() => _statusEmoji = emoji),
               builder: (context, toggle, _) => IconButton(
-                tooltip: 'Status emoji',
+                tooltip: context.l.statusEmoji,
                 onPressed: extras ? toggle : null,
                 icon: _statusEmoji.isEmpty
                     ? Icon(Icons.add_reaction_outlined, color: c.textMuted)
@@ -548,7 +546,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             ),
             if (_status != null)
               IconButton(
-                tooltip: 'Clear status',
+                tooltip: context.l.clearStatus,
                 onPressed: () => setState(() {
                   _statusEmoji = '';
                   _statusText.clear();
@@ -561,7 +559,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_status != null)
           Row(
             children: [
-              Text('Clear after', style: TextStyle(color: c.textMuted)),
+              Text(context.l.clearAfter, style: TextStyle(color: c.textMuted)),
               const SizedBox(width: 12),
               DropdownButton<Duration?>(
                 value: _statusExpires == null ? Duration.zero : null,
@@ -603,14 +601,10 @@ class _ProfileEditorState extends State<ProfileEditor> {
           value: _shareZone,
           onChanged: extras ? (on) => setState(() => _shareZone = on) : null,
           title: Text(
-            'Show my local time',
+            context.l.showMyLocalTime,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
-          subtitle: Text(
-            'Puts this device\'s time zone on your profile, so people can see what time it is for you. '
-            'It follows you as you travel.',
-            style: TextStyle(color: c.textMuted, height: 1.3),
-          ),
+          subtitle: Text(context.l.putsThisDevicesTimeZoneOn, style: TextStyle(color: c.textMuted, height: 1.3)),
         ),
       ],
     );
@@ -1316,19 +1310,19 @@ class UnsavedBar extends StatelessWidget {
           context: context,
           builder: (dialog) => AlertDialog(
             backgroundColor: dialog.colors.sidebar,
-            title: const Text('Discard your changes?'),
-            content: const SizedBox(width: 400, child: Text('You haven\'t saved them, and they\'ll be lost.')),
+            title: Text(context.l.discardYourChanges),
+            content: SizedBox(width: 400, child: Text(context.l.youHaventSavedThemAndTheyll)),
             actions: [
               TextButton(
                 key: const ValueKey('unsaved-keep'),
                 onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Keep editing'),
+                child: Text(context.l.keepEditing),
               ),
               FilledButton(
                 key: const ValueKey('unsaved-discard'),
                 style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
                 onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Discard'),
+                child: Text(context.l.discard),
               ),
             ],
           ),
@@ -1365,18 +1359,18 @@ class UnsavedBar extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Careful, you have unsaved changes!',
+                    context.l.carefulYouHaveUnsavedChanges,
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                   ),
                 ),
-                TextButton(onPressed: saving ? null : onReset, child: const Text('Reset')),
+                TextButton(onPressed: saving ? null : onReset, child: Text(context.l.reset)),
                 const SizedBox(width: 4),
                 FilledButton(
                   onPressed: saving ? null : onSave,
                   style: FilledButton.styleFrom(backgroundColor: c.online, minimumSize: const Size(0, 40)),
                   child: saving
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Save changes'),
+                      : Text(context.l.saveChanges),
                 ),
               ],
             ),

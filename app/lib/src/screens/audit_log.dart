@@ -10,6 +10,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/message_tile.dart' show formatStamp;
 import '../widgets/avatar.dart';
+import '../l10n.dart';
 
 /// Which entries to show.
 enum AuditFilter {
@@ -90,8 +91,8 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       appBar: AppBar(
         backgroundColor: c.sidebar,
         foregroundColor: c.text,
-        title: const Text('Audit log'),
-        actions: [IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
+        title: Text(context.l.auditLog),
+        actions: [IconButton(tooltip: context.l.refresh, icon: const Icon(Icons.refresh_rounded), onPressed: _load)],
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -120,11 +121,11 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               Expanded(
                 child: switch ((entries, _error)) {
                   (_, final error?) => Center(
-                    child: Text('Couldn\'t load the audit log: $error', style: TextStyle(color: c.textMuted)),
+                    child: Text(context.l.couldntLoadTheAuditLog(error), style: TextStyle(color: c.textMuted)),
                   ),
                   (null, _) => const Center(child: CircularProgressIndicator()),
                   _ when shown.isEmpty => Center(
-                    child: Text('Nothing here yet.', style: TextStyle(color: c.textMuted)),
+                    child: Text(context.l.nothingHereYet, style: TextStyle(color: c.textMuted)),
                   ),
                   _ => ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -137,7 +138,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
-                  'From the recent history of the server and the channels you\'re in.',
+                  context.l.fromTheRecentHistoryOfThe,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: c.textFaint, fontSize: 12),
                 ),

@@ -13,6 +13,7 @@ import '../widgets/avatar.dart' show parseHexColor;
 import 'profile_editor.dart' show UnsavedBar;
 import 'roles_screen.dart' show permissionInfo;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// What a channel says about one permission for one role.
 enum OverrideState { deny, inherit, allow }
@@ -134,7 +135,7 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Couldn\'t save the permissions: ${errorText(e)}')));
+            .showSnackBar(SnackBar(content: Text(context.l.couldntSaveThePermissions(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -164,12 +165,7 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
             children: [
-              Text(
-                'Change what a role can do in this channel, over what it can do across the server. Matrix gives each '
-                'person one power level here, so allowing something for a role allows it for the roles above it, and '
-                'denying it denies the roles below.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
+              Text(context.l.changeWhatARoleCanDo, style: TextStyle(color: c.textMuted, fontSize: 13)),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -199,7 +195,7 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    'You don\'t have permission to change this.',
+                    context.l.youDontHavePermissionToChange,
                     style: TextStyle(color: c.textFaint, fontSize: 12),
                   ),
                 ),
@@ -213,8 +209,10 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${_roleName(w.roleId)} can still ${permissionInfo[w.permission]!.$1.toLowerCase()} here, '
-                          'because a role below it can.',
+                          context.l.canStillHereBecauseARole(
+                            _roleName(w.roleId),
+                            permissionInfo[w.permission]!.$1.toLowerCase(),
+                          ),
                           style: TextStyle(color: c.warning, fontSize: 13),
                         ),
                       ),
@@ -231,7 +229,7 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
       appBar: AppBar(
         backgroundColor: c.sidebar,
         foregroundColor: c.text,
-        title: Text('Permissions — ${widget.channelName}'),
+        title: Text(context.l.permissions(widget.channelName)),
       ),
       body: Stack(
         children: [

@@ -11,6 +11,7 @@ import '../timeline/threads.dart' show ago;
 import '../widgets/emoji_verification.dart';
 import '../widgets/link_device_dialog.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Sessions not seen for this long are marked inactive, as in Element.
 const inactiveAfter = Duration(days: 90);
@@ -179,11 +180,11 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
               : 'Each of them will need to sign in again to read your messages.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.colors.mention),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign out'),
+            child: Text(context.l.signOut),
           ),
         ],
       ),
@@ -227,7 +228,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     final inactive = others.where(isInactive).toList();
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Sessions')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.sessions)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -237,11 +238,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
               children: [
-                Text(
-                  'Everywhere your account is signed in. Verified sessions can read your encrypted messages; '
-                  'sign out any you don\'t recognise.',
-                  style: TextStyle(color: c.textMuted, height: 1.4),
-                ),
+                Text(context.l.everywhereYourAccountIsSignedIn, style: TextStyle(color: c.textMuted, height: 1.4)),
                 const SizedBox(height: 20),
                 if (devices == null && _error == null)
                   const Padding(
@@ -249,7 +246,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 if (_error case final error?)
-                  Text('Couldn\'t load your sessions: ${errorText(error)}', style: TextStyle(color: c.mention)),
+                  Text(context.l.couldntLoadYourSessions(errorText(error)), style: TextStyle(color: c.mention)),
                 if (current != null) ...[
                   _heading(context, 'This session'),
                   _SessionTile(
@@ -263,7 +260,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                 if (devices != null) ...[
                   _heading(context, 'Other sessions — ${others.length}'),
                   if (others.isEmpty)
-                    Text('You\'re not signed in anywhere else.', style: TextStyle(color: c.textMuted)),
+                    Text(context.l.youreNotSignedInAnywhereElse, style: TextStyle(color: c.textMuted)),
                   for (final device in others)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -297,7 +294,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                           style: TextButton.styleFrom(foregroundColor: c.mention),
                           onPressed: () => _signOut(others),
                           icon: const Icon(Icons.logout_rounded),
-                          label: const Text('Sign out of all other sessions'),
+                          label: Text(context.l.signOutOfAllOtherSessions),
                         ),
                     ],
                   ),
@@ -309,13 +306,10 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     shape: context.shapes.surface(),
                     leading: Icon(Icons.qr_code_2_rounded, color: c.textMuted),
                     title: Text(
-                      'Link a new device',
+                      context.l.linkANewDevice,
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(
-                      'Sign in on a phone or computer by scanning a code, already verified.',
-                      style: TextStyle(color: c.textMuted),
-                    ),
+                    subtitle: Text(context.l.signInOnAPhoneOr, style: TextStyle(color: c.textMuted)),
                     onTap: _linkDevice,
                   ),
                 ],
@@ -326,13 +320,10 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     shape: context.shapes.surface(),
                     leading: Icon(Icons.open_in_new_rounded, color: c.textMuted),
                     title: Text(
-                      'Sessions on your account page',
+                      context.l.sessionsOnYourAccountPage,
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(
-                      'Your homeserver signs sessions out there, in the browser.',
-                      style: TextStyle(color: c.textMuted),
-                    ),
+                    subtitle: Text(context.l.yourHomeserverSignsSessionsOutThere, style: TextStyle(color: c.textMuted)),
                     onTap: () => _openAccountPage(url),
                   ),
                 ],
@@ -490,16 +481,16 @@ class _SessionTile extends StatelessWidget {
             ),
           ),
           PopupMenuButton<VoidCallback>(
-            tooltip: 'Session options',
+            tooltip: context.l.sessionOptions,
             icon: Icon(Icons.more_vert_rounded, color: c.textMuted),
             color: c.panel,
             onSelected: (action) => action(),
             itemBuilder: (_) => [
-              PopupMenuItem(value: onRename, child: const Text('Rename')),
+              PopupMenuItem(value: onRename, child: Text(context.l.rename2)),
               if (onSignOut case final signOut?)
                 PopupMenuItem(
                   value: signOut,
-                  child: Text('Sign out', style: TextStyle(color: c.mention)),
+                  child: Text(context.l.signOut, style: TextStyle(color: c.mention)),
                 ),
             ],
           ),
@@ -529,17 +520,17 @@ class _RenameSessionDialogState extends State<_RenameSessionDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Rename session'),
+    title: Text(context.l.renameSession),
     content: TextField(
       controller: _name,
       autofocus: true,
       maxLength: 100,
-      decoration: const InputDecoration(helperText: 'Everyone checking your keys can see this name.'),
+      decoration: InputDecoration(helperText: context.l.everyoneCheckingYourKeysCanSee),
       onSubmitted: (name) => Navigator.pop(context, name),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Save')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: Text(context.l.save)),
     ],
   );
 }
@@ -605,7 +596,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Confirm it\'s you'),
+    title: Text(context.l.confirmItsYou),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,13 +608,13 @@ class _PasswordDialogState extends State<PasswordDialog> {
           autofocus: true,
           obscureText: true,
           enabled: !_busy,
-          decoration: InputDecoration(labelText: 'Password', errorText: _error),
+          decoration: InputDecoration(labelText: context.l.password, errorText: _error),
           onSubmitted: (_) => _submit(),
         ),
       ],
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
       FilledButton(
         style: widget.danger ? FilledButton.styleFrom(backgroundColor: context.colors.mention) : null,
         onPressed: _busy ? null : _submit,

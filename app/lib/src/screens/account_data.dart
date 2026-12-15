@@ -15,6 +15,7 @@ import '../share_origin.dart';
 import '../theme.dart';
 import 'archive_reader.dart';
 import 'linked_accounts.dart' show IdentityKeys;
+import '../l10n.dart';
 
 /// Unlocks an export: the bridge's, or a test's stand-in.
 typedef OpenExport = Future<AccountExport> Function(String path, String passphrase);
@@ -301,25 +302,20 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _heading(context, 'Download your data'),
-        Text(
-          'One file with your profile, your settings, the servers, rooms and direct messages you\'re in, the '
-          'keys to your encrypted messages, and the messages themselves if you like. Bring it into another '
-          'account, on any Matrix server, to pick up where you left off.',
-          style: muted,
-        ),
+        Text(context.l.oneFileWithYourProfileYour, style: muted),
         const SizedBox(height: 8),
         SwitchListTile(
           key: const ValueKey('export-keys'),
           contentPadding: EdgeInsets.zero,
-          title: Text('Include message keys', style: TextStyle(color: c.text)),
-          subtitle: Text('So the other account can read your encrypted history', style: TextStyle(color: c.textMuted)),
+          title: Text(context.l.includeMessageKeys, style: TextStyle(color: c.text)),
+          subtitle: Text(context.l.soTheOtherAccountCanRead, style: TextStyle(color: c.textMuted)),
           value: _keys,
           onChanged: _busy ? null : (on) => setState(() => _keys = on),
         ),
         SwitchListTile(
           key: const ValueKey('export-history-dms'),
           contentPadding: EdgeInsets.zero,
-          title: Text('Keep your direct messages', style: TextStyle(color: c.text)),
+          title: Text(context.l.keepYourDirectMessages, style: TextStyle(color: c.text)),
           subtitle: Text(
             'Every message of ${_count(_choices.where((c) => c.direct).length, 'conversation').ifEmpty('your conversations')}, '
             'to read later in Miscord or as a web page',
@@ -332,7 +328,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           ListTile(
             key: const ValueKey('export-history-channels'),
             contentPadding: EdgeInsets.zero,
-            title: Text('Keep channels\' messages too', style: TextStyle(color: c.text)),
+            title: Text(context.l.keepChannelsMessagesToo, style: TextStyle(color: c.text)),
             subtitle: Text(
               _channels.isEmpty ? 'None picked' : '${_count(_channels.length, 'channel')} picked',
               style: TextStyle(color: c.textMuted),
@@ -348,7 +344,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           obscureText: true,
           enabled: !_busy,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Passphrase to lock it with'),
+          decoration: InputDecoration(labelText: context.l.passphraseToLockItWith),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -357,7 +353,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           obscureText: true,
           enabled: !_busy,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: 'The passphrase again', errorText: _problem),
+          decoration: InputDecoration(labelText: context.l.thePassphraseAgain, errorText: _problem),
         ),
         const SizedBox(height: 12),
         Align(
@@ -386,12 +382,12 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             spacing: 12,
             runSpacing: 4,
             children: [
-              Text('Your export is ready.', style: TextStyle(color: c.text)),
+              Text(context.l.yourExportIsReady, style: TextStyle(color: c.text)),
               FilledButton.icon(
                 key: const ValueKey('export-save'),
                 onPressed: () => _save(file),
                 icon: const Icon(Icons.save_alt_rounded, size: 18),
-                label: const Text('Save it'),
+                label: Text(context.l.saveIt),
               ),
             ],
           ),
@@ -406,11 +402,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
         ],
         const SizedBox(height: 32),
         _heading(context, 'Bring in your data'),
-        Text(
-          'From a file downloaded from another account. Your profile and settings come over, Miscord joins the '
-          'servers and rooms it can by itself, and tells you who to ask about the rest.',
-          style: muted,
-        ),
+        Text(context.l.fromAFileDownloadedFromAnother, style: muted),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
@@ -418,7 +410,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             key: const ValueKey('import-choose'),
             onPressed: _busy ? null : _bringIn,
             icon: const Icon(Icons.upload_file_rounded, size: 18),
-            label: const Text('Choose a file…'),
+            label: Text(context.l.chooseAFile),
           ),
         ),
         if (_error case final error?) ...[const SizedBox(height: 12), Text(error, style: TextStyle(color: c.mention))],
@@ -483,27 +475,24 @@ class _ChannelPickerState extends State<_ChannelPicker> {
       );
     }
     return AlertDialog(
-      title: const Text('Channels to keep'),
+      title: Text(context.l.channelsToKeep),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Their messages are saved as far back as the server has them. A busy channel can take a while.',
-              style: TextStyle(color: c.textMuted, height: 1.4),
-            ),
+            Text(context.l.theirMessagesAreSavedAsFar, style: TextStyle(color: c.textMuted, height: 1.4)),
             Flexible(child: ListView(shrinkWrap: true, children: rows)),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           key: const ValueKey('history-pick-done'),
           onPressed: () => Navigator.pop(context, _picked),
-          child: const Text('Done'),
+          child: Text(context.l.done),
         ),
       ],
     );
@@ -556,7 +545,7 @@ class _UnlockDialogState extends State<_UnlockDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Unlock your data'),
+    title: Text(context.l.unlockYourData),
     content: TextField(
       key: const ValueKey('import-passphrase'),
       controller: _passphrase,
@@ -564,10 +553,10 @@ class _UnlockDialogState extends State<_UnlockDialog> {
       autofocus: true,
       enabled: !_busy,
       onSubmitted: (_) => _unlock(),
-      decoration: InputDecoration(labelText: 'The passphrase it was locked with', errorText: _error),
+      decoration: InputDecoration(labelText: context.l.thePassphraseItWasLockedWith, errorText: _error),
     ),
     actions: [
-      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
       FilledButton(
         key: const ValueKey('import-unlock'),
         onPressed: _busy ? null : _unlock,
@@ -661,7 +650,7 @@ class _ImportScreenState extends State<ImportScreen> {
       if (mounted) setState(() => _askedBack.add(room.id));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
     }
   }
@@ -763,7 +752,7 @@ class _ImportScreenState extends State<ImportScreen> {
       if (mounted) setState(() => _dmsStarted.add(room.id));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
     }
   }
@@ -854,12 +843,12 @@ class _ImportScreenState extends State<ImportScreen> {
                 ? TextButton(
                     key: ValueKey('import-handoff-${r.id}'),
                     onPressed: () => _askBack(r),
-                    child: const Text('Ask back in'),
+                    child: Text(context.l.askBackIn),
                   )
                 : TextButton(
                     key: ValueKey('import-dm-${r.id}'),
                     onPressed: () => _startDm(r),
-                    child: const Text('Message them'),
+                    child: Text(context.l.messageThem),
                   ))
           : null,
     );
@@ -868,10 +857,8 @@ class _ImportScreenState extends State<ImportScreen> {
   @override
   Widget build(BuildContext context) => LeaveGuard(
     running: _stage == _Stage.running,
-    title: 'Stop bringing it in?',
-    body:
-        'What\'s been brought in so far stays. The rest of the rooms you picked won\'t be, unless you open the '
-        'export again.',
+    title: context.l.stopBringingItIn,
+    body: context.l.whatsBeenBroughtInSoFar,
     onStop: () => _stopped = true,
     child: _page(context),
   );
@@ -884,32 +871,32 @@ class _ImportScreenState extends State<ImportScreen> {
     final total = _picked.length;
     final finished = _outcomes.length;
     return SettingsPageScaffold(
-      title: 'Bring in your data',
+      title: context.l.bringInYourData,
       action: switch (_stage) {
         _Stage.choosing => FilledButton(
           key: const ValueKey('import-start'),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: _run,
-          child: const Text('Bring it in'),
+          child: Text(context.l.bringItIn),
         ),
         _Stage.running => null,
         _Stage.done => FilledButton(
           key: const ValueKey('import-close'),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: Text(context.l.done),
         ),
       },
       children: [
         Text(
-          'From $who, saved ${MaterialLocalizations.of(context).formatFullDate(when)}.',
+          context.l.fromSaved(who, MaterialLocalizations.of(context).formatFullDate(when)),
           style: TextStyle(color: c.textMuted, height: 1.4),
         ),
         if (_stage == _Stage.running && total > 0) ...[
           const SizedBox(height: 12),
           LinearProgressIndicator(value: finished / total),
           const SizedBox(height: 4),
-          Text('Rooms: $finished of $total', style: TextStyle(color: c.textMuted, fontSize: 12)),
+          Text(context.l.roomsOf(finished, total), style: TextStyle(color: c.textMuted, fontSize: 12)),
         ],
         const SizedBox(height: 16),
         _heading(context, 'You'),
@@ -966,11 +953,7 @@ class _ImportScreenState extends State<ImportScreen> {
         if (_histories.isNotEmpty) ...[
           const SizedBox(height: 16),
           _heading(context, 'Messages kept'),
-          Text(
-            'To read here, or keep as a web page. They stay the old account\'s: they can\'t be posted again from '
-            'this one.',
-            style: TextStyle(color: c.textMuted, height: 1.4),
-          ),
+          Text(context.l.toReadHereOrKeepAs, style: TextStyle(color: c.textMuted, height: 1.4)),
           const SizedBox(height: 4),
           for (final h in _histories)
             ListTile(
@@ -1001,17 +984,13 @@ class _ImportScreenState extends State<ImportScreen> {
               key: const ValueKey('import-web-page'),
               onPressed: _savingPage ? null : _saveWebPage,
               icon: const Icon(Icons.save_alt_rounded, size: 18),
-              label: const Text('Save as a web page'),
+              label: Text(context.l.saveAsAWebPage),
             ),
           ),
         ],
         if (_stage == _Stage.done && _outcomes.values.any((o) => o is RoomComeback_NeedsInvite)) ...[
           const SizedBox(height: 16),
-          Text(
-            'Private rooms and direct messages take an invite: the old account is a different person to them. '
-            'Ask someone in each to invite you, or message the people you talked with from here.',
-            style: TextStyle(color: c.textMuted, height: 1.4),
-          ),
+          Text(context.l.privateRoomsAndDirectMessagesTake, style: TextStyle(color: c.textMuted, height: 1.4)),
         ],
       ],
     );

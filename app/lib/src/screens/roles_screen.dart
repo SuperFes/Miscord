@@ -9,6 +9,7 @@ import '../widgets/roles.dart' show serverRoleColor;
 import '../widgets/server_setup.dart' show FieldLabel;
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// What each permission is called, and what it lets a role do.
 const permissionInfo = <Permission, (String, String)>{
@@ -144,16 +145,12 @@ class _RolesScreenState extends State<RolesScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                 sliver: SliverList.list(
                   children: [
-                    Text(
-                      'Use roles to group the server\'s members and give them permissions. A private channel '
-                      'can be opened to a role, so everyone with it can see it.',
-                      style: TextStyle(color: c.textMuted, fontSize: 14),
-                    ),
+                    Text(context.l.useRolesToGroupTheServers, style: TextStyle(color: c.textMuted, fontSize: 14)),
                     const SizedBox(height: 16),
                     if (everyone != null)
                       _RoleTile(
                         role: everyone,
-                        subtitle: 'Default permissions for every member',
+                        subtitle: context.l.defaultPermissionsForEveryMember,
                         onTap: () => _open(everyone),
                       ),
                     const SizedBox(height: 20),
@@ -167,7 +164,7 @@ class _RolesScreenState extends State<RolesScreen> {
                               style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
                               onPressed: _busy ? null : _create,
                               icon: const Icon(Icons.add_rounded, size: 18),
-                              label: const Text('Create role'),
+                              label: Text(context.l.createRole),
                             ),
                           ),
                       ],
@@ -176,15 +173,14 @@ class _RolesScreenState extends State<RolesScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Center(
-                          child: Text('No roles yet.', style: TextStyle(color: c.textFaint)),
+                          child: Text(context.l.noRolesYet, style: TextStyle(color: c.textFaint)),
                         ),
                       )
                     else if (roles.canManage)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                          'Drag to order them: higher roles come first in the member list, and a role can do '
-                          'anything the roles below it can.',
+                          context.l.dragToOrderThemHigherRoles,
                           style: TextStyle(color: c.textFaint, fontSize: 12),
                         ),
                       ),
@@ -227,7 +223,7 @@ class _RolesScreenState extends State<RolesScreen> {
     }
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Roles')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.roles)),
       body: body,
     );
   }
@@ -315,7 +311,7 @@ class _NewRoleDialogState extends State<_NewRoleDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Create role'),
+    title: Text(context.l.createRole),
     content: SizedBox(
       width: 360,
       child: Column(
@@ -327,15 +323,15 @@ class _NewRoleDialogState extends State<_NewRoleDialog> {
             controller: _name,
             autofocus: true,
             maxLength: 100,
-            decoration: const InputDecoration(counterText: '', hintText: 'Moderator'),
+            decoration: InputDecoration(counterText: '', hintText: context.l.moderator),
             onSubmitted: (_) => _submit(),
           ),
         ],
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: _name.text.trim().isEmpty ? null : _submit, child: const Text('Create')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+      FilledButton(onPressed: _name.text.trim().isEmpty ? null : _submit, child: Text(context.l.create)),
     ],
   );
 }
@@ -453,7 +449,7 @@ class _RoleEditorState extends State<RoleEditor> {
         _reset();
       });
     } catch (e) {
-      _toast('Couldn\'t save the role: ${errorText(e)}');
+      _toast(context.l.couldntSaveTheRole(errorText(e)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -488,7 +484,7 @@ class _RoleEditorState extends State<RoleEditor> {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final chosen = await showDialog<List<String>>(
       context: context,
-      builder: (_) => PickMembersDialog(title: 'Add members to ${_saved.name}', people: people),
+      builder: (_) => PickMembersDialog(title: context.l.addMembersTo(_saved.name), people: people),
     );
     if (chosen != null) await _setMembers(chosen, true);
   }
@@ -497,17 +493,14 @@ class _RoleEditorState extends State<RoleEditor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Delete ${_saved.name}?'),
-        content: const Text(
-          'Everyone with it loses it, and private channels it opened stay open only to the people and roles '
-          'added to them.',
-        ),
+        title: Text(context.l.delete(_saved.name)),
+        content: Text(context.l.everyoneWithItLosesItAnd),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.colors.mention),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Delete'),
+            child: Text(context.l.delete2),
           ),
         ],
       ),
@@ -556,10 +549,7 @@ class _RoleEditorState extends State<RoleEditor> {
                       ),
                       const SizedBox(height: 20),
                       const FieldLabel('Role colour'),
-                      Text(
-                        'Members take the colour of their highest role that has one.',
-                        style: TextStyle(color: c.textMuted, fontSize: 13),
-                      ),
+                      Text(context.l.membersTakeTheColourOfTheir, style: TextStyle(color: c.textMuted, fontSize: 13)),
                       const SizedBox(height: 8),
                       AccentPicker(
                         enabled: edit,
@@ -570,10 +560,8 @@ class _RoleEditorState extends State<RoleEditor> {
                       ),
                       const SizedBox(height: 20),
                       _PermissionSwitch(
-                        title: 'Allow anyone to @mention this role',
-                        subtitle:
-                            'Mentioning it notifies everyone who has it. People who can mention @room can mention '
-                            'any role.',
+                        title: context.l.allowAnyoneToMentionThisRole,
+                        subtitle: context.l.mentioningItNotifiesEveryoneWhoHas,
                         value: _mentionable,
                         onChanged: edit ? (on) => setState(() => _mentionable = on) : null,
                       ),
@@ -612,7 +600,7 @@ class _RoleEditorState extends State<RoleEditor> {
                                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36)),
                                 onPressed: _addMembers,
                                 icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                                label: const Text('Add members'),
+                                label: Text(context.l.addMembers),
                               ),
                             ),
                         ],
@@ -620,7 +608,7 @@ class _RoleEditorState extends State<RoleEditor> {
                       if (_saved.members.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text('Nobody has this role yet.', style: TextStyle(color: c.textFaint)),
+                          child: Text(context.l.nobodyHasThisRoleYet, style: TextStyle(color: c.textFaint)),
                         ),
                       for (final id in _saved.members)
                         _RoleMember(
@@ -639,7 +627,7 @@ class _RoleEditorState extends State<RoleEditor> {
                               side: BorderSide(color: c.mention),
                             ),
                             icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                            label: const Text('Delete role'),
+                            label: Text(context.l.deleteRole),
                             onPressed: _delete,
                           ),
                         ),
@@ -732,7 +720,7 @@ class _RoleMember extends StatelessWidget {
           ),
           if (onRemove case final remove?)
             IconButton(
-              tooltip: 'Remove from role',
+              tooltip: context.l.removeFromRole,
               onPressed: remove,
               icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
             ),
@@ -787,7 +775,7 @@ class _PickMembersDialogState extends State<PickMembersDialog> {
               controller: _search,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: 'Search members',
+                hintText: context.l.searchMembers,
                 prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.textMuted),
               ),
             ),
@@ -820,7 +808,7 @@ class _PickMembersDialogState extends State<PickMembersDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         FilledButton(
           onPressed: _chosen.isEmpty ? null : () => Navigator.pop(context, _chosen.toList()),
           child: Text(_chosen.length > 1 ? 'Add ${_chosen.length}' : 'Add'),

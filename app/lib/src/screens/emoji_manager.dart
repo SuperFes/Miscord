@@ -16,6 +16,7 @@ import '../picture_formats.dart';
 import '../rust/api/pictures.dart' show pictureWebCopy;
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
+import '../l10n.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -223,13 +224,10 @@ class _EmojiManagerState extends State<EmojiManager> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(one ? 'Add a WebP copy instead?' : 'Add WebP copies instead?'),
-        content: Text(
-          '$which $kinds, which Miscord shows but some other Matrix apps '
-          'don\'t. A WebP copy shows everywhere; one that moves keeps only its first frame.',
-        ),
+        content: Text(context.l.whichMiscordShowsButSomeOther(which, kinds)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep as it is')),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.keepAsItIs)),
           TextButton(
             key: const ValueKey('webp-copies'),
             onPressed: () => Navigator.pop(dialog, true),
@@ -291,14 +289,14 @@ class _EmojiManagerState extends State<EmojiManager> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Add "${pack.name}"?'),
+        title: Text(context.l.add(pack.name)),
         content: Text(
           '${pack.images.length} ${pack.images.length == 1 ? 'picture' : 'pictures'} already on Matrix, '
           'added as they are, without uploading them again.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(context.l.add2)),
         ],
       ),
     );
@@ -380,8 +378,8 @@ class _EmojiManagerState extends State<EmojiManager> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _TextDialog(
-        title: 'Rename :${image.shortcode}:',
-        label: 'Name',
+        title: context.l.rename(image.shortcode),
+        label: context.l.name,
         initial: image.shortcode,
         prefix: ':',
         suffix: ':',
@@ -401,8 +399,8 @@ class _EmojiManagerState extends State<EmojiManager> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _TextDialog(
-        title: 'Rename the pack',
-        label: 'Name',
+        title: context.l.renameThePack,
+        label: context.l.name,
         initial: pack.name,
         allowEmpty: true,
         check: (name) => name.length > 100 ? '100 characters at most' : null,
@@ -444,11 +442,11 @@ class _EmojiManagerState extends State<EmojiManager> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Remove :${image.shortcode}:?'),
-        content: const Text('Messages that already use it keep showing it.'),
+        title: Text(context.l.remove(image.shortcode)),
+        content: Text(context.l.messagesThatAlreadyUseItKeep),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(context.l.remove2)),
         ],
       ),
     );
@@ -495,10 +493,7 @@ class _EmojiManagerState extends State<EmojiManager> {
                 color: c.sidebar,
                 shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
               ),
-              child: Text(
-                'Only people with permission to manage the server can change these.',
-                style: TextStyle(color: c.text),
-              ),
+              child: Text(context.l.onlyPeopleWithPermissionToManage, style: TextStyle(color: c.text)),
             ),
           ],
           const SizedBox(height: 16),
@@ -510,12 +505,12 @@ class _EmojiManagerState extends State<EmojiManager> {
                   Icon(Icons.emoji_emotions_outlined, size: 48, color: c.textFaint),
                   const SizedBox(height: 12),
                   Text(
-                    'No emoji yet',
+                    context.l.noEmojiYet,
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                   if (_canEdit) ...[
                     const SizedBox(height: 4),
-                    Text('Upload a picture to make the first one.', style: TextStyle(color: c.textMuted)),
+                    Text(context.l.uploadAPictureToMakeThe, style: TextStyle(color: c.textMuted)),
                   ],
                 ],
               ),
@@ -550,7 +545,7 @@ class _EmojiManagerState extends State<EmojiManager> {
           TextButton.icon(
             onPressed: _browse,
             icon: const Icon(Icons.collections_outlined, size: 18),
-            label: const Text('Find packs'),
+            label: Text(context.l.findPacks),
           ),
           const SizedBox(width: 8),
         ],
@@ -559,7 +554,7 @@ class _EmojiManagerState extends State<EmojiManager> {
           ? FloatingActionButton.extended(
               onPressed: _upload,
               icon: const Icon(Icons.upload_rounded),
-              label: const Text('Upload'),
+              label: Text(context.l.upload),
             )
           : null,
       body: Align(
@@ -611,16 +606,16 @@ class _PackHeader extends StatelessWidget {
               ),
               if (onRename != null || onIcon != null)
                 PopupMenuButton<VoidCallback>(
-                  tooltip: 'Pack options',
+                  tooltip: context.l.packOptions,
                   icon: Icon(Icons.more_horiz_rounded, color: c.textMuted),
                   color: c.panel,
                   onSelected: (action) => action(),
                   itemBuilder: (_) => [
-                    if (onRename case final rename?) PopupMenuItem(value: rename, child: const Text('Rename pack')),
+                    if (onRename case final rename?) PopupMenuItem(value: rename, child: Text(context.l.renamePack)),
                     if (onIcon case final icon?) ...[
-                      PopupMenuItem(value: () => icon(false), child: const Text('Change icon')),
+                      PopupMenuItem(value: () => icon(false), child: Text(context.l.changeIcon)),
                       if (pack.avatarUrl != null)
-                        PopupMenuItem(value: () => icon(true), child: const Text('Remove icon')),
+                        PopupMenuItem(value: () => icon(true), child: Text(context.l.removeIcon)),
                     ],
                   ],
                 ),
@@ -632,11 +627,8 @@ class _PackHeader extends StatelessWidget {
               onChanged: onEverywhere,
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text('Use in all your rooms', style: TextStyle(color: c.text)),
-              subtitle: Text(
-                'Only for you: these show in your picker everywhere, not just in this server.',
-                style: TextStyle(color: c.textMuted, fontSize: 12),
-              ),
+              title: Text(context.l.useInAllYourRooms, style: TextStyle(color: c.text)),
+              subtitle: Text(context.l.onlyForYouTheseShowIn, style: TextStyle(color: c.textMuted, fontSize: 12)),
             ),
         ],
       ),
@@ -686,13 +678,13 @@ class _ImageRow extends StatelessWidget {
           ),
           if (onRename != null)
             IconButton(
-              tooltip: 'Rename :${image.shortcode}:',
+              tooltip: context.l.rename(image.shortcode),
               onPressed: onRename,
               icon: Icon(Icons.edit_outlined, color: c.textMuted),
             ),
           if (onRemove != null)
             IconButton(
-              tooltip: 'Remove :${image.shortcode}:',
+              tooltip: context.l.remove3(image.shortcode),
               onPressed: onRemove,
               icon: Icon(Icons.delete_outline_rounded, color: c.textMuted),
             ),
@@ -759,7 +751,7 @@ class _UploadDialogState extends State<_UploadDialog> {
     final c = context.colors;
     final valid = _shortcode.hasMatch(_code);
     return AlertDialog(
-      title: const Text('Add emoji'),
+      title: Text(context.l.addEmoji),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -782,7 +774,7 @@ class _UploadDialogState extends State<_UploadDialog> {
               child: TextButton.icon(
                 onPressed: _edit,
                 icon: const Icon(Icons.crop_rounded, size: 18),
-                label: const Text('Crop or turn'),
+                label: Text(context.l.cropOrTurn),
               ),
             ),
             const SizedBox(height: 8),
@@ -790,7 +782,7 @@ class _UploadDialogState extends State<_UploadDialog> {
               controller: _name,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: context.l.name,
                 prefixText: ':',
                 suffixText: ':',
                 errorText: _code.isEmpty || valid ? null : 'Letters, numbers, _, - and + only',
@@ -798,7 +790,7 @@ class _UploadDialogState extends State<_UploadDialog> {
             ),
             const SizedBox(height: 16),
             FitSegments<EmojiUse>(
-              segments: const [
+              segments: [
                 (value: EmojiUse.emoji, label: 'Emoji', icon: null),
                 (value: EmojiUse.sticker, label: 'Sticker', icon: null),
                 (value: EmojiUse.both, label: 'Both', icon: null),
@@ -819,7 +811,7 @@ class _UploadDialogState extends State<_UploadDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         TextButton(
           onPressed: valid
               ? () => Navigator.pop(context, (
@@ -830,7 +822,7 @@ class _UploadDialogState extends State<_UploadDialog> {
                   filename: _filename,
                 ))
               : null,
-          child: const Text('Add'),
+          child: Text(context.l.add2),
         ),
       ],
     );
@@ -899,7 +891,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
         codes.toSet().length == codes.length &&
         (!newPack || _packName.text.trim().isNotEmpty);
     return AlertDialog(
-      title: Text('Add ${widget.files.length} emoji'),
+      title: Text(context.l.addEmoji2(widget.files.length)),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -948,7 +940,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
             ),
             const SizedBox(height: 8),
             FitSegments<EmojiUse>(
-              segments: const [
+              segments: [
                 (value: EmojiUse.emoji, label: 'Emoji', icon: null),
                 (value: EmojiUse.sticker, label: 'Stickers', icon: null),
                 (value: EmojiUse.both, label: 'Both', icon: null),
@@ -962,7 +954,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                 value: _packId,
                 isExpanded: true,
                 items: [
-                  if (widget.newPack != null) const DropdownMenuItem(value: _newPackChoice, child: Text('A new pack')),
+                  if (widget.newPack != null) DropdownMenuItem(value: _newPackChoice, child: Text(context.l.aNewPack)),
                   for (final p in widget.packs) DropdownMenuItem(value: p.id, child: Text(p.name)),
                 ],
                 onChanged: (id) => setState(() => _packId = id),
@@ -972,7 +964,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
               const SizedBox(height: 8),
               TextField(
                 controller: _packName,
-                decoration: const InputDecoration(isDense: true, labelText: 'Pack name'),
+                decoration: InputDecoration(isDense: true, labelText: context.l.packName),
                 onChanged: (_) => setState(() {}),
               ),
             ],
@@ -980,7 +972,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
         TextButton(
           onPressed: valid
               ? () => Navigator.pop(context, (
@@ -990,7 +982,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                   newPack: newPack ? _packName.text.trim() : null,
                 ))
               : null,
-          child: Text('Add ${widget.files.length}'),
+          child: Text(context.l.add3(widget.files.length)),
         ),
       ],
     );
@@ -1057,8 +1049,8 @@ class _TextDialogState extends State<_TextDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        TextButton(onPressed: ok ? done : null, child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        TextButton(onPressed: ok ? done : null, child: Text(context.l.save)),
       ],
     );
   }

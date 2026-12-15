@@ -5,6 +5,7 @@ import '../media.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
+import '../l10n.dart';
 
 /// What the pack browser and the emoji card ask of the client; tests give
 /// their own.
@@ -172,7 +173,7 @@ class _PackBrowserState extends State<PackBrowser> {
     final Widget body;
     if (_error != null) {
       body = Center(
-        child: Text('Couldn\'t look for packs: ${errorText(_error!)}', style: TextStyle(color: c.textMuted)),
+        child: Text(context.l.couldntLookForPacks(errorText(_error!)), style: TextStyle(color: c.textMuted)),
       );
     } else if (packs == null) {
       body = const Center(child: CircularProgressIndicator());
@@ -180,18 +181,14 @@ class _PackBrowserState extends State<PackBrowser> {
       body = ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
         children: [
-          Text(
-            'Emoji and sticker packs from your servers and rooms. Use one in all your rooms, or copy it to your '
-            'own emoji or a server you run. Packs made in Element, Cinny or FluffyChat work too.',
-            style: TextStyle(color: c.textMuted),
-          ),
+          Text(context.l.emojiAndStickerPacksFromYour, style: TextStyle(color: c.textMuted)),
           const SizedBox(height: 16),
           TextField(
             key: const Key('pack-link'),
             controller: _link,
             onSubmitted: (_) => _lookUp(),
             decoration: InputDecoration(
-              hintText: 'Paste a room\'s link or address to see its packs',
+              hintText: context.l.pasteARoomsLinkOrAddress,
               prefixIcon: const Icon(Icons.link_rounded),
               errorText: _linkError,
               suffixIcon: _looking
@@ -199,7 +196,11 @@ class _PackBrowserState extends State<PackBrowser> {
                       padding: EdgeInsets.all(12),
                       child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     )
-                  : IconButton(tooltip: 'Look', icon: const Icon(Icons.arrow_forward_rounded), onPressed: _lookUp),
+                  : IconButton(
+                      tooltip: context.l.look,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      onPressed: _lookUp,
+                    ),
             ),
           ),
           if (_linked case final linked?) section('From the link', linked),
@@ -207,8 +208,8 @@ class _PackBrowserState extends State<PackBrowser> {
           TextField(
             key: const Key('pack-search'),
             onChanged: (q) => setState(() => _query = q),
-            decoration: const InputDecoration(
-              hintText: 'Search packs and emoji',
+            decoration: InputDecoration(
+              hintText: context.l.searchPacksAndEmoji,
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
@@ -234,7 +235,7 @@ class _PackBrowserState extends State<PackBrowser> {
     }
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Emoji packs')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.emojiPacks)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: body),
@@ -293,7 +294,7 @@ class PackTile extends StatelessWidget {
                     ),
                     if (found.everywhere && pack.roomId != null)
                       Tooltip(
-                        message: 'In your picker in every room',
+                        message: context.l.inYourPickerInEveryRoom,
                         child: Icon(Icons.public_rounded, size: 18, color: c.accent),
                       ),
                   ],
@@ -439,7 +440,7 @@ class _CopyButtonsState extends State<_CopyButtons> {
             builder: (context, controller, _) => OutlinedButton.icon(
               onPressed: _busy ? null : () => controller.isOpen ? controller.close() : controller.open(),
               icon: const Icon(Icons.dns_outlined, size: 18),
-              label: const Text('Add to a server'),
+              label: Text(context.l.addToAServer),
             ),
           ),
       ],
@@ -550,7 +551,7 @@ class _PackPageState extends State<_PackPage> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.l.close,
                     icon: Icon(Icons.close_rounded, color: c.textMuted),
                     onPressed: () => Navigator.pop(context, _changed),
                   ),
@@ -598,9 +599,9 @@ class _PackPageState extends State<_PackPage> {
                 value: _everywhere,
                 onChanged: _setEverywhere,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                title: Text('Use in all my rooms', style: TextStyle(color: c.text)),
+                title: Text(context.l.useInAllMyRooms, style: TextStyle(color: c.text)),
                 subtitle: Text(
-                  'Only for you, and nothing is copied: it stays ${found.roomName}\'s.',
+                  context.l.onlyForYouAndNothingIs(found.roomName),
                   style: TextStyle(color: c.textMuted, fontSize: 12),
                 ),
               ),
@@ -744,7 +745,7 @@ class _EmoteCard extends StatelessWidget {
                     if (navigator.mounted) await showPackPage(navigator.context, calls: calls, found: found);
                   },
                   icon: const Icon(Icons.collections_outlined, size: 18),
-                  label: Text('See the whole pack (${pack.images.length})'),
+                  label: Text(context.l.seeTheWholePack(pack.images.length)),
                 ),
               ],
             ],

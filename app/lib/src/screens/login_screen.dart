@@ -15,6 +15,7 @@ import '../errors.dart';
 import '../proxy.dart' show proxyInUse;
 import '../widgets/proxy_settings.dart';
 import '../widgets/discord_moving.dart';
+import '../l10n.dart';
 
 /// Waits for the browser to send the app back after signing in; null on
 /// desktop, where the Rust side listens on localhost itself.
@@ -343,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sign in with your Matrix account',
+                        context.l.signInWithYourMatrixAccount,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.textMuted),
                       ),
@@ -383,7 +384,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: IconButton(
-                tooltip: 'Back',
+                tooltip: context.l.back,
                 onPressed: onCancel,
                 icon: Icon(Icons.arrow_back_rounded, color: c.text),
               ),
@@ -416,7 +417,7 @@ class _LoginScreenState extends State<LoginScreen> {
         onChanged: _onServerChanged,
         onSubmitted: (_) => _probeNow(),
         decoration: InputDecoration(
-          labelText: 'Homeserver',
+          labelText: context.l.homeserver,
           suffixIcon: _probing
               ? const Padding(
                   padding: EdgeInsets.all(14),
@@ -431,34 +432,28 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: _probeNow, child: const Text('Try again')),
+        OutlinedButton(onPressed: _probeNow, child: Text(context.l.tryAgain)),
       ] else if (options == null) ...[
         const SizedBox(height: 20),
-        const FilledButton(onPressed: null, child: Text('Continue')),
+        FilledButton(onPressed: null, child: Text(context.l.continueLabel)),
       ] else if (browser) ...[
         const SizedBox(height: 12),
-        Text(
-          '${_hostOf(_server)} signs you in on its own page. Your password never passes through Miscord.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.signsYouInOnItsOwn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 20),
         browserButton('Continue in browser', _browserLogin),
         TextButton.icon(
           onPressed: _busy ? null : _qrLogin,
           icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-          label: const Text('Sign in with a QR code'),
+          label: Text(context.l.signInWithAQrCode),
         ),
         if (options.password)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = true),
-            child: const Text('Use a password instead'),
+            child: Text(context.l.useAPasswordInstead),
           ),
       ] else if (sso) ...[
         const SizedBox(height: 12),
-        Text(
-          '${_hostOf(_server)} signs you in on its own page. Your password never passes through Miscord.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.signsYouInOnItsOwn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 20),
         if (options.ssoProviders.isEmpty)
           browserButton('Continue in browser', () => _browserLogin(sso: true))
@@ -470,14 +465,14 @@ class _LoginScreenState extends State<LoginScreen> {
         if (options.password)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = true),
-            child: const Text('Use a password instead'),
+            child: Text(context.l.useAPasswordInstead),
           ),
       ] else if (password) ...[
         const SizedBox(height: 12),
         TextField(
           controller: _username,
           enabled: !_busy,
-          decoration: const InputDecoration(labelText: 'Username'),
+          decoration: InputDecoration(labelText: context.l.username),
           autofillHints: const [AutofillHints.username],
           autocorrect: false,
         ),
@@ -485,7 +480,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           controller: _password,
           enabled: !_busy,
-          decoration: const InputDecoration(labelText: 'Password'),
+          decoration: InputDecoration(labelText: context.l.password),
           autofillHints: const [AutofillHints.password],
           obscureText: true,
           onSubmitted: (_) => _busy ? null : _passwordLogin(),
@@ -495,25 +490,22 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: _busy ? null : _passwordLogin,
           child: _busy
               ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Log In', style: TextStyle(fontWeight: FontWeight.w700)),
+              : Text(context.l.logIn, style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         if (options.oauth || options.sso)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = false),
-            child: const Text('Sign in with the browser instead'),
+            child: Text(context.l.signInWithTheBrowserInstead),
           ),
       ] else ...[
         const SizedBox(height: 12),
-        Text(
-          '${_hostOf(_server)} offers no way to sign in that Miscord knows.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.offersNoWayToSignIn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
       ],
       if (options != null && (options.oauthRegister || (!options.oauth && options.password))) ...[
         const SizedBox(height: 4),
         TextButton(
           onPressed: _busy ? null : () => options.oauthRegister ? _browserLogin(create: true) : _startSignUp(),
-          child: const Text('Create an account'),
+          child: Text(context.l.createAnAccount),
         ),
       ],
       // Before any account's signed in: with one, Settings has it.
@@ -533,14 +525,14 @@ class _LoginScreenState extends State<LoginScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Proxy'),
+        title: Text(context.l.proxy),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
             child: ProxySection(server: _server.isEmpty ? 'matrix.org' : _server, appliesNow: true),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
       ),
     );
     if (!mounted) return;
@@ -556,7 +548,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final host = _hostOf(_server);
     final back = TextButton(
       onPressed: _busy ? null : () => setState(() => _signingUp = false),
-      child: const Text('Back to signing in'),
+      child: Text(context.l.backToSigningIn),
     );
     Text note(String text) => Text(text, style: TextStyle(color: c.textMuted, fontSize: 13));
     if (registration == null) {
@@ -584,7 +576,7 @@ class _LoginScreenState extends State<LoginScreen> {
         controller: _username,
         enabled: !_busy,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(labelText: 'Username'),
+        decoration: InputDecoration(labelText: context.l.username),
         autofillHints: const [AutofillHints.newUsername],
         autocorrect: false,
       ),
@@ -593,7 +585,7 @@ class _LoginScreenState extends State<LoginScreen> {
         controller: _password,
         enabled: !_busy,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(labelText: 'Password'),
+        decoration: InputDecoration(labelText: context.l.password),
         autofillHints: const [AutofillHints.newPassword],
         obscureText: true,
       ),
@@ -611,7 +603,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    Text('I agree to $host\'s', style: TextStyle(color: c.text, fontSize: 13)),
+                    Text(context.l.iAgreeToS(host), style: TextStyle(color: c.text, fontSize: 13)),
                     for (final policy in registration.terms)
                       GestureDetector(
                         onTap: () => widget.openUrl(Uri.parse(policy.url)),
@@ -632,7 +624,7 @@ class _LoginScreenState extends State<LoginScreen> {
         onPressed: _busy || !ready ? null : _signUp,
         child: _busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Text('Create account', style: TextStyle(fontWeight: FontWeight.w700)),
+            : Text(context.l.createAccount, style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       back,
     ];
@@ -644,19 +636,19 @@ class _LoginScreenState extends State<LoginScreen> {
       const Center(child: SizedBox.square(dimension: 32, child: CircularProgressIndicator(strokeWidth: 3))),
       const SizedBox(height: 16),
       Text(
-        'Finish signing in in your browser',
+        context.l.finishSigningInInYourBrowser,
         textAlign: TextAlign.center,
         style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 6),
       Text(
-        'Miscord carries on once ${_hostOf(_server)} sends you back here.',
+        context.l.miscordCarriesOnOnceSendsYou(_hostOf(_server)),
         textAlign: TextAlign.center,
         style: TextStyle(color: c.textMuted, fontSize: 13),
       ),
       const SizedBox(height: 20),
-      OutlinedButton(onPressed: () => _openBrowser(pending), child: const Text('Open the browser again')),
-      TextButton(onPressed: _cancel, child: const Text('Cancel')),
+      OutlinedButton(onPressed: () => _openBrowser(pending), child: Text(context.l.openTheBrowserAgain)),
+      TextButton(onPressed: _cancel, child: Text(context.l.cancel)),
     ];
   }
 }

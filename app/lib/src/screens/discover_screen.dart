@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart' show userColor;
 import '../widgets/home_list.dart' show ServerIcon;
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Homeservers with busy directories, offered when browsing elsewhere.
 const suggestedHomeservers = ['matrix.org', 'gnome.org', 'mozilla.org', 'kde.org'];
@@ -206,7 +207,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Discover')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.discover)),
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
@@ -252,13 +253,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     child: Column(
       children: [
         Text(
-          'Find your community on Matrix',
+          context.l.findYourCommunityOnMatrix,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.onAccent, fontSize: 24, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
-          'From gaming to music to learning, there\'s a place for you.',
+          context.l.fromGamingToMusicToLearning,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.onAccent.withValues(alpha: 0.85)),
         ),
@@ -273,7 +274,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               _load();
             },
             decoration: InputDecoration(
-              hintText: 'Explore communities',
+              hintText: context.l.exploreCommunities,
               fillColor: c.rail,
               prefixIcon: Icon(Icons.search_rounded, color: c.textFaint),
             ),
@@ -282,12 +283,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         const SizedBox(height: 12),
         ActionChip(
           avatar: Icon(Icons.dns_outlined, size: 16, color: c.onAccent),
-          label: Text('Browsing ${_homeserver ?? _own}'),
+          label: Text(context.l.browsing(_homeserver ?? _own)),
           labelStyle: TextStyle(color: c.onAccent, fontWeight: FontWeight.w600),
           backgroundColor: Colors.black.withValues(alpha: 0.2),
           side: BorderSide.none,
           onPressed: _chooseHomeserver,
-          tooltip: 'Browse another homeserver\'s directory',
+          tooltip: context.l.browseAnotherHomeserversDirectory,
         ),
       ],
     ),
@@ -306,12 +307,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         child: Column(
           children: [
             Text(
-              'Couldn\'t load ${_homeserver ?? _own}\'s directory: ${errorText(error)}',
+              context.l.couldntLoadSDirectory(_homeserver ?? _own, errorText(error)),
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textMuted),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: _servers.isEmpty ? _load : _more, child: const Text('Try again')),
+            TextButton(onPressed: _servers.isEmpty ? _load : _more, child: Text(context.l.tryAgain)),
           ],
         ),
       );
@@ -330,8 +331,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Servers show up when their admins list them in ${_homeserver ?? _own}\'s directory. '
-              'Try another homeserver, like matrix.org.',
+              context.l.serversShowUpWhenTheirAdmins(_homeserver ?? _own),
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textMuted),
             ),
@@ -452,7 +452,7 @@ class ServerCard extends StatelessWidget {
       return OutlinedButton(
         onPressed: onJoin,
         style: OutlinedButton.styleFrom(minimumSize: size),
-        child: const Text('Open'),
+        child: Text('Open'),
       );
     }
     return switch (joining) {
@@ -508,7 +508,7 @@ class _HomeserverDialogState extends State<_HomeserverDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: context.colors.sidebar,
-    title: const Text('Browse a homeserver'),
+    title: Text(context.l.browseAHomeserver),
     content: SizedBox(
       width: 400,
       child: Column(
@@ -534,11 +534,11 @@ class _HomeserverDialogState extends State<_HomeserverDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
         onPressed: () => Navigator.pop(context, _server.text),
-        child: const Text('Browse'),
+        child: Text(context.l.browse),
       ),
     ],
   );

@@ -26,6 +26,7 @@ import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
 import '../channel_backgrounds.dart';
+import '../l10n.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -274,8 +275,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     };
     final ok = await confirmDanger(
       context,
-      title: 'Upgrade the $what',
-      action: 'Upgrade',
+      title: context.l.upgradeThe(what),
+      action: context.l.upgrade,
       body:
           'A new $what on room version $version takes this one\'s place, with its settings, roles and emoji'
           '${what == 'server' ? ' and channels' : ''}. Everyone moves to it with one click; what was said '
@@ -762,16 +763,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'You don\'t have permission to change this.',
-              style: TextStyle(color: c.textFaint, fontSize: 12),
-            ),
+            child: Text(context.l.youDontHavePermissionToChange, style: TextStyle(color: c.textFaint, fontSize: 12)),
           );
     return [
       if (_channel) ...[_iconRow(c, saved), gap()],
       if (_server) ...[
         Text(
-          'Overview',
+          context.l.overview,
           style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
         ),
         gap(),
@@ -836,14 +834,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           tileColor: c.sidebar,
           secondary: Icon(Icons.person_add_alt_1_rounded, color: c.textMuted),
           title: Text(
-            'Join new members to this channel',
+            context.l.joinNewMembersToThisChannel,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(
-            'Newcomers are in it as soon as they join the server. Turned off, it waits in the channel list for them '
-            'to join themselves. The welcome channel is always joined.',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          subtitle: Text(context.l.newcomersAreInItAsSoon, style: TextStyle(color: c.textMuted, fontSize: 12)),
         ),
         why(listing.canEdit),
         gap(),
@@ -854,14 +848,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           tileColor: c.sidebar,
           secondary: Icon(Icons.eighteen_up_rating_outlined, color: c.textMuted),
           title: Text(
-            'Age-restricted channel',
+            context.l.ageRestrictedChannel,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(
-            'For adults: members say they\'re 18 or over before it opens the first time, and its pictures and '
-            'videos are blurred till tapped. Shown in Miscord; other Matrix apps don\'t know the mark.',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          subtitle: Text(context.l.forAdultsMembersSayTheyre18, style: TextStyle(color: c.textMuted, fontSize: 12)),
         ),
         why(listing.canEdit),
       ],
@@ -877,7 +867,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             if (places.top || places.current == null)
               DropdownMenuItem(
                 value: null,
-                child: Text('No category', style: TextStyle(color: c.text)),
+                child: Text(context.l.noCategory, style: TextStyle(color: c.text)),
               ),
             for (final (id, name) in places.categories)
               DropdownMenuItem(
@@ -893,10 +883,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            'It goes at the bottom of the category. Drag it in the channel list to put it somewhere else.',
-            style: TextStyle(color: c.textFaint, fontSize: 12),
-          ),
+          child: Text(context.l.itGoesAtTheBottomOf, style: TextStyle(color: c.textFaint, fontSize: 12)),
         ),
       ],
       if (!_server && widget.serverId != null) ...[
@@ -915,14 +902,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         if (_private && _serverRoles.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
-            'Roles that can see it',
+            context.l.rolesThatCanSeeIt,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Everyone with these roles is let in, and anyone given one later.',
-            style: TextStyle(color: c.textMuted, fontSize: 13),
-          ),
+          Text(context.l.everyoneWithTheseRolesIsLet, style: TextStyle(color: c.textMuted, fontSize: 13)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -960,7 +944,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                 child: OutlinedButton.icon(
                   onPressed: add,
                   icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                  label: const Text('Add members'),
+                  label: Text(context.l.addMembers),
                 ),
               ),
             ),
@@ -971,11 +955,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           tileColor: c.sidebar,
           shape: context.shapes.surface(8),
           leading: Icon(Icons.tune_rounded, color: c.textMuted),
-          title: Text('Role permissions', style: TextStyle(color: c.text)),
-          subtitle: Text(
-            'What each role can do here: who can post, react, mention @room and manage messages',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          title: Text(context.l.rolePermissions, style: TextStyle(color: c.text)),
+          subtitle: Text(context.l.whatEachRoleCanDoHere, style: TextStyle(color: c.textMuted, fontSize: 12)),
           trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -1000,14 +981,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           onChanged: saved.canChangeLinkPreviews && !_saving ? (v) => setState(() => _previews = v) : null,
           tileColor: c.sidebar,
           title: Text(
-            'Link previews',
+            context.l.linkPreviews,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(
-            'Show what linked pages are about, for everyone whose settings allow it here. Anyone can still '
-            'choose for themselves from the channel\'s menu.',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          subtitle: Text(context.l.showWhatLinkedPagesAreAbout, style: TextStyle(color: c.textMuted, fontSize: 12)),
         ),
         why(saved.canChangeLinkPreviews),
         gap(),
@@ -1017,12 +994,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           enabled: saved.canChangeBackground,
           leading: Icon(Icons.wallpaper_rounded, color: c.textMuted),
           title: Text(
-            'Background',
+            context.l.background,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            'A picture behind the channel\'s messages, for everyone in Miscord. Anyone can set their own instead '
-            'from the channel\'s menu, or turn them off in Settings → Appearance.',
+            context.l.aPictureBehindTheChannelsMessages,
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
           trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
@@ -1055,8 +1031,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'How long everyone waits between messages, unless they can manage messages. Miscord holds it; other '
-            'Matrix apps don\'t know of it.',
+            context.l.howLongEveryoneWaitsBetweenMessages,
             style: TextStyle(color: c.textFaint, fontSize: 12),
           ),
         ),
@@ -1069,13 +1044,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             secondary: Icon(Icons.campaign_rounded, color: c.textMuted),
             title: Text(
-              'Announcement channel',
+              context.l.announcementChannel,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(
-              'Only roles allowed to post here can, under Role permissions; everyone else reads.',
-              style: TextStyle(color: c.textMuted, fontSize: 12),
-            ),
+            subtitle: Text(context.l.onlyRolesAllowedToPostHere, style: TextStyle(color: c.textMuted, fontSize: 12)),
           ),
           why(overrides.canEdit),
         ],
@@ -1096,24 +1068,17 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         why(saved.canChangeLook),
         gap(),
         FieldLabel('Tagline'),
-        Text(
-          'A line under the server\'s name on its invites and guide.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.aLineUnderTheServersName, style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         TextField(
           controller: _tagline,
           enabled: saved.canChangeLook && !_saving,
           maxLength: 120,
-          decoration: const InputDecoration(hintText: 'What the server is about, in a line'),
+          decoration: InputDecoration(hintText: context.l.whatTheServerIsAboutIn),
         ),
         gap(),
         FieldLabel('Invite splash'),
-        Text(
-          'Behind the server\'s guide, and its invites and links when anyone can read the server (Matrix shows '
-          'others nothing more of a server they aren\'t in).',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.behindTheServersGuideAndIts, style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         _wideRow(
           c,
@@ -1127,10 +1092,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         gap(),
         FieldLabel('Accent colour'),
-        Text(
-          'Tints the server\'s channel list for everyone using Miscord.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.tintsTheServersChannelListFor, style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         AccentPicker(
           enabled: saved.canChangeLook && !_saving,
@@ -1140,11 +1102,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         gap(),
         FieldLabel('Server tag'),
-        Text(
-          'Up to $tagMax letters members can wear beside their name everywhere, with a badge in the server\'s '
-          'colours. Clear the letters to remove it.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
+        Text(context.l.upToLettersMembersCanWear(tagMax), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 8),
         ServerTagEditor(
           enabled: saved.canChangeLook && !_saving,
@@ -1177,24 +1135,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                     value: ServerAccess.invite,
                     selected: _access == ServerAccess.invite,
                     icon: Icons.lock_outline_rounded,
-                    title: 'Only people invited',
-                    subtitle: 'Members invite whoever they like; nobody else gets in',
+                    title: context.l.onlyPeopleInvited,
+                    subtitle: context.l.membersInviteWhoeverTheyLikeNobody,
                   ),
                   const SizedBox(height: 8),
                   OptionTile(
                     value: ServerAccess.knock,
                     selected: _access == ServerAccess.knock,
                     icon: Icons.front_hand_outlined,
-                    title: 'Anyone can ask to join',
-                    subtitle: 'People with the link ask, and anyone who can invite lets them in',
+                    title: context.l.anyoneCanAskToJoin,
+                    subtitle: context.l.peopleWithTheLinkAskAnd,
                   ),
                   const SizedBox(height: 8),
                   OptionTile(
                     value: ServerAccess.link,
                     selected: _access == ServerAccess.link,
                     icon: Icons.link_rounded,
-                    title: 'Anyone with the link',
-                    subtitle: 'The server\'s link or address is all anyone needs',
+                    title: context.l.anyoneWithTheLink,
+                    subtitle: context.l.theServersLinkOrAddressIs,
                   ),
                 ],
               ),
@@ -1218,7 +1176,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           onChanged: !_findable || !saved.canChangeAccess || _saving ? null : (v) => setState(() => _listed = v),
           tileColor: c.sidebar,
           title: Text(
-            'Show in Discover',
+            context.l.showInDiscover,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
@@ -1256,7 +1214,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           items: [
             DropdownMenuItem(
               value: null,
-              child: Text('The first channel', style: TextStyle(color: c.text)),
+              child: Text(context.l.theFirstChannel, style: TextStyle(color: c.text)),
             ),
             for (final (id, name) in widget.welcomeChoices)
               DropdownMenuItem(
@@ -1272,10 +1230,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            'Where people land when they join, even if it isn\'t one everyone joins.',
-            style: TextStyle(color: c.textFaint, fontSize: 12),
-          ),
+          child: Text(context.l.wherePeopleLandWhenTheyJoin, style: TextStyle(color: c.textFaint, fontSize: 12)),
         ),
         why(saved.canChangeLook),
         gap(),
@@ -1288,15 +1243,15 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           items: [
             DropdownMenuItem(
               value: null,
-              child: Text('Each member\'s own default', style: TextStyle(color: c.text)),
+              child: Text(context.l.eachMembersOwnDefault, style: TextStyle(color: c.text)),
             ),
             DropdownMenuItem(
               value: NotifyLevel.all,
-              child: Text('All messages', style: TextStyle(color: c.text)),
+              child: Text(context.l.allMessages, style: TextStyle(color: c.text)),
             ),
             DropdownMenuItem(
               value: NotifyLevel.mentions,
-              child: Text('Only @mentions', style: TextStyle(color: c.text)),
+              child: Text(context.l.onlyMentions, style: TextStyle(color: c.text)),
             ),
           ],
           onChanged: saved.canChangeLook && !_saving ? (v) => setState(() => _defaultNotify = v) : null,
@@ -1304,8 +1259,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'What the server\'s channels notify members for until they choose for themselves. Busy servers are '
-            'quieter on mentions only.',
+            context.l.whatTheServersChannelsNotifyMembers,
             style: TextStyle(color: c.textFaint, fontSize: 12),
           ),
         ),
@@ -1323,9 +1277,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.shield_outlined, color: c.textMuted),
-            title: Text('Roles', style: TextStyle(color: c.text)),
+            title: Text(context.l.roles, style: TextStyle(color: c.text)),
             subtitle: Text(
-              'Group members, give them permissions and open private channels to them',
+              context.l.groupMembersGiveThemPermissionsAnd,
               style: TextStyle(color: c.textMuted, fontSize: 12),
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
@@ -1338,11 +1292,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.block_rounded, color: c.textMuted),
-            title: Text('Bans', style: TextStyle(color: c.text)),
-            subtitle: Text(
-              'People banned from the server, and lifting a ban',
-              style: TextStyle(color: c.textMuted, fontSize: 12),
-            ),
+            title: Text(context.l.bans, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.peopleBannedFromTheServerAnd, style: TextStyle(color: c.textMuted, fontSize: 12)),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: () => showDialog<void>(
               context: context,
@@ -1357,9 +1308,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.shield_outlined, color: c.textMuted),
-            title: Text('AutoMod and join gate', style: TextStyle(color: c.text)),
+            title: Text(context.l.automodAndJoinGate, style: TextStyle(color: c.text)),
             subtitle: Text(
-              'Blocked words, links, invites and mass mentions; newcomers agree to the rules before posting',
+              context.l.blockedWordsLinksInvitesAndMass,
               style: TextStyle(color: c.textMuted, fontSize: 12),
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
@@ -1375,11 +1326,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.lock_outline_rounded, color: c.textMuted),
-            title: Text('Lockdown', style: TextStyle(color: c.text)),
-            subtitle: Text(
-              'During a raid: nobody new joins, and newcomers can\'t post until it\'s lifted',
-              style: TextStyle(color: c.textMuted, fontSize: 12),
-            ),
+            title: Text(context.l.lockdown, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.duringARaidNobodyNewJoins, style: TextStyle(color: c.textMuted, fontSize: 12)),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: () => showDialog<void>(
               context: context,
@@ -1397,11 +1345,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.moving_rounded, color: c.textMuted),
-            title: Text('Moving from Discord', style: TextStyle(color: c.text)),
-            subtitle: Text(
-              'Who has come over, telling everyone how, and making Discord\'s side read only',
-              style: TextStyle(color: c.textMuted, fontSize: 12),
-            ),
+            title: Text(context.l.movingFromDiscord, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.whoHasComeOverTellingEveryone, style: TextStyle(color: c.textMuted, fontSize: 12)),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: () => showDiscordMoveDialog(
               context,
@@ -1416,7 +1361,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.smart_toy_outlined, color: c.textMuted),
-            title: Text('Bots', style: TextStyle(color: c.text)),
+            title: Text(context.l.bots, style: TextStyle(color: c.text)),
             subtitle: Text(
               'Add your homeserver\'s bots to channels: ${_bots.map((b) => b.name).join(', ')}',
               style: TextStyle(color: c.textMuted, fontSize: 12),
@@ -1439,9 +1384,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.history_rounded, color: c.textMuted),
-            title: Text('Audit log', style: TextStyle(color: c.text)),
+            title: Text(context.l.auditLog, style: TextStyle(color: c.text)),
             subtitle: Text(
-              'Who kicked, banned, deleted messages and changed roles and settings',
+              context.l.whoKickedBannedDeletedMessagesAnd,
               style: TextStyle(color: c.textMuted, fontSize: 12),
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
@@ -1454,7 +1399,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             tileColor: c.sidebar,
             shape: context.shapes.surface(8),
             leading: Icon(Icons.emoji_emotions_outlined, color: c.textMuted),
-            title: Text('Emoji and stickers', style: TextStyle(color: c.text)),
+            title: Text(context.l.emojiAndStickers, style: TextStyle(color: c.text)),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: onEmoji,
           ),
@@ -1466,11 +1411,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           tileColor: c.sidebar,
           shape: context.shapes.surface(8),
           leading: Icon(Icons.key_rounded, color: c.textMuted),
-          title: Text('Transfer ownership', style: TextStyle(color: c.text)),
-          subtitle: Text(
-            'Make someone else an owner of the server, and step down if you like',
-            style: TextStyle(color: c.textMuted, fontSize: 12),
-          ),
+          title: Text(context.l.transferOwnership, style: TextStyle(color: c.text)),
+          subtitle: Text(context.l.makeSomeoneElseAnOwnerOf, style: TextStyle(color: c.textMuted, fontSize: 12)),
           trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
           onTap: _saving ? null : _handOver,
         ),
@@ -1482,9 +1424,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           tileColor: c.sidebar,
           shape: context.shapes.surface(8),
           leading: Icon(Icons.upgrade_rounded, color: c.textMuted),
-          title: Text('Upgrade to room version $version', style: TextStyle(color: c.text)),
+          title: Text(context.l.upgradeToRoomVersion(version), style: TextStyle(color: c.text)),
           subtitle: Text(
-            'It\'s on version ${_roomUpgrade!.version}; your homeserver makes new rooms on $version.',
+            context.l.itsOnVersionYourHomeserverMakes(_roomUpgrade!.version, version),
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
           trailing: _upgrading
@@ -1548,7 +1490,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         return;
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t transfer ownership: ${errorText(e)}')));
+      messenger.showSnackBar(SnackBar(content: Text(context.l.couldntTransferOwnership(errorText(e)))));
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -1620,7 +1562,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               onPressed: allowed ? choose : null,
               child: Text(hasPicture ? 'Change $noun' : 'Upload $noun'),
             ),
-            if (hasPicture) TextButton(onPressed: allowed ? remove : null, child: const Text('Remove')),
+            if (hasPicture) TextButton(onPressed: allowed ? remove : null, child: Text(context.l.remove2)),
           ],
         ),
       ],
@@ -1660,7 +1602,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('We recommend an image of at least 512×512.', style: TextStyle(color: c.textMuted, fontSize: 13)),
+              Text(context.l.weRecommendAnImageOfAt, style: TextStyle(color: c.textMuted, fontSize: 13)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -1673,7 +1615,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                   if (hasIcon)
                     TextButton(
                       onPressed: allowed ? () => setState(() => _icon = _NoIcon()) : null,
-                      child: const Text('Remove'),
+                      child: Text(context.l.remove2),
                     ),
                 ],
               ),

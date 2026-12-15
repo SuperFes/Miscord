@@ -115,6 +115,7 @@ import '../widgets/call_link_dialog.dart';
 import '../favourite_gifs.dart';
 import '../errors.dart';
 import '../channel_backgrounds.dart';
+import '../l10n.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -1436,7 +1437,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!listed) {
       final sure = await confirmDanger(
         context,
-        title: 'Leave $name',
+        title: context.l.leave(name),
         body: channel
             ? 'Are you sure you want to leave $name? It\'s private, so you\'ll need to be added again to come back.'
             : 'Are you sure you want to leave $name? It goes from your list, and unless anyone can join it, '
@@ -1468,7 +1469,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Asks a friend to let us join their game, then starts ours if it
   /// isn't open: it's handed the join as it connects.
   Future<void> _joinGame(String userId, String app) async {
-    _toast('Asking to join…');
+    _toast(context.l.askingToJoin);
     try {
       final open = await widget.client.askToJoin(userId: userId, app: app);
       if (open) {
@@ -1761,7 +1762,7 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(AppWindow.show(token));
     final link = MatrixLink.parse(room.startsWith('!') || room.startsWith('#') ? 'https://matrix.to/#/$room' : room);
     if (link == null || link.kind == MatrixKind.user) {
-      _toast('Couldn\'t open $room');
+      _toast(context.l.couldntOpen(room));
       return;
     }
     if (!call) {
@@ -1780,7 +1781,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
     if (!_knows(roomId)) {
-      _toast('Couldn\'t find a call in $asked');
+      _toast(context.l.couldntFindACallIn(asked));
       return;
     }
     _voice.join(roomId, place: _callPlace(roomId));
@@ -2416,7 +2417,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Couldn\'t join from your Discord link: ${errorText(e)}')));
+          .showSnackBar(SnackBar(content: Text(context.l.couldntJoinFromYourDiscordLink(errorText(e)))));
     }
   }
 
@@ -2657,11 +2658,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final name = channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel';
       final sure = await confirmDanger(
         context,
-        title: 'Delete channel',
-        body:
-            'Are you sure you want to delete $name? Everyone you outrank is taken out of it and it closes for '
-            'good, so it\'s gone for them too.',
-        action: 'Delete channel',
+        title: context.l.deleteChannel,
+        body: context.l.areYouSureYouWantTo(name),
+        action: context.l.deleteChannel,
       );
       if (!sure) return;
       _leaveIfOpen(channel.roomId);
@@ -2672,10 +2671,10 @@ class _HomeScreenState extends State<HomeScreen> {
     deleteCategory: (server, category) async {
       final sure = await confirmDanger(
         context,
-        title: 'Delete category',
+        title: context.l.deleteCategory,
         body:
             'Are you sure you want to delete ${category.name ?? 'this category'}? Its channels stay, at the top of the server.',
-        action: 'Delete category',
+        action: context.l.deleteCategory,
       );
       if (!sure) return;
       await _try(() => widget.client.deleteCategory(serverId: server.spaceId, categoryId: category.spaceId));
@@ -2684,9 +2683,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final name = server.name ?? 'this server';
       final sure = await confirmDanger(
         context,
-        title: 'Leave \'$name\'',
-        body: 'Are you sure you want to leave $name? You\'ll need a new invite, or its link, to come back.',
-        action: 'Leave server',
+        title: context.l.leave2(name),
+        body: context.l.areYouSureYouWantTo2(name),
+        action: context.l.leaveServer,
       );
       if (!sure || !mounted) return;
       _closeServer(server);
@@ -3191,7 +3190,7 @@ class _HomeScreenState extends State<HomeScreen> {
               .then((groups) => [for (final g in groups) ...g.members])
               .catchError((Object _) => const <Member>[]);
     if (!mounted) return;
-    const everywhere = (label: 'Everywhere', rooms: <String>[]);
+    final everywhere = (label: 'Everywhere', rooms: <String>[]);
     Navigator.of(context).push(
       mediaRoute<void>(
         context,
@@ -3380,7 +3379,7 @@ class _Conversation extends StatelessWidget {
             const RoomHeader(name: null),
             Expanded(
               child: Center(
-                child: Text('Pick a channel to start chatting', style: TextStyle(color: c.textFaint)),
+                child: Text(context.l.pickAChannelToStartChatting, style: TextStyle(color: c.textFaint)),
               ),
             ),
           ],
@@ -3441,7 +3440,7 @@ class _ReconnectingBanner extends StatelessWidget {
           children: [
             SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 2, color: c.textMuted)),
             const SizedBox(width: 8),
-            Text('Reconnecting…', style: TextStyle(color: c.textMuted, fontSize: 13)),
+            Text(context.l.reconnecting, style: TextStyle(color: c.textMuted, fontSize: 13)),
           ],
         ),
       ),
@@ -3462,7 +3461,7 @@ class _SyncBanner extends StatelessWidget {
       color: c.mentionFill,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Text(
-        'Sync stopped: $message',
+        context.l.syncStopped(message),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Colors.white),

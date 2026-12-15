@@ -7,6 +7,7 @@ import '../rust/api/account_handover.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 import 'account_data.dart' show SettingsPageScaffold;
+import '../l10n.dart';
 
 /// Whether [text] looks like a Matrix ID: `@name:server`.
 bool looksLikeUserId(String text) => RegExp(r'^@[^:\s]+:[^\s]+$').hasMatch(text.trim());
@@ -128,18 +129,14 @@ class _HandoverSectionState extends State<HandoverSection> {
           const SizedBox(height: 32),
         ],
         _heading(context, 'Move to another account'),
-        Text(
-          'With this account still signed in: it asks your new account into each server, channel and direct '
-          'message it\'s in, and can give it your roles. The people there see the invite.',
-          style: muted,
-        ),
+        Text(context.l.withThisAccountStillSignedIn, style: muted),
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('handover-to'),
           controller: _to,
           autocorrect: false,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Your new account', hintText: '@you:example.org'),
+          decoration: InputDecoration(labelText: context.l.yourNewAccount, hintText: '@you:example.org'),
         ),
         if (others.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -164,7 +161,7 @@ class _HandoverSectionState extends State<HandoverSection> {
             key: const ValueKey('handover-next'),
             onPressed: _ready ? _move : null,
             icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-            label: const Text('Choose what to move…'),
+            label: Text(context.l.chooseWhatToMove),
           ),
         ),
       ],
@@ -276,8 +273,8 @@ class _HandoverScreenState extends State<HandoverScreen> {
   @override
   Widget build(BuildContext context) => LeaveGuard(
     running: _stage == _Stage.running,
-    title: 'Stop moving?',
-    body: 'Rooms already handed on stay so. The rest stay with this account; you can move them later.',
+    title: context.l.stopMoving,
+    body: context.l.roomsAlreadyHandedOnStaySo,
     onStop: () => _stopped = true,
     child: _page(context),
   );
@@ -287,26 +284,25 @@ class _HandoverScreenState extends State<HandoverScreen> {
     final total = _picked.length;
     final finished = _done.length + _errors.length;
     return SettingsPageScaffold(
-      title: 'Move to another account',
+      title: context.l.moveToAnotherAccount,
       action: switch (_stage) {
         _Stage.choosing => FilledButton(
           key: const ValueKey('handover-run'),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: _picked.isEmpty ? null : _run,
-          child: const Text('Move'),
+          child: Text(context.l.move),
         ),
         _Stage.running => null,
         _Stage.done => FilledButton(
           key: const ValueKey('handover-close'),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: Text(context.l.done),
         ),
       },
       children: [
         Text(
-          'From ${widget.ownUserId} to ${widget.to}. Each place gets an invite saying you\'re moving, which the '
-          'people there can see. Nothing is left: this account stays where it is until you leave.',
+          context.l.fromToEachPlaceGetsAn(widget.ownUserId, widget.to),
           style: TextStyle(color: c.textMuted, height: 1.4),
         ),
         if (_stage == _Stage.running && total > 0) ...[
@@ -320,12 +316,8 @@ class _HandoverScreenState extends State<HandoverScreen> {
           SwitchListTile(
             key: const ValueKey('handover-give'),
             contentPadding: EdgeInsets.zero,
-            title: Text('Give it your roles and power', style: TextStyle(color: c.text)),
-            subtitle: Text(
-              'Where you can: the level you have in each place, and your roles in each server. Once it\'s level '
-              'with you, this account can\'t take that back.',
-              style: TextStyle(color: c.textMuted, height: 1.4),
-            ),
+            title: Text(context.l.giveItYourRolesAndPower, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.whereYouCanTheLevelYou, style: TextStyle(color: c.textMuted, height: 1.4)),
             value: _give,
             onChanged: (on) => setState(() => _give = on),
           ),
@@ -346,13 +338,12 @@ class _HandoverScreenState extends State<HandoverScreen> {
               ),
           ],
         ),
-        if (_steps.isEmpty) Text('This account isn\'t in anything yet.', style: TextStyle(color: c.textMuted)),
+        if (_steps.isEmpty) Text(context.l.thisAccountIsntInAnythingYet, style: TextStyle(color: c.textMuted)),
         for (final s in _steps) _step(s),
         if (_stage == _Stage.done) ...[
           const SizedBox(height: 16),
           Text(
-            'Now open ${widget.to} (switch to it, or sign in to it) and accept the invites. In Settings → Your '
-            'data there, they can all be accepted at once.',
+            context.l.nowOpenSwitchToItOr(widget.to),
             key: const ValueKey('handover-next-steps'),
             style: TextStyle(color: c.text, height: 1.4),
           ),

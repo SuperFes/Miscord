@@ -151,7 +151,7 @@ class SettingsScreen extends StatelessWidget {
     final client = this.client;
     final recovery = this.recovery;
     return SettingsPage(
-      title: 'Settings',
+      title: context.l.settings,
       children: [
         if (accounts case final accounts?) ...[
           _sectionHeading(context, 'Accounts', small: true),
@@ -162,11 +162,8 @@ class SettingsScreen extends StatelessWidget {
               valueListenable: mergedDms,
               builder: (context, merged, _) => SwitchListTile(
                 key: const ValueKey('merged-dms'),
-                title: const Text('All accounts\' direct messages together'),
-                subtitle: const Text(
-                  'Each account\'s conversations in one list, marked with whose they are. Opening one switches '
-                  'to its account.',
-                ),
+                title: Text(context.l.allAccountsDirectMessagesTogether),
+                subtitle: Text(context.l.eachAccountsConversationsInOneList),
                 value: merged,
                 onChanged: setMergedDms,
               ),
@@ -176,21 +173,21 @@ class SettingsScreen extends StatelessWidget {
         if (onEditProfile case final onEdit?)
           _LinkTile(
             icon: Icons.badge_outlined,
-            title: 'Profile',
-            subtitle: 'Name, avatar, banner, accent colour, status and about me',
+            title: context.l.profile,
+            subtitle: context.l.nameAvatarBannerAccentColourStatus,
             onTap: onEdit,
           ),
         if (onManageEmoji case final onEmoji?)
           _LinkTile(
             icon: Icons.emoji_emotions_outlined,
-            title: 'Your emoji',
-            subtitle: 'Custom emoji and stickers you can use in every room',
+            title: context.l.yourEmoji,
+            subtitle: context.l.customEmojiAndStickersYouCan,
             onTap: onEmoji,
           ),
         _LinkTile(
           icon: Icons.headphones_rounded,
-          title: 'Activity',
-          subtitle: 'Share what you\'re listening to and playing, and scrobble it',
+          title: context.l.activity,
+          subtitle: context.l.shareWhatYoureListeningToAnd,
           onTap: () => _open(context, 'Activity', [
             ActivitySettings(
               account: ClientAccountSettings(client, activitySettingsKind),
@@ -204,13 +201,13 @@ class SettingsScreen extends StatelessWidget {
         ),
         _LinkTile(
           icon: Icons.shield_outlined,
-          title: 'Account & security',
-          subtitle: 'Where you\'re signed in, secure backup, your data, email and password',
+          title: context.l.accountSecurity,
+          subtitle: context.l.whereYoureSignedInSecureBackup,
           onTap: () => _open(context, 'Account & security', [
             _LinkTile(
               icon: Icons.devices_rounded,
-              title: 'Sessions',
-              subtitle: 'Where you\'re signed in: verify, rename or sign out',
+              title: context.l.sessions,
+              subtitle: context.l.whereYoureSignedInVerifyRename,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
@@ -220,7 +217,7 @@ class SettingsScreen extends StatelessWidget {
             if (recovery case final recovery? when recovery != Recovery.unknown)
               _LinkTile(
                 icon: Icons.key_rounded,
-                title: 'Secure backup',
+                title: context.l.secureBackup,
                 subtitle: recovery == Recovery.disabled
                     ? 'Off: set it up to keep your encrypted messages when you sign in somewhere new'
                     : 'On. Make a new recovery key if you lost yours or think someone else has it',
@@ -232,8 +229,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             _LinkTile(
               icon: Icons.drive_file_move_outlined,
-              title: 'Your data',
-              subtitle: 'Download it, bring it in, or move to another account',
+              title: context.l.yourData,
+              subtitle: context.l.downloadItBringItInOr,
               onTap: () => _open(context, 'Your data', [
                 AccountDataSection(client: client),
                 const SizedBox(height: 32),
@@ -260,8 +257,8 @@ class SettingsScreen extends StatelessWidget {
         if (appearance != null)
           _LinkTile(
             icon: Icons.palette_outlined,
-            title: 'Appearance',
-            subtitle: 'Theme, accent colour, app icon, shapes, chat font and accessibility',
+            title: context.l.appearance,
+            subtitle: context.l.themeAccentColourAppIconShapes,
             onTap: () => _open(context, 'Appearance', [AppearanceSection(appearance: appearance)]),
           ),
         if (LanguageScope.maybeOf(context) case final language?)
@@ -273,47 +270,47 @@ class SettingsScreen extends StatelessWidget {
           ),
         _LinkTile(
           icon: Icons.notifications_none_rounded,
-          title: 'Notifications',
-          subtitle: 'How they arrive while Miscord is closed, defaults, keywords and quiet hours',
+          title: context.l.notifications,
+          subtitle: context.l.howTheyArriveWhileMiscordIs,
           onTap: () => _open(context, 'Notifications', [NotificationSettings(client: client)]),
         ),
         _LinkTile(
           icon: Icons.visibility_off_outlined,
-          title: 'Privacy',
-          subtitle: 'Typing, read receipts and link previews',
+          title: context.l.privacy,
+          subtitle: context.l.typingReadReceiptsAndLinkPreviews,
           onTap: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
         ),
         _LinkTile(
           icon: Icons.vpn_lock_outlined,
-          title: 'Proxy',
-          subtitle: 'A SOCKS or HTTP proxy, or Tor, for networks that block Matrix',
+          title: context.l.proxy,
+          subtitle: context.l.aSocksOrHttpProxyOr,
           onTap: () => _open(context, 'Proxy', [ProxySection(server: serverNameOf(client.userId() ?? ''))]),
         ),
         if (voice case final voice?)
           _LinkTile(
             icon: Icons.headset_mic_outlined,
-            title: 'Voice & Video',
-            subtitle: 'Microphone, speakers and camera, volumes, mic test and noise suppression',
+            title: context.l.voiceVideo,
+            subtitle: context.l.microphoneSpeakersAndCameraVolumesMic,
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
           ),
         if (Platform.isLinux || Platform.isWindows)
           _LinkTile(
             icon: Icons.power_settings_new_rounded,
-            title: 'Startup & tray',
-            subtitle: 'Opening Miscord when you log in, and keeping it in the system tray',
+            title: context.l.startupTray,
+            subtitle: context.l.openingMiscordWhenYouLogIn,
             onTap: () => _open(context, 'Startup & tray', [const TraySection()]),
           ),
         if (Platform.isLinux || Platform.isWindows)
           _LinkTile(
             icon: Icons.terminal_rounded,
-            title: 'Desktop',
-            subtitle: 'Scripts and shortcuts, phone calls, staying awake and Do Not Disturb',
+            title: context.l.desktop,
+            subtitle: context.l.scriptsAndShortcutsPhoneCallsStaying,
             onTap: () => _open(context, 'Desktop', [const DesktopSection()]),
           ),
         _LinkTile(
           icon: Icons.chat_bubble_outline_rounded,
-          title: 'Messages',
+          title: context.l.messages,
           subtitle: Platform.isAndroid
               ? 'Uploads, where downloads go, and spelling and grammar in the message box'
               : 'Uploads, and spelling and grammar in the message box',
@@ -326,14 +323,14 @@ class SettingsScreen extends StatelessWidget {
         ),
         _LinkTile(
           icon: Icons.bug_report_outlined,
-          title: 'Troubleshooting',
-          subtitle: 'The log, to send along when something goes wrong',
+          title: context.l.troubleshooting,
+          subtitle: context.l.theLogToSendAlongWhen,
           onTap: () => _open(context, 'Troubleshooting', [const LogSection()]),
         ),
         _LinkTile(
           icon: Icons.info_outline_rounded,
-          title: 'About',
-          subtitle: 'Version, source code, release notes and open-source licences',
+          title: context.l.about,
+          subtitle: context.l.versionSourceCodeReleaseNotesAnd,
           onTap: () => _open(context, 'About', [const AboutSection()]),
         ),
         const VersionFooter(),
@@ -466,7 +463,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     } catch (e) {
       if (mounted) {
         setState(() => _delivery = previous);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
       }
     } finally {
       if (mounted) setState(() => _applying = false);
@@ -481,11 +478,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _heading(context, 'Notifications'),
-        Text(
-          'Choose what notifies you per channel, DM or server from its menu: right-click it, or long-press on '
-          'a phone. Those choices are saved to your account, so other Matrix apps follow them too.',
-          style: TextStyle(color: c.textMuted, height: 1.4),
-        ),
+        Text(context.l.chooseWhatNotifiesYouPerChannel, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 24),
         _NotifyDefaults(client: widget.client),
         const SizedBox(height: 24),
@@ -539,7 +532,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                     padding: const EdgeInsets.only(left: 48, top: 4),
                     child: Row(
                       children: [
-                        Text('Distributor', style: TextStyle(color: c.textMuted)),
+                        Text(context.l.distributor, style: TextStyle(color: c.textMuted)),
                         const SizedBox(width: 12),
                         DropdownButton<String>(
                           value: _distributor,
@@ -566,15 +559,11 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Calls ring as a pop-up notification rather than full screen over the lock screen: '
-                          'Android hasn\'t allowed Miscord full-screen notifications.',
-                          style: TextStyle(color: c.textMuted, height: 1.3),
-                        ),
+                        Text(context.l.callsRingAsAPopUp, style: TextStyle(color: c.textMuted, height: 1.3)),
                         const SizedBox(height: 4),
                         TextButton(
                           onPressed: widget.allowFullScreenCalls ?? () => unawaited(allowRingingFullScreen()),
-                          child: const Text('Allow full-screen calls'),
+                          child: Text(context.l.allowFullScreenCalls),
                         ),
                       ],
                     ),
@@ -639,7 +628,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _cadence = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -666,7 +655,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _defaults = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -728,7 +717,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading(context, 'Defaults', small: true),
-        Text('For conversations you haven\'t chosen a level for.', style: TextStyle(color: c.textMuted, height: 1.4)),
+        Text(context.l.forConversationsYouHaventChosenA, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 8),
         level('Direct messages', true, d.direct),
         level('Group DMs and channels', false, d.group),
@@ -737,11 +726,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         if (_cadence case final cadence?) ...[
           const SizedBox(height: 24),
           _sectionHeading(context, 'How often', small: true),
-          Text(
-            'Whether each message alerts, or a conversation\'s notification updates quietly once it\'s up. '
-            'Mentions always get through. Servers and channels can have their own, from their menus.',
-            style: TextStyle(color: c.textMuted, height: 1.4),
-          ),
+          Text(context.l.whetherEachMessageAlertsOrA, style: TextStyle(color: c.textMuted, height: 1.4)),
           const SizedBox(height: 8),
           for (final (label, direct, value) in [
             ('Direct messages', true, cadence.direct),
@@ -778,10 +763,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         ],
         const SizedBox(height: 24),
         _sectionHeading(context, 'Keywords', small: true),
-        Text(
-          'Messages with these words notify you even where only @mentions do.',
-          style: TextStyle(color: c.textMuted, height: 1.4),
-        ),
+        Text(context.l.messagesWithTheseWordsNotifyYou, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -799,8 +781,12 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
         TextField(
           controller: _keyword,
           decoration: InputDecoration(
-            hintText: 'Add a keyword',
-            suffixIcon: IconButton(tooltip: 'Add', icon: const Icon(Icons.add_rounded), onPressed: _addKeyword),
+            hintText: context.l.addAKeyword,
+            suffixIcon: IconButton(
+              tooltip: context.l.add2,
+              icon: const Icon(Icons.add_rounded),
+              onPressed: _addKeyword,
+            ),
           ),
           onSubmitted: (_) => _addKeyword(),
         ),
@@ -833,21 +819,12 @@ class _VipList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading(context, 'VIPs', small: true),
-        Text(
-          'People and conversations that always notify you: even muted, in quiet hours, paused or set to Do Not '
-          'Disturb, and every message. Your homeserver pushes them to all your devices, and other Matrix apps let '
-          'them through too.',
-          style: TextStyle(color: c.textMuted, height: 1.4),
-        ),
+        Text(context.l.peopleAndConversationsThatAlwaysNotify, style: TextStyle(color: c.textMuted, height: 1.4)),
         const SizedBox(height: 8),
         ValueListenableBuilder(
           valueListenable: vips,
           builder: (context, list, _) => list.isEmpty
-              ? Text(
-                  'Nobody yet. Make someone a VIP from their profile or the member list, or a channel or DM from '
-                  'its menu.',
-                  style: TextStyle(color: c.textFaint, height: 1.4),
-                )
+              ? Text(context.l.nobodyYetMakeSomeoneAVip, style: TextStyle(color: c.textFaint, height: 1.4))
               : Column(
                   children: [
                     for (final id in [...list]..sort())
@@ -863,7 +840,7 @@ class _VipList extends StatelessWidget {
                               : Text(id, style: TextStyle(color: c.textFaint, fontSize: 12)),
                           trailing: TextButton(
                             onPressed: () => toggleVip(context, id, name.data ?? id),
-                            child: const Text('Remove'),
+                            child: Text(context.l.remove2),
                           ),
                         ),
                       ),
@@ -903,12 +880,11 @@ class _QuietWhileActiveSettingState extends State<_QuietWhileActiveSetting> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Quiet while I\'m at the computer',
+                context.l.quietWhileImAtTheComputer,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
               ),
               Text(
-                'Notifications here, while Miscord is closed, don\'t make a sound when you were just active '
-                'somewhere else. Needs your homeserver to share presence.',
+                context.l.notificationsHereWhileMiscordIsClosed,
                 style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
               ),
             ],
@@ -971,13 +947,10 @@ class _NotificationPrivacySettingState extends State<_NotificationPrivacySetting
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'What notifications show',
+          context.l.whatNotificationsShow,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
-        Text(
-          'For screens others can see. Kept on this device.',
-          style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
-        ),
+        Text(context.l.forScreensOthersCanSeeKept, style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3)),
         const SizedBox(height: 4),
         RadioGroup<NotificationContent>(
           groupValue: p.content,
@@ -1005,20 +978,13 @@ class _NotificationPrivacySettingState extends State<_NotificationPrivacySetting
             value: p.hideOnLockScreen,
             onChanged: (on) => _set(p.copyWith(hideOnLockScreen: on)),
             title: Text(
-              'Keep messages off the lock screen',
+              context.l.keepMessagesOffTheLockScreen,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
             ),
-            subtitle: Text(
-              'They still sound, and show once your phone\'s unlocked.',
-              style: TextStyle(color: c.textMuted, height: 1.3),
-            ),
+            subtitle: Text(context.l.theyStillSoundAndShowOnce, style: TextStyle(color: c.textMuted, height: 1.3)),
           ),
         if (platform == TargetPlatform.iOS)
-          Text(
-            'To hide them on the lock screen, set Show Previews to When Unlocked in iOS Settings → '
-            'Notifications → Miscord.',
-            style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3),
-          ),
+          Text(context.l.toHideThemOnTheLock, style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3)),
       ],
     );
   }
@@ -1064,18 +1030,18 @@ class _QuietHoursSettingState extends State<_QuietHoursSetting> {
           value: h.on,
           onChanged: (on) => _set(h.copyWith(on: on)),
           title: Text(
-            'Quiet hours',
+            context.l.quietHours,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
           subtitle: Text(
-            'No notifications on this device between these times. Unread counts carry on.',
+            context.l.noNotificationsOnThisDeviceBetween,
             style: TextStyle(color: c.textMuted, height: 1.3),
           ),
         ),
         if (h.on)
           Row(
             children: [
-              Text('From', style: TextStyle(color: c.textMuted)),
+              Text(context.l.from, style: TextStyle(color: c.textMuted)),
               TextButton(onPressed: () => _pick(true), child: Text(h.start.format(context))),
               Text('to', style: TextStyle(color: c.textMuted)),
               TextButton(onPressed: () => _pick(false), child: Text(h.end.format(context))),
@@ -1127,7 +1093,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
   Future<void> _addThemeFile() async {
     final messenger = ScaffoldMessenger.of(context);
     final file = await openFile(
-      acceptedTypeGroups: const [
+      acceptedTypeGroups: [
         XTypeGroup(label: 'Themes', extensions: ['json'], mimeTypes: ['application/json']),
       ],
     );
@@ -1218,7 +1184,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           onChanged: (on) =>
               appearance.setTheme(on ? syncTheme : (showing == Brightness.dark ? s.darkTheme : s.lightTheme)),
           title: Text(
-            'Sync with desktop',
+            context.l.syncWithDesktop,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
           subtitle: detail(
@@ -1242,16 +1208,16 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             TextButton.icon(
               onPressed: _addThemeFile,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add theme file'),
+              label: Text(context.l.addThemeFile),
             ),
             if (!Platform.isAndroid && !Platform.isIOS)
               IconButton(
-                tooltip: 'Open themes folder',
+                tooltip: context.l.openThemesFolder,
                 onPressed: _openThemesFolder,
                 icon: const Icon(Icons.folder_open_rounded, size: 20),
               ),
             IconButton(
-              tooltip: 'Reload themes',
+              tooltip: context.l.reloadThemes,
               onPressed: appearance.loadThemeFiles,
               icon: const Icon(Icons.refresh_rounded, size: 20),
             ),
@@ -1272,20 +1238,20 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               RadioListTile<AccentSource>(
                 contentPadding: EdgeInsets.zero,
                 value: AccentSource.theme,
-                title: Text('The theme\'s', style: TextStyle(color: c.text)),
+                title: Text(context.l.theThemes, style: TextStyle(color: c.text)),
               ),
               RadioListTile<AccentSource>(
                 contentPadding: EdgeInsets.zero,
                 value: AccentSource.desktop,
                 enabled: desktopAccent != null,
-                title: Text('Your desktop\'s', style: TextStyle(color: c.text)),
+                title: Text(context.l.yourDesktops, style: TextStyle(color: c.text)),
                 subtitle: desktopAccent == null ? detail('Your desktop doesn\'t share an accent colour.') : null,
                 secondary: desktopAccent == null ? null : _Dot(color: desktopAccent),
               ),
               RadioListTile<AccentSource>(
                 contentPadding: EdgeInsets.zero,
                 value: AccentSource.custom,
-                title: Text('Your own', style: TextStyle(color: c.text)),
+                title: Text(context.l.yourOwn, style: TextStyle(color: c.text)),
               ),
             ],
           ),
@@ -1352,7 +1318,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         const ChatPreview(),
         const SizedBox(height: 12),
         Text(
-          'Message display',
+          context.l.messageDisplay,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
         RadioGroup<MessageDensity>(
@@ -1365,13 +1331,13 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               RadioListTile<MessageDensity>(
                 contentPadding: EdgeInsets.zero,
                 value: MessageDensity.cozy,
-                title: Text('Cozy', style: TextStyle(color: c.text)),
+                title: Text(context.l.cozy, style: TextStyle(color: c.text)),
                 subtitle: detail('Avatars, with names above the messages.'),
               ),
               RadioListTile<MessageDensity>(
                 contentPadding: EdgeInsets.zero,
                 value: MessageDensity.compact,
-                title: Text('Compact', style: TextStyle(color: c.text)),
+                title: Text(context.l.compact, style: TextStyle(color: c.text)),
                 subtitle: detail('More on screen: a line each, with the time and name beside it.'),
               ),
             ],
@@ -1380,7 +1346,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(
-            'Message header',
+            context.l.messageHeader,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
           subtitle: detail(headerSummary(s.header)),
@@ -1391,7 +1357,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Chat font',
+          context.l.chatFont,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
@@ -1411,7 +1377,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         const EmojiStyleSetting(),
         const SizedBox(height: 12),
         _SliderSetting(
-          label: 'Chat text size',
+          label: context.l.chatTextSize,
           value: s.chatTextSize,
           min: chatTextSizes.min,
           max: chatTextSizes.max,
@@ -1419,7 +1385,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           onChanged: appearance.setChatTextSize,
         ),
         _SliderSetting(
-          label: 'Space between message groups',
+          label: context.l.spaceBetweenMessageGroups,
           value: s.groupSpacing,
           min: groupSpacings.min,
           max: groupSpacings.max,
@@ -1440,7 +1406,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         const SizedBox(height: 20),
         _sectionHeading(context, 'Accessibility', small: true),
         _SliderSetting(
-          label: 'Saturation',
+          label: context.l.saturation,
           detail: 'Less colour everywhere in Miscord: names, roles, themes and pictures.',
           value: s.saturation * 100,
           min: 0,
@@ -1458,7 +1424,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               ? null
               : appearance.setReduceMotion,
           title: Text(
-            'Reduce motion',
+            context.l.reduceMotion,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
           subtitle: Text(
@@ -1473,29 +1439,22 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           value: s.effects,
           onChanged: appearance.setEffects,
           title: Text(
-            'Message effects',
+            context.l.messageEffects,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
-          subtitle: Text(
-            'Confetti, snow and the rest play over the room as a message with them comes in, as sent with '
-            '/confetti or a 🎉. Never while motion is reduced.',
-            style: TextStyle(color: c.textMuted),
-          ),
+          subtitle: Text(context.l.confettiSnowAndTheRestPlay, style: TextStyle(color: c.textMuted)),
         ),
         const SizedBox(height: 12),
         Text(
-          'Channel backgrounds',
+          context.l.channelBackgrounds,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Pictures behind channels\' messages: set by a server\'s admins, or by you from a channel\'s menu.',
-          style: TextStyle(color: c.textMuted),
-        ),
+        Text(context.l.picturesBehindChannelsMessagesSetBy, style: TextStyle(color: c.textMuted)),
         const SizedBox(height: 8),
         FitSegments<ShownBackgrounds>(
           key: const ValueKey('shown-backgrounds'),
-          segments: const [
+          segments: [
             (value: ShownBackgrounds.all, label: 'All', icon: null),
             (value: ShownBackgrounds.mine, label: 'Only mine', icon: null),
             (value: ShownBackgrounds.none, label: 'None', icon: null),
@@ -1548,7 +1507,7 @@ class _SliderSetting extends StatelessWidget {
               ),
             ),
             Text('${value.round()}$unit', style: TextStyle(color: c.textMuted)),
-            if (value != standard) TextButton(onPressed: () => onChanged(standard), child: const Text('Reset')),
+            if (value != standard) TextButton(onPressed: () => onChanged(standard), child: Text(context.l.reset)),
           ],
         ),
         if (detail != null) Text(detail!, style: TextStyle(color: c.textMuted)),
@@ -1787,7 +1746,7 @@ class _PrivacySectionState extends State<PrivacySection> {
       privacyVersion.value++;
     } catch (e) {
       setState(() => _settings = previous);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -2166,7 +2125,7 @@ class _PrivacySectionState extends State<PrivacySection> {
         ),
         _SiteKeyTile(
           site: 'Reddit',
-          label: 'Reddit app ID',
+          label: context.l.redditAppId,
           stored: redditClientId,
           onSave: setRedditClientId,
           help:
@@ -2175,7 +2134,7 @@ class _PrivacySectionState extends State<PrivacySection> {
         ),
         _SiteKeyTile(
           site: 'Imgur',
-          label: 'Imgur Client ID',
+          label: context.l.imgurClientId,
           stored: imgurClientId,
           onSave: setImgurClientId,
           help:
@@ -2237,7 +2196,7 @@ class _PrivacySectionState extends State<PrivacySection> {
                         title: title(userId),
                         trailing: TextButton(
                           onPressed: () => toggleBlock(context, userId, userId),
-                          child: const Text('Unblock'),
+                          child: Text(context.l.unblock),
                         ),
                       ),
                   ],
@@ -2317,7 +2276,7 @@ class _TraySectionState extends State<TraySection> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _start = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntChangeIt(errorText(e)))));
     }
   }
 
@@ -2380,11 +2339,7 @@ class _TraySectionState extends State<TraySection> {
                   Icon(Icons.info_outline_rounded, size: 18, color: c.textFaint),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      'There\'s no system tray here, so closing the window quits Miscord. On GNOME, the '
-                      'AppIndicator extension adds one.',
-                      style: TextStyle(color: c.textFaint, height: 1.3),
-                    ),
+                    child: Text(context.l.theresNoSystemTrayHereSo, style: TextStyle(color: c.textFaint, height: 1.3)),
                   ),
                 ],
               ),
@@ -2429,14 +2384,10 @@ class _UploadSectionState extends State<UploadSection> {
             setCompressPictures(on);
           },
           title: Text(
-            'Send smaller pictures',
+            context.l.sendSmallerPictures,
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
-          subtitle: Text(
-            'Big photos go as a smaller copy, at most 2048 pixels across, and without what\'s stored in them, '
-            'such as where they were taken. Animated pictures stay as they are.',
-            style: TextStyle(color: c.textMuted, height: 1.3),
-          ),
+          subtitle: Text(context.l.bigPhotosGoAsASmaller, style: TextStyle(color: c.textMuted, height: 1.3)),
         ),
       ],
     );
@@ -2503,10 +2454,7 @@ class _DownloadSectionState extends State<DownloadSection> {
         if (_place == null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Not chosen yet: Miscord asks on your first download.',
-              style: TextStyle(color: c.textMuted, height: 1.3),
-            ),
+            child: Text(context.l.notChosenYetMiscordAsksOn, style: TextStyle(color: c.textMuted, height: 1.3)),
           ),
         RadioGroup<DownloadPlace>(
           groupValue: _place,
@@ -2539,7 +2487,7 @@ class _DownloadSectionState extends State<DownloadSection> {
             child: TextButton.icon(
               onPressed: () => _choose(DownloadPlace.folder),
               icon: const Icon(Icons.folder_open_rounded, size: 18),
-              label: const Text('Pick another folder'),
+              label: Text(context.l.pickAnotherFolder),
             ),
           ),
       ],
@@ -2617,7 +2565,7 @@ class _SpellingSectionState extends State<SpellingSection> {
                   value: _languages.contains(settings.language) ? settings.language : null,
                   onChanged: (l) => setSpellingSettings(settings.copyWith(language: () => l)),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('System language')),
+                    DropdownMenuItem(value: null, child: Text(context.l.systemLanguage)),
                     for (final l in _languages) DropdownMenuItem(value: l, child: Text(l.replaceAll('_', '-'))),
                   ],
                 ),
@@ -2696,16 +2644,12 @@ class LogSection extends StatelessWidget {
     final c = context.colors;
     final phone = Platform.isAndroid || Platform.isIOS;
     void failed(Object e) =>
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t read the log: ${errorText(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntReadTheLog(errorText(e)))));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading(context, 'Troubleshooting'),
-        Text(
-          'Miscord keeps a log of what it does, without your messages. If something goes wrong, sending it along '
-          'helps find out why.',
-          style: TextStyle(color: c.textMuted, height: 1.3),
-        ),
+        Text(context.l.miscordKeepsALogOfWhat, style: TextStyle(color: c.textMuted, height: 1.3)),
         const SizedBox(height: 8),
         if (!phone) ...[
           SelectableText(
@@ -2721,27 +2665,27 @@ class LogSection extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => _sendInMessage(log).catchError(failed),
               icon: const Icon(Icons.send_rounded, size: 18),
-              label: const Text('Send in a message'),
+              label: Text(context.l.sendInAMessage),
             ),
             if (phone)
               OutlinedButton.icon(
                 onPressed: () => _share(log).catchError(failed),
                 icon: const Icon(Icons.share_rounded, size: 18),
-                label: const Text('Share'),
+                label: Text(context.l.share),
               )
             else ...[
               OutlinedButton.icon(
                 onPressed: () => launchUrl(Uri.file(File(log).parent.path)),
                 icon: const Icon(Icons.folder_open_rounded, size: 18),
-                label: const Text('Open folder'),
+                label: Text(context.l.openFolder),
               ),
               OutlinedButton.icon(
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: log));
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Path copied')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.pathCopied)));
                 },
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Copy path'),
+                label: Text(context.l.copyPath),
               ),
             ],
           ],
@@ -2818,8 +2762,8 @@ class _AccountPageTileState extends State<_AccountPageTile> {
     if (url == null) return const SizedBox.shrink();
     return _LinkTile(
       icon: Icons.manage_accounts_outlined,
-      title: 'Account',
-      subtitle: 'Email and password, on your homeserver\'s page',
+      title: context.l.account,
+      subtitle: context.l.emailAndPasswordOnYourHomeservers,
       external: true,
       onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
     );
@@ -2852,9 +2796,7 @@ class _DeleteAccountTile extends StatelessWidget {
         Navigator.of(context).popUntil((route) => route.isFirst);
         onDeleted();
       case DeleteAccountOutcome.onAccountPage:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Finish on your account page. Miscord signs out once it\'s done.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.finishOnYourAccountPageMiscord)));
       case null:
         break;
     }
@@ -2863,8 +2805,8 @@ class _DeleteAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _LinkTile(
     icon: Icons.person_remove_outlined,
-    title: 'Delete account',
-    subtitle: 'For good: what goes and what stays is said first',
+    title: context.l.deleteAccount,
+    subtitle: context.l.forGoodWhatGoesAndWhat,
     onTap: () => _delete(context),
   );
 }
@@ -2931,7 +2873,7 @@ class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Couldn\'t get those emoji: ${errorText(e)}')));
+            .showSnackBar(SnackBar(content: Text(context.l.couldntGetThoseEmoji(errorText(e)))));
       }
     }
   }
@@ -2948,15 +2890,11 @@ class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Emoji',
+              context.l.emoji,
               style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 2),
-            Text(
-              'How emoji look to you. Others see their own choice. Sets other than your device\'s are downloaded '
-              'when picked.',
-              style: TextStyle(color: c.textMuted, fontSize: 13),
-            ),
+            Text(context.l.howEmojiLookToYouOthers, style: TextStyle(color: c.textMuted, fontSize: 13)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -2976,10 +2914,7 @@ class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
             ],
             if (picked == EmojiStyle.system && _systemInColour == false) ...[
               const SizedBox(height: 8),
-              Text(
-                'This device\'s emoji aren\'t all in colour here. Pick a set above to fix that.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
+              Text(context.l.thisDevicesEmojiArentAllIn, style: TextStyle(color: c.textMuted, fontSize: 13)),
             ],
           ],
         );
@@ -3032,8 +2967,8 @@ class _SiteKeyTile extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, field.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, field.text), child: Text(context.l.save)),
         ],
       ),
     );
@@ -3056,7 +2991,7 @@ class _SiteKeyTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (value != null) TextButton(onPressed: () => onSave(null), child: const Text('Remove')),
+            if (value != null) TextButton(onPressed: () => onSave(null), child: Text(context.l.remove2)),
             TextButton(onPressed: () => _edit(context), child: Text(value == null ? 'Add' : 'Change')),
           ],
         ),

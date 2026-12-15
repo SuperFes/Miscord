@@ -8,6 +8,7 @@ import '../timeline/room_view.dart' show RoomHeader;
 import '../widgets/avatar.dart';
 import '../widgets/server_counts.dart';
 import '../errors.dart';
+import '../l10n.dart';
 
 /// Discord's Server Guide: what a server shows newcomers first, its splash
 /// (or banner) behind its name and tagline, a welcome, its rules, and the
@@ -83,7 +84,7 @@ class _ServerGuideViewState extends State<ServerGuideView> {
             actions: [
               if (widget.onEdit != null)
                 IconButton(
-                  tooltip: 'Edit guide',
+                  tooltip: context.l.editGuide,
                   icon: Icon(Icons.edit_outlined, color: c.textMuted),
                   onPressed: _edit,
                 ),
@@ -166,12 +167,12 @@ class _GuideBody extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            'No guide yet',
+                            context.l.noGuideYet,
                             style: TextStyle(color: c.text, fontSize: 18, fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'A guide welcomes newcomers with the server\'s rules and the channels to start in.',
+                            context.l.aGuideWelcomesNewcomersWithThe,
                             textAlign: TextAlign.center,
                             style: TextStyle(color: c.textMuted),
                           ),
@@ -180,7 +181,7 @@ class _GuideBody extends StatelessWidget {
                             FilledButton(
                               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                               onPressed: onEdit,
-                              child: const Text('Set up the guide'),
+                              child: Text(context.l.setUpTheGuide),
                             ),
                           ],
                         ],
@@ -486,7 +487,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t save the guide: ${errorText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldntSaveTheGuide(errorText(e)))));
     }
   }
 
@@ -522,14 +523,14 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
       backgroundColor: c.chat,
       appBar: AppBar(
         backgroundColor: c.chat,
-        title: Text('Server guide', style: TextStyle(color: c.text)),
+        title: Text(context.l.serverGuide, style: TextStyle(color: c.text)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(80, 36)),
               onPressed: _loaded && !_saving ? _save : null,
-              child: const Text('Save'),
+              child: Text(context.l.save),
             ),
           ),
         ],
@@ -553,7 +554,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                       minLines: 3,
                       maxLines: 8,
                       maxLength: 1000,
-                      decoration: const InputDecoration(hintText: 'Welcome! Here\'s how things work around here…'),
+                      decoration: InputDecoration(hintText: context.l.welcomeHeresHowThingsWorkAround),
                     ),
                     label('Rules'),
                     for (final (i, rule) in _rules.indexed)
@@ -578,11 +579,11 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                                 enabled: !_saving,
                                 maxLength: 300,
                                 maxLines: null,
-                                decoration: const InputDecoration(counterText: '', hintText: 'A rule'),
+                                decoration: InputDecoration(counterText: '', hintText: context.l.aRule),
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Remove rule',
+                              tooltip: context.l.removeRule,
                               icon: Icon(Icons.close_rounded, color: c.textMuted),
                               onPressed: _saving ? null : () => setState(() => _rules.removeAt(i).dispose()),
                             ),
@@ -593,7 +594,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('Add rule'),
+                        label: Text(context.l.addRule),
                         onPressed: _saving || _rules.length >= _rulesMax
                             ? null
                             : () => setState(() => _rules.add(TextEditingController())),
