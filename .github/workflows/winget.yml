@@ -1,0 +1,102 @@
+name: winget
+
+# A published release's Windows installer, offered to winget: its manifests
+# written from the release and submitted to microsoft/winget-pkgs as a pull
+# request. Needs WINGET_TOKEN, a GitHub token that can open pull requests
+# (classic, public_repo); without it this says so and stops. See
+# docs/windows.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to submit (0.33.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: windows-2025
+    steps:
+      - name: Manifests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || github.event.release.tag_name }}
+        run: |
+          $version = $env:VERSION.TrimStart('v')
+          $file = "Miscord-$version-windows-x64-setup.exe"
+          $url = "https://github.com/${{ github.repository }}/releases/download/v$version/$file"
+          gh release download "v$version" --repo "${{ github.repository }}" --pattern $file --dir dl
+          $sha = (Get-FileHash "dl/$file" -Algorithm SHA256).Hash
+          $date = (gh release view "v$version" --repo "${{ github.repository }}" --json publishedAt --jq .publishedAt).Substring(0, 10)
+          $id = 'SuperFes.Miscord'
+          $dir = "manifests/s/SuperFes/Miscord/$version"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $version
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.9.0
+          "@ | Set-Content "$dir/$id.yaml"
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $version
+          InstallerType: inno
+          Scope: user
+          InstallModes:
+            - interactive
+            - silent
+          UpgradeBehavior: install
+          Protocols:
+            - matrix
+          ReleaseDate: $date
+          Installers:
+            - Architecture: x64
+              InstallerUrl: $url
+              InstallerSha256: $sha
+          ManifestType: installer
+          ManifestVersion: 1.9.0
+          "@ | Set-Content "$dir/$id.installer.yaml"
+          @"
+          PackageIdentifier: $id
+          PackageVersion: $version
+          PackageLocale: en-US
+          Publisher: Miscord
+          PublisherUrl: https://github.com/SuperFes/Miscord
+          PublisherSupportUrl: https://github.com/SuperFes/Miscord/issues
+          PackageName: Miscord
+          PackageUrl: https://github.com/SuperFes/Miscord
+          License: MIT
+          LicenseUrl: https://github.com/SuperFes/Miscord/blob/main/LICENSE
+          ShortDescription: Matrix chat with Discord-style servers
+          Description: Miscord is a client for Matrix, the open chat network, laid out as Discord is - servers with channels, voice and video, roles and moderation - on any Matrix homeserver, encrypted end to end.
+          Moniker: miscord
+          Tags:
+            - matrix
+            - chat
+            - messenger
+            - voice
+          ReleaseNotesUrl: https://github.com/SuperFes/Miscord/releases/tag/v$version
+          ManifestType: defaultLocale
+          ManifestVersion: 1.9.0
+          "@ | Set-Content "$dir/$id.locale.en-US.yaml"
+          Get-ChildItem $dir | ForEach-Object { "--- $($_.Name)"; Get-Content $_ }
+          "dir=$dir" >> $env:GITHUB_ENV
+
+      - name: Submit
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Output "::notice::WINGET_TOKEN isn't set: the manifests above weren't submitted (docs/windows.md)"
+            exit 0
+          }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN $env:dir

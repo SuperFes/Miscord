@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miscord for Debian</title>
+<style>
+  :root { --bg: #ffffff; --fg: #16171d; --muted: #555a6b; --code: #f0f1f5; --accent: #6a47f5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1c22; --fg: #edeef3; --muted: #a5a9b8; --code: #23242c; --accent: #9b85ff; }
+  }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; margin: 0; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  p.lead { color: var(--muted); margin-top: 0; }
+  pre { background: var(--code); padding: .9rem 1rem; border-radius: 8px; overflow-x: auto; font-size: .9rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Miscord for Debian</h1>
+<p class="lead">A Matrix client with Discord-style servers. This is its apt repository: add it once, and
+<code>apt upgrade</code> brings each new release.</p>
+
+<p>For Debian 13 (trixie) and later, and Ubuntu 25.04 and later, on amd64 and arm64:</p>
+<pre>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://superfes.github.io/Miscord/miscord.gpg | sudo tee /etc/apt/keyrings/miscord.gpg &gt; /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/miscord.gpg] https://superfes.github.io/Miscord stable main" \
+  | sudo tee /etc/apt/sources.list.d/miscord.list
+sudo apt update
+sudo apt install miscord</pre>
+
+<p>The players of YouTube and other sites inside Miscord need Qt WebEngine, which is large, so it isn't
+installed unless you ask: <code>sudo apt install libqt6webenginequick6</code>.</p>
+
+<p>The key the repository is signed with is also <a href="miscord.asc">here, armoured</a>.
+Miscord's source and other downloads are on <a href="https://github.com/SuperFes/Miscord">GitHub</a>.</p>
+</main>
+</body>
+</html>

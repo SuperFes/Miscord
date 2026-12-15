@@ -625,7 +625,7 @@ breaks, you can choose to tell us.
 - [ ] Installed and run in a Debian container, by CI
 
 ### Windows installer
-- [ ] An installer (Inno Setup) per user, no admin needed: Start menu,
+- [x] An installer (Inno Setup) per user, no admin needed: Start menu,
       `matrix:` links, starting at login, and uninstalling cleanly
 - [ ] Updating itself as the AppImage does: the new installer downloaded,
       its checksum checked, run quietly, and Miscord restarted

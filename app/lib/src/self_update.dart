@@ -1,4 +1,9 @@
-/// Updating the AppImage in place: the new release's AppImage is
+/// Updating in place. On Windows, installed by the installer: the new
+/// release's installer is downloaded, checked against SHA256SUMS, and run
+/// quietly on restart, which closes Miscord, puts the new one in place and
+/// opens it (windows/installer/miscord.iss).
+///
+/// The AppImage: the new release's AppImage is
 /// downloaded beside the one running, checked against the release's
 /// SHA256SUMS, and renamed over it (the running copy keeps its own file
 /// open, so nothing breaks); a restart then opens the new one. One still
@@ -69,12 +74,15 @@ typedef FetchText = Future<String> Function(Uri url);
 class SelfUpdate extends ChangeNotifier {
   SelfUpdate({
     String? appImage,
+    String? windowsApp,
     String? arch,
     Download? download,
     FetchText? fetch,
     this.restarter,
+    this.installer,
     Future<void> Function(String placed)? renamed,
   }) : appImage = appImage ?? (kIsWeb || inFlatpak ? null : Platform.environment['APPIMAGE']),
+       windowsApp = windowsApp ?? _installedWindows(),
        arch = arch ?? _arch(),
        _download = download ?? _httpDownload,
        _fetch = fetch ?? _httpText,
@@ -82,6 +90,14 @@ class SelfUpdate extends ChangeNotifier {
 
   /// The AppImage running, or null when this isn't one.
   final String? appImage;
+
+  /// Where Miscord is installed on Windows, by the installer; null for the
+  /// zip, or anywhere else.
+  final String? windowsApp;
+
+  /// Runs the downloaded installer quietly, to reopen Miscord when it's
+  /// done; tests give their own.
+  final Future<void> Function(String installer)? installer;
 
   /// `x86_64` or `aarch64`, as the release's files are named.
   final String? arch;
@@ -118,10 +134,15 @@ class SelfUpdate extends ChangeNotifier {
 
   /// Whether [update] can be put in place here, rather than downloaded by
   /// hand: we're an AppImage, and the release has one for this machine.
-  bool canUpdate(Update update) => appImage != null && assetFor(update) != null;
+  bool canUpdate(Update update) => (appImage != null || windowsApp != null) && assetFor(update) != null;
 
-  /// The release's AppImage for this machine.
-  Uri? assetFor(Update update) => switch (update.assets['Miscord-${update.version}-$arch.AppImage']) {
+  /// The release's file that puts it in place: its installer on Windows,
+  /// otherwise its AppImage for this machine.
+  String _fileFor(Update update) => windowsApp != null
+      ? 'Miscord-${update.version}-windows-x64-setup.exe'
+      : 'Miscord-${update.version}-$arch.AppImage';
+
+  Uri? assetFor(Update update) => switch (update.assets[_fileFor(update)]) {
     final url? => Uri.tryParse(url),
     null => null,
   };
@@ -129,15 +150,21 @@ class SelfUpdate extends ChangeNotifier {
   /// Downloads [update] and puts it in place of the AppImage running.
   Future<void> start(Update update) async {
     if (_state is SelfUpdateDownloading) return;
-    final target = appImage;
+    final windows = windowsApp != null;
+    final target = appImage ?? windowsApp;
     final url = assetFor(update);
     if (target == null || url == null) return;
-    final name = 'Miscord-${update.version}-$arch.AppImage';
+    final name = _fileFor(update);
     _update = update;
     _to = SelfUpdateDownloading(update.version, null);
-    // Over the file itself, not a link to it.
-    final real = await File(target).resolveSymbolicLinks().catchError((Object _) => target);
-    final part = File('${File(real).parent.path}/.$name.part');
+    // Over the file itself, not a link to it; an installer goes with the
+    // system's temporary files.
+    final real = windows ? target : await File(target).resolveSymbolicLinks().catchError((Object _) => target);
+    final part = File(
+      windows
+          ? '${Directory.systemTemp.path}${Platform.pathSeparator}$name.part'
+          : '${File(real).parent.path}/.$name.part',
+    );
     final cancel = _cancel = DownloadCancel();
     try {
       final sums = switch (update.assets['SHA256SUMS']) {
@@ -163,6 +190,13 @@ class SelfUpdate extends ChangeNotifier {
       _cancel = null;
       final got = (await sha256.bind(part.openRead()).first).toString();
       if (got != expected) throw const _Corrupt();
+      if (windows) {
+        final setup = part.path.substring(0, part.path.length - '.part'.length);
+        await part.rename(setup);
+        _placed = setup;
+        _to = SelfUpdateReady(update.version);
+        return;
+      }
       // Runnable, as the one it replaces is.
       final chmod = await Process.run('chmod', ['755', part.path]);
       if (chmod.exitCode != 0) throw FileSystemException('chmod failed', part.path);
@@ -198,10 +232,19 @@ class SelfUpdate extends ChangeNotifier {
     }
   }
 
-  /// Opens the new AppImage once this one has quit, then quits.
+  /// Opens the new AppImage once this one has quit, or runs the new
+  /// installer, which reopens Miscord; then quits.
   Future<void> restart({required Future<void> Function() quit}) async {
+    if (_state is! SelfUpdateReady) return;
+    if (windowsApp != null) {
+      final setup = _placed;
+      if (setup == null) return;
+      await (installer ?? _install)(setup);
+      await quit();
+      return;
+    }
     final target = _placed ?? appImage;
-    if (target == null || _state is! SelfUpdateReady) return;
+    if (target == null) return;
     await (restarter ?? _relaunch)(target);
     await quit();
   }
@@ -249,6 +292,26 @@ class _Unverifiable implements Exception {
 
 class _Corrupt implements Exception {
   const _Corrupt();
+}
+
+/// The folder Miscord was installed to by the installer, which leaves its
+/// uninstaller there; null for the zip, or on other systems.
+String? _installedWindows() {
+  if (kIsWeb || !Platform.isWindows) return null;
+  final dir = File(Platform.resolvedExecutable).parent.path;
+  return File('$dir\\unins000.exe').existsSync() ? dir : null;
+}
+
+/// Runs [setup] quietly: it closes Miscord, puts the new one in place and
+/// opens it again.
+Future<void> _install(String setup) async {
+  await Process.start(setup, [
+    '/VERYSILENT',
+    '/SUPPRESSMSGBOXES',
+    '/NORESTART',
+    '/CLOSEAPPLICATIONS',
+    '/RELAUNCH=1',
+  ], mode: ProcessStartMode.detached);
 }
 
 String? _arch() => switch (Abi.current()) {

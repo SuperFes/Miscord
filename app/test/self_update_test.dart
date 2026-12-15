@@ -124,6 +124,40 @@ void main() {
     expect(restarted, [fresh.path]);
   });
 
+  test('installed on Windows: the new installer, checked, runs quietly on restart', () async {
+    final fresh = [5, 6, 7, 8];
+    final ran = <String>[];
+    var quit = 0;
+    final self = SelfUpdate(
+      appImage: null,
+      windowsApp: r'C:\Users\sam\AppData\Local\Programs\Miscord',
+      fetch: (url) async => '${sha256.convert(fresh)}  Miscord-0.20.0-windows-x64-setup.exe\n',
+      download: (url, sink, progress, cancel) async {
+        expect(url.path, endsWith('/Miscord-0.20.0-windows-x64-setup.exe'));
+        sink.add(fresh);
+      },
+      installer: (setup) async => ran.add(setup),
+    );
+    final update = Update(
+      version: '0.20.0',
+      page: '',
+      notes: '',
+      assets: {
+        'Miscord-0.20.0-windows-x64-setup.exe': '$_url/Miscord-0.20.0-windows-x64-setup.exe',
+        'SHA256SUMS': '$_url/SHA256SUMS',
+      },
+    );
+    expect(self.canUpdate(update), isTrue);
+    expect(self.canUpdate(_update()), isFalse, reason: 'the zip alone is downloaded by hand');
+    await self.start(update);
+    expect(self.state, isA<SelfUpdateReady>());
+    await self.restart(quit: () async => quit++);
+    expect(ran.single, endsWith('Miscord-0.20.0-windows-x64-setup.exe'));
+    expect(File(ran.single).readAsBytesSync(), fresh);
+    expect(quit, 1);
+    File(ran.single).deleteSync();
+  });
+
   test('an AppImage keeps a name of its own', () {
     expect(placeFor('/a/Miscord.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/Miscord.AppImage');
     expect(placeFor('/a/chat-0.1.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/chat-0.1.AppImage');

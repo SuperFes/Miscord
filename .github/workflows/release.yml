@@ -249,6 +249,69 @@ jobs:
           path: app/build/miscord_*.deb
           if-no-files-found: error
 
+  # The apt repository on GitHub Pages: the release's Debian packages,
+  # signed with a key of its own (the APT_SIGNING_KEY secret, an armoured
+  # private key without a passphrase), for `apt upgrade` to bring new
+  # releases. Pages has to be on, built by GitHub Actions. See
+  # docs/debian.md.
+  apt:
+    name: apt repository
+    needs: deb
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: docs/apt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: deb-*
+          path: debs
+          merge-multiple: true
+      - name: Repository
+        env:
+          KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [[ -z $KEY ]]; then echo "::error::APT_SIGNING_KEY isn't set: see docs/debian.md"; exit 1; fi
+          sudo apt-get install -y -qq apt-utils > /dev/null
+          export GNUPGHOME=$(mktemp -d)
+          gpg --batch --import <<<"$KEY"
+          site=site
+          mkdir -p "$site/pool/main/m/miscord"
+          cp debs/*.deb "$site/pool/main/m/miscord/"
+          cd "$site"
+          for arch in amd64 arm64; do
+            dir=dists/stable/main/binary-$arch
+            mkdir -p "$dir"
+            apt-ftparchive --arch "$arch" packages pool > "$dir/Packages"
+            gzip -9k "$dir/Packages"
+          done
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin=Miscord \
+            -o APT::FTPArchive::Release::Label=Miscord \
+            -o APT::FTPArchive::Release::Suite=stable \
+            -o APT::FTPArchive::Release::Codename=stable \
+            -o APT::FTPArchive::Release::Architectures="amd64 arm64" \
+            -o APT::FTPArchive::Release::Components=main \
+            -o APT::FTPArchive::Release::Description="Miscord, a Matrix client" \
+            release dists/stable > dists/stable/Release
+          gpg --batch --yes --clearsign -o dists/stable/InRelease dists/stable/Release
+          gpg --batch --yes -abs -o dists/stable/Release.gpg dists/stable/Release
+          gpg --export > miscord.gpg
+          gpg --armor --export > miscord.asc
+          cp ../docs/apt/index.html .
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
   android:
     name: Android APKs
     needs: notes
@@ -497,7 +560,7 @@ jobs:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
 
       # The folder Flutter builds, zipped: unzip anywhere and run
-      # miscord.exe. An installer comes later.
+      # miscord.exe.
       - name: Package
         shell: pwsh
         run: |
@@ -506,10 +569,25 @@ jobs:
           Copy-Item -Recurse build/windows/x64/runner/Release "build/dist/Miscord-$version"
           Compress-Archive -Path "build/dist/Miscord-$version" -DestinationPath "build/Miscord-$version-windows-x64.zip"
 
+      # The installer (windows/installer/miscord.iss): per user, no
+      # administrator, and what Miscord runs to update itself.
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          $version = "${{ steps.version.outputs.version }}"
+          $numeric = ("${{ steps.version.outputs.build_name }}" -split '-')[0]
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$version" "/DFileVersion=$numeric" `
+            "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/DOutputDir=$PWD\build" windows\installer\miscord.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item "build/Miscord-$version-windows-x64-setup.exe"
+
       - uses: actions/upload-artifact@v7
         with:
           name: windows-x64
-          path: app/build/Miscord-*-windows-x64.zip
+          path: |
+            app/build/Miscord-*-windows-x64.zip
+            app/build/Miscord-*-windows-x64-setup.exe
           if-no-files-found: error
 
   # Unsigned, for sideloading (AltStore, SideStore and the like sign it

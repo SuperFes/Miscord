@@ -15,13 +15,17 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   ca-certificates curl wget git unzip xz-utils zip file gnupg lsb-release \
-  cmake ninja-build pkg-config dpkg-dev binutils \
+  g++ cmake ninja-build pkg-config dpkg-dev binutils \
   libgtk-3-dev liblzma-dev libsecret-1-dev libjsoncpp-dev libmpv-dev libpulse-dev nasm \
   qt6-base-dev qt6-declarative-dev qt6-webengine-dev > /dev/null
 
 # LiveKit's WebRTC brings a libc++ that only clang 21 or later compiles.
 wget -qO- https://apt.llvm.org/llvm.sh | bash -s 21 > /dev/null
 export CC=clang-21 CXX=clang++-21
+# Flutter's Linux build asks for clang++ by that name, which Debian only
+# has with its own (older) clang.
+ln -sf "$(command -v clang-21)" /usr/local/bin/clang
+ln -sf "$(command -v clang++-21)" /usr/local/bin/clang++
 
 mkdir -p /cache
 export CARGO_HOME=/cache/cargo RUSTUP_HOME=/cache/rustup
