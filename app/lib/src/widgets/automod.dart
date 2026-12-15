@@ -137,7 +137,7 @@ final autoModKinds = <AutoModKind, ({String label, String hint, IconData icon})>
 
 Map<AutoModAction, String> get autoModActions => <AutoModAction, String>{
   AutoModAction.block: words.deleteIt,
-  AutoModAction.warn: 'Warn them',
+  AutoModAction.warn: words.warnThem,
   AutoModAction.alert: words.onlyTellModerators,
 };
 
@@ -639,7 +639,7 @@ class _RuleDialogState extends State<_RuleDialog> {
                   style: TextStyle(color: c.text),
                   decoration: field(switch (widget.rule.kind) {
                     AutoModKind.words => context.l.oneALineBadwordScamFree,
-                    AutoModKind.patterns => r'One a line: \bbuy\s+now\b',
+                    AutoModKind.patterns => context.l.oneALinePattern(r'\bbuy\s+now\b'),
                     _ => context.l.allowedDomainsOneALineExample,
                   }, helper: widget.rule.kind == AutoModKind.links ? context.l.theirSubdomainsAreAllowedToo : null),
                 ),

@@ -3,6 +3,7 @@ import 'dart:async' show TimeoutException;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException, FrbException;
 
+import 'core_errors.dart';
 import 'l10n.dart';
 
 /// Whether [error] came from using something of the core's after it was
@@ -47,6 +48,8 @@ bool _ours(String prefix) => RegExp(r"^(Couldn't|Can't|Could not|Failed to|Unabl
 final _matrix = RegExp(r'\[(\d{3}) / (M_[A-Z_]+)\]\s*(.*)', dotAll: true);
 
 String _plain(String text) {
+  // One of the core's own, in the app's words.
+  if (coreErrors[text.trim()] case final say?) return say(words);
   final lower = text.toLowerCase();
   if (_network.any(lower.contains)) return words.couldntReachYourServerCheckYour;
 

@@ -127,9 +127,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
                         children: [
                           heading(context.l.whatShowsInOrder),
                           detail(
-                            'Drag a piece by its handle to move it; switch it off to leave it out. '
-                            '${_appearance.phone ? 'Your phones' : 'Your computers'} share this; '
-                            '${_appearance.phone ? 'computers' : 'phones'} keep their own.',
+                            _appearance.phone ? context.l.headerOrderHelpPhone : context.l.headerOrderHelpComputer,
                           ),
                           const SizedBox(height: 4),
                           ReorderableListView(

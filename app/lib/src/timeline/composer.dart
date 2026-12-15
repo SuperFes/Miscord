@@ -438,7 +438,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     if (_voice != null) return;
     final voice = VoiceScope.read(context);
     if (voice != null && !await voice.askMicrophone()) {
-      widget.onError('Miscord needs the microphone to record a voice message.');
+      widget.onError(words.needsMicForVoice);
       return;
     }
     if (!mounted) return;

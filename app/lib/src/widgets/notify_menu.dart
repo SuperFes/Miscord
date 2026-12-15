@@ -87,7 +87,7 @@ List<Widget> notifyMenuItems(
   VoidCallback? onLinkPreviews,
   VoidCallback? onBackground,
   NotifyCadence? cadence,
-  String inherited = 'As your default',
+  String? inherited,
   ValueChanged<NotifyCadence?>? onCadence,
   String? vipId,
 }) {
@@ -149,12 +149,14 @@ List<Widget> notifyMenuItems(
         leadingIcon: const SizedBox(width: 18),
         style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
         menuChildren: [
-          item(inherited, () => onCadence(null), checked: cadence == null),
+          item(inherited ?? context.l.asYourDefault, () => onCadence(null), checked: cadence == null),
           for (final MapEntry(key: k, value: label) in cadenceLabels.entries)
             item(label, () => onCadence(k), checked: k == cadence),
         ],
         child: Text(
-          'How often: ${cadence == null ? inherited.replaceFirst('As ', 'as ') : cadenceLabels[cadence]!.toLowerCase()}',
+          context.l.howOftenSetting(
+            (cadence == null ? inherited ?? context.l.asYourDefault : cadenceLabels[cadence]!).toLowerCase(),
+          ),
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
       ),

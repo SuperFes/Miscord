@@ -499,9 +499,7 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
           children: key != null
               ? [
                   Text(
-                    'Keep it somewhere safe, like a password manager. With it'
-                    '${_passphrase.text.trim().isEmpty ? '' : ', or your passphrase,'} you can read your encrypted '
-                    'messages on a new device. Miscord can\'t show it again.',
+                    _passphrase.text.trim().isEmpty ? context.l.keepRecoveryKey : context.l.keepRecoveryKeyOrPassphrase,
                     style: TextStyle(color: c.textMuted, height: 1.4),
                   ),
                   const SizedBox(height: 16),

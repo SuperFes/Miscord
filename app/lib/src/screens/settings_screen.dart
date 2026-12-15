@@ -2035,18 +2035,14 @@ class _PrivacySectionState extends State<PrivacySection> {
           label: context.l.redditAppId,
           stored: redditClientId,
           onSave: setRedditClientId,
-          help:
-              'Make an "installed app" at reddit.com/prefs/apps (any redirect address will do) and paste the ID shown '
-              'under its name. Installed apps have no secret. Reddit may ask you to apply for API access first.',
+          help: context.l.redditKeyHelp,
         ),
         _SiteKeyTile(
           site: 'Imgur',
           label: context.l.imgurClientId,
           stored: imgurClientId,
           onSave: setImgurClientId,
-          help:
-              'Register an application at api.imgur.com/oauth2/addclient ("without a callback URL" is fine) and paste '
-              'its Client ID. The client secret isn\'t needed.',
+          help: context.l.imgurKeyHelp,
         ),
         const SizedBox(height: 16),
         _sectionHeading(context, context.l.linkPreviews, small: true),

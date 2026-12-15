@@ -380,7 +380,7 @@ class _EmojiManagerState extends State<EmojiManager> {
         initial: image.shortcode,
         prefix: ':',
         suffix: ':',
-        check: (code) => _shortcode.hasMatch(code) ? null : 'Letters, numbers, _, - and + only',
+        check: (code) => _shortcode.hasMatch(code) ? null : context.l.shortcodeChars,
       ),
     );
     if (name == null || name == image.shortcode || !mounted) return;
@@ -780,7 +780,7 @@ class _UploadDialogState extends State<_UploadDialog> {
                 labelText: context.l.name,
                 prefixText: ':',
                 suffixText: ':',
-                errorText: _code.isEmpty || valid ? null : 'Letters, numbers, _, - and + only',
+                errorText: _code.isEmpty || valid ? null : context.l.shortcodeChars,
               ),
             ),
             const SizedBox(height: 16),
@@ -923,7 +923,7 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
                                 suffixText: ':',
                                 errorText: codes[i].isEmpty || _shortcode.hasMatch(codes[i])
                                     ? (codes.indexOf(codes[i]) != i ? context.l.alreadyUsedAbove : null)
-                                    : 'Letters, numbers, _, - and + only',
+                                    : context.l.shortcodeChars,
                               ),
                             ),
                           ),

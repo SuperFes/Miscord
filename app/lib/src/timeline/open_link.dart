@@ -22,7 +22,7 @@ Future<void> openLink(
   if (target is BlockedLink) {
     _tell(
       context,
-      'Miscord doesn\'t open ${target.scheme.isEmpty ? 'links like this' : '${target.scheme}: links'}.',
+      target.scheme.isEmpty ? context.l.linksLikeThisBlocked : context.l.schemeLinksBlocked(target.scheme),
       copy: href,
     );
     return;

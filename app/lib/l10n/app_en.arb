@@ -1963,7 +1963,7 @@
   },
   "activeNow": "Active now",
   "@activeNow": {
-    "description": "In lib/src/widgets/active_now.dart."
+    "description": "A session: in use right now."
   },
   "open": "Open",
   "@open": {
@@ -4964,7 +4964,7 @@
   },
   "noMessages": "No messages",
   "@noMessages": {
-    "description": "In lib/src/screens/archive_reader.dart."
+    "description": "A conversation in an export: nothing in it."
   },
   "nothingMatches": "Nothing matches",
   "@nothingMatches": {
@@ -11995,5 +11995,450 @@
   "theyAndTheRoomSeeIt": "They and the room see it",
   "@theyAndTheRoomSeeIt": {
     "description": "Under the reason for a kick or ban: who sees it."
+  },
+  "welcome1": "{name} joined the server.",
+  "@welcome1": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome2": "Welcome, {name}. Say hi!",
+  "@welcome2": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome3": "{name} just showed up.",
+  "@welcome3": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome4": "{name} hopped in.",
+  "@welcome4": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome5": "Everyone, welcome {name}!",
+  "@welcome5": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome6": "{name} is here.",
+  "@welcome6": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome7": "Good to see you, {name}.",
+  "@welcome7": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "welcome8": "{name} just landed.",
+  "@welcome8": {
+    "description": "One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteHeldBack": "Held back: your invite settings don't let {inviter} invite you, but your homeserver passed it on. Their picture stays hidden until you accept, and nothing happens unless you do.",
+  "@inviteHeldBack": {
+    "description": "An invite your invite settings held back; {inviter} is who sent it, or \"them\".",
+    "placeholders": {
+      "inviter": {
+        "type": "Object"
+      }
+    }
+  },
+  "messageRequestNote": "A message request: you don't share a server or a room with {inviter}. Their picture stays hidden until you accept, and nothing happens unless you do.",
+  "@messageRequestNote": {
+    "description": "An invite from someone you share nothing with; {inviter} is who sent it, or \"them\".",
+    "placeholders": {
+      "inviter": {
+        "type": "Object"
+      }
+    }
+  },
+  "themPerson": "them",
+  "@themPerson": {
+    "description": "Who, when their name isn't known: as in \"you don't share a server with them\"."
+  },
+  "inactiveForMonths": "{count, plural, =1{Inactive for 1 month} other{Inactive for {count} months}}",
+  "@inactiveForMonths": {
+    "description": "A session not used in a long while.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "yourOwnPack": "Your own",
+  "@yourOwnPack": {
+    "description": "An emoji pack: yours, rather than a room's."
+  },
+  "theLaterOnes": ", the later ones",
+  "@theLaterOnes": {
+    "description": "After a count of messages in an export: only the newer ones were kept."
+  },
+  "headerOrderHelpPhone": "Drag a piece by its handle to move it; switch it off to leave it out. Your phones share this; computers keep their own.",
+  "@headerOrderHelpPhone": {
+    "description": "Settings → message header, on a phone."
+  },
+  "headerOrderHelpComputer": "Drag a piece by its handle to move it; switch it off to leave it out. Your computers share this; phones keep their own.",
+  "@headerOrderHelpComputer": {
+    "description": "Settings → message header, on a computer."
+  },
+  "appLockHelpBiometric": "A PIN, fingerprint or face to open Miscord after time away. While it's locked, notifications only say there's something new. Kept on this device.",
+  "@appLockHelpBiometric": {
+    "description": "Settings: the app lock, where the device has a fingerprint or face reader."
+  },
+  "appLockHelp": "A PIN to open Miscord after time away. While it's locked, notifications only say there's something new. Kept on this device.",
+  "@appLockHelp": {
+    "description": "Settings: the app lock."
+  },
+  "addHomeserverBots": "Add your homeserver's bots to channels: {bots}",
+  "@addHomeserverBots": {
+    "description": "A server's settings: {bots} is a list of bot names.",
+    "placeholders": {
+      "bots": {
+        "type": "Object"
+      }
+    }
+  },
+  "asYourDefault": "As your default",
+  "@asYourDefault": {
+    "description": "A notification setting: whatever your default is."
+  },
+  "howOftenSetting": "How often: {setting}",
+  "@howOftenSetting": {
+    "description": "A channel's menu: how often it notifies; {setting} is a choice in lowercase, as \"as your default\", \"every message\".",
+    "placeholders": {
+      "setting": {
+        "type": "Object"
+      }
+    }
+  },
+  "addsText": "Adds {text}",
+  "@addsText": {
+    "description": "A command in the message box: what it puts at the end of the message.",
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "discordMovePosts": "Posts in Discord that the server is moving. Each person types /⁠miscord there to get their own link, which only they see.",
+  "@discordMovePosts": {
+    "description": "Moving from Discord: /miscord is a command typed in Discord, kept as it is."
+  },
+  "discordMoveDms": "Discord can't reach your server for /⁠miscord (it has to be reachable from the internet), so the post says links come by DM.",
+  "@discordMoveDms": {
+    "description": "Moving from Discord: /miscord is a command typed in Discord, kept as it is."
+  },
+  "warnThem": "Warn them",
+  "@warnThem": {
+    "description": "AutoMod: what happens to a message that breaks a rule."
+  },
+  "oneALinePattern": "One a line: {example}",
+  "@oneALinePattern": {
+    "description": "AutoMod: patterns to block, one on each line; {example} is a regular expression.",
+    "placeholders": {
+      "example": {
+        "type": "Object"
+      }
+    }
+  },
+  "everyServer": "Every server",
+  "@everyServer": {
+    "description": "Invite settings: a rule for all servers (\"*\")."
+  },
+  "redditKeyHelp": "Make an \"installed app\" at reddit.com/prefs/apps (any redirect address will do) and paste the ID shown under its name. Installed apps have no secret. Reddit may ask you to apply for API access first.",
+  "@redditKeyHelp": {
+    "description": "Settings → link previews: getting a key from Reddit; the address is kept as it is."
+  },
+  "imgurKeyHelp": "Register an application at api.imgur.com/oauth2/addclient (\"without a callback URL\" is fine) and paste its Client ID. The client secret isn't needed.",
+  "@imgurKeyHelp": {
+    "description": "Settings → link previews: getting a key from Imgur; the address is kept as it is."
+  },
+  "keepRecoveryKey": "Keep it somewhere safe, like a password manager. With it you can read your encrypted messages on a new device. Miscord can't show it again.",
+  "@keepRecoveryKey": {
+    "description": "Secure backup: the recovery key just made."
+  },
+  "keepRecoveryKeyOrPassphrase": "Keep it somewhere safe, like a password manager. With it, or your passphrase, you can read your encrypted messages on a new device. Miscord can't show it again.",
+  "@keepRecoveryKeyOrPassphrase": {
+    "description": "Secure backup: the recovery key just made, with a passphrase set too."
+  },
+  "stopSharingYourScreen": "Stop sharing your screen",
+  "@stopSharingYourScreen": {
+    "description": "A call button."
+  },
+  "linksLikeThisBlocked": "Miscord doesn't open links like this.",
+  "@linksLikeThisBlocked": {
+    "description": "A link of a kind Miscord refuses to open."
+  },
+  "schemeLinksBlocked": "Miscord doesn't open {scheme}: links.",
+  "@schemeLinksBlocked": {
+    "description": "A link Miscord refuses to open; {scheme} is its kind, like \"javascript\".",
+    "placeholders": {
+      "scheme": {
+        "type": "Object"
+      }
+    }
+  },
+  "needsMicForVoice": "Miscord needs the microphone to record a voice message.",
+  "@needsMicForVoice": {
+    "description": "Asked for the microphone and refused."
+  },
+  "shortcodeChars": "Letters, numbers, _, - and + only",
+  "@shortcodeChars": {
+    "description": "An emoji shortcode with characters it can't have."
+  },
+  "sendLaterTitle": "Send later",
+  "@sendLaterTitle": {
+    "description": "Picking when a message is sent: the dialog's title."
+  },
+  "coreThatIsntAMiscordExport": "That isn't a Miscord export.",
+  "@coreThatIsntAMiscordExport": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatPassphraseDoesntOpenThisExport": "That passphrase doesn't open this export.",
+  "@coreThatPassphraseDoesntOpenThisExport": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatPollsCounterIsntASafe": "That poll's counter isn't a safe address.",
+  "@coreThatPollsCounterIsntASafe": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreLinkingDevicesNeedsAnAccountSigned": "Linking devices needs an account signed in through its server's page.",
+  "@coreLinkingDevicesNeedsAnAccountSigned": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreAPatternCanBe500Characters": "A pattern can be 500 characters at most.",
+  "@coreAPatternCanBe500Characters": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreWriteTheRulesNewcomersAgreeTo": "Write the rules newcomers agree to.",
+  "@coreWriteTheRulesNewcomersAgreeTo": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatLevel": "That level.",
+  "@coreThatLevel": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYourServerDoesntMakeCalendarFeeds": "Your server doesn't make calendar feeds.",
+  "@coreYourServerDoesntMakeCalendarFeeds": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYourServerCantMakeCallLinks": "Your server can't make call links.",
+  "@coreYourServerCantMakeCallLinks": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYourServerCantBringDiscordServers": "Your server can't bring Discord servers over.",
+  "@coreYourServerCantBringDiscordServers": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatIsntARoomsLink": "That isn't a room's link.",
+  "@coreThatIsntARoomsLink": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatRoomKeepsItsPacksTo": "That room keeps its packs to the people in it: join it to see them.",
+  "@coreThatRoomKeepsItsPacksTo": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreOnlyMessagesCanBeForwarded": "Only messages can be forwarded.",
+  "@coreOnlyMessagesCanBeForwarded": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatMessageIsEmpty": "That message is empty.",
+  "@coreThatMessageIsEmpty": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreTheirDeviceIsGone": "Their device is gone.",
+  "@coreTheirDeviceIsGone": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreNoneOfTheirDevicesCouldBe": "None of their devices could be reached.",
+  "@coreNoneOfTheirDevicesCouldBe": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYouMayNotInviteAnyoneInto": "You may not invite anyone into it.",
+  "@coreYouMayNotInviteAnyoneInto": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreTheyHaveNoIdentityToAcknowledge": "They have no identity to acknowledge.",
+  "@coreTheyHaveNoIdentityToAcknowledge": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "corePickATimeStillToCome": "Pick a time still to come for it to end.",
+  "@corePickATimeStillToCome": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreItsAlreadyYours": "It's already yours.",
+  "@coreItsAlreadyYours": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreOnlyTheServersOwnersCanHand": "Only the server's owners can hand it on.",
+  "@coreOnlyTheServersOwnersCanHand": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreAPollNeedsAQuestion": "A poll needs a question.",
+  "@coreAPollNeedsAQuestion": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatMessageHasAlreadyBeenSent": "That message has already been sent or cancelled.",
+  "@coreThatMessageHasAlreadyBeenSent": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThisMessageCantBeReadOn": "This message can't be read on this device, so it can only be sent now or cancelled.",
+  "@coreThisMessageCantBeReadOn": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "corePasteTheTokenFromYourListenbrainz": "Paste the token from your ListenBrainz settings.",
+  "@corePasteTheTokenFromYourListenbrainz": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreStartConnectingLastFmAgain": "Start connecting Last.fm again.",
+  "@coreStartConnectingLastFmAgain": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatTokenIsntOneTheServer": "That token isn't one the server knows.",
+  "@coreThatTokenIsntOneTheServer": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreAnEventNeedsAName": "An event needs a name.",
+  "@coreAnEventNeedsAName": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatEventIsGone": "That event is gone.",
+  "@coreThatEventIsGone": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatEventDoesntRepeat": "That event doesn't repeat.",
+  "@coreThatEventDoesntRepeat": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreATagHasTwoRrggbbColours": "A tag has two #rrggbb colours, or none.",
+  "@coreATagHasTwoRrggbbColours": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreAServerCantBeMutedFor": "A server can't be muted for everyone.",
+  "@coreAServerCantBeMutedFor": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreAnAddressIsUpTo64": "An address is up to 64 letters, digits, dots, dashes and underscores.",
+  "@coreAnAddressIsUpTo64": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreSettingsAreAJsonObject": "Settings are a JSON object.",
+  "@coreSettingsAreAJsonObject": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThisServerHasNoRulesTo": "This server has no rules to agree to.",
+  "@coreThisServerHasNoRulesTo": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYouCantTimeOutSomeoneYou": "You can't time out someone you don't outrank.",
+  "@coreYouCantTimeOutSomeoneYou": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreARoleNeedsAName": "A role needs a name.",
+  "@coreARoleNeedsAName": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreOnlyTheServersOwnersCanDelete": "Only the server's owners can delete it.",
+  "@coreOnlyTheServersOwnersCanDelete": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatServerIsntInTheList": "That server isn't in the list.",
+  "@coreThatServerIsntInTheList": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatServerHasNoTag": "That server has no tag.",
+  "@coreThatServerHasNoTag": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreOnlyFriendsCanJoinEachOthers": "Only friends can join each other's games.",
+  "@coreOnlyFriendsCanJoinEachOthers": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreTheyCantBeJoinedRightNow": "They can't be joined right now.",
+  "@coreTheyCantBeJoinedRightNow": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreTheirMiscordDidntAnswer": "Their Miscord didn't answer.",
+  "@coreTheirMiscordDidntAnswer": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatsThisAccount": "That's this account.",
+  "@coreThatsThisAccount": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYoureAlwaysWithYourself": "You're always with yourself.",
+  "@coreYoureAlwaysWithYourself": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYouCantBlockYourself": "You can't block yourself.",
+  "@coreYouCantBlockYourself": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "corePickAnyoneNobodyOrThePeople": "Pick anyone, nobody, or the people and servers allowed.",
+  "@corePickAnyoneNobodyOrThePeople": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreNobodyAskedToComeIn": "Nobody asked to come in.",
+  "@coreNobodyAskedToComeIn": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYourServerCantCountAnonymousVotes": "Your server can't count anonymous votes.",
+  "@coreYourServerCantCountAnonymousVotes": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreThatPollHasntBeenSentYet": "That poll hasn't been sent yet.",
+  "@coreThatPollHasntBeenSentYet": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreItWasntUpgraded": "It wasn't upgraded.",
+  "@coreItWasntUpgraded": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreYouCantUpgradeIt": "You can't upgrade it.",
+  "@coreYouCantUpgradeIt": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreCouldntEncrypt": "Couldn't encrypt.",
+  "@coreCouldntEncrypt": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "coreTooShortHoldToRecord": "Too short: hold to record.",
+  "@coreTooShortHoldToRecord": {
+    "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
   }
 }

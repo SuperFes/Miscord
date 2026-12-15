@@ -1356,7 +1356,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             leading: Icon(Icons.smart_toy_outlined, color: c.textMuted),
             title: Text(context.l.bots, style: TextStyle(color: c.text)),
             subtitle: Text(
-              'Add your homeserver\'s bots to channels: ${_bots.map((b) => b.name).join(', ')}',
+              context.l.addHomeserverBots(_bots.map((b) => b.name).join(', ')),
               style: TextStyle(color: c.textMuted, fontSize: 12),
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),

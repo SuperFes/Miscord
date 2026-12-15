@@ -174,12 +174,8 @@ class _InviteViewState extends State<InviteView> {
                                 Expanded(
                                   child: Text(
                                     invite.filtered
-                                        ? 'Held back: your invite settings don\'t let ${inviter ?? 'them'} invite '
-                                              'you, but your homeserver passed it on. Their picture stays hidden '
-                                              'until you accept, and nothing happens unless you do.'
-                                        : 'A message request: you don\'t share a server or a room with '
-                                              '${inviter ?? 'them'}. Their picture stays hidden until you accept, '
-                                              'and nothing happens unless you do.',
+                                        ? context.l.inviteHeldBack(inviter ?? context.l.themPerson)
+                                        : context.l.messageRequestNote(inviter ?? context.l.themPerson),
                                     style: TextStyle(color: c.text, fontSize: 13, height: 1.35),
                                   ),
                                 ),

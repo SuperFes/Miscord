@@ -961,7 +961,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 style: TextStyle(color: c.text),
               ),
               subtitle: Text(
-                '${_count(h.messages, words.nMessages).ifEmpty('No messages')}${h.complete ? '' : ', the later ones'}',
+                '${_count(h.messages, words.nMessages).ifEmpty(context.l.noMessages)}${h.complete ? '' : context.l.theLaterOnes}',
                 style: TextStyle(color: c.textMuted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

@@ -1,0 +1,123 @@
+/// The core's fixed error messages, each to the app's words for it, so
+/// what the core says reaches the screen in the app's language. Its
+/// English text is the code: test/core_errors_test.dart checks every one
+/// in ../core is here.
+///
+/// Made from ../core by hand-run tooling; add a line for a new one.
+library;
+
+import 'l10n.dart';
+
+const Map<String, String Function(L)> coreErrors = {
+  'A pattern can be 500 characters at most.': _coreAPatternCanBe500Characters,
+  'A poll needs a question.': _coreAPollNeedsAQuestion,
+  'Linking devices needs an account signed in through its server\'s page.': _coreLinkingDevicesNeedsAnAccountSigned,
+  'Only friends can join each other\'s games': _coreOnlyFriendsCanJoinEachOthers,
+  'Only messages can be forwarded.': _coreOnlyMessagesCanBeForwarded,
+  'Paste the token from your ListenBrainz settings': _corePasteTheTokenFromYourListenbrainz,
+  'Pick a time still to come for it to end.': _corePickATimeStillToCome,
+  'Pick anyone, nobody, or the people and servers allowed.': _corePickAnyoneNobodyOrThePeople,
+  'Start connecting Last.fm again': _coreStartConnectingLastFmAgain,
+  'That isn\'t a Miscord export.': _coreThatIsntAMiscordExport,
+  'That message has already been sent or cancelled.': _coreThatMessageHasAlreadyBeenSent,
+  'That message is empty.': _coreThatMessageIsEmpty,
+  'That passphrase doesn\'t open this export.': _coreThatPassphraseDoesntOpenThisExport,
+  'That poll hasn\'t been sent yet.': _coreThatPollHasntBeenSentYet,
+  'That poll\'s counter isn\'t a safe address.': _coreThatPollsCounterIsntASafe,
+  'That token isn\'t one the server knows': _coreThatTokenIsntOneTheServer,
+  'Their Miscord didn\'t answer': _coreTheirMiscordDidntAnswer,
+  'They can\'t be joined right now': _coreTheyCantBeJoinedRightNow,
+  'They have no identity to acknowledge.': _coreTheyHaveNoIdentityToAcknowledge,
+  'This message can\'t be read on this device, so it can only be sent now or cancelled.': _coreThisMessageCantBeReadOn,
+  'This server has no rules to agree to.': _coreThisServerHasNoRulesTo,
+  'Too short: hold to record.': _coreTooShortHoldToRecord,
+  'Write the rules newcomers agree to.': _coreWriteTheRulesNewcomersAgreeTo,
+  'Your server can\'t bring Discord servers over.': _coreYourServerCantBringDiscordServers,
+  'Your server can\'t count anonymous votes.': _coreYourServerCantCountAnonymousVotes,
+  'Your server can\'t make call links.': _coreYourServerCantMakeCallLinks,
+  'Your server doesn\'t make calendar feeds.': _coreYourServerDoesntMakeCalendarFeeds,
+  'a role needs a name': _coreARoleNeedsAName,
+  'a server can\'t be muted for everyone': _coreAServerCantBeMutedFor,
+  'a tag has two #rrggbb colours, or none': _coreATagHasTwoRrggbbColours,
+  'an address is up to 64 letters, digits, dots, dashes and underscores': _coreAnAddressIsUpTo64,
+  'an event needs a name': _coreAnEventNeedsAName,
+  'couldn\'t encrypt': _coreCouldntEncrypt,
+  'it has to end after it starts': _itHasToEndAfterIt,
+  'it wasn\'t upgraded': _coreItWasntUpgraded,
+  'it\'s already yours': _coreItsAlreadyYours,
+  'nobody asked to come in': _coreNobodyAskedToComeIn,
+  'none of their devices could be reached': _coreNoneOfTheirDevicesCouldBe,
+  'only the server\'s owners can delete it': _coreOnlyTheServersOwnersCanDelete,
+  'only the server\'s owners can hand it on': _coreOnlyTheServersOwnersCanHand,
+  'settings are a JSON object': _coreSettingsAreAJsonObject,
+  'that event doesn\'t repeat': _coreThatEventDoesntRepeat,
+  'that event is gone': _coreThatEventIsGone,
+  'that isn\'t a room\'s link': _coreThatIsntARoomsLink,
+  'that level': _coreThatLevel,
+  'that room keeps its packs to the people in it: join it to see them': _coreThatRoomKeepsItsPacksTo,
+  'that server has no tag': _coreThatServerHasNoTag,
+  'that server isn\'t in the list': _coreThatServerIsntInTheList,
+  'that\'s this account': _coreThatsThisAccount,
+  'their device is gone': _coreTheirDeviceIsGone,
+  'you can\'t block yourself': _coreYouCantBlockYourself,
+  'you can\'t time out someone you don\'t outrank': _coreYouCantTimeOutSomeoneYou,
+  'you can\'t upgrade it': _coreYouCantUpgradeIt,
+  'you may not invite anyone into it': _coreYouMayNotInviteAnyoneInto,
+  'you\'re always with yourself': _coreYoureAlwaysWithYourself,
+};
+
+String _coreAPatternCanBe500Characters(L l) => l.coreAPatternCanBe500Characters;
+String _coreAPollNeedsAQuestion(L l) => l.coreAPollNeedsAQuestion;
+String _coreARoleNeedsAName(L l) => l.coreARoleNeedsAName;
+String _coreAServerCantBeMutedFor(L l) => l.coreAServerCantBeMutedFor;
+String _coreATagHasTwoRrggbbColours(L l) => l.coreATagHasTwoRrggbbColours;
+String _coreAnAddressIsUpTo64(L l) => l.coreAnAddressIsUpTo64;
+String _coreAnEventNeedsAName(L l) => l.coreAnEventNeedsAName;
+String _coreCouldntEncrypt(L l) => l.coreCouldntEncrypt;
+String _coreItWasntUpgraded(L l) => l.coreItWasntUpgraded;
+String _coreItsAlreadyYours(L l) => l.coreItsAlreadyYours;
+String _coreLinkingDevicesNeedsAnAccountSigned(L l) => l.coreLinkingDevicesNeedsAnAccountSigned;
+String _coreNobodyAskedToComeIn(L l) => l.coreNobodyAskedToComeIn;
+String _coreNoneOfTheirDevicesCouldBe(L l) => l.coreNoneOfTheirDevicesCouldBe;
+String _coreOnlyFriendsCanJoinEachOthers(L l) => l.coreOnlyFriendsCanJoinEachOthers;
+String _coreOnlyMessagesCanBeForwarded(L l) => l.coreOnlyMessagesCanBeForwarded;
+String _coreOnlyTheServersOwnersCanDelete(L l) => l.coreOnlyTheServersOwnersCanDelete;
+String _coreOnlyTheServersOwnersCanHand(L l) => l.coreOnlyTheServersOwnersCanHand;
+String _corePasteTheTokenFromYourListenbrainz(L l) => l.corePasteTheTokenFromYourListenbrainz;
+String _corePickATimeStillToCome(L l) => l.corePickATimeStillToCome;
+String _corePickAnyoneNobodyOrThePeople(L l) => l.corePickAnyoneNobodyOrThePeople;
+String _coreSettingsAreAJsonObject(L l) => l.coreSettingsAreAJsonObject;
+String _coreStartConnectingLastFmAgain(L l) => l.coreStartConnectingLastFmAgain;
+String _coreThatEventDoesntRepeat(L l) => l.coreThatEventDoesntRepeat;
+String _coreThatEventIsGone(L l) => l.coreThatEventIsGone;
+String _coreThatIsntAMiscordExport(L l) => l.coreThatIsntAMiscordExport;
+String _coreThatIsntARoomsLink(L l) => l.coreThatIsntARoomsLink;
+String _coreThatLevel(L l) => l.coreThatLevel;
+String _coreThatMessageHasAlreadyBeenSent(L l) => l.coreThatMessageHasAlreadyBeenSent;
+String _coreThatMessageIsEmpty(L l) => l.coreThatMessageIsEmpty;
+String _coreThatPassphraseDoesntOpenThisExport(L l) => l.coreThatPassphraseDoesntOpenThisExport;
+String _coreThatPollHasntBeenSentYet(L l) => l.coreThatPollHasntBeenSentYet;
+String _coreThatPollsCounterIsntASafe(L l) => l.coreThatPollsCounterIsntASafe;
+String _coreThatRoomKeepsItsPacksTo(L l) => l.coreThatRoomKeepsItsPacksTo;
+String _coreThatServerHasNoTag(L l) => l.coreThatServerHasNoTag;
+String _coreThatServerIsntInTheList(L l) => l.coreThatServerIsntInTheList;
+String _coreThatTokenIsntOneTheServer(L l) => l.coreThatTokenIsntOneTheServer;
+String _coreThatsThisAccount(L l) => l.coreThatsThisAccount;
+String _coreTheirDeviceIsGone(L l) => l.coreTheirDeviceIsGone;
+String _coreTheirMiscordDidntAnswer(L l) => l.coreTheirMiscordDidntAnswer;
+String _coreTheyCantBeJoinedRightNow(L l) => l.coreTheyCantBeJoinedRightNow;
+String _coreTheyHaveNoIdentityToAcknowledge(L l) => l.coreTheyHaveNoIdentityToAcknowledge;
+String _coreThisMessageCantBeReadOn(L l) => l.coreThisMessageCantBeReadOn;
+String _coreThisServerHasNoRulesTo(L l) => l.coreThisServerHasNoRulesTo;
+String _coreTooShortHoldToRecord(L l) => l.coreTooShortHoldToRecord;
+String _coreWriteTheRulesNewcomersAgreeTo(L l) => l.coreWriteTheRulesNewcomersAgreeTo;
+String _coreYouCantBlockYourself(L l) => l.coreYouCantBlockYourself;
+String _coreYouCantTimeOutSomeoneYou(L l) => l.coreYouCantTimeOutSomeoneYou;
+String _coreYouCantUpgradeIt(L l) => l.coreYouCantUpgradeIt;
+String _coreYouMayNotInviteAnyoneInto(L l) => l.coreYouMayNotInviteAnyoneInto;
+String _coreYourServerCantBringDiscordServers(L l) => l.coreYourServerCantBringDiscordServers;
+String _coreYourServerCantCountAnonymousVotes(L l) => l.coreYourServerCantCountAnonymousVotes;
+String _coreYourServerCantMakeCallLinks(L l) => l.coreYourServerCantMakeCallLinks;
+String _coreYourServerDoesntMakeCalendarFeeds(L l) => l.coreYourServerDoesntMakeCalendarFeeds;
+String _coreYoureAlwaysWithYourself(L l) => l.coreYoureAlwaysWithYourself;
+String _itHasToEndAfterIt(L l) => l.itHasToEndAfterIt;

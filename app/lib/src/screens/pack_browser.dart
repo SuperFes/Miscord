@@ -542,7 +542,7 @@ class _PackPageState extends State<_PackPage> {
                           style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 18),
                         ),
                         Text(
-                          '${mine ? 'Your own' : found.roomName} · ${packSummary(pack)}',
+                          '${mine ? context.l.yourOwnPack : found.roomName} · ${packSummary(pack)}',
                           style: TextStyle(color: c.textMuted, fontSize: 13),
                         ),
                       ],

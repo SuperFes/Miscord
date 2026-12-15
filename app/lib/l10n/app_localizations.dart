@@ -2613,7 +2613,7 @@ abstract class L {
   /// **'When a friend plays a game, listens to music or joins a voice channel, it shows here.'**
   String get whenAFriendPlaysAGame;
 
-  /// In lib/src/widgets/active_now.dart.
+  /// A session: in use right now.
   ///
   /// In en, this message translates to:
   /// **'Active now'**
@@ -6317,7 +6317,7 @@ abstract class L {
   /// **'Stop searching'**
   String get stopSearching;
 
-  /// In lib/src/screens/archive_reader.dart.
+  /// A conversation in an export: nothing in it.
   ///
   /// In en, this message translates to:
   /// **'No messages'**
@@ -14326,6 +14326,552 @@ abstract class L {
   /// In en, this message translates to:
   /// **'They and the room see it'**
   String get theyAndTheRoomSeeIt;
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined the server.'**
+  String welcome1(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}. Say hi!'**
+  String welcome2(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} just showed up.'**
+  String welcome3(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hopped in.'**
+  String welcome4(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone, welcome {name}!'**
+  String welcome5(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is here.'**
+  String welcome6(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to see you, {name}.'**
+  String welcome7(Object name);
+
+  /// One of the ways someone who joined is greeted in a channel; {name} is theirs. Any friendly line will do.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} just landed.'**
+  String welcome8(Object name);
+
+  /// An invite your invite settings held back; {inviter} is who sent it, or "them".
+  ///
+  /// In en, this message translates to:
+  /// **'Held back: your invite settings don\'t let {inviter} invite you, but your homeserver passed it on. Their picture stays hidden until you accept, and nothing happens unless you do.'**
+  String inviteHeldBack(Object inviter);
+
+  /// An invite from someone you share nothing with; {inviter} is who sent it, or "them".
+  ///
+  /// In en, this message translates to:
+  /// **'A message request: you don\'t share a server or a room with {inviter}. Their picture stays hidden until you accept, and nothing happens unless you do.'**
+  String messageRequestNote(Object inviter);
+
+  /// Who, when their name isn't known: as in "you don't share a server with them".
+  ///
+  /// In en, this message translates to:
+  /// **'them'**
+  String get themPerson;
+
+  /// A session not used in a long while.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Inactive for 1 month} other{Inactive for {count} months}}'**
+  String inactiveForMonths(int count);
+
+  /// An emoji pack: yours, rather than a room's.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own'**
+  String get yourOwnPack;
+
+  /// After a count of messages in an export: only the newer ones were kept.
+  ///
+  /// In en, this message translates to:
+  /// **', the later ones'**
+  String get theLaterOnes;
+
+  /// Settings → message header, on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a piece by its handle to move it; switch it off to leave it out. Your phones share this; computers keep their own.'**
+  String get headerOrderHelpPhone;
+
+  /// Settings → message header, on a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a piece by its handle to move it; switch it off to leave it out. Your computers share this; phones keep their own.'**
+  String get headerOrderHelpComputer;
+
+  /// Settings: the app lock, where the device has a fingerprint or face reader.
+  ///
+  /// In en, this message translates to:
+  /// **'A PIN, fingerprint or face to open Miscord after time away. While it\'s locked, notifications only say there\'s something new. Kept on this device.'**
+  String get appLockHelpBiometric;
+
+  /// Settings: the app lock.
+  ///
+  /// In en, this message translates to:
+  /// **'A PIN to open Miscord after time away. While it\'s locked, notifications only say there\'s something new. Kept on this device.'**
+  String get appLockHelp;
+
+  /// A server's settings: {bots} is a list of bot names.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your homeserver\'s bots to channels: {bots}'**
+  String addHomeserverBots(Object bots);
+
+  /// A notification setting: whatever your default is.
+  ///
+  /// In en, this message translates to:
+  /// **'As your default'**
+  String get asYourDefault;
+
+  /// A channel's menu: how often it notifies; {setting} is a choice in lowercase, as "as your default", "every message".
+  ///
+  /// In en, this message translates to:
+  /// **'How often: {setting}'**
+  String howOftenSetting(Object setting);
+
+  /// A command in the message box: what it puts at the end of the message.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {text}'**
+  String addsText(Object text);
+
+  /// Moving from Discord: /miscord is a command typed in Discord, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts in Discord that the server is moving. Each person types /⁠miscord there to get their own link, which only they see.'**
+  String get discordMovePosts;
+
+  /// Moving from Discord: /miscord is a command typed in Discord, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Discord can\'t reach your server for /⁠miscord (it has to be reachable from the internet), so the post says links come by DM.'**
+  String get discordMoveDms;
+
+  /// AutoMod: what happens to a message that breaks a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn them'**
+  String get warnThem;
+
+  /// AutoMod: patterns to block, one on each line; {example} is a regular expression.
+  ///
+  /// In en, this message translates to:
+  /// **'One a line: {example}'**
+  String oneALinePattern(Object example);
+
+  /// Invite settings: a rule for all servers ("*").
+  ///
+  /// In en, this message translates to:
+  /// **'Every server'**
+  String get everyServer;
+
+  /// Settings → link previews: getting a key from Reddit; the address is kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an \"installed app\" at reddit.com/prefs/apps (any redirect address will do) and paste the ID shown under its name. Installed apps have no secret. Reddit may ask you to apply for API access first.'**
+  String get redditKeyHelp;
+
+  /// Settings → link previews: getting a key from Imgur; the address is kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Register an application at api.imgur.com/oauth2/addclient (\"without a callback URL\" is fine) and paste its Client ID. The client secret isn\'t needed.'**
+  String get imgurKeyHelp;
+
+  /// Secure backup: the recovery key just made.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it somewhere safe, like a password manager. With it you can read your encrypted messages on a new device. Miscord can\'t show it again.'**
+  String get keepRecoveryKey;
+
+  /// Secure backup: the recovery key just made, with a passphrase set too.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it somewhere safe, like a password manager. With it, or your passphrase, you can read your encrypted messages on a new device. Miscord can\'t show it again.'**
+  String get keepRecoveryKeyOrPassphrase;
+
+  /// A call button.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing your screen'**
+  String get stopSharingYourScreen;
+
+  /// A link of a kind Miscord refuses to open.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord doesn\'t open links like this.'**
+  String get linksLikeThisBlocked;
+
+  /// A link Miscord refuses to open; {scheme} is its kind, like "javascript".
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord doesn\'t open {scheme}: links.'**
+  String schemeLinksBlocked(Object scheme);
+
+  /// Asked for the microphone and refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord needs the microphone to record a voice message.'**
+  String get needsMicForVoice;
+
+  /// An emoji shortcode with characters it can't have.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, numbers, _, - and + only'**
+  String get shortcodeChars;
+
+  /// Picking when a message is sent: the dialog's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Send later'**
+  String get sendLaterTitle;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a Miscord export.'**
+  String get coreThatIsntAMiscordExport;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That passphrase doesn\'t open this export.'**
+  String get coreThatPassphraseDoesntOpenThisExport;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That poll\'s counter isn\'t a safe address.'**
+  String get coreThatPollsCounterIsntASafe;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Linking devices needs an account signed in through its server\'s page.'**
+  String get coreLinkingDevicesNeedsAnAccountSigned;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'A pattern can be 500 characters at most.'**
+  String get coreAPatternCanBe500Characters;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Write the rules newcomers agree to.'**
+  String get coreWriteTheRulesNewcomersAgreeTo;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That level.'**
+  String get coreThatLevel;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Your server doesn\'t make calendar feeds.'**
+  String get coreYourServerDoesntMakeCalendarFeeds;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Your server can\'t make call links.'**
+  String get coreYourServerCantMakeCallLinks;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Your server can\'t bring Discord servers over.'**
+  String get coreYourServerCantBringDiscordServers;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a room\'s link.'**
+  String get coreThatIsntARoomsLink;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That room keeps its packs to the people in it: join it to see them.'**
+  String get coreThatRoomKeepsItsPacksTo;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Only messages can be forwarded.'**
+  String get coreOnlyMessagesCanBeForwarded;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That message is empty.'**
+  String get coreThatMessageIsEmpty;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Their device is gone.'**
+  String get coreTheirDeviceIsGone;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'None of their devices could be reached.'**
+  String get coreNoneOfTheirDevicesCouldBe;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'You may not invite anyone into it.'**
+  String get coreYouMayNotInviteAnyoneInto;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'They have no identity to acknowledge.'**
+  String get coreTheyHaveNoIdentityToAcknowledge;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time still to come for it to end.'**
+  String get corePickATimeStillToCome;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s already yours.'**
+  String get coreItsAlreadyYours;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Only the server\'s owners can hand it on.'**
+  String get coreOnlyTheServersOwnersCanHand;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'A poll needs a question.'**
+  String get coreAPollNeedsAQuestion;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That message has already been sent or cancelled.'**
+  String get coreThatMessageHasAlreadyBeenSent;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'This message can\'t be read on this device, so it can only be sent now or cancelled.'**
+  String get coreThisMessageCantBeReadOn;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the token from your ListenBrainz settings.'**
+  String get corePasteTheTokenFromYourListenbrainz;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Start connecting Last.fm again.'**
+  String get coreStartConnectingLastFmAgain;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That token isn\'t one the server knows.'**
+  String get coreThatTokenIsntOneTheServer;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'An event needs a name.'**
+  String get coreAnEventNeedsAName;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That event is gone.'**
+  String get coreThatEventIsGone;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That event doesn\'t repeat.'**
+  String get coreThatEventDoesntRepeat;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'A tag has two #rrggbb colours, or none.'**
+  String get coreATagHasTwoRrggbbColours;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'A server can\'t be muted for everyone.'**
+  String get coreAServerCantBeMutedFor;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'An address is up to 64 letters, digits, dots, dashes and underscores.'**
+  String get coreAnAddressIsUpTo64;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Settings are a JSON object.'**
+  String get coreSettingsAreAJsonObject;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no rules to agree to.'**
+  String get coreThisServerHasNoRulesTo;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t time out someone you don\'t outrank.'**
+  String get coreYouCantTimeOutSomeoneYou;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'A role needs a name.'**
+  String get coreARoleNeedsAName;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Only the server\'s owners can delete it.'**
+  String get coreOnlyTheServersOwnersCanDelete;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That server isn\'t in the list.'**
+  String get coreThatServerIsntInTheList;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That server has no tag.'**
+  String get coreThatServerHasNoTag;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Only friends can join each other\'s games.'**
+  String get coreOnlyFriendsCanJoinEachOthers;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t be joined right now.'**
+  String get coreTheyCantBeJoinedRightNow;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Their Miscord didn\'t answer.'**
+  String get coreTheirMiscordDidntAnswer;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s this account.'**
+  String get coreThatsThisAccount;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re always with yourself.'**
+  String get coreYoureAlwaysWithYourself;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t block yourself.'**
+  String get coreYouCantBlockYourself;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Pick anyone, nobody, or the people and servers allowed.'**
+  String get corePickAnyoneNobodyOrThePeople;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody asked to come in.'**
+  String get coreNobodyAskedToComeIn;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Your server can\'t count anonymous votes.'**
+  String get coreYourServerCantCountAnonymousVotes;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'That poll hasn\'t been sent yet.'**
+  String get coreThatPollHasntBeenSentYet;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'It wasn\'t upgraded.'**
+  String get coreItWasntUpgraded;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t upgrade it.'**
+  String get coreYouCantUpgradeIt;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t encrypt.'**
+  String get coreCouldntEncrypt;
+
+  /// An error from Miscord's core, shown as a sentence on its own or after "Couldn't …:".
+  ///
+  /// In en, this message translates to:
+  /// **'Too short: hold to record.'**
+  String get coreTooShortHoldToRecord;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

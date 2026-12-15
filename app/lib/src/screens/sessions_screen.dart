@@ -404,9 +404,9 @@ class _SessionTile extends StatelessWidget {
     };
     final details = [
       if (device.current)
-        'Active now'
+        context.l.activeNow
       else if (inactive)
-        'Inactive for ${away!.inDays ~/ 30} months'
+        context.l.inactiveForMonths(away!.inDays ~/ 30)
       else if (seen != null)
         context.l.lastActive(ago(context, seen)),
       ?device.lastSeenIp,

@@ -148,29 +148,29 @@ class _OpenRoom {
   });
 
   /// Friends, from Home.
-  const _OpenRoom.friends() : this(roomId: '', name: 'Friends', kind: TimelineKind.standalone, friends: true);
+  _OpenRoom.friends() : this(roomId: '', name: words.friends, kind: TimelineKind.standalone, friends: true);
 
   /// Every server's events, from Home.
-  const _OpenRoom.upcoming() : this(roomId: '', name: 'Upcoming', kind: TimelineKind.standalone, upcoming: true);
+  _OpenRoom.upcoming() : this(roomId: '', name: words.upcoming, kind: TimelineKind.standalone, upcoming: true);
 
   /// A server's events; [roomId] is the server's ID.
-  const _OpenRoom.events(String server)
-    : this(roomId: server, name: 'Events', kind: TimelineKind.standalone, serverId: server, events: true);
+  _OpenRoom.events(String server)
+    : this(roomId: server, name: words.events, kind: TimelineKind.standalone, serverId: server, events: true);
 
   /// Every unread message, from Home.
-  const _OpenRoom.unreads() : this(roomId: '', name: 'Catch up', kind: TimelineKind.standalone, unreads: true);
+  _OpenRoom.unreads() : this(roomId: '', name: words.catchUp, kind: TimelineKind.standalone, unreads: true);
 
   /// Messages saved for later.
-  const _OpenRoom.saved() : this(roomId: '', name: 'Saved', kind: TimelineKind.standalone, saved: true);
+  _OpenRoom.saved() : this(roomId: '', name: words.saved, kind: TimelineKind.standalone, saved: true);
 
   /// A server's guide; [roomId] is the server's ID.
-  const _OpenRoom.guide(String server)
-    : this(roomId: server, name: 'Server Guide', kind: TimelineKind.standalone, serverId: server, guide: true);
+  _OpenRoom.guide(String server)
+    : this(roomId: server, name: words.serverGuide2, kind: TimelineKind.standalone, serverId: server, guide: true);
 
   /// The mentions inbox for a server, or for everything; [roomId] is the
   /// server's ID or [_allMentions].
-  const _OpenRoom.mentions(String scope)
-    : this(roomId: scope, name: 'Mentions', kind: TimelineKind.standalone, mentions: true);
+  _OpenRoom.mentions(String scope)
+    : this(roomId: scope, name: words.mentions, kind: TimelineKind.standalone, mentions: true);
 
   final String roomId;
   final String name;
@@ -339,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openCatchUp() {
     _welcomeAway = null;
-    _openRoom(const _OpenRoom.unreads());
+    _openRoom(_OpenRoom.unreads());
   }
 
   late final AppLifecycleListener _lifecycle;
@@ -849,13 +849,15 @@ class _HomeScreenState extends State<HomeScreen> {
       case PlaceView.mentions:
         _openRoom(_OpenRoom.mentions(server ?? _allMentions));
       case PlaceView.unreads when server == null:
-        _openRoom(const _OpenRoom.unreads());
+        _openRoom(_OpenRoom.unreads());
       case PlaceView.guide when server != null:
         _openRoom(_OpenRoom.guide(server));
       case PlaceView.events when server != null:
         _openRoom(_OpenRoom.events(server));
       case PlaceView.activity when server != null:
-        _openRoom(_OpenRoom(roomId: server, name: 'Activity', kind: TimelineKind.serverActivity, serverId: server));
+        _openRoom(
+          _OpenRoom(roomId: server, name: context.l.activity, kind: TimelineKind.serverActivity, serverId: server),
+        );
       case PlaceView.room when place.room != null:
         if (!_knowsRoom(place.room!)) return;
         _openRoomById(place.room!);
@@ -3266,7 +3268,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
-            name: 'Activity',
+            name: context.l.activity,
             kind: TimelineKind.serverActivity,
             serverId: server.spaceId,
           ),
@@ -3282,10 +3284,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ? null
           : _inviteId ?? _room?.roomId,
       friendsSelected: _room?.friends ?? false,
-      onFriends: () => _openRoom(const _OpenRoom.friends()),
+      onFriends: () => _openRoom(_OpenRoom.friends()),
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
-      onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
+      onMentions: () => _openRoom(_OpenRoom.mentions(_allMentions)),
       unreadsSelected: _room?.unreads ?? false,
       unreadRooms: _unreadRooms.length,
       onUnreads: _openCatchUp,
@@ -3299,9 +3301,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _ => null,
       },
       savedSelected: _room?.saved ?? false,
-      onSaved: () => _openRoom(const _OpenRoom.saved()),
+      onSaved: () => _openRoom(_OpenRoom.saved()),
       upcomingSelected: _room?.upcoming ?? false,
-      onUpcoming: () => _openRoom(const _OpenRoom.upcoming()),
+      onUpcoming: () => _openRoom(_OpenRoom.upcoming()),
       onSearch: mobile ? () => _searchPage(null) : null,
       onOpen: _openHomeRoom,
       onInvite: _showInvite,

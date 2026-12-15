@@ -209,13 +209,7 @@ class _DiscordMoveDialogState extends State<DiscordMoveDialog> {
           if (others > 0) note('and $others more'),
         ],
         heading(context.l.tellEveryone),
-        note(
-          moved.commands
-              ? 'Posts in Discord that the server is moving. Each person types /\u2060miscord there to get their own '
-                    'link, which only they see.'
-              : 'Discord can\'t reach your server for /\u2060miscord (it has to be reachable from the internet), so the '
-                    'post says links come by DM.',
-        ),
+        note(moved.commands ? context.l.discordMovePosts : context.l.discordMoveDms),
         const SizedBox(height: 8),
         Row(
           children: [

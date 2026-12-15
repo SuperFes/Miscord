@@ -791,7 +791,7 @@ class _MessageTileState extends State<MessageTile> {
           label: context.l.selectAll,
           onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
         ),
-        for (final action in actions.where((a) => a.label != 'Copy text'))
+        for (final action in actions.where((a) => a.label != context.l.copyText))
           ContextMenuButtonItem(label: action.label, onPressed: () => close(action.onTap)),
       ],
     );
@@ -2431,21 +2431,21 @@ class _SystemLine extends StatelessWidget {
 }
 
 /// Ways to greet someone who joined, as Discord's system channel varies
-/// them; `{}` is their name.
-const welcomeLines = [
-  '{} joined the server.',
-  'Welcome, {}. Say hi!',
-  '{} just showed up.',
-  '{} hopped in.',
-  'Everyone, welcome {}!',
-  '{} is here.',
-  'Good to see you, {}.',
-  '{} just landed.',
+/// them.
+List<String Function(String name)> get welcomeLines => [
+  words.welcome1,
+  words.welcome2,
+  words.welcome3,
+  words.welcome4,
+  words.welcome5,
+  words.welcome6,
+  words.welcome7,
+  words.welcome8,
 ];
 
 /// The greeting for someone who joined at [seed] (their join's time), the
 /// same each time it's drawn.
-String welcomeLine(String name, int seed) => welcomeLines[seed % welcomeLines.length].replaceFirst('{}', name);
+String welcomeLine(String name, int seed) => welcomeLines[seed % welcomeLines.length](name);
 
 /// A warning about who really sent a message: red to be suspicious of,
 /// grey when it just can't be proven. Says why on hover, or on a tap.

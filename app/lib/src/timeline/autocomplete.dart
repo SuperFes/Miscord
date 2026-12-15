@@ -94,9 +94,9 @@ class CommandSuggestion extends Suggestion {
 /// The commands the core carries out, as on Discord and IRC.
 List<CommandSuggestion> get commands => [
   CommandSuggestion('me', '/me action', words.sayWhatYoureDoingSamWaves),
-  CommandSuggestion('shrug', '/shrug message', 'Adds ¯\\_(ツ)_/¯'),
-  CommandSuggestion('tableflip', '/tableflip message', 'Adds (╯°□°)╯︵ ┻━┻'),
-  CommandSuggestion('unflip', '/unflip message', 'Adds ┬─┬ノ( º _ ºノ)'),
+  CommandSuggestion('shrug', '/shrug message', words.addsText('¯\\_(ツ)_/¯')),
+  CommandSuggestion('tableflip', '/tableflip message', words.addsText('(╯°□°)╯︵ ┻━┻')),
+  CommandSuggestion('unflip', '/unflip message', words.addsText('┬─┬ノ( º _ ºノ)')),
   CommandSuggestion('spoiler', '/spoiler message', words.hidesTheWholeMessageUntilIts),
   CommandSuggestion('confetti', '/confetti message', words.sendsItWithConfetti),
   CommandSuggestion('fireworks', '/fireworks message', words.sendsItWithFireworks),

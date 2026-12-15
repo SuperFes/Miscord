@@ -516,7 +516,7 @@ class _ScreenButtonState extends State<ScreenButton> {
         tooltip: on
             ? soundError != null
                   ? context.l.stopSharingYourScreenItsSound(soundError)
-                  : 'Stop sharing your screen'
+                  : context.l.stopSharingYourScreen
             : error != null
             ? context.l.couldntShareYourScreen(errorText(error))
             : context.l.shareYourScreen2,

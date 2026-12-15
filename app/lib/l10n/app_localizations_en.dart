@@ -9027,4 +9027,359 @@ class LEn extends L {
 
   @override
   String get theyAndTheRoomSeeIt => 'They and the room see it';
+
+  @override
+  String welcome1(Object name) {
+    return '$name joined the server.';
+  }
+
+  @override
+  String welcome2(Object name) {
+    return 'Welcome, $name. Say hi!';
+  }
+
+  @override
+  String welcome3(Object name) {
+    return '$name just showed up.';
+  }
+
+  @override
+  String welcome4(Object name) {
+    return '$name hopped in.';
+  }
+
+  @override
+  String welcome5(Object name) {
+    return 'Everyone, welcome $name!';
+  }
+
+  @override
+  String welcome6(Object name) {
+    return '$name is here.';
+  }
+
+  @override
+  String welcome7(Object name) {
+    return 'Good to see you, $name.';
+  }
+
+  @override
+  String welcome8(Object name) {
+    return '$name just landed.';
+  }
+
+  @override
+  String inviteHeldBack(Object inviter) {
+    return 'Held back: your invite settings don\'t let $inviter invite you, but your homeserver passed it on. Their picture stays hidden until you accept, and nothing happens unless you do.';
+  }
+
+  @override
+  String messageRequestNote(Object inviter) {
+    return 'A message request: you don\'t share a server or a room with $inviter. Their picture stays hidden until you accept, and nothing happens unless you do.';
+  }
+
+  @override
+  String get themPerson => 'them';
+
+  @override
+  String inactiveForMonths(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Inactive for $countString months',
+      one: 'Inactive for 1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yourOwnPack => 'Your own';
+
+  @override
+  String get theLaterOnes => ', the later ones';
+
+  @override
+  String get headerOrderHelpPhone =>
+      'Drag a piece by its handle to move it; switch it off to leave it out. Your phones share this; computers keep their own.';
+
+  @override
+  String get headerOrderHelpComputer =>
+      'Drag a piece by its handle to move it; switch it off to leave it out. Your computers share this; phones keep their own.';
+
+  @override
+  String get appLockHelpBiometric =>
+      'A PIN, fingerprint or face to open Miscord after time away. While it\'s locked, notifications only say there\'s something new. Kept on this device.';
+
+  @override
+  String get appLockHelp =>
+      'A PIN to open Miscord after time away. While it\'s locked, notifications only say there\'s something new. Kept on this device.';
+
+  @override
+  String addHomeserverBots(Object bots) {
+    return 'Add your homeserver\'s bots to channels: $bots';
+  }
+
+  @override
+  String get asYourDefault => 'As your default';
+
+  @override
+  String howOftenSetting(Object setting) {
+    return 'How often: $setting';
+  }
+
+  @override
+  String addsText(Object text) {
+    return 'Adds $text';
+  }
+
+  @override
+  String get discordMovePosts =>
+      'Posts in Discord that the server is moving. Each person types /⁠miscord there to get their own link, which only they see.';
+
+  @override
+  String get discordMoveDms =>
+      'Discord can\'t reach your server for /⁠miscord (it has to be reachable from the internet), so the post says links come by DM.';
+
+  @override
+  String get warnThem => 'Warn them';
+
+  @override
+  String oneALinePattern(Object example) {
+    return 'One a line: $example';
+  }
+
+  @override
+  String get everyServer => 'Every server';
+
+  @override
+  String get redditKeyHelp =>
+      'Make an \"installed app\" at reddit.com/prefs/apps (any redirect address will do) and paste the ID shown under its name. Installed apps have no secret. Reddit may ask you to apply for API access first.';
+
+  @override
+  String get imgurKeyHelp =>
+      'Register an application at api.imgur.com/oauth2/addclient (\"without a callback URL\" is fine) and paste its Client ID. The client secret isn\'t needed.';
+
+  @override
+  String get keepRecoveryKey =>
+      'Keep it somewhere safe, like a password manager. With it you can read your encrypted messages on a new device. Miscord can\'t show it again.';
+
+  @override
+  String get keepRecoveryKeyOrPassphrase =>
+      'Keep it somewhere safe, like a password manager. With it, or your passphrase, you can read your encrypted messages on a new device. Miscord can\'t show it again.';
+
+  @override
+  String get stopSharingYourScreen => 'Stop sharing your screen';
+
+  @override
+  String get linksLikeThisBlocked => 'Miscord doesn\'t open links like this.';
+
+  @override
+  String schemeLinksBlocked(Object scheme) {
+    return 'Miscord doesn\'t open $scheme: links.';
+  }
+
+  @override
+  String get needsMicForVoice =>
+      'Miscord needs the microphone to record a voice message.';
+
+  @override
+  String get shortcodeChars => 'Letters, numbers, _, - and + only';
+
+  @override
+  String get sendLaterTitle => 'Send later';
+
+  @override
+  String get coreThatIsntAMiscordExport => 'That isn\'t a Miscord export.';
+
+  @override
+  String get coreThatPassphraseDoesntOpenThisExport =>
+      'That passphrase doesn\'t open this export.';
+
+  @override
+  String get coreThatPollsCounterIsntASafe =>
+      'That poll\'s counter isn\'t a safe address.';
+
+  @override
+  String get coreLinkingDevicesNeedsAnAccountSigned =>
+      'Linking devices needs an account signed in through its server\'s page.';
+
+  @override
+  String get coreAPatternCanBe500Characters =>
+      'A pattern can be 500 characters at most.';
+
+  @override
+  String get coreWriteTheRulesNewcomersAgreeTo =>
+      'Write the rules newcomers agree to.';
+
+  @override
+  String get coreThatLevel => 'That level.';
+
+  @override
+  String get coreYourServerDoesntMakeCalendarFeeds =>
+      'Your server doesn\'t make calendar feeds.';
+
+  @override
+  String get coreYourServerCantMakeCallLinks =>
+      'Your server can\'t make call links.';
+
+  @override
+  String get coreYourServerCantBringDiscordServers =>
+      'Your server can\'t bring Discord servers over.';
+
+  @override
+  String get coreThatIsntARoomsLink => 'That isn\'t a room\'s link.';
+
+  @override
+  String get coreThatRoomKeepsItsPacksTo =>
+      'That room keeps its packs to the people in it: join it to see them.';
+
+  @override
+  String get coreOnlyMessagesCanBeForwarded =>
+      'Only messages can be forwarded.';
+
+  @override
+  String get coreThatMessageIsEmpty => 'That message is empty.';
+
+  @override
+  String get coreTheirDeviceIsGone => 'Their device is gone.';
+
+  @override
+  String get coreNoneOfTheirDevicesCouldBe =>
+      'None of their devices could be reached.';
+
+  @override
+  String get coreYouMayNotInviteAnyoneInto =>
+      'You may not invite anyone into it.';
+
+  @override
+  String get coreTheyHaveNoIdentityToAcknowledge =>
+      'They have no identity to acknowledge.';
+
+  @override
+  String get corePickATimeStillToCome =>
+      'Pick a time still to come for it to end.';
+
+  @override
+  String get coreItsAlreadyYours => 'It\'s already yours.';
+
+  @override
+  String get coreOnlyTheServersOwnersCanHand =>
+      'Only the server\'s owners can hand it on.';
+
+  @override
+  String get coreAPollNeedsAQuestion => 'A poll needs a question.';
+
+  @override
+  String get coreThatMessageHasAlreadyBeenSent =>
+      'That message has already been sent or cancelled.';
+
+  @override
+  String get coreThisMessageCantBeReadOn =>
+      'This message can\'t be read on this device, so it can only be sent now or cancelled.';
+
+  @override
+  String get corePasteTheTokenFromYourListenbrainz =>
+      'Paste the token from your ListenBrainz settings.';
+
+  @override
+  String get coreStartConnectingLastFmAgain =>
+      'Start connecting Last.fm again.';
+
+  @override
+  String get coreThatTokenIsntOneTheServer =>
+      'That token isn\'t one the server knows.';
+
+  @override
+  String get coreAnEventNeedsAName => 'An event needs a name.';
+
+  @override
+  String get coreThatEventIsGone => 'That event is gone.';
+
+  @override
+  String get coreThatEventDoesntRepeat => 'That event doesn\'t repeat.';
+
+  @override
+  String get coreATagHasTwoRrggbbColours =>
+      'A tag has two #rrggbb colours, or none.';
+
+  @override
+  String get coreAServerCantBeMutedFor =>
+      'A server can\'t be muted for everyone.';
+
+  @override
+  String get coreAnAddressIsUpTo64 =>
+      'An address is up to 64 letters, digits, dots, dashes and underscores.';
+
+  @override
+  String get coreSettingsAreAJsonObject => 'Settings are a JSON object.';
+
+  @override
+  String get coreThisServerHasNoRulesTo =>
+      'This server has no rules to agree to.';
+
+  @override
+  String get coreYouCantTimeOutSomeoneYou =>
+      'You can\'t time out someone you don\'t outrank.';
+
+  @override
+  String get coreARoleNeedsAName => 'A role needs a name.';
+
+  @override
+  String get coreOnlyTheServersOwnersCanDelete =>
+      'Only the server\'s owners can delete it.';
+
+  @override
+  String get coreThatServerIsntInTheList => 'That server isn\'t in the list.';
+
+  @override
+  String get coreThatServerHasNoTag => 'That server has no tag.';
+
+  @override
+  String get coreOnlyFriendsCanJoinEachOthers =>
+      'Only friends can join each other\'s games.';
+
+  @override
+  String get coreTheyCantBeJoinedRightNow => 'They can\'t be joined right now.';
+
+  @override
+  String get coreTheirMiscordDidntAnswer => 'Their Miscord didn\'t answer.';
+
+  @override
+  String get coreThatsThisAccount => 'That\'s this account.';
+
+  @override
+  String get coreYoureAlwaysWithYourself => 'You\'re always with yourself.';
+
+  @override
+  String get coreYouCantBlockYourself => 'You can\'t block yourself.';
+
+  @override
+  String get corePickAnyoneNobodyOrThePeople =>
+      'Pick anyone, nobody, or the people and servers allowed.';
+
+  @override
+  String get coreNobodyAskedToComeIn => 'Nobody asked to come in.';
+
+  @override
+  String get coreYourServerCantCountAnonymousVotes =>
+      'Your server can\'t count anonymous votes.';
+
+  @override
+  String get coreThatPollHasntBeenSentYet => 'That poll hasn\'t been sent yet.';
+
+  @override
+  String get coreItWasntUpgraded => 'It wasn\'t upgraded.';
+
+  @override
+  String get coreYouCantUpgradeIt => 'You can\'t upgrade it.';
+
+  @override
+  String get coreCouldntEncrypt => 'Couldn\'t encrypt.';
+
+  @override
+  String get coreTooShortHoldToRecord => 'Too short: hold to record.';
 }

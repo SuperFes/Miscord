@@ -606,13 +606,15 @@ breaks, you can choose to tell us.
       screens can't come in unlabelled
 
 ### Ready to translate
-- [ ] Flutter's localization with ARB files, and every string the app
+- [x] Flutter's localization with ARB files, and every string the app
       shows moved into them (plurals and dates by locale); the core's
       messages that reach the screen given codes the app words
-- [ ] The language chosen in Settings, following the system by default
+      (repeating events' descriptions stay English for now)
+- [x] The language chosen in Settings, following the system by default
+- [x] A page on how to translate (docs/translating.md)
 - [ ] Translations given by anyone, through Weblate (free for open
-      source projects), and a page on how to; the translations themselves
-      come as people give them
+      source projects): the project made there; the translations
+      themselves come as people give them
 
 ### Debian packages
 - [ ] A .deb for amd64 and arm64 with each release, built on Debian

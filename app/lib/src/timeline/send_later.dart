@@ -44,10 +44,10 @@ String formatSendAt(BuildContext context, DateTime at) {
 
 /// Asks when to send a message: one of [laterChoices], or a day and time
 /// picked. Null if they changed their mind.
-Future<DateTime?> pickSendTime(BuildContext context, {String title = 'Send later', DateTime? initial}) async {
+Future<DateTime?> pickSendTime(BuildContext context, {String? title, DateTime? initial}) async {
   final choice = await showDialog<Object>(
     context: context,
-    builder: (context) => _SendTimeDialog(title: title),
+    builder: (context) => _SendTimeDialog(title: title ?? context.l.sendLaterTitle),
   );
   if (choice is DateTime) return choice;
   if (choice != _custom || !context.mounted) return null;

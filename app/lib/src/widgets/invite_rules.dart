@@ -174,7 +174,7 @@ class _InviteRulesSectionState extends State<InviteRulesSection> {
                 InputChip(
                   key: ValueKey('invite-allowed-$s'),
                   avatar: const Icon(Icons.dns_rounded, size: 16),
-                  label: Text(s == '*' ? 'Every server' : context.l.everyoneOn2(s)),
+                  label: Text(s == '*' ? context.l.everyServer : context.l.everyoneOn2(s)),
                   onDeleted: () =>
                       _save(InviteRules(mode: rules.mode, users: rules.users, servers: [...rules.servers]..remove(s))),
                 ),

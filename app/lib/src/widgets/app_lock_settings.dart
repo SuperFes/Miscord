@@ -62,8 +62,7 @@ class _AppLockSettingsState extends State<AppLockSettings> {
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
               ),
               subtitle: Text(
-                'A PIN${_biometricsAvailable ? ', fingerprint or face' : ''} to open Miscord after time away. '
-                'While it\'s locked, notifications only say there\'s something new. Kept on this device.',
+                _biometricsAvailable ? context.l.appLockHelpBiometric : context.l.appLockHelp,
                 style: TextStyle(color: c.textMuted, height: 1.3),
               ),
             ),
