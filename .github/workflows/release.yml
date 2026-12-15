@@ -235,7 +235,7 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /b/miscord_*_${{ matrix.arch }}.deb > /dev/null
             dpkg-query -W miscord
             # Through the app, which finds its own libraries beside it;
-            # libdartjni (Android's JNI) needs a JVM only Android has.
+            # libdartjni (for Android, JNI) needs a JVM only Android has.
             missing=$(ldd /usr/lib/miscord/miscord | grep "not found" || true)
             for lib in /usr/lib/miscord/lib/*.so; do
               case $lib in */libdartjni.so|*/libapp.so) continue ;; esac
