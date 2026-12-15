@@ -30,7 +30,7 @@ to install. Everything not listed here comes after.
       channel and server settings for admins. matrix.org is moving rooms
       to version 12, so users will meet this soon. Version 12's creators
       are handled already (ownership.rs, members.rs)
-- [ ] **Accessibility and translations** (from section 6): every button
+- [x] **Accessibility and translations** (from section 6, 0.33): every button
       and icon labelled for screen readers (TalkBack, Orca, Narrator),
       the keyboard reaching everything on desktop, high contrast, and
       large text checked on every screen. Every string moved into ARB
@@ -81,11 +81,11 @@ to install. Everything not listed here comes after.
       once: multiple accounts on a phone, the tray on Plasma, GNOME and
       waybar, the tray and startup on a real Windows, video and screen
       sharing on a real phone, the server box on a real host and domain
-- [ ] Crash and error reporting, opt-in (from section 6)
+- [x] Crash and error reporting, opt-in (from section 6, 0.33)
 
 **Installing**
 
-- [ ] Debian packages and an apt repo (from section 6)
+- [x] Debian packages and an apt repo (from section 6, 0.33)
 - [x] Flatpak, the usual way onto Bazzite and other atomic desktops: a
       bundle with each release (linux/flatpak), the AppImage's build on
       the GNOME runtime, which installing it fetches from Flathub. The
@@ -97,8 +97,8 @@ to install. Everything not listed here comes after.
         the tray, a call, starting at login
   - [ ] A Flatpak repository of our own, or Flathub, so `flatpak update`
         and the software stores update it
-- [ ] A Windows installer, so Windows can update itself the way the
-      AppImage does
+- [x] A Windows installer, so Windows can update itself the way the
+      AppImage does (0.33)
 - [ ] miscord.me live, with bringing a Discord server over working (the
       box's go-live blocker, in "After that")
 
@@ -580,7 +580,7 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.33, for everyone, and easy to install
+## 0.33, for everyone, and easy to install (released 2026-12-15)
 
 Picked on 2026-12-14: the 1.0 items that open Miscord to more people and
 more systems. Everything works by screen reader and keyboard, and its
@@ -617,19 +617,19 @@ breaks, you can choose to tell us.
       themselves come as people give them
 
 ### Debian packages
-- [ ] A .deb for amd64 and arm64 with each release, built on Debian
+- [x] A .deb for amd64 and arm64 with each release, built on Debian
       stable against the system's libraries (GTK, WPE WebKit, libmpv)
-- [ ] An apt repository on GitHub Pages, signed with a key of its own,
+- [x] An apt repository on GitHub Pages, signed with a key of its own,
       so `apt upgrade` brings new releases; the update check says to use
       it rather than downloading
-- [ ] Installed and run in a Debian container, by CI
+- [x] Installed and run in a Debian container, by CI
 
 ### Windows installer
 - [x] An installer (Inno Setup) per user, no admin needed: Start menu,
       `matrix:` links, starting at login, and uninstalling cleanly
-- [ ] Updating itself as the AppImage does: the new installer downloaded,
+- [x] Updating itself as the AppImage does: the new installer downloaded,
       its checksum checked, run quietly, and Miscord restarted
-- [ ] winget's manifest, submitted with each release
+- [x] winget's manifest, submitted with each release
 
 ### Telling us when it breaks, if you choose
 - [x] Crashes and errors kept on the device (the Rust panic, the Dart
@@ -2090,7 +2090,8 @@ Element Call's in the same rooms, encryption included.
   - [ ] Update info and `.zsync` files from appimagetool (delta downloads;
         Gear Lever, AppImageLauncher and AppImageUpdate see it)
   - [ ] Our own signature on the AppImage, checked as well as the checksum
-  - [ ] Windows zip: rename the running `Miscord.exe` aside (Windows allows
+  - [x] Windows (0.33, by the installer, with winget; the zip still
+        downloads by hand): rename the running `Miscord.exe` aside (Windows allows
         that, not overwriting), unpack the new files, restart, delete the
         old on the next start; later an installer (MSIX or Inno Setup) that
         updates itself the same way, and winget
@@ -2111,8 +2112,8 @@ Element Call's in the same rooms, encryption included.
       and an apt repo; the user's preference), then Fedora/Bazzite (.rpm or
       a COPR), Arch (AUR) and Gentoo (an overlay), each using the system's
       libraries and its WPE WebKit; the AppImage stays for everywhere else
-- [ ] More packaging: Windows installer, macOS dmg, TestFlight (the
-      Flatpak is done)
+- [ ] More packaging: macOS dmg, TestFlight (the Flatpak, the Debian
+      package and the Windows installer are done)
 - [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
       day more for cameras): voice through cpal (CoreAudio, as iOS and
       Windows), screen sharing through WebRTC's capturer, call video through
