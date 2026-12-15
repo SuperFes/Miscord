@@ -55,6 +55,15 @@ final pixivViaProxy = ValueNotifier(true);
 /// nothing is fetched until play is pressed.
 final cardVideosAutoplay = ValueNotifier(true);
 
+/// Whether a card's video or GIF plays by itself, silent, and whether it
+/// starts over: a store's trailers wait for play (they're adverts), videos
+/// play once, and only GIFs go round.
+@visibleForTesting
+({bool plays, bool loops}) cardPreview({required bool autoplay, required bool store, required PostMediaKind kind}) {
+  final plays = autoplay && !store;
+  return (plays: plays, loops: plays && kind == PostMediaKind.gif);
+}
+
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
 const _streamableKey = 'streamable_enabled';
@@ -1250,7 +1259,16 @@ class _PostMediaView extends StatelessWidget {
               width: m.width,
               height: m.height,
               onOpenLink: onOpenPost,
-              mutedPreview: cardVideosAutoplay.value,
+              mutedPreview: cardPreview(
+                autoplay: cardVideosAutoplay.value,
+                store: card.game != null || card.app != null,
+                kind: m.kind,
+              ).plays,
+              loopPreview: cardPreview(
+                autoplay: cardVideosAutoplay.value,
+                store: card.game != null || card.app != null,
+                kind: m.kind,
+              ).loops,
             ),
           },
       ],

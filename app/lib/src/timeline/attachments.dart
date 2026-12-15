@@ -400,15 +400,20 @@ class VideoAttachment extends StatefulWidget {
     this.onOpenLink,
     this.posterUrl,
     this.mutedPreview = false,
+    this.loopPreview = false,
   });
 
   final String filename;
   final String? sourceJson;
   final String? thumbnailJson;
 
-  /// A linked video plays by itself, silent and looping, while it's on
-  /// screen; a tap plays it properly, with sound and controls.
+  /// A linked video plays by itself, silent, while it's on screen; a tap
+  /// plays it properly, with sound and controls.
   final bool mutedPreview;
+
+  /// The silent preview starts over when it ends (a GIF); otherwise it plays
+  /// once and stops at its end.
+  final bool loopPreview;
 
   /// A picture of a linked video from the web, shown until it plays.
   final String? posterUrl;
@@ -439,8 +444,17 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   ScrollPosition? _scroll;
   bool _routeActive = true;
 
+  /// The preview played to its end: it isn't started again by scrolling.
+  bool _previewDone = false;
+  StreamSubscription<bool>? _previewEnd;
+
   bool get _wantsPreview =>
-      widget.mutedPreview && mediaPlayersReady && widget.link != null && widget.sourceJson == null && playing == null;
+      widget.mutedPreview &&
+      !_previewDone &&
+      mediaPlayersReady &&
+      widget.link != null &&
+      widget.sourceJson == null &&
+      playing == null;
 
   /// Most of it is in sight, in its scrolling list or the window.
   bool _onScreen() {
@@ -481,7 +495,15 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     try {
       await proxyPlayer(preview);
       await preview.setVolume(0);
-      await preview.setPlaylistMode(PlaylistMode.loop);
+      await preview.setPlaylistMode(widget.loopPreview ? PlaylistMode.loop : PlaylistMode.none);
+      if (!widget.loopPreview) {
+        _previewEnd = preview.stream.completed.listen((done) {
+          if (!done || !mounted || _preview != preview) return;
+          // Once through, then back to its picture and play button.
+          _previewDone = true;
+          _stopPreview();
+        });
+      }
       await preview.open(Media(link));
     } catch (e) {
       debugPrint('preview: $e');
@@ -494,6 +516,8 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     if (preview == null) return;
     _preview = null;
     _previewVideo = null;
+    unawaited(_previewEnd?.cancel());
+    _previewEnd = null;
     unawaited(preview.dispose());
     if (mounted) setState(() {});
   }
@@ -512,6 +536,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   @override
   void dispose() {
     _scroll?.removeListener(_checkPreview);
+    unawaited(_previewEnd?.cancel());
     unawaited(_preview?.dispose());
     super.dispose();
   }
@@ -558,8 +583,11 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   @override
   void didUpdateWidget(VideoAttachment old) {
     super.didUpdateWidget(old);
-    if (old.mutedPreview != widget.mutedPreview || old.link != widget.link) {
-      if (old.link != widget.link) _stopPreview();
+    if (old.mutedPreview != widget.mutedPreview || old.loopPreview != widget.loopPreview || old.link != widget.link) {
+      if (old.link != widget.link) {
+        _stopPreview();
+        _previewDone = false;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkPreview());
     }
   }

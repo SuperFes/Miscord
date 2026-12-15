@@ -1949,7 +1949,7 @@ class _PrivacySectionState extends State<PrivacySection> {
             onChanged: (on) => setCardVideosAutoplay(on),
             title: title('Play videos in posts by themselves'),
             subtitle: detail(
-              'Videos and GIFs in post cards play without sound while they\'re on screen; tap one for sound. '
+              'Videos play once and GIFs loop, without sound, while they\'re on screen; tap one for sound. Store trailers wait for play. '
               'Off, nothing is fetched until you press play.',
             ),
           ),

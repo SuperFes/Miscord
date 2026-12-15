@@ -597,4 +597,13 @@ void main() {
     expect(find.text('Indie'), findsOneWidget);
     expect(find.byTooltip('Windows, macOS, Linux'), findsOneWidget);
   });
+
+  test('store trailers wait for play; videos play once and only GIFs go round', () {
+    for (final kind in PostMediaKind.values) {
+      expect(cardPreview(autoplay: true, store: true, kind: kind).plays, isFalse, reason: '$kind');
+      expect(cardPreview(autoplay: false, store: false, kind: kind).plays, isFalse, reason: '$kind');
+    }
+    expect(cardPreview(autoplay: true, store: false, kind: PostMediaKind.video), (plays: true, loops: false));
+    expect(cardPreview(autoplay: true, store: false, kind: PostMediaKind.gif), (plays: true, loops: true));
+  });
 }
