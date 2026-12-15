@@ -500,6 +500,40 @@ impl HistoryShare {
         if send { self.send(client, &held).await } else { Ok(()) }
     }
 
+    /// Keeps `held` for the person to say yes or no to, as `ask`. Asked
+    /// again for the same room by the same session (opened again later, or
+    /// after a restart), it's one ask covering both, not another beside it.
+    fn hold(&self, mut held: Held, ask: HistoryAsk) {
+        let mut all = self.held.lock().unwrap();
+        if all.contains_key(&ask.request_id) {
+            return;
+        }
+        let earlier: Vec<String> = all
+            .iter()
+            .filter(|(_, h)| h.request.room_id == held.request.room_id && h.from == held.from && h.device == held.device)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &earlier {
+            if let Some(old) = all.remove(id) {
+                held.request.all |= old.request.all;
+                for session in old.request.session_ids {
+                    if held.request.session_ids.len() >= MOST_SESSIONS {
+                        break;
+                    }
+                    if !held.request.session_ids.contains(&session) {
+                        held.request.session_ids.push(session);
+                    }
+                }
+            }
+        }
+        all.insert(ask.request_id.clone(), held);
+        drop(all);
+        self.asks.send_modify(|asks| {
+            asks.retain(|a| !earlier.contains(&a.request_id));
+            asks.push(ask);
+        });
+    }
+
     /// Someone asks: checked, then answered, held or ignored as chosen.
     async fn asked(&self, client: &Client, request: Request, from: OwnedUserId, device: OwnedDeviceId) {
         let mode = self.privacy.get().send_history;
@@ -527,13 +561,7 @@ impl HistoryShare {
                 user_id: held.from.to_string(),
                 user_name,
             };
-            let mut all = self.held.lock().unwrap();
-            if all.contains_key(&ask.request_id) {
-                return;
-            }
-            all.insert(ask.request_id.clone(), held);
-            drop(all);
-            self.asks.send_modify(|asks| asks.push(ask));
+            self.hold(held, ask);
             return self.save();
         }
         // A wait at random, so whoever answers first can stop the others.
@@ -1055,6 +1083,48 @@ mod tests {
                 .unwrap();
         assert!(keys.file.is_none() && keys.passphrase.is_none() && keys.not_shared.is_empty());
         assert_eq!(keys.missing, ["s"]);
+    }
+
+    #[test]
+    fn asked_again_for_a_room_is_one_ask_not_two() {
+        let dir = test_dir();
+        let share = HistoryShare::new(&dir, Arc::new(Privacy::load(&dir.join("privacy"))));
+        let held = |id: &str, sessions: &[&str], all: bool, device: &str| {
+            (
+                Held {
+                    request: Request {
+                        request_id: id.into(),
+                        room_id: "!a:b.c".try_into().unwrap(),
+                        session_ids: sessions.iter().map(|s| (*s).to_owned()).collect(),
+                        asked: vec![],
+                        all,
+                    },
+                    from: "@a:b.c".try_into().unwrap(),
+                    device: device.into(),
+                },
+                HistoryAsk {
+                    request_id: id.into(),
+                    room_id: "!a:b.c".into(),
+                    room_name: None,
+                    user_id: "@a:b.c".into(),
+                    user_name: None,
+                },
+            )
+        };
+        let (h, a) = held("r1", &["s1"], true, "D");
+        share.hold(h, a);
+        let (h, a) = held("r2", &["s2"], false, "D");
+        share.hold(h, a);
+        // Another of their sessions asking is its own ask.
+        let (h, a) = held("r3", &["s3"], false, "E");
+        share.hold(h, a);
+        let asks: Vec<_> = share.asks().borrow().iter().map(|a| a.request_id.clone()).collect();
+        assert_eq!(asks, ["r2", "r3"]);
+        let all = share.held.lock().unwrap();
+        let merged = &all["r2"].request;
+        assert!(merged.all, "the earlier one asked for everything");
+        assert_eq!(merged.session_ids, ["s2", "s1"]);
+        assert!(!all.contains_key("r1"));
     }
 
     #[test]

@@ -31,6 +31,9 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
   final _code = TextEditingController();
   bool _sending = false;
 
+  /// Signed in: nothing left to stop.
+  bool _finished = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +51,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       _steps = login.run().listen(
         (step) async {
           if (step is QrStep_Done) {
+            _finished = true;
             final client = login.client();
             if (client == null) return;
             await widget.onSignedIn?.call(client);
@@ -67,6 +71,9 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
 
   @override
   void dispose() {
+    // Closed another way (Back on Android): signing in stops too, or opening
+    // it again would run a second beside it.
+    if (!_finished) _login?.cancel();
     _steps?.cancel();
     _code.dispose();
     super.dispose();

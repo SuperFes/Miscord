@@ -238,10 +238,23 @@ pub async fn catch_up(client: &Client) {
     }
 }
 
+/// Setting up a server's relays, one run at a time for each: two at once
+/// (opening it as the catch-up at start runs) would each send the bridge its
+/// commands, and could make a webhook twice.
+type Runs = std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>;
+static SETTING_UP: std::sync::LazyLock<std::sync::Mutex<Runs>> = std::sync::LazyLock::new(Default::default);
+
 /// Gives every channel of `space`, a server we brought over, its relay
 /// webhook, so everyone's messages reach Discord and not only ours. Returns
-/// how many channels are still without one.
+/// how many channels are still without one. A run already going for it is
+/// waited for, and this one then does only what's left.
 pub async fn set_up_relays(client: &Client, space: &str) -> Result<usize> {
+    let one = SETTING_UP.lock().unwrap().entry(space.to_owned()).or_default().clone();
+    let _one = one.lock().await;
+    set_up_relays_now(client, space).await
+}
+
+async fn set_up_relays_now(client: &Client, space: &str) -> Result<usize> {
     use matrix_sdk::ruma::api::client::membership::joined_members;
     use matrix_sdk::ruma::api::client::room::create_room::v3::{Request, RoomPreset};
     use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;

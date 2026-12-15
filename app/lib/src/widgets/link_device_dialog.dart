@@ -33,6 +33,9 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
   final _code = TextEditingController();
   bool _sending = false;
 
+  /// Linked: nothing left to stop.
+  bool _finished = false;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +46,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
         (step) {
           if (step is LinkStep_Approve) unawaited(_open(step.url));
           if (step is LinkStep_Done) {
+            _finished = true;
             if (mounted) Navigator.pop(context, true);
             return;
           }
@@ -65,6 +69,9 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
 
   @override
   void dispose() {
+    // Closed another way (Back on Android): linking stops too, or opening it
+    // again would run a second beside it.
+    if (!_finished) _link?.cancel();
     _steps?.cancel();
     _code.dispose();
     super.dispose();

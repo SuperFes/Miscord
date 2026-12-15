@@ -617,6 +617,7 @@ class _ImportScreenState extends State<ImportScreen> {
   String? _keysResult;
   final Map<String, RoomComeback> _outcomes = {};
   final Set<String> _dmsStarted = {};
+  final Set<String> _dmsStarting = {};
   late final List<ExportedHistory> _histories = widget.export.histories;
   bool _savingPage = false;
 
@@ -741,6 +742,9 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 
   Future<void> _startDm(ExportedRoom room) async {
+    // Pressed again while it's being made: one is enough.
+    if (!_dmsStarting.add(room.id)) return;
+    setState(() {});
     try {
       await widget.client.startDm(userIds: room.dmWith);
       if (mounted) setState(() => _dmsStarted.add(room.id));
@@ -748,6 +752,9 @@ class _ImportScreenState extends State<ImportScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.couldnt(errorText(e)))));
       }
+    } finally {
+      _dmsStarting.remove(room.id);
+      if (mounted) setState(() {});
     }
   }
 
@@ -841,7 +848,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   )
                 : TextButton(
                     key: ValueKey('import-dm-${r.id}'),
-                    onPressed: () => _startDm(r),
+                    onPressed: _dmsStarting.contains(r.id) ? null : () => _startDm(r),
                     child: Text(context.l.messageThem),
                   ))
           : null,

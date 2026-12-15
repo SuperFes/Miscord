@@ -28,6 +28,10 @@ use tokio::sync::{OnceCell, broadcast, watch};
 use tracing::{debug, info, warn};
 
 use crate::bots::in_or_invited;
+
+/// Starting a DM, one at a time: two at once with the same person (a double
+/// tap, the friends list and a profile together) would each make a room.
+static DM_STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
 use crate::notifications::MessageNotification;
@@ -311,6 +315,8 @@ pub struct Session {
     hierarchy: Arc<Mutex<HashMap<String, Hierarchy>>>,
     /// Hierarchies are being asked for, in the background.
     hierarchy_fetching: Arc<AtomicBool>,
+    /// DMs made here, by who with, until the server lists them as DMs.
+    dms_made: Arc<Mutex<HashMap<OwnedUserId, matrix_sdk::ruma::OwnedRoomId>>>,
     /// Some came: the list is built again with them.
     hierarchy_ready: Arc<tokio::sync::Notify>,
     /// Invites to channels and categories of our servers, being accepted.
@@ -807,6 +813,7 @@ impl Session {
             servers: watch::Sender::new(ServerList::default()),
             hierarchy: Arc::new(Mutex::new(HashMap::new())),
             hierarchy_fetching: Arc::new(AtomicBool::new(false)),
+            dms_made: Arc::default(),
             hierarchy_ready: Arc::new(tokio::sync::Notify::new()),
             letting_in: Default::default(),
             notification_settings: OnceCell::new(),
@@ -3913,9 +3920,35 @@ impl Session {
         Ok(())
     }
 
+    /// Our DM with `user` we're in: as the account lists it, or one made
+    /// here that the server hasn't listed back yet.
+    fn existing_dm(&self, user: &matrix_sdk::ruma::UserId) -> Option<matrix_sdk::Room> {
+        let joined = |room: matrix_sdk::Room| (room.state() == matrix_sdk::RoomState::Joined).then_some(room);
+        if let Some(room) = self.client.get_dm_room(user).and_then(joined) {
+            return Some(room);
+        }
+        let made = self.dms_made.lock().unwrap().get(user).cloned()?;
+        self.client.get_room(&made).and_then(joined)
+    }
+
+    /// A DM `user` invited us to that's still waiting, taken up as
+    /// [`Self::accept_invite`] does, rather than making a second one beside
+    /// it; none when there's no such invite.
+    async fn take_up_dm_invite_from(&self, user: &matrix_sdk::ruma::UserId) -> Result<Option<matrix_sdk::Room>> {
+        for room in self.client.invited_rooms() {
+            let Ok(details) = room.invite_details().await else { continue };
+            if details.inviter_id != user || !crate::snapshot::invited_to_dm(details.invitee.event()) {
+                continue;
+            }
+            self.accept_invite(room.room_id().as_str()).await?;
+            return Ok(Some(room));
+        }
+        Ok(None)
+    }
+
     /// Asks `user_id` to be friends, or accepts their asking: in our DM
-    /// with them, or a new one whose invite is marked as a friend request.
-    /// Returns the DM's room ID.
+    /// with them, the one they invited us to, or a new one whose invite is
+    /// marked as a friend request. Returns the DM's room ID.
     pub async fn add_friend(&self, user_id: &str) -> Result<String> {
         let user = OwnedUserId::try_from(user_id)?;
         let ours = self.friends.get(&self.client).await;
@@ -3934,6 +3967,7 @@ impl Session {
                 .flatten()
                 .find(|id| self.joined_room(id).is_ok_and(|r| r.state() == matrix_sdk::RoomState::Joined))
         };
+        let _one = DM_STARTING.lock().await;
         let room = match known {
             Some(id) => {
                 let room = self.joined_room(&id)?;
@@ -3943,7 +3977,18 @@ impl Session {
                 }
                 room
             }
-            None => crate::friends::start_dm_for(&self.client, &user).await?,
+            // Their request, or a DM they asked us into: taken up.
+            None => match self.take_up_dm_invite_from(&user).await? {
+                Some(room) => room,
+                None => match self.existing_dm(&user) {
+                    Some(room) => room,
+                    None => {
+                        let room = crate::friends::start_dm_for(&self.client, &user).await?;
+                        self.dms_made.lock().unwrap().insert(user.clone(), room.room_id().to_owned());
+                        room
+                    }
+                },
+            },
         };
         self.friends.say(&self.client, &self.room_state, &room, user_id, true).await?;
         self.refresh_servers().await;
@@ -4706,15 +4751,23 @@ impl Session {
         Ok(mutual)
     }
 
-    /// A DM with `users`: the existing one for a single person, otherwise a
-    /// new encrypted room (a group DM for several). Returns its room ID.
+    /// A DM with `users`: for a single person the one there is already
+    /// (ours, theirs waiting as an invite, or one made a moment ago that the
+    /// server hasn't listed back yet), otherwise a new encrypted room (a
+    /// group DM for several). Returns its room ID.
     pub async fn start_dm(&self, users: &[String]) -> Result<String> {
         let users: Vec<OwnedUserId> = users.iter().map(|u| u.as_str().try_into()).collect::<Result<_, _>>()?;
         if let [user] = &users[..] {
-            if let Some(room) = self.client.get_dm_room(user) {
+            // One at a time, so asking twice at once doesn't make two.
+            let _one = DM_STARTING.lock().await;
+            if let Some(room) = self.existing_dm(user) {
+                return Ok(room.room_id().to_string());
+            }
+            if let Some(room) = self.take_up_dm_invite_from(user).await? {
                 return Ok(room.room_id().to_string());
             }
             let room = self.client.create_dm(user).await?;
+            self.dms_made.lock().unwrap().insert(user.clone(), room.room_id().to_owned());
             self.refresh_servers().await;
             return Ok(room.room_id().to_string());
         }
