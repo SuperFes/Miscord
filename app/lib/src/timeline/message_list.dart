@@ -24,6 +24,7 @@ import 'send_later.dart' show formatSendAt, pickSendTime;
 import '../widgets/verification_card.dart';
 import 'timeline_controller.dart';
 import 'receipts.dart';
+import 'room_activity.dart';
 import 'super_reactions.dart';
 import 'thread_reads.dart';
 import '../l10n.dart';
@@ -318,7 +319,7 @@ class _MessageListState extends State<MessageList> {
     _findSupers();
     _sayNew();
     // Not enough history to fill the screen yet: keep loading.
-    if (_c.entries.length < 30 && !_c.reachedStart && !_c.paginationFailed) {
+    if (_c.entries.where((e) => !isRoomActivity(e)).length < 30 && !_c.reachedStart && !_c.paginationFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _guard(_c.loadOlder));
     }
     if (_pendingReveal case final reveal? when _c.entries.isNotEmpty) {
@@ -734,6 +735,8 @@ class _MessageListState extends State<MessageList> {
       builder: (context, _) {
         final entries = _c.entries;
         final marks = widget.oneToOne ? dmMarks(entries) : null;
+        // The room's activity is in its own panel, not among what's said.
+        final hidden = widget.inThread ? const <int>{} : hiddenFromConversation(entries);
         final list = ListView.builder(
           key: _viewport,
           controller: _scroll,
@@ -768,8 +771,13 @@ class _MessageListState extends State<MessageList> {
                     );
             }
             final index = entries.length - 1 - i;
+            if (hidden.contains(index)) return const SizedBox.shrink();
             final entry = entries[index];
-            final previous = index > 0 ? entries[index - 1] : null;
+            var before = index - 1;
+            while (before >= 0 && hidden.contains(before)) {
+              before--;
+            }
+            final previous = before >= 0 ? entries[before] : null;
             return switch (entry) {
               TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c, marks),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),

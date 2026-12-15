@@ -35,6 +35,7 @@ import 'search.dart';
 import 'thread_reads.dart';
 import 'threads.dart';
 import 'effects.dart';
+import 'room_activity.dart';
 import 'timeline_controller.dart';
 import 'uploads.dart';
 import '../errors.dart';
@@ -245,6 +246,9 @@ class _RoomViewState extends State<RoomView> {
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
+  /// The room's activity, beside the conversation (see room_activity.dart).
+  bool _activityOpen = false;
+
   /// Search beside the channel, and what was searched for. It stays open
   /// moving between a server's channels, as results are opened.
   bool _searchOpen = false;
@@ -351,6 +355,7 @@ class _RoomViewState extends State<RoomView> {
       _thread = null;
       _threadsOpen = false;
       _pinsOpen = false;
+      _activityOpen = false;
       _packs = const [];
       _strangerDm = false;
     });
@@ -612,6 +617,7 @@ class _RoomViewState extends State<RoomView> {
       setState(() {
         _searchOpen = true;
         _pinsOpen = false;
+        _activityOpen = false;
         _thread = null;
         _threadsOpen = false;
       });
@@ -628,10 +634,34 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
+  void _toggleActivity() {
+    final controller = _controller;
+    if (controller == null) return;
+    if (_wide) {
+      setState(() {
+        _searchOpen = false;
+        _pinsOpen = false;
+        _activityOpen = !_activityOpen;
+        _thread = null;
+        _threadsOpen = false;
+      });
+      return;
+    }
+    _push(
+      (page) => RoomActivityPanel(
+        controller: controller,
+        roomName: widget.name,
+        resolveRoom: widget.resolveRoom,
+        onClose: () => Navigator.pop(page),
+      ),
+    );
+  }
+
   void _togglePins() {
     if (_wide) {
       setState(() {
         _searchOpen = false;
+        _activityOpen = false;
         _pinsOpen = !_pinsOpen;
         _thread = null;
         _threadsOpen = false;
@@ -885,6 +915,7 @@ class _RoomViewState extends State<RoomView> {
       setState(() {
         _thread = (rootId: rootId, title: title, fromList: fromList, reveal: reveal);
         _pinsOpen = false;
+        _activityOpen = false;
       });
       return;
     }
@@ -897,6 +928,7 @@ class _RoomViewState extends State<RoomView> {
         _threadsOpen = !(_threadsOpen && _thread == null);
         _thread = null;
         _pinsOpen = false;
+        _activityOpen = false;
         _searchOpen = false;
       });
       return;
@@ -931,6 +963,7 @@ class _RoomViewState extends State<RoomView> {
         _thread = null;
         _threadsOpen = false;
         _pinsOpen = false;
+        _activityOpen = false;
         _searchOpen = false;
         if (widget._oneToOne) {
           _membersInDms = !_membersInDms;
@@ -1022,9 +1055,12 @@ class _RoomViewState extends State<RoomView> {
         _showThread(thread?.rootId);
         final threadsOpen = column && _threadsOpen && thread == null;
         final pinsOpen = column && _pinsOpen && thread == null && !threadsOpen;
+        final activityOpen =
+            column && _activityOpen && controller != null && thread == null && !threadsOpen && !pinsOpen;
         // An opened thread goes over the results; closing it shows them again.
-        final searchOpen = column && _searchOpen && thread == null && !threadsOpen && !pinsOpen;
-        final membersOpen = column && _showMembers && thread == null && !threadsOpen && !pinsOpen && !searchOpen;
+        final searchOpen = column && _searchOpen && thread == null && !threadsOpen && !pinsOpen && !activityOpen;
+        final membersOpen =
+            column && _showMembers && thread == null && !threadsOpen && !pinsOpen && !activityOpen && !searchOpen;
         return CallbackShortcuts(
           bindings: {
             if (!widget._activity) ...{
@@ -1063,6 +1099,8 @@ class _RoomViewState extends State<RoomView> {
                   onToggleThreads: widget._activity ? null : _toggleThreads,
                   pinsOpen: pinsOpen,
                   onTogglePins: widget._activity ? null : _togglePins,
+                  activityOpen: activityOpen,
+                  onToggleActivity: widget._activity || controller == null ? null : _toggleActivity,
                   actions: [
                     if ((widget.direct || widget.group) && !widget.selfNote)
                       DmCallButton(roomId: widget.roomId, name: widget.name),
@@ -1253,6 +1291,17 @@ class _RoomViewState extends State<RoomView> {
                         _side(c, _searchPanel(onClose: () => setState(() => _searchOpen = false), onOpen: _openResult)),
                       if (pinsOpen)
                         _side(c, _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo)),
+                      if (activityOpen)
+                        _side(
+                          c,
+                          RoomActivityPanel(
+                            key: ValueKey(('activity', widget.roomId)),
+                            controller: controller,
+                            roomName: widget.name,
+                            resolveRoom: widget.resolveRoom,
+                            onClose: () => setState(() => _activityOpen = false),
+                          ),
+                        ),
                       if (thread != null || threadsOpen)
                         _side(
                           c,
@@ -1336,6 +1385,8 @@ class RoomHeader extends StatelessWidget {
     this.onToggleThreads,
     this.pinsOpen = false,
     this.onTogglePins,
+    this.activityOpen = false,
+    this.onToggleActivity,
     this.actions = const [],
   });
 
@@ -1357,6 +1408,10 @@ class RoomHeader extends StatelessWidget {
   final VoidCallback? onToggleThreads;
   final bool pinsOpen;
   final VoidCallback? onTogglePins;
+
+  /// The room's activity panel, open or not, and opening it.
+  final bool activityOpen;
+  final VoidCallback? onToggleActivity;
 
   /// More buttons at the end.
   final List<Widget> actions;
@@ -1438,6 +1493,12 @@ class RoomHeader extends StatelessWidget {
                 tooltip: context.l.pinnedMessages,
                 onPressed: onTogglePins,
                 icon: Icon(pinIcon, size: 22, color: pinsOpen ? c.text : c.textMuted),
+              ),
+            if (onToggleActivity != null)
+              IconButton(
+                tooltip: context.l.roomActivity,
+                onPressed: onToggleActivity,
+                icon: Icon(roomActivityIcon, size: 22, color: activityOpen ? c.text : c.textMuted),
               ),
             if (onToggleMembers != null)
               IconButton(

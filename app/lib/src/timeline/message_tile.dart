@@ -959,7 +959,7 @@ class _MessageTileState extends State<MessageTile> {
     if (e.content case EntryContent_Notice(:final text, :final room)) {
       final subject = room == null ? null : widget.actions.roomName(room);
       return _SystemLine(
-        text: room == null ? text : '$text ${subject == null ? 'a channel' : '#$subject'}',
+        text: room == null ? text : '$text ${subject == null ? context.l.aChannel : '#$subject'}',
         stamp: formatStamp(context, e.timestampMs),
         receipts: _receipts(),
       );

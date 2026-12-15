@@ -12440,5 +12440,21 @@
   "coreTooShortHoldToRecord": "Too short: hold to record.",
   "@coreTooShortHoldToRecord": {
     "description": "An error from Miscord's core, shown as a sentence on its own or after \"Couldn't …:\"."
+  },
+  "roomActivity": "Room activity",
+  "@roomActivity": {
+    "description": "A panel: changes to a room's settings, name and the like, kept out of the conversation."
+  },
+  "noRoomActivity": "Nothing has changed here yet.",
+  "@noRoomActivity": {
+    "description": "The room activity panel with nothing in it."
+  },
+  "loadEarlierActivity": "Load earlier activity",
+  "@loadEarlierActivity": {
+    "description": "A button at the end of the room activity panel."
+  },
+  "aChannel": "a channel",
+  "@aChannel": {
+    "description": "A room that has no name: as in \"linked a channel\"."
   }
 }

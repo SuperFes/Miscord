@@ -14872,6 +14872,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Too short: hold to record.'**
   String get coreTooShortHoldToRecord;
+
+  /// A panel: changes to a room's settings, name and the like, kept out of the conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Room activity'**
+  String get roomActivity;
+
+  /// The room activity panel with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has changed here yet.'**
+  String get noRoomActivity;
+
+  /// A button at the end of the room activity panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier activity'**
+  String get loadEarlierActivity;
+
+  /// A room that has no name: as in "linked a channel".
+  ///
+  /// In en, this message translates to:
+  /// **'a channel'**
+  String get aChannel;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

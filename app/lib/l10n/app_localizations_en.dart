@@ -9382,4 +9382,16 @@ class LEn extends L {
 
   @override
   String get coreTooShortHoldToRecord => 'Too short: hold to record.';
+
+  @override
+  String get roomActivity => 'Room activity';
+
+  @override
+  String get noRoomActivity => 'Nothing has changed here yet.';
+
+  @override
+  String get loadEarlierActivity => 'Load earlier activity';
+
+  @override
+  String get aChannel => 'a channel';
 }
