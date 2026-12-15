@@ -1808,6 +1808,9 @@ void main() {
   });
 
   testWidgets('desktop: verifying someone, to one side of the chat', (tester) async {
+    // Home's welcome back shows here: away a week, whatever today is.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('last_here_ms', clock().subtract(const Duration(days: 7)).millisecondsSinceEpoch);
     final dock = VerificationDock();
     final flow = _StillFlow(const VerificationStep.emojis(_verificationEmoji));
     await _render(
