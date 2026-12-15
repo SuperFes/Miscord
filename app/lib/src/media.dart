@@ -10,6 +10,7 @@ import 'picture_formats.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'site_keys.dart';
+import 'resuming.dart';
 import 'timeline/post_cards.dart' show pixivViaProxy, xViaFxTwitter;
 
 /// Fetches image bytes for avatars, server icons and attachments.
@@ -431,17 +432,7 @@ class _MxcImageState extends State<MxcImage> {
 const _downloadLimit = 20 * 1000 * 1000;
 
 Future<Uint8List> _download(String url) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-  try {
-    final response = await (await client.getUrl(Uri.parse(url))).close();
-    if (response.statusCode != 200) throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
-      bytes.add(chunk);
-      if (bytes.length > _downloadLimit) throw HttpException('too big', uri: Uri.parse(url));
-    }
-    return bytes.takeBytes();
-  } finally {
-    client.close();
-  }
+  final sink = MemoryDownload();
+  await downloadResuming(Uri.parse(url), sink, limit: _downloadLimit);
+  return sink.takeBytes();
 }

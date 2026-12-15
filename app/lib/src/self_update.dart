@@ -17,6 +17,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'appimage_entry.dart';
+import 'resuming.dart';
 import 'updates.dart';
 
 /// Where an in-place update has got to.
@@ -52,8 +53,13 @@ class SelfUpdateFailed extends SelfUpdateState {
 }
 
 /// Downloads [url] into [sink], telling [progress] how far it's got (out of
-/// the length, when known).
-typedef Download = Future<void> Function(Uri url, IOSink sink, void Function(int got, int? total) progress);
+/// the length, when known); [cancel] stops it.
+typedef Download = Future<void> Function(
+  Uri url,
+  DownloadSink sink,
+  void Function(int got, int? total) progress,
+  DownloadCancel cancel,
+);
 
 /// Fetches a small text file (SHA256SUMS).
 typedef FetchText = Future<String> Function(Uri url);
@@ -92,6 +98,9 @@ class SelfUpdate extends ChangeNotifier {
   /// under the new release's name.
   String? _placed;
 
+  /// Stops the download under way.
+  DownloadCancel? _cancel;
+
   SelfUpdateState _state = const SelfUpdateIdle();
   SelfUpdateState get state => _state;
 
@@ -127,6 +136,7 @@ class SelfUpdate extends ChangeNotifier {
     // Over the file itself, not a link to it.
     final real = await File(target).resolveSymbolicLinks().catchError((Object _) => target);
     final part = File('${File(real).parent.path}/.$name.part');
+    final cancel = _cancel = DownloadCancel();
     try {
       final sums = switch (update.assets['SHA256SUMS']) {
         final u? => await _fetch(Uri.parse(u)),
@@ -134,7 +144,8 @@ class SelfUpdate extends ChangeNotifier {
       };
       final expected = expectedSum(sums, name);
       if (expected == null) throw const _Unverifiable();
-      final sink = part.openWrite();
+      if (cancel.cancelled) throw const DownloadCancelled();
+      final sink = FileDownload(part);
       var last = -1.0;
       try {
         await _download(url, sink, (got, total) {
@@ -143,10 +154,11 @@ class SelfUpdate extends ChangeNotifier {
           if (p != null && p - last < 0.01 && p < 1) return;
           last = p ?? last;
           _to = SelfUpdateDownloading(update.version, p);
-        });
+        }, cancel);
       } finally {
         await sink.close();
       }
+      _cancel = null;
       final got = (await sha256.bind(part.openRead()).first).toString();
       if (got != expected) throw const _Corrupt();
       // Runnable, as the one it replaces is.
@@ -170,6 +182,11 @@ class SelfUpdate extends ChangeNotifier {
       try {
         if (await part.exists()) await part.delete();
       } catch (_) {}
+      _cancel = null;
+      if (e is DownloadCancelled) {
+        _to = const SelfUpdateIdle();
+        return;
+      }
       _to = SelfUpdateFailed(update.version, switch (e) {
         _Unverifiable() => 'the release has no checksum to check it against',
         _Corrupt() => 'the download didn\'t match its checksum',
@@ -189,6 +206,9 @@ class SelfUpdate extends ChangeNotifier {
 
   /// Back to how it was, after a failure.
   void reset() => _to = const SelfUpdateIdle();
+
+  /// Stops the download under way; what came so far goes.
+  void cancel() => _cancel?.cancel();
 }
 
 /// The app's.
@@ -273,23 +293,12 @@ Future<void> _relaunch(String appImage) async {
   );
 }
 
-Future<void> _httpDownload(Uri url, IOSink sink, void Function(int got, int? total) progress) async {
-  final client = HttpClient()..userAgent = 'Miscord (update)';
-  try {
-    final request = await client.getUrl(url);
-    final response = await request.close();
-    if (response.statusCode != 200) throw HttpException('GitHub said ${response.statusCode}', uri: url);
-    final total = response.contentLength < 0 ? null : response.contentLength;
-    var got = 0;
-    await for (final chunk in response) {
-      sink.add(chunk);
-      got += chunk.length;
-      progress(got, total);
-    }
-  } finally {
-    client.close();
-  }
-}
+Future<void> _httpDownload(
+  Uri url,
+  DownloadSink sink,
+  void Function(int got, int? total) progress,
+  DownloadCancel cancel,
+) => downloadResuming(url, sink, progress: progress, cancel: cancel, userAgent: 'Miscord (update)');
 
 Future<String> _httpText(Uri url) async {
   final client = HttpClient()..userAgent = 'Miscord (update)';

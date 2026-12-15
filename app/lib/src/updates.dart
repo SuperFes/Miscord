@@ -262,6 +262,14 @@ class UpdateAction extends StatelessWidget {
               progress == null ? 'Downloading…' : 'Downloading… ${(progress * 100).floor()}%',
               style: TextStyle(color: fg),
             ),
+            const SizedBox(width: 4),
+            IconButton(
+              key: const ValueKey('update-cancel'),
+              tooltip: 'Stop downloading',
+              visualDensity: VisualDensity.compact,
+              onPressed: self.cancel,
+              icon: Icon(Icons.close_rounded, size: 18, color: fg),
+            ),
           ],
         ),
         SelfUpdateReady(:final version) when version == update.version => button(
@@ -286,6 +294,7 @@ class UpdateAction extends StatelessWidget {
           spacing: 8,
           children: [
             Text('Couldn\'t update: $reason.', style: TextStyle(color: fg)),
+            button('Try again', Icons.refresh_rounded, () => self.start(update)),
             download,
           ],
         ),

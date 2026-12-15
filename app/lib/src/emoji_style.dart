@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dirs.dart';
+import 'resuming.dart';
 
 const _styleKey = 'appearance.emoji_style';
 
@@ -115,7 +116,7 @@ Future<void> setEmojiStyle(EmojiStyle style, {HttpClient? http}) async {
     } else {
       emojiDownload.value = 0;
       try {
-        bytes = await _download(style, http ?? HttpClient());
+        bytes = await _download(style, http);
       } finally {
         emojiDownload.value = null;
       }
@@ -137,27 +138,20 @@ Future<void> setEmojiStyle(EmojiStyle style, {HttpClient? http}) async {
   }
 }
 
-Future<Uint8List> _download(EmojiStyle style, HttpClient http) async {
-  http
-    ..connectionTimeout = const Duration(seconds: 15)
-    ..userAgent = 'Miscord';
-  try {
-    final response = await (await http.getUrl(Uri.parse(style.url!))).close();
-    if (response.statusCode != 200) throw HttpException('${style.label} emoji: HTTP ${response.statusCode}');
-    final total = response.contentLength > 0 ? response.contentLength : (style.megabytes * 1e6).round();
-    final out = BytesBuilder(copy: false);
-    await for (final chunk in response) {
-      out.add(chunk);
-      emojiDownload.value = (out.length / total).clamp(0, 1);
-    }
-    final bytes = out.takeBytes();
-    if (sha256.convert(bytes).toString() != style.sha256) {
-      throw HttpException('${style.label} emoji: the download isn\'t the file it should be');
-    }
-    return bytes;
-  } finally {
-    http.close();
+Future<Uint8List> _download(EmojiStyle style, HttpClient? http) async {
+  final sink = MemoryDownload();
+  final guess = (style.megabytes * 1e6).round();
+  await downloadResuming(
+    Uri.parse(style.url!),
+    sink,
+    newClient: http == null ? null : () => http,
+    progress: (got, total) => emojiDownload.value = (got / (total ?? guess)).clamp(0, 1),
+  );
+  final bytes = sink.takeBytes();
+  if (sha256.convert(bytes).toString() != style.sha256) {
+    throw HttpException('${style.label} emoji: the download isn\'t the file it should be');
   }
+  return bytes;
 }
 
 Future<void> _register(EmojiStyle style, Uint8List bytes) async {

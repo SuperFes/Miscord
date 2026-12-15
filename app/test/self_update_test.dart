@@ -36,7 +36,7 @@ Update _update({bool sums = true, String arch = 'x86_64'}) => Update(
     appImage: running.path,
     arch: 'x86_64',
     fetch: (url) async => '${sum ?? sha256.convert(fresh)}  Miscord-0.20.0-x86_64.AppImage\nabc  other.apk\n',
-    download: (url, sink, progress) async {
+    download: (url, sink, progress, cancel) async {
       sink.add(fresh.sublist(0, 2));
       progress(2, fresh.length);
       sink.add(fresh.sublist(2));
@@ -109,7 +109,7 @@ void main() {
       appImage: old.path,
       arch: 'x86_64',
       fetch: (url) async => '${sha256.convert([1, 2])}  Miscord-0.20.0-x86_64.AppImage\n',
-      download: (url, sink, progress) async => sink.add([1, 2]),
+      download: (url, sink, progress, cancel) async => sink.add([1, 2]),
       restarter: (path) async => restarted.add(path),
       renamed: (path) async => renamed.add(path),
     );
