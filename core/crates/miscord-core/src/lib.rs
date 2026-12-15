@@ -63,6 +63,7 @@ pub mod desktop_krunner;
 pub mod desktop_mpris;
 #[cfg(windows)]
 pub mod desktop_pipe;
+pub mod dehydration;
 pub mod devices;
 pub mod discover;
 pub mod dms;

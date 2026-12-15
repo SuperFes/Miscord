@@ -51,9 +51,13 @@ to install. Everything not listed here comes after.
 
 **Matrix's newer pieces**
 
-- [ ] Dehydrated devices (MSC3814): Miscord makes one, so keys keep
-      arriving while every session is offline and a new login can read
-      what was sent meanwhile. Already left out of the sessions list
+- [x] Dehydrated devices (MSC3814, 0.32): Miscord makes one, so keys
+      keep arriving while every session is offline and a new login can
+      read what was sent meanwhile. Started whenever the recovery key
+      opens secret storage (setting it up, entering it on a new sign-in,
+      making a new one), which takes in what the old one was sent; a
+      fresh one each week after. Synapse needs `msc3814_enabled` (the box
+      has it). Already left out of the sessions list
 - [x] Invisible crypto (MSC4153), as Element does it (0.32): someone's
       identity changing is said above the composer in every room with
       them until acknowledged (OK trusts the new one; for someone we'd

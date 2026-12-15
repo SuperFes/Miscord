@@ -221,6 +221,8 @@ experimental_features:
   msc4133_enabled: true   # custom profile fields
   msc4502_enabled: true   # the JWT service's membership checks
   msc4512_enabled: true   # requests proxied to the JWT service
+  msc3814_enabled: true   # dehydrated devices: keys kept while every session is off
+  msc4155_enabled: true   # invite filtering: only people and servers allowed
   # For bots that encrypt as an application service (hookshot, the Discord
   # bridge): to-device
   # messages, device lists and one-time key counts sent to them.

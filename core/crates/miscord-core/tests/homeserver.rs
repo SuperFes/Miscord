@@ -9307,3 +9307,85 @@ async fn a_changed_identity_is_said_until_acknowledged() {
     watching.acknowledge_identity(&them_id).await.unwrap();
     tokio::time::timeout(WAIT, warnings.wait_for(|w| w.is_empty())).await.expect("gone once acknowledged").unwrap();
 }
+
+/// A dehydrated device keeps keys arriving while every session of ours is
+/// off: a message sent then opens on a new sign-in once the recovery key
+/// is entered, though no session of ours was there to back its key up.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_sent_while_away_open_on_a_new_sign_in() {
+    use futures_util::StreamExt;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::session::{Recovery, Security};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "dryer").await;
+    let friend = register(&hs, "sender").await;
+    let name = localpart(&me);
+    let until = |session: Arc<Session>, f: fn(&Security) -> bool, what: &'static str| async move {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(session.security());
+            while let Some(s) = security.next().await {
+                if f(&s) {
+                    return;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"));
+    };
+
+    let first = start(&hs, &name, &scratch_dir(), false).await;
+    until(first.clone(), |s| s.verified && s.recovery == Recovery::Disabled, "no backup yet").await;
+    let key = first.enable_recovery(None).await.unwrap();
+
+    // The dehydrated device goes up in the background.
+    let http = matrix_sdk::reqwest::Client::new();
+    let token = me.access_token().unwrap();
+    let mut up = false;
+    for _ in 0..100 {
+        let answer = http
+            .get(format!("{hs}/_matrix/client/unstable/org.matrix.msc3814.v1/dehydrated_device"))
+            .bearer_auth(&token)
+            .send()
+            .await
+            .unwrap();
+        if answer.status().is_success() {
+            up = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert!(up, "a dehydrated device on the homeserver");
+
+    // Every session of ours off, then a message.
+    let first_device = first.device_id().unwrap();
+    first.logout().await.unwrap();
+    drop(first);
+    let room = create_room(&friend, "while away", false, &[me.user_id().unwrap().to_owned()]).await;
+    let room_handle = friend.get_room(&room).unwrap();
+    room_handle.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    me.join_room_by_id(&room).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&room).unwrap().send(RoomMessageEventContent::text_plain("sent while you slept")).await.unwrap();
+
+    let second = start(&hs, &name, &scratch_dir(), false).await;
+    assert_ne!(second.device_id().unwrap(), first_device);
+    until(second.clone(), |s| s.recovery == Recovery::Incomplete, "a new session, locked out").await;
+    second.recover(&key).await.unwrap();
+    let mut timeline = None;
+    for _ in 0..100 {
+        if let Ok(t) = second.timeline(room.as_str(), TimelineKind::Standalone, None).await {
+            timeline = Some(t);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let timeline = timeline.expect("the room");
+    wait_for_entries(&timeline, "the message, opened", |entries| {
+        entries.iter().any(|e| {
+            matches!(e, TimelineEntry::Event(ev) if matches!(&ev.content, EntryContent::Text { body, .. } if body == "sent while you slept"))
+        })
+    })
+    .await;
+}

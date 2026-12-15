@@ -1964,6 +1964,7 @@ impl Session {
             () = self.follow_hierarchies() => Ok(()),
             () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
+            () = crate::dehydration::keep_fresh(self.client.clone()) => Ok(()),
             // Finishing would end sync, so it never does.
             () = async {
                 crate::new_sessions::watch(self.client.clone(), self.data_dir.clone(), self.new_sessions.clone()).await;
@@ -5391,6 +5392,13 @@ impl Session {
         self.verifications.subscribe()
     }
 
+    /// Starts the dehydrated device in the background, now the recovery
+    /// key has opened secret storage; see [`crate::dehydration`].
+    fn dehydrate(&self, recovery_key: &str) {
+        let (client, key) = (self.client.clone(), recovery_key.to_owned());
+        tokio::spawn(async move { crate::dehydration::recovered(&client, &key).await });
+    }
+
     /// Sets up secure backup for an account without it: message keys go
     /// up encrypted, and the returned recovery key (or `passphrase`, if
     /// given) gets them back on a new session.
@@ -5403,6 +5411,7 @@ impl Session {
         };
         let key = enable.await.map_err(|e| Error::Recovery(e.to_string()))?;
         self.tag_keys.recovered(&self.client, &key, &self.settings_changes).await;
+        self.dehydrate(&key);
         Ok(key)
     }
 
@@ -5418,6 +5427,7 @@ impl Session {
         let key = reset.await.map_err(|e| Error::Recovery(e.to_string()))?;
         // Secret storage starts over without our own secrets.
         self.tag_keys.recovered(&self.client, &key, &self.settings_changes).await;
+        self.dehydrate(&key);
         Ok(key)
     }
 
@@ -5503,6 +5513,7 @@ impl Session {
     pub async fn recover(&self, key: &str) -> Result<()> {
         self.client.encryption().recovery().recover(key.trim()).await.map_err(|e| Error::Recovery(e.to_string()))?;
         self.tag_keys.recovered(&self.client, key.trim(), &self.settings_changes).await;
+        self.dehydrate(key.trim());
         Ok(())
     }
 

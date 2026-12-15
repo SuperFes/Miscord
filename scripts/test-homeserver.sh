@@ -86,7 +86,7 @@ extra_well_known_client_content:
 app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/calllinks.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
-experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true}
+experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true, msc3814_enabled: true}
 max_event_delay_duration: 24h
 YAML
     docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/polls.yaml' <<YAML
