@@ -260,6 +260,9 @@ abstract interface class VoiceBackend {
     required List<PersonVolume> people,
   });
   Future<void> leave();
+
+  /// Whether we're in [roomId]'s call on another of our devices.
+  Future<bool> inCallElsewhere(String roomId);
   void setMuted(bool muted);
   void setDeafened(bool deafened);
   void setPerson(PersonVolume person);
@@ -379,6 +382,9 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> leave() => client.leaveCall();
+
+  @override
+  Future<bool> inCallElsewhere(String roomId) => client.inCallElsewhere(roomId: roomId);
 
   @override
   bool playClip(Int16List samples, int rate) => client.playCallClip(samples: samples, rate: rate);
@@ -510,7 +516,26 @@ class Voice extends ChangeNotifier {
     // Nobody left to talk to: the call's over.
     if (!(_calls[resume.roomId] ?? const []).any((u) => u != ownId)) return;
     _resume = null;
-    join(resume.roomId, place: resume.place);
+    unawaited(_resumeUnlessElsewhere(resume.roomId, resume.place));
+  }
+
+  /// Joins the call we were in again, unless we're in it on another device
+  /// now, as when the phone took it over while this one restarted.
+  Future<void> _resumeUnlessElsewhere(String room, String place) async {
+    bool elsewhere;
+    try {
+      elsewhere = await _backend.inCallElsewhere(room);
+    } catch (e) {
+      debugPrint('call elsewhere: $e');
+      elsewhere = false;
+    }
+    if (elsewhere) {
+      _forget();
+      return;
+    }
+    // Joined something else meanwhile.
+    if (roomId != null) return;
+    join(room, place: place);
   }
 
   final VoiceBackend _backend;
@@ -685,12 +710,11 @@ class Voice extends ChangeNotifier {
             if (state.roomId != roomId) return;
             final was = _state?.phase;
             _state = state;
-            // The core is joining again: what we shared went with the
-            // connection.
-            if (state.phase == CallPhase.reconnecting && was != CallPhase.reconnecting) {
-              _cameraOff();
-              _screenOff();
-            }
+            // Back in after the connection dropped: what we shared went
+            // with it, and goes into the call again. The camera and the
+            // screen kept being captured meanwhile, so nothing's picked
+            // again.
+            if (state.phase == CallPhase.connected && was == CallPhase.reconnecting) unawaited(_shareAgain());
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
               // It gave up getting back in.
               if (was == CallPhase.reconnecting && state.message == null) {
@@ -713,6 +737,34 @@ class Voice extends ChangeNotifier {
             notifyListeners();
           },
         );
+  }
+
+  bool get _reconnecting => _state?.phase == CallPhase.reconnecting;
+
+  /// Sends the camera and screen we had on into the call we're back in.
+  Future<void> _shareAgain() async {
+    if (_cameraOn) {
+      try {
+        await _backend.setCamera(true);
+        if (!_cameraOn) await _backend.setCamera(false);
+      } catch (e) {
+        _cameraError = _reason(e);
+        _cameraOff();
+      }
+    }
+    if (_screenShared) {
+      final share = _screens;
+      try {
+        await _backend.setScreen(true);
+        if (share != _screens) return await _unshare();
+      } catch (e) {
+        if (share != _screens) return;
+        _screenError = _reason(e);
+        _screenOff();
+        return;
+      }
+      if (_screenSound is! ScreenSound_None) await _sendSound(share, _screenSound);
+    }
   }
 
   /// Asks for the microphone where that's needed, as for the mic test;
@@ -1021,6 +1073,8 @@ class Voice extends ChangeNotifier {
       _cameraOff();
       return;
     }
+    // Sent once we're back in.
+    if (_reconnecting) return;
     try {
       await _backend.setCamera(true);
       // Turned off while it was being sent.
@@ -1099,6 +1153,8 @@ class Voice extends ChangeNotifier {
         case ScreenEvent_Started():
           _screenShared = true;
           notifyListeners();
+          // Shared once we're back in.
+          if (_reconnecting) return;
           try {
             await _backend.setScreen(true);
             // Stopped while it was being shared.

@@ -118,6 +118,9 @@ class _FakeBackend implements VoiceBackend {
   Future<void> leave() async => log.add('leave');
 
   @override
+  Future<bool> inCallElsewhere(String roomId) async => false;
+
+  @override
   void setMuted(bool muted) => log.add('muted $muted');
 
   @override

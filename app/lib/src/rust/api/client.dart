@@ -586,6 +586,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Brings in an export's settings. Returns how many were set.
   Future<int> importAccountSettings({required AccountExport from});
 
+  /// Whether we're in the call in `room_id` on another of our devices, as
+  /// when the phone took over the call while the desktop restarted.
+  Future<bool> inCallElsewhere({required String roomId});
+
   /// Who may invite us, as kept where the homeserver looks.
   Future<InviteRules> inviteRules();
 

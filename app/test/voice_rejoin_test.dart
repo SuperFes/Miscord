@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,27 @@ class _Backend extends Fake implements VoiceBackend {
   final joined = <String>[];
   StreamController<CallState>? state;
   int left = 0;
+  bool elsewhere = false;
+  final sent = <String>[];
+  final screen = StreamController<ScreenEvent>.broadcast();
+
+  @override
+  Future<void> startCamera(String? id) async {}
+
+  @override
+  void stopCamera() {}
+
+  @override
+  Future<void> setCamera(bool on) async => sent.add('camera $on');
+
+  @override
+  Stream<ScreenEvent> captureScreen() => screen.stream;
+
+  @override
+  void stopCapturingScreen() => sent.add('screen stopped');
+
+  @override
+  Future<void> setScreen(bool on) async => sent.add('screen $on');
 
   @override
   Stream<List<RoomCall>> watchCalls() => calls.stream;
@@ -41,6 +63,9 @@ class _Backend extends Fake implements VoiceBackend {
 
   @override
   Future<void> leave() async => left++;
+
+  @override
+  Future<bool> inCallElsewhere(String roomId) async => elsewhere;
 }
 
 CallState _phase(CallPhase phase) => CallState(
@@ -102,6 +127,21 @@ void main() {
     voice.dispose();
   });
 
+  test('a call we are in on another device now is left to it, and forgotten', () async {
+    SharedPreferences.setMockInitialValues(_remembered(const Duration(minutes: 1)));
+    final backend = _Backend()..elsewhere = true;
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    backend.calls.add(const [
+      RoomCall(roomId: '!voice', userIds: ['@me:x', '@ann:x']),
+    ]);
+    await pumpEventQueue();
+    expect(backend.joined, isEmpty);
+    expect(voice.roomId, isNull);
+    expect(await _saved(), isNull);
+    voice.dispose();
+  });
+
   test('a call from long ago is forgotten, not joined', () async {
     SharedPreferences.setMockInitialValues(_remembered(const Duration(minutes: 30)));
     final backend = _Backend();
@@ -134,6 +174,31 @@ void main() {
     await voice.leave();
     await pumpEventQueue();
     expect(await _saved(), isNull);
+    voice.dispose();
+  });
+
+  test('the camera and screen we shared go back into the call once we are back in', () async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.join('!voice');
+    await pumpEventQueue();
+    backend.state!.add(_phase(CallPhase.connected));
+    await pumpEventQueue();
+    await voice.setCamera(true);
+    await voice.setScreen(true);
+    backend.screen.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(backend.sent, ['camera true', 'screen true']);
+
+    backend.state!.add(_phase(CallPhase.reconnecting));
+    await pumpEventQueue();
+    expect((voice.cameraOn, voice.screenOn), (true, true), reason: 'still captured while getting back in');
+    expect(backend.sent, isNot(contains('screen stopped')), reason: 'not picked again');
+
+    backend.state!.add(_phase(CallPhase.connected));
+    await pumpEventQueue();
+    expect(backend.sent, ['camera true', 'screen true', 'camera true', 'screen true']);
     voice.dispose();
   });
 

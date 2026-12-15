@@ -2664,6 +2664,9 @@ class _NoVoice implements VoiceBackend {
   Future<void> leave() async {}
 
   @override
+  Future<bool> inCallElsewhere(String roomId) async => false;
+
+  @override
   void setMuted(bool muted) {}
 
   @override

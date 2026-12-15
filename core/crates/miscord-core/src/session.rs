@@ -1079,6 +1079,13 @@ impl Session {
         self.listening.subscribe()
     }
 
+    /// Whether we're in the call in `room_id` on another of our devices.
+    pub async fn in_call_elsewhere(&self, room_id: &str) -> bool {
+        let Ok(room) = self.joined_room(room_id) else { return false };
+        let (Some(me), Some(device)) = (self.client.user_id(), self.client.device_id()) else { return false };
+        crate::calls::call_members(&room).await.iter().any(|m| m.user == me && m.device != device)
+    }
+
     /// Joins the call in `room_id`: a voice channel's, or a DM's.
     pub async fn join_call(&self, room_id: &str) -> Result<crate::calls::Call> {
         // Answering, if it was ringing.

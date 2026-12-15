@@ -928,6 +928,13 @@ impl MiscordClient {
         });
     }
 
+    /// Whether we're in the call in `room_id` on another of our devices, as
+    /// when the phone took over the call while the desktop restarted.
+    pub async fn in_call_elsewhere(&self, room_id: String) -> bool {
+        let session = self.session();
+        on_runtime(async move { session.in_call_elsewhere(&room_id).await }).await
+    }
+
     /// Leaves the call we're in.
     pub async fn leave_call(&self) {
         GENERATION.fetch_add(1, Ordering::SeqCst);
