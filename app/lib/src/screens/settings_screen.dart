@@ -1098,16 +1098,10 @@ class _AppearanceSectionState extends State<AppearanceSection> {
     try {
       final theme = await widget.appearance.addThemeFile(file.path);
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            theme == null
-                ? 'That isn\'t a theme Miscord can read: it needs a background (or a gradient), foreground and accent.'
-                : 'Added ${theme.name}.',
-          ),
-        ),
+        SnackBar(content: Text(theme == null ? words.thatIsntAThemeMiscordCan : 'Added ${theme.name}.')),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t add it: ${errorText(e)}')));
+      messenger.showSnackBar(SnackBar(content: Text(words.couldntAddIt(errorText(e)))));
     }
   }
 
@@ -1279,11 +1273,11 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               runSpacing: 10,
               children: [
                 for (final (style, name, like) in [
-                  (ShapeStyle.round, 'Round', 'Like Element'),
-                  (ShapeStyle.rounded, 'Rounded', 'Like Discord'),
-                  (ShapeStyle.squircle, 'Squircle', 'Smooth corners'),
-                  (ShapeStyle.clipped, 'Clipped', 'Like Armada'),
-                  (ShapeStyle.sharp, 'Sharp', 'Square cut'),
+                  (ShapeStyle.round, 'Round', words.likeElement),
+                  (ShapeStyle.rounded, 'Rounded', words.likeDiscord),
+                  (ShapeStyle.squircle, 'Squircle', words.smoothCorners),
+                  (ShapeStyle.clipped, 'Clipped', words.likeArmada),
+                  (ShapeStyle.sharp, 'Sharp', words.squareCut),
                 ])
                   SizedBox(
                     width: width,
@@ -2064,19 +2058,9 @@ class _PrivacySectionState extends State<PrivacySection> {
           child: Column(
             children: [
               for (final (value, label, text) in [
-                (PreviewLinks.off, 'Off', 'Links show as plain links.'),
-                (
-                  PreviewLinks.unencrypted,
-                  'In rooms that aren\'t encrypted',
-                  'Your homeserver fetches the page for you, so it sees the link; it could read those messages '
-                      'anyway.',
-                ),
-                (
-                  PreviewLinks.everywhere,
-                  'Everywhere',
-                  'Encrypted rooms too. Your homeserver then sees links sent there, which it otherwise couldn\'t '
-                      'read.',
-                ),
+                (PreviewLinks.off, 'Off', words.linksShowAsPlainLinks),
+                (PreviewLinks.unencrypted, words.inRoomsThatArentEncrypted, words.yourHomeserverFetchesThePageFor),
+                (PreviewLinks.everywhere, 'Everywhere', words.encryptedRoomsTooYourHomeserverThen),
               ])
                 RadioListTile<PreviewLinks>(
                   value: value,
@@ -2126,13 +2110,9 @@ class _PrivacySectionState extends State<PrivacySection> {
           child: Column(
             children: [
               for (final (value, label, text) in [
-                (
-                  SendHistory.automatically,
-                  'Send it automatically',
-                  'The earlier messages open for them by themselves.',
-                ),
-                (SendHistory.askFirst, 'Ask me first', 'You\'re asked who wants which channel\'s history.'),
-                (SendHistory.never, 'Never', 'They\'ll have to ask someone else who was there.'),
+                (SendHistory.automatically, words.sendItAutomatically, words.theEarlierMessagesOpenForThem),
+                (SendHistory.askFirst, words.askMeFirst, words.youreAskedWhoWantsWhichChannels),
+                (SendHistory.never, 'Never', words.theyllHaveToAskSomeoneElse),
               ])
                 RadioListTile<SendHistory>(
                   key: ValueKey('send-history-${value.name}'),
@@ -2517,7 +2497,7 @@ class LogSection extends StatelessWidget {
       ShareParams(
         files: [XFile.fromData(log.bytes!, name: log.name, mimeType: 'text/plain')],
         fileNameOverrides: [log.name],
-        subject: 'Miscord log',
+        subject: words.miscordLog,
         sharePositionOrigin: shareOrigin(),
       ),
     );
@@ -2725,7 +2705,7 @@ Widget _headingText(BuildContext context, String text, {bool small = false}) => 
 String distributorName(String package) => switch (package) {
   'io.heckel.ntfy' => 'ntfy',
   'org.unifiedpush.distributor.nextpush' => 'NextPush',
-  'org.unifiedpush.distributor.fcm' => 'FCM distributor',
+  'org.unifiedpush.distributor.fcm' => words.fcmDistributor,
   'org.unifiedpush.distributor.sunup' => 'Sunup',
   _ => package.split('.').last,
 };

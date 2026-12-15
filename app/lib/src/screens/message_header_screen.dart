@@ -37,16 +37,15 @@ IconData _icon(HeaderPiece piece) => switch (piece) {
 };
 
 String _about(HeaderPiece piece) => switch (piece) {
-  HeaderPiece.name => 'Always shown. In their role\'s colour, or the one they picked',
-  HeaderPiece.serverTag => 'The tag of a server they chose to wear',
-  HeaderPiece.pronouns => 'From their profile',
-  HeaderPiece.role => 'Their highest role in the server',
-  HeaderPiece.tags => 'The labels you gave them; only you see them',
-  HeaderPiece.time => 'When they sent it, written as you choose below',
-  HeaderPiece.localTime =>
-    'The time where they were, if they show their time zone on their profile; left out when it was the same as yours',
-  HeaderPiece.status => 'The status they had when they sent it, if they send it with their messages',
-  HeaderPiece.playing => 'The game or music they had on when they sent it, if they share that with their messages',
+  HeaderPiece.name => words.alwaysShownInTheirRolesColour,
+  HeaderPiece.serverTag => words.theTagOfAServerThey2,
+  HeaderPiece.pronouns => words.fromTheirProfile,
+  HeaderPiece.role => words.theirHighestRoleInTheServer,
+  HeaderPiece.tags => words.theLabelsYouGaveThemOnly,
+  HeaderPiece.time => words.whenTheySentItWrittenAs,
+  HeaderPiece.localTime => words.theTimeWhereTheyWereIf,
+  HeaderPiece.status => words.theStatusTheyHadWhenThey,
+  HeaderPiece.playing => words.theGameOrMusicTheyHad,
 };
 
 class _MessageHeaderScreenState extends State<MessageHeaderScreen> {

@@ -422,9 +422,9 @@ class _PauseMenu extends StatelessWidget {
 
 String? _statusHint(PresenceStatus status) => switch (status) {
   PresenceStatus.online => null,
-  PresenceStatus.idle => 'Shown as away',
-  PresenceStatus.busy => 'You won\'t get notifications on any device',
-  PresenceStatus.invisible => 'You won\'t appear online, but can still use Miscord',
+  PresenceStatus.idle => words.shownAsAway,
+  PresenceStatus.busy => words.youWontGetNotificationsOnAny,
+  PresenceStatus.invisible => words.youWontAppearOnlineButCan,
 };
 
 /// The status dot on its own, for the status menu.

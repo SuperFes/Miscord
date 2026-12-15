@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'l10n.dart';
+
 /// Android's colour emoji font, by the name [emojiFonts] asks for.
 ///
 /// Android lists its emoji font without a family name, so Flutter can't be
@@ -20,7 +22,7 @@ Future<void> loadAndroidEmojiFont() async {
     // Noto's where there's a choice; else the maker's own (Samsung's, say).
     files.sort((a, b) => (b.path.contains('Noto') ? 1 : 0) - (a.path.contains('Noto') ? 1 : 0));
     final bytes = await files.first.readAsBytes();
-    await (FontLoader('Noto Color Emoji')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    await (FontLoader(words.notoColorEmoji)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
   } catch (_) {
     // Emoji still show, mostly in colour, from Flutter's own choice.
   }

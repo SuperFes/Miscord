@@ -30,6 +30,31 @@ extension Words on BuildContext {
   }
 }
 
+/// The app's words where there's no BuildContext to ask: error messages,
+/// notifications, tables of labels. They're the ones on screen, kept in
+/// step as the app builds (see [wordsFrom]); in a background isolate with
+/// no app, those [loadWords] picks; English until either has.
+L get words => _words;
+L _words = _english;
+bool _wordsSet = false;
+
+/// Called as the app builds, under its Localizations.
+void wordsFrom(BuildContext context) {
+  _words = context.l;
+  _wordsSet = true;
+}
+
+/// For a background isolate (a push, the periodic check, a notification's
+/// button) when the app isn't running: the language picked, else the
+/// system's, as the app would pick it.
+Future<void> loadWords() async {
+  if (_wordsSet) return;
+  final picked = (await Language.load()).value;
+  final locale = picked ?? basicLocaleListResolution(WidgetsBinding.instance.platformDispatcher.locales, appLocales);
+  _words = lookupL(appLocales.contains(locale) ? locale : Locale(locale.languageCode));
+  _wordsSet = true;
+}
+
 /// What the app needs to show itself in a language: its own words, and
 /// Material's, Cupertino's and Flutter's (dates, buttons, text fields).
 const List<LocalizationsDelegate<Object>> appLocalizations = [

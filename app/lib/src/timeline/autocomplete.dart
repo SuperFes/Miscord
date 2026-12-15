@@ -92,18 +92,18 @@ class CommandSuggestion extends Suggestion {
 }
 
 /// The commands the core carries out, as on Discord and IRC.
-const commands = [
-  CommandSuggestion('me', '/me action', 'Say what you\'re doing: "* Sam waves"'),
+List<CommandSuggestion> get commands => [
+  CommandSuggestion('me', '/me action', words.sayWhatYoureDoingSamWaves),
   CommandSuggestion('shrug', '/shrug message', 'Adds ¯\\_(ツ)_/¯'),
   CommandSuggestion('tableflip', '/tableflip message', 'Adds (╯°□°)╯︵ ┻━┻'),
   CommandSuggestion('unflip', '/unflip message', 'Adds ┬─┬ノ( º _ ºノ)'),
-  CommandSuggestion('spoiler', '/spoiler message', 'Hides the whole message until it\'s tapped'),
-  CommandSuggestion('confetti', '/confetti message', 'Sends it with confetti 🎉'),
-  CommandSuggestion('fireworks', '/fireworks message', 'Sends it with fireworks 🎆'),
-  CommandSuggestion('hearts', '/hearts message', 'Sends it with love 💝'),
-  CommandSuggestion('snowfall', '/snowfall message', 'Sends it with snow falling ❄️'),
-  CommandSuggestion('rainfall', '/rainfall message', 'Sends it with rain falling 🌧️'),
-  CommandSuggestion('spaceinvaders', '/spaceinvaders message', 'Sends it with space invaders 👾'),
+  CommandSuggestion('spoiler', '/spoiler message', words.hidesTheWholeMessageUntilIts),
+  CommandSuggestion('confetti', '/confetti message', words.sendsItWithConfetti),
+  CommandSuggestion('fireworks', '/fireworks message', words.sendsItWithFireworks),
+  CommandSuggestion('hearts', '/hearts message', words.sendsItWithLove),
+  CommandSuggestion('snowfall', '/snowfall message', words.sendsItWithSnowFalling),
+  CommandSuggestion('rainfall', '/rainfall message', words.sendsItWithRainFalling),
+  CommandSuggestion('spaceinvaders', '/spaceinvaders message', words.sendsItWithSpaceInvaders),
 ];
 
 /// What a picked role mention links to, before the role's ID; the core
@@ -232,10 +232,10 @@ class SuggestionList extends StatelessWidget {
   final ValueChanged<int> onHover;
 
   String get _title => switch (trigger.kind) {
-    TriggerKind.user => 'Members',
-    TriggerKind.channel => 'Channels',
-    TriggerKind.emoji => 'Emoji matching :${trigger.query}',
-    TriggerKind.command => 'Commands',
+    TriggerKind.user => words.members,
+    TriggerKind.channel => words.channels,
+    TriggerKind.emoji => words.emojiMatching(trigger.query),
+    TriggerKind.command => words.commands,
   };
 
   @override

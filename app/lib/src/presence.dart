@@ -10,6 +10,7 @@ import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'theme.dart';
 import 'widgets/avatar.dart';
+import 'l10n.dart';
 
 /// Who's online, for the widgets that show it, and our own status.
 ///
@@ -216,7 +217,7 @@ List<({String label, DateTime at})> pauseChoices(DateTime now) => [
   (label: '30 minutes', at: now.add(const Duration(minutes: 30))),
   (label: '1 hour', at: now.add(const Duration(hours: 1))),
   (label: '8 hours', at: now.add(const Duration(hours: 8))),
-  (label: 'Until tomorrow', at: DateTime(now.year, now.month, now.day + 1, 8)),
+  (label: words.untilTomorrow, at: DateTime(now.year, now.month, now.day + 1, 8)),
 ];
 
 /// The dot colour for [activity].
@@ -238,7 +239,7 @@ Color statusColor(MiscordColors c, PresenceStatus status) => switch (status) {
 String statusLabel(PresenceStatus status) => switch (status) {
   PresenceStatus.online => 'Online',
   PresenceStatus.idle => 'Idle',
-  PresenceStatus.busy => 'Do Not Disturb',
+  PresenceStatus.busy => words.doNotDisturb,
   PresenceStatus.invisible => 'Invisible',
 };
 
@@ -246,9 +247,9 @@ String statusLabel(PresenceStatus status) => switch (status) {
 String activityLabel(UserPresence p) => switch (p.activity) {
   Activity.online => 'Online',
   Activity.idle => 'Idle',
-  Activity.busy => 'Do Not Disturb',
+  Activity.busy => words.doNotDisturb,
   Activity.offline => switch (p.lastActiveTs) {
-    final ts? => 'Last seen ${_ago(DateTime.fromMillisecondsSinceEpoch(ts.toInt()))}',
+    final ts? => words.lastSeen(_ago(DateTime.fromMillisecondsSinceEpoch(ts.toInt()))),
     null => 'Offline',
   },
 };

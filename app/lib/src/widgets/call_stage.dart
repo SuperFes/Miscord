@@ -480,7 +480,7 @@ class _Controls extends StatelessWidget {
 }
 
 /// The call's window's title.
-String callWindowTitle(String? place) => place == null ? 'Call · Miscord' : '$place · Miscord';
+String callWindowTitle(String? place) => place == null ? words.callMiscord : '$place · Miscord';
 
 /// Where the call was, while it's in its own window: saying so, a way to it
 /// and back, and the controls.

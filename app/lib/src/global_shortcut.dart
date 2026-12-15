@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:dbus/dbus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n.dart';
+
 /// A shortcut that works while Miscord isn't focused, for push-to-talk: the
 /// desktop asks which keys, and says when they go down and up.
 abstract interface class GlobalShortcut implements Listenable {
@@ -78,7 +80,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
   Future<void> bind(ValueChanged<bool> onTalk) {
     _onTalk = onTalk;
     return _busy = _busy.then((_) => _bind()).catchError((Object e) {
-      error = 'Your desktop doesn\'t offer global shortcuts';
+      error = words.yourDesktopDoesntOfferGlobalShortcuts;
       debugPrint('global shortcut: $e');
       _changed();
     });
@@ -152,7 +154,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
         DBusArray(DBusSignature('(sa{sv})'), [
           DBusStruct([
             const DBusString(_id),
-            DBusDict.stringVariant({'description': DBusString('Push to talk')}),
+            DBusDict.stringVariant({'description': DBusString(words.pushToTalk)}),
           ]),
         ]),
         const DBusString(''),

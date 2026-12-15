@@ -84,7 +84,7 @@ final _version = RegExp(r' \d\S*$');
 void registerLicenses() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Miscord'], await rootBundle.loadString('assets/licenses/miscord.txt'));
-    yield LicenseEntryWithLineBreaks(['Inter (font)'], await rootBundle.loadString('assets/fonts/Inter-LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks([words.interFont], await rootBundle.loadString('assets/fonts/Inter-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(['emojibase-data'], await rootBundle.loadString('assets/licenses/emojibase.txt'));
     // The emoji styles there are to download.
     for (final style in EmojiStyle.values) {

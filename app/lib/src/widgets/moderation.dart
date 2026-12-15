@@ -15,11 +15,11 @@ typedef Removal = ({String reason, int purgeHours});
 
 /// How far back a kick or ban can delete someone's messages, as Discord
 /// offers: hours, and what to call it.
-const purgeChoices = [
-  (0, 'Don\'t delete any'),
-  (1, 'The last hour'),
-  (24, 'The last 24 hours'),
-  (168, 'The last 7 days'),
+List<(int, String)> get purgeChoices => [
+  (0, words.dontDeleteAny),
+  (1, words.theLastHour),
+  (24, words.theLast24Hours),
+  (168, words.theLast7Days),
 ];
 
 /// Asks before kicking or banning [name] from [server], with a reason to

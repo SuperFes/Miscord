@@ -41,10 +41,10 @@ Uri geoUri(double latitude, double longitude, String? label) {
 String locationTitle(SharedLocation l, String sender) =>
     l.description ??
     switch ((l.liveUntil != null, l.own)) {
-      (true, true) => '$sender\'s live location',
-      (true, false) => 'A live pin from $sender',
+      (true, true) => words.sLiveLocation(sender),
+      (true, false) => words.aLivePinFrom(sender),
       (false, true) => '$sender\'s location',
-      (false, false) => 'A place $sender pinned',
+      (false, false) => words.aPlacePinned(sender),
     };
 
 class LocationCard extends StatelessWidget {

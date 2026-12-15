@@ -116,12 +116,12 @@ bool passes(CatchUpFilter filter, UnreadRoom room, MentionPlace place) => switch
 
 /// The heading over the rooms that come where they do for [reason].
 String sectionTitle(UnreadReason reason, MentionPlace place) => switch (reason) {
-  UnreadReason.direct => 'Direct messages',
+  UnreadReason.direct => words.directMessages,
   UnreadReason.mention => 'Mentions',
   UnreadReason.vip => 'VIPs',
-  UnreadReason.thread => 'Threads you follow',
-  UnreadReason.channel => place.server ?? 'Other conversations',
-  UnreadReason.marked => 'Marked unread',
+  UnreadReason.thread => words.threadsYouFollow,
+  UnreadReason.channel => place.server ?? words.otherConversations,
+  UnreadReason.marked => words.markedUnread,
 };
 
 /// What's new while away, for Home's welcome back.
@@ -150,7 +150,7 @@ String welcomeBackText(Duration away, NewSince news) {
   final mentions = news.mentions == 0
       ? ''
       : ', ${news.mentions} ${news.mentions == 1 ? 'mentioning you' : 'mentions of you'}';
-  return 'You were away ${awayFor(away)}: $what$mentions.';
+  return words.youWereAway(awayFor(away), what, mentions);
 }
 
 String _where(List<String> servers) => switch (servers) {

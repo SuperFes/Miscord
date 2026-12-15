@@ -11,14 +11,14 @@ import '../errors.dart';
 import '../l10n.dart';
 
 /// How long a new poll runs, as Discord offers: null for until it's ended.
-const pollDurations = <(String, Duration?)>[
+List<(String, Duration?)> get pollDurations => <(String, Duration?)>[
   ('1 hour', Duration(hours: 1)),
   ('4 hours', Duration(hours: 4)),
   ('8 hours', Duration(hours: 8)),
   ('24 hours', Duration(hours: 24)),
   ('3 days', Duration(days: 3)),
   ('1 week', Duration(days: 7)),
-  ('Until I end it', null),
+  (words.untilIEndIt, null),
 ];
 
 /// Whether a poll's results show: as votes come in, or once it's over.
@@ -91,7 +91,7 @@ class PollCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               [
-                if (poll.anonymous != null) 'Anonymous',
+                if (poll.anonymous != null) words.anonymous,
                 poll.ended
                     ? context.l.finalResults
                     : shown
@@ -461,7 +461,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                                   maxLength: 55,
                                   onChanged: (_) => setState(() {}),
                                   style: TextStyle(color: c.text),
-                                  decoration: field('Answer ${i + 1}').copyWith(counterText: ''),
+                                  decoration: field(words.answer(i + 1)).copyWith(counterText: ''),
                                 ),
                               ),
                               if (_answers.length > 2)

@@ -170,9 +170,9 @@ class DesktopSection extends StatelessWidget {
               child: Column(
                 children: [
                   for (final (action, label) in [
-                    (PhoneAction.mute, 'Mute me in a voice call'),
-                    (PhoneAction.muteAndDeafen, 'Mute and deafen me in a voice call'),
-                    (PhoneAction.status, 'Say "On the phone" as my status'),
+                    (PhoneAction.mute, words.muteMeInAVoiceCall),
+                    (PhoneAction.muteAndDeafen, words.muteAndDeafenMeInA),
+                    (PhoneAction.status, words.sayOnThePhoneAsMy),
                     (PhoneAction.nothing, 'Nothing'),
                   ])
                     RadioListTile<PhoneAction>(

@@ -2462,14 +2462,13 @@ class MessageShield extends StatelessWidget {
       shield != null && !shield.red && shield.reason == ShieldReason.authenticityNotGuaranteed ? null : shield;
 
   static String explain(ShieldReason reason) => switch (reason) {
-    ShieldReason.authenticityNotGuaranteed =>
-      'Its key came from a backup or was shared later, so who sent it can\'t be proven on this device.',
-    ShieldReason.unknownDevice => 'Encrypted by a device Miscord doesn\'t know; it may have been signed out.',
-    ShieldReason.unsignedDevice => 'Encrypted by a device its owner hasn\'t verified.',
-    ShieldReason.unverifiedIdentity => 'From someone you haven\'t verified.',
-    ShieldReason.verificationViolation => 'Their identity has changed since you verified them.',
-    ShieldReason.mismatchedSender => 'The sender doesn\'t match the device that encrypted it.',
-    ShieldReason.sentInClear => 'Sent without encryption, in an encrypted room.',
+    ShieldReason.authenticityNotGuaranteed => words.itsKeyCameFromABackup,
+    ShieldReason.unknownDevice => words.encryptedByADeviceMiscordDoesnt,
+    ShieldReason.unsignedDevice => words.encryptedByADeviceItsOwner,
+    ShieldReason.unverifiedIdentity => words.fromSomeoneYouHaventVerified,
+    ShieldReason.verificationViolation => words.theirIdentityHasChangedSinceYou,
+    ShieldReason.mismatchedSender => words.theSenderDoesntMatchTheDevice,
+    ShieldReason.sentInClear => words.sentWithoutEncryptionInAnEncrypted,
   };
 
   @override

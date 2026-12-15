@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'rust/api/desktop.dart';
 import 'timeline/now_playing.dart' show NowPlaying, PlayingMedia, mediaPlayersReady;
 import 'rust/api/types.dart' show ChannelKind, PresenceStatus, ServerList;
+import 'l10n.dart';
 
 /// Miscord on the desktop: our own API for scripts and shortcuts, and the
 /// desktop's goings-on followed. Linux and Windows.
@@ -264,14 +265,14 @@ List<DesktopRoom> desktopRooms(ServerList list) => [
       if (ch.joined)
         DesktopRoom(
           id: ch.roomId,
-          name: ch.kind == ChannelKind.voice ? ch.name ?? 'Voice' : '#${ch.name ?? 'channel'}',
-          place: server.name ?? 'Server',
+          name: ch.kind == ChannelKind.voice ? ch.name ?? words.voice : '#${ch.name ?? 'channel'}',
+          place: server.name ?? words.server,
           direct: false,
         ),
   for (final dm in list.directMessages)
-    DesktopRoom(id: dm.roomId, name: dm.name ?? 'Direct message', place: 'Direct message', direct: true),
+    DesktopRoom(id: dm.roomId, name: dm.name ?? words.directMessage, place: words.directMessage, direct: true),
   for (final room in list.orphans)
-    DesktopRoom(id: room.roomId, name: room.name ?? 'Room', place: 'Miscord', direct: false),
+    DesktopRoom(id: room.roomId, name: room.name ?? words.room, place: words.miscord, direct: false),
 ];
 
 /// The phone rang, or its call's over: muted (and deafened) in our call,

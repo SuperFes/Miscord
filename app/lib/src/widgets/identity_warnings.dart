@@ -18,12 +18,8 @@ import '../l10n.dart';
 String identityWarningText(IdentityWarning w) {
   final who = w.name ?? w.userId;
   return switch (w.change) {
-    IdentityChange.changed =>
-      '$who\'s identity changed. They may have signed in again without their old keys, or it may be someone '
-          'else. Check with them another way if it matters.',
-    IdentityChange.verifiedChanged =>
-      '$who\'s identity changed since you verified them. Until you withdraw that verification, messages to '
-          'them may not send.',
+    IdentityChange.changed => words.sIdentityChangedTheyMayHave(who),
+    IdentityChange.verifiedChanged => words.sIdentityChangedSinceYouVerified(who),
   };
 }
 

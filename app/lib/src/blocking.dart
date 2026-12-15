@@ -62,7 +62,7 @@ Future<void> toggleBlock(BuildContext context, String userId, String name) async
       await blocking.unblock(userId);
       messenger?.showSnackBar(SnackBar(content: Text('Unblocked $name.')));
     } catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t unblock $name: ${errorText(e)}')));
+      messenger?.showSnackBar(SnackBar(content: Text(words.couldntUnblock(name, errorText(e)))));
     }
     return;
   }
@@ -90,6 +90,6 @@ Future<void> toggleBlock(BuildContext context, String userId, String name) async
     await blocking.block(userId);
     messenger?.showSnackBar(SnackBar(content: Text('Blocked $name.')));
   } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t block $name: ${errorText(e)}')));
+    messenger?.showSnackBar(SnackBar(content: Text(words.couldntBlock(name, errorText(e)))));
   }
 }

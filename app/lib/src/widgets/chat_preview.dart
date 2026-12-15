@@ -65,7 +65,7 @@ class _ChatPreviewState extends State<ChatPreview> {
         people: [
           PersonTags(
             userId: _ash,
-            tags: [UserTag(label: 'Brings snacks', color: '#fee75c')],
+            tags: [UserTag(label: words.bringsSnacks, color: '#fee75c')],
           ),
         ],
         locked: false,
@@ -137,7 +137,7 @@ class _ChatPreviewState extends State<ChatPreview> {
           'Ash',
           context.l.countMeInIllBringSnacks,
           1,
-          playing: [PlayingNow(game: false, name: 'Snack Attack', artist: context.l.theCrunch)],
+          playing: [PlayingNow(game: false, name: words.snackAttack, artist: context.l.theCrunch)],
         ),
         false,
       ),

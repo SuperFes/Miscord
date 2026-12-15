@@ -1,5 +1,6 @@
 import '../rust/api/search.dart';
 import '../rust/api/types.dart';
+import '../l10n.dart';
 
 /// Filters typed into the search box, Discord-style: `from:`, `in:`,
 /// `has:`, and `before:`, `after:` or `during:` a day.
@@ -99,7 +100,7 @@ SearchRequest buildSearch(
     final member = findMember(name, members);
     // A whole user ID needs no member list to look it up in.
     final id = member?.userId ?? (RegExp(r'^@[^:\s]+:\S+$').hasMatch(name) ? name : null);
-    if (id == null) return fail('No one here is called "$name".');
+    if (id == null) return fail(words.noOneHereIsCalled(name));
     senders.add(id);
   }
   final has = <SearchHas>[];
@@ -111,14 +112,14 @@ SearchRequest buildSearch(
   List<String>? rooms;
   for (final name in query.values('in')) {
     final id = channels[(name.startsWith('#') ? name.substring(1) : name).toLowerCase()];
-    if (id == null) return fail('There\'s no channel called "$name" here.');
+    if (id == null) return fail(words.theresNoChannelCalledHere(name));
     (rooms ??= []).add(id);
   }
   DateTime? after;
   DateTime? before;
   for (final f in query.filters.where((f) => const {'before', 'after', 'during'}.contains(f.key))) {
     final day = parseDay(f.value, now);
-    if (day == null) return fail('${f.key}: takes a day like 2026-11-28, today or yesterday.');
+    if (day == null) return fail(words.takesADayLike202611(f.key));
     final next = DateTime(day.year, day.month, day.day + 1);
     switch (f.key) {
       case 'before':

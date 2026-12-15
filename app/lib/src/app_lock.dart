@@ -9,6 +9,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'session_store.dart' show keychainOnThisDevice;
+import 'l10n.dart';
 
 /// Where the PIN's hash is kept: the system's keychain, as sessions are.
 abstract interface class PinStore {
@@ -182,7 +183,7 @@ class AppLock extends ChangeNotifier {
   /// Opens it with a fingerprint or face, if that's chosen and it matches.
   Future<bool> unlockWithBiometrics() async {
     if (!_useBiometrics || !_locked) return false;
-    if (!await biometrics.check('Unlock Miscord')) return false;
+    if (!await biometrics.check(words.unlockMiscord)) return false;
     await _unlock();
     return true;
   }

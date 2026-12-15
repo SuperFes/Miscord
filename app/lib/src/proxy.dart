@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rust/api/net.dart' as rust;
 import 'session_store.dart' show keychainOnThisDevice;
+import 'l10n.dart';
 
 enum ProxyMode { off, tor, other }
 
@@ -74,9 +75,9 @@ class ProxySettings {
   /// What's wrong with it, before it's saved.
   String? get problem => switch (mode) {
     ProxyMode.off => null,
-    ProxyMode.tor => torPort > 0 && torPort < 65536 ? null : 'Tor\'s port is a number up to 65535.',
-    ProxyMode.other when host.trim().isEmpty => 'Fill in the proxy\'s address.',
-    ProxyMode.other when port == null || port! <= 0 || port! > 65535 => 'Fill in the proxy\'s port.',
+    ProxyMode.tor => torPort > 0 && torPort < 65536 ? null : words.torsPortIsANumberUp,
+    ProxyMode.other when host.trim().isEmpty => words.fillInTheProxysAddress,
+    ProxyMode.other when port == null || port! <= 0 || port! > 65535 => words.fillInTheProxysPort,
     _ => null,
   };
 
@@ -252,8 +253,7 @@ Future<void> proxyPlayer(Player player) async {
 }
 
 /// Why a call didn't connect.
-const callsBlockedByProxy =
-    'Calls can\'t go through your proxy. To connect them directly, allow it in Settings → Proxy.';
+String get callsBlockedByProxy => words.callsCantGoThroughYourProxy;
 
 /// Whether a call may connect while the proxy's on.
 bool get callsAllowed => !proxyInUse.on || proxyInUse.callsDirect;

@@ -20,10 +20,10 @@ List<ForwardTarget> forwardTargets(ServerList list, {String? except}) => [
         (roomId: ch.roomId, name: '#${ch.name ?? 'channel'}', detail: s.name, direct: false, avatar: null),
   for (final dm in list.directMessages)
     if (dm.roomId != except)
-      (roomId: dm.roomId, name: dm.name ?? 'Conversation', detail: null, direct: true, avatar: dm.avatarUrl),
+      (roomId: dm.roomId, name: dm.name ?? words.conversation, detail: null, direct: true, avatar: dm.avatarUrl),
   for (final r in list.orphans)
     if (r.roomId != except)
-      (roomId: r.roomId, name: r.name ?? 'Room', detail: null, direct: false, avatar: r.avatarUrl),
+      (roomId: r.roomId, name: r.name ?? words.room, detail: null, direct: false, avatar: r.avatarUrl),
 ];
 
 /// Asks where to forward a message (several places at once, as Discord

@@ -139,7 +139,7 @@ class CodeCardView extends StatelessWidget {
     (_, CodeCardState.merged) => (_merged, Icons.merge_rounded, 'Merged'),
     (CodeCardKind.pullRequest, CodeCardState.closed) => (_closed, Icons.do_not_disturb_on_outlined, 'Closed'),
     (_, CodeCardState.closed) => (_merged, Icons.check_circle_outline_rounded, 'Closed'),
-    (_, CodeCardState.notPlanned) => (_grey, Icons.block_rounded, 'Not planned'),
+    (_, CodeCardState.notPlanned) => (_grey, Icons.block_rounded, words.notPlanned),
     _ => null,
   };
 

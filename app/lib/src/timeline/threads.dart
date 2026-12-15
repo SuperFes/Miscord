@@ -41,14 +41,14 @@ String threadTitle(EventEntry root) {
     EntryContent_Text(:final body) => body,
     EntryContent_Media(:final caption, :final filename) => caption ?? filename,
     EntryContent_Sticker(:final body) => body,
-    EntryContent_Gif(:final field0) => field0.title.isEmpty ? (field0.sticker ? 'Sticker' : 'GIF') : field0.title,
+    EntryContent_Gif(:final field0) => field0.title.isEmpty ? (field0.sticker ? words.sticker3 : 'GIF') : field0.title,
     EntryContent_Poll(:final field0) => field0.question,
     EntryContent_EventAnnouncement(:final body) => body.split('\n').first,
-    EntryContent_VerificationRequest() => 'Asked to verify',
+    EntryContent_VerificationRequest() => words.askedToVerify2,
     _ => '',
   };
   final line = text.replaceAll('\n', ' ').trim();
-  return line.isEmpty ? 'Thread' : line;
+  return line.isEmpty ? words.thread : line;
 }
 
 /// Under a message that starts a thread: the reply count and the newest reply.
@@ -624,7 +624,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
 
 String threadTitleOf(String body) {
   final line = body.replaceAll('\n', ' ').trim();
-  return line.isEmpty ? 'Thread' : line;
+  return line.isEmpty ? words.thread : line;
 }
 
 class _ThreadRow extends StatelessWidget {

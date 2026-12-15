@@ -17,11 +17,11 @@ List<({String label, DateTime at})> laterChoices(DateTime now) {
   final daysToMonday = (DateTime.monday - now.weekday + 7) % 7;
   final monday = DateTime(now.year, now.month, now.day + (daysToMonday == 0 ? 7 : daysToMonday));
   return [
-    (label: 'In 1 hour', at: now.add(const Duration(hours: 1))),
-    (label: 'In 3 hours', at: now.add(const Duration(hours: 3))),
-    if (now.isBefore(at(today, 16))) (label: 'This evening', at: at(today, 18)),
-    (label: 'Tomorrow morning', at: at(tomorrow, 9)),
-    if (monday != tomorrow) (label: 'Monday morning', at: at(monday, 9)),
+    (label: words.in1Hour, at: now.add(const Duration(hours: 1))),
+    (label: words.in3Hours, at: now.add(const Duration(hours: 3))),
+    if (now.isBefore(at(today, 16))) (label: words.thisEvening, at: at(today, 18)),
+    (label: words.tomorrowMorning, at: at(tomorrow, 9)),
+    if (monday != tomorrow) (label: words.mondayMorning, at: at(monday, 9)),
   ];
 }
 
@@ -245,7 +245,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
         draft: textChanged ? _c.draftOf(result.text.trim(), const {}) : null,
         sendAtMs: BigInt.from(result.at.millisecondsSinceEpoch),
       ),
-      'Couldn\'t change it',
+      words.couldntChangeIt3,
     );
   }
 

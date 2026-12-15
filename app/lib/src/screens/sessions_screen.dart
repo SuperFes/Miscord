@@ -119,7 +119,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     _awayOnAccountPage = true;
     if (!await widget.openUrl(Uri.parse(url))) {
       _awayOnAccountPage = false;
-      _say('Couldn\'t open your account page: $url');
+      _say(words.couldntOpenYourAccountPage(url));
     }
   }
 
@@ -142,7 +142,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       await widget.client.setDeviceNotifications(deviceId: device.deviceId, enabled: on);
       await _load();
     } catch (e) {
-      _say('Couldn\'t change its notifications: ${errorText(e)}');
+      _say(words.couldntChangeItsNotifications(errorText(e)));
     }
   }
 
@@ -156,7 +156,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       await widget.client.renameDevice(deviceId: device.deviceId, name: name);
       await _load();
     } catch (e) {
-      _say('Couldn\'t rename it: ${errorText(e)}');
+      _say(words.couldntRenameIt(errorText(e)));
     }
   }
 
@@ -213,7 +213,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
           break;
       }
     } catch (e) {
-      _say('Couldn\'t sign out: ${errorText(e)}');
+      _say(words.couldntSignOut(errorText(e)));
     }
   }
 

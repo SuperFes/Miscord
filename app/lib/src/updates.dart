@@ -134,7 +134,7 @@ class UpdateCheck {
   }
 
   static Future<String> _get(Uri url) async {
-    final client = HttpClient()..userAgent = 'Miscord (update check)';
+    final client = HttpClient()..userAgent = words.miscordUpdateCheck;
     try {
       final request = await client.getUrl(url);
       request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
@@ -356,10 +356,10 @@ class UpdateStatus extends ChangeNotifier {
     try {
       final current = await AppVersion.current();
       _found = await check.check(current, now: true);
-      _status = _found == null ? 'You have the latest version.' : 'Miscord ${_found!.version} is out.';
+      _status = _found == null ? words.youHaveTheLatestVersion : words.miscordIsOut(_found!.version);
     } catch (e) {
       _found = null;
-      _status = 'Couldn\'t check: ${errorText(e)}';
+      _status = words.couldntCheck(errorText(e));
     }
     _checking = false;
     notifyListeners();
@@ -369,7 +369,7 @@ class UpdateStatus extends ChangeNotifier {
   void heard(Update? update) {
     if (_checking || update == null || _found?.version == update.version) return;
     _found = update;
-    _status = 'Miscord ${update.version} is out.';
+    _status = words.miscordIsOut(update.version);
     notifyListeners();
   }
 

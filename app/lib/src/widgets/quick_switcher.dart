@@ -60,10 +60,10 @@ List<SwitchTarget> switchTargets(ServerList list) => [
           id: ch.roomId,
           name: ch.name ?? 'channel',
           kind: ch.kind == ChannelKind.voice ? SwitchKind.voice : SwitchKind.channel,
-          server: s.name ?? 'Server',
+          server: s.name ?? words.server,
           unread: ch.unread,
         ),
-    SwitchTarget(id: s.spaceId, name: s.name ?? 'Server', kind: SwitchKind.server, avatarUrl: s.avatarUrl),
+    SwitchTarget(id: s.spaceId, name: s.name ?? words.server, kind: SwitchKind.server, avatarUrl: s.avatarUrl),
   ],
   for (final r in list.orphans)
     SwitchTarget(

@@ -53,22 +53,22 @@ class NotifyActions {
   }
 }
 
-const cadenceLabels = {
-  NotifyCadence.everyMessage: 'Every message',
-  NotifyCadence.onceUntilLook: 'Once until I look',
-  NotifyCadence.automatic: 'Automatically',
+Map<NotifyCadence, String> get cadenceLabels => {
+  NotifyCadence.everyMessage: words.everyMessage,
+  NotifyCadence.onceUntilLook: words.onceUntilILook,
+  NotifyCadence.automatic: words.automatically,
 };
 
-const cadenceDetails = {
-  NotifyCadence.everyMessage: 'Each message alerts.',
-  NotifyCadence.onceUntilLook: 'The first alerts; the rest update it quietly until you\'ve read them.',
-  NotifyCadence.automatic: 'Each message while it\'s quiet; once it gets busy, once until you look, now and then.',
+Map<NotifyCadence, String> get cadenceDetails => {
+  NotifyCadence.everyMessage: words.eachMessageAlerts,
+  NotifyCadence.onceUntilLook: words.theFirstAlertsTheRestUpdate,
+  NotifyCadence.automatic: words.eachMessageWhileItsQuietOnce,
 };
 
-const notifyLevelLabels = {
-  NotifyLevel.all: 'All messages',
-  NotifyLevel.mentions: 'Only @mentions',
-  NotifyLevel.mute: 'Nothing',
+Map<NotifyLevel, String> get notifyLevelLabels => {
+  NotifyLevel.all: words.allMessages,
+  NotifyLevel.mentions: words.onlyMentions,
+  NotifyLevel.mute: words.nothing,
 };
 
 /// Menu entries for one channel or a whole server: mark read (or unread,
@@ -118,7 +118,7 @@ List<Widget> notifyMenuItems(
     if (vipId != null && vips.canSet(vipId))
       MenuItemButton(
         key: const ValueKey('vip-toggle'),
-        onPressed: () => toggleVip(context, vipId, 'This $noun'),
+        onPressed: () => toggleVip(context, vipId, words.thisLabel(noun)),
         leadingIcon: SizedBox(
           width: 18,
           child: vips.has(vipId) ? Icon(Icons.check_rounded, size: 18, color: c.accent) : null,

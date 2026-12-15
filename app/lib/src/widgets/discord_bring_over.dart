@@ -15,7 +15,10 @@ const discordDeveloperPortal = 'https://discord.com/developers/applications';
 
 /// The privileged intents the bridge needs, by the names the guide gives
 /// them, as Discord's Developer Portal labels them.
-const discordIntentNames = {'server_members': 'Server Members Intent', 'message_content': 'Message Content Intent'};
+Map<String, String> get discordIntentNames => {
+  'server_members': words.serverMembersIntent,
+  'message_content': words.messageContentIntent,
+};
 
 /// Brings a Discord server over through our server's Discord bridge: a
 /// bot of the server's own (made once by its owner), then the server picked
@@ -329,8 +332,8 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
           ),
         ),
         step(2, [
-          TextSpan(text: 'Under '),
-          TextSpan(text: 'Bot', style: bold),
+          TextSpan(text: words.under),
+          TextSpan(text: words.bot, style: bold),
           TextSpan(text: ', turn on '),
           TextSpan(text: context.l.serverMembersIntent, style: bold),
           TextSpan(text: ' and '),

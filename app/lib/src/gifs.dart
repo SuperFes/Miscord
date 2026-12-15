@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rust/api/timeline_types.dart' show ExternalGif;
+import 'l10n.dart';
 
 /// The app's keys for each GIF search, given to the build
 /// (`--dart-define=KLIPY_KEY=…`, `GIPHY_KEY`, `GIFBOX_KEY`). A search without
@@ -139,7 +140,7 @@ class Klipy implements GifSearch {
   String get name => 'KLIPY';
 
   @override
-  String get credit => 'Powered by KLIPY';
+  String get credit => words.poweredByKlipy;
 
   @override
   bool get stickers => true;
@@ -224,7 +225,7 @@ class Giphy implements GifSearch {
 
   /// GIPHY's attribution guidelines spell it so.
   @override
-  String get credit => 'Powered By GIPHY';
+  String get credit => words.poweredByGiphy;
 
   @override
   bool get stickers => true;
@@ -345,7 +346,7 @@ class Gifbox implements GifSearch {
   String get name => 'Gifbox';
 
   @override
-  String get credit => 'Powered by Gifbox';
+  String get credit => words.poweredByGifbox;
 
   @override
   bool get stickers => false;

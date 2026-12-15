@@ -291,10 +291,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       if (mounted) {
         Navigator.pop(context);
       } else {
-        tellApp('The $what is upgraded. Its new version is in its place.');
+        tellApp(words.theIsUpgradedItsNewVersion(what));
       }
     } catch (e) {
-      final text = 'Couldn\'t upgrade the $what: ${errorText(e)}';
+      final text = words.couldntUpgradeThe(what, errorText(e));
       mounted ? messenger.showSnackBar(SnackBar(content: Text(text))) : tellApp(text);
     } finally {
       upgrading.value = {...upgrading.value}..remove(roomId);
@@ -496,7 +496,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     }
     var knock = saved.knock;
     final access = _access;
-    if (_accessChanged && await attempt('Who can join', () => client.setServerAccess(serverId: id, access: access))) {
+    if (_accessChanged && await attempt(words.whoCanJoin, () => client.setServerAccess(serverId: id, access: access))) {
       open = access == ServerAccess.link;
       knock = access == ServerAccess.knock;
     }
@@ -521,12 +521,12 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     switch (_splash) {
       case final _NewIcon splash:
         final ok = await attempt(
-          'Invite splash',
+          words.inviteSplash,
           () => client.setServerSplash(serverId: id, data: splash.bytes, filename: splash.filename),
         );
         if (ok) shownSplash = splash;
       case _NoIcon():
-        if (await attempt('Invite splash', () => client.setServerSplash(serverId: id, data: null, filename: ''))) {
+        if (await attempt(words.inviteSplash, () => client.setServerSplash(serverId: id, data: null, filename: ''))) {
           splashUrl = null;
           shownSplash = null;
         }
@@ -538,11 +538,12 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       tagline = newTagline;
     }
     var accent = saved.accentColor;
-    if (_accentChanged && await attempt('Accent colour', () => client.setServerAccent(serverId: id, color: _accent))) {
+    if (_accentChanged &&
+        await attempt(words.accentColour2, () => client.setServerAccent(serverId: id, color: _accent))) {
       accent = _accent;
     }
     var tag = saved.tag;
-    if (_tagChanged && await attempt('Server tag', () => client.setServerTag(serverId: id, tag: _tag))) {
+    if (_tagChanged && await attempt(words.serverTag, () => client.setServerTag(serverId: id, tag: _tag))) {
       tag = _tag;
     }
     var private = saved.private;
@@ -573,7 +574,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       }
     }
     var slowMode = saved.slowMode;
-    if (_slowModeChanged && await attempt('Slow mode', () => client.setSlowMode(roomId: id, seconds: _slowMode))) {
+    if (_slowModeChanged && await attempt(words.slowMode, () => client.setSlowMode(roomId: id, seconds: _slowMode))) {
       slowMode = _slowMode;
     }
     final before = _overrides;
@@ -592,34 +593,34 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
       ];
       final ok = await attempt(
-        'Announcement channel',
+        words.announcementChannel,
         () => client.setChannelOverrides(serverId: widget.serverId!, channelId: id, overrides: next),
       );
       if (ok) _overrides = ChannelOverrides(overrides: next, canEdit: before.canEdit);
     }
     var welcome = saved.welcomeChannel;
     if (_welcomeChanged &&
-        await attempt('Welcome channel', () => client.setWelcomeChannel(serverId: id, channelId: _welcome))) {
+        await attempt(words.welcomeChannel, () => client.setWelcomeChannel(serverId: id, channelId: _welcome))) {
       welcome = _welcome;
     }
     var defaultNotify = saved.defaultNotify;
     if (_defaultNotifyChanged &&
         await attempt(
-          'Default notifications',
+          words.defaultNotifications,
           () => client.setServerDefaultNotify(serverId: id, level: _defaultNotify),
         )) {
       defaultNotify = _defaultNotify;
     }
     var previews = saved.linkPreviews;
     if (_previewsChanged &&
-        await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
+        await attempt(words.linkPreviews, () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
       previews = _previews;
     }
     // Before moving it, as where it's listed is where it moves from.
     if (widget.listing case final listing? when _listingChanged) {
       final (joinsNew, symbol, nsfw) = (_joinsNew, _symbol, _nsfw);
       if (await attempt(
-        'Channel list',
+        words.channelList,
         () => client.setChannelListing(
           parentId: listing.parentId,
           channelId: id,

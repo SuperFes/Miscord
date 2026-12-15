@@ -9,6 +9,7 @@ import 'account_prefs.dart';
 
 import 'appearance_sync.dart' show AccountSettings;
 import 'rust/api/spelling.dart';
+import 'l10n.dart';
 
 /// Spell checking choices, per device. Phones check spelling themselves,
 /// through the keyboard's checker; on desktop it's the Hunspell
@@ -352,7 +353,7 @@ List<ContextMenuButtonItem> spellingMenuItems(SpellingController controller) {
     for (final s in issue.suggestions.take(4))
       ContextMenuButtonItem(label: s, onPressed: () => controller.fix(issue, s)),
     if (!issue.grammar)
-      ContextMenuButtonItem(label: 'Add to dictionary', onPressed: () => controller.learn(issue))
+      ContextMenuButtonItem(label: words.addToDictionary, onPressed: () => controller.learn(issue))
     else if (issue.suggestions.isEmpty && issue.message != null)
       ContextMenuButtonItem(label: issue.message!, onPressed: null),
   ];

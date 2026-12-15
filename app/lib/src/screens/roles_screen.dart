@@ -12,26 +12,20 @@ import '../errors.dart';
 import '../l10n.dart';
 
 /// What each permission is called, and what it lets a role do.
-const permissionInfo = <Permission, (String, String)>{
-  Permission.sendMessages: ('Send messages', 'Post in text channels.'),
-  Permission.addReactions: ('Add reactions', 'React to messages with emoji.'),
-  Permission.connectVoice: ('Connect', 'Join voice channels.'),
-  Permission.prioritySpeaker: (
-    'Priority speaker',
-    'Everyone else in a call is turned down while they talk. Administrator doesn\'t bring it.',
-  ),
-  Permission.invite: ('Create invite', 'Invite new people to the server.'),
-  Permission.mentionEveryone: ('Mention @room', 'Notify everyone in a channel at once.'),
-  Permission.manageMessages: ('Manage messages', 'Delete other people\'s messages.'),
-  Permission.manageChannels: ('Manage channels', 'Create, rename and delete channels and categories.'),
-  Permission.manageEvents: ('Manage events', 'Schedule the server\'s events, and change or cancel them.'),
-  Permission.kick: ('Kick members', 'Remove people from channels and the server. They can come back if invited.'),
-  Permission.ban: ('Ban members', 'Remove people for good.'),
-  Permission.manageRoles: ('Manage roles', 'Create and change roles, and hand them out.'),
-  Permission.administrator: (
-    'Administrator',
-    'Every permission, and power over everything in the server. Give it carefully.',
-  ),
+Map<Permission, (String, String)> get permissionInfo => <Permission, (String, String)>{
+  Permission.sendMessages: (words.sendMessages, words.postInTextChannels),
+  Permission.addReactions: (words.addReactions, words.reactToMessagesWithEmoji),
+  Permission.connectVoice: (words.connect, words.joinVoiceChannels),
+  Permission.prioritySpeaker: (words.prioritySpeaker, words.everyoneElseInACallIs),
+  Permission.invite: (words.createInvite, words.inviteNewPeopleToTheServer),
+  Permission.mentionEveryone: (words.mentionRoom, words.notifyEveryoneInAChannelAt),
+  Permission.manageMessages: (words.manageMessages, words.deleteOtherPeoplesMessages),
+  Permission.manageChannels: (words.manageChannels, words.createRenameAndDeleteChannelsAnd),
+  Permission.manageEvents: (words.manageEvents, words.scheduleTheServersEventsAndChange),
+  Permission.kick: (words.kickMembers, words.removePeopleFromChannelsAndThe),
+  Permission.ban: (words.banMembers, words.removePeopleForGood),
+  Permission.manageRoles: (words.manageRoles, words.createAndChangeRolesAndHand),
+  Permission.administrator: (words.administrator, words.everyPermissionAndPowerOverEverything),
 };
 
 /// A server's roles, most senior first: create, reorder and open one.
@@ -86,7 +80,7 @@ class _RolesScreenState extends State<RolesScreen> {
       final role = _roles?.roles.where((r) => r.id == id).firstOrNull;
       if (role != null && mounted) await _open(role);
     } catch (e) {
-      _toast('Couldn\'t create the role: ${errorText(e)}');
+      _toast(words.couldntCreateTheRole(errorText(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -116,7 +110,7 @@ class _RolesScreenState extends State<RolesScreen> {
     try {
       await widget.client.reorderRoles(serverId: widget.serverId, seniorFirst: [for (final r in ranked) r.id]);
     } catch (e) {
-      _toast('Couldn\'t reorder the roles: ${errorText(e)}');
+      _toast(words.couldntReorderTheRoles(errorText(e)));
       await _load();
     }
   }
@@ -465,7 +459,7 @@ class _RoleEditorState extends State<RoleEditor> {
       await widget.client.setRoleMembers(serverId: widget.serverId, roleId: before.id, userIds: users, has: has);
     } catch (e) {
       if (mounted) setState(() => _saved = _withMembers(_saved, before.members));
-      _toast('Couldn\'t change who has the role: ${errorText(e)}');
+      _toast(words.couldntChangeWhoHasTheRole(errorText(e)));
     }
   }
 
@@ -510,7 +504,7 @@ class _RoleEditorState extends State<RoleEditor> {
       await widget.client.deleteRole(serverId: widget.serverId, roleId: _saved.id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      _toast('Couldn\'t delete the role: ${errorText(e)}');
+      _toast(words.couldntDeleteTheRole(errorText(e)));
     }
   }
 
@@ -567,7 +561,7 @@ class _RoleEditorState extends State<RoleEditor> {
                       ),
                       const SizedBox(height: 28),
                     ],
-                    const FieldLabel('Permissions'),
+                    FieldLabel(words.permissions2),
                     Text(
                       _everyone ? context.l.whatEveryMemberOfTheServer : context.l.matrixGivesEachPersonOnePower,
                       style: TextStyle(color: c.textMuted, fontSize: 13),

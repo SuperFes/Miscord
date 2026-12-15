@@ -7,6 +7,7 @@ import '../message_header.dart' show Flair;
 import '../profiles.dart';
 import '../theme.dart';
 import 'decorations.dart';
+import '../l10n.dart';
 
 /// One of the built-in pictures drawn behind a name in the member list,
 /// Miscord's free take on Discord's nameplates.
@@ -18,15 +19,15 @@ class Nameplate {
   final String name;
 }
 
-const nameplates = [
-  Nameplate('glow', 'Glow'),
-  Nameplate('tide', 'Tide'),
-  Nameplate('stars', 'Stars'),
-  Nameplate('petals', 'Petals'),
-  Nameplate('lights', 'Northern Lights'),
-  Nameplate('embers', 'Embers'),
-  Nameplate('circuit', 'Circuit'),
-  Nameplate('skyline', 'Skyline'),
+List<Nameplate> get nameplates => [
+  Nameplate('glow', words.glow),
+  Nameplate('tide', words.tide),
+  Nameplate('stars', words.stars),
+  Nameplate('petals', words.petals),
+  Nameplate('lights', words.northernLights),
+  Nameplate('embers', words.embers),
+  Nameplate('circuit', words.circuit),
+  Nameplate('skyline', words.skyline),
 ];
 
 Nameplate? nameplateById(String? id) => nameplates.where((p) => p.id == id).firstOrNull;

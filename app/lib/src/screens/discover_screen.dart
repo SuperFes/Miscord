@@ -468,7 +468,7 @@ class ServerCard extends StatelessWidget {
       null => FilledButton(
         onPressed: onJoin,
         style: FilledButton.styleFrom(minimumSize: size, backgroundColor: c.online),
-        child: Text(server.knock ? 'Ask to join' : 'Join'),
+        child: Text(server.knock ? words.askToJoin : words.join),
       ),
     };
   }

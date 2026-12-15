@@ -20,6 +20,7 @@ import 'appimage_entry.dart';
 import 'flatpak.dart';
 import 'resuming.dart';
 import 'updates.dart';
+import 'l10n.dart';
 
 /// Where an in-place update has got to.
 sealed class SelfUpdateState {
@@ -191,7 +192,7 @@ class SelfUpdate extends ChangeNotifier {
       _to = SelfUpdateFailed(update.version, switch (e) {
         _Unverifiable() => 'the release has no checksum to check it against',
         _Corrupt() => 'the download didn\'t match its checksum',
-        FileSystemException(:final osError?) when osError.errorCode == 13 => 'Miscord\'s folder can\'t be written to',
+        FileSystemException(:final osError?) when osError.errorCode == 13 => words.miscordsFolderCantBeWrittenTo,
         _ => 'the download failed',
       });
     }
@@ -299,10 +300,10 @@ Future<void> _httpDownload(
   DownloadSink sink,
   void Function(int got, int? total) progress,
   DownloadCancel cancel,
-) => downloadResuming(url, sink, progress: progress, cancel: cancel, userAgent: 'Miscord (update)');
+) => downloadResuming(url, sink, progress: progress, cancel: cancel, userAgent: words.miscordUpdate);
 
 Future<String> _httpText(Uri url) async {
-  final client = HttpClient()..userAgent = 'Miscord (update)';
+  final client = HttpClient()..userAgent = words.miscordUpdate;
   try {
     final request = await client.getUrl(url);
     final response = await request.close().timeout(const Duration(seconds: 20));

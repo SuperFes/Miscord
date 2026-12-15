@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'flatpak.dart';
+import 'l10n.dart';
 
 /// Miscord's window, as the runner keeps it (linux/runner/my_application.cc).
 abstract final class AppWindow {
@@ -255,7 +256,7 @@ class WindowsTray implements TrayItem {
       final shown = await channel.invokeMethod<bool>('show', {
         'rgba': pixels,
         'size': size,
-        'tooltip': tip.isEmpty ? 'Miscord' : 'Miscord: $tip',
+        'tooltip': tip.isEmpty ? words.miscord : 'Miscord: $tip',
         'busy': _state.busy,
         'muted': _state.muted,
         'deafened': _state.deafened,
@@ -499,10 +500,10 @@ class _Menu extends DBusObject {
   }
 
   Map<int, Map<String, DBusValue>> get _items => {
-    open: {'label': DBusString('Open Miscord')},
+    open: {'label': DBusString(words.openMiscord)},
     if (tray._state.busy case final on?)
       busy: {
-        'label': DBusString('Do Not Disturb'),
+        'label': DBusString(words.doNotDisturb),
         'toggle-type': const DBusString('checkmark'),
         'toggle-state': DBusInt32(on ? 1 : 0),
       },
@@ -521,7 +522,7 @@ class _Menu extends DBusObject {
         'toggle-state': DBusInt32(on ? 1 : 0),
       },
     separator: {'type': const DBusString('separator')},
-    quit: {'label': DBusString('Quit Miscord')},
+    quit: {'label': DBusString(words.quitMiscord)},
   };
 
   DBusStruct _layout(int id, Map<String, DBusValue> props, List<DBusValue> children) =>

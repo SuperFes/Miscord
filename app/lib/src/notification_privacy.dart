@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
+
 /// What a message's notification says.
 enum NotificationContent {
   /// Who wrote, where, and what they said.
@@ -36,7 +38,7 @@ class NotificationPrivacy {
   static const _lockScreenKey = 'notify.privacy.hideOnLockScreen';
 
   /// What stands in for a message's text.
-  static const hiddenBody = 'New message';
+  static String get hiddenBody => words.newMessage;
 
   /// What stands in for a sender's name, and the title with nothing shown.
   static const hiddenTitle = 'Miscord';

@@ -180,7 +180,7 @@ class _FriendsViewState extends State<FriendsView> {
         ],
       ),
     );
-    if (ok == true) await _do(row.userId, () => widget.calls.remove(row.userId), 'Couldn\'t remove them');
+    if (ok == true) await _do(row.userId, () => widget.calls.remove(row.userId), words.couldntRemoveThem);
   }
 
   VoidCallback? _accept(FriendRow r) {
@@ -516,9 +516,9 @@ class _AddFriendState extends State<_AddFriend> {
     setState(() => _sending.add(userId));
     try {
       await widget.calls.add(userId);
-      _tell('Friend request sent to $name.', failed: false);
+      _tell(words.friendRequestSentTo(name), failed: false);
     } catch (e) {
-      _tell('Couldn\'t send it: ${errorText(e)}', failed: true);
+      _tell(words.couldntSendIt(errorText(e)), failed: true);
     } finally {
       if (mounted) setState(() => _sending.remove(userId));
     }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/types.dart';
+import 'l10n.dart';
 
 /// What wants us, as Discord counts it for its badge: mentions, messages
 /// in DMs, and invites; not message requests, which wait quietly.
@@ -40,7 +41,7 @@ class UnreadBadge {
     if (count == _shown || _off) return;
     _shown = count;
     try {
-      await _window.invokeMethod('setTitle', count == 0 ? 'Miscord' : '($count) Miscord');
+      await _window.invokeMethod('setTitle', count == 0 ? words.miscord : '($count) Miscord');
     } on MissingPluginException {
       // Not in Miscord's own window, as in tests: leave the desktop be.
       _off = true;

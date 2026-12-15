@@ -13,16 +13,16 @@ import '../theme.dart';
 import '../l10n.dart';
 
 /// The picker's sections for Unicode's groups, in order, with their icons.
-const emojiGroupTabs = <(EmojiGroup, IconData, String)>[
-  (EmojiGroup.smileys, Icons.emoji_emotions_outlined, 'Smileys & Emotion'),
-  (EmojiGroup.people, Icons.waving_hand_outlined, 'People & Body'),
-  (EmojiGroup.nature, Icons.pets_outlined, 'Animals & Nature'),
-  (EmojiGroup.food, Icons.local_pizza_outlined, 'Food & Drink'),
-  (EmojiGroup.travel, Icons.directions_car_outlined, 'Travel & Places'),
-  (EmojiGroup.activities, Icons.sports_esports_outlined, 'Activities'),
-  (EmojiGroup.objects, Icons.lightbulb_outline_rounded, 'Objects'),
-  (EmojiGroup.symbols, Icons.favorite_border_rounded, 'Symbols'),
-  (EmojiGroup.flags, Icons.flag_outlined, 'Flags'),
+List<(EmojiGroup, IconData, String)> get emojiGroupTabs => <(EmojiGroup, IconData, String)>[
+  (EmojiGroup.smileys, Icons.emoji_emotions_outlined, words.smileysEmotion),
+  (EmojiGroup.people, Icons.waving_hand_outlined, words.peopleBody),
+  (EmojiGroup.nature, Icons.pets_outlined, words.animalsNature),
+  (EmojiGroup.food, Icons.local_pizza_outlined, words.foodDrink),
+  (EmojiGroup.travel, Icons.directions_car_outlined, words.travelPlaces),
+  (EmojiGroup.activities, Icons.sports_esports_outlined, words.activities),
+  (EmojiGroup.objects, Icons.lightbulb_outline_rounded, words.objects),
+  (EmojiGroup.symbols, Icons.favorite_border_rounded, words.symbols),
+  (EmojiGroup.flags, Icons.flag_outlined, words.flags),
 ];
 
 final Map<EmojiGroup, List<Emoji>> _byGroup = () {
@@ -72,7 +72,14 @@ const _hand = Emoji(
   '',
   skins: ['✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿'],
 );
-const _toneNames = ['Default', 'Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'];
+List<String> get _toneNames => [
+  words.defaultLabel,
+  words.light,
+  words.mediumLight,
+  words.medium,
+  words.mediumDark,
+  words.dark,
+];
 
 /// Wraps [builder]'s button in a popup emoji grid. Picking keeps the popup
 /// open unless [closeOnPick] is set.

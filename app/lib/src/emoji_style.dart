@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dirs.dart';
 import 'resuming.dart';
+import 'l10n.dart';
 
 const _styleKey = 'appearance.emoji_style';
 
@@ -61,7 +62,7 @@ enum EmojiStyle {
   final String? credit;
 
   /// The family it's loaded as.
-  String get family => 'Miscord Emoji $name';
+  String get family => words.miscordEmoji(name);
 }
 
 /// The style picked.
@@ -77,7 +78,12 @@ final emojiDownload = ValueNotifier<double?>(null);
 /// then Linux's and Android's, Windows' and Apple's. Named, or Flutter
 /// draws some emoji (❤️) from a plain symbol font, in one colour. They're
 /// only ever a fallback: emoji fonts carry digits and spaces too.
-List<String> get emojiFonts => [?emojiStyleFamily.value, 'Noto Color Emoji', 'Segoe UI Emoji', 'Apple Color Emoji'];
+List<String> get emojiFonts => [
+  ?emojiStyleFamily.value,
+  words.notoColorEmoji,
+  words.segoeUiEmoji,
+  words.appleColorEmoji,
+];
 
 Future<File> _file(EmojiStyle style) async {
   final dir = await Dirs.data();

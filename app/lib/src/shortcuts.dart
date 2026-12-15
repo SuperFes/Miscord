@@ -16,7 +16,7 @@ bool get primaryModifierPressed {
 }
 
 /// The name of the primary modifier, as the shortcut list shows it.
-String get primaryModifierName => defaultTargetPlatform == TargetPlatform.macOS ? '⌘' : 'Ctrl';
+String get primaryModifierName => defaultTargetPlatform == TargetPlatform.macOS ? '⌘' : words.ctrl;
 
 /// One place Alt+↑/↓ goes through: a channel, or a DM or room on Home.
 class NavPlace {
@@ -96,31 +96,31 @@ typedef ShortcutEntry = ({List<String> keys, String label});
 /// wherever Miscord has the same thing.
 List<(String, List<ShortcutEntry>)> shortcutSections() {
   final mod = primaryModifierName;
-  final alt = defaultTargetPlatform == TargetPlatform.macOS ? '⌥' : 'Alt';
+  final alt = defaultTargetPlatform == TargetPlatform.macOS ? '⌥' : words.alt2;
   return [
     (
-      'Getting around',
+      words.gettingAround,
       [
-        (keys: [mod, 'K'], label: 'Find or start a conversation'),
-        (keys: [alt, '↑ / ↓'], label: 'Previous or next channel'),
-        (keys: [alt, 'Shift', '↑ / ↓'], label: 'Previous or next unread channel'),
-        (keys: [mod, alt, 'Shift', '↑ / ↓'], label: 'Previous or next channel with a mention'),
-        (keys: [mod, alt, '↑ / ↓'], label: 'Previous or next server'),
-        (keys: [mod, '/'], label: 'Show these shortcuts'),
+        (keys: [mod, 'K'], label: words.findOrStartAConversation),
+        (keys: [alt, '↑ / ↓'], label: words.previousOrNextChannel),
+        (keys: [alt, 'Shift', '↑ / ↓'], label: words.previousOrNextUnreadChannel),
+        (keys: [mod, alt, 'Shift', '↑ / ↓'], label: words.previousOrNextChannelWithA),
+        (keys: [mod, alt, '↑ / ↓'], label: words.previousOrNextServer),
+        (keys: [mod, '/'], label: words.showTheseShortcuts),
       ],
     ),
     (
       'Messages',
       [
-        (keys: ['Esc'], label: 'Mark the channel read'),
-        (keys: ['Shift', 'Esc'], label: 'Mark the server read'),
+        (keys: ['Esc'], label: words.markTheChannelRead),
+        (keys: ['Shift', 'Esc'], label: words.markTheServerRead),
         (keys: ['Ctrl', 'F'], label: 'Search'),
-        (keys: ['Ctrl', 'P'], label: 'Pinned messages'),
-        (keys: [mod, 'Shift', 'U'], label: 'Upload a file'),
-        (keys: ['↑'], label: 'Edit your last message, in an empty box'),
-        (keys: ['Shift', 'Enter'], label: 'New line'),
-        (keys: ['Esc'], label: 'Stop replying or editing'),
-        (keys: ['Any letter'], label: 'Start typing a message'),
+        (keys: ['Ctrl', 'P'], label: words.pinnedMessages),
+        (keys: [mod, 'Shift', 'U'], label: words.uploadAFile),
+        (keys: ['↑'], label: words.editYourLastMessageInAn),
+        (keys: ['Shift', 'Enter'], label: words.newLine),
+        (keys: ['Esc'], label: words.stopReplyingOrEditing),
+        (keys: [words.anyLetter], label: words.startTypingAMessage),
       ],
     ),
     (
@@ -137,8 +137,8 @@ List<(String, List<ShortcutEntry>)> shortcutSections() {
     (
       'Voice',
       [
-        (keys: [mod, 'Shift', 'M'], label: 'Mute or unmute'),
-        (keys: [mod, 'Shift', 'D'], label: 'Deafen or undeafen'),
+        (keys: [mod, 'Shift', 'M'], label: words.muteOrUnmute),
+        (keys: [mod, 'Shift', 'D'], label: words.deafenOrUndeafen),
       ],
     ),
   ];

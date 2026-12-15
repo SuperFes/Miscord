@@ -15,17 +15,17 @@ import '../l10n.dart';
 
 /// "Playing HOG", "Listening to Song by Artist", for a line of its own.
 String playingLine(PlayingNow p) => p.game
-    ? 'Playing ${p.name}'
+    ? words.playing(p.name)
     : p.artist == null
-    ? 'Listening to ${p.name}'
+    ? words.listeningTo(p.name)
     : 'Listening to ${p.name} by ${p.artist}';
 
 /// The heading over it on a profile card.
 String playingHeading(PlayingNow p) => p.game
     ? 'PLAYING'
     : switch (p.app) {
-        final app? => 'LISTENING ON ${app.toUpperCase()}',
-        null => 'LISTENING TO MUSIC',
+        final app? => words.listeningOn(app.toUpperCase()),
+        null => words.listeningToMusic,
       };
 
 /// "1:05" or "1:02:05".

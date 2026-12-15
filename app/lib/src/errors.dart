@@ -3,6 +3,8 @@ import 'dart:async' show TimeoutException;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException, FrbException;
 
+import 'l10n.dart';
+
 /// Whether [error] came from using something of the core's after it was
 /// let go, as a timeline closed while its room reopened: no one's fault,
 /// and nothing to say beyond trying again. (Its type isn't exported.)
@@ -12,8 +14,8 @@ bool isClosedHandle(Object error) => error is FrbException && '$error'.startsWit
 /// network failures and the like put plainly, without the backtrace,
 /// wrappers and codes the core's errors carry. Logs keep the error itself.
 String errorText(Object error) {
-  if (isClosedHandle(error)) return 'That was still loading. Try again.';
-  if (error is TimeoutException) return 'That took too long. Try again.';
+  if (isClosedHandle(error)) return words.thatWasStillLoadingTryAgain;
+  if (error is TimeoutException) return words.thatTookTooLongTryAgain;
   if (error is PlatformException) return _sentence(error.message ?? error.code);
   return friendlyText(error is AnyhowException ? error.message : '$error');
 }
@@ -46,11 +48,11 @@ final _matrix = RegExp(r'\[(\d{3}) / (M_[A-Z_]+)\]\s*(.*)', dotAll: true);
 
 String _plain(String text) {
   final lower = text.toLowerCase();
-  if (_network.any(lower.contains)) return "Couldn't reach your server. Check your connection and try again.";
+  if (_network.any(lower.contains)) return words.couldntReachYourServerCheckYour;
 
   final m = _matrix.firstMatch(text);
   if (m == null) {
-    if (lower.contains('timed out') || lower.contains('timeout')) return 'That took too long. Try again.';
+    if (lower.contains('timed out') || lower.contains('timeout')) return words.thatTookTooLongTryAgain;
     if (_unsupportedWords(lower)) return unsupported;
     return _sentence(_firstLine(text));
   }
@@ -61,27 +63,27 @@ String _plain(String text) {
   if (_unsupportedWords(saidLower)) return unsupported;
   return switch (code) {
     'M_UNRECOGNIZED' || 'M_UNSUPPORTED_ROOM_VERSION' || 'M_INCOMPATIBLE_ROOM_VERSION' => unsupported,
-    'M_LIMIT_EXCEEDED' => "You're doing that too fast. Wait a moment and try again.",
-    'M_TOO_LARGE' => "That's too large for this server.",
-    'M_NOT_FOUND' => "That couldn't be found. It may have been deleted.",
-    'M_UNKNOWN_TOKEN' || 'M_MISSING_TOKEN' => "You've been signed out. Sign in again.",
-    'M_USER_DEACTIVATED' => 'This account has been deactivated.',
-    'M_RESOURCE_LIMIT_EXCEEDED' => 'Your server has reached a limit. Try again later, or ask its admin.',
-    'M_USER_IN_USE' => 'That username is taken.',
-    'M_INVALID_USERNAME' => "That username isn't allowed.",
-    'M_ROOM_IN_USE' => 'That address is taken.',
-    'M_THREEPID_IN_USE' => 'That email address is already in use.',
-    'M_WEAK_PASSWORD' => 'That password is too weak.',
-    'M_EXCLUSIVE' => 'That name is reserved on this server.',
-    'M_GUEST_ACCESS_FORBIDDEN' => 'Guests can\'t do that here.',
-    'M_FORBIDDEN' => _readable(said) ?? "You aren't allowed to do that.",
-    _ when status >= 500 => 'Your server had a problem. Try again in a moment.',
-    _ => _readable(said) ?? 'Your server refused that.',
+    'M_LIMIT_EXCEEDED' => words.youreDoingThatTooFastWait,
+    'M_TOO_LARGE' => words.thatsTooLargeForThisServer,
+    'M_NOT_FOUND' => words.thatCouldntBeFoundItMay,
+    'M_UNKNOWN_TOKEN' || 'M_MISSING_TOKEN' => words.youveBeenSignedOutSignIn,
+    'M_USER_DEACTIVATED' => words.thisAccountHasBeenDeactivated,
+    'M_RESOURCE_LIMIT_EXCEEDED' => words.yourServerHasReachedALimit,
+    'M_USER_IN_USE' => words.thatUsernameIsTaken,
+    'M_INVALID_USERNAME' => words.thatUsernameIsntAllowed,
+    'M_ROOM_IN_USE' => words.thatAddressIsTaken,
+    'M_THREEPID_IN_USE' => words.thatEmailAddressIsAlreadyIn,
+    'M_WEAK_PASSWORD' => words.thatPasswordIsTooWeak,
+    'M_EXCLUSIVE' => words.thatNameIsReservedOnThis,
+    'M_GUEST_ACCESS_FORBIDDEN' => words.guestsCantDoThatHere,
+    'M_FORBIDDEN' => _readable(said) ?? words.youArentAllowedToDoThat,
+    _ when status >= 500 => words.yourServerHadAProblemTry,
+    _ => _readable(said) ?? words.yourServerRefusedThat,
   };
 }
 
 /// What to say when the homeserver doesn't do something.
-const unsupported = "This server doesn't support that.";
+String get unsupported => words.thisServerDoesntSupportThat;
 
 bool _unsupportedWords(String lower) =>
     lower.contains('is disabled') ||
@@ -122,7 +124,7 @@ String? _readable(String said) {
 /// Capitalised and ending in a full stop.
 String _sentence(String text) {
   text = text.trim();
-  if (text.isEmpty) return 'Something went wrong.';
+  if (text.isEmpty) return words.somethingWentWrong;
   text = text[0].toUpperCase() + text.substring(1);
   return RegExp(r'[.!?]$').hasMatch(text) ? text : '$text.';
 }

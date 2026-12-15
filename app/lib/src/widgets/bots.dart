@@ -18,9 +18,9 @@ Future<List<ServerBot>> offeredBots(MiscordClient client, String serverId) =>
 
 /// The level a bot gets, said plainly; null for none worth mentioning.
 String? botRights(int level) => switch (level) {
-  >= 100 => 'Gets admin rights in the channels it\'s in.',
-  >= 50 => 'Gets moderator rights in the channels it\'s in, which it needs to work.',
-  > 0 => 'Gets a little more than everyone\'s level in the channels it\'s in.',
+  >= 100 => words.getsAdminRightsInTheChannels,
+  >= 50 => words.getsModeratorRightsInTheChannels,
+  > 0 => words.getsALittleMoreThanEveryones,
   _ => null,
 };
 

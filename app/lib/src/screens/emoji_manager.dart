@@ -143,7 +143,7 @@ class _EmojiManagerState extends State<EmojiManager> {
   /// Pictures, and packs from elsewhere: a zip of pictures (a Discord
   /// download, Misskey's export, a Pleroma pack) or a pack's JSON.
   static final _picturesAndPacks = pictureTypes(
-    label: 'Pictures and emoji packs',
+    label: words.picturesAndEmojiPacks,
     alsoExtensions: ['zip', 'json'],
     alsoMime: ['application/zip', 'application/json'],
     alsoUti: ['public.zip-archive', 'public.json'],
@@ -200,7 +200,7 @@ class _EmojiManagerState extends State<EmojiManager> {
       );
       _toast(':${result.shortcode}: added');
     } catch (e) {
-      _toast('Couldn\'t add :${result.shortcode}:: ${errorText(e)}');
+      _toast(words.couldntAdd(result.shortcode, errorText(e)));
     }
     await _load();
   }
@@ -271,7 +271,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       read = await (widget.readPack ?? (data, name) => readPackFile(data: data, filename: name))(bytes, filename);
     } catch (e) {
-      _toast('Couldn\'t read $filename: ${errorText(e)}');
+      _toast(words.couldntRead(filename, errorText(e)));
       return;
     }
     if (!mounted) return;
@@ -308,10 +308,10 @@ class _EmojiManagerState extends State<EmojiManager> {
           _toast('${pack.name} added');
         case PersonalEmoji():
           final added = await widget.client.copyPackImages(packId: _newPackId, images: pack.images);
-          _toast(added == 0 ? 'You have all of them already' : '$added added');
+          _toast(added == 0 ? words.youHaveAllOfThemAlready : '$added added');
       }
     } catch (e) {
-      _toast('Couldn\'t add ${pack.name}: ${errorText(e)}');
+      _toast(words.couldntAdd2(pack.name, errorText(e)));
     }
     await _load();
   }
@@ -363,13 +363,13 @@ class _EmojiManagerState extends State<EmojiManager> {
       _toast(
         [
           if (added > 0) '$added added',
-          for (final f in failed) 'Couldn\'t add :${f.shortcode}:: ${f.error}',
+          for (final f in failed) words.couldntAdd3(f.shortcode, f.error),
           ...skipped.take(3).map((s) => context.l.leftOut(s)),
           if (skipped.length > 3) 'and ${skipped.length - 3} more left out',
         ].join('\n'),
       );
     } catch (e) {
-      _toast('Couldn\'t add them: ${errorText(e)}');
+      _toast(words.couldntAddThem(errorText(e)));
     }
     if (mounted) await _load();
   }
@@ -390,7 +390,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.renamePackImage(packId: pack.id, old: image.shortcode, new_: name);
     } catch (e) {
-      _toast('Couldn\'t rename :${image.shortcode}:: ${errorText(e)}');
+      _toast(words.couldntRename(image.shortcode, errorText(e)));
     }
     await _load();
   }
@@ -410,7 +410,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackName(packId: pack.id, name: name.isEmpty ? null : name);
     } catch (e) {
-      _toast('Couldn\'t rename the pack: ${errorText(e)}');
+      _toast(words.couldntRenameThePack(errorText(e)));
     }
     await _load();
   }
@@ -423,7 +423,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackIcon(packId: pack.id, data: picked?.$1, filename: picked?.$2 ?? '');
     } catch (e) {
-      _toast('Couldn\'t change the pack\'s icon: ${errorText(e)}');
+      _toast(words.couldntChangeThePacksIcon(errorText(e)));
     }
     await _load();
   }
@@ -433,7 +433,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackEverywhere(packId: pack.id, enabled: on);
     } catch (e) {
-      _toast('Couldn\'t change where you use it: ${errorText(e)}');
+      _toast(words.couldntChangeWhereYouUseIt(errorText(e)));
       await _load();
     }
   }
@@ -454,7 +454,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.removePackImage(packId: pack.id, shortcode: image.shortcode);
     } catch (e) {
-      _toast('Couldn\'t remove :${image.shortcode}:: ${errorText(e)}');
+      _toast(words.couldntRemove(image.shortcode, errorText(e)));
     }
     await _load();
   }

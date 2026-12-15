@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'taskbar_icon.dart';
 import 'theme.dart';
 import 'errors.dart';
+import 'l10n.dart';
 
 /// The icons Miscord can wear in the launcher and app menu.
 enum AppIcon {
@@ -61,7 +62,7 @@ class AndroidAppIcon implements AppIconSetter {
   Future<void> set(AppIcon icon) => _channel.invokeMethod<void>('setAppIcon', icon.id);
 
   @override
-  String get caveat => 'Some launchers move or remove Miscord\'s home screen shortcut when it changes.';
+  String get caveat => words.someLaunchersMoveOrRemoveMiscords;
 }
 
 /// Linux: the menu and launchers take the icon from Miscord's .desktop
@@ -233,7 +234,7 @@ class _AppIconPickerState extends State<AppIconPicker> {
       await widget.setter.set(icon);
       if (mounted) setState(() => _current = icon);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t change the icon: ${errorText(e)}')));
+      messenger.showSnackBar(SnackBar(content: Text(words.couldntChangeTheIcon(errorText(e)))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

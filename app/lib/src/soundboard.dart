@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'l10n.dart';
+
 /// One of the soundboard's clips, made for Miscord by scripts/soundboard.py.
 class SoundClip {
   const SoundClip(this.id, this.name, this.emoji);
@@ -13,20 +15,20 @@ class SoundClip {
   String get asset => 'assets/soundboard/$id.wav';
 }
 
-const soundClips = [
-  SoundClip('air-horn', 'Air horn', '📯'),
-  SoundClip('rimshot', 'Ba-dum-tss', '🥁'),
-  SoundClip('sad-trombone', 'Sad trombone', '🎺'),
-  SoundClip('ta-da', 'Ta-da', '🎉'),
-  SoundClip('applause', 'Applause', '👏'),
-  SoundClip('drum-roll', 'Drum roll', '🪘'),
-  SoundClip('crickets', 'Crickets', '🦗'),
-  SoundClip('boing', 'Boing', '🤸'),
-  SoundClip('whoosh', 'Whoosh', '💨'),
-  SoundClip('laser', 'Pew pew', '🔫'),
-  SoundClip('ding', 'Ding', '🛎️'),
-  SoundClip('buzzer', 'Wrong', '❌'),
-  SoundClip('gong', 'Gong', '🔔'),
+List<SoundClip> get soundClips => [
+  SoundClip('air-horn', words.airHorn, '📯'),
+  SoundClip('rimshot', words.baDumTss, '🥁'),
+  SoundClip('sad-trombone', words.sadTrombone, '🎺'),
+  SoundClip('ta-da', words.taDa, '🎉'),
+  SoundClip('applause', words.applause, '👏'),
+  SoundClip('drum-roll', words.drumRoll, '🪘'),
+  SoundClip('crickets', words.crickets, '🦗'),
+  SoundClip('boing', words.boing, '🤸'),
+  SoundClip('whoosh', words.whoosh, '💨'),
+  SoundClip('laser', words.pewPew, '🔫'),
+  SoundClip('ding', words.ding, '🛎️'),
+  SoundClip('buzzer', words.wrong, '❌'),
+  SoundClip('gong', words.gong, '🔔'),
 ];
 
 /// A clip's sound: mono 16-bit samples and how many a second.

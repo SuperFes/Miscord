@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n.dart';
+
 /// Mute, deafen and leave under the taskbar button's preview during a
 /// call, as Discord has them (Windows; windows/runner/flutter_window.cpp).
 /// Pressed, the runner says which through [AppWindow.onThumbButton]: 0
@@ -23,13 +25,17 @@ abstract final class TaskbarButtons {
       await _window.invokeMethod<void>('setThumbButtons', switch (inCall) {
         false => null,
         true => [
-          await _button(muted ? Icons.mic_off_rounded : Icons.mic_rounded, muted ? 'Unmute' : 'Mute', red: muted),
+          await _button(
+            muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+            muted ? words.unmute2 : words.mute,
+            red: muted,
+          ),
           await _button(
             deafened ? Icons.headset_off_rounded : Icons.headset_rounded,
-            deafened ? 'Undeafen' : 'Deafen',
+            deafened ? words.undeafen : words.deafen,
             red: deafened,
           ),
-          await _button(Icons.call_end_rounded, 'Leave the call', red: true),
+          await _button(Icons.call_end_rounded, words.leaveTheCall, red: true),
         ],
       });
     } on MissingPluginException {

@@ -254,9 +254,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
     for (final edit in _edits) {
       await attempt('Profile', () => client.editProfile(edit: edit));
     }
-    if (_wearChanged) await attempt('Server tag', () => client.wearServerTag(serverId: _wornServer));
+    if (_wearChanged) await attempt(words.serverTag, () => client.wearServerTag(serverId: _wornServer));
     for (final (which, picture) in [(ProfileImage.avatar, _avatar), (ProfileImage.banner, _banner)]) {
-      final what = which == ProfileImage.avatar ? 'Avatar' : 'Banner';
+      final what = which == ProfileImage.avatar ? words.avatar : words.banner;
       switch (picture) {
         case _NewPicture(:final bytes, :final filename):
           await attempt(what, () => client.setProfileImage(which: which, data: bytes, filename: filename));

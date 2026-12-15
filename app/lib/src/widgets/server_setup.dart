@@ -104,7 +104,7 @@ class ServerActions {
 typedef PickImage = Future<(Uint8List, String)?> Function();
 
 Future<(Uint8List, String)?> pickPicture() async {
-  final file = await openFile(acceptedTypeGroups: [pictureTypes(label: 'Images')]);
+  final file = await openFile(acceptedTypeGroups: [pictureTypes(label: words.images)]);
   if (file == null) return null;
   return (await file.readAsBytes(), file.name);
 }
@@ -125,15 +125,27 @@ enum _Step { choose, create, join }
 
 /// The templates a server can start from: a name, an icon and what's in
 /// it, as the core lays them out.
-const serverTemplates = <ServerTemplate, (String, IconData, String)>{
-  ServerTemplate.starter: ('Create my own', Icons.add_home_work_outlined, '#general and a voice channel'),
-  ServerTemplate.gaming: ('Gaming', Icons.sports_esports_outlined, '#clips-and-highlights, #looking-for-group, squads'),
-  ServerTemplate.friends: ('Friends', Icons.favorite_outline_rounded, '#memes, #plans and a movie night'),
-  ServerTemplate.study: ('Study group', Icons.menu_book_outlined, '#homework-help, #resources, study rooms'),
-  ServerTemplate.club: ('Club', Icons.groups_outlined, '#announcements, #events, a meeting room'),
-  ServerTemplate.creators: ('Artists and creators', Icons.palette_outlined, '#showcase, #feedback, #collabs, a studio'),
-  ServerTemplate.community: ('Local community', Icons.location_city_outlined, '#introductions, #events, a town hall'),
-  ServerTemplate.developers: ('Developers', Icons.code_rounded, '#help, #showcase, pairing and standup'),
+Map<ServerTemplate, (String, IconData, String)> get serverTemplates => <ServerTemplate, (String, IconData, String)>{
+  ServerTemplate.starter: (words.createMyOwn, Icons.add_home_work_outlined, '#general and a voice channel'),
+  ServerTemplate.gaming: (
+    words.gaming,
+    Icons.sports_esports_outlined,
+    '#clips-and-highlights, #looking-for-group, squads',
+  ),
+  ServerTemplate.friends: (words.friends, Icons.favorite_outline_rounded, '#memes, #plans and a movie night'),
+  ServerTemplate.study: (words.studyGroup, Icons.menu_book_outlined, '#homework-help, #resources, study rooms'),
+  ServerTemplate.club: (words.club, Icons.groups_outlined, '#announcements, #events, a meeting room'),
+  ServerTemplate.creators: (
+    words.artistsAndCreators,
+    Icons.palette_outlined,
+    '#showcase, #feedback, #collabs, a studio',
+  ),
+  ServerTemplate.community: (
+    words.localCommunity,
+    Icons.location_city_outlined,
+    '#introductions, #events, a town hall',
+  ),
+  ServerTemplate.developers: (words.developers, Icons.code_rounded, '#help, #showcase, pairing and standup'),
 };
 
 class AddServerDialog extends StatefulWidget {

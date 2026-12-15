@@ -1211,11 +1211,11 @@ class _HomeScreenState extends State<HomeScreen> {
         roomId: item.roomId,
         eventId: item.eventId,
         senderId: m?.senderId ?? '',
-        senderName: m == null ? 'Reminder' : 'Reminder: ${m.senderName}',
+        senderName: m == null ? words.reminder : 'Reminder: ${m.senderName}',
         senderAvatar: m?.senderAvatar,
         roomName: m?.roomName,
         isDirect: m?.isDirect ?? false,
-        body: m?.body ?? 'A message you saved',
+        body: m?.body ?? words.aMessageYouSaved,
         highlight: true,
         invite: false,
         timestamp: BigInt.from(clock().millisecondsSinceEpoch),
@@ -1304,9 +1304,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // Quietly, without leaving what's open: it shows up in the list.
       try {
         await widget.client.acceptInvite(roomId: invite.roomId);
-        _toast('You\'ve been let into ${inviteName(invite)}');
+        _toast(words.youveBeenLetInto(inviteName(invite)));
       } catch (e) {
-        _toast('Couldn\'t join ${inviteName(invite)}: ${errorText(e)}');
+        _toast(words.couldntJoin(inviteName(invite), errorText(e)));
       }
       _answered.remove(invite.roomId);
     }
@@ -1316,7 +1316,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.acceptInvite(roomId: invite.roomId);
     } catch (e) {
-      _toast('Couldn\'t accept the invite: ${errorText(e)}');
+      _toast(words.couldntAcceptTheInvite(errorText(e)));
       return;
     }
     if (!mounted) return;
@@ -1347,7 +1347,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.declineInvite(roomId: invite.roomId, block: block);
     } catch (e) {
-      _toast('Couldn\'t decline the invite: ${errorText(e)}');
+      _toast(words.couldntDeclineTheInvite(errorText(e)));
       return;
     }
     if (mounted && _inviteId == invite.roomId) {
@@ -1362,10 +1362,10 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.reportInvite(roomId: invite.roomId, reason: reason);
     } catch (e) {
-      _toast('Couldn\'t report it: ${errorText(e)}');
+      _toast(words.couldntReportIt(errorText(e)));
       return;
     }
-    _toast('Reported, and its sender blocked.');
+    _toast(words.reportedAndItsSenderBlocked);
     if (mounted && _inviteId == invite.roomId) {
       setState(() {
         _inviteId = null;
@@ -1423,7 +1423,7 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await widget.client.leaveRoom(roomId: dm.roomId);
       } catch (e) {
-        _toast('Couldn\'t leave: ${errorText(e)}');
+        _toast(words.couldntLeave(errorText(e)));
         return;
       }
       _leaveIfOpen(dm.roomId);
@@ -1447,11 +1447,11 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.leaveRoom(roomId: roomId);
     } catch (e) {
-      _toast('Couldn\'t leave: ${errorText(e)}');
+      _toast(words.couldntLeave(errorText(e)));
       return;
     }
     _leaveIfOpen(roomId);
-    if (listed) _toast('Left $name. It\'s still in the list to join again.');
+    if (listed) _toast(words.leftItsStillInTheList(name));
   }
 
   /// Shuts the conversation pane if [roomId] is what's in it.
@@ -1470,14 +1470,14 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final open = await widget.client.askToJoin(userId: userId, app: app);
       if (open) {
-        _toast('Joining in your game');
+        _toast(words.joiningInYourGame);
       } else if (await launchUrl(Uri.parse('discord-$app://'))) {
-        _toast('Starting the game to join them');
+        _toast(words.startingTheGameToJoinThem);
       } else {
-        _toast('Start the game to join them: it\'s waiting for it');
+        _toast(words.startTheGameToJoinThem);
       }
     } catch (e) {
-      _toast('Couldn\'t join: ${errorText(e)}');
+      _toast(words.couldntJoin2(errorText(e)));
     }
   }
 
@@ -1486,7 +1486,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final roomId = await widget.client.startDm(userIds: [member.userId]);
       if (mounted) _openDm(roomId, member.name);
     } catch (e) {
-      _toast('Couldn\'t message ${member.name}: ${errorText(e)}');
+      _toast(words.couldntMessage(member.name, errorText(e)));
     }
   }
 
@@ -1730,7 +1730,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _ringsTold = rings.keys.toSet();
   }
 
-  static const _onThePhone = 'On the phone';
+  static String get _onThePhone => words.onThePhone;
 
   /// Says "On the phone" for at most an hour, when no status is set; and
   /// takes it off after, if it's still ours.
@@ -1877,7 +1877,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final roomId = await widget.client.startDm(userIds: [userId]);
       if (mounted) _openDm(roomId, userId);
     } catch (e) {
-      _toast('Couldn\'t message $userId: ${errorText(e)}');
+      _toast(words.couldntMessage2(userId, errorText(e)));
     }
   }
 
@@ -1922,7 +1922,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       room = await widget.client.linkedRoom(room: link.id, via: link.via);
     } catch (e) {
-      _toast('Couldn\'t find ${link.id}');
+      _toast(words.couldntFind(link.id));
       return;
     }
     if (!mounted) return;
@@ -1948,7 +1948,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       if (room.knock) {
         await knockOn(widget.client, address: link.id, roomId: room.roomId, via: link.via);
-        _toast('Asked to join ${room.name ?? link.id}');
+        _toast(words.askedToJoin(room.name ?? link.id));
         return;
       }
       if (room.space) {
@@ -1959,7 +1959,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _joining = channel != null ? (room: channel, event: null) : (room: room.roomId, event: link.eventId);
       _openJoined();
     } catch (e) {
-      _toast('Couldn\'t join ${room.name ?? link.id}: ${errorText(e)}');
+      _toast(words.couldntJoin3(room.name ?? link.id, errorText(e)));
     }
   }
 

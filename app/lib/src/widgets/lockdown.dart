@@ -14,8 +14,8 @@ import 'server_setup.dart' show SetupDialog;
 import '../l10n.dart';
 
 /// How long it lasts: none until lifted.
-const lockdownLengths = <(String, Duration?)>[
-  ('Until I lift it', null),
+List<(String, Duration?)> get lockdownLengths => <(String, Duration?)>[
+  (words.untilILiftIt, null),
   ('1 hour', Duration(hours: 1)),
   ('6 hours', Duration(hours: 6)),
   ('1 day', Duration(days: 1)),
@@ -24,12 +24,12 @@ const lockdownLengths = <(String, Duration?)>[
 
 /// Who counts as a newcomer: joined in the last this many minutes; 0 for
 /// nobody held back.
-const lockdownNewcomers = <(String, int)>[
-  ('Nobody: only stop new people joining', 0),
-  ('Joined in the last 10 minutes', 10),
-  ('Joined in the last hour', 60),
-  ('Joined in the last day', 24 * 60),
-  ('Joined in the last week', 7 * 24 * 60),
+List<(String, int)> get lockdownNewcomers => <(String, int)>[
+  (words.nobodyOnlyStopNewPeopleJoining, 0),
+  (words.joinedInTheLast10Minutes, 10),
+  (words.joinedInTheLastHour, 60),
+  (words.joinedInTheLastDay, 24 * 60),
+  (words.joinedInTheLastWeek, 7 * 24 * 60),
 ];
 
 /// What a lockdown that's on says about itself.
@@ -42,7 +42,7 @@ String lockdownSummary(ServerLockdown l, {DateTime? now}) {
     0 => 'nobody held back',
     final m => 'newcomers from the last ${_span(m)} held back',
   };
-  return 'Locked down $end, $held.';
+  return words.lockedDown(end, held);
 }
 
 String _span(int minutes) => switch (minutes) {

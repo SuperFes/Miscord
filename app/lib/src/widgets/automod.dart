@@ -116,42 +116,38 @@ class _RulesDialogState extends State<_RulesDialog> {
 
 /// The kinds of rule, as the settings name them.
 final autoModKinds = <AutoModKind, ({String label, String hint, IconData icon})>{
-  AutoModKind.words: (
-    label: 'Blocked words',
-    hint: 'Whole words, or with * for any letters (scam*), or phrases',
-    icon: Icons.spellcheck_rounded,
-  ),
+  AutoModKind.words: (label: words.blockedWords, hint: words.wholeWordsOrWithForAny, icon: Icons.spellcheck_rounded),
   AutoModKind.patterns: (
-    label: 'Blocked phrases (patterns)',
-    hint: 'Regular expressions, one a line',
+    label: words.blockedPhrasesPatterns,
+    hint: words.regularExpressionsOneALine,
     icon: Icons.code_rounded,
   ),
-  AutoModKind.links: (label: 'Links', hint: 'Links to anywhere but the domains allowed', icon: Icons.link_rounded),
+  AutoModKind.links: (label: words.links, hint: words.linksToAnywhereButTheDomains, icon: Icons.link_rounded),
   AutoModKind.invites: (
-    label: 'Invites',
-    hint: 'Invites to other servers, Matrix rooms, Discord, Telegram, WhatsApp',
+    label: words.invites,
+    hint: words.invitesToOtherServersMatrixRooms,
     icon: Icons.mail_outline_rounded,
   ),
   AutoModKind.mentions: (
-    label: 'Mass mentions',
-    hint: 'More than so many people mentioned in a message',
+    label: words.massMentions,
+    hint: words.moreThanSoManyPeopleMentioned,
     icon: Icons.alternate_email_rounded,
   ),
 };
 
-const autoModActions = <AutoModAction, String>{
-  AutoModAction.block: 'Delete it',
+Map<AutoModAction, String> get autoModActions => <AutoModAction, String>{
+  AutoModAction.block: words.deleteIt,
   AutoModAction.warn: 'Warn them',
-  AutoModAction.alert: 'Only tell moderators',
+  AutoModAction.alert: words.onlyTellModerators,
 };
 
 /// What a rule finds, in a few words.
 String ruleSummary(AutoModRule r) => switch (r.kind) {
-  AutoModKind.words => r.words.isEmpty ? 'No words yet' : r.words.take(6).join(', '),
-  AutoModKind.patterns => r.patterns.isEmpty ? 'No patterns yet' : '${r.patterns.length} pattern(s)',
-  AutoModKind.links => r.allow.isEmpty ? 'Every link' : 'Links except to ${r.allow.join(', ')}',
-  AutoModKind.invites => 'Invites to elsewhere',
-  AutoModKind.mentions => 'More than ${r.max ?? 5} mentions',
+  AutoModKind.words => r.words.isEmpty ? words.noWordsYet : r.words.take(6).join(', '),
+  AutoModKind.patterns => r.patterns.isEmpty ? words.noPatternsYet : '${r.patterns.length} pattern(s)',
+  AutoModKind.links => r.allow.isEmpty ? words.everyLink : 'Links except to ${r.allow.join(', ')}',
+  AutoModKind.invites => words.invitesToElsewhere,
+  AutoModKind.mentions => words.moreThanMentions(r.max ?? 5),
 };
 
 AutoModRule _copy(

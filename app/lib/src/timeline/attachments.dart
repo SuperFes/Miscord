@@ -74,7 +74,7 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
       final where = await placeDownload(place: place, tree: tree, file: file, name: safeFilename(filename));
       if (where == null) return; // cancelled
       messenger.showSnackBar(
-        SnackBar(content: Text(place == DownloadPlace.ask ? 'Saved $filename' : 'Saved $filename to $where')),
+        SnackBar(content: Text(place == DownloadPlace.ask ? words.saved2(filename) : words.savedTo2(filename, where))),
       );
       return;
     }
@@ -97,9 +97,9 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
     await cache.saveTo(sourceJson, path);
     messenger.showSnackBar(SnackBar(content: Text('Saved $filename')));
   } on PlatformException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: ${e.message ?? e.code}')));
+    messenger.showSnackBar(SnackBar(content: Text(words.couldntSave2(filename, e.message ?? e.code))));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: ${errorText(e)}')));
+    messenger.showSnackBar(SnackBar(content: Text(words.couldntSave3(filename, errorText(e)))));
   }
 }
 
@@ -111,10 +111,10 @@ Future<void> openAttachment(BuildContext context, String sourceJson, String file
   try {
     final result = await OpenFilex.open(await cache.file(sourceJson, filename));
     if (result.type != ResultType.done) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: ${result.message}')));
+      messenger.showSnackBar(SnackBar(content: Text(words.couldntOpen3(filename, result.message))));
     }
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: ${errorText(e)}')));
+    messenger.showSnackBar(SnackBar(content: Text(words.couldntOpen4(filename, errorText(e)))));
   }
 }
 
@@ -192,7 +192,7 @@ List<Widget> _fileButtons(BuildContext context, String sourceJson, String filena
 /// Opens a linked video or song on its site.
 Widget _openLinkButton(VoidCallback onPressed, {Color? color}) => IconButton(
   icon: const Icon(Icons.open_in_new_rounded, size: 20),
-  tooltip: 'Open link',
+  tooltip: words.openLink,
   color: color,
   visualDensity: VisualDensity.compact,
   onPressed: onPressed,

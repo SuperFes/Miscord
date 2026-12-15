@@ -138,6 +138,8 @@ class MiscordApp extends StatelessWidget {
             highContrastDarkTheme: themes.highDark,
             themeMode: themes.mode,
             builder: (context, child) {
+              // The words for code with no context of its own, as on screen.
+              wordsFrom(context);
               final s = appearance.value;
               // Verifications with people float over every screen and dialog;
               // the app lock over them all.

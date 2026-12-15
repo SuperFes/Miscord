@@ -14,6 +14,7 @@ import 'rust/api/client.dart' as rust;
 import 'rust/frb_generated.dart';
 import 'proxy.dart' show startProxy;
 import 'session_store.dart';
+import 'l10n.dart';
 
 /// How notifications reach an Android phone while Miscord is closed.
 /// Whichever is chosen, mute, levels and the account's rules still apply.
@@ -185,7 +186,7 @@ Future<void> _onNewEndpoint(String endpoint, String account) async {
     await client.setPusher(
       pushkey: endpoint,
       gatewayUrl: await matrixGatewayFor(endpoint),
-      deviceName: 'Miscord on Android',
+      deviceName: words.miscordOnAndroid,
     );
     await prefs.setString(key, endpoint);
   } catch (e) {
@@ -239,6 +240,7 @@ void checkInBackground() {
 /// process its sync already did, and this shows nothing.
 Future<void> notifyFromBackground({String? only}) async {
   try {
+    await loadWords();
     await _ensureRust();
     final accounts = await Accounts.all();
     if (accounts.isEmpty) return;

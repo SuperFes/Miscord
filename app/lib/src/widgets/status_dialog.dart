@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance_sync.dart' show AccountSettings;
@@ -20,13 +21,13 @@ import '../l10n.dart';
 /// How long a status can last, as Discord offers; [Duration.zero] keeps it
 /// until it's cleared, and a day or a week run to the end of today or of
 /// the week.
-const statusLasts = [
-  (Duration.zero, 'Don\'t clear'),
+List<(Duration, String)> get statusLasts => [
+  (Duration.zero, words.dontClear),
   (Duration(minutes: 30), '30 minutes'),
   (Duration(hours: 1), '1 hour'),
   (Duration(hours: 4), '4 hours'),
-  (Duration(days: 1), 'Today'),
-  (Duration(days: 7), 'This week'),
+  (Duration(days: 1), words.today),
+  (Duration(days: 7), words.thisWeek),
 ];
 
 /// When a status set now for [lasts] clears.
@@ -45,9 +46,18 @@ String statusExpiry(DateTime at, BuildContext context) {
   final now = clock();
   final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(at));
   final today = at.year == now.year && at.month == now.month && at.day == now.day;
-  if (today) return 'Until $time';
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  return 'Until ${days[at.weekday - 1]} $time';
+  if (today) return words.until(time);
+  return words.until2(_weekday(at), time);
+}
+
+/// [at]'s day, short, in the app's language: in English where the dates of
+/// it haven't been loaded (a test without the app's localizations).
+String _weekday(DateTime at) {
+  try {
+    return intl.DateFormat.E(words.localeName).format(at);
+  } catch (_) {
+    return const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][at.weekday - 1];
+  }
 }
 
 /// The longest status text, as the core keeps it on messages.

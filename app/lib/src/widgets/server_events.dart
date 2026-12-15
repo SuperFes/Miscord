@@ -268,7 +268,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
       widget.onChanged?.call();
       await _load();
     } catch (err) {
-      _toast('Couldn\'t cancel it: ${errorText(err)}');
+      _toast(words.couldntCancelIt2(errorText(err)));
     }
   }
 
@@ -299,7 +299,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
       widget.onChanged?.call();
       await _load();
     } catch (err) {
-      _toast('Couldn\'t skip it: ${errorText(err)}');
+      _toast(words.couldntSkipIt(errorText(err)));
     }
   }
 
@@ -546,7 +546,7 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
       'DTEND:${utc(e.endMs?.toInt() ?? start + 3600000)}',
     ],
     'SUMMARY:${text(e.title)}',
-    if ([e.description, if (serverName != null) 'In $serverName on Miscord'].nonNulls.join('\n\n') case final d
+    if ([e.description, if (serverName != null) words.inOnMiscord(serverName)].nonNulls.join('\n\n') case final d
         when d.isNotEmpty)
       'DESCRIPTION:${text(d)}',
     if (place != null) 'LOCATION:${text(place)}',
@@ -559,7 +559,7 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
 
 /// Where [e] is, said for a calendar: its channel's name with the speaker.
 String? placeLabel(ServerEvent e, String? channelName) => switch (e.place) {
-  EventPlace_Channel() => channelName == null ? 'Voice channel' : '🔊 $channelName',
+  EventPlace_Channel() => channelName == null ? words.voiceChannel : '🔊 $channelName',
   EventPlace_Somewhere(:final field0) => field0,
   EventPlace_Link(:final field0) => field0,
   null => null,
@@ -574,10 +574,10 @@ Future<void> addToCalendar(BuildContext context, ServerEvent e, {String? place, 
     await file.writeAsString(eventIcs(e, place: place, serverName: serverName));
     final result = await OpenFilex.open(file.path, type: 'text/calendar');
     if (result.type != ResultType.done) {
-      messenger?.showSnackBar(SnackBar(content: Text('No calendar app here takes events.')));
+      messenger?.showSnackBar(SnackBar(content: Text(words.noCalendarAppHereTakesEvents)));
     }
   } catch (err) {
-    messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t add it to your calendar: ${errorText(err)}')));
+    messenger?.showSnackBar(SnackBar(content: Text(words.couldntAddItToYourCalendar(errorText(err)))));
   }
 }
 

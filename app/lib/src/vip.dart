@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'errors.dart';
 import 'rust/api/client.dart';
+import 'l10n.dart';
 
 /// The signed-in account's VIPs: people and conversations that always get
 /// through, even muted, in quiet hours, paused or busy. Each is a push rule
@@ -66,11 +67,9 @@ Future<void> toggleVip(BuildContext context, String id, String name) async {
   try {
     await vips.set(id, on);
     messenger?.showSnackBar(
-      SnackBar(
-        content: Text(on ? '$name always gets through now, even muted or paused.' : '$name is no longer a VIP.'),
-      ),
+      SnackBar(content: Text(on ? words.alwaysGetsThroughNowEvenMuted(name) : words.isNoLongerAVip(name))),
     );
   } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t change $name: ${errorText(e)}')));
+    messenger?.showSnackBar(SnackBar(content: Text(words.couldntChange(name, errorText(e)))));
   }
 }

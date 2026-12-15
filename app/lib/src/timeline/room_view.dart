@@ -514,7 +514,7 @@ class _RoomViewState extends State<RoomView> {
     try {
       await widget.client.setPinned(roomId: roomId, eventId: eventId, pinned: pin);
     } catch (e) {
-      _toast(pin ? 'Couldn\'t pin that message: ${errorText(e)}' : 'Couldn\'t unpin that message: ${errorText(e)}');
+      _toast(pin ? words.couldntPinThatMessage(errorText(e)) : words.couldntUnpinThatMessage(errorText(e)));
       return;
     }
     if (!mounted) return;
@@ -530,7 +530,7 @@ class _RoomViewState extends State<RoomView> {
           label: context.l.undo,
           onPressed: () => widget.client
               .setPinned(roomId: roomId, eventId: eventId, pinned: !pin)
-              .catchError((Object e) => _toast('Couldn\'t undo: ${errorText(e)}')),
+              .catchError((Object e) => _toast(words.couldntUndo(errorText(e)))),
         ),
       ),
     );
@@ -693,7 +693,7 @@ class _RoomViewState extends State<RoomView> {
         ),
       );
     } catch (e) {
-      _toast('Couldn\'t wave: ${errorText(e)}');
+      _toast(words.couldntWave(errorText(e)));
     }
   }
 
@@ -727,9 +727,7 @@ class _RoomViewState extends State<RoomView> {
     try {
       await widget.client.setRoleMembers(serverId: server, roleId: role.id, userIds: [member.userId], has: has);
     } catch (e) {
-      _toast(
-        has ? 'Couldn\'t give ${role.name}: ${errorText(e)}' : 'Couldn\'t take ${role.name} away: ${errorText(e)}',
-      );
+      _toast(has ? words.couldntGive(role.name, errorText(e)) : words.couldntTakeAway(role.name, errorText(e)));
     }
     if (mounted) _loadMembers(widget.roomId);
   }
@@ -747,7 +745,7 @@ class _RoomViewState extends State<RoomView> {
           : await widget.client.kickMember(serverId: server, userId: member.userId, reason: reason);
       _toast(ban ? 'Banned ${member.name}.' : 'Kicked ${member.name}.');
     } catch (e) {
-      _toast(ban ? 'Couldn\'t ban ${member.name}: ${errorText(e)}' : 'Couldn\'t kick ${member.name}: ${errorText(e)}');
+      _toast(ban ? words.couldntBan(member.name, errorText(e)) : words.couldntKick(member.name, errorText(e)));
       if (mounted) _loadMembers(widget.roomId);
       return;
     }
@@ -761,7 +759,7 @@ class _RoomViewState extends State<RoomView> {
         );
         _toast('Deleted $n ${n == 1 ? 'message' : 'messages'} from ${member.name}.');
       } catch (e) {
-        _toast('Couldn\'t delete ${member.name}\'s messages: ${errorText(e)}');
+        _toast(words.couldntDeleteSMessages(member.name, errorText(e)));
       }
     }
     if (mounted) _loadMembers(widget.roomId);
@@ -781,11 +779,9 @@ class _RoomViewState extends State<RoomView> {
         minutes: choice.minutes,
         reason: choice.reason.trim().isEmpty ? null : choice.reason,
       );
-      _toast(lifting ? 'Lifted ${member.name}\'s timeout.' : 'Timed out ${member.name}.');
+      _toast(lifting ? words.liftedSTimeout(member.name) : words.timedOut2(member.name));
     } catch (e) {
-      _toast(
-        lifting ? 'Couldn\'t lift the timeout: ${errorText(e)}' : 'Couldn\'t time out ${member.name}: ${errorText(e)}',
-      );
+      _toast(lifting ? words.couldntLiftTheTimeout(errorText(e)) : words.couldntTimeOut(member.name, errorText(e)));
     }
     if (mounted) _loadMembers(widget.roomId);
   }

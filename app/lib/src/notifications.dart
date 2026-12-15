@@ -28,6 +28,7 @@ import 'app_lock.dart';
 import 'notification_privacy.dart';
 import 'proxy.dart' show startProxy;
 import 'session_store.dart';
+import 'l10n.dart';
 
 /// Where a room sits, for a notification's title.
 typedef RoomPlace = ({String? channel, String? server});
@@ -45,7 +46,7 @@ typedef RoomPlace = ({String? channel, String? server});
   if (content == NotificationContent.nothing) {
     return (
       title: NotificationPrivacy.hiddenTitle,
-      body: n.invite ? 'New invite' : NotificationPrivacy.hiddenBody,
+      body: n.invite ? words.newInvite : NotificationPrivacy.hiddenBody,
       conversation: null,
     );
   }
@@ -61,7 +62,7 @@ typedef RoomPlace = ({String? channel, String? server});
   // A background check has no server list; the message says where it is.
   final server = place.server ?? n.serverName;
   if (n.invite) {
-    return (title: room ?? 'Invite', body: '${n.senderName} invited you to join', conversation: null);
+    return (title: room ?? words.invite, body: '${n.senderName} invited you to join', conversation: null);
   }
   if (n.isDirect) return (title: n.senderName, body: n.body, conversation: null);
   final where = [if (room != null) server == null ? room : '#$room', ?server].join(', ');
@@ -482,7 +483,7 @@ class SystemNotifier implements Notifier {
           // Within a few minutes of it, without asking for exact alarms.
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: privacy.content == NotificationContent.nothing ? NotificationPrivacy.hiddenTitle : r.n.senderName,
-          body: privacy.content == NotificationContent.all ? r.n.body : 'Reminder',
+          body: privacy.content == NotificationContent.all ? r.n.body : words.reminder,
           payload: encodeTarget(r.n, account: account),
         );
         ids.add('$id');
@@ -580,7 +581,7 @@ class SystemNotifier implements Notifier {
                   inputs: [AndroidNotificationActionInput(label: 'Message')],
                   semanticAction: SemanticAction.reply,
                 ),
-                AndroidNotificationAction(markReadAction, 'Mark as read', semanticAction: SemanticAction.markAsRead),
+                AndroidNotificationAction(markReadAction, words.markAsRead, semanticAction: SemanticAction.markAsRead),
               ],
         styleInformation: n.invite
             ? null
@@ -614,15 +615,15 @@ class SystemNotifier implements Notifier {
             LinuxNotificationCustomHint(
               name: 'x-kde-reply-placeholder-text',
               value: LinuxHintStringValue(
-                content == NotificationContent.nothing ? 'Reply' : 'Reply to ${n.senderName}',
+                content == NotificationContent.nothing ? words.reply : words.replyTo(n.senderName),
               ),
             ),
         ],
         actions: n.invite
             ? const []
             : [
-                LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: 'Reply'),
-                LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
+                LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: words.reply),
+                LinuxNotificationAction(key: markReadAction, label: words.markAsRead),
               ],
       ),
       windows: WindowsNotificationDetails(
@@ -644,7 +645,7 @@ class SystemNotifier implements Notifier {
         ),
         audio: alert ? null : WindowsNotificationAudio.silent(),
         timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
-        inputs: n.invite ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],
+        inputs: n.invite ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: words.message2)],
         actions: n.invite
             ? const []
             : [
@@ -653,7 +654,7 @@ class SystemNotifier implements Notifier {
                   arguments: windowsButton(replyAction, payload),
                   inputId: windowsReplyInput,
                 ),
-                WindowsAction(content: 'Mark as read', arguments: windowsButton(markReadAction, payload)),
+                WindowsAction(content: words.markAsRead, arguments: windowsButton(markReadAction, payload)),
               ],
       ),
     );
@@ -782,7 +783,7 @@ class SystemNotifier implements Notifier {
         ],
       ),
     );
-    final where = place == null || place == callerName ? 'Incoming call' : 'Incoming call in $place';
+    final where = place == null || place == callerName ? words.incomingCall2 : words.incomingCallIn2(place);
     await _plugin.show(
       id: ringNotificationId(call.roomId, account: account),
       title: !Platform.isAndroid && label != null ? '$callerName · $label' : callerName,
@@ -963,6 +964,7 @@ Future<void> _answerInBackground(NotificationResponse response) async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
+    await loadWords();
     if (!RustLib.instance.initialized) {
       await RustLib.init();
       await useDirs();
@@ -1027,7 +1029,7 @@ final _darwinCategories = [
       ),
       DarwinNotificationAction.plain(
         markReadAction,
-        'Mark as read',
+        words.markAsRead,
         options: {DarwinNotificationActionOption.foreground},
       ),
     ],
@@ -1143,46 +1145,44 @@ typedef _Channel = ({String id, String name, String description, Importance impo
 
 final _Channel _direct = (
   id: 'direct',
-  name: 'Direct messages',
-  description: 'Messages sent just to you',
+  name: words.directMessages,
+  description: words.messagesSentJustToYou,
   importance: Importance.high,
 );
 final _Channel _mentions = (
   id: 'mentions',
   name: 'Mentions',
-  description: 'Messages that mention you or your keywords',
+  description: words.messagesThatMentionYouOrYour,
   importance: Importance.high,
 );
 final _Channel _vip = (
   id: 'vip',
   name: 'VIPs',
-  description:
-      'People and conversations you made VIPs. To let them through Do Not Disturb too, allow this category '
-      'to override it',
+  description: words.peopleAndConversationsYouMadeVips,
   importance: Importance.max,
 );
 final _Channel _messages = (
   id: 'messages',
   name: 'Messages',
-  description: 'Other messages in channels set to notify for everything',
+  description: words.otherMessagesInChannelsSetTo,
   importance: Importance.defaultImportance,
 );
 final _Channel _events = (
   id: 'events',
-  name: 'Event reminders',
-  description: 'Events you\'re going to or interested in, a little before they start',
+  name: words.eventReminders,
+  description: words.eventsYoureGoingToOrInterested,
   importance: Importance.high,
 );
 final _Channel _calls = (
   id: 'calls',
   name: 'Calls',
-  description: 'Someone calling you while Miscord is closed',
+  description: words.someoneCallingYouWhileMiscordIs,
   importance: Importance.max,
 );
 final _Channel _invites = (
   id: 'invites',
   name: 'Invites',
-  description: 'Invitations to servers, channels and conversations',
+  description: words.invitationsToServersChannelsAndConversations,
   importance: Importance.defaultImportance,
 );
 

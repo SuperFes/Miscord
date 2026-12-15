@@ -784,16 +784,16 @@ class InviteAvatar extends StatelessWidget {
   }
 }
 
-String inviteName(Invite invite) => invite.name ?? invite.inviterName ?? invite.inviterId ?? 'Unnamed room';
+String inviteName(Invite invite) => invite.name ?? invite.inviterName ?? invite.inviterId ?? words.unnamedRoom;
 
 String _inviter(Invite invite) => displayName(invite.inviterId ?? '', invite.inviterName);
 
 /// What an invite is, in a few words.
 String inviteSummary(Invite invite) {
   final from = invite.inviterId == null ? null : _inviter(invite);
-  if (invite.isDirect) return 'Wants to message you';
-  if (invite.isServer) return from == null ? 'Server invite' : 'Server invite from $from';
-  return from == null ? 'Room invite' : 'Invited by $from';
+  if (invite.isDirect) return words.wantsToMessageYou;
+  if (invite.isServer) return from == null ? words.serverInvite : words.serverInviteFrom(from);
+  return from == null ? words.roomInvite : words.invitedBy(from);
 }
 
 /// A pending invite, with accept and decline buttons.

@@ -137,23 +137,23 @@ String repeatLabel(EventRepeat r, DateTime at) {
   var text = switch (r.every) {
     RepeatEvery.day =>
       n == 1 && r.days.length == 5 && [1, 2, 3, 4, 5].every((w) => r.days.any((d) => d.weekday == w))
-          ? 'Every weekday'
+          ? words.everyWeekday
           : r.days.isEmpty
-          ? (n == 1 ? 'Every day' : 'Every $n days')
+          ? (n == 1 ? words.everyDay : words.everyDays(n))
           : '${n == 1 ? 'Every day' : 'Every $n days'} on ${plainDays(r.days)}',
     RepeatEvery.week => () {
       final days = r.days.isEmpty ? weekday(at.weekday) : plainDays(r.days);
       return switch (n) {
         1 => 'Every $days',
-        2 => 'Every other $days',
-        _ => 'Every $n weeks on $days',
+        2 => words.everyOther(days),
+        _ => words.everyWeeksOn(n, days),
       };
     }(),
     RepeatEvery.month => () {
       final every = switch (n) {
         1 => 'Monthly',
-        2 => 'Every other month',
-        _ => 'Every $n months',
+        2 => words.everyOtherMonth,
+        _ => words.everyMonths(n),
       };
       final on = r.days.isNotEmpty
           ? pickedDays(r.days)
@@ -163,7 +163,7 @@ String repeatLabel(EventRepeat r, DateTime at) {
       return '$every on $on';
     }(),
     RepeatEvery.year => () {
-      final every = n == 1 ? 'Every year' : 'Every $n years';
+      final every = n == 1 ? words.everyYear : words.everyYears(n);
       final months = _andList([
         for (final m in (r.months.isEmpty ? [at.month] : r.months)) _monthNames[m.clamp(1, 12) - 1],
       ]);

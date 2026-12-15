@@ -493,7 +493,7 @@ class _PackPageState extends State<_PackPage> {
       _changed = true;
     } catch (e) {
       if (mounted) setState(() => _everywhere = !on);
-      _toast('Couldn\'t change that: ${errorText(e)}');
+      _toast(words.couldntChangeThat(errorText(e)));
     }
   }
 
@@ -503,14 +503,14 @@ class _PackPageState extends State<_PackPage> {
       switch (to) {
         case ToMine():
           final added = await widget.calls.copyImages('user', pack.images);
-          _toast(added == 0 ? 'You have all of these already' : 'Added ${_count(added, 'picture')} to your emoji');
+          _toast(added == 0 ? words.youHaveAllOfTheseAlready : 'Added ${_count(added, 'picture')} to your emoji');
         case ToServer(:final server):
           await widget.calls.copyPack(server.roomId, pack);
           _toast('${pack.name} is now in ${server.name}');
       }
       _changed = true;
     } catch (e) {
-      _toast('Couldn\'t copy the pack: ${errorText(e)}');
+      _toast(words.couldntCopyThePack(errorText(e)));
     }
   }
 
@@ -682,10 +682,10 @@ class _EmoteCard extends StatelessWidget {
           ToServer(:final server) => (await calls.serverPack(server.roomId), server.name),
         };
         final added = await calls.copyImages(packId, [image]);
-        toast(added == 0 ? ':${image.shortcode}: is in $place already' : 'Added :${image.shortcode}: to $place');
+        toast(added == 0 ? ':${image.shortcode}: is in $place already' : words.addedTo(image.shortcode, place));
         if (added > 0 && context.mounted) Navigator.pop(context, true);
       } catch (e) {
-        toast('Couldn\'t add it: ${errorText(e)}');
+        toast(words.couldntAddIt(errorText(e)));
       }
     }
 

@@ -214,7 +214,7 @@ class _AccountDataSectionState extends State<AccountDataSection> {
     });
     if (file == null) return;
     if (!mounted) {
-      tellApp('Your account export is ready. Save it from Settings → Account data.');
+      tellApp(words.yourAccountExportIsReadySave);
       return;
     }
     await _save(file);
@@ -664,7 +664,7 @@ class _ImportScreenState extends State<ImportScreen> {
       final where = widget.save != null
           ? await widget.save!(temp.path, name)
           : await placeFile(context, temp.path, name);
-      if (where != null) messenger.showSnackBar(SnackBar(content: Text('Saved to $where')));
+      if (where != null) messenger.showSnackBar(SnackBar(content: Text(words.savedTo(where))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
     } finally {
@@ -683,7 +683,7 @@ class _ImportScreenState extends State<ImportScreen> {
     if (_profile) {
       try {
         final n = await client.importAccountProfile(from: export);
-        _profileResult = n == 0 ? 'Nothing to set' : 'Set';
+        _profileResult = n == 0 ? words.nothingToSet : words.setLabel;
       } catch (e) {
         _profileResult = failed(e);
       }
@@ -727,7 +727,7 @@ class _ImportScreenState extends State<ImportScreen> {
     try {
       final here = await keys.read();
       if (here != null && keys.publicOf(here) != keys.publicOf(key)) {
-        return 'Couldn\'t: this device already has a linking key of its own';
+        return words.couldntThisDeviceAlreadyHasA;
       }
       if (here == null) await keys.write(key);
       await widget.client.linkIdentity(key: key, others: [widget.export.userId]);
@@ -735,9 +735,9 @@ class _ImportScreenState extends State<ImportScreen> {
       final linked = me != null && await widget.client.samePerson(a: widget.export.userId, b: me);
       if (linked) {
         setState(() => _linked = true);
-        return 'Linked with ${widget.export.userId}';
+        return words.linkedWith(widget.export.userId);
       }
-      return 'Ready, but ${widget.export.userId} doesn\'t show the link: link it from its own Your data';
+      return words.readyButDoesntShowTheLink(widget.export.userId);
     } catch (e) {
       return 'Couldn\'t: ${errorText(e)}';
     }

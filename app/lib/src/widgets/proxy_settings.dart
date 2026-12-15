@@ -97,10 +97,10 @@ class _ProxySectionState extends State<ProxySection> {
     });
     try {
       final took = await widget.check(_settings, widget.server);
-      final text = 'Reached ${widget.server} through it in ${took.inMilliseconds} ms.';
+      final text = words.reachedThroughItInMs(widget.server, took.inMilliseconds);
       if (mounted) setState(() => _status = (ok: true, text: text));
     } catch (e) {
-      final text = 'Couldn\'t reach ${widget.server} through it: ${errorText(e)}';
+      final text = words.couldntReachThroughIt(widget.server, errorText(e));
       if (mounted) setState(() => _status = (ok: false, text: text));
     } finally {
       if (mounted) setState(() => _busy = false);
