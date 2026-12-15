@@ -1118,7 +1118,8 @@ class _RowShellState extends State<RowShell> {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 120),
-                height: widget.height,
+                // At least its height, taller with larger text.
+                constraints: BoxConstraints(minHeight: widget.height),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: ShapeDecoration(
                   color: widget.selected
@@ -1137,13 +1138,16 @@ class _RowShellState extends State<RowShell> {
               if (widget.unread && !widget.selected)
                 Positioned(
                   left: -8,
-                  top: (widget.height - 8) / 2,
-                  child: Container(
-                    width: 4,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: c.text,
-                      borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Container(
+                      width: 4,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: c.text,
+                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                      ),
                     ),
                   ),
                 ),

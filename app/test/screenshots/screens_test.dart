@@ -1223,60 +1223,65 @@ void main() {
 
   // A small phone with its text made larger, as people do: every label has
   // to fit, without spilling over or breaking a word across lines.
-  group('large text on a small phone', () {
-    const phone = Size(360, 760);
-    Future<void> check(
-      WidgetTester tester, {
-      String? server = '!haven',
-      String? room = '!miscord',
-      FakeClient? client,
-      Future<void> Function(WidgetTester tester)? then,
-      String? golden,
-    }) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _render(
-        tester,
-        phone,
-        golden ?? '',
-        server: server,
-        room: room,
-        client: client,
-        then: then,
-        compare: golden != null,
-        capture: find.byType(MaterialApp),
-      );
-      expect(brokenWords(find.byType(MaterialApp)), isEmpty);
-      expect(unlabelledTargets(), isEmpty);
-      expect(unfocusableTargets(), isEmpty);
-    }
-
-    Future<void> openEvents(WidgetTester t) async {
-      await t.tap(find.text('Events'));
-      for (var i = 0; i < 3; i++) {
-        await t.pump(const Duration(milliseconds: 300));
+  // Up to twice the size, as WCAG asks text to go without anything lost.
+  const scales = [1.3, 2.0];
+  for (final scale in scales) {
+    group('large text (×$scale) on a small phone', () {
+      const phone = Size(360, 760);
+      Future<void> check(
+        WidgetTester tester, {
+        String? server = '!haven',
+        String? room = '!miscord',
+        FakeClient? client,
+        Future<void> Function(WidgetTester tester)? then,
+        String? golden,
+      }) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _render(
+          tester,
+          phone,
+          golden ?? '',
+          server: server,
+          room: room,
+          client: client,
+          then: then,
+          // The picture at the first scale only.
+          compare: golden != null && scale == scales.first,
+          capture: find.byType(MaterialApp),
+        );
+        expect(brokenWords(find.byType(MaterialApp)), isEmpty);
+        expect(unlabelledTargets(), isEmpty);
+        expect(unfocusableTargets(), isEmpty);
       }
-    }
 
-    testWidgets('conversation', (t) => check(t));
-    testWidgets('channels', (t) => check(t, room: null));
-    testWidgets('direct messages', (t) => check(t, server: null, room: null));
-    testWidgets('events', (t) => check(t, room: null, client: _eventsClient(), then: openEvents));
-    testWidgets('creating an event', (t) async {
-      await check(
-        t,
-        room: null,
-        client: _eventsClient(),
-        then: (t) async {
-          await openEvents(t);
-          await t.tap(find.byTooltip('Create event'));
-        },
-        golden: 'event_editor_large_text.png',
-      );
+      Future<void> openEvents(WidgetTester t) async {
+        await t.tap(find.text('Events'));
+        for (var i = 0; i < 3; i++) {
+          await t.pump(const Duration(milliseconds: 300));
+        }
+      }
+
+      testWidgets('conversation', (t) => check(t));
+      testWidgets('channels', (t) => check(t, room: null));
+      testWidgets('direct messages', (t) => check(t, server: null, room: null));
+      testWidgets('events', (t) => check(t, room: null, client: _eventsClient(), then: openEvents));
+      testWidgets('creating an event', (t) async {
+        await check(
+          t,
+          room: null,
+          client: _eventsClient(),
+          then: (t) async {
+            await openEvents(t);
+            await t.tap(find.byTooltip('Create event'));
+          },
+          golden: 'event_editor_large_text.png',
+        );
+      });
+      testWidgets('mentions', (t) => check(t, room: null, then: (t) => t.tap(find.text('Mentions'))));
+      testWidgets('threads', (t) => check(t, then: (t) => t.tap(find.byTooltip('Threads'))));
     });
-    testWidgets('mentions', (t) => check(t, room: null, then: (t) => t.tap(find.text('Mentions'))));
-    testWidgets('threads', (t) => check(t, then: (t) => t.tap(find.byTooltip('Threads'))));
-  });
+  }
 
   testWidgets('phone: data brought in from another account', (tester) async {
     tester.view.physicalSize = const Size(400, 860);
@@ -1340,6 +1345,16 @@ void main() {
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
   });
+
+  for (final (name, server, room) in [('server', '!haven', '!miscord'), ('home', null, null), ('a DM', null, '!dm1')]) {
+    testWidgets('large text (×2) on a desktop: $name', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _render(tester, const Size(1280, 800), '', server: server, room: room, compare: false);
+      expect(brokenWords(find.byType(HomeScreen)), isEmpty);
+      expect(unlabelledTargets(), isEmpty);
+    });
+  }
 
   testWidgets('desktop: a channel with a background', (tester) async {
     channelBackgrounds.clear();

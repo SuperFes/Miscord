@@ -778,9 +778,11 @@ class EventCard extends StatelessWidget {
                     children: [
                       Icon(Icons.repeat_rounded, size: 16, color: c.textMuted),
                       const SizedBox(width: 4),
-                      Text(
-                        repeatLabel(r, DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt())),
-                        style: TextStyle(color: c.textMuted, fontSize: 13),
+                      Flexible(
+                        child: Text(
+                          repeatLabel(r, DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt())),
+                          style: TextStyle(color: c.textMuted, fontSize: 13),
+                        ),
                       ),
                     ],
                   ),
@@ -862,7 +864,9 @@ class _Faces extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(parts.join(' · '), style: TextStyle(color: c.textMuted, fontSize: 13)),
+        Flexible(
+          child: Text(parts.join(' · '), style: TextStyle(color: c.textMuted, fontSize: 13)),
+        ),
       ],
     );
   }
@@ -1168,9 +1172,14 @@ class _EventEditorState extends State<_EventEditor> {
         switch (_where) {
           _Where.channel => DropdownButtonFormField<String>(
             initialValue: _channel,
+            isExpanded: true,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.volume_up_rounded)),
             items: [
-              for (final ch in _voice) DropdownMenuItem(value: ch.roomId, child: Text(ch.name ?? 'Voice channel')),
+              for (final ch in _voice)
+                DropdownMenuItem(
+                  value: ch.roomId,
+                  child: Text(ch.name ?? 'Voice channel', overflow: TextOverflow.ellipsis),
+                ),
             ],
             onChanged: (v) => setState(() => _channel = v),
           ),
@@ -1224,10 +1233,15 @@ class _EventEditorState extends State<_EventEditor> {
           _heading('Announce in'),
           DropdownButtonFormField<String?>(
             initialValue: _announceIn,
+            isExpanded: true,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.campaign_outlined)),
             items: [
-              for (final ch in _text) DropdownMenuItem(value: ch.roomId, child: Text('#${ch.name ?? 'channel'}')),
-              const DropdownMenuItem(value: null, child: Text('Don\'t announce it')),
+              for (final ch in _text)
+                DropdownMenuItem(
+                  value: ch.roomId,
+                  child: Text('#${ch.name ?? 'channel'}', overflow: TextOverflow.ellipsis),
+                ),
+              const DropdownMenuItem(value: null, child: Text('Don\'t announce it', overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) => setState(() => _announceIn = v),
           ),

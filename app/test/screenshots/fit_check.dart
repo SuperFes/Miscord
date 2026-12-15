@@ -69,7 +69,14 @@ Iterable<String> _broken(RenderParagraph p) sync* {
     while (word(stop)) {
       stop++;
     }
-    if (stop - start <= 20) yield '"${text.substring(start, end)}|${text.substring(end, stop)}"';
+    // Wider than the paragraph, as a long word is in very large text, it
+    // can only be broken.
+    final width = p
+        .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: stop))
+        .fold<double>(0, (sum, box) => sum + box.right - box.left);
+    if (stop - start <= 20 && width <= p.size.width) {
+      yield '"${text.substring(start, end)}|${text.substring(end, stop)}"';
+    }
   }
 }
 

@@ -105,7 +105,8 @@ class UserPanel extends StatelessWidget {
     const shadows = [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))];
     // 56 with the card's border, which the flair frame replaces.
     final profileRow = Container(
-      height: serverFlair == null ? 54 : 56,
+      // Taller with larger text.
+      constraints: BoxConstraints(minHeight: serverFlair == null ? 54 : 56),
       padding: const EdgeInsets.only(left: 8, right: 4),
       child: Row(
         children: [
