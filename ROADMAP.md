@@ -580,20 +580,14 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.34, calls everywhere, more windows, and bots that do things
+## Next: 0.35, calls everywhere, more windows, and bots that do things
 
-Picked on 2026-12-15, while 0.33 built: the last big 1.0 item (video in
-every call, on every system), what the first days of 0.33 showed (counts
-that change as soon as you've read, Catch up in reach on a phone), more
-than one window on the desktop, and bots with buttons.
+Picked on 2026-12-15 for 0.34, and moved on when 0.34 went out with
+what its first day brought: the last big 1.0 item (video in every call,
+on every system), counts that change as soon as you've read, more than
+one window on the desktop, and bots with buttons.
 
 ### Calls everywhere
-- [x] A call keeps going through a dropped connection: when LiveKit gives
-      up, Miscord joins again by itself for up to five minutes, showing
-      Reconnecting…, unless you were taken out or the call was closed.
-      Starting Miscord within five minutes of being in a call (a restart,
-      an update, a crash) joins it again once someone's there. The call's
-      connection, and its quality, are logged
 - [ ] Windows: video drawn in the window, the camera (Media Foundation)
       and sharing a screen or a window, as Linux and Android have
 - [ ] DM calls that start with the camera on, ringing as video calls,
@@ -605,11 +599,7 @@ than one window on the desktop, and bots with buttons.
 - [ ] Move a call to another device: answer on the phone what the desktop
       is in, and the desktop leaves quietly, nobody seeing you drop
 
-### Polish from 0.33's first days
-- [x] Catch up in reach on a phone: the Home icon marked while it has
-      something, as a server with something unread is (its count was
-      already in a conversation's top bar on a phone); its icon no longer
-      draws a dot of its own
+### Polish
 - [ ] Every count and badge (Catch up, Welcome back, the rail, Mentions,
       the app's icon) changes as soon as something's read, here or on
       another device, checked by tests
@@ -632,6 +622,37 @@ than one window on the desktop, and bots with buttons.
 - [ ] Workflows, run by a service in the box and set up from server
       settings with no code: when someone joins, send this; every Monday,
       post that; a form whose answers go to a channel
+
+## 0.34, calls that hold together (not yet released)
+
+What 0.33's first day showed: a call between two homeservers that
+connected but carried nothing, a call lost to a dropped connection, and
+the small things that kept coming up.
+
+### Calls
+- [x] Calls between homeservers: everyone joins the LiveKit of whoever's
+      been in the call longest (MSC4143's oldest membership), where each
+      went to their own homeserver's and heard nothing
+- [x] A call keeps going through a dropped connection: when LiveKit gives
+      up, Miscord joins again by itself for up to five minutes, showing
+      Reconnecting…, unless you were taken out or the call was closed; the
+      camera and screen you were sharing go back in with you
+- [x] Starting Miscord within five minutes of being in a call (a restart,
+      an update, a crash) joins it again once someone's there, unless
+      you're in it on another device now
+- [x] The call's connection, and its quality, are logged
+- [x] Joining a voice channel is a click on its Join button, or on
+      opening it, as a setting in Voice & Video
+
+### Polish from 0.33's first days
+- [x] Catch up in reach on a phone: the Home icon marked while it has
+      something, as a server with something unread is; its icon no longer
+      draws a dot of its own
+- [x] Verifying is one request at a time with someone; Message and Add
+      friend take up the DM already there; someone asking to join a server
+      can't be missed; marking read reaches rooms not opened since starting
+- [x] The homeserver's own bots aren't flagged as from an unverified device
+- [x] Releases announced in a Matrix room through a hookshot webhook
 
 ## 0.33, for everyone, and easy to install (released 2026-12-15)
 
