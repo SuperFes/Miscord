@@ -1203,6 +1203,26 @@ impl Session {
         response.last_active_ago.and_then(|d| u64::try_from(d.as_millis()).ok())
     }
 
+    /// Of `room_ids`, those read now, here or on another device: their
+    /// notifications can go. Rooms we don't know are left alone.
+    pub fn read_now(&self, room_ids: &[String]) -> Vec<String> {
+        room_ids
+            .iter()
+            .filter(|id| {
+                let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(id.as_str()) else { return false };
+                self.client.get_room(&id).is_some_and(|room| {
+                    room.num_unread_messages() == 0
+                        && room.num_unread_notifications() == 0
+                        && room.num_unread_mentions() == 0
+                        && room.unread_notification_counts().notification_count == 0
+                        && room.unread_notification_counts().highlight_count == 0
+                        && !room.is_marked_unread()
+                })
+            })
+            .cloned()
+            .collect()
+    }
+
     pub async fn background_check(&self, timeout: Duration) -> Result<Vec<MessageNotification>> {
         if self.is_syncing() {
             if self.notify.sender.receiver_count() > 0 {

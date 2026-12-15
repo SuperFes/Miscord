@@ -9389,3 +9389,31 @@ async fn messages_sent_while_away_open_on_a_new_sign_in() {
     })
     .await;
 }
+
+/// Read on the laptop, read on the phone: once sync brings the laptop's
+/// receipt, the phone counts the room read, so its notification can go.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_room_read_elsewhere_counts_as_read() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "twodevices").await;
+    let friend = register(&hs, "chatty").await;
+    let room = create_room(&friend, "chat", false, &[me.user_id().unwrap().to_owned()]).await;
+    me.join_room_by_id(&room).await.unwrap();
+    let phone = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let laptop = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&room).unwrap().send(RoomMessageEventContent::text_plain("are you there?")).await.unwrap();
+
+    let rooms = vec![room.to_string()];
+    let until = async |session: &Session, read: bool, what: &str| {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while session.read_now(&rooms).is_empty() == read {
+            assert!(tokio::time::Instant::now() < deadline, "timed out waiting for {what}");
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    };
+    until(&phone, false, "the phone to see it unread").await;
+    until(&laptop, false, "the laptop to see it unread").await;
+    laptop.mark_read(room.as_str()).await.unwrap();
+    until(&phone, true, "the phone to count it read").await;
+}

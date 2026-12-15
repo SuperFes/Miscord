@@ -692,6 +692,13 @@ Asked about on 2026-12-14, after the game stores.
       authentication service finishes on its deactivate page (its
       account page if it doesn't list one), and Miscord signs out when
       the service ends the session
+- [x] **Read on one device, gone from the others** (asked for
+      2026-12-15): a phone's notifications for rooms read on the desktop
+      go too. The open app did this already; now the phone does it with
+      Miscord closed, when the homeserver's push says the unread count
+      changed (Synapse sends one on every read receipt) or the periodic
+      check comes round
+  - [ ] Seen on a real phone with UnifiedPush
 
 ## From the feature audit (2026-12-13)
 

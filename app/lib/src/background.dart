@@ -277,8 +277,11 @@ Future<void> _check(String account, String? label) async {
       // the old ones stop working.
       await store.save(client);
     }
-    if (found.notifications.isEmpty && found.rings.isEmpty) return;
     final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
+    // Read on another device since: those notifications go. The homeserver
+    // pushes when our unread count changes, so this comes soon after.
+    if (notifier != null) await clearReadElsewhere(client, notifier, account);
+    if (found.notifications.isEmpty && found.rings.isEmpty) return;
     for (final call in found.rings) {
       await notifier?.ring(call, callers[call.caller] ?? call.caller, account: account, label: label);
     }
@@ -299,6 +302,20 @@ Future<void> _check(String account, String? label) async {
     }
   } catch (e) {
     debugPrint('background check: $e');
+  }
+}
+
+/// Takes down [account]'s notifications for rooms read since, on this
+/// device or another.
+Future<void> clearReadElsewhere(rust.MiscordClient client, SystemNotifier notifier, String account) async {
+  try {
+    final showing = await notifier.showingFor(account);
+    if (showing.isEmpty) return;
+    for (final room in client.readNow(roomIds: showing.toSet().toList())) {
+      await notifier.clearFor(room, account);
+    }
+  } catch (e) {
+    debugPrint('clear read notifications: $e');
   }
 }
 

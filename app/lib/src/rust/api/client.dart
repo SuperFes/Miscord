@@ -836,6 +836,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// one, which covers the whole room. `None` when there's none we know.
   Future<BigInt?> readAt({required String roomId, String? thread});
 
+  /// Of `room_ids`, those read now, here or on another device, as the
+  /// last sync left them: their notifications can go.
+  List<String> readNow({required List<String> roomIds});
+
   /// After a soft logout, signs back in with `password` as the same device,
   /// keeping this device's messages and keys. Returns the session to save
   /// and [`restore`] from; once it succeeds this client stops and is done

@@ -272,6 +272,13 @@ impl MiscordClient {
         });
     }
 
+    /// Of `room_ids`, those read now, here or on another device, as the
+    /// last sync left them: their notifications can go.
+    #[frb(sync)]
+    pub fn read_now(&self, room_ids: Vec<String>) -> Vec<String> {
+        self.session.read_now(&room_ids)
+    }
+
     /// For a background task or a push: catch up once and return what
     /// should notify, and the calls ringing us. Save
     /// [`MiscordClient::session_json`] afterwards, as tokens may have been
