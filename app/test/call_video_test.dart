@@ -207,6 +207,52 @@ void main() {
     expect(textures.log, contains('dispose 1'));
   });
 
+  testWidgets('the call steps aside while the keyboard is up, so the chat can be seen to type in', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera]));
+    var keyboard = 0.0;
+    late StateSetter setKeyboard;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            setKeyboard = setState;
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(viewInsets: EdgeInsets.only(bottom: keyboard)),
+              child: Scaffold(
+                resizeToAvoidBottomInset: false,
+                body: SizedBox(
+                  width: 400,
+                  child: ListenableBuilder(
+                    listenable: voice,
+                    builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('TR_cam')), findsOneWidget);
+
+    setKeyboard(() => keyboard = 300);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('TR_cam')), findsNothing);
+    expect(find.byIcon(Icons.call_end_rounded), findsNothing);
+
+    setKeyboard(() => keyboard = 0);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('TR_cam')), findsOneWidget, reason: 'back once it goes');
+  });
+
   testWidgets('someone\'s screen has its own volume, from its tile', (tester) async {
     final backend = _Backend();
     final voice = Voice(backend, ownId: '@me:x');

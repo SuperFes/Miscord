@@ -155,6 +155,11 @@ class _CallStageState extends State<CallStage> {
     final window = CallWindow.instance;
     final fill = widget.inWindow;
     if (!fill && window.isOpen) return _PoppedOut(voice: voice, onShow: _popOut);
+    // Typing on a phone: the keyboard takes half the screen, and the call
+    // would take the rest, leaving the chat nowhere to be seen. It steps
+    // aside until the keyboard goes; the voice bar's still there to mute
+    // or leave.
+    if (!fill && MediaQuery.viewInsetsOf(context).bottom > 0) return const SizedBox.shrink();
     final tiles = _tiles();
     final focused = tiles.where((t) => t.key == _focused).firstOrNull;
     final video = tiles.any((t) => t.own || t.video != null);
