@@ -320,6 +320,25 @@ void main() {
     expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
   });
 
+  testWidgets('a notification tapped with a page open over the app, such as settings, opens its room in sight', (
+    tester,
+  ) async {
+    final open = await _home(tester);
+    final home = tester.element(find.byType(HomeScreen));
+    unawaited(
+      Navigator.of(home).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Some settings')))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Some settings'), findsOneWidget);
+    open((room: '!general', event: r'$msg', thread: null));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Some settings'), findsNothing);
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+  });
+
   testWidgets('a thread reply that launched the app opens the thread', (tester) async {
     await _home(tester, launch: (room: '!miscord', event: r'$reply', thread: r'$t1'));
     expect(find.byType(ThreadPanel), findsOneWidget);

@@ -1017,6 +1017,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A notification was tapped: its room opens once the list has it.
   void _openTapped(NotificationTarget t) {
+    // Over whatever was open, such as settings or someone's profile, as a
+    // link from another app is: otherwise the room opens beneath it, and
+    // what shows is where we were.
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     _launchGaveUp?.cancel();
     _launchGaveUp = null;
     _launchTarget = t;
