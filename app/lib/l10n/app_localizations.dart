@@ -15892,6 +15892,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That calendar is too big to read.'**
   String get coreThatCalendarIsTooBig;
+
+  /// The call notification's button that moves the call's sound from the phone's loudspeaker to its earpiece
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker off'**
+  String get speakerOff;
+
+  /// Who's in the call, in the call notification on Android
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Only you here} =1{You and 1 other} other{You and {count} others}}'**
+  String youAndOthersInTheCall(int count);
+
+  /// In the call notification on Android, while we share our screen
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your screen'**
+  String get sharingYourScreen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

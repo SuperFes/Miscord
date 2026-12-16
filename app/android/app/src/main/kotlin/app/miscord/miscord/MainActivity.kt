@@ -57,6 +57,13 @@ class MainActivity : FlutterFragmentActivity() {
         setTurnScreenOn(false)
     }
 
+    // Dart's gone with the engine: the call notification's buttons go to
+    // the core directly.
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        CallService.toDart = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         VideoViews(flutterEngine)
@@ -124,8 +131,19 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         // Calls: the microphone permission, and CallService while in one.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/call").setMethodCallHandler { call, result ->
+        val callChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/call")
+        // The call notification's Mute and Deafen go through Dart, so the
+        // app shows them, while it's here.
+        CallService.toDart = { method, on ->
+            callChannel.invokeMethod(method, on)
+            true
+        }
+        callChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "show" -> {
+                    (call.arguments as? Map<*, *>)?.let { CallService.show(this, it) }
+                    result.success(null)
+                }
                 "askMicrophone" -> when {
                     checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
                         result.success(true)

@@ -2,6 +2,8 @@ package app.miscord.miscord
 
 import android.Manifest
 import android.app.Notification
+import android.app.Person
+import android.graphics.drawable.Icon
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -17,10 +19,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 
 /**
  * Keeps a call going with the screen off or the app in the background: a
- * foreground service with an ongoing notification (Disconnect hangs up).
+ * foreground service with an ongoing notification, shown as the phone's own
+ * calls are (a call chip in the status bar with its timer, on the lock
+ * screen and a watch too), with Mute, Deafen, Speaker and Disconnect.
  * While it runs, the phone is in communication mode, so the microphone
  * gets its echo cancellation, and the sound goes to a headset when there
  * is one, otherwise to the speaker, as in Discord. While the screen is
@@ -34,6 +39,13 @@ class CallService : Service() {
     private var bluetooth = false
     private var place = ""
 
+    // Something to listen through other than the phone itself: the
+    // speaker button's only there without one.
+    private var headset = false
+
+    // The phone's held to the ear: its screen goes off when it's near.
+    private var nearEar: PowerManager.WakeLock? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -43,7 +55,35 @@ class CallService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // A button on a call that's gone: nothing to do it to.
+        if (!inCall && intent?.action in CONTROLS) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
+            ACTION_SHOW -> show()
+            ACTION_MUTE -> {
+                val on = intent.getBooleanExtra(EXTRA_ON, true)
+                muted = on
+                // Unmuting while deafened undeafens, as in the app.
+                if (!on && deafened) deafened = false
+                if (toDart?.invoke("muted", on) != true) {
+                    setMuted(on)
+                    if (!on) setDeafened(false)
+                }
+                show()
+            }
+            ACTION_DEAFEN -> {
+                val on = intent.getBooleanExtra(EXTRA_ON, true)
+                deafened = on
+                if (toDart?.invoke("deafened", on) != true) setDeafened(on)
+                show()
+            }
+            ACTION_SPEAKER -> {
+                speaker = intent.getBooleanExtra(EXTRA_ON, true)
+                route()
+                show()
+            }
             ACTION_SHARE -> {
                 @Suppress("DEPRECATION")
                 val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
@@ -76,7 +116,7 @@ class CallService : Service() {
     }
 
     private fun foreground(sharing: Boolean) {
-        val notification = notification(place)
+        val notification = notification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Recording in the background needs the microphone type, which
             // Android only allows with the permission; without it the call
@@ -118,10 +158,23 @@ class CallService : Service() {
             ScreenCapture.ended?.invoke()
         }
         stopRouting()
+        speaker = true
         super.onDestroy()
     }
 
-    private fun notification(place: String): Notification {
+    /** Shows what's changed: who's in, muted or deafened, the speaker. */
+    private fun show() {
+        if (!inCall) return
+        try {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
+        } catch (e: RuntimeException) {
+            // Android wouldn't have the call's look outside the service's
+            // own start: plainly then.
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(plain = true))
+        }
+    }
+
+    private fun notification(plain: Boolean = false): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(
@@ -131,26 +184,72 @@ class CallService : Service() {
                 }
             )
         }
+        // On the lock screen, the call and its buttons, but not where it is.
+        val public = build(label("title", "Voice connected"), null, plain).build()
+        return build(place.ifEmpty { label("title", "Voice connected") }, label("text", ""), plain)
+            .setPublicVersion(public)
+            .build()
+    }
+
+    private fun build(name: String, text: String?, plain: Boolean): Notification.Builder {
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val hangUp = PendingIntent.getService(
-            this, 1,
-            Intent(this, CallService::class.java).setAction(ACTION_HANG_UP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return Notification.Builder(this, CHANNEL)
+        val hangUp = action(1, ACTION_HANG_UP, null)
+        val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Voice connected")
-            .setContentText(place)
             .setContentIntent(open)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_CALL)
-            .addAction(Notification.Action.Builder(null, "Disconnect", hangUp).build())
-            .build()
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+        connectedAt.takeIf { it > 0 }?.let { builder.setWhen(it).setShowWhen(true).setUsesChronometer(true) }
+        val mute = if (muted) {
+            button(R.drawable.ic_call_mic_off, label("unmute", "Unmute"), action(2, ACTION_MUTE, false))
+        } else {
+            button(R.drawable.ic_call_mic, label("mute", "Mute"), action(2, ACTION_MUTE, true))
+        }
+        // The speaker with nothing else to listen through, as a phone's
+        // call has; deafening otherwise. Android shows three buttons at most.
+        val second = when {
+            !headset && speaker ->
+                button(R.drawable.ic_call_speaker, label("speakerOff", "Speaker off"), action(3, ACTION_SPEAKER, false))
+            !headset -> button(R.drawable.ic_call_speaker, label("speaker", "Speaker"), action(3, ACTION_SPEAKER, true))
+            deafened ->
+                button(R.drawable.ic_call_headset, label("undeafen", "Undeafen"), action(4, ACTION_DEAFEN, false))
+            else -> button(R.drawable.ic_call_headset, label("deafen", "Deafen"), action(4, ACTION_DEAFEN, true))
+        }
+        if (!plain && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val person = Person.Builder()
+                .setName(name)
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setImportant(true)
+                .build()
+            builder.setStyle(Notification.CallStyle.forOngoingCall(person, hangUp))
+            if (text != null) builder.setContentText(text)
+            return builder.addAction(mute).addAction(second)
+        }
+        builder.setContentTitle(name)
+        if (text != null) builder.setContentText(text)
+        return builder
+            .addAction(mute)
+            .addAction(second)
+            .addAction(button(R.drawable.ic_call_end, label("hangUp", "Disconnect"), hangUp))
     }
+
+    private fun action(code: Int, action: String, on: Boolean?): PendingIntent {
+        val intent = Intent(this, CallService::class.java).setAction(action)
+        if (on != null) intent.putExtra(EXTRA_ON, on)
+        return PendingIntent.getService(
+            this, code, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    private fun button(icon: Int, label: String, intent: PendingIntent) =
+        Notification.Action.Builder(Icon.createWithResource(this, icon), label, intent).build()
 
     private fun startRouting() {
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -178,19 +277,55 @@ class CallService : Service() {
             }
         }
         audio.mode = AudioManager.MODE_NORMAL
+        earpiece(false)
     }
 
-    /** The best of what's plugged in: a headset, otherwise the speaker. */
+    /**
+     * Playing from the earpiece, the phone's held to the ear: the screen
+     * goes off near it, so a cheek doesn't press anything, as in a phone's
+     * own calls.
+     */
+    private fun earpiece(on: Boolean) {
+        if (on == (nearEar != null)) return
+        if (!on) {
+            nearEar?.let { if (it.isHeld) it.release() }
+            nearEar = null
+            return
+        }
+        val power = getSystemService(PowerManager::class.java)
+        if (!power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return
+        nearEar = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "miscord:call").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
+    /**
+     * The best of what's plugged in: a headset, otherwise the speaker, or
+     * the earpiece with the speaker turned off from the notification.
+     */
     private fun route() {
+        val wasHeadset = headset
+        routeNow()
+        earpiece(!headset && !speaker)
+        // The speaker button comes and goes with the headset.
+        if (wasHeadset != headset && routing != null) show()
+    }
+
+    private fun routeNow() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val devices = audio.availableCommunicationDevices
-            val best = PREFERRED.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
+            val external = PREFERRED_EXTERNAL.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
+            headset = external != null
+            val builtIn = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            val best = external ?: devices.firstOrNull { it.type == builtIn }
             if (best != null && audio.communicationDevice?.id != best.id) audio.setCommunicationDevice(best)
             return
         }
         val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
         val wired = outputs.any { it in WIRED }
         val sco = outputs.contains(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        headset = wired || sco
         @Suppress("DEPRECATION")
         when {
             wired -> audio.isSpeakerphoneOn = false
@@ -202,13 +337,18 @@ class CallService : Service() {
                     bluetooth = true
                 }
             }
-            else -> audio.isSpeakerphoneOn = true
+            else -> audio.isSpeakerphoneOn = speaker
         }
     }
 
     // Leaves the call in Rust (miscord_bridge's android.rs), for when Dart
     // can't: the notification's Disconnect, or the app swiped away.
     private external fun hangUp()
+
+    // Likewise mute and deafen, when Dart isn't there to.
+    private external fun setMuted(muted: Boolean)
+
+    private external fun setDeafened(deafened: Boolean)
 
     companion object {
         private const val CHANNEL = "calls"
@@ -226,10 +366,57 @@ class CallService : Service() {
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_USB_HEADSET,
         )
-        private val PREFERRED = listOf(
+        private val PREFERRED_EXTERNAL = listOf(
             AudioDeviceInfo.TYPE_BLE_HEADSET,
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-        ) + WIRED + AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        ) + WIRED
+
+        private const val ACTION_SHOW = "app.miscord.miscord.SHOW_CALL"
+        private const val ACTION_MUTE = "app.miscord.miscord.MUTE"
+        private const val ACTION_DEAFEN = "app.miscord.miscord.DEAFEN"
+        private const val ACTION_SPEAKER = "app.miscord.miscord.SPEAKER"
+        private const val EXTRA_ON = "on"
+        private val CONTROLS = setOf(ACTION_SHOW, ACTION_MUTE, ACTION_DEAFEN, ACTION_SPEAKER)
+
+        /** As Dart last said: muted, deafened, the words, when we got in. */
+        @Volatile
+        private var muted = false
+
+        @Volatile
+        private var deafened = false
+
+        @Volatile
+        private var connectedAt = 0L
+
+        @Volatile
+        private var labels: Map<String, String> = emptyMap()
+
+        /**
+         * The speaker's on without a headset, as in Discord; the earpiece
+         * with it turned off from the notification, for this call.
+         */
+        @Volatile
+        private var speaker = true
+
+        private fun label(key: String, otherwise: String) = labels[key]?.takeIf { it.isNotEmpty() } ?: otherwise
+
+        /**
+         * Tells Dart the notification's Mute or Deafen was pressed, while
+         * it's there (MainActivity's engine); false when it isn't, and the
+         * core's told directly.
+         */
+        @Volatile
+        var toDart: ((String, Boolean) -> Boolean)? = null
+
+        /** What the notification shows, from Dart (CallNotice). */
+        fun show(context: Context, notice: Map<*, *>) {
+            muted = notice["muted"] == true
+            deafened = notice["deafened"] == true
+            connectedAt = (notice["connectedAt"] as? Number)?.toLong() ?: 0L
+            labels = notice.entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()
+            if (!inCall) return
+            context.startService(Intent(context, CallService::class.java).setAction(ACTION_SHOW))
+        }
 
         /**
          * In a call: between [start] and [stop] (or a hang-up from the
@@ -281,6 +468,7 @@ class CallService : Service() {
 
         fun stop(context: Context) {
             inCall = false
+            connectedAt = 0L
             context.stopService(Intent(context, CallService::class.java))
         }
     }

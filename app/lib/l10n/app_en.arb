@@ -13288,5 +13288,23 @@
   "coreThatCalendarIsTooBig": "That calendar is too big to read.",
   "@coreThatCalendarIsTooBig": {
     "description": "Error: the calendar file is too big"
+  },
+  "speakerOff": "Speaker off",
+  "@speakerOff": {
+    "description": "The call notification's button that moves the call's sound from the phone's loudspeaker to its earpiece"
+  },
+  "youAndOthersInTheCall": "{count, plural, =0{Only you here} =1{You and 1 other} other{You and {count} others}}",
+  "@youAndOthersInTheCall": {
+    "description": "Who's in the call, in the call notification on Android",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "sharingYourScreen": "Sharing your screen",
+  "@sharingYourScreen": {
+    "description": "In the call notification on Android, while we share our screen"
   }
 }

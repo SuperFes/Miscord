@@ -9992,4 +9992,26 @@ class LEn extends L {
 
   @override
   String get coreThatCalendarIsTooBig => 'That calendar is too big to read.';
+
+  @override
+  String get speakerOff => 'Speaker off';
+
+  @override
+  String youAndOthersInTheCall(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You and $countString others',
+      one: 'You and 1 other',
+      zero: 'Only you here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharingYourScreen => 'Sharing your screen';
 }

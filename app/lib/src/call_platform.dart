@@ -8,6 +8,7 @@ import 'rust/api/calls.dart' show playRingtone;
 import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' show ScreenEvent;
 import 'errors.dart';
+import 'l10n.dart';
 
 /// What a call needs from the phone: the microphone permission, and on
 /// Android a foreground service whose notification keeps the call going
@@ -23,6 +24,69 @@ abstract interface class CallPlatform {
 
   /// Plays the phone's ringtone, or stops it, while a call rings us.
   void ring(bool on);
+
+  /// What the call's notification says, with its Mute and Deafen.
+  void show(CallNotice notice);
+
+  /// The notification's Mute and Deafen, pressed, as the call should be.
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened});
+}
+
+/// The call as its notification shows it, as a phone's call: who's in it,
+/// for how long, and whether we're muted, deafened or sharing.
+@immutable
+class CallNotice {
+  const CallNotice({
+    required this.muted,
+    required this.deafened,
+    required this.others,
+    required this.sharing,
+    this.connectedAtMs,
+  });
+
+  final bool muted;
+  final bool deafened;
+
+  /// Everyone else in it.
+  final int others;
+
+  /// Our screen's shared.
+  final bool sharing;
+
+  /// When we got in, for the call's timer; none while connecting.
+  final int? connectedAtMs;
+
+  /// What Android's given: the state, the text, and the buttons' words.
+  Map<String, Object?> toMap(L l) => {
+    'muted': muted,
+    'deafened': deafened,
+    'connectedAt': connectedAtMs,
+    'text': [
+      l.youAndOthersInTheCall(others),
+      if (deafened) l.deafened else if (muted) l.muted,
+      if (sharing) l.sharingYourScreen,
+    ].join(' · '),
+    'title': l.voiceConnected,
+    'mute': l.mute,
+    'unmute': l.unmute2,
+    'deafen': l.deafen,
+    'undeafen': l.undeafen,
+    'speaker': l.speaker,
+    'speakerOff': l.speakerOff,
+    'hangUp': l.disconnect,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CallNotice &&
+      other.muted == muted &&
+      other.deafened == deafened &&
+      other.others == others &&
+      other.sharing == sharing &&
+      other.connectedAtMs == connectedAtMs;
+
+  @override
+  int get hashCode => Object.hash(muted, deafened, others, sharing, connectedAtMs);
 }
 
 class AndroidCallPlatform implements CallPlatform {
@@ -47,6 +111,21 @@ class AndroidCallPlatform implements CallPlatform {
   @override
   void ring(bool on) => _invoke('ring', on);
 
+  @override
+  void show(CallNotice notice) => _invoke('show', notice.toMap(words));
+
+  @override
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {
+    _call.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'muted':
+          muted(call.arguments == true);
+        case 'deafened':
+          deafened(call.arguments == true);
+      }
+    });
+  }
+
   void _invoke(String method, [Object? argument]) =>
       _call.invokeMethod<void>(method, argument).catchError((Object e) => debugPrint('call service: $e'));
 }
@@ -65,6 +144,13 @@ class IOSCallPlatform extends AndroidCallPlatform {
       debugPrint('ringtone: $e');
     }
   }
+
+  // Calls there show no notification.
+  @override
+  void show(CallNotice notice) {}
+
+  @override
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {}
 }
 
 /// Whether a call ringing while Miscord is closed may take the whole

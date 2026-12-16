@@ -611,6 +611,10 @@ feature audit's calls, automation and carrying on.
       under its new name, or the default for now, on Linux as on Windows
 - [x] Search in Settings: pages and the settings on them by name, a
       found one scrolled to and pointed out
+- [x] A call on Android shows as the phone's own: the call chip and its
+      timer, on the lock screen and a watch, with Mute, Disconnect, and
+      the speaker (or Deafen, with a headset in); the speaker off plays
+      from the earpiece, the screen dark against the ear
 
 ## 0.35, calls everywhere, more windows, and bots that do things (tagged 2026-12-16)
 

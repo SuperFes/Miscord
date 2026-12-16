@@ -385,6 +385,38 @@ pub(crate) fn hang_up_from_android() {
     }
 }
 
+/// Mutes our microphone in the call: from Dart, or from Android's call
+/// notification when Dart isn't there to.
+pub(crate) fn set_muted(muted: bool) {
+    // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
+    let _runtime = RUNTIME.enter();
+    if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
+        active.muted = muted;
+        #[cfg(voice)]
+        if let Some(audio) = &active.audio {
+            audio.set_muted(muted || active.deafened);
+            audio.mixer.lock().unwrap().cue(if muted { Cue::Muted } else { Cue::Unmuted });
+        }
+    }
+}
+
+/// Deafens: nobody is heard, and our microphone is off too.
+pub(crate) fn set_deafened(deafened: bool) {
+    // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
+    let _runtime = RUNTIME.enter();
+    if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
+        active.deafened = deafened;
+        #[cfg(voice)]
+        if let Some(audio) = &active.audio {
+            let mut mixer = audio.mixer.lock().unwrap();
+            mixer.deafened = deafened;
+            mixer.cue(if deafened { Cue::Deafened } else { Cue::Undeafened });
+            drop(mixer);
+            audio.set_muted(active.muted || deafened);
+        }
+    }
+}
+
 fn tracing_warn(message: &str) {
     eprintln!("miscord calls: {message}");
 }
@@ -987,16 +1019,7 @@ impl MiscordClient {
     /// Mutes our microphone in the call.
     #[frb(sync)]
     pub fn set_call_muted(&self, muted: bool) {
-        // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
-        let _runtime = RUNTIME.enter();
-        if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
-            active.muted = muted;
-            #[cfg(voice)]
-            if let Some(audio) = &active.audio {
-                audio.set_muted(muted || active.deafened);
-                audio.mixer.lock().unwrap().cue(if muted { Cue::Muted } else { Cue::Unmuted });
-            }
-        }
+        set_muted(muted);
     }
 
     /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
@@ -1029,19 +1052,7 @@ impl MiscordClient {
     /// Deafens: nobody is heard, and our microphone is off too.
     #[frb(sync)]
     pub fn set_call_deafened(&self, deafened: bool) {
-        // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
-        let _runtime = RUNTIME.enter();
-        if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
-            active.deafened = deafened;
-            #[cfg(voice)]
-            if let Some(audio) = &active.audio {
-                let mut mixer = audio.mixer.lock().unwrap();
-                mixer.deafened = deafened;
-                mixer.cue(if deafened { Cue::Deafened } else { Cue::Undeafened });
-                drop(mixer);
-                audio.set_muted(active.muted || deafened);
-            }
-        }
+        set_deafened(deafened);
     }
 
     /// How loud `person` is for us, in the call now and when they come back.

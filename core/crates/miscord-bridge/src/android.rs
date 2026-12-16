@@ -63,3 +63,24 @@ pub extern "system" fn Java_app_miscord_miscord_ScreenSound_heard<'caller>(
     };
     crate::screen_sound::heard(samples);
 }
+
+/// `CallService.setMuted(muted)`: the call notification's Mute, when Dart
+/// isn't there to take it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_miscord_miscord_CallService_setMuted<'caller>(
+    _env: EnvUnowned<'caller>,
+    _service: JObject<'caller>,
+    muted: jni::sys::jboolean,
+) {
+    crate::api::calls::set_muted(muted);
+}
+
+/// `CallService.setDeafened(deafened)`: likewise its Deafen.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_miscord_miscord_CallService_setDeafened<'caller>(
+    _env: EnvUnowned<'caller>,
+    _service: JObject<'caller>,
+    deafened: jni::sys::jboolean,
+) {
+    crate::api::calls::set_deafened(deafened);
+}

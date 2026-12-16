@@ -488,6 +488,7 @@ final callInProgress = ValueNotifier(false);
 class Voice extends ChangeNotifier {
   Voice(this._backend, {required this.ownId, this.platform, this.shortcut, this.ink}) {
     addListener(_tellInProgress);
+    platform?.onControls(muted: setMuted, deafened: setDeafened);
     HardwareKeyboard.instance.addHandler(_onKey);
     try {
       _callsSub = _backend.watchCalls().listen((calls) {
@@ -1090,7 +1091,38 @@ class Voice extends ChangeNotifier {
   @override
   void notifyListeners() {
     _relisten();
+    _showNotice();
     super.notifyListeners();
+  }
+
+  /// What the call's notification last said.
+  CallNotice? _notice;
+
+  /// When we got into the call, for its notification's timer.
+  int? _connectedAt;
+
+  void _showNotice() {
+    final state = _state;
+    if (platform == null || roomId == null || state == null) {
+      _notice = null;
+      _connectedAt = null;
+      return;
+    }
+    if (state.phase == CallPhase.connected) _connectedAt ??= DateTime.now().millisecondsSinceEpoch;
+    final notice = CallNotice(
+      muted: _muted,
+      deafened: _deafened,
+      // People, not devices; each guest one of their own.
+      others: {
+        for (final p in state.participants)
+          if (p.userId != ownId) p.guestName != null ? p.participant : p.userId,
+      }.length,
+      sharing: _screenShared,
+      connectedAtMs: _connectedAt,
+    );
+    if (notice == _notice) return;
+    _notice = notice;
+    platform!.show(notice);
   }
 
   /// Whether [userId] is speaking in [roomId]'s call, ours or one on screen.

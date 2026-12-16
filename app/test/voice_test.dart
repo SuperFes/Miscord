@@ -14,6 +14,7 @@ import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/soundboard.dart';
+import 'package:miscord/src/l10n.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/widgets/voice_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -186,6 +187,19 @@ class _FakePlatform implements CallPlatform {
 
   @override
   void ring(bool on) => log.add('ring $on');
+
+  final notices = <CallNotice>[];
+  void Function(bool)? pressMute;
+  void Function(bool)? pressDeafen;
+
+  @override
+  void show(CallNotice notice) => notices.add(notice);
+
+  @override
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {
+    pressMute = muted;
+    pressDeafen = deafened;
+  }
 }
 
 class _FakeShortcut extends ChangeNotifier implements GlobalShortcut {
@@ -504,6 +518,64 @@ void main() {
 
     await voice.leave();
     expect(platform.log.last, 'ended');
+  });
+
+  test('the call\'s notification shows who\'s in it and for how long, and its Mute and Deafen work', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform()..asked.complete(true);
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    await pumpEventQueue();
+    voice.join('!a', place: 'General / Club');
+    await pumpEventQueue();
+    expect(platform.notices.last.connectedAtMs, isNull, reason: 'no timer while connecting');
+
+    const kai = CallParticipant(userId: '@kai:x', participant: '@kai:x:D', speaking: false, muted: false);
+    const kaiPhone = CallParticipant(userId: '@kai:x', participant: '@kai:x:P', speaking: false, muted: false);
+    const guest = CallParticipant(
+      userId: '@guests:x',
+      participant: 'g1',
+      speaking: false,
+      muted: false,
+      guestName: 'Lou',
+    );
+    const guest2 = CallParticipant(
+      userId: '@guests:x',
+      participant: 'g2',
+      speaking: false,
+      muted: false,
+      guestName: 'Ash',
+    );
+    backend.states['!a']!.add(_connected('!a', participants: [kai, kaiPhone, guest, guest2]));
+    await pumpEventQueue();
+    final notice = platform.notices.last;
+    expect(notice.others, 3, reason: 'Kai once, on two devices; each guest');
+    expect(notice.connectedAtMs, isNotNull);
+    final shown = platform.notices.length;
+
+    // Speaking changes nothing the notification shows: it isn't posted again.
+    backend.states['!a']!.add(_connected('!a', participants: [kai, kaiPhone, guest, guest2], speaking: true));
+    await pumpEventQueue();
+    expect(platform.notices, hasLength(shown));
+
+    platform.pressMute!(true);
+    expect(voice.muted, isTrue);
+    expect(backend.log.last, 'muted true');
+    expect(platform.notices.last.muted, isTrue);
+    expect(platform.notices.last.connectedAtMs, notice.connectedAtMs, reason: 'the timer runs on');
+    expect(platform.notices.last.toMap(words)['text'], 'You and 3 others · Muted');
+
+    platform.pressDeafen!(true);
+    expect(voice.deafened, isTrue);
+    expect(platform.notices.last.toMap(words)['text'], 'You and 3 others · Deafened');
+    platform.pressMute!(false);
+    expect(voice.deafened, isFalse, reason: 'unmuting undeafens, as in the app');
+
+    await voice.leave();
+    final last = platform.notices.length;
+    voice.join('!b');
+    await pumpEventQueue();
+    expect(platform.notices.length, greaterThan(last), reason: 'a new call is shown afresh');
+    expect(platform.notices.last.connectedAtMs, isNull);
   });
 
   test('leaving while the microphone is asked for joins nothing', () async {
