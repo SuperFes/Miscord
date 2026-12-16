@@ -9,6 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/away.dart';
 import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/rust/api/history.dart';
 import 'package:miscord/src/rust/api/identity.dart';
@@ -1997,6 +1998,14 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<UserCard> userCard({required String userId}) async => sampleCard(userId);
+
+  OutOfOffice? away;
+
+  @override
+  Future<OutOfOffice?> outOfOffice() async => away;
+
+  @override
+  Future<void> setOutOfOffice({OutOfOffice? away}) async => this.away = away;
 
   @override
   Future<List<KeptCard>> keptUserCards() async => const [];

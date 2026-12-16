@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 import 'account_export.dart';
 import 'account_handover.dart';
 import 'auth.dart';
+import 'away.dart';
 import 'call_ink.dart';
 import 'calls.dart';
 import 'history.dart';
@@ -785,6 +786,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String eventId,
   });
 
+  /// Whether we're away, as the account has it.
+  Future<OutOfOffice?> outOfOffice();
+
   /// The public key this account's claim is signed by, if any.
   Future<String?> ownIdentity();
 
@@ -1221,6 +1225,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String roomId,
     required NotifyLevel level,
   });
+
+  /// Goes away, or comes back with `None`.
+  Future<void> setOutOfOffice({OutOfOffice? away});
 
   /// Link previews on or off in a room just for this user, or none to go
   /// by their settings and the room's.

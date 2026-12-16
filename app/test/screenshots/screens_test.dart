@@ -40,6 +40,9 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
+import 'package:miscord/src/away.dart';
+import 'package:miscord/src/rust/api/away.dart';
+import 'package:miscord/src/widgets/away_settings.dart';
 import 'package:miscord/src/call_drawing.dart';
 import 'package:miscord/src/rust/api/call_ink.dart';
 import 'package:miscord/src/rust/api/calls.dart';
@@ -1800,6 +1803,50 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_voice.png'));
+  });
+
+  testWidgets('settings: out of office, and meetings from the calendar', (tester) async {
+    tester.view.physicalSize = const Size(720, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      MeetingStatus.urlKey: 'https://calendar.example.org/private-3f9a/basic.ics',
+      MeetingStatus.onKey: true,
+    });
+    final client = FakeClient()
+      ..away = OutOfOffice(
+        message: "I'm on holiday until the 5th. For anything urgent, ask Mira.",
+        sinceMs: BigInt.from(DateTime(2026, 12, 20).millisecondsSinceEpoch),
+        untilMs: BigInt.from(DateTime(2027, 1, 5).millisecondsSinceEpoch),
+      );
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: SettingsPage(
+          title: 'Out of office',
+          children: [
+            AwaySettings(
+              client: client,
+              busy: (url) async => CalendarBusy(
+                untilMs: BigInt.from(DateTime(2026, 12, 16, 10, 30).millisecondsSinceEpoch),
+                title: 'Stand-up',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('In a meeting until 10:30'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_away.png'));
+
+    // Back: the reply's off.
+    await tester.tap(find.text("I'm out of office"));
+    await tester.pumpAndSettle();
+    expect(client.away, isNull);
   });
 
   testWidgets('call: a board to draw on, with the pen out', (tester) async {

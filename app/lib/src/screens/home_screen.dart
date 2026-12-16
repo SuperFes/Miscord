@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../blocking.dart';
 import '../vip.dart';
+import '../away.dart';
 import '../call_drawing.dart';
 import '../call_window.dart';
 import '../room_windows.dart';
@@ -428,6 +429,9 @@ class _HomeScreenState extends State<HomeScreen> {
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
     ink: RustInkBackend(widget.client),
   );
+
+  /// Our status says when we're in a meeting, by our calendar.
+  late final MeetingStatus _meetings = MeetingStatus(widget.client);
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
   StreamSubscription<SessionVerification>? _verificationSub;
@@ -514,6 +518,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     RoomWindows.instance.opener = _openInWindow;
+    _meetings.start();
     _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
     EmojiGlyph.warmUp();
     loadSkinTone();
@@ -1569,6 +1574,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // This account's rooms go with it; they're opened again next time.
     RoomWindows.instance.closeAll();
     if (RoomWindows.instance.opener == _openInWindow) RoomWindows.instance.opener = null;
+    _meetings.stop();
     _upcomingTick?.cancel();
     _folders?.dispose();
     _chatFolders?.dispose();
@@ -3092,6 +3098,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               recovery: _security?.recovery,
                                               accounts: widget.accounts,
                                               onAccountDeleted: widget.onAccountDeleted,
+                                              meetings: _meetings,
                                             ),
                                           ),
                                         ),

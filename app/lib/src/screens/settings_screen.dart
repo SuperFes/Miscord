@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../settings_search.dart';
+import '../away.dart';
+import '../widgets/away_settings.dart';
 import '../widgets/language_picker.dart';
 import '../blocking.dart';
 import '../vip.dart';
@@ -115,7 +117,11 @@ class SettingsScreen extends StatefulWidget {
     this.recovery,
     this.accounts,
     this.onAccountDeleted,
+    this.meetings,
   });
+
+  /// Our status from the calendar, told when its settings change.
+  final MeetingStatus? meetings;
 
   /// The account's deleted: Miscord forgets it here. No way to delete it
   /// without this.
@@ -197,6 +203,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // scrobbler says.
           ScrobbleSettings(scrobbling: ClientScrobbling(client), playersHere: Platform.isLinux || Platform.isWindows),
         ]),
+      ),
+      SettingsPlace.away: SettingsPlaceInfo(
+        icon: Icons.beach_access_outlined,
+        title: context.l.outOfOffice,
+        subtitle: context.l.anAutomaticReplyToDmsAnd,
+        open: () => _open(context, context.l.outOfOffice, [AwaySettings(client: client, meetings: widget.meetings)]),
       ),
       SettingsPlace.security: SettingsPlaceInfo(
         icon: Icons.shield_outlined,
@@ -335,6 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     SettingsPlace.profile,
     SettingsPlace.emoji,
     SettingsPlace.activity,
+    SettingsPlace.away,
     SettingsPlace.security,
   ];
 

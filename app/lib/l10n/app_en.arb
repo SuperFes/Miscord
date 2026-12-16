@@ -13194,5 +13194,99 @@
         "type": "Object"
       }
     }
+  },
+  "looking": "Looking…",
+  "@looking": {
+    "description": "While the calendar is being read"
+  },
+  "inAMeeting": "In a meeting",
+  "@inAMeeting": {
+    "description": "The status set while your calendar says you are in a meeting"
+  },
+  "outOfOffice": "Out of office",
+  "@outOfOffice": {
+    "description": "The status, and the settings page, for being away"
+  },
+  "saveMessage": "Save message",
+  "@saveMessage": {
+    "description": "Saves the out-of-office message"
+  },
+  "imAwayAndWillAnswer": "I'm away and will answer when I'm back.",
+  "@imAwayAndWillAnswer": {
+    "description": "The out-of-office message when none is written"
+  },
+  "imOutOfOffice": "I'm out of office",
+  "@imOutOfOffice": {
+    "description": "Switch: away, with an automatic reply"
+  },
+  "whoeverMessagesYouInADm": "Whoever messages you in a DM is told, once. Whichever Miscord of yours is running answers.",
+  "@whoeverMessagesYouInADm": {
+    "description": "Explains the automatic reply"
+  },
+  "whatTheyreTold": "What they're told",
+  "@whatTheyreTold": {
+    "description": "The automatic reply message field"
+  },
+  "untilITurnItOff": "Until I turn it off",
+  "@untilITurnItOff": {
+    "description": "No end date for being away"
+  },
+  "backOn": "Back {date}",
+  "@backOn": {
+    "description": "When you are back",
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "noEndDate": "No end date",
+  "@noEndDate": {
+    "description": "Removes the date you are back"
+  },
+  "sayItInMyStatus": "Say it in my status too",
+  "@sayItInMyStatus": {
+    "description": "Also sets your status while away"
+  },
+  "yourCalendarsPrivateLink": "Your calendar's private iCal link (Google Calendar: Settings → Secret address in iCal format; Outlook: Publish calendar). It stays on this device.",
+  "@yourCalendarsPrivateLink": {
+    "description": "Explains the calendar link"
+  },
+  "calendarLink": "Calendar link",
+  "@calendarLink": {
+    "description": "The calendar link field"
+  },
+  "sayImInAMeeting": "Say I'm in a meeting",
+  "@sayImInAMeeting": {
+    "description": "Switch: status from the calendar"
+  },
+  "yourStatusSaysInAMeeting": "Your status says \"In a meeting\" until it ends, unless you've set one of your own.",
+  "@yourStatusSaysInAMeeting": {
+    "description": "Explains the meeting status"
+  },
+  "notInAMeetingNow": "Not in a meeting now.",
+  "@notInAMeetingNow": {
+    "description": "The calendar shows no meeting now"
+  },
+  "inAMeetingUntil": "In a meeting until {time}.",
+  "@inAMeetingUntil": {
+    "description": "The calendar shows a meeting now",
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "anAutomaticReplyToDmsAnd": "An automatic reply to DMs, and \"In a meeting\" from your calendar",
+  "@anAutomaticReplyToDmsAnd": {
+    "description": "Settings page subtitle for out of office"
+  },
+  "coreThatIsntACalendarLink": "That isn't a calendar link.",
+  "@coreThatIsntACalendarLink": {
+    "description": "Error: the link given for the calendar is not one"
+  },
+  "coreThatCalendarIsTooBig": "That calendar is too big to read.",
+  "@coreThatCalendarIsTooBig": {
+    "description": "Error: the calendar file is too big"
   }
 }

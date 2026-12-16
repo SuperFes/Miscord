@@ -11,6 +11,7 @@ enum SettingsPlace {
   profile,
   emoji,
   activity,
+  away,
   security,
   appearance,
   language,
@@ -59,6 +60,11 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.activity, (l) => l.listenbrainz),
   SettingsEntry(SettingsPlace.activity, (l) => l.lastFm),
   SettingsEntry(SettingsPlace.activity, (l) => l.showWhatYourScrobblerSays),
+  // Out of office.
+  SettingsEntry(SettingsPlace.away, (l) => l.imOutOfOffice),
+  SettingsEntry(SettingsPlace.away, (l) => l.sayItInMyStatus),
+  SettingsEntry(SettingsPlace.away, (l) => l.calendarLink),
+  SettingsEntry(SettingsPlace.away, (l) => l.sayImInAMeeting),
   // Account security.
   SettingsEntry(SettingsPlace.security, (l) => l.sessions),
   SettingsEntry(SettingsPlace.security, (l) => l.secureBackup),

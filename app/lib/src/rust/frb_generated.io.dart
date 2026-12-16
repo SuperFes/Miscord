@@ -7,6 +7,7 @@ import 'api/account_export.dart';
 import 'api/account_handover.dart';
 import 'api/activity.dart';
 import 'api/auth.dart';
+import 'api/away.dart';
 import 'api/call_ink.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
@@ -529,6 +530,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw);
 
   @protected
+  CalendarBusy dco_decode_box_autoadd_calendar_busy(dynamic raw);
+
+  @protected
   CallInk dco_decode_box_autoadd_call_ink(dynamic raw);
 
   @protected
@@ -634,6 +638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NotifyLevel dco_decode_box_autoadd_notify_level(dynamic raw);
 
   @protected
+  OutOfOffice dco_decode_box_autoadd_out_of_office(dynamic raw);
+
+  @protected
   PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
 
   @protected
@@ -731,6 +738,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CadenceSettings dco_decode_cadence_settings(dynamic raw);
+
+  @protected
+  CalendarBusy dco_decode_calendar_busy(dynamic raw);
 
   @protected
   CalendarFeed dco_decode_calendar_feed(dynamic raw);
@@ -1392,6 +1402,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts? dco_decode_opt_box_autoadd_bot_prompts(dynamic raw);
 
   @protected
+  CalendarBusy? dco_decode_opt_box_autoadd_calendar_busy(dynamic raw);
+
+  @protected
   ChannelBackground? dco_decode_opt_box_autoadd_channel_background(dynamic raw);
 
   @protected
@@ -1472,6 +1485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NotifyLevel? dco_decode_opt_box_autoadd_notify_level(dynamic raw);
 
   @protected
+  OutOfOffice? dco_decode_opt_box_autoadd_out_of_office(dynamic raw);
+
+  @protected
   PostCard? dco_decode_opt_box_autoadd_post_card(dynamic raw);
 
   @protected
@@ -1530,6 +1546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  OutOfOffice dco_decode_out_of_office(dynamic raw);
 
   @protected
   OverrideWarning dco_decode_override_warning(dynamic raw);
@@ -2373,6 +2392,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer);
 
   @protected
+  CalendarBusy sse_decode_box_autoadd_calendar_busy(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CallInk sse_decode_box_autoadd_call_ink(SseDeserializer deserializer);
 
   @protected
@@ -2500,6 +2524,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NotifyLevel sse_decode_box_autoadd_notify_level(SseDeserializer deserializer);
 
   @protected
+  OutOfOffice sse_decode_box_autoadd_out_of_office(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
 
   @protected
@@ -2623,6 +2652,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CadenceSettings sse_decode_cadence_settings(SseDeserializer deserializer);
+
+  @protected
+  CalendarBusy sse_decode_calendar_busy(SseDeserializer deserializer);
 
   @protected
   CalendarFeed sse_decode_calendar_feed(SseDeserializer deserializer);
@@ -3368,6 +3400,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CalendarBusy? sse_decode_opt_box_autoadd_calendar_busy(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChannelBackground? sse_decode_opt_box_autoadd_channel_background(
     SseDeserializer deserializer,
   );
@@ -3480,6 +3517,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OutOfOffice? sse_decode_opt_box_autoadd_out_of_office(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PostCard? sse_decode_opt_box_autoadd_post_card(SseDeserializer deserializer);
 
   @protected
@@ -3564,6 +3606,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  OutOfOffice sse_decode_out_of_office(SseDeserializer deserializer);
 
   @protected
   OverrideWarning sse_decode_override_warning(SseDeserializer deserializer);
@@ -4505,6 +4550,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_calendar_busy(
+    CalendarBusy self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_call_ink(CallInk self, SseSerializer serializer);
 
   @protected
@@ -4694,6 +4745,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_out_of_office(
+    OutOfOffice self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_pack_image(
     PackImage self,
     SseSerializer serializer,
@@ -4875,6 +4932,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CadenceSettings self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_calendar_busy(CalendarBusy self, SseSerializer serializer);
 
   @protected
   void sse_encode_calendar_feed(CalendarFeed self, SseSerializer serializer);
@@ -5857,6 +5917,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_calendar_busy(
+    CalendarBusy? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_channel_background(
     ChannelBackground? self,
     SseSerializer serializer,
@@ -5998,6 +6064,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_out_of_office(
+    OutOfOffice? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_post_card(
     PostCard? self,
     SseSerializer serializer,
@@ -6107,6 +6179,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Uint8List? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_out_of_office(OutOfOffice self, SseSerializer serializer);
 
   @protected
   void sse_encode_override_warning(

@@ -5,6 +5,7 @@ pub mod history;
 pub mod identity;
 pub mod net;
 pub mod auth;
+pub mod away;
 pub mod call_ink;
 pub mod calls;
 pub mod camera;

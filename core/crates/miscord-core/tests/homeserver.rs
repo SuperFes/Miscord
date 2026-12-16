@@ -5031,6 +5031,84 @@ async fn a_background_check_finds_a_call_ringing_us() {
     call.leave().await.unwrap();
 }
 
+/// Out of office: someone who messages us in a DM while we're away gets
+/// one reply saying so, sent by our running Miscord, and no more after.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dm_while_we_are_away_gets_one_reply() {
+    use matrix_sdk::room::MessagesOptions;
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+    use miscord_core::out_of_office::{self, Away, MARK};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "awayone").await;
+    let bob = register(&hs, "asker").await;
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let mut request = CreateRoom::new();
+    request.is_direct = true;
+    request.invite = vec![bob.user_id().unwrap().to_owned()];
+    let room = a.client().create_room(request).await.unwrap();
+    room.set_is_direct(true).await.unwrap();
+    let room_id = room.room_id().to_owned();
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let dm = room_id.to_string();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    tokio::time::timeout(WAIT, async {
+        while !a.client().get_room(&room_id).unwrap().is_direct().await.unwrap_or(false) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees a DM");
+
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    out_of_office::set(a.client(), Some(Away { message: "Away until Monday".into(), since_ms: since, until_ms: None }))
+        .await
+        .unwrap();
+    // Every device hears it with the next sync.
+    tokio::time::timeout(WAIT, async {
+        while out_of_office::get(a.client()).await.is_none() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the account says alice is away");
+    assert_eq!(out_of_office::get(a.client()).await.map(|w| w.message).as_deref(), Some("Away until Monday"));
+    let bobs = bob.get_room(&room_id).unwrap();
+    let replies = || async {
+        let page = bobs.messages(MessagesOptions::backward()).await.unwrap();
+        page.chunk
+            .iter()
+            .filter_map(|e| serde_json::from_str::<serde_json::Value>(e.raw().json().get()).ok())
+            .filter(|j| j["sender"] == alice.user_id().unwrap().as_str() && j["content"].get(MARK).is_some())
+            .map(|j| j["content"]["body"].as_str().unwrap_or_default().to_owned())
+            .collect::<Vec<_>>()
+    };
+    bobs.send(RoomMessageEventContent::text_plain("are you there?")).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while replies().await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("bob is told alice is away");
+    bobs.send(RoomMessageEventContent::text_plain("hello?")).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(replies().await, vec!["Away until Monday".to_owned()], "once, not for every message");
+
+    // Back: nothing more is said.
+    out_of_office::set(a.client(), None).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while out_of_office::get(a.client()).await.is_some() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the account says alice is back");
+    bobs.send(RoomMessageEventContent::text_plain("ok")).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(replies().await.len(), 1);
+}
+
 /// A ring in an unencrypted DM notifies through the homeserver's default
 /// push rules (it mentions the room, which both people in a DM may), so a
 /// closed phone gets a push for it as in an encrypted DM.

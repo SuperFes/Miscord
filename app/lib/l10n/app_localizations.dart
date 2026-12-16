@@ -15766,6 +15766,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{name}\'s board'**
   String someonesBoard(Object name);
+
+  /// While the calendar is being read
+  ///
+  /// In en, this message translates to:
+  /// **'Looking…'**
+  String get looking;
+
+  /// The status set while your calendar says you are in a meeting
+  ///
+  /// In en, this message translates to:
+  /// **'In a meeting'**
+  String get inAMeeting;
+
+  /// The status, and the settings page, for being away
+  ///
+  /// In en, this message translates to:
+  /// **'Out of office'**
+  String get outOfOffice;
+
+  /// Saves the out-of-office message
+  ///
+  /// In en, this message translates to:
+  /// **'Save message'**
+  String get saveMessage;
+
+  /// The out-of-office message when none is written
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m away and will answer when I\'m back.'**
+  String get imAwayAndWillAnswer;
+
+  /// Switch: away, with an automatic reply
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m out of office'**
+  String get imOutOfOffice;
+
+  /// Explains the automatic reply
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever messages you in a DM is told, once. Whichever Miscord of yours is running answers.'**
+  String get whoeverMessagesYouInADm;
+
+  /// The automatic reply message field
+  ///
+  /// In en, this message translates to:
+  /// **'What they\'re told'**
+  String get whatTheyreTold;
+
+  /// No end date for being away
+  ///
+  /// In en, this message translates to:
+  /// **'Until I turn it off'**
+  String get untilITurnItOff;
+
+  /// When you are back
+  ///
+  /// In en, this message translates to:
+  /// **'Back {date}'**
+  String backOn(Object date);
+
+  /// Removes the date you are back
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get noEndDate;
+
+  /// Also sets your status while away
+  ///
+  /// In en, this message translates to:
+  /// **'Say it in my status too'**
+  String get sayItInMyStatus;
+
+  /// Explains the calendar link
+  ///
+  /// In en, this message translates to:
+  /// **'Your calendar\'s private iCal link (Google Calendar: Settings → Secret address in iCal format; Outlook: Publish calendar). It stays on this device.'**
+  String get yourCalendarsPrivateLink;
+
+  /// The calendar link field
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar link'**
+  String get calendarLink;
+
+  /// Switch: status from the calendar
+  ///
+  /// In en, this message translates to:
+  /// **'Say I\'m in a meeting'**
+  String get sayImInAMeeting;
+
+  /// Explains the meeting status
+  ///
+  /// In en, this message translates to:
+  /// **'Your status says \"In a meeting\" until it ends, unless you\'ve set one of your own.'**
+  String get yourStatusSaysInAMeeting;
+
+  /// The calendar shows no meeting now
+  ///
+  /// In en, this message translates to:
+  /// **'Not in a meeting now.'**
+  String get notInAMeetingNow;
+
+  /// The calendar shows a meeting now
+  ///
+  /// In en, this message translates to:
+  /// **'In a meeting until {time}.'**
+  String inAMeetingUntil(Object time);
+
+  /// Settings page subtitle for out of office
+  ///
+  /// In en, this message translates to:
+  /// **'An automatic reply to DMs, and \"In a meeting\" from your calendar'**
+  String get anAutomaticReplyToDmsAnd;
+
+  /// Error: the link given for the calendar is not one
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a calendar link.'**
+  String get coreThatIsntACalendarLink;
+
+  /// Error: the calendar file is too big
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar is too big to read.'**
+  String get coreThatCalendarIsTooBig;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

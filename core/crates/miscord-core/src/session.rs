@@ -2134,6 +2134,16 @@ impl Session {
                 }
             }
         });
+        // Answering DMs while we're out of office.
+        let answered = crate::out_of_office::Answered::default();
+        self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
+            let answered = answered.clone();
+            async move {
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(event.json().get()) {
+                    tokio::spawn(crate::out_of_office::handle(room, json, answered));
+                }
+            }
+        });
         // Friends asking to join our game, and answers to our asks.
         let (activity, waits, friends) = (self.activity.clone(), self.join_waits.clone(), self.servers.subscribe());
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {

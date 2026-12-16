@@ -73,7 +73,7 @@ void main() {
       'connectListenbrainz', 'connect', 'stopConnectingLastFm', 'connectLastFm', 'continueLabel',
       'languageSystem', 'languageTranslate', 'lock', 'chooseAPin', 'pin', 'again', 'yourPin', 'addMyFriends',
       'everyoneOn', 'playThemInMiscord', 'picturesAndVideoThroughFxtwitter', 'scriptsAndShortcuts', 'doNotDisturb',
-      'systemTray', 'voiceProcessing',
+      'systemTray', 'voiceProcessing', 'outOfOffice', 'whatTheyreTold',
     };
     const files = [
       'lib/src/screens/settings_screen.dart',
@@ -85,6 +85,7 @@ void main() {
       'lib/src/widgets/language_picker.dart',
       'lib/src/widgets/app_lock_settings.dart',
       'lib/src/widgets/invite_rules.dart',
+      'lib/src/widgets/away_settings.dart',
       'lib/src/about.dart',
     ];
     final title = RegExp(

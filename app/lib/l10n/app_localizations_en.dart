@@ -9921,4 +9921,75 @@ class LEn extends L {
   String someonesBoard(Object name) {
     return '$name\'s board';
   }
+
+  @override
+  String get looking => 'Looking…';
+
+  @override
+  String get inAMeeting => 'In a meeting';
+
+  @override
+  String get outOfOffice => 'Out of office';
+
+  @override
+  String get saveMessage => 'Save message';
+
+  @override
+  String get imAwayAndWillAnswer => 'I\'m away and will answer when I\'m back.';
+
+  @override
+  String get imOutOfOffice => 'I\'m out of office';
+
+  @override
+  String get whoeverMessagesYouInADm =>
+      'Whoever messages you in a DM is told, once. Whichever Miscord of yours is running answers.';
+
+  @override
+  String get whatTheyreTold => 'What they\'re told';
+
+  @override
+  String get untilITurnItOff => 'Until I turn it off';
+
+  @override
+  String backOn(Object date) {
+    return 'Back $date';
+  }
+
+  @override
+  String get noEndDate => 'No end date';
+
+  @override
+  String get sayItInMyStatus => 'Say it in my status too';
+
+  @override
+  String get yourCalendarsPrivateLink =>
+      'Your calendar\'s private iCal link (Google Calendar: Settings → Secret address in iCal format; Outlook: Publish calendar). It stays on this device.';
+
+  @override
+  String get calendarLink => 'Calendar link';
+
+  @override
+  String get sayImInAMeeting => 'Say I\'m in a meeting';
+
+  @override
+  String get yourStatusSaysInAMeeting =>
+      'Your status says \"In a meeting\" until it ends, unless you\'ve set one of your own.';
+
+  @override
+  String get notInAMeetingNow => 'Not in a meeting now.';
+
+  @override
+  String inAMeetingUntil(Object time) {
+    return 'In a meeting until $time.';
+  }
+
+  @override
+  String get anAutomaticReplyToDmsAnd =>
+      'An automatic reply to DMs, and \"In a meeting\" from your calendar';
+
+  @override
+  String get coreThatIsntACalendarLink => 'That isn\'t a calendar link.';
+
+  @override
+  String get coreThatCalendarIsTooBig => 'That calendar is too big to read.';
 }

@@ -595,8 +595,11 @@ feature audit's calls, automation and carrying on.
       (drawing together, not games). LiveKit data messages on
       `com.miscord.ink` and the picture as a byte stream, encrypted with
       the call's keys; a board's owner shows latecomers what's on it
-- [ ] **Out of office**: status from your calendar ("In a meeting" until
-      it ends), and an automatic reply to DMs while away
+- [x] **Out of office**: status from your calendar ("In a meeting" until
+      it ends), and an automatic reply to DMs while away. The reply's an
+      `m.notice` marked `com.miscord.auto_reply`, once per DM each time
+      away (`com.miscord.out_of_office` in account data); the calendar's
+      private iCal link stays on the device
 - [ ] **Carry on where you left off**: drafts and where you were reading,
       from one device to the next (calls moved in 0.35)
 - [ ] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
@@ -923,8 +926,11 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 - [x] **Workflows**, run by a service in the box: when someone joins,
       send this; every Monday, post that; a form whose answers go to a
       channel; set up from server settings, no code
-- [ ] **Out of office**: status from your calendar ("In a meeting" until
-      it ends), and an automatic reply to DMs while away, once a person
+- [x] **Out of office**: status from your calendar ("In a meeting" until
+      it ends), and an automatic reply to DMs while away. The reply's an
+      `m.notice` marked `com.miscord.auto_reply`, once per DM each time
+      away (`com.miscord.out_of_office` in account data); the calendar's
+      private iCal link stays on the device, once a person
 
 **Ahead of its time**
 
