@@ -590,7 +590,9 @@ feature audit's calls, automation and carrying on.
       `MISCORD_MORE_WINDOWS=1` (docs/windows.md) on a real Windows, then
       on for everyone there
 - [ ] **Draw on a shared screen**: everyone in the call can point and
-      draw over it, gone after a few seconds
+      draw over it, gone after a few seconds; and a board to draw on with
+      no screen shared, its background blank or a picture someone sets
+      (drawing together, not games)
 - [ ] **Out of office**: status from your calendar ("In a meeting" until
       it ends), and an automatic reply to DMs while away
 - [ ] **Carry on where you left off**: drafts and where you were reading,
