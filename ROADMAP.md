@@ -580,9 +580,23 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.36
+## Next: 0.36, more windows everywhere, and away from the keyboard
 
-Asked for on 0.35's release day (2026-12-16); the rest not picked yet.
+Picked on 2026-12-16, 0.35's release day: what was asked for that day,
+the windows Windows and X11 didn't get in 0.35, and the rest of the
+feature audit's calls, automation and carrying on.
+
+- [ ] **Channels in their own windows on Windows and X11**: tried with
+      `MISCORD_MORE_WINDOWS=1` (docs/windows.md) on a real Windows, then
+      on for everyone there
+- [ ] **Draw on a shared screen**: everyone in the call can point and
+      draw over it, gone after a few seconds
+- [ ] **Out of office**: status from your calendar ("In a meeting" until
+      it ends), and an automatic reply to DMs while away
+- [ ] **Carry on where you left off**: drafts and where you were reading,
+      from one device to the next (calls moved in 0.35)
+- [ ] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
+      box, set up as the Discord bridge is
 
 - [x] Audio devices stay picked: a microphone or speakers that aren't
       there when a call starts (unplugged, or renamed as a headset
@@ -874,7 +888,7 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
       (`com.miscord.chat_folders` in account data: conversations put in
       by hand, whole kinds (one-to-one, groups, rooms in no server), less
       muted or read; chips with unread counts, the open one per device)
-- [ ] **More than one window** on desktop: open a channel in a window of
+- [x] **More than one window** on desktop: open a channel in a window of
       its own, or two side by side, as Slack
 
 **Privacy and safety**
@@ -888,10 +902,10 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 
 **Calls**
 
-- [ ] **Background blur and virtual backgrounds** for cameras, done on
+- [x] **Background blur and virtual backgrounds** for cameras, done on
       the device (a person-segmentation model), with a few pictures to
       pick and your own
-- [ ] **Move a call to another device**: answer on the phone what the
+- [x] **Move a call to another device**: answer on the phone what the
       desktop's in, and the desktop leaves quietly, with nobody seeing
       you drop and rejoin
 - [ ] **Draw on a shared screen**: everyone in the call can point and
@@ -899,10 +913,10 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 
 **Bots and automation**
 
-- [ ] **Buttons, menus and forms in bots' messages**, as Discord's
+- [x] **Buttons, menus and forms in bots' messages**, as Discord's
       components: none in Matrix yet, so ours (`com.miscord.components`)
       written up as an MSC, with text other clients show in their place
-- [ ] **Workflows**, run by a service in the box: when someone joins,
+- [x] **Workflows**, run by a service in the box: when someone joins,
       send this; every Monday, post that; a form whose answers go to a
       channel; set up from server settings, no code
 - [ ] **Out of office**: status from your calendar ("In a meeting" until

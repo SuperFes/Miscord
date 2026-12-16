@@ -21,13 +21,26 @@ class CallWindow extends ChangeNotifier {
 
   /// Turns Flutter's windowing on where Miscord can use it, before the
   /// binding starts: Linux on Wayland. Under X11 (tried on Xvfb) the second
-  /// window's GL context wouldn't start and it stayed black.
+  /// window's GL context wouldn't start and it stayed black, and on Windows
+  /// it starts with the app, where a fault would keep Miscord from opening;
+  /// both wait to be tried on real machines, with [triedHere] set.
   static void enable() {
-    if (!Platform.isLinux) return;
-    final env = Platform.environment;
-    if ((env['WAYLAND_DISPLAY'] ?? '').isEmpty || env['GDK_BACKEND'] == 'x11') return;
+    if (!wanted(Platform.operatingSystem, Platform.environment)) return;
     features.isWindowingEnabled = true;
     instance.supported = true;
+  }
+
+  /// Turns windowing on, for testers, where it isn't yet: Windows, X11.
+  static const triedHere = 'MISCORD_MORE_WINDOWS';
+
+  /// Whether [enable] turns windowing on for [os] with [env].
+  static bool wanted(String os, Map<String, String> env) {
+    final asked = env[triedHere] == '1';
+    return switch (os) {
+      'linux' => ((env['WAYLAND_DISPLAY'] ?? '').isNotEmpty && env['GDK_BACKEND'] != 'x11') || asked,
+      'windows' => asked,
+      _ => false,
+    };
   }
 
   /// Whether calls can pop out here. Tests turn it on.

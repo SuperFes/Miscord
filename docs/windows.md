@@ -19,6 +19,20 @@ With winget, once it's been accepted there:
 winget install SuperFes.Miscord
 ```
 
+## Trying channels in their own windows
+
+A channel or DM in a window of its own (Shift+click, or **Open in new
+window**), and a call popped out, are on for Linux under Wayland but not yet
+on Windows: Flutter's support for more than one window starts with the app
+there, so a fault in it would keep Miscord from opening. To try them, start
+Miscord with `MISCORD_MORE_WINDOWS` set to `1`:
+
+```powershell
+$env:MISCORD_MORE_WINDOWS = '1'; & "$env:LOCALAPPDATA\Programs\Miscord\miscord.exe"
+```
+
+Without it Miscord starts as usual. The same works on Linux under X11.
+
 ## Building the installer
 
 On Windows with [Inno Setup 6](https://jrsoftware.org/isinfo.php), after

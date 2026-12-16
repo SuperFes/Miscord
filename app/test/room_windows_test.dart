@@ -97,4 +97,14 @@ void main() {
     expect(windows.open, isEmpty);
     expect(windows.opener, isNull);
   });
+
+  test('windows are on under Wayland, and on Windows and X11 only for testers who ask', () {
+    expect(CallWindow.wanted('linux', {'WAYLAND_DISPLAY': 'wayland-0'}), isTrue);
+    expect(CallWindow.wanted('linux', {'WAYLAND_DISPLAY': 'wayland-0', 'GDK_BACKEND': 'x11'}), isFalse);
+    expect(CallWindow.wanted('linux', {'DISPLAY': ':0'}), isFalse);
+    expect(CallWindow.wanted('linux', {'DISPLAY': ':0', CallWindow.triedHere: '1'}), isTrue);
+    expect(CallWindow.wanted('windows', {}), isFalse);
+    expect(CallWindow.wanted('windows', {CallWindow.triedHere: '1'}), isTrue);
+    expect(CallWindow.wanted('macos', {CallWindow.triedHere: '1'}), isFalse);
+  });
 }
