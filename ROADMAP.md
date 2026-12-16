@@ -623,7 +623,7 @@ one window on the desktop, and bots with buttons.
       settings with no code: when someone joins, send this; every Monday,
       post that; a form whose answers go to a channel
 
-## 0.34, calls that hold together (not yet released)
+## 0.34, calls that hold together (tagged 2026-12-15)
 
 What 0.33's first day showed: a call between two homeservers that
 connected but carried nothing, a call lost to a dropped connection, and
