@@ -605,6 +605,9 @@ one window on the desktop, and bots with buttons.
       another device, checked by tests
 - [ ] The rest of "one of a thing, not two": everywhere something is
       started, the one already going brought back instead
+- [x] Cards for links to repositories and releases (GitHub, GitLab,
+      Codeberg), and release announcements that are just the link
+      (dc68d60)
 
 ### More than one window
 - [ ] A channel or DM opened in a window of its own (its menu, or
