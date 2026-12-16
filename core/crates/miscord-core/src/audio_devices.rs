@@ -336,7 +336,8 @@ impl Attenuator {
             context.introspect().get_sink_input_info_list(move |item| match item {
                 ListResult::Item(input) => {
                     let ours = input.proplist.get_str(APPLICATION_NAME).as_deref() == Some("Miscord");
-                    if !ours && input.has_volume && input.volume_writable {
+                    let shared = shared_by(SHARED.lock().unwrap().as_ref(), app_of(&input.proplist).as_ref());
+                    if !ours && !shared && input.has_volume && input.volume_writable {
                         found.borrow_mut().push((input.index, input.volume));
                     }
                 }
@@ -411,6 +412,36 @@ pub enum AppSound {
 
 /// Ours: what [record] and [play] call themselves.
 const OURS: &str = "Miscord";
+
+/// Whose sound goes with our shared screen now. Their sound's taken after
+/// their volume, so [Attenuator] leaves them as they are: turned down while
+/// someone speaks, the stream would go quiet for everyone watching.
+static SHARED: std::sync::Mutex<Option<AppSound>> = std::sync::Mutex::new(None);
+
+/// Whether `app`'s sound goes with a shared screen of ours, by `sharing`.
+fn shared_by(sharing: Option<&AppSound>, app: Option<&SoundApp>) -> bool {
+    match (sharing, app) {
+        (Some(AppSound::Everything), Some(app)) => app.name != OURS,
+        (Some(AppSound::App(name)), Some(app)) => app.name == *name,
+        _ => false,
+    }
+}
+
+/// Says whose sound is shared while it's held.
+struct Sharing;
+
+impl Sharing {
+    fn start(which: &AppSound) -> Self {
+        *SHARED.lock().unwrap() = Some(which.clone());
+        Self
+    }
+}
+
+impl Drop for Sharing {
+    fn drop(&mut self) {
+        *SHARED.lock().unwrap() = None;
+    }
+}
 
 /// A playback stream's app, by its name, or its program where it has none.
 fn app_of(proplist: &pulse::proplist::Proplist) -> Option<SoundApp> {
@@ -520,6 +551,7 @@ fn record_apps_on(
     let stopping = stop.clone();
     let (ready, connected) = mpsc::channel();
     let thread = std::thread::Builder::new().name("miscord-app-sound".into()).spawn(move || {
+        let _sharing = Sharing::start(&which);
         let (mut mainloop, mut context) = match connect(server.as_deref()) {
             Ok(connection) => {
                 let _ = ready.send(Ok(()));
@@ -678,6 +710,24 @@ mod tests {
         // Unplugged: the default for now.
         assert_eq!(present(Some(usb), &there(&["alsa_input.pci-0000_00_1f.3.analog-stereo"])), None);
         assert_eq!(present(Some("bluez_output.AA_BB_CC_DD_EE_FF.1"), &there(&["bluez_output.11_22_33_44_55_66.1"])), None);
+    }
+
+    #[test]
+    fn the_apps_whose_sound_is_shared_are_not_turned_down() {
+        let game = SoundApp { name: "Factorio".into() };
+        let ours = SoundApp { name: OURS.into() };
+        let game_only = AppSound::App("Factorio".into());
+        assert!(shared_by(Some(&game_only), Some(&game)));
+        assert!(!shared_by(Some(&game_only), Some(&SoundApp { name: "Firefox".into() })));
+        assert!(shared_by(Some(&AppSound::Everything), Some(&game)));
+        assert!(!shared_by(Some(&AppSound::Everything), Some(&ours)));
+        assert!(!shared_by(None, Some(&game)));
+        assert!(!shared_by(Some(&AppSound::Everything), None));
+        {
+            let _sharing = Sharing::start(&game_only);
+            assert_eq!(SHARED.lock().unwrap().as_ref(), Some(&game_only));
+        }
+        assert_eq!(SHARED.lock().unwrap().as_ref(), None, "not once it's over");
     }
 
     #[test]
