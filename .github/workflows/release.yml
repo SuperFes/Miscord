@@ -681,7 +681,8 @@ jobs:
         with:
           path: src
           sparse-checkout: app/assets/notes
-      - run: cd dist && sha256sum * > SHA256SUMS
+      # The website's Pages bundle comes down with the rest; it isn't for the release.
+      - run: rm -f dist/artifact.tar && cd dist && sha256sum * > SHA256SUMS
       # The notes bundled with the app for What's new; a prerelease without
       # them gets GitHub's list of merged changes.
       - env:
