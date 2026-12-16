@@ -40,6 +40,8 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
+import 'package:miscord/src/call_drawing.dart';
+import 'package:miscord/src/rust/api/call_ink.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
@@ -105,6 +107,7 @@ import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
+import 'package:miscord/src/widgets/call_drawing_view.dart' show BoardView;
 import 'package:miscord/src/widgets/call_stage.dart';
 import 'package:miscord/src/widgets/voice_widgets.dart' show CallBar;
 
@@ -1799,6 +1802,80 @@ void main() {
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_voice.png'));
   });
 
+  testWidgets('call: a board to draw on, with the pen out', (tester) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ink = _FakeInk();
+    final voice = Voice(_InCall(), ownId: me, ink: ink);
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (context, _) => CallStage(voice: voice, roomId: '!voice'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(voice.drawing, isNotNull);
+    expect(find.byTooltip('Draw'), findsNothing, reason: 'nothing to draw on yet');
+
+    // Ann's board, which she opened before we came.
+    ink.heard.add(
+      const InkHeard.ink(
+        from: '@ann:example.org:LAPTOP',
+        ink: CallInk.board(open: true, background: BoardBackground.color(argb: 0xFFFFFFFF)),
+      ),
+    );
+    ink.heard.add(
+      InkHeard.ink(
+        from: '@ann:example.org:LAPTOP',
+        ink: CallInk.stroke(
+          surface: 'board:@ann:example.org:LAPTOP',
+          id: 1,
+          color: 0xFF3FA9F5,
+          width: 0.006,
+          points: Float32List.fromList([0.15, 0.6, 0.25, 0.4, 0.35, 0.55, 0.45, 0.3, 0.55, 0.5]),
+          end: true,
+        ),
+      ),
+    );
+    ink.heard.add(
+      const InkHeard.ink(
+        from: '@ann:example.org:LAPTOP',
+        ink: CallInk.pointer(surface: 'board:@ann:example.org:LAPTOP', x: 0.6, y: 0.45),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining("'s board"), findsOneWidget);
+    await tester.tap(find.byTooltip('Draw'));
+    await tester.pump();
+
+    // A line of ours across it, sent as it's drawn.
+    final board = tester.getRect(find.byType(BoardView));
+    final gesture = await tester.startGesture(board.topLeft + Offset(board.width * 0.2, board.height * 0.8));
+    for (var i = 1; i <= 10; i++) {
+      await gesture.moveTo(board.topLeft + Offset(board.width * (0.2 + i * 0.05), board.height * (0.8 - i * 0.02)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 100));
+    final ours = [
+      for (final (i, _) in ink.sent)
+        if (i case CallInk_Stroke s) s,
+    ];
+    expect(ours, isNotEmpty);
+    expect(ours.every((s) => s.surface == 'board:@ann:example.org:LAPTOP'), isTrue);
+    expect(ours.last.end, isTrue);
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/call_board.png'));
+  });
+
   testWidgets('settings: push to talk, with the desktop\'s shortcut and a key in the window', (tester) async {
     SharedPreferences.setMockInitialValues({
       'voice.settings': '{"push_to_talk": true, "talk_key": ${LogicalKeyboardKey.backquote.keyId}}',
@@ -3034,4 +3111,55 @@ Future<void> _openThreads(WidgetTester t) async {
   for (var i = 0; i < 5; i++) {
     await t.pump(const Duration(milliseconds: 100));
   }
+}
+
+class _InCall extends _NoVoice {
+  @override
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+    bool video = false,
+  }) => Stream.value(
+    CallState(
+      roomId: roomId,
+      phase: CallPhase.connected,
+      encrypted: true,
+      audio: true,
+      muted: false,
+      deafened: false,
+      speaking: false,
+      level: -60,
+      participants: const [
+        CallParticipant(
+          userId: '@ann:example.org',
+          participant: '@ann:example.org:LAPTOP',
+          speaking: true,
+          muted: false,
+        ),
+      ],
+      videos: const [],
+      camera: false,
+      screen: false,
+    ),
+  );
+}
+
+class _FakeInk implements InkBackend {
+  final heard = StreamController<InkHeard>.broadcast(sync: true);
+  final sent = <(CallInk, String?)>[];
+
+  @override
+  Future<void> send(CallInk ink, {String? to}) async => sent.add((ink, to));
+
+  @override
+  Future<void> sendPicture(String id, Uint8List bytes, {String? to}) async {}
+
+  @override
+  Stream<InkHeard> watch() => heard.stream;
+
+  @override
+  String? identity() => '$me:PHONE';
 }

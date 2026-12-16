@@ -63,15 +63,17 @@ class CallVideoView extends StatefulWidget {
     required this.voice,
     required String this.trackSid,
     this.textures = const VideoTextures(),
+    this.overlay,
   }) : screen = false;
 
   /// Our own camera, mirrored as we'd see ourselves in a mirror.
   const CallVideoView.own({super.key, required this.voice, this.textures = const VideoTextures()})
     : trackSid = null,
-      screen = false;
+      screen = false,
+      overlay = null;
 
   /// The screen we're sharing.
-  const CallVideoView.ownScreen({super.key, required this.voice, this.textures = const VideoTextures()})
+  const CallVideoView.ownScreen({super.key, required this.voice, this.textures = const VideoTextures(), this.overlay})
     : trackSid = null,
       screen = true;
 
@@ -83,6 +85,10 @@ class CallVideoView extends StatefulWidget {
   /// Our own: the screen rather than the camera.
   final bool screen;
   final VideoTextures textures;
+
+  /// Over the picture, exactly as big as it shows: what's drawn on a
+  /// screen, say.
+  final Widget? overlay;
 
   @override
   State<CallVideoView> createState() => _CallVideoViewState();
@@ -161,10 +167,14 @@ class _CallVideoViewState extends State<CallVideoView> {
       quarterTurns: turns,
       child: Texture(textureId: texture.texture),
     );
+    final shown = widget.trackSid == null && !widget.screen ? Transform.flip(flipX: true, child: picture) : picture;
     return Center(
       child: AspectRatio(
         aspectRatio: upright,
-        child: widget.trackSid == null && !widget.screen ? Transform.flip(flipX: true, child: picture) : picture,
+        child: switch (widget.overlay) {
+          final overlay? => Stack(fit: StackFit.expand, children: [shown, overlay]),
+          null => shown,
+        },
       ),
     );
   }

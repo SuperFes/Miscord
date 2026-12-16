@@ -13131,5 +13131,68 @@
         "type": "Object"
       }
     }
+  },
+  "draw": "Draw",
+  "@draw": {
+    "description": "Call control: take out the pen to draw over a shared screen or a board"
+  },
+  "stopDrawing": "Stop drawing",
+  "@stopDrawing": {
+    "description": "Call control: put the pen away"
+  },
+  "inkColour": "Colour {number}",
+  "@inkColour": {
+    "description": "A colour to draw in, by its place in the row",
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "clearMine": "Clear mine",
+  "@clearMine": {
+    "description": "Takes your own drawing off the screens and boards in the call"
+  },
+  "openABoard": "Open a board",
+  "@openABoard": {
+    "description": "Call control: a board everyone in the call can draw on"
+  },
+  "closeTheBoard": "Close the board",
+  "@closeTheBoard": {
+    "description": "Call control: closes your board for everyone"
+  },
+  "everyoneInTheCallCanDraw": "Everyone in the call can draw on it. It goes when you close it or leave the call, and nothing's kept.",
+  "@everyoneInTheCallCanDraw": {
+    "description": "Explains a call board"
+  },
+  "boardColour": "Background {number}",
+  "@boardColour": {
+    "description": "A plain background for a board, by its place in the row",
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "onAPicture": "On a picture…",
+  "@onAPicture": {
+    "description": "Opens a board with a picture of yours as its background"
+  },
+  "thatPictureIsTooBigFor": "That picture's too big for a board (8 MB at most).",
+  "@thatPictureIsTooBigFor": {
+    "description": "Error when a board background is too big"
+  },
+  "yourBoard": "Your board",
+  "@yourBoard": {
+    "description": "The label on your own board in a call"
+  },
+  "someonesBoard": "{name}'s board",
+  "@someonesBoard": {
+    "description": "The label on someone else's board in a call",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
   }
 }

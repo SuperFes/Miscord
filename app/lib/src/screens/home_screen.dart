@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../blocking.dart';
 import '../vip.dart';
+import '../call_drawing.dart';
 import '../call_window.dart';
 import '../room_windows.dart';
 import '../about.dart' show AppVersion;
@@ -425,6 +426,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? IOSCallPlatform()
         : null,
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
+    ink: RustInkBackend(widget.client),
   );
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;

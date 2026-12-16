@@ -10,6 +10,7 @@ import 'api/account_export.dart';
 import 'api/account_handover.dart';
 import 'api/activity.dart';
 import 'api/auth.dart';
+import 'api/call_ink.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
@@ -345,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<InkHeard> dco_decode_StreamSink_ink_heard_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<LinkStep> dco_decode_StreamSink_link_step_Sse(dynamic raw);
 
   @protected
@@ -488,6 +492,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Ban dco_decode_ban(dynamic raw);
 
   @protected
+  BoardBackground dco_decode_board_background(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -515,10 +522,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo dco_decode_box_autoadd_app_info(dynamic raw);
 
   @protected
+  BoardBackground dco_decode_box_autoadd_board_background(dynamic raw);
+
+  @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
   BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw);
+
+  @protected
+  CallInk dco_decode_box_autoadd_call_ink(dynamic raw);
 
   @protected
   CameraBackground dco_decode_box_autoadd_camera_background(dynamic raw);
@@ -567,6 +580,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
@@ -720,6 +736,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CalendarFeed dco_decode_calendar_feed(dynamic raw);
+
+  @protected
+  CallInk dco_decode_call_ink(dynamic raw);
 
   @protected
   CallLink dco_decode_call_link(dynamic raw);
@@ -951,6 +970,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IncomingCall dco_decode_incoming_call(dynamic raw);
+
+  @protected
+  InkHeard dco_decode_ink_heard(dynamic raw);
 
   @protected
   Invite dco_decode_invite(dynamic raw);
@@ -1363,6 +1385,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo? dco_decode_opt_box_autoadd_app_info(dynamic raw);
 
   @protected
+  BoardBackground? dco_decode_opt_box_autoadd_board_background(dynamic raw);
+
+  @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
@@ -1397,6 +1422,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventRepeat? dco_decode_opt_box_autoadd_event_repeat(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -2144,6 +2172,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<InkHeard> sse_decode_StreamSink_ink_heard_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<LinkStep> sse_decode_StreamSink_link_step_Sse(
     SseDeserializer deserializer,
   );
@@ -2301,6 +2334,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Ban sse_decode_ban(SseDeserializer deserializer);
 
   @protected
+  BoardBackground sse_decode_board_background(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -2328,10 +2364,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo sse_decode_box_autoadd_app_info(SseDeserializer deserializer);
 
   @protected
+  BoardBackground sse_decode_box_autoadd_board_background(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer);
+
+  @protected
+  CallInk sse_decode_box_autoadd_call_ink(SseDeserializer deserializer);
 
   @protected
   CameraBackground sse_decode_box_autoadd_camera_background(
@@ -2396,6 +2440,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExternalGif sse_decode_box_autoadd_external_gif(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
@@ -2581,6 +2628,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CalendarFeed sse_decode_calendar_feed(SseDeserializer deserializer);
+
+  @protected
+  CallInk sse_decode_call_ink(SseDeserializer deserializer);
 
   @protected
   CallLink sse_decode_call_link(SseDeserializer deserializer);
@@ -2822,6 +2872,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IncomingCall sse_decode_incoming_call(SseDeserializer deserializer);
+
+  @protected
+  InkHeard sse_decode_ink_heard(SseDeserializer deserializer);
 
   @protected
   Invite sse_decode_invite(SseDeserializer deserializer);
@@ -3304,6 +3357,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo? sse_decode_opt_box_autoadd_app_info(SseDeserializer deserializer);
 
   @protected
+  BoardBackground? sse_decode_opt_box_autoadd_board_background(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
@@ -3356,6 +3414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventRepeat? sse_decode_opt_box_autoadd_event_repeat(
     SseDeserializer deserializer,
   );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
@@ -4198,6 +4259,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_ink_heard_Sse(
+    RustStreamSink<InkHeard> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_link_step_Sse(
     RustStreamSink<LinkStep> self,
     SseSerializer serializer,
@@ -4390,6 +4457,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ban(Ban self, SseSerializer serializer);
 
   @protected
+  void sse_encode_board_background(
+    BoardBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -4419,6 +4492,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_app_info(AppInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_board_background(
+    BoardBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -4426,6 +4505,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     BotPrompts self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_call_ink(CallInk self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_camera_background(
@@ -4519,6 +4601,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ExternalGif self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
@@ -4795,6 +4880,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_calendar_feed(CalendarFeed self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_call_ink(CallInk self, SseSerializer serializer);
 
   @protected
   void sse_encode_call_link(CallLink self, SseSerializer serializer);
@@ -5092,6 +5180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_incoming_call(IncomingCall self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ink_heard(InkHeard self, SseSerializer serializer);
 
   @protected
   void sse_encode_invite(Invite self, SseSerializer serializer);
@@ -5753,6 +5844,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_board_background(
+    BoardBackground? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
@@ -5817,6 +5914,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     EventRepeat? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);

@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 import 'account_export.dart';
 import 'account_handover.dart';
 import 'auth.dart';
+import 'call_ink.dart';
 import 'calls.dart';
 import 'history.dart';
 import 'identity.dart';
@@ -279,6 +280,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String serverId,
     required bool reset,
   });
+
+  /// Our participant's identity in the call we're in.
+  String? callIdentity();
 
   /// The call links we made for a room that are still going, here or
   /// on another of our devices, oldest first.
@@ -1014,6 +1018,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
 
+  /// Sends our board's picture, named `id`, to everyone or to `to`.
+  Future<void> sendBoardPicture({
+    required String id,
+    required List<int> bytes,
+    String? to,
+  });
+
+  /// Sends `ink` to everyone in the call we're in, or to participant `to`.
+  Future<void> sendCallInk({required CallInk ink, String? to});
+
   /// Sends everyone on Discord who hasn't moved their own link by DM:
   /// how many it's sending.
   Future<int> sendDiscordLinks({required String space});
@@ -1579,6 +1593,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream the people we've blocked: now, then every change.
   Stream<List<String>> watchBlocked();
+
+  /// What's heard about drawing in the call we're in, until it's over.
+  Stream<InkHeard> watchCallInk();
 
   /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
   /// watches: everything now, then every change.

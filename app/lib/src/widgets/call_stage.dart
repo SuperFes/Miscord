@@ -6,6 +6,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../call_drawing.dart';
 import '../call_window.dart';
 import '../profiles.dart';
 import '../rust/api/calls.dart';
@@ -14,6 +15,7 @@ import 'pressable.dart';
 import '../voice.dart';
 import 'avatar.dart';
 import 'call_settings.dart';
+import 'call_drawing_view.dart';
 import 'call_video.dart';
 import 'panel_sizes.dart';
 import 'voice_widgets.dart';
@@ -23,7 +25,7 @@ import '../l10n.dart';
 /// One tile: a person, their camera, or a screen.
 @immutable
 class _Tile {
-  const _Tile(this.userId, {this.video, this.own = false, this.screen = false});
+  const _Tile(this.userId, {this.video, this.own = false, this.screen = false, this.board});
 
   final String userId;
 
@@ -34,7 +36,11 @@ class _Tile {
   final bool own;
   final bool screen;
 
-  String get key => '${screen ? 'screen' : 'person'}:$userId:${video?.trackSid ?? ''}';
+  /// Someone's board to draw on.
+  final InkBoard? board;
+
+  String get key =>
+      board != null ? 'board:${board!.owner}' : '${screen ? 'screen' : 'person'}:$userId:${video?.trackSid ?? ''}';
 }
 
 /// [roomId]'s call, while we're in it; nothing otherwise.
@@ -94,8 +100,32 @@ class _CallStageState extends State<CallStage> {
   void dispose() {
     _sizes.removeListener(_resized);
     CallWindow.instance.removeListener(_resized);
+    _watched?.layout.removeListener(_resized);
     super.dispose();
   }
+
+  CallDrawing? _watched;
+
+  /// Boards come and go, and the pen's taken out, with the call's drawing,
+  /// which changes from call to call.
+  void _watchDrawing() {
+    final drawing = widget.voice.drawing;
+    if (identical(drawing, _watched)) return;
+    _watched?.layout.removeListener(_resized);
+    _watched = drawing;
+    drawing?.layout.addListener(_resized);
+  }
+
+  /// What can be drawn on among [tiles].
+  List<String> _surfaces(List<_Tile> tiles) => [
+    for (final t in tiles)
+      if (t.board case final board?)
+        CallDrawing.boardOf(board.owner)
+      else if (t.own && t.screen)
+        if (widget.voice.drawing case final drawing?) CallDrawing.screenOf(drawing.me) else ''
+      else if (t.screen && t.video != null)
+        CallDrawing.screenOf(t.video!.participant),
+  ]..remove('');
 
   void _popOut() => CallWindow.instance.popOut(callWindowTitle(widget.place));
 
@@ -107,6 +137,8 @@ class _CallStageState extends State<CallStage> {
       ..remove(voice.ownId);
     CallVideo? camera(String userId) => videos.where((v) => !v.screen && v.userId == userId).firstOrNull;
     return [
+      for (final board in voice.drawing?.boards ?? const <InkBoard>[])
+        _Tile(userOfParticipant(board.owner), board: board),
       if (voice.screenShared) _Tile(voice.ownId, own: true, screen: true),
       _Tile(voice.ownId, own: voice.cameraOn),
       for (final userId in others) _Tile(userId, video: camera(userId)),
@@ -118,6 +150,7 @@ class _CallStageState extends State<CallStage> {
   Widget build(BuildContext context) {
     final voice = widget.voice;
     if (voice.roomId != widget.roomId) return const SizedBox.shrink();
+    _watchDrawing();
     final c = context.colors;
     final window = CallWindow.instance;
     final fill = widget.inWindow;
@@ -157,8 +190,10 @@ class _CallStageState extends State<CallStage> {
                   : _grid(context, tiles),
             ),
           ),
+          if (voice.drawing case final drawing?) DrawTools(drawing: drawing, surfaces: _surfaces(tiles)),
           _Controls(
             voice: voice,
+            canDraw: _surfaces(tiles).isNotEmpty,
             onPopOut: fill || !window.supported ? null : _popOut,
             onBringBack: fill ? window.bringBack : null,
           ),
@@ -218,12 +253,21 @@ class _CallStageState extends State<CallStage> {
     final voice = widget.voice;
     final profile = ProfileScope.maybeOf(context)?.of(tile.userId);
     final name = voice.guestName(tile.userId) ?? displayName(tile.userId, profile?.displayName);
-    final speaking = !tile.screen && voice.speaking(tile.userId);
-    final muted = !tile.screen && voice.micOff(tile.userId);
+    final person = !tile.screen && tile.board == null;
+    final speaking = person && voice.speaking(tile.userId);
+    final muted = person && voice.micOff(tile.userId);
     final mine = tile.userId == voice.ownId;
+    final drawing = voice.drawing;
     final Widget picture;
-    if (tile.own && tile.screen) {
-      picture = CallVideoView.ownScreen(key: const ValueKey(#ownScreen), voice: voice, textures: widget.textures);
+    if (tile.board case final board? when drawing != null) {
+      picture = BoardView(drawing: drawing, board: board);
+    } else if (tile.own && tile.screen) {
+      picture = CallVideoView.ownScreen(
+        key: const ValueKey(#ownScreen),
+        voice: voice,
+        textures: widget.textures,
+        overlay: drawing == null ? null : InkLayer(drawing: drawing, surface: CallDrawing.screenOf(drawing.me)),
+      );
     } else if (tile.own) {
       picture = CallVideoView.own(key: const ValueKey(#own), voice: voice, textures: widget.textures);
     } else if (tile.video case final video?) {
@@ -232,6 +276,9 @@ class _CallStageState extends State<CallStage> {
         voice: voice,
         trackSid: video.trackSid,
         textures: widget.textures,
+        overlay: drawing == null || !tile.screen
+            ? null
+            : InkLayer(drawing: drawing, surface: CallDrawing.screenOf(video.participant)),
       );
     } else {
       picture = Center(
@@ -247,7 +294,9 @@ class _CallStageState extends State<CallStage> {
     }
     // A stream from OBS (going live), through the server.
     final stream = tile.video?.participant.endsWith(':obs') ?? false;
-    final label = mine
+    final label = tile.board != null
+        ? (mine ? context.l.yourBoard : context.l.someonesBoard(name))
+        : mine
         ? (stream
               ? context.l.yourStream
               : tile.screen
@@ -260,11 +309,14 @@ class _CallStageState extends State<CallStage> {
         : tile.screen
         ? '$name\'s screen'
         : name;
+    // With the pen out, touching a screen or board draws on it rather than
+    // bringing it to the front.
+    final drawingHere = (drawing?.pen ?? false) && (tile.screen || tile.board != null);
     return Pressable(
       label: label,
       shape: context.shapes.surface(),
-      onTap: onTap,
-      onMenu: mine
+      onTap: drawingHere ? () {} : onTap,
+      onMenu: mine || tile.board != null
           ? null
           : (at) => tile.screen
                 ? showStreamVolume(context, voice, tile.userId, at)
@@ -274,7 +326,7 @@ class _CallStageState extends State<CallStage> {
           duration: const Duration(milliseconds: 120),
           clipBehavior: Clip.antiAlias,
           decoration: ShapeDecoration(
-            color: tile.video != null || tile.own ? Colors.black : c.panel,
+            color: tile.video != null || tile.own || tile.board != null ? Colors.black : c.panel,
             shape: context.shapes.surface().copyWith(
               side: BorderSide(color: speaking ? c.online : Colors.transparent, width: 2),
             ),
@@ -285,7 +337,7 @@ class _CallStageState extends State<CallStage> {
               picture,
               // The pointer over someone's tile offers their volume, as
               // right-click and long-press do.
-              if (!mine)
+              if (!mine && tile.board == null)
                 Positioned.fill(
                   child: _OnHover(
                     child: Builder(
@@ -312,37 +364,44 @@ class _CallStageState extends State<CallStage> {
               Positioned(
                 left: 8,
                 bottom: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: ShapeDecoration(color: Colors.black54, shape: context.shapes.control()),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (tile.screen) ...[
-                        Icon(stream ? Icons.cast_rounded : Icons.screen_share_rounded, size: 14, color: Colors.white),
-                        const SizedBox(width: 4),
-                      ],
-                      if (tile.video?.unencrypted ?? false) ...[
-                        Tooltip(
-                          message: context.l.notEndToEndEncryptedIt,
-                          child: Icon(
-                            Icons.lock_open_rounded,
-                            size: 14,
-                            color: Colors.white,
-                            semanticLabel: context.l.notEndToEndEncrypted,
+                // Over a screen or board being drawn on, it lets the pen through.
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: ShapeDecoration(color: Colors.black54, shape: context.shapes.control()),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tile.screen) ...[
+                          Icon(stream ? Icons.cast_rounded : Icons.screen_share_rounded, size: 14, color: Colors.white),
+                          const SizedBox(width: 4),
+                        ],
+                        if (tile.board != null) ...[
+                          const Icon(Icons.dashboard_customize_rounded, size: 14, color: Colors.white),
+                          const SizedBox(width: 4),
+                        ],
+                        if (tile.video?.unencrypted ?? false) ...[
+                          Tooltip(
+                            message: context.l.notEndToEndEncryptedIt,
+                            child: Icon(
+                              Icons.lock_open_rounded,
+                              size: 14,
+                              color: Colors.white,
+                              semanticLabel: context.l.notEndToEndEncrypted,
+                            ),
                           ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          mine && !tile.screen && tile.board == null ? name : label,
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
                         ),
-                        const SizedBox(width: 4),
+                        if (muted) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.mic_off_rounded, size: 14, color: c.mention, semanticLabel: context.l.muted),
+                        ],
                       ],
-                      Text(
-                        mine && !tile.screen ? name : label,
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
-                      ),
-                      if (muted) ...[
-                        const SizedBox(width: 4),
-                        Icon(Icons.mic_off_rounded, size: 14, color: c.mention, semanticLabel: context.l.muted),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -390,9 +449,12 @@ class _OnHoverState extends State<_OnHover> {
 /// The call's controls, as Discord's bar under a voice channel: microphone,
 /// deafen, camera, screen and leaving.
 class _Controls extends StatelessWidget {
-  const _Controls({required this.voice, this.onPopOut, this.onBringBack});
+  const _Controls({required this.voice, this.canDraw = false, this.onPopOut, this.onBringBack});
 
   final Voice voice;
+
+  /// Whether there's a screen or board to draw on.
+  final bool canDraw;
 
   /// Into a window of its own, where calls can.
   final VoidCallback? onPopOut;
@@ -434,6 +496,10 @@ class _Controls extends StatelessWidget {
             ),
           ),
           if (connected) ...[round(CameraButton(voice: voice)), round(ScreenButton(voice: voice))],
+          if (connected && voice.drawing != null) ...[
+            round(BoardButton(drawing: voice.drawing!)),
+            if (canDraw) round(DrawButton(drawing: voice.drawing!)),
+          ],
           if (connected)
             round(
               IconButton(

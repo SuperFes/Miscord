@@ -9,6 +9,7 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'That picture\'s too big for a board (8 MB at most).': _coreThatPictureIsTooBigFor,
   'A form can have 5 fields at most.': _coreAFormCanHave5Fields,
   'A form needs a field to fill in.': _coreAFormNeedsAFieldTo,
   'Pick a channel for each form.': _corePickAChannelForEachForm,
@@ -151,3 +152,4 @@ String _coreASchedulesTimeIsHoursAnd(L l) => l.coreASchedulesTimeIsHoursAnd;
 String _corePickAChannelForEachForm(L l) => l.corePickAChannelForEachForm;
 String _coreAFormNeedsAFieldTo(L l) => l.coreAFormNeedsAFieldTo;
 String _coreAFormCanHave5Fields(L l) => l.coreAFormCanHave5Fields;
+String _coreThatPictureIsTooBigFor(L l) => l.thatPictureIsTooBigFor;

@@ -589,10 +589,12 @@ feature audit's calls, automation and carrying on.
 - [ ] **Channels in their own windows on Windows and X11**: tried with
       `MISCORD_MORE_WINDOWS=1` (docs/windows.md) on a real Windows, then
       on for everyone there
-- [ ] **Draw on a shared screen**: everyone in the call can point and
+- [x] **Draw on a shared screen**: everyone in the call can point and
       draw over it, gone after a few seconds; and a board to draw on with
       no screen shared, its background blank or a picture someone sets
-      (drawing together, not games)
+      (drawing together, not games). LiveKit data messages on
+      `com.miscord.ink` and the picture as a byte stream, encrypted with
+      the call's keys; a board's owner shows latecomers what's on it
 - [ ] **Out of office**: status from your calendar ("In a meeting" until
       it ends), and an automatic reply to DMs while away
 - [ ] **Carry on where you left off**: drafts and where you were reading,

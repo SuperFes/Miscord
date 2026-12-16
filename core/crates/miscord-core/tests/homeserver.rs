@@ -3743,6 +3743,111 @@ async fn messages_with_links_still_send() {
     .await;
 }
 
+/// Drawing in an encrypted call: a line and a board's picture from one
+/// reach the other, through LiveKit's data channel with the call's keys.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_line_drawn_in_a_call_reaches_the_others() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::call_ink::{Background, Ink, InkEvent};
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "drawer").await;
+    let bob = register(&hs, "watcher").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    assert!(call_a.encrypted() && call_b.encrypted());
+    tokio::time::timeout(WAIT, async {
+        while call_b.participants().is_empty() || call_a.participants().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("each sees the other's participant");
+    let mut heard = call_b.ink();
+    let alices_id = call_a.own_identity();
+    assert_eq!(alices_id, calls::identity(alice.user_id().unwrap().as_str(), a.client().device_id().unwrap().as_str()));
+
+    // Keys take a moment to swap: Alice draws until Bob hears it.
+    let line = Ink::Stroke {
+        on: format!("board:{alices_id}"),
+        id: 1,
+        color: 0xFF3FA9F5,
+        width: 0.004,
+        points: vec![[0.1, 0.2], [0.3, 0.4]],
+        end: true,
+        by: None,
+    };
+    let got = tokio::time::timeout(WAIT, async {
+        loop {
+            call_a.send_ink(&line, None).await.unwrap();
+            match tokio::time::timeout(Duration::from_millis(500), heard.recv()).await {
+                Ok(Some(InkEvent::Ink { from, ink })) => return (from, ink),
+                Ok(Some(_)) | Err(_) => continue,
+                Ok(None) => panic!("the call's over"),
+            }
+        }
+    })
+    .await
+    .expect("Bob hears Alice's line");
+    assert_eq!(got, (alices_id.clone(), line));
+
+    // A board on a picture: the picture comes as its owner sends it.
+    let open = Ink::Board { open: true, background: Some(Background::Picture("p1".into())) };
+    call_a.send_ink(&open, None).await.unwrap();
+    let picture: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+    call_a.send_ink_picture("p1", &picture, None).await.unwrap();
+    let (mut board, mut came) = (false, None);
+    tokio::time::timeout(WAIT, async {
+        while !board || came.is_none() {
+            match heard.recv().await {
+                Some(InkEvent::Ink { ink, .. }) if ink == open => board = true,
+                Some(InkEvent::Picture { from, id, bytes }) => came = Some((from, id, bytes)),
+                Some(_) => {}
+                None => panic!("the call's over"),
+            }
+        }
+    })
+    .await
+    .expect("Bob hears the board and its picture");
+    let (from, id, bytes) = came.unwrap();
+    assert_eq!((from, id), (alices_id, "p1".to_owned()));
+    assert_eq!(bytes.as_slice(), picture.as_slice());
+    assert!(call_a.send_ink_picture("p2", &vec![0; miscord_core::call_ink::MOST_PICTURE + 1], None).await.is_err());
+
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Two people in an encrypted room's call, as Element Call holds it: both
 /// get a LiveKit token and a membership, swap keys, and one hears the
 /// other's tone decrypted. Leaving takes the membership back.

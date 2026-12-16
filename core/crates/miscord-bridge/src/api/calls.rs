@@ -306,6 +306,11 @@ fn attenuate(active: &mut Active, state: &CallState) {
 
 static ACTIVE: LazyLock<Mutex<Option<Active>>> = LazyLock::new(Default::default);
 
+/// The call we're in, if any.
+pub(crate) fn active_call() -> Option<Arc<Call>> {
+    ACTIVE.lock().unwrap().as_ref().map(|active| active.call.clone())
+}
+
 /// Bumped by every join and leave, so a join that finishes after it was
 /// overtaken leaves again.
 static GENERATION: AtomicU64 = AtomicU64::new(0);

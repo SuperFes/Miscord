@@ -9877,4 +9877,48 @@ class LEn extends L {
   String noSettingsMatch(Object query) {
     return 'No settings match “$query”.';
   }
+
+  @override
+  String get draw => 'Draw';
+
+  @override
+  String get stopDrawing => 'Stop drawing';
+
+  @override
+  String inkColour(Object number) {
+    return 'Colour $number';
+  }
+
+  @override
+  String get clearMine => 'Clear mine';
+
+  @override
+  String get openABoard => 'Open a board';
+
+  @override
+  String get closeTheBoard => 'Close the board';
+
+  @override
+  String get everyoneInTheCallCanDraw =>
+      'Everyone in the call can draw on it. It goes when you close it or leave the call, and nothing\'s kept.';
+
+  @override
+  String boardColour(Object number) {
+    return 'Background $number';
+  }
+
+  @override
+  String get onAPicture => 'On a picture…';
+
+  @override
+  String get thatPictureIsTooBigFor =>
+      'That picture\'s too big for a board (8 MB at most).';
+
+  @override
+  String get yourBoard => 'Your board';
+
+  @override
+  String someonesBoard(Object name) {
+    return '$name\'s board';
+  }
 }

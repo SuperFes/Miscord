@@ -15694,6 +15694,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No settings match “{query}”.'**
   String noSettingsMatch(Object query);
+
+  /// Call control: take out the pen to draw over a shared screen or a board
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get draw;
+
+  /// Call control: put the pen away
+  ///
+  /// In en, this message translates to:
+  /// **'Stop drawing'**
+  String get stopDrawing;
+
+  /// A colour to draw in, by its place in the row
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {number}'**
+  String inkColour(Object number);
+
+  /// Takes your own drawing off the screens and boards in the call
+  ///
+  /// In en, this message translates to:
+  /// **'Clear mine'**
+  String get clearMine;
+
+  /// Call control: a board everyone in the call can draw on
+  ///
+  /// In en, this message translates to:
+  /// **'Open a board'**
+  String get openABoard;
+
+  /// Call control: closes your board for everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Close the board'**
+  String get closeTheBoard;
+
+  /// Explains a call board
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the call can draw on it. It goes when you close it or leave the call, and nothing\'s kept.'**
+  String get everyoneInTheCallCanDraw;
+
+  /// A plain background for a board, by its place in the row
+  ///
+  /// In en, this message translates to:
+  /// **'Background {number}'**
+  String boardColour(Object number);
+
+  /// Opens a board with a picture of yours as its background
+  ///
+  /// In en, this message translates to:
+  /// **'On a picture…'**
+  String get onAPicture;
+
+  /// Error when a board background is too big
+  ///
+  /// In en, this message translates to:
+  /// **'That picture\'s too big for a board (8 MB at most).'**
+  String get thatPictureIsTooBigFor;
+
+  /// The label on your own board in a call
+  ///
+  /// In en, this message translates to:
+  /// **'Your board'**
+  String get yourBoard;
+
+  /// The label on someone else's board in a call
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s board'**
+  String someonesBoard(Object name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'call_platform.dart';
+import 'call_drawing.dart';
 import 'global_shortcut.dart';
 import 'soundboard.dart';
 import 'tray.dart' show AppWindow;
@@ -485,7 +486,7 @@ class RustVoiceBackend implements VoiceBackend {
 final callInProgress = ValueNotifier(false);
 
 class Voice extends ChangeNotifier {
-  Voice(this._backend, {required this.ownId, this.platform, this.shortcut}) {
+  Voice(this._backend, {required this.ownId, this.platform, this.shortcut, this.ink}) {
     addListener(_tellInProgress);
     HardwareKeyboard.instance.addHandler(_onKey);
     try {
@@ -785,6 +786,8 @@ class Voice extends ChangeNotifier {
             // screen kept being captured meanwhile, so nothing's picked
             // again.
             if (state.phase == CallPhase.connected && was == CallPhase.reconnecting) unawaited(_shareAgain());
+            // Drawing, once we're in.
+            if (state.phase == CallPhase.connected && _drawing == null) _startDrawing();
             // A video call: the camera on as we're in.
             if (state.phase == CallPhase.connected && _videoOnJoin) {
               _videoOnJoin = false;
@@ -792,6 +795,7 @@ class Voice extends ChangeNotifier {
             }
             final over = const {CallPhase.ended, CallPhase.failed, CallPhase.moved}.contains(state.phase);
             if (over) {
+              _stopDrawing();
               _videoOnJoin = false;
               releaseCamera(#joining);
               // It gave up getting back in.
@@ -808,6 +812,7 @@ class Voice extends ChangeNotifier {
           },
           onError: (Object e) {
             _forget();
+            _stopDrawing();
             _state = _ended(roomId, CallPhase.failed, errorText(e));
             _cameraOff();
             _screenOff();
@@ -818,6 +823,28 @@ class Voice extends ChangeNotifier {
   }
 
   bool get _reconnecting => _state?.phase == CallPhase.reconnecting;
+
+  /// Where drawing in calls goes; none, none drawn (as in most tests).
+  final InkBackend? ink;
+  CallDrawing? _drawing;
+
+  /// Drawing in the call we're in, once we're in.
+  CallDrawing? get drawing => _drawing;
+
+  void _startDrawing() {
+    final ink = this.ink;
+    if (ink == null) return;
+    try {
+      _drawing = CallDrawing(ink);
+    } catch (e) {
+      debugPrint('drawing: $e');
+    }
+  }
+
+  void _stopDrawing() {
+    _drawing?.dispose();
+    _drawing = null;
+  }
 
   /// Sends the camera and screen we had on into the call we're back in.
   Future<void> _shareAgain() async {
@@ -879,6 +906,7 @@ class Voice extends ChangeNotifier {
     _stateSub?.cancel();
     _stateSub = null;
     _state = null;
+    _stopDrawing();
     // Sharing stops first: on Android, asking the call's service to stop
     // sharing after it's gone would start it again.
     _videoOnJoin = false;
