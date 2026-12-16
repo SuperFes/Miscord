@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/proxy.dart' show ProxySettings;
 import 'package:miscord/src/widgets/proxy_settings.dart';
+import 'package:miscord/src/widgets/screen_picker.dart';
 import 'package:miscord/src/widgets/account_switcher.dart';
 import 'package:miscord/src/merged_dms.dart';
 import 'package:miscord/src/app_icon.dart';
@@ -1457,6 +1458,54 @@ void main() {
     expect(find.text('Noise suppression'), findsOneWidget);
   });
 
+  testWidgets('desktop: picking a window to share, as on X11 and Windows', (tester) async {
+    tester.view.physicalSize = const Size(1100, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Other screenshots stand in for what's on the screen and in the windows.
+    final desktop = File('test/screenshots/goldens/home_dms.png').readAsBytesSync();
+    final phone = File('test/screenshots/goldens/home_phone.png').readAsBytesSync();
+    final channel = File('test/screenshots/goldens/channel_background.png').readAsBytesSync();
+    final sources = [
+      ShareSource(window: false, id: BigInt.one, title: ''),
+      ShareSource(window: false, id: BigInt.two, title: ''),
+      ShareSource(window: true, id: BigInt.from(3), title: 'Miscord'),
+      ShareSource(window: true, id: BigInt.from(4), title: 'Phone emulator'),
+      ShareSource(window: true, id: BigInt.from(5), title: 'synth-patch.md — Text Editor'),
+    ];
+    final pictures = {1: desktop, 2: channel, 3: desktop, 4: phone};
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: context.colors.chat,
+            body: Center(
+              child: TextButton(
+                onPressed: () => pickScreen(
+                  context,
+                  sources: sources,
+                  picture: (s) async => pictures[s.id.toInt()],
+                  soundApps: [SoundApp(name: 'Music player')],
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Windows'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Miscord'));
+    await _settleImages(tester);
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/share_picker.png'));
+  });
+
   testWidgets('desktop: the soundboard, from the call\'s controls', (tester) async {
     final client = FakeClient()
       ..calls = const [
@@ -2661,7 +2710,13 @@ class _NoVoice implements VoiceBackend {
   Future<void> setCamera(bool on) async {}
 
   @override
-  Stream<ScreenEvent> captureScreen() => const Stream.empty();
+  Stream<ScreenEvent> captureScreen({ShareSource? source}) => const Stream.empty();
+
+  @override
+  Future<List<ShareSource>> shareSources() async => const [];
+
+  @override
+  Future<Uint8List?> shareSourcePicture(ShareSource source) async => null;
 
   @override
   void stopCapturingScreen() {}

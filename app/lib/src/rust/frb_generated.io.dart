@@ -647,6 +647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw);
 
   @protected
+  ShareSource dco_decode_box_autoadd_share_source(dynamic raw);
+
+  @protected
   SharedLocation dco_decode_box_autoadd_shared_location(dynamic raw);
 
   @protected
@@ -1210,6 +1213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ServerRole> dco_decode_list_server_role(dynamic raw);
 
   @protected
+  List<ShareSource> dco_decode_list_share_source(dynamic raw);
+
+  @protected
   List<SoundApp> dco_decode_list_sound_app(dynamic raw);
 
   @protected
@@ -1411,6 +1417,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerTag? dco_decode_opt_box_autoadd_server_tag(dynamic raw);
+
+  @protected
+  ShareSource? dco_decode_opt_box_autoadd_share_source(dynamic raw);
 
   @protected
   Shield? dco_decode_opt_box_autoadd_shield(dynamic raw);
@@ -1669,6 +1678,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionEvent dco_decode_session_event(dynamic raw);
+
+  @protected
+  ShareSource dco_decode_share_source(dynamic raw);
 
   @protected
   SharedLocation dco_decode_shared_location(dynamic raw);
@@ -2409,6 +2421,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer);
 
   @protected
+  ShareSource sse_decode_box_autoadd_share_source(SseDeserializer deserializer);
+
+  @protected
   SharedLocation sse_decode_box_autoadd_shared_location(
     SseDeserializer deserializer,
   );
@@ -3046,6 +3061,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ServerRole> sse_decode_list_server_role(SseDeserializer deserializer);
 
   @protected
+  List<ShareSource> sse_decode_list_share_source(SseDeserializer deserializer);
+
+  @protected
   List<SoundApp> sse_decode_list_sound_app(SseDeserializer deserializer);
 
   @protected
@@ -3301,6 +3319,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerTag? sse_decode_opt_box_autoadd_server_tag(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ShareSource? sse_decode_opt_box_autoadd_share_source(
     SseDeserializer deserializer,
   );
 
@@ -3581,6 +3604,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionEvent sse_decode_session_event(SseDeserializer deserializer);
+
+  @protected
+  ShareSource sse_decode_share_source(SseDeserializer deserializer);
 
   @protected
   SharedLocation sse_decode_shared_location(SseDeserializer deserializer);
@@ -4498,6 +4524,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_share_source(
+    ShareSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_shared_location(
     SharedLocation self,
     SseSerializer serializer,
@@ -5347,6 +5379,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_share_source(
+    List<ShareSource> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sound_app(List<SoundApp> self, SseSerializer serializer);
 
   @protected
@@ -5669,6 +5707,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_server_tag(
     ServerTag? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_share_source(
+    ShareSource? self,
     SseSerializer serializer,
   );
 
@@ -5998,6 +6042,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_share_source(ShareSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_shared_location(

@@ -58,6 +58,48 @@ pub fn sound_apps() -> Vec<SoundApp> {
     Vec::new()
 }
 
+/// A screen or window to share, where Miscord asks which (X11 and
+/// Windows; on Wayland the desktop asks itself).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareSource {
+    pub window: bool,
+    pub id: u64,
+    pub title: String,
+}
+
+/// The screens, then the windows, there are to share; none where the
+/// desktop asks itself (Wayland) or the app captures (Android).
+pub fn share_sources() -> Vec<ShareSource> {
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        miscord_core::screen::sources()
+            .into_iter()
+            .map(|s| ShareSource { window: s.window, id: s.id, title: s.title })
+            .collect()
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    Vec::new()
+}
+
+/// A picture of `source` as it is now, as a PNG at most `longest` pixels
+/// on its longer side; none when it's gone.
+pub fn share_source_picture(source: ShareSource, longest: u32) -> Option<Vec<u8>> {
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        miscord_core::screen::thumbnail(&core_source(source), longest)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = (source, longest);
+        None
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+fn core_source(s: ShareSource) -> miscord_core::screen::Source {
+    miscord_core::screen::Source { window: s.window, id: s.id, title: s.title }
+}
+
 /// Capturing, on Linux and Windows, with the number it was started as: frames go to
 /// [SCREEN] until it's dropped.
 #[cfg(any(target_os = "linux", windows))]
@@ -65,11 +107,12 @@ static SHARING: LazyLock<Mutex<Option<(u64, miscord_core::screen::Sharing)>>> = 
 #[cfg(any(target_os = "linux", windows))]
 static STARTS: AtomicU64 = AtomicU64::new(0);
 
-/// Starts capturing the screen, in place of any being captured. On
-/// Wayland the desktop asks what to share first. `events` hears when it
-/// starts and ends; on Android the app captures and this does nothing.
+/// Starts capturing `source`, from [share_sources], in place of any
+/// being captured. On Wayland, with none, the desktop asks what to share
+/// first. `events` hears when it starts and ends; on Android the app
+/// captures and this does nothing.
 #[frb(sync)]
-pub fn capture_screen(events: StreamSink<ScreenEvent>) {
+pub fn capture_screen(source: Option<ShareSource>, events: StreamSink<ScreenEvent>) {
     #[cfg(any(target_os = "linux", windows))]
     {
         use miscord_core::screen::Event;
@@ -77,7 +120,7 @@ pub fn capture_screen(events: StreamSink<ScreenEvent>) {
         stop_capturing_screen();
         let number = STARTS.fetch_add(1, Ordering::Relaxed) + 1;
         let sink = events.clone();
-        let started = miscord_core::screen::share(SCREEN.clone(), move |event| match event {
+        let started = miscord_core::screen::share(SCREEN.clone(), source.map(core_source), move |event| match event {
             Event::Started => {
                 let _ = sink.add(ScreenEvent::Started);
             }
@@ -110,6 +153,7 @@ pub fn capture_screen(events: StreamSink<ScreenEvent>) {
         });
         #[cfg(target_os = "android")]
         let _ = events;
+        let _ = source;
     }
 }
 

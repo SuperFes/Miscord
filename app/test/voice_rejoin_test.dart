@@ -26,7 +26,7 @@ class _Backend extends Fake implements VoiceBackend {
   Future<void> setCamera(bool on) async => sent.add('camera $on');
 
   @override
-  Stream<ScreenEvent> captureScreen() => screen.stream;
+  Stream<ScreenEvent> captureScreen({ShareSource? source}) => screen.stream;
 
   @override
   void stopCapturingScreen() => sent.add('screen stopped');

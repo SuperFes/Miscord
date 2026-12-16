@@ -9567,4 +9567,29 @@ class LEn extends L {
   String incomingVideoCallIn2(Object place) {
     return 'Incoming video call in $place';
   }
+
+  @override
+  String get shareScreens => 'Screens';
+
+  @override
+  String get shareWindows => 'Windows';
+
+  @override
+  String shareScreenNumber(Object number) {
+    return 'Screen $number';
+  }
+
+  @override
+  String get shareNothingThere => 'Nothing to share here';
+
+  @override
+  String get shareGoLive => 'Share';
+
+  @override
+  String get shareSound => 'Sound';
+
+  @override
+  String shareWithApp(Object app) {
+    return 'With $app';
+  }
 }

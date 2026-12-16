@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../profiles.dart';
 import '../rust/api/calls.dart';
-import '../rust/api/screen.dart' show ScreenSound, SoundApp;
+import '../rust/api/screen.dart' show ScreenSound, ShareSource, SoundApp;
+import 'screen_picker.dart';
 import '../theme.dart';
 import 'pressable.dart';
 import '../voice.dart';
@@ -469,7 +470,19 @@ class _ScreenButtonState extends State<ScreenButton> {
 
   Future<void> _pressed() async {
     final voice = widget.voice;
-    if (voice.screenOn || !(Platform.isLinux || Platform.isAndroid)) return voice.setScreen(!voice.screenOn);
+    if (voice.screenOn) return voice.setScreen(false);
+    // On X11 and Windows we ask which screen or window; on Wayland and
+    // Android the desktop or the phone does.
+    final sources = Platform.isAndroid ? const <ShareSource>[] : await voice.shareSources();
+    if (!mounted) return;
+    if (sources.isNotEmpty) {
+      final apps = Platform.isLinux ? await voice.soundApps() : null;
+      if (!mounted) return;
+      final pick = await pickScreen(context, sources: sources, picture: voice.shareSourcePicture, soundApps: apps);
+      if (pick != null) await voice.setScreen(true, sound: pick.sound, source: pick.source);
+      return;
+    }
+    if (!(Platform.isLinux || Platform.isAndroid)) return voice.setScreen(true);
     if (_menu.isOpen) return _menu.close();
     // A phone shares all its sound or none.
     final apps = Platform.isAndroid ? const <SoundApp>[] : await voice.soundApps();
@@ -512,7 +525,8 @@ class _ScreenButtonState extends State<ScreenButton> {
           const ScreenSound.everything(),
         ),
         if (_apps.isNotEmpty) const Divider(height: 8),
-        for (final app in _apps) item(Icons.music_note_rounded, 'With ${app.name}', ScreenSound.app(name: app.name)),
+        for (final app in _apps)
+          item(Icons.music_note_rounded, context.l.shareWithApp(app.name), ScreenSound.app(name: app.name)),
       ],
       child: IconButton(
         tooltip: on

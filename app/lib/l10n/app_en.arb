@@ -12688,5 +12688,43 @@
         "type": "Object"
       }
     }
+  },
+  "shareScreens": "Screens",
+  "@shareScreens": {
+    "description": "Tab in the share-your-screen picker listing whole screens"
+  },
+  "shareWindows": "Windows",
+  "@shareWindows": {
+    "description": "Tab in the share-your-screen picker listing app windows"
+  },
+  "shareScreenNumber": "Screen {number}",
+  "@shareScreenNumber": {
+    "description": "A screen in the share picker, when it has no name",
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareNothingThere": "Nothing to share here",
+  "@shareNothingThere": {
+    "description": "The share picker tab when there are no screens or windows"
+  },
+  "shareGoLive": "Share",
+  "@shareGoLive": {
+    "description": "Button that starts sharing the picked screen or window"
+  },
+  "shareSound": "Sound",
+  "@shareSound": {
+    "description": "Label beside the choice of whose sound goes with the shared screen"
+  },
+  "shareWithApp": "With {app}",
+  "@shareWithApp": {
+    "description": "Sound choice: one app's sound goes with the shared screen",
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
   }
 }

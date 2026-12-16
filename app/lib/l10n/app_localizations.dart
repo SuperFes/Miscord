@@ -15178,6 +15178,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Incoming video call in {place}'**
   String incomingVideoCallIn2(Object place);
+
+  /// Tab in the share-your-screen picker listing whole screens
+  ///
+  /// In en, this message translates to:
+  /// **'Screens'**
+  String get shareScreens;
+
+  /// Tab in the share-your-screen picker listing app windows
+  ///
+  /// In en, this message translates to:
+  /// **'Windows'**
+  String get shareWindows;
+
+  /// A screen in the share picker, when it has no name
+  ///
+  /// In en, this message translates to:
+  /// **'Screen {number}'**
+  String shareScreenNumber(Object number);
+
+  /// The share picker tab when there are no screens or windows
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to share here'**
+  String get shareNothingThere;
+
+  /// Button that starts sharing the picked screen or window
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareGoLive;
+
+  /// Label beside the choice of whose sound goes with the shared screen
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get shareSound;
+
+  /// Sound choice: one app's sound goes with the shared screen
+  ///
+  /// In en, this message translates to:
+  /// **'With {app}'**
+  String shareWithApp(Object app);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

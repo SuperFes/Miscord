@@ -60,7 +60,7 @@ class _Backend extends Fake implements VoiceBackend {
   final screen = StreamController<ScreenEvent>();
 
   @override
-  Stream<ScreenEvent> captureScreen() => screen.stream;
+  Stream<ScreenEvent> captureScreen({ShareSource? source}) => screen.stream;
 
   @override
   void stopCapturingScreen() => log.add('stop capturing');

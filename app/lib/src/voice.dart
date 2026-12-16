@@ -23,6 +23,7 @@ import 'rust/api/screen.dart'
         ScreenEvent_Failed,
         ScreenSound,
         ScreenSound_None,
+        ShareSource,
         SoundApp;
 import 'rust/api/client.dart';
 import 'errors.dart';
@@ -231,10 +232,17 @@ abstract interface class VoiceBackend {
   /// Sends the camera in the call we're in, or takes it out.
   Future<void> setCamera(bool on);
 
-  /// Captures the screen, on Wayland and Android once it's picked, hearing
-  /// when that starts and ends; [stopCapturingScreen] stops it. And seeing
-  /// what's captured.
-  Stream<ScreenEvent> captureScreen();
+  /// Captures [source], from [shareSources], or on Wayland and Android,
+  /// with none, the screen once it's picked there, hearing when that starts
+  /// and ends; [stopCapturingScreen] stops it. And seeing what's captured.
+  Stream<ScreenEvent> captureScreen({ShareSource? source});
+
+  /// The screens and windows to pick from, where Miscord asks (X11 and
+  /// Windows); none where the desktop or the phone asks itself.
+  Future<List<ShareSource>> shareSources();
+
+  /// A picture of [source] as it is, as a PNG, for the picker.
+  Future<Uint8List?> shareSourcePicture(ShareSource source);
   void stopCapturingScreen();
   Stream<VideoSize> showScreen(BigInt view);
 
@@ -328,7 +336,14 @@ class RustVoiceBackend implements VoiceBackend {
   static final _androidScreens = Platform.isAndroid ? AndroidScreens() : null;
 
   @override
-  Stream<ScreenEvent> captureScreen() => _androidScreens?.capture() ?? screen.captureScreen();
+  Stream<ScreenEvent> captureScreen({ShareSource? source}) =>
+      _androidScreens?.capture() ?? screen.captureScreen(source: source);
+
+  @override
+  Future<List<ShareSource>> shareSources() async => Platform.isAndroid ? const [] : await screen.shareSources();
+
+  @override
+  Future<Uint8List?> shareSourcePicture(ShareSource source) => screen.shareSourcePicture(source: source, longest: 400);
 
   @override
   void stopCapturingScreen() {
@@ -1166,10 +1181,32 @@ class Voice extends ChangeNotifier {
     }
   }
 
+  /// The screens and windows to pick from where Miscord asks which (X11
+  /// and Windows); none where the desktop or the phone asks itself.
+  Future<List<ShareSource>> shareSources() async {
+    try {
+      return await _backend.shareSources();
+    } catch (e) {
+      debugPrint('share sources: $e');
+      return const [];
+    }
+  }
+
+  /// A picture of [source] as it is now, for the picker.
+  Future<Uint8List?> shareSourcePicture(ShareSource source) async {
+    try {
+      return await _backend.shareSourcePicture(source);
+    } catch (e) {
+      debugPrint('share source picture: $e');
+      return null;
+    }
+  }
+
   /// Shares our screen in the call or stops, as Discord's Share Your
-  /// Screen, with [sound]. On Wayland and Android it's picked first;
-  /// turned down, it's simply not shared.
-  Future<void> setScreen(bool on, {ScreenSound sound = const ScreenSound.none()}) async {
+  /// Screen, with [sound]: [source], from [shareSources], or on Wayland
+  /// and Android, with none, what's picked there first; turned down, it's
+  /// simply not shared.
+  Future<void> setScreen(bool on, {ScreenSound sound = const ScreenSound.none(), ShareSource? source}) async {
     if (on == _screenOn || (on && roomId == null)) return;
     if (!on) {
       _screenOff();
@@ -1182,7 +1219,7 @@ class Voice extends ChangeNotifier {
     _screenSoundError = null;
     final share = ++_screens;
     notifyListeners();
-    _screenSub = _backend.captureScreen().listen((event) async {
+    _screenSub = _backend.captureScreen(source: source).listen((event) async {
       if (share != _screens) return;
       switch (event) {
         case ScreenEvent_Started():

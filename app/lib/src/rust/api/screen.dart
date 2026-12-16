@@ -10,18 +10,35 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'screen.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `core_source`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The apps playing sound, to share one's with the screen; none where
 /// that can't be done.
 Future<List<SoundApp>> soundApps() =>
     RustLib.instance.api.crateApiScreenSoundApps();
 
-/// Starts capturing the screen, in place of any being captured. On
-/// Wayland the desktop asks what to share first. `events` hears when it
-/// starts and ends; on Android the app captures and this does nothing.
-Stream<ScreenEvent> captureScreen() =>
-    RustLib.instance.api.crateApiScreenCaptureScreen();
+/// The screens, then the windows, there are to share; none where the
+/// desktop asks itself (Wayland) or the app captures (Android).
+Future<List<ShareSource>> shareSources() =>
+    RustLib.instance.api.crateApiScreenShareSources();
+
+/// A picture of `source` as it is now, as a PNG at most `longest` pixels
+/// on its longer side; none when it's gone.
+Future<Uint8List?> shareSourcePicture({
+  required ShareSource source,
+  required int longest,
+}) => RustLib.instance.api.crateApiScreenShareSourcePicture(
+  source: source,
+  longest: longest,
+);
+
+/// Starts capturing `source`, from [share_sources], in place of any
+/// being captured. On Wayland, with none, the desktop asks what to share
+/// first. `events` hears when it starts and ends; on Android the app
+/// captures and this does nothing.
+Stream<ScreenEvent> captureScreen({ShareSource? source}) =>
+    RustLib.instance.api.crateApiScreenCaptureScreen(source: source);
 
 /// Stops capturing the screen.
 void stopCapturingScreen() =>
@@ -58,6 +75,32 @@ sealed class ScreenSound with _$ScreenSound {
 
   /// One app's, by [SoundApp::name].
   const factory ScreenSound.app({required String name}) = ScreenSound_App;
+}
+
+/// A screen or window to share, where Miscord asks which (X11 and
+/// Windows; on Wayland the desktop asks itself).
+class ShareSource {
+  final bool window;
+  final BigInt id;
+  final String title;
+
+  const ShareSource({
+    required this.window,
+    required this.id,
+    required this.title,
+  });
+
+  @override
+  int get hashCode => window.hashCode ^ id.hashCode ^ title.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShareSource &&
+          runtimeType == other.runtimeType &&
+          window == other.window &&
+          id == other.id &&
+          title == other.title;
 }
 
 /// An app playing sound, which can be shared with the screen.

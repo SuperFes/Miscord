@@ -71,10 +71,19 @@ class _FakeBackend implements VoiceBackend {
   StreamController<ScreenEvent>? screen;
 
   @override
-  Stream<ScreenEvent> captureScreen() {
-    log.add('capture screen');
+  Stream<ScreenEvent> captureScreen({ShareSource? source}) {
+    log.add(source == null ? 'capture screen' : 'capture screen ${source.title}');
     return (screen = StreamController<ScreenEvent>()).stream;
   }
+
+  @override
+  Future<List<ShareSource>> shareSources() async => [
+    ShareSource(window: false, id: BigInt.one, title: ''),
+    ShareSource(window: true, id: BigInt.two, title: 'Editor'),
+  ];
+
+  @override
+  Future<Uint8List?> shareSourcePicture(ShareSource source) async => null;
 
   @override
   void stopCapturingScreen() => log.add('stop capturing');
@@ -746,6 +755,31 @@ void main() {
     await pumpEventQueue();
     expect(backend.log, ['capture screen', 'share screen true']);
     expect(voice.screenSoundError, isNull);
+  });
+
+  test('a screen or window picked in Miscord, as on X11 and Windows, is the one captured', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    final sources = await voice.shareSources();
+    expect([for (final s in sources) s.window], [false, true]);
+    backend.log.clear();
+
+    await voice.setScreen(true, source: sources.last);
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(backend.log, ['capture screen Editor', 'share screen true']);
+    expect(voice.screenShared, isTrue);
+
+    // Closed before it was picked: said so, and nothing's shared.
+    await voice.setScreen(false);
+    await voice.setScreen(true, source: sources.last);
+    backend.screen!.add(const ScreenEvent.failed(reason: "That window isn't there any more"));
+    await pumpEventQueue();
+    expect(voice.screenOn, isFalse);
+    expect(voice.screenError, "That window isn't there any more");
   });
 
   test('the screen is shared once picked, and stops when the desktop stops it or the call ends', () async {

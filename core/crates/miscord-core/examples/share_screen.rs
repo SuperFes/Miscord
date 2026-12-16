@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let frames = feed.clone();
     let ended = Arc::new(AtomicBool::new(false));
     let ending = ended.clone();
-    let _sharing = share(feed, move |event| {
+    let _sharing = share(feed, None, move |event| {
         println!("event: {event:?}");
         if event == Event::Ended {
             ending.store(true, Ordering::Relaxed);

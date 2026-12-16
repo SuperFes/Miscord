@@ -1,7 +1,8 @@
 //! Sharing our screen in a call, as Discord's Share Your Screen. On Linux
 //! it's captured here with WebRTC's own capturer: on Wayland the desktop's
 //! portal asks which screen or window, and PipeWire hands over its
-//! pictures; on X11 it's the first screen. On Android MediaProjection
+//! pictures; on X11 and Windows we list the screens and windows to pick
+//! from ourselves, with a picture of each. On Android MediaProjection
 //! hands them in, through the bridge. Either way they go through a
 //! [Feed], as the camera's do.
 
@@ -163,10 +164,10 @@ pub fn to_i420(data: &[u8], width: u32, height: u32, stride: u32, order: Order) 
 }
 
 #[cfg(any(target_os = "linux", windows))]
-pub use desktop::{Event, Sharing, share};
+pub use desktop::{Event, Sharing, Source, share, sources, thumbnail};
 
 /// WebRTC's capturer: on Wayland through the desktop's portal, on X11 and
-/// Windows the first screen.
+/// Windows the screen or window picked from [sources].
 #[cfg(any(target_os = "linux", windows))]
 mod desktop {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -213,23 +214,129 @@ mod desktop {
         DesktopCapturer::new(options)
     }
 
-    /// Starts capturing the screen into `feed`. On Wayland the desktop asks
-    /// what to share first, which needs GLib's main loop running, as
-    /// Flutter's GTK runs it. `on_event` hears when it starts and ends.
-    pub fn share(feed: Feed, mut on_event: impl FnMut(Event) + Send + 'static) -> Result<Sharing> {
+    /// A screen or window to share, from [sources].
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Source {
+        pub window: bool,
+        /// As WebRTC's capturer numbers it, for as long as it's there.
+        pub id: u64,
+        /// A window's title; a screen's is often empty.
+        pub title: String,
+    }
+
+    fn kind(window: bool) -> DesktopCaptureSourceType {
+        if window { DesktopCaptureSourceType::Window } else { DesktopCaptureSourceType::Screen }
+    }
+
+    /// Whether the desktop asks what to share itself, through its portal,
+    /// as on Wayland.
+    fn portal() -> bool {
+        #[cfg(target_os = "linux")]
+        return capturer(DesktopCaptureSourceType::Generic).is_some();
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+
+    /// The screens, then the windows, there are to share; none where the
+    /// desktop asks itself, as on Wayland, where [share] is given none.
+    pub fn sources() -> Vec<Source> {
+        if portal() {
+            return Vec::new();
+        }
+        let mut found = Vec::new();
+        for window in [false, true] {
+            let Some(capturer) = capturer(kind(window)) else { continue };
+            for source in capturer.get_source_list() {
+                let title = source.title();
+                // Windows with no title are rarely what's meant: tool tips, helpers.
+                if window && title.trim().is_empty() {
+                    continue;
+                }
+                found.push(Source { window, id: source.id(), title });
+            }
+        }
+        found
+    }
+
+    /// A picture of `source` as it is, at most `longest` pixels on its
+    /// longer side, as a PNG; none when it's gone or shows nothing.
+    pub fn thumbnail(source: &Source, longest: u32) -> Option<Vec<u8>> {
+        let mut capturer = capturer(kind(source.window))?;
+        let picked = capturer.get_source_list().into_iter().find(|s| s.id() == source.id)?;
+        let shot: Arc<Mutex<Option<image::RgbaImage>>> = Arc::default();
+        let into = shot.clone();
+        capturer.start_capture(Some(picked), move |result| {
+            let Ok(frame) = result else { return };
+            let (width, height) = (frame.width(), frame.height());
+            if width <= 0 || height <= 0 {
+                return;
+            }
+            let (width, height, stride) = (width as u32, height as u32, frame.stride() as usize);
+            let data = frame.data();
+            let mut rgba = Vec::with_capacity((width * height * 4) as usize);
+            for row in 0..height as usize {
+                let Some(line) = data.get(row * stride..row * stride + width as usize * 4) else { return };
+                for bgra in line.as_chunks::<4>().0 {
+                    rgba.extend_from_slice(&[bgra[2], bgra[1], bgra[0], 255]);
+                }
+            }
+            *into.lock().unwrap() = image::RgbaImage::from_raw(width, height, rgba);
+        });
+        // The first may not come at once, as a window's being found.
+        for _ in 0..10 {
+            capturer.capture_frame();
+            if shot.lock().unwrap().is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        let full = shot.lock().unwrap().take()?;
+        let scale = f64::min(1.0, longest as f64 / full.width().max(full.height()) as f64);
+        let (w, h) = (
+            ((full.width() as f64 * scale) as u32).max(1),
+            ((full.height() as f64 * scale) as u32).max(1),
+        );
+        let small = image::imageops::thumbnail(&full, w, h);
+        let mut png = Vec::new();
+        small.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+        Some(png)
+    }
+
+    /// Starts capturing the screen into `feed`: `source`, or on Wayland,
+    /// where it's none, what the desktop asks to share first, which needs
+    /// GLib's main loop running, as Flutter's GTK runs it; none elsewhere
+    /// is the first screen. `on_event` hears when it starts and ends.
+    pub fn share(
+        feed: Feed,
+        source: Option<Source>,
+        on_event: impl FnMut(Event) + Send + 'static,
+    ) -> Result<Sharing> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
         let (made, made_rx) = std::sync::mpsc::channel::<Result<()>>();
         let thread = std::thread::Builder::new()
             .name("screen".into())
             .spawn(move || {
+                if let Some(wanted) = source {
+                    let found = capturer(kind(wanted.window)).and_then(|capturer| {
+                        let source = capturer.get_source_list().into_iter().find(|s| s.id() == wanted.id)?;
+                        Some((capturer, source))
+                    });
+                    let Some((capturer, source)) = found else {
+                        let what = if wanted.window { "That window" } else { "That screen" };
+                        let _ = made.send(Err(Error::Media(format!("{what} isn't there any more"))));
+                        return;
+                    };
+                    let _ = made.send(Ok(()));
+                    return capture(capturer, Some(source), feed, stopping, on_event);
+                }
                 // On Wayland anything, through the portal; on X11 and Windows a screen.
                 #[cfg(any(target_os = "macos", target_os = "linux"))]
                 let generic = capturer(DesktopCaptureSourceType::Generic);
                 // Windows has no portal: only screens and windows.
                 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
                 let generic = None;
-                let (mut capturer, source) = match generic {
+                let (capturer, source) = match generic {
                     Some(capturer) => (capturer, None),
                     None => match capturer(DesktopCaptureSourceType::Screen) {
                         Some(capturer) => {
@@ -243,48 +350,7 @@ mod desktop {
                     },
                 };
                 let _ = made.send(Ok(()));
-                // The callback runs within capture_frame, on this thread.
-                let outcome = Arc::new(Mutex::new((0u64, false)));
-                let seen = outcome.clone();
-                capturer.start_capture(source, move |result| match result {
-                    Ok(frame) => {
-                        let (width, height) = (frame.width(), frame.height());
-                        if width <= 0 || height <= 0 {
-                            return;
-                        }
-                        let (width, height) = (width as u32, height as u32);
-                        let buffer = super::to_i420(frame.data(), width, height, frame.stride(), super::Order::Bgra);
-                        feed.push(crate::camera::frame(buffer, 0));
-                        seen.lock().unwrap().0 += 1;
-                    }
-                    // Not yet, as while the portal is asking.
-                    Err(CaptureError::Temporary) => {}
-                    Err(CaptureError::Permanent) => seen.lock().unwrap().1 = true,
-                });
-                let tick = Duration::from_secs(1) / FPS;
-                let mut next = Instant::now();
-                let mut started = false;
-                while !stopping.load(Ordering::Relaxed) {
-                    capturer.capture_frame();
-                    let (frames, ended) = *outcome.lock().unwrap();
-                    if ended {
-                        tracing::info!(frames, "screen sharing ended");
-                        on_event(Event::Ended);
-                        return;
-                    }
-                    if !started && frames > 0 {
-                        started = true;
-                        tracing::info!("screen shared");
-                        on_event(Event::Started);
-                    }
-                    next += tick;
-                    let now = Instant::now();
-                    match next.checked_duration_since(now) {
-                        Some(wait) => std::thread::sleep(wait),
-                        // Behind: no catching up.
-                        None => next = now,
-                    }
-                }
+                capture(capturer, source, feed, stopping, on_event);
             })
             .map_err(|e| Error::Media(format!("can't share the screen: {e}")))?;
         let sharing = Sharing { stop, thread: Some(thread) };
@@ -292,6 +358,58 @@ mod desktop {
             Ok(Ok(())) => Ok(sharing),
             Ok(Err(e)) => Err(e),
             Err(_) => Err(Error::Media("can't share the screen".into())),
+        }
+    }
+
+    /// Captures `source` into `feed` at [FPS] until `stopping`.
+    fn capture(
+        mut capturer: DesktopCapturer,
+        source: Option<livekit::webrtc::desktop_capturer::CaptureSource>,
+        feed: Feed,
+        stopping: Arc<AtomicBool>,
+        mut on_event: impl FnMut(Event),
+    ) {
+        // The callback runs within capture_frame, on this thread.
+        let outcome = Arc::new(Mutex::new((0u64, false)));
+        let seen = outcome.clone();
+        capturer.start_capture(source, move |result| match result {
+            Ok(frame) => {
+                let (width, height) = (frame.width(), frame.height());
+                if width <= 0 || height <= 0 {
+                    return;
+                }
+                let (width, height) = (width as u32, height as u32);
+                let buffer = super::to_i420(frame.data(), width, height, frame.stride(), super::Order::Bgra);
+                feed.push(crate::camera::frame(buffer, 0));
+                seen.lock().unwrap().0 += 1;
+            }
+            // Not yet, as while the portal is asking.
+            Err(CaptureError::Temporary) => {}
+            Err(CaptureError::Permanent) => seen.lock().unwrap().1 = true,
+        });
+        let tick = Duration::from_secs(1) / FPS;
+        let mut next = Instant::now();
+        let mut started = false;
+        while !stopping.load(Ordering::Relaxed) {
+            capturer.capture_frame();
+            let (frames, ended) = *outcome.lock().unwrap();
+            if ended {
+                tracing::info!(frames, "screen sharing ended");
+                on_event(Event::Ended);
+                return;
+            }
+            if !started && frames > 0 {
+                started = true;
+                tracing::info!("screen shared");
+                on_event(Event::Started);
+            }
+            next += tick;
+            let now = Instant::now();
+            match next.checked_duration_since(now) {
+                Some(wait) => std::thread::sleep(wait),
+                // Behind: no catching up.
+                None => next = now,
+            }
         }
     }
 }
