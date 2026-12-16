@@ -15244,6 +15244,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Moved to your other device'**
   String get callMovedToOtherDevice;
+
+  /// Heading above the choice of what is shown behind you on camera
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get cameraBackground;
+
+  /// Camera background choice: what is really there
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get cameraBackgroundNone;
+
+  /// Camera background choice: what is behind you, blurred
+  ///
+  /// In en, this message translates to:
+  /// **'Blur'**
+  String get cameraBackgroundBlur;
+
+  /// A built-in camera background: a purple to orange gradient
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk'**
+  String get cameraBackgroundDusk;
+
+  /// A built-in camera background: a blue-green gradient
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get cameraBackgroundOcean;
+
+  /// A built-in camera background: a green gradient
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get cameraBackgroundForest;
+
+  /// A built-in camera background: a soft grey gradient
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get cameraBackgroundStudio;
+
+  /// Camera background choice: a picture you pick
+  ///
+  /// In en, this message translates to:
+  /// **'Your own'**
+  String get cameraBackgroundOwn;
+
+  /// Under the camera background choices
+  ///
+  /// In en, this message translates to:
+  /// **'Done on this device: nothing behind you leaves it.'**
+  String get cameraBackgroundHint;
+
+  /// When the camera background could not be applied
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use that background: {reason}'**
+  String couldntUseThatBackground(Object reason);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

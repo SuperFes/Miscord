@@ -13,7 +13,7 @@ import 'soundboard.dart';
 import 'tray.dart' show AppWindow;
 import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
-import 'rust/api/camera.dart' show CameraDevice;
+import 'rust/api/camera.dart' show CameraBackground, CameraDevice;
 import 'rust/api/screen.dart' as screen;
 import 'rust/api/screen.dart'
     show
@@ -56,6 +56,7 @@ class VoicePrefs {
     this.attenuateOthers = true,
     this.attenuateMe = false,
     this.camera,
+    this.cameraBackground = 'none',
     this.joinOnOpen = false,
   });
 
@@ -99,6 +100,19 @@ class VoicePrefs {
   /// The camera to film with; null for the first there is.
   final String? camera;
 
+  /// What's behind us on camera: `none`, `blur`, `builtin:<name>` (one of
+  /// the pictures that come with Miscord) or `picture:<path>` (our own,
+  /// copied into Miscord's files).
+  final String cameraBackground;
+
+  /// [cameraBackground] as the core takes it.
+  CameraBackground get background => switch (cameraBackground) {
+    'blur' => const CameraBackground.blur(),
+    final b when b.startsWith('builtin:') => CameraBackground.builtIn(name: b.substring(8)),
+    final b when b.startsWith('picture:') => CameraBackground.picture(path: b.substring(8)),
+    _ => const CameraBackground.none(),
+  };
+
   /// Opening a voice channel joins its call, as on Discord; otherwise its
   /// Join button does.
   final bool joinOnOpen;
@@ -139,6 +153,7 @@ class VoicePrefs {
     bool? attenuateOthers,
     bool? attenuateMe,
     String? Function()? camera,
+    String? cameraBackground,
     bool? joinOnOpen,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
@@ -158,6 +173,7 @@ class VoicePrefs {
     attenuateOthers: attenuateOthers ?? this.attenuateOthers,
     attenuateMe: attenuateMe ?? this.attenuateMe,
     camera: camera == null ? this.camera : camera(),
+    cameraBackground: cameraBackground ?? this.cameraBackground,
     joinOnOpen: joinOnOpen ?? this.joinOnOpen,
   );
 
@@ -179,6 +195,7 @@ class VoicePrefs {
     'attenuate_others': attenuateOthers,
     'attenuate_me': attenuateMe,
     'camera': camera,
+    'camera_background': cameraBackground,
     'join_on_open': joinOnOpen,
   };
 
@@ -203,6 +220,7 @@ class VoicePrefs {
       attenuateOthers: json['attenuate_others'] as bool? ?? d.attenuateOthers,
       attenuateMe: json['attenuate_me'] as bool? ?? d.attenuateMe,
       camera: json['camera'] as String?,
+      cameraBackground: json['camera_background'] as String? ?? d.cameraBackground,
       joinOnOpen: json['join_on_open'] as bool? ?? d.joinOnOpen,
     );
   }
@@ -231,6 +249,12 @@ abstract interface class VoiceBackend {
 
   /// Sends the camera in the call we're in, or takes it out.
   Future<void> setCamera(bool on);
+
+  /// Puts [background] behind us on camera, in our view and the call's.
+  Future<void> setCameraBackground(CameraBackground background);
+
+  /// A built-in background, small, as a PNG.
+  Future<Uint8List?> backgroundPreview(String name);
 
   /// Captures [source], from [shareSources], or on Wayland and Android,
   /// with none, the screen once it's picked there, hearing when that starts
@@ -330,6 +354,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setCamera(bool on) => client.setCamera(sending: on);
+
+  @override
+  Future<void> setCameraBackground(CameraBackground background) => camera.setCameraBackground(background: background);
+
+  @override
+  Future<Uint8List?> backgroundPreview(String name) => camera.cameraBackgroundPreview(name: name);
 
   // Android shares with MediaProjection, in the app; the core only shows
   // and sends it.
@@ -641,6 +671,7 @@ class Voice extends ChangeNotifier {
       if (prefs.getString(_prefsKey) case final json?) {
         _prefs = VoicePrefs.fromJson(jsonDecode(json) as Map<String, Object?>);
       }
+      if (_prefs.cameraBackground != 'none') unawaited(_putBackground());
       if (prefs.getString(_peopleKey) case final json?) {
         _people = {
           for (final MapEntry(:key, :value) in (jsonDecode(json) as Map<String, Object?>).entries)
@@ -917,7 +948,9 @@ class Voice extends ChangeNotifier {
   Future<void> setPrefs(VoicePrefs prefs) async {
     if (prefs == _prefs) return;
     final otherCamera = prefs.camera != _prefs.camera;
+    final otherBackground = prefs.cameraBackground != _prefs.cameraBackground;
     _prefs = prefs;
+    if (otherBackground) unawaited(_putBackground());
     if (otherCamera && _cameraUsers.isNotEmpty) unawaited(_film());
     _pushToTalkChanged();
     notifyListeners();
@@ -1069,6 +1102,38 @@ class Voice extends ChangeNotifier {
 
   /// The cameras there are.
   Future<List<CameraDevice>> cameras() => _backend.cameras();
+
+  /// The pictures that come with Miscord to put behind us on camera, as
+  /// the core draws them (camera_backdrop.rs's BUILT_IN).
+  static const builtInBackgrounds = ['dusk', 'ocean', 'forest', 'studio'];
+
+  /// A built-in background, small, to pick it by.
+  Future<Uint8List?> backgroundPreview(String name) async {
+    try {
+      return await _backend.backgroundPreview(name);
+    } catch (e) {
+      debugPrint('background preview: $e');
+      return null;
+    }
+  }
+
+  String? _backgroundError;
+
+  /// Why the camera's background couldn't be put there, as a picture
+  /// that's gone.
+  String? get backgroundError => _backgroundError;
+
+  Future<void> _putBackground() async {
+    final wanted = _prefs.cameraBackground;
+    try {
+      await _backend.setCameraBackground(_prefs.background);
+      if (wanted == _prefs.cameraBackground) _backgroundError = null;
+    } catch (e) {
+      if (wanted != _prefs.cameraBackground) return;
+      _backgroundError = _reason(e);
+    }
+    notifyListeners();
+  }
 
   /// Films with the chosen camera; false, with [cameraError], when it can't.
   Future<bool> _film() async {

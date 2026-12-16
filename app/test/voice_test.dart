@@ -86,6 +86,12 @@ class _FakeBackend implements VoiceBackend {
   Future<Uint8List?> shareSourcePicture(ShareSource source) async => null;
 
   @override
+  Future<void> setCameraBackground(CameraBackground background) async => log.add('background $background');
+
+  @override
+  Future<Uint8List?> backgroundPreview(String name) async => null;
+
+  @override
   void stopCapturingScreen() => log.add('stop capturing');
 
   @override
@@ -896,9 +902,9 @@ void main() {
                 children: [
                   const VoiceChannelCard(roomId: '!vox', name: 'Vox'),
                   ListenableBuilder(
-                  listenable: voice,
-                  builder: (_, _) => VoicePanel(voice: voice, channelName: 'Vox'),
-                ),
+                    listenable: voice,
+                    builder: (_, _) => VoicePanel(voice: voice, channelName: 'Vox'),
+                  ),
                 ],
               ),
             ),

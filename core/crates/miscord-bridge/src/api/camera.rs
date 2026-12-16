@@ -79,3 +79,50 @@ pub fn stop_camera() {
 pub fn show_camera(view: u64, sizes: StreamSink<VideoSize>) {
     crate::video::show_own(&CAMERA, view, sizes);
 }
+
+/// What's put behind us on camera.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CameraBackground {
+    /// What's there, as it is.
+    None,
+    Blur,
+    /// One of [camera_backgrounds], by name.
+    BuiltIn { name: String },
+    /// A picture of our own, from its file.
+    Picture { path: String },
+}
+
+/// The pictures that come with Miscord, by name, for
+/// [CameraBackground::BuiltIn].
+#[frb(sync)]
+pub fn camera_backgrounds() -> Vec<String> {
+    miscord_core::camera_backdrop::BUILT_IN.iter().map(|n| n.to_string()).collect()
+}
+
+/// Puts `background` behind us on camera from the next frame, in what we
+/// see and what the call gets.
+pub async fn set_camera_background(background: CameraBackground) -> anyhow::Result<()> {
+    use miscord_core::camera_backdrop::{Backdrop, built_in, picture};
+    use std::sync::Arc;
+    let backdrop = match background {
+        CameraBackground::None => None,
+        CameraBackground::Blur => Some(Backdrop::Blur),
+        CameraBackground::BuiltIn { name } => Some(Backdrop::Picture(Arc::new(
+            built_in(&name).ok_or_else(|| anyhow::anyhow!("There's no background called {name}"))?,
+        ))),
+        CameraBackground::Picture { path } => {
+            let read = tokio::task::spawn_blocking(move || picture(std::path::Path::new(&path))).await??;
+            Some(Backdrop::Picture(Arc::new(read)))
+        }
+    };
+    CAMERA.set_backdrop(backdrop);
+    Ok(())
+}
+
+/// A small picture of `background` as it looks, a PNG, for picking one.
+pub async fn camera_background_preview(name: String) -> Option<Vec<u8>> {
+    tokio::task::spawn_blocking(move || miscord_core::camera_backdrop::built_in_preview(&name))
+        .await
+        .ok()
+        .flatten()
+}

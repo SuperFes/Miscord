@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# Telling us from what's behind us on camera, to blur it or put a picture
+# there: MediaPipe's selfie segmentation, run in pure Rust on every system.
+tract-onnx = "0.23"
 miscord-model.workspace = true
 matrix-sdk.workspace = true
 matrix-sdk-ui.workspace = true

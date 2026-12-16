@@ -12742,5 +12742,50 @@
   "callMovedToOtherDevice": "Moved to your other device",
   "@callMovedToOtherDevice": {
     "description": "Call bar after another of our devices joined the call and this one left it"
+  },
+  "cameraBackground": "Background",
+  "@cameraBackground": {
+    "description": "Heading above the choice of what is shown behind you on camera"
+  },
+  "cameraBackgroundNone": "None",
+  "@cameraBackgroundNone": {
+    "description": "Camera background choice: what is really there"
+  },
+  "cameraBackgroundBlur": "Blur",
+  "@cameraBackgroundBlur": {
+    "description": "Camera background choice: what is behind you, blurred"
+  },
+  "cameraBackgroundDusk": "Dusk",
+  "@cameraBackgroundDusk": {
+    "description": "A built-in camera background: a purple to orange gradient"
+  },
+  "cameraBackgroundOcean": "Ocean",
+  "@cameraBackgroundOcean": {
+    "description": "A built-in camera background: a blue-green gradient"
+  },
+  "cameraBackgroundForest": "Forest",
+  "@cameraBackgroundForest": {
+    "description": "A built-in camera background: a green gradient"
+  },
+  "cameraBackgroundStudio": "Studio",
+  "@cameraBackgroundStudio": {
+    "description": "A built-in camera background: a soft grey gradient"
+  },
+  "cameraBackgroundOwn": "Your own",
+  "@cameraBackgroundOwn": {
+    "description": "Camera background choice: a picture you pick"
+  },
+  "cameraBackgroundHint": "Done on this device: nothing behind you leaves it.",
+  "@cameraBackgroundHint": {
+    "description": "Under the camera background choices"
+  },
+  "couldntUseThatBackground": "Couldn't use that background: {reason}",
+  "@couldntUseThatBackground": {
+    "description": "When the camera background could not be applied",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
   }
 }

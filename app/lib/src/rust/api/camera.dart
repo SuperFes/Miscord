@@ -7,8 +7,10 @@ import '../frb_generated.dart';
 import 'calls.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+part 'camera.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
 
 /// The cameras there are; on Android the app asks Camera2 instead.
 Future<List<CameraDevice>> cameras() =>
@@ -26,6 +28,39 @@ void stopCamera() => RustLib.instance.api.crateApiCameraStopCamera();
 /// showed. `sizes` hears its frames' size whenever it changes.
 Stream<VideoSize> showCamera({required BigInt view}) =>
     RustLib.instance.api.crateApiCameraShowCamera(view: view);
+
+/// The pictures that come with Miscord, by name, for
+/// [CameraBackground::BuiltIn].
+List<String> cameraBackgrounds() =>
+    RustLib.instance.api.crateApiCameraCameraBackgrounds();
+
+/// Puts `background` behind us on camera from the next frame, in what we
+/// see and what the call gets.
+Future<void> setCameraBackground({required CameraBackground background}) =>
+    RustLib.instance.api.crateApiCameraSetCameraBackground(
+      background: background,
+    );
+
+/// A small picture of `background` as it looks, a PNG, for picking one.
+Future<Uint8List?> cameraBackgroundPreview({required String name}) =>
+    RustLib.instance.api.crateApiCameraCameraBackgroundPreview(name: name);
+
+@freezed
+sealed class CameraBackground with _$CameraBackground {
+  const CameraBackground._();
+
+  /// What's there, as it is.
+  const factory CameraBackground.none() = CameraBackground_None;
+  const factory CameraBackground.blur() = CameraBackground_Blur;
+
+  /// One of [camera_backgrounds], by name.
+  const factory CameraBackground.builtIn({required String name}) =
+      CameraBackground_BuiltIn;
+
+  /// A picture of our own, from its file.
+  const factory CameraBackground.picture({required String path}) =
+      CameraBackground_Picture;
+}
 
 /// A camera to pick.
 class CameraDevice {

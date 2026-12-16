@@ -24,6 +24,8 @@ struct Shared {
     next: AtomicU64,
     /// The latest frame's size.
     size: Mutex<Option<(u32, u32)>>,
+    /// What's put behind us, on the camera's feed.
+    backdrop: Mutex<Option<crate::camera_backdrop::Backdropper>>,
 }
 
 /// Where the camera's frames go: everything watching it, such as our own
@@ -53,9 +55,17 @@ impl Feed {
     /// those who start watching get a picture.
     pub fn push_ref(&self, frame: &CameraFrame) {
         *self.0.size.lock().unwrap() = Some((frame.buffer.width(), frame.buffer.height()));
+        let changed = self.0.backdrop.lock().unwrap().as_mut().and_then(|b| b.apply(frame));
+        let frame = changed.as_ref().unwrap_or(frame);
         for (_, watcher) in self.0.watchers.lock().unwrap().iter_mut() {
             watcher(frame);
         }
+    }
+
+    /// Puts `backdrop` behind us in every frame from now on, for us and
+    /// the call alike; none shows what's there.
+    pub fn set_backdrop(&self, backdrop: Option<crate::camera_backdrop::Backdrop>) {
+        *self.0.backdrop.lock().unwrap() = backdrop.map(crate::camera_backdrop::Backdropper::new);
     }
 
     /// Hands every frame to `on_frame` until the [FeedWatch] is dropped.

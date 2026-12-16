@@ -34,6 +34,7 @@ pub mod calendar_feeds;
 pub mod call_links;
 pub mod call_video;
 pub mod camera;
+pub mod camera_backdrop;
 pub mod screen;
 pub mod cadence;
 pub mod vip;

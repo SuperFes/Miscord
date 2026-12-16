@@ -2719,6 +2719,12 @@ class _NoVoice implements VoiceBackend {
   Future<Uint8List?> shareSourcePicture(ShareSource source) async => null;
 
   @override
+  Future<void> setCameraBackground(CameraBackground background) async {}
+
+  @override
+  Future<Uint8List?> backgroundPreview(String name) async => null;
+
+  @override
   void stopCapturingScreen() {}
 
   @override

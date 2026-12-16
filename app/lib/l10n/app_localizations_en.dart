@@ -9604,4 +9604,37 @@ class LEn extends L {
 
   @override
   String get callMovedToOtherDevice => 'Moved to your other device';
+
+  @override
+  String get cameraBackground => 'Background';
+
+  @override
+  String get cameraBackgroundNone => 'None';
+
+  @override
+  String get cameraBackgroundBlur => 'Blur';
+
+  @override
+  String get cameraBackgroundDusk => 'Dusk';
+
+  @override
+  String get cameraBackgroundOcean => 'Ocean';
+
+  @override
+  String get cameraBackgroundForest => 'Forest';
+
+  @override
+  String get cameraBackgroundStudio => 'Studio';
+
+  @override
+  String get cameraBackgroundOwn => 'Your own';
+
+  @override
+  String get cameraBackgroundHint =>
+      'Done on this device: nothing behind you leaves it.';
+
+  @override
+  String couldntUseThatBackground(Object reason) {
+    return 'Couldn\'t use that background: $reason';
+  }
 }

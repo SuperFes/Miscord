@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/calls.dart';
 import '../widgets/fit_segments.dart';
 import '../rust/api/camera.dart' show CameraDevice;
+import '../widgets/camera_background_picker.dart';
 import '../theme.dart';
 import '../voice.dart';
 import '../widgets/call_video.dart';
@@ -597,6 +598,8 @@ class _VideoSettingsState extends State<_VideoSettings> {
           onPressed: cameras == null || cameras.isEmpty ? null : () => _test(!_testing),
           child: Text(_testing ? context.l.stopVideoTest : context.l.testVideo),
         ),
+        const SizedBox(height: 20),
+        CameraBackgroundPicker(voice: voice),
       ],
     );
   }

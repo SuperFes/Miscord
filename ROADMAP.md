@@ -594,7 +594,7 @@ one window on the desktop, and bots with buttons.
       with the camera's preview before answering
 - [x] Android's camera kept going in the background (a camera-type
       foreground service), as the microphone is
-- [ ] Background blur and virtual backgrounds, done on the device (a
+- [x] Background blur and virtual backgrounds, done on the device (a
       person-segmentation model), with a few pictures and your own
 - [x] Move a call to another device: answer on the phone what the desktop
       is in, and the desktop leaves quietly, nobody seeing you drop

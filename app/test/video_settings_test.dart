@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:miscord/src/screens/voice_settings.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/widgets/call_video.dart';
+import 'package:miscord/src/widgets/camera_background_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Backend extends Fake implements VoiceBackend {
@@ -36,6 +38,12 @@ class _Backend extends Fake implements VoiceBackend {
 
   @override
   Future<void> listenTo(List<String> roomIds) async {}
+
+  @override
+  Future<void> setCameraBackground(CameraBackground background) async => log.add('background $background');
+
+  @override
+  Future<Uint8List?> backgroundPreview(String name) async => null;
 }
 
 class _Mic implements MicListener {
@@ -102,5 +110,57 @@ void main() {
     // Leaving the page lets the camera go.
     await tester.pumpWidget(const SizedBox());
     expect(backend.log.last, 'stop filming');
+  });
+
+  testWidgets('what\'s behind us on camera is picked in Voice & Video: blurred, a picture, our own, or nothing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (_, _) => CameraBackgroundPicker(voice: voice, pickOwn: () async => '/kept/own.png'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(voice.prefs.cameraBackground, 'none');
+
+    await tester.tap(find.byTooltip('Blur'));
+    await tester.pump();
+    expect(voice.prefs.cameraBackground, 'blur');
+    expect(backend.log.last, 'background ${const CameraBackground.blur()}');
+
+    await tester.tap(find.byTooltip('Ocean'));
+    await tester.pump();
+    expect(backend.log.last, 'background ${const CameraBackground.builtIn(name: 'ocean')}');
+
+    await tester.tap(find.byTooltip('Your own'));
+    await tester.pump();
+    expect(voice.prefs.cameraBackground, 'picture:/kept/own.png');
+    expect(backend.log.last, 'background ${const CameraBackground.picture(path: '/kept/own.png')}');
+
+    await tester.tap(find.byTooltip('None'));
+    await tester.pump();
+    expect(backend.log.last, 'background ${const CameraBackground.none()}');
+    expect(VoicePrefs.fromJson(voice.prefs.toJson()).cameraBackground, 'none', reason: 'kept as it was set');
+  });
+
+  test('a background set before goes behind us as Miscord starts', () async {
+    SharedPreferences.setMockInitialValues({'voice.settings': '{"camera_background": "builtin:dusk"}'});
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    await pumpEventQueue();
+    expect(backend.log, ['background ${const CameraBackground.builtIn(name: 'dusk')}']);
   });
 }
