@@ -2391,6 +2391,15 @@ impl Session {
             () = self.room_updates() => {}
             () = self.retry_hierarchies() => {}
             () = self.room_state_filled() => {}
+            () = self.read_here() => {}
+        }
+    }
+
+    /// A room read here shows as read at once; see [`crate::read_here`].
+    async fn read_here(&self) {
+        loop {
+            crate::read_here::CHANGED.notified().await;
+            self.refresh_servers().await;
         }
     }
 

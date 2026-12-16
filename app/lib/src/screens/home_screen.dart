@@ -593,6 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
+      _threadsOfRead();
       _acceptAnswers(list.invites);
       _badge.show(badgeCount(list) + _othersMentions);
       _showTray();
@@ -1682,7 +1683,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Changes when a room is read or written in, for Unreads to look again.
-  int get _unreadKey => Object.hashAll([for (final (id, u) in _unreadRooms) (id, u.notifications, u.hasUnread)]);
+  int get _unreadKey =>
+      Object.hashAll([for (final (id, u) in _unreadRooms) (id, u.notifications, u.highlights, u.hasUnread)]);
+
+  /// Rooms unread at the last list, to tell which have been read since.
+  var _wereUnread = <String>{};
+
+  /// A room read since the last list (here or on another device) has its
+  /// followed threads' reads looked at again, which otherwise wait for the
+  /// channel to be opened. The open one keeps showing what came in while
+  /// it was on screen, as it does.
+  void _threadsOfRead() {
+    final now = {for (final (id, _) in _unreadRooms) id};
+    for (final id in _wereUnread.difference(now)) {
+      if (id != _room?.roomId) _followed?.roomRead(id);
+    }
+    _wereUnread = now;
+  }
 
   void _openMention(Mention m) => _openMessage(m.message);
 
@@ -3032,7 +3049,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                           : {..._channelsOf(room.roomId).map((c) => c.roomId)},
                                       scope: room.roomId == _allMentions ? null : _roomName(room.roomId),
                                       place: _mentionPlace,
-                                      refreshKey: _unreadMentions,
+                                      // Any room read or newly mentioned in, not
+                                      // only the total changing: a read and a new
+                                      // mention at once leave the total as it was.
+                                      refreshKey: Object.hash(_unreadMentions, _unreadKey),
                                       onOpen: _openMention,
                                       onBack: back,
                                     )

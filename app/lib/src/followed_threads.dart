@@ -58,6 +58,10 @@ class FollowedThreads extends ChangeNotifier {
   /// open so both agree.
   ThreadReads readsFor(String roomId) => _rooms.putIfAbsent(roomId, () => _Room(this, roomId)).reads;
 
+  /// `roomId` was read, here or on another device: its threads' reads
+  /// are looked at again, if they've been loaded.
+  void roomRead(String roomId) => _rooms[roomId]?.reads.reload();
+
   /// The followed threads in `roomId` with a reply lately, newest first.
   List<FollowedThread> of(String roomId) {
     final roots = _follows[roomId];

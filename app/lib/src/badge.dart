@@ -16,6 +16,8 @@ int badgeCount(ServerList list) {
     n += s.unread.highlights;
   }
   for (final dm in list.directMessages) {
+    // A muted DM shows no count in the list, so none here either.
+    if (dm.notify == NotifyLevel.mute) continue;
     n += dm.unread.notifications > dm.unread.highlights ? dm.unread.notifications : dm.unread.highlights;
   }
   for (final r in list.orphans) {

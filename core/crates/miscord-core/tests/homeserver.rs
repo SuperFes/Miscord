@@ -796,6 +796,60 @@ async fn reading_a_channel_clears_thread_replies_too() {
     .await;
 }
 
+/// Marking a room read shows at once, before sync brings our receipt back,
+/// and clears a room whose newest message is a thread reply, from the
+/// room's menu too, without opening it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_shows_at_once_and_reaches_past_thread_replies() {
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::message::Relation;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "atonce").await;
+    let friend = register(&hs, "threader").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "at once", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let unread = |list: &ServerList| {
+        list.orphans
+            .iter()
+            .find(|r| r.room_id == shared.as_str())
+            .map(|r| (r.unread.has_unread, r.unread.notifications))
+    };
+
+    let root = room.send(RoomMessageEventContent::text_plain("start here")).await.unwrap().response.event_id;
+    let mut reply = RoomMessageEventContent::text_plain("newest, in a thread")
+        .add_mentions(matrix_sdk::ruma::events::Mentions::with_user_ids([owner.user_id().unwrap().to_owned()]));
+    reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+    room.send(reply).await.unwrap();
+    wait_for(&session, "the room unread", |list| unread(list).is_some_and(|(has, _)| has)).await;
+
+    session.mark_read(shared.as_str()).await.unwrap();
+    // No waiting for sync: the list says so as marking returns.
+    assert_eq!(unread(&session.servers().borrow()), Some((false, 0)), "read at once");
+    // And once sync's brought our receipts back, the room's own count
+    // agrees: the thread reply newest took a receipt on the channel's
+    // newest message as well.
+    let ours = session.client().get_room(&shared).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while ours.num_unread_messages() > 0 {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("matrix-sdk's own count at zero");
+    wait_for(&session, "the room still read", |list| unread(list) == Some((false, 0))).await;
+    assert!(session.unreads().await.iter().all(|u| u.room_id != shared.as_str()), "not in Catch up");
+
+    // Something new after it: unread again.
+    room.send(RoomMessageEventContent::text_plain("one more")).await.unwrap();
+    wait_for(&session, "the room unread again", |list| unread(list).is_some_and(|(has, _)| has)).await;
+}
+
 /// Emoji we use are counted in Element's account data, the last used first,
 /// on every device of ours, whatever it last saw.
 #[tokio::test(flavor = "multi_thread")]

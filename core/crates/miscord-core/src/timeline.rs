@@ -2184,6 +2184,8 @@ impl RoomTimeline {
         // is our own, never seen by others, so it moves whatever the privacy.
         if sent.is_ok() {
             use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
+            // Read: every count shows it now, not once sync brings it back.
+            crate::read_here::mark(room);
             sent = room.send_single_receipt(ReceiptType::FullyRead, ReceiptThread::Unthreaded, newest).await;
         }
         sent.map_err(|e| Error::Timeline(e.to_string()))

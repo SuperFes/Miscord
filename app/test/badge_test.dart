@@ -17,7 +17,18 @@ void main() {
       servers: const [],
       // A group room's ordinary messages don't count, its mentions do.
       orphans: [_room('!group', _unread(9, 1))],
-      directMessages: [_room('!dm', _unread(3, 0)), _room('!quiet', _unread(0, 0))],
+      directMessages: [
+        _room('!dm', _unread(3, 0)),
+        _room('!quiet', _unread(0, 0)),
+        // Muted: the list shows no count for it, so neither does the badge.
+        RoomSummary(
+          roomId: '!muted',
+          unread: _unread(4, 0),
+          notify: NotifyLevel.mute,
+          memberCount: BigInt.two,
+          pinned: false,
+        ),
+      ],
       closedDirectMessages: const [],
       pinnedDms: const [],
       friends: const [],

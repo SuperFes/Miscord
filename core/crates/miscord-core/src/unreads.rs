@@ -123,7 +123,10 @@ fn edit_of(event: &TimelineEvent) -> Option<(String, String)> {
 
 /// Whether `room` belongs in the view at all.
 pub fn counts(room: &Room, level: NotifyLevel) -> bool {
-    !room.is_space() && level != NotifyLevel::Mute && (room.num_unread_messages() > 0 || room.is_marked_unread())
+    !room.is_space()
+        && level != NotifyLevel::Mute
+        && (room.num_unread_messages() > 0 || room.is_marked_unread())
+        && !crate::read_here::is_read(room)
 }
 
 /// `room`'s unread messages; `None` when it has none to show after all.

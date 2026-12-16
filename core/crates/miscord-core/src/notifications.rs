@@ -346,30 +346,54 @@ pub async fn mark_room_read(client: &Client, room: &Room, receipt: ReceiptType) 
     // whose events aren't loaded, the newest one sync told of (as the room
     // list shows it). Without either, nothing would be marked, and it would
     // stay unread however often it was read.
-    let in_memory = match client.event_cache() {
+    // And the newest that isn't in a thread: matrix-sdk counts a room's
+    // unread messages from receipts on those only, so with a thread reply
+    // newest, the room would stay unread after marking it (as the
+    // timeline's own marking does too).
+    let (in_memory, channel) = match client.event_cache() {
         Some(cache) => match cache.room(room.room_id()).await {
-            Ok((events, _drop)) => events
-                .rfind_map_event_in_memory_by(|event| event.event_id().map(ToOwned::to_owned))
-                .await
-                .ok()
-                .flatten(),
+            Ok((events, _drop)) => (
+                events
+                    .rfind_map_event_in_memory_by(|event| event.event_id().map(ToOwned::to_owned))
+                    .await
+                    .ok()
+                    .flatten(),
+                events
+                    .rfind_map_event_in_memory_by(|event| {
+                        let threaded = event
+                            .raw()
+                            .get_field::<serde_json::Value>("content")
+                            .ok()
+                            .flatten()
+                            .and_then(|c| c.pointer("/m.relates_to/rel_type")?.as_str().map(|t| t == "m.thread"))
+                            .unwrap_or(false);
+                        if threaded { None } else { event.event_id().map(ToOwned::to_owned) }
+                    })
+                    .await
+                    .ok()
+                    .flatten(),
+            ),
             Err(e) => {
                 debug!(room = %room.room_id(), "no event cache for marking read: {e}");
-                None
+                (None, None)
             }
         },
-        None => None,
+        None => (None, None),
     };
     let latest: Option<OwnedEventId> = in_memory.or_else(|| room.latest_event().event_id());
     if latest.is_none() {
         warn!(room = %room.room_id(), "nothing to mark read up to");
     }
     if let Some(event_id) = latest {
-        room.send_single_receipt(receipt, ReceiptThread::Unthreaded, event_id.clone())
+        room.send_single_receipt(receipt.clone(), ReceiptThread::Unthreaded, event_id.clone())
             .await?;
+        if let Some(channel) = channel.filter(|c| *c != event_id) {
+            room.send_single_receipt(receipt, ReceiptThread::Main, channel).await?;
+        }
         // Where the "new" line goes, on all our devices: our own, never seen by others.
         room.send_single_receipt(ReceiptType::FullyRead, ReceiptThread::Unthreaded, event_id)
             .await?;
+        crate::read_here::mark(room);
     }
     Ok(())
 }

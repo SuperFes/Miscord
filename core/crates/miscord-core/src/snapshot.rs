@@ -200,6 +200,9 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         )
     };
     let notifications = message_notifications(notifications, room.num_unread_messages(), room.is_marked_unread());
+    // Read here a moment ago, before sync's caught up with it.
+    let read_here = crate::read_here::is_read(room);
+    let (notifications, highlights) = if read_here { (0, 0) } else { (notifications, highlights) };
     RoomSnapshot {
         room_id: room.room_id().to_string(),
         // DMs and small rooms often have no explicit name; use the computed one.
@@ -223,7 +226,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         unread: UnreadCounts {
             notifications,
             highlights,
-            has_unread: room.num_unread_messages() > 0 || room.is_marked_unread(),
+            has_unread: !read_here && (room.num_unread_messages() > 0 || room.is_marked_unread()),
         },
         notify: crate::notifications::room_level(settings, room).await,
         last_message: if dm { last_message(room).await } else { None },
