@@ -20,7 +20,7 @@
 //! us the same way: [`Rings`].
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -201,12 +201,42 @@ pub fn source_of(identity: &str, source: livekit::prelude::TrackSource) -> livek
     }
 }
 
-/// The chime for `identity` connecting to the call or leaving it: none for
-/// a Miscord listening for who speaks, as any does with the call's channel
-/// on screen, since nobody joined.
-fn chime(identity: &str, connected: bool) -> Option<crate::audio::Cue> {
-    use crate::audio::Cue;
-    (!is_listener(identity)).then_some(if connected { Cue::Joined } else { Cue::Left })
+/// Who's in the call, by person, for the chimes: one when someone comes or
+/// goes, not when a device of theirs does, so a call moved from someone's
+/// desktop to their phone is heard as nothing. None for a Miscord
+/// listening for who speaks, as any does with the call's channel on
+/// screen, since nobody joined.
+#[derive(Debug, Default)]
+struct Present(HashMap<String, usize>);
+
+impl Present {
+    /// `identity` connected: the chime, if they weren't here already.
+    fn connected(&mut self, identity: &str) -> Option<crate::audio::Cue> {
+        if is_listener(identity) {
+            return None;
+        }
+        let devices = self.0.entry(crate::audio::user_of(identity).to_owned()).or_default();
+        *devices += 1;
+        (*devices == 1).then_some(crate::audio::Cue::Joined)
+    }
+
+    /// `identity` left: the chime, if that was the last of them here.
+    fn disconnected(&mut self, identity: &str) -> Option<crate::audio::Cue> {
+        if is_listener(identity) {
+            return None;
+        }
+        let user = crate::audio::user_of(identity);
+        match self.0.get_mut(user) {
+            Some(devices) if *devices > 1 => {
+                *devices -= 1;
+                None
+            }
+            _ => {
+                self.0.remove(user);
+                Some(crate::audio::Cue::Left)
+            }
+        }
+    }
 }
 
 /// Watching a call we're not in for who's speaking, as Discord's sidebar
@@ -429,6 +459,16 @@ async fn membership_events(room: &Room) -> Vec<Value> {
 pub async fn call_members(room: &Room) -> Vec<CallMember> {
     let now = now_ms();
     membership_events(room).await.iter().filter_map(|json| call_member(json, now)).collect()
+}
+
+/// Whether membership event `json` is ours from another device that joined
+/// the call after we did at `joined` (ms): the call moved there, as when
+/// the phone answers what the desktop is in, and this device should go.
+/// A renewal of a device that was in before us keeps its `created_ts`, so
+/// two devices in the call at once never send each other away.
+fn moved_to_another_device(json: &Value, me: &str, own_device: &str, joined: u64, now: u64) -> bool {
+    json["sender"].as_str() == Some(me)
+        && call_member(json, now).is_some_and(|m| m.device.as_str() != own_device && m.joined > joined)
 }
 
 /// The first LiveKit JWT service a membership prefers.
@@ -1073,6 +1113,9 @@ pub struct Call {
     pub(crate) screen_sound: std::sync::Mutex<Option<crate::screen::SentSound>>,
     /// Why LiveKit ended the connection, once it has.
     ended_by: Arc<Mutex<Option<livekit::DisconnectReason>>>,
+    /// Another of our devices joined the call since we did: it's moved there.
+    moved: Arc<AtomicBool>,
+    moved_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
 }
 
 impl Call {
@@ -1267,6 +1310,24 @@ impl Call {
                 tasks.push(tokio::spawn(sharing.run()));
                 tasks.push(tokio::spawn(ask_for_missing_keys(room.clone(), device.clone(), sender.subscribe())));
             }
+            let moved = Arc::new(AtomicBool::new(false));
+            let moved_handler = {
+                let (moved, me, own) = (moved.clone(), user.to_string(), device.clone());
+                room.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncStateEvent>| {
+                    let moved = moved.clone();
+                    let (me, own) = (me.clone(), own.clone());
+                    async move {
+                        if event.get_field::<String>("type").ok().flatten().as_deref() != Some(MEMBER_EVENT) {
+                            return;
+                        }
+                        let Ok(json) = event.deserialize_as::<Value>() else { return };
+                        if moved_to_another_device(&json, &me, &own, created_ts, now_ms()) {
+                            info!("the call moved to another of our devices");
+                            moved.store(true, Ordering::SeqCst);
+                        }
+                    }
+                })
+            };
             Ok(Self {
                 room: room.clone(),
                 livekit,
@@ -1282,6 +1343,8 @@ impl Call {
                 screen: Default::default(),
                 screen_sound: Default::default(),
                 ended_by,
+                moved,
+                moved_handler: Some(moved_handler),
             })
         }
         .await;
@@ -1334,6 +1397,13 @@ impl Call {
                         | Reason::UserRejected
                 )
             )
+    }
+
+    /// Whether another of our devices joined the call since we did, as
+    /// when the phone answers what the desktop is in: this one should
+    /// leave, quietly, as the others still have us.
+    pub fn moved(&self) -> bool {
+        self.moved.load(Ordering::SeqCst)
     }
 
     /// Whether the call's media is end-to-end encrypted, as in an encrypted
@@ -1403,6 +1473,9 @@ impl Call {
         left(self.room.room_id().as_str());
         let client = self.room.client();
         if let Some(handle) = self.key_handler {
+            client.remove_event_handler(handle);
+        }
+        if let Some(handle) = self.moved_handler {
             client.remove_event_handler(handle);
         }
         let _ = self.livekit.close().await;
@@ -1917,7 +1990,9 @@ impl CallAudio {
             })
         };
         // Tracks that arrived before we started listening.
+        let mut present = Present::default();
         for participant in call.livekit.remote_participants().values() {
+            present.connected(&participant.identity().0);
             for publication in participant.track_publications().values() {
                 if let Some(RemoteTrack::Audio(track)) = publication.track() {
                     let identity = participant.identity().0;
@@ -1940,12 +2015,12 @@ impl CallAudio {
                         listening.push(listen(track, who, incoming.clone()));
                     }
                     Ok(RoomEvent::ParticipantConnected(p)) => {
-                        if let Some(cue) = chime(&p.identity().0, true) {
+                        if let Some(cue) = present.connected(&p.identity().0) {
                             incoming.lock().unwrap().cue(cue);
                         }
                     }
                     Ok(RoomEvent::ParticipantDisconnected(p)) => {
-                        if let Some(cue) = chime(&p.identity().0, false) {
+                        if let Some(cue) = present.disconnected(&p.identity().0) {
                             incoming.lock().unwrap().cue(cue);
                         }
                     }
@@ -2156,10 +2231,37 @@ mod tests {
     #[test]
     fn a_miscord_listening_for_speakers_makes_no_chime() {
         use crate::audio::Cue;
-        let listener = format!("@me:x:PHONE{}", super::LISTENING);
-        assert_eq!(super::chime(&listener, true), None, "a phone opening with the call on screen");
-        assert_eq!(super::chime(&listener, false), None);
-        assert_eq!(super::chime("@friend:x:LAPTOP", true), Some(Cue::Joined));
-        assert_eq!(super::chime("@friend:x:LAPTOP", false), Some(Cue::Left));
+        let listener = format!("@friend:x:PHONE{}", super::LISTENING);
+        let mut present = super::Present::default();
+        assert_eq!(present.connected(&listener), None, "a phone opening with the call on screen");
+        assert_eq!(present.disconnected(&listener), None);
+        assert_eq!(present.connected("@friend:x:LAPTOP"), Some(Cue::Joined));
+        assert_eq!(present.disconnected("@friend:x:LAPTOP"), Some(Cue::Left));
+    }
+
+    #[test]
+    fn a_call_moves_to_our_device_that_joins_after_us_never_one_already_in() {
+        let ours = |device: &str, created: u64| {
+            json!({ "sender": "@me:x", "content": { "device_id": device, "created_ts": created, "expires": 900_000 } })
+        };
+        let moved = |json: &Value| super::moved_to_another_device(json, "@me:x", "DESK", 1000, 2000);
+        assert!(moved(&ours("PHONE", 1500)), "the phone answered");
+        assert!(!moved(&ours("PHONE", 500)), "in already when we joined: renewing, not moving");
+        assert!(!moved(&ours("DESK", 1500)), "our own");
+        assert!(!moved(&json!({ "sender": "@me:x", "content": {} })), "the phone leaving");
+        let theirs = json!({ "sender": "@friend:x", "content": { "device_id": "P", "created_ts": 1500 } });
+        assert!(!moved(&theirs), "someone else");
+    }
+
+    #[test]
+    fn a_call_moved_to_another_of_someones_devices_makes_no_chime() {
+        use crate::audio::Cue;
+        let mut present = super::Present::default();
+        assert_eq!(present.connected("@friend:x:LAPTOP"), Some(Cue::Joined));
+        assert_eq!(present.connected("@friend:x:PHONE"), None, "they're here already");
+        assert_eq!(present.disconnected("@friend:x:LAPTOP"), None, "still here, on the phone");
+        assert_eq!(present.disconnected("@friend:x:PHONE"), Some(Cue::Left));
+        // Someone else coming is still heard.
+        assert_eq!(present.connected("@other:x:D"), Some(Cue::Joined));
     }
 }

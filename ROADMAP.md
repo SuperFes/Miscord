@@ -596,7 +596,7 @@ one window on the desktop, and bots with buttons.
       foreground service), as the microphone is
 - [ ] Background blur and virtual backgrounds, done on the device (a
       person-segmentation model), with a few pictures and your own
-- [ ] Move a call to another device: answer on the phone what the desktop
+- [x] Move a call to another device: answer on the phone what the desktop
       is in, and the desktop leaves quietly, nobody seeing you drop
 
 ### Polish

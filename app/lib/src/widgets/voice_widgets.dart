@@ -333,6 +333,7 @@ class VoicePanel extends StatelessWidget {
       CallPhase.reconnecting => (context.l.reconnecting, c.warning),
       CallPhase.failed => (context.l.couldntConnect, c.mention),
       CallPhase.ended => (state.message ?? context.l.disconnected, c.textMuted),
+      CallPhase.moved => (context.l.callMovedToOtherDevice, c.textMuted),
     };
     final live = voice.roomId != null;
     return Container(
@@ -725,10 +726,13 @@ class VoiceChannelCard extends StatelessWidget {
     final ours = voice.roomId == roomId;
     final connecting = ours && voice.state?.phase != CallPhase.connected;
     final elsewhere = voice.roomId != null && !ours;
+    // In it on the phone, or another computer: joining here moves it.
+    final onOtherDevice = !ours && people.contains(voice.ownId);
     final profiles = ProfileScope.maybeOf(context);
     if (dm && people.isEmpty && !ours) return const SizedBox.shrink();
     final title = switch (people.length) {
       _ when connecting => 'Connecting…',
+      _ when onOtherDevice => context.l.inCallOnAnotherDevice,
       _ when ours && dm => context.l.youreInTheCall,
       _ when ours => context.l.youreInVoice,
       _ when dm => context.l.inACall,
@@ -827,7 +831,9 @@ class VoiceChannelCard extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: () => voice.join(roomId, place: name),
               child: Text(
-                elsewhere
+                onOtherDevice
+                    ? context.l.moveCallHere
+                    : elsewhere
                     ? context.l.switchHere
                     : dm
                     ? context.l.joinCall
@@ -857,6 +863,7 @@ class DmCallButton extends StatelessWidget {
     final c = context.colors;
     final ours = voice.roomId == roomId;
     final going = voice.calls[roomId]?.isNotEmpty ?? false;
+    final onOtherDevice = !ours && (voice.calls[roomId]?.contains(voice.ownId) ?? false);
     final color = ours || going ? c.online : c.textMuted;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -864,6 +871,8 @@ class DmCallButton extends StatelessWidget {
         IconButton(
           tooltip: ours
               ? context.l.inThisCall
+              : onOtherDevice
+              ? context.l.moveTheCallHere
               : going
               ? context.l.joinTheCall
               : context.l.startACall,

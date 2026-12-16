@@ -154,6 +154,10 @@ pub enum CallPhase {
     Reconnecting,
     Ended,
     Failed,
+    /// Another of our devices joined the call, as the phone answering what
+    /// the desktop is in: this one left it quietly, as the others still
+    /// have us.
+    Moved,
 }
 
 /// Someone else in the call.
@@ -330,12 +334,20 @@ const GOODBYE: Duration = Duration::from_millis(350);
 
 /// Hangs up `active`.
 async fn hang_up(active: Active) {
+    hang_up_as(active, CallPhase::Ended).await
+}
+
+/// Hangs up `active`, ending as `phase`: with the goodbye chime, unless the
+/// call moved to another of our devices, where we're still in it.
+async fn hang_up_as(active: Active, phase: CallPhase) {
     active.pump.abort();
     crate::video::hide_all();
     #[cfg(voice)]
     let goodbye = match active.audio {
         Some(audio) => {
-            audio.mixer.lock().unwrap().cue(Cue::Left);
+            if phase != CallPhase::Moved {
+                audio.mixer.lock().unwrap().cue(Cue::Left);
+            }
             audio.stop(&active.call).await;
             Some((audio, tokio::time::Instant::now() + GOODBYE))
         }
@@ -350,7 +362,7 @@ async fn hang_up(active: Active) {
         }
         Err(_) => tracing_warn("the call was still in use when leaving"),
     }
-    ended(&active.sink, &room_id, CallPhase::Ended, None);
+    ended(&active.sink, &room_id, phase, None);
     #[cfg(voice)]
     if let Some((audio, until)) = goodbye {
         tokio::time::sleep_until(until).await;
@@ -414,10 +426,14 @@ fn no_microphone(audio: &CallAudio) -> Option<String> {
 fn state_of(active: &Active) -> CallState {
     use miscord_core::audio::user_of;
     use miscord_core::calls::Connection;
-    let phase = match active.call.connection() {
-        Connection::Connected => CallPhase::Connected,
-        Connection::Reconnecting => CallPhase::Reconnecting,
-        Connection::Disconnected => CallPhase::Ended,
+    let phase = if active.call.moved() {
+        CallPhase::Moved
+    } else {
+        match active.call.connection() {
+            Connection::Connected => CallPhase::Connected,
+            Connection::Reconnecting => CallPhase::Reconnecting,
+            Connection::Disconnected => CallPhase::Ended,
+        }
     };
     let participants = active
         .call
@@ -502,6 +518,14 @@ fn pump() -> tokio::task::JoinHandle<()> {
                 attenuate(active, &state);
                 (state, active.sink.clone())
             };
+            // Answered on another of our devices: that one has it now.
+            if state.phase == CallPhase::Moved {
+                if let Some(active) = ACTIVE.lock().unwrap().take() {
+                    GENERATION.fetch_add(1, Ordering::SeqCst);
+                    RUNTIME.spawn(hang_up_as(active, CallPhase::Moved));
+                }
+                break;
+            }
             if last.as_ref() != Some(&state) {
                 // LiveKit gave up on the connection: we don't, and join
                 // again, as Discord does.

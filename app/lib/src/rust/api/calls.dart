@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `attenuate`, `connect`, `ended`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `start_audio`, `state_of`, `tracing_warn`
+// These functions are ignored because they are not marked as `pub`: `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
@@ -150,6 +150,11 @@ enum CallPhase {
   reconnecting,
   ended,
   failed,
+
+  /// Another of our devices joined the call, as the phone answering what
+  /// the desktop is in: this one left it quietly, as the others still
+  /// have us.
+  moved,
 }
 
 /// The call we're in, as it is now.

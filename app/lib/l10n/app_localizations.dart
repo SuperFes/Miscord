@@ -15220,6 +15220,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'With {app}'**
   String shareWithApp(Object app);
+
+  /// Above a call we are in on another of our devices (a phone, another computer)
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in this call on another device'**
+  String get inCallOnAnotherDevice;
+
+  /// Button: move the call we are in on another device to this one; the other leaves quietly
+  ///
+  /// In en, this message translates to:
+  /// **'Move here'**
+  String get moveCallHere;
+
+  /// Tooltip on a DM call button when we are in its call on another device
+  ///
+  /// In en, this message translates to:
+  /// **'Move the call here'**
+  String get moveTheCallHere;
+
+  /// Call bar after another of our devices joined the call and this one left it
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to your other device'**
+  String get callMovedToOtherDevice;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

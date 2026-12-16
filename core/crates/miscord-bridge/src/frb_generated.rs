@@ -26947,6 +26947,7 @@ impl SseDecode for crate::api::calls::CallPhase {
             2 => crate::api::calls::CallPhase::Reconnecting,
             3 => crate::api::calls::CallPhase::Ended,
             4 => crate::api::calls::CallPhase::Failed,
+            5 => crate::api::calls::CallPhase::Moved,
             _ => unreachable!("Invalid variant for CallPhase: {}", inner),
         };
     }
@@ -35743,6 +35744,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::CallPhase {
             Self::Reconnecting => 2.into_dart(),
             Self::Ended => 3.into_dart(),
             Self::Failed => 4.into_dart(),
+            Self::Moved => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -41509,6 +41511,7 @@ impl SseEncode for crate::api::calls::CallPhase {
                 crate::api::calls::CallPhase::Reconnecting => 2,
                 crate::api::calls::CallPhase::Ended => 3,
                 crate::api::calls::CallPhase::Failed => 4,
+                crate::api::calls::CallPhase::Moved => 5,
                 _ => {
                     unimplemented!("");
                 }

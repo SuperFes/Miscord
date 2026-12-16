@@ -874,4 +874,68 @@ void main() {
     expect(find.textContaining('Connect permission'), findsNothing);
     expect(join().onPressed, isNotNull);
   });
+
+  testWidgets(
+    'in a call on another device: the card says so and offers to move it here; moved away, this one says where',
+    (tester) async {
+      final backend = _FakeBackend();
+      final platform = _FakePlatform()..asked.complete(true);
+      final voice = Voice(backend, ownId: '@me:x', platform: platform);
+      addTearDown(voice.dispose);
+      backend.calls.add(const [
+        RoomCall(roomId: '!vox', userIds: ['@kai:x', '@me:x']),
+      ]);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: VoiceScope(
+              voice: voice,
+              child: Column(
+                children: [
+                  const VoiceChannelCard(roomId: '!vox', name: 'Vox'),
+                  ListenableBuilder(
+                  listenable: voice,
+                  builder: (_, _) => VoicePanel(voice: voice, channelName: 'Vox'),
+                ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text("You're in this call on another device"), findsOneWidget);
+      await tester.tap(find.text('Move here'));
+      await tester.runAsync(pumpEventQueue);
+      backend.states['!vox']!.add(_connected('!vox'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      expect(voice.roomId, '!vox');
+      expect(find.text('Leave'), findsOneWidget);
+
+      // Then answered on the phone: this one's out, quietly, and says why.
+      backend.states['!vox']!.add(
+        const CallState(
+          roomId: '!vox',
+          phase: CallPhase.moved,
+          encrypted: false,
+          audio: false,
+          muted: false,
+          deafened: false,
+          speaking: false,
+          level: -100,
+          participants: [],
+          videos: [],
+          camera: false,
+          screen: false,
+        ),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      expect(voice.roomId, isNull);
+      expect(platform.log.last, 'ended');
+      expect(find.text('Moved to your other device'), findsOneWidget);
+    },
+  );
 }

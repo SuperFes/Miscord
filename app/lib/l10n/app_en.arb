@@ -12726,5 +12726,21 @@
         "type": "Object"
       }
     }
+  },
+  "inCallOnAnotherDevice": "You're in this call on another device",
+  "@inCallOnAnotherDevice": {
+    "description": "Above a call we are in on another of our devices (a phone, another computer)"
+  },
+  "moveCallHere": "Move here",
+  "@moveCallHere": {
+    "description": "Button: move the call we are in on another device to this one; the other leaves quietly"
+  },
+  "moveTheCallHere": "Move the call here",
+  "@moveTheCallHere": {
+    "description": "Tooltip on a DM call button when we are in its call on another device"
+  },
+  "callMovedToOtherDevice": "Moved to your other device",
+  "@callMovedToOtherDevice": {
+    "description": "Call bar after another of our devices joined the call and this one left it"
   }
 }

@@ -4757,6 +4757,44 @@ async fn speaking_shows_to_those_not_in_the_call() {
     call.leave().await.unwrap();
 }
 
+/// Answered on the phone while the desktop's in the call: the call moves
+/// there, and the desktop is told to go; the phone, in later, isn't.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_moves_to_our_device_that_joins_it() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "mover").await;
+    let friend = register(&hs, "stayer").await;
+    let friend_id = friend.user_id().unwrap().to_string();
+    let desktop = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    let f = start(&hs, &localpart(&friend), &scratch_dir(), false).await;
+    let dm = desktop.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    wait_for(&f, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    f.accept_invite(&dm).await.unwrap();
+    wait_for(&desktop, "the friend in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    let phone = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    wait_for(&phone, "the DM on the phone", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+
+    let on_desktop = desktop.join_call(&dm).await.unwrap();
+    let with_friend = f.join_call(&dm).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(!on_desktop.moved(), "the friend joining moves nothing");
+
+    let on_phone = phone.join_call(&dm).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !on_desktop.moved() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the desktop hears the call moved to the phone");
+    on_desktop.leave().await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(!on_phone.moved(), "the phone, which joined later, stays");
+    assert!(!with_friend.moved());
+    on_phone.leave().await.unwrap();
+    with_friend.leave().await.unwrap();
+}
+
 /// Starting a call in a DM rings the other person until they answer,
 /// decline, or the caller gives up; a declined call doesn't ring again.
 #[tokio::test(flavor = "multi_thread")]

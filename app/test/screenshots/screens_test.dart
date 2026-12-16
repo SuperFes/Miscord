@@ -2932,7 +2932,9 @@ Future<void> _joinVoice(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 300));
   }
-  await tester.tap(find.widgetWithText(FilledButton, 'Join voice'));
+  // The samples have us in the call already, as if on another device.
+  final join = find.widgetWithText(FilledButton, 'Join voice');
+  await tester.tap(join.evaluate().isNotEmpty ? join : find.widgetWithText(FilledButton, 'Move here'));
   await tester.pump();
 }
 

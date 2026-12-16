@@ -759,13 +759,12 @@ class Voice extends ChangeNotifier {
               _videoOnJoin = false;
               unawaited(setCamera(true).whenComplete(() => releaseCamera(#joining)));
             }
-            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
+            final over = const {CallPhase.ended, CallPhase.failed, CallPhase.moved}.contains(state.phase);
+            if (over) {
               _videoOnJoin = false;
               releaseCamera(#joining);
-            }
-            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
               // It gave up getting back in.
-              if (was == CallPhase.reconnecting && state.message == null) {
+              if (was == CallPhase.reconnecting && state.phase == CallPhase.ended && state.message == null) {
                 _state = _ended(roomId, CallPhase.ended, words.lostTheConnectionToTheCall);
               }
               _forget();

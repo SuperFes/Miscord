@@ -9592,4 +9592,16 @@ class LEn extends L {
   String shareWithApp(Object app) {
     return 'With $app';
   }
+
+  @override
+  String get inCallOnAnotherDevice => 'You\'re in this call on another device';
+
+  @override
+  String get moveCallHere => 'Move here';
+
+  @override
+  String get moveTheCallHere => 'Move the call here';
+
+  @override
+  String get callMovedToOtherDevice => 'Moved to your other device';
 }
