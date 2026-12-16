@@ -2869,6 +2869,24 @@ impl Session {
         Ok((automod.unwrap_or_default(), self.join_gate(&server).await))
     }
 
+    /// A server's workflows, for its settings.
+    pub async fn server_workflows(&self, server_id: &str) -> Result<Vec<crate::workflows::Workflow>> {
+        let server = self.joined_room(server_id)?;
+        Ok(self
+            .kept_state(&server, crate::workflows::WORKFLOWS)
+            .await
+            .map(|c| crate::workflows::from_content(&c))
+            .unwrap_or_default())
+    }
+
+    /// Keeps a server's workflows, for its Workflows bot to run.
+    pub async fn set_server_workflows(&self, server_id: &str, workflows: Vec<crate::workflows::Workflow>) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let content = crate::workflows::set(&server, workflows).await?;
+        self.wrote_state(&server, crate::workflows::WORKFLOWS, content);
+        Ok(())
+    }
+
     /// Keeps a server's AutoMod rules.
     pub async fn set_server_automod(&self, server_id: &str, config: crate::automod::AutoMod) -> Result<()> {
         let server = self.joined_room(server_id)?;

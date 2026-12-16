@@ -26,6 +26,7 @@ import 'api/types.dart';
 import 'api/upgrades.dart';
 import 'api/verification.dart';
 import 'api/voice_messages.dart';
+import 'api/workflows.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -1285,6 +1286,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WearableTag> dco_decode_list_wearable_tag(dynamic raw);
 
   @protected
+  List<Workflow> dco_decode_list_workflow(dynamic raw);
+
+  @protected
+  List<WorkflowField> dco_decode_list_workflow_field(dynamic raw);
+
+  @protected
   LoginOptions dco_decode_login_options(dynamic raw);
 
   @protected
@@ -1861,6 +1868,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WearableTag dco_decode_wearable_tag(dynamic raw);
+
+  @protected
+  Workflow dco_decode_workflow(dynamic raw);
+
+  @protected
+  WorkflowField dco_decode_workflow_field(dynamic raw);
+
+  @protected
+  WorkflowWhen dco_decode_workflow_when(dynamic raw);
 
   @protected
   WornTag dco_decode_worn_tag(dynamic raw);
@@ -3205,6 +3221,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WearableTag> sse_decode_list_wearable_tag(SseDeserializer deserializer);
 
   @protected
+  List<Workflow> sse_decode_list_workflow(SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowField> sse_decode_list_workflow_field(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LoginOptions sse_decode_login_options(SseDeserializer deserializer);
 
   @protected
@@ -3851,6 +3875,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
+
+  @protected
+  Workflow sse_decode_workflow(SseDeserializer deserializer);
+
+  @protected
+  WorkflowField sse_decode_workflow_field(SseDeserializer deserializer);
+
+  @protected
+  WorkflowWhen sse_decode_workflow_when(SseDeserializer deserializer);
 
   @protected
   WornTag sse_decode_worn_tag(SseDeserializer deserializer);
@@ -5626,6 +5659,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_workflow(List<Workflow> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_field(
+    List<WorkflowField> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_login_options(LoginOptions self, SseSerializer serializer);
 
   @protected
@@ -6382,6 +6424,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow(Workflow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_field(WorkflowField self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_when(WorkflowWhen self, SseSerializer serializer);
 
   @protected
   void sse_encode_worn_tag(WornTag self, SseSerializer serializer);

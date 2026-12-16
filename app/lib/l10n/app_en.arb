@@ -12865,5 +12865,258 @@
   "coreThatMessageHasntBeenSentYet": "That message hasn't been sent yet.",
   "@coreThatMessageHasntBeenSentYet": {
     "description": "An error from the core, shown as it is"
+  },
+  "workflows": "Workflows",
+  "@workflows": {
+    "description": "Workflows: a server's automations, in its settings: the page title"
+  },
+  "workflowsSubtitle": "A welcome when someone joins, posts on a schedule, forms",
+  "@workflowsSubtitle": {
+    "description": "Workflows: a server's automations, in its settings: under the title in server settings"
+  },
+  "workflowsAbout": "Automations the Workflows bot runs for this server, as it's set up here.",
+  "@workflowsAbout": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowsNoBot": "Your homeserver doesn't offer the Workflows bot, so nothing here would run.",
+  "@workflowsNoBot": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowsBotNotIn": "The Workflows bot isn't in this server yet.",
+  "@workflowsBotNotIn": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowsBotIn": "The Workflows bot is in {count} of this server's rooms.",
+  "@workflowsBotIn": {
+    "description": "Workflows: a server's automations, in its settings",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "addWorkflowsBot": "Add the bot",
+  "@addWorkflowsBot": {
+    "description": "Workflows: a server's automations, in its settings: button adding the bot to the server"
+  },
+  "workflowsNone": "No workflows yet.",
+  "@workflowsNone": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "addWorkflow": "Add a workflow",
+  "@addWorkflow": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowWhenJoin": "When someone joins",
+  "@workflowWhenJoin": {
+    "description": "Workflows: a server's automations, in its settings: a trigger"
+  },
+  "workflowWhenSchedule": "On a schedule",
+  "@workflowWhenSchedule": {
+    "description": "Workflows: a server's automations, in its settings: a trigger"
+  },
+  "workflowWhenForm": "A form in a channel",
+  "@workflowWhenForm": {
+    "description": "Workflows: a server's automations, in its settings: a trigger"
+  },
+  "workflowEveryDay": "Every day at {time}",
+  "@workflowEveryDay": {
+    "description": "Workflows: a server's automations, in its settings: summary",
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowEveryWeek": "Every {weekday} at {time}",
+  "@workflowEveryWeek": {
+    "description": "Workflows: a server's automations, in its settings: summary",
+    "placeholders": {
+      "weekday": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowFormIn": "A form in {channel}",
+  "@workflowFormIn": {
+    "description": "Workflows: a server's automations, in its settings: summary",
+    "placeholders": {
+      "channel": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowPostsIn": "Posts in {channel}",
+  "@workflowPostsIn": {
+    "description": "Workflows: a server's automations, in its settings: summary",
+    "placeholders": {
+      "channel": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowName": "Name",
+  "@workflowName": {
+    "description": "Workflows: a server's automations, in its settings: field"
+  },
+  "workflowPostIn": "Post in",
+  "@workflowPostIn": {
+    "description": "Workflows: a server's automations, in its settings: which channel it posts in"
+  },
+  "workflowPostText": "What to post",
+  "@workflowPostText": {
+    "description": "Workflows: a server's automations, in its settings: field"
+  },
+  "workflowPostHintJoin": "{user} is who joined.",
+  "@workflowPostHintJoin": {
+    "description": "Workflows: a server's automations, in its settings: hint; {user} is literal text people type",
+    "placeholders": {
+      "user": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowPostHintForm": "{user} is who answered, {answers} their answers.",
+  "@workflowPostHintForm": {
+    "description": "Workflows: a server's automations, in its settings: hint; placeholders are literal",
+    "placeholders": {
+      "user": {
+        "type": "Object"
+      },
+      "answers": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowEvery": "Every",
+  "@workflowEvery": {
+    "description": "Workflows: a server's automations, in its settings: schedule"
+  },
+  "workflowDay": "Day",
+  "@workflowDay": {
+    "description": "Workflows: a server's automations, in its settings: schedule choice"
+  },
+  "workflowWeek": "Week",
+  "@workflowWeek": {
+    "description": "Workflows: a server's automations, in its settings: schedule choice"
+  },
+  "workflowOn": "On",
+  "@workflowOn": {
+    "description": "Workflows: a server's automations, in its settings: which weekday"
+  },
+  "workflowAt": "At",
+  "@workflowAt": {
+    "description": "Workflows: a server's automations, in its settings: time of day"
+  },
+  "workflowTimeZone": "In {zone}",
+  "@workflowTimeZone": {
+    "description": "Workflows: a server's automations, in its settings: the time zone the schedule uses",
+    "placeholders": {
+      "zone": {
+        "type": "Object"
+      }
+    }
+  },
+  "workflowFormChannel": "Form in",
+  "@workflowFormChannel": {
+    "description": "Workflows: a server's automations, in its settings: which channel the form is posted in"
+  },
+  "workflowFormText": "Above the button",
+  "@workflowFormText": {
+    "description": "Workflows: a server's automations, in its settings: the text of the form message"
+  },
+  "workflowFormButton": "Button",
+  "@workflowFormButton": {
+    "description": "Workflows: a server's automations, in its settings: the label of the button opening the form"
+  },
+  "workflowFormTitle": "Form title",
+  "@workflowFormTitle": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowFormFields": "Fields",
+  "@workflowFormFields": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowAddField": "Add a field",
+  "@workflowAddField": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "workflowFieldLabel": "Question",
+  "@workflowFieldLabel": {
+    "description": "Workflows: a server's automations, in its settings: a form field's label"
+  },
+  "workflowFieldLong": "Long answer",
+  "@workflowFieldLong": {
+    "description": "Workflows: a server's automations, in its settings: a form field takes several lines"
+  },
+  "workflowFieldRequired": "Needed",
+  "@workflowFieldRequired": {
+    "description": "Workflows: a server's automations, in its settings: a form field must be filled in"
+  },
+  "workflowFormEncrypted": "Forms need a channel that isn't encrypted: the bot reads the answers.",
+  "@workflowFormEncrypted": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "removeWorkflow": "Remove workflow",
+  "@removeWorkflow": {
+    "description": "Workflows: a server's automations, in its settings"
+  },
+  "couldntLoadWorkflows": "Couldn't load the workflows: {reason}",
+  "@couldntLoadWorkflows": {
+    "description": "Workflows: a server's automations, in its settings",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntSaveWorkflows": "Couldn't save the workflows: {reason}",
+  "@couldntSaveWorkflows": {
+    "description": "Workflows: a server's automations, in its settings",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntAddWorkflowsBot": "Couldn't add the Workflows bot: {reason}",
+  "@couldntAddWorkflowsBot": {
+    "description": "Workflows: a server's automations, in its settings",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "coreAServerCanHave50Workflows": "A server can have 50 workflows at most.",
+  "@coreAServerCanHave50Workflows": {
+    "description": "An error from the core, shown as it is"
+  },
+  "corePickAChannelForEachWorkflow": "Pick a channel for each workflow to post in.",
+  "@corePickAChannelForEachWorkflow": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreWriteWhatEachWorkflowPosts": "Write what each workflow posts.",
+  "@coreWriteWhatEachWorkflowPosts": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreASchedulesTimeIsHoursAnd": "A schedule's time is hours and minutes, 09:30.",
+  "@coreASchedulesTimeIsHoursAnd": {
+    "description": "An error from the core, shown as it is"
+  },
+  "corePickAChannelForEachForm": "Pick a channel for each form.",
+  "@corePickAChannelForEachForm": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreAFormNeedsAFieldTo": "A form needs a field to fill in.",
+  "@coreAFormNeedsAFieldTo": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreAFormCanHave5Fields": "A form can have 5 fields at most.",
+  "@coreAFormCanHave5Fields": {
+    "description": "An error from the core, shown as it is"
   }
 }

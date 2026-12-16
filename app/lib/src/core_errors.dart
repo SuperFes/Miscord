@@ -9,6 +9,13 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'A form can have 5 fields at most.': _coreAFormCanHave5Fields,
+  'A form needs a field to fill in.': _coreAFormNeedsAFieldTo,
+  'Pick a channel for each form.': _corePickAChannelForEachForm,
+  'A schedule\'s time is hours and minutes, 09:30.': _coreASchedulesTimeIsHoursAnd,
+  'Write what each workflow posts.': _coreWriteWhatEachWorkflowPosts,
+  'Pick a channel for each workflow to post in.': _corePickAChannelForEachWorkflow,
+  'A server can have 50 workflows at most.': _coreAServerCanHave50Workflows,
   'That message hasn\'t been sent yet.': _coreThatMessageHasntBeenSentYet,
   'That isn\'t one of its prompts any more.': _coreThatIsntOneOfItsPrompts,
   'That\'s for someone else to answer.': _coreThatsForSomeoneElseToAnswer,
@@ -137,3 +144,10 @@ String _coreThatMessageHasNothingToAnswer(L l) => l.coreThatMessageHasNothingToA
 String _coreThatsForSomeoneElseToAnswer(L l) => l.coreThatsForSomeoneElseToAnswer;
 String _coreThatIsntOneOfItsPrompts(L l) => l.coreThatIsntOneOfItsPrompts;
 String _coreThatMessageHasntBeenSentYet(L l) => l.coreThatMessageHasntBeenSentYet;
+String _coreAServerCanHave50Workflows(L l) => l.coreAServerCanHave50Workflows;
+String _corePickAChannelForEachWorkflow(L l) => l.corePickAChannelForEachWorkflow;
+String _coreWriteWhatEachWorkflowPosts(L l) => l.coreWriteWhatEachWorkflowPosts;
+String _coreASchedulesTimeIsHoursAnd(L l) => l.coreASchedulesTimeIsHoursAnd;
+String _corePickAChannelForEachForm(L l) => l.corePickAChannelForEachForm;
+String _coreAFormNeedsAFieldTo(L l) => l.coreAFormNeedsAFieldTo;
+String _coreAFormCanHave5Fields(L l) => l.coreAFormCanHave5Fields;

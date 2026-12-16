@@ -1,0 +1,176 @@
+//! A server's workflows, for its settings: what sets each off and what it
+//! posts, run by the Workflows bot of Miscord's server in a box.
+
+use miscord_core::workflows as core;
+
+use crate::api::client::MiscordClient;
+use crate::api::client::on_runtime;
+
+/// A server's automation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Workflow {
+    /// Empty for a new one; the core gives it one.
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    pub when: WorkflowWhen,
+    /// Where it posts, and what: `{user}` is who joined or answered,
+    /// `{answers}` a form's answers.
+    pub post_room: String,
+    pub post_text: String,
+}
+
+/// What sets a workflow off.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkflowWhen {
+    /// Someone joins the server.
+    Join,
+    /// Every day, or every week on `weekday` (0 Monday to 6 Sunday), at
+    /// `time` (`HH:MM`) in the IANA zone `tz`.
+    Schedule {
+        weekly: bool,
+        weekday: u8,
+        time: String,
+        tz: String,
+    },
+    /// A form in `room`, `text` above a `button` that opens it, titled `title`.
+    Form {
+        room: String,
+        text: String,
+        button: String,
+        title: String,
+        fields: Vec<WorkflowField>,
+    },
+}
+
+/// A field of a workflow's form.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkflowField {
+    pub id: String,
+    pub label: String,
+    pub paragraph: bool,
+    pub required: bool,
+}
+
+impl From<core::Workflow> for Workflow {
+    fn from(w: core::Workflow) -> Self {
+        let core::Then::Post { room, text } = w.then;
+        Self {
+            id: w.id,
+            name: w.name,
+            enabled: w.enabled,
+            when: match w.when {
+                core::When::Join => WorkflowWhen::Join,
+                core::When::Schedule {
+                    every,
+                    weekday,
+                    time,
+                    tz,
+                } => WorkflowWhen::Schedule {
+                    weekly: every == core::Every::Week,
+                    weekday,
+                    time,
+                    tz,
+                },
+                core::When::Form {
+                    room,
+                    text,
+                    button,
+                    title,
+                    fields,
+                } => WorkflowWhen::Form {
+                    room,
+                    text,
+                    button,
+                    title,
+                    fields: fields
+                        .into_iter()
+                        .map(|f| WorkflowField {
+                            id: f.id,
+                            label: f.label,
+                            paragraph: f.style == "paragraph",
+                            required: f.required,
+                        })
+                        .collect(),
+                },
+            },
+            post_room: room,
+            post_text: text,
+        }
+    }
+}
+
+impl From<Workflow> for core::Workflow {
+    fn from(w: Workflow) -> Self {
+        Self {
+            id: w.id,
+            name: w.name,
+            enabled: w.enabled,
+            when: match w.when {
+                WorkflowWhen::Join => core::When::Join,
+                WorkflowWhen::Schedule {
+                    weekly,
+                    weekday,
+                    time,
+                    tz,
+                } => core::When::Schedule {
+                    every: if weekly { core::Every::Week } else { core::Every::Day },
+                    weekday,
+                    time,
+                    tz,
+                },
+                WorkflowWhen::Form {
+                    room,
+                    text,
+                    button,
+                    title,
+                    fields,
+                } => core::When::Form {
+                    room,
+                    text,
+                    button,
+                    title,
+                    fields: fields
+                        .into_iter()
+                        .map(|f| core::FormField {
+                            id: f.id,
+                            label: f.label,
+                            style: if f.paragraph {
+                                "paragraph".into()
+                            } else {
+                                "short".into()
+                            },
+                            required: f.required,
+                        })
+                        .collect(),
+                },
+            },
+            then: core::Then::Post {
+                room: w.post_room,
+                text: w.post_text,
+            },
+        }
+    }
+}
+
+impl MiscordClient {
+    /// A server's workflows, for its settings.
+    pub async fn server_workflows(&self, server_id: String) -> anyhow::Result<Vec<Workflow>> {
+        let session = self.session();
+        let all = on_runtime(async move { session.server_workflows(&server_id).await }).await?;
+        Ok(all.into_iter().map(Into::into).collect())
+    }
+
+    /// Keeps a server's workflows, for its Workflows bot to run.
+    pub async fn set_server_workflows(&self, server_id: String, workflows: Vec<Workflow>) -> anyhow::Result<()> {
+        let session = self.session();
+        let all = workflows.into_iter().map(Into::into).collect();
+        Ok(on_runtime(async move { session.set_server_workflows(&server_id, all).await }).await?)
+    }
+}
+
+/// This device's time zone, by its IANA name, for a new schedule.
+#[flutter_rust_bridge::frb(sync)]
+pub fn device_time_zone() -> String {
+    miscord_core::server_events::local_zone().1
+}

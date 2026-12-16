@@ -115,7 +115,7 @@ impl Going {
 }
 
 /// The zone this device is in, by its IANA name; UTC when it has none.
-fn local_zone() -> (TimeZone, String) {
+pub fn local_zone() -> (TimeZone, String) {
     let tz = TimeZone::system();
     match tz.iana_name().map(str::to_owned) {
         Some(name) => (tz, name),

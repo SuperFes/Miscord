@@ -97,6 +97,7 @@ pub mod pictures;
 pub mod pins;
 pub mod polls;
 pub mod prompts;
+pub mod workflows;
 pub mod presence;
 pub mod privacy;
 pub mod reaction_notifications;

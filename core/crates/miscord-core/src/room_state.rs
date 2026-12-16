@@ -14,12 +14,13 @@ use serde_json::Value;
 use tokio::sync::Notify;
 
 /// The event types followed.
-const TYPES: [&str; 5] = [
+const TYPES: [&str; 6] = [
     crate::friends::EVENT,
     crate::activity_servers::EVENT,
     crate::lockdown::LOCKDOWN,
     crate::automod::AUTOMOD,
     crate::automod::JOIN_GATE,
+    crate::workflows::WORKFLOWS,
 ];
 
 /// How many are asked for at once.

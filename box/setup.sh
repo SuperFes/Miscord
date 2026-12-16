@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -40,6 +40,7 @@ case "$LIVE" in true | false) ;; *) echo "LIVE must be true or false" >&2; exit 
 case "$TURN" in true | false) ;; *) echo "TURN must be true or false" >&2; exit 1 ;; esac
 case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exit 1 ;; esac
 case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
+case "$WORKFLOWS" in true | false) ;; *) echo "WORKFLOWS must be true or false" >&2; exit 1 ;; esac
 case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
 case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
@@ -58,6 +59,7 @@ PROFILES=
 [ "$LIVE" = false ] || PROFILES=${PROFILES:+$PROFILES,}live
 [ "$POLLS" = false ] || PROFILES=${PROFILES:+$PROFILES,}polls
 [ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
+[ "$WORKFLOWS" = false ] || PROFILES=${PROFILES:+$PROFILES,}workflows
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 [ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
@@ -69,7 +71,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup data/signup data/calendar
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/discord data/discordsetup data/signup data/calendar
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -95,6 +97,8 @@ POLLS_AS_TOKEN=$(random)
 POLLS_HS_TOKEN=$(random)
 AUTOMOD_AS_TOKEN=$(random)
 AUTOMOD_HS_TOKEN=$(random)
+WORKFLOWS_AS_TOKEN=$(random)
+WORKFLOWS_HS_TOKEN=$(random)
 CALLLINKS_AS_TOKEN=$(random)
 CALLLINKS_HS_TOKEN=$(random)
 DISCORD_AS_TOKEN=$(random)
@@ -111,7 +115,7 @@ fi
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
-    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
+    WORKFLOWS_AS_TOKEN WORKFLOWS_HS_TOKEN CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
     DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY CALENDAR_MAS_SECRET; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
@@ -201,7 +205,7 @@ limit_profile_requests_to_users_who_share_rooms: $([ "$PROFILE_LOOKUP" = rooms ]
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$WORKFLOWS" = false ] || echo ', /data/workflows.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -523,6 +527,29 @@ EOF
     docker compose build -q automod >/dev/null 2>&1 || { echo "couldn't build AutoMod: docker compose build automod" >&2; exit 1; }
 else
     rm -f data/synapse/automod.yaml
+fi
+
+# Workflows: a server's automations, run by a bot of the box (workflows.py):
+# posts when someone joins, on a schedule, and a form's answers. Miscord adds
+# it to the server from its Workflows settings. An application service.
+if [ "$WORKFLOWS" = true ]; then
+    cat >data/workflows/workflows.env <<EOF
+MISCORD_DOMAIN=$D
+WORKFLOWS_AS_TOKEN=$WORKFLOWS_AS_TOKEN
+WORKFLOWS_HS_TOKEN=$WORKFLOWS_HS_TOKEN
+EOF
+    cat >data/synapse/workflows.yaml <<EOF
+id: miscord-workflows
+as_token: "$WORKFLOWS_AS_TOKEN"
+hs_token: "$WORKFLOWS_HS_TOKEN"
+sender_localpart: workflows
+namespaces: {users: [{exclusive: true, regex: '@workflows:$(printf '%s' "$D" | sed 's/[.]/\\./g')'}], rooms: [], aliases: []}
+url: http://workflows:8080
+rate_limited: false
+EOF
+    docker compose build -q workflows >/dev/null 2>&1 || { echo "couldn't build Workflows: docker compose build workflows" >&2; exit 1; }
+else
+    rm -f data/synapse/workflows.yaml
 fi
 
 # Call links: a guest's page and LiveKit tokens for one call (calllinks.py).
@@ -1206,7 +1233,7 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup signup calendar; do
+for svc in draupnir hookshot redis maubot ingress live polls automod workflows calllinks discord discordsetup signup calendar; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;

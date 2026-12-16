@@ -22,6 +22,7 @@ import 'timeline_types.dart';
 import 'types.dart';
 import 'upgrades.dart';
 import 'verification.dart';
+import 'workflows.dart';
 
 // These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
@@ -1088,6 +1089,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A server's tag as it is now, and whether we wear it.
   Future<ServerTagState> serverTag({required String serverId});
 
+  /// A server's workflows, for its settings.
+  Future<List<Workflow>> serverWorkflows({required String serverId});
+
   /// The session as JSON, for the platform keychain; pass it to [`restore`]
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
@@ -1379,6 +1383,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The line under a server's name on its invites and guide, or none.
   Future<void> setServerTagline({required String serverId, String? tagline});
+
+  /// Keeps a server's workflows, for its Workflows bot to run.
+  Future<void> setServerWorkflows({
+    required String serverId,
+    required List<Workflow> workflows,
+  });
 
   /// Sets a channel's slow mode: seconds between each person's messages,
   /// 0 for none.

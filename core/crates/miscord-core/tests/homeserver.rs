@@ -9601,3 +9601,139 @@ async fn a_bots_button_is_pressed_and_the_bot_hears_which() {
     assert_eq!(answer["content"]["m.relates_to"]["rel_type"], "m.thread");
     assert_eq!(answer["content"]["m.relates_to"]["event_id"], asked.as_str());
 }
+
+/// The box's Workflows bot runs a server's workflows as they're kept: a
+/// welcome when someone joins, and a form whose answers go to another
+/// channel, answered as a bot's prompt is.
+#[tokio::test(flavor = "multi_thread")]
+async fn workflows_welcome_newcomers_and_pass_on_a_forms_answers() {
+    use matrix_sdk::room::MessagesOptions;
+    use miscord_core::prompts::Answer;
+    use miscord_core::timeline::{TimelineEntry, TimelineKind};
+    use miscord_core::workflows::{Every, FormField, Then, When, Workflow};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "wfowner").await;
+    let newcomer = register(&hs, "wfnew").await;
+    let newcomer_id = newcomer.user_id().unwrap().to_owned();
+    let bot: OwnedUserId = "@workflows:localhost".try_into().unwrap();
+    let space = create_room(&owner, "Workflow Server", true, &[newcomer_id.clone(), bot.clone()]).await;
+    let lobby = create_room(&owner, "lobby", false, &[newcomer_id.clone(), bot.clone()]).await;
+    let mods = create_room(&owner, "mods", false, std::slice::from_ref(&bot)).await;
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the server's rooms", |list| {
+        [&space, &lobby, &mods].iter().all(|r| list.orphans.iter().any(|o| o.room_id == r.as_str()))
+            || list.servers.iter().any(|s| s.space_id == space.as_str())
+    })
+    .await;
+    let welcome = Workflow {
+        id: "w1".into(),
+        name: "Welcome".into(),
+        enabled: true,
+        when: When::Join,
+        then: Then::Post { room: lobby.to_string(), text: "Welcome, {user}!".into() },
+    };
+    let form = Workflow {
+        id: "w2".into(),
+        name: "Applications".into(),
+        enabled: true,
+        when: When::Form {
+            room: lobby.to_string(),
+            text: "Want to help?".into(),
+            button: "Apply".into(),
+            title: "Your application".into(),
+            fields: vec![FormField { id: "why".into(), label: "Why".into(), style: "short".into(), required: true }],
+        },
+        then: Then::Post { room: mods.to_string(), text: "{user} applied:\n{answers}".into() },
+    };
+    let later = Workflow {
+        id: "w3".into(),
+        name: "Weekly".into(),
+        enabled: true,
+        when: When::Schedule { every: Every::Week, weekday: 0, time: "09:00".into(), tz: "Europe/Berlin".into() },
+        then: Then::Post { room: lobby.to_string(), text: "Weekly".into() },
+    };
+    session.set_server_workflows(space.as_str(), vec![welcome, form, later]).await.unwrap();
+    assert_eq!(session.server_workflows(space.as_str()).await.unwrap().len(), 3);
+
+    // Messages in a room from the bot, as the owner reads them.
+    let from_bot = |room: OwnedRoomId| {
+        let owner = owner.clone();
+        async move {
+            owner.sync_once(Default::default()).await.unwrap();
+            let page = owner.get_room(&room).unwrap().messages(MessagesOptions::backward()).await.unwrap();
+            page.chunk
+                .into_iter()
+                .filter_map(|e| e.raw().deserialize_as::<serde_json::Value>().ok())
+                .filter(|j| j["sender"] == "@workflows:localhost" && j["type"] == "m.room.message")
+                .map(|j| j["content"].clone())
+                .collect::<Vec<_>>()
+        }
+    };
+
+    // The form's posted in the lobby.
+    tokio::time::timeout(WAIT, async {
+        while !from_bot(lobby.clone()).await.iter().any(|c| c["org.matrix.msc4139.prompts"].is_object()) {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the form, posted");
+
+    // Someone joins: welcomed.
+    newcomer.join_room_by_id(&space).await.unwrap();
+    newcomer.join_room_by_id(&lobby).await.unwrap();
+    let welcomed = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(c) = from_bot(lobby.clone()).await.into_iter().find(|c| c["body"].as_str().is_some_and(|b| b.starts_with("Welcome"))) {
+                return c;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("a welcome");
+    assert_eq!(welcomed["body"], format!("Welcome, {newcomer_id}!"));
+    assert_eq!(welcomed["m.mentions"]["user_ids"][0], newcomer_id.as_str());
+
+    // They answer the form; the moderators see it.
+    let theirs = start(&hs, &localpart(&newcomer), &scratch_dir(), false).await;
+    wait_for(&theirs, "the lobby", |list| {
+        list.orphans.iter().any(|o| o.room_id == lobby.as_str())
+            || list.servers.iter().any(|s| s.all_channels().any(|c| c.room_id == lobby.as_str() && c.joined))
+    })
+    .await;
+    let timeline = theirs.timeline(lobby.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let item = tokio::time::timeout(WAIT, async {
+        loop {
+            let (entries, _) = timeline.subscribe().await;
+            if let Some(id) = entries.into_iter().find_map(|e| match e {
+                TimelineEntry::Event(e) if e.prompts.is_some() => Some(e.id.clone()),
+                _ => None,
+            }) {
+                return id;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the form, seen by the newcomer");
+    timeline
+        .answer_prompt(&item, "workflow:w2", Answer::Filled(vec![("why".into(), "I like it here".into())]))
+        .await
+        .unwrap();
+    let passed_on = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(c) = from_bot(mods.clone()).await.into_iter().next() {
+                return c;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the answer, in the moderators' channel");
+    assert_eq!(passed_on["body"], format!("{newcomer_id} applied:\nWhy: I like it here"));
+    // The weekly one waits for Monday.
+    assert!(!from_bot(lobby.clone()).await.iter().any(|c| c["body"] == "Weekly"));
+}

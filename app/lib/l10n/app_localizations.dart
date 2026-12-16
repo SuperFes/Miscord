@@ -15394,6 +15394,294 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That message hasn\'t been sent yet.'**
   String get coreThatMessageHasntBeenSentYet;
+
+  /// Workflows: a server's automations, in its settings: the page title
+  ///
+  /// In en, this message translates to:
+  /// **'Workflows'**
+  String get workflows;
+
+  /// Workflows: a server's automations, in its settings: under the title in server settings
+  ///
+  /// In en, this message translates to:
+  /// **'A welcome when someone joins, posts on a schedule, forms'**
+  String get workflowsSubtitle;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Automations the Workflows bot runs for this server, as it\'s set up here.'**
+  String get workflowsAbout;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver doesn\'t offer the Workflows bot, so nothing here would run.'**
+  String get workflowsNoBot;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'The Workflows bot isn\'t in this server yet.'**
+  String get workflowsBotNotIn;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'The Workflows bot is in {count} of this server\'s rooms.'**
+  String workflowsBotIn(Object count);
+
+  /// Workflows: a server's automations, in its settings: button adding the bot to the server
+  ///
+  /// In en, this message translates to:
+  /// **'Add the bot'**
+  String get addWorkflowsBot;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'No workflows yet.'**
+  String get workflowsNone;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Add a workflow'**
+  String get addWorkflow;
+
+  /// Workflows: a server's automations, in its settings: a trigger
+  ///
+  /// In en, this message translates to:
+  /// **'When someone joins'**
+  String get workflowWhenJoin;
+
+  /// Workflows: a server's automations, in its settings: a trigger
+  ///
+  /// In en, this message translates to:
+  /// **'On a schedule'**
+  String get workflowWhenSchedule;
+
+  /// Workflows: a server's automations, in its settings: a trigger
+  ///
+  /// In en, this message translates to:
+  /// **'A form in a channel'**
+  String get workflowWhenForm;
+
+  /// Workflows: a server's automations, in its settings: summary
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}'**
+  String workflowEveryDay(Object time);
+
+  /// Workflows: a server's automations, in its settings: summary
+  ///
+  /// In en, this message translates to:
+  /// **'Every {weekday} at {time}'**
+  String workflowEveryWeek(Object weekday, Object time);
+
+  /// Workflows: a server's automations, in its settings: summary
+  ///
+  /// In en, this message translates to:
+  /// **'A form in {channel}'**
+  String workflowFormIn(Object channel);
+
+  /// Workflows: a server's automations, in its settings: summary
+  ///
+  /// In en, this message translates to:
+  /// **'Posts in {channel}'**
+  String workflowPostsIn(Object channel);
+
+  /// Workflows: a server's automations, in its settings: field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get workflowName;
+
+  /// Workflows: a server's automations, in its settings: which channel it posts in
+  ///
+  /// In en, this message translates to:
+  /// **'Post in'**
+  String get workflowPostIn;
+
+  /// Workflows: a server's automations, in its settings: field
+  ///
+  /// In en, this message translates to:
+  /// **'What to post'**
+  String get workflowPostText;
+
+  /// Workflows: a server's automations, in its settings: hint; {user} is literal text people type
+  ///
+  /// In en, this message translates to:
+  /// **'{user} is who joined.'**
+  String workflowPostHintJoin(Object user);
+
+  /// Workflows: a server's automations, in its settings: hint; placeholders are literal
+  ///
+  /// In en, this message translates to:
+  /// **'{user} is who answered, {answers} their answers.'**
+  String workflowPostHintForm(Object user, Object answers);
+
+  /// Workflows: a server's automations, in its settings: schedule
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get workflowEvery;
+
+  /// Workflows: a server's automations, in its settings: schedule choice
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get workflowDay;
+
+  /// Workflows: a server's automations, in its settings: schedule choice
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get workflowWeek;
+
+  /// Workflows: a server's automations, in its settings: which weekday
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get workflowOn;
+
+  /// Workflows: a server's automations, in its settings: time of day
+  ///
+  /// In en, this message translates to:
+  /// **'At'**
+  String get workflowAt;
+
+  /// Workflows: a server's automations, in its settings: the time zone the schedule uses
+  ///
+  /// In en, this message translates to:
+  /// **'In {zone}'**
+  String workflowTimeZone(Object zone);
+
+  /// Workflows: a server's automations, in its settings: which channel the form is posted in
+  ///
+  /// In en, this message translates to:
+  /// **'Form in'**
+  String get workflowFormChannel;
+
+  /// Workflows: a server's automations, in its settings: the text of the form message
+  ///
+  /// In en, this message translates to:
+  /// **'Above the button'**
+  String get workflowFormText;
+
+  /// Workflows: a server's automations, in its settings: the label of the button opening the form
+  ///
+  /// In en, this message translates to:
+  /// **'Button'**
+  String get workflowFormButton;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Form title'**
+  String get workflowFormTitle;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Fields'**
+  String get workflowFormFields;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Add a field'**
+  String get workflowAddField;
+
+  /// Workflows: a server's automations, in its settings: a form field's label
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get workflowFieldLabel;
+
+  /// Workflows: a server's automations, in its settings: a form field takes several lines
+  ///
+  /// In en, this message translates to:
+  /// **'Long answer'**
+  String get workflowFieldLong;
+
+  /// Workflows: a server's automations, in its settings: a form field must be filled in
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get workflowFieldRequired;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Forms need a channel that isn\'t encrypted: the bot reads the answers.'**
+  String get workflowFormEncrypted;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Remove workflow'**
+  String get removeWorkflow;
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the workflows: {reason}'**
+  String couldntLoadWorkflows(Object reason);
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the workflows: {reason}'**
+  String couldntSaveWorkflows(Object reason);
+
+  /// Workflows: a server's automations, in its settings
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add the Workflows bot: {reason}'**
+  String couldntAddWorkflowsBot(Object reason);
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A server can have 50 workflows at most.'**
+  String get coreAServerCanHave50Workflows;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel for each workflow to post in.'**
+  String get corePickAChannelForEachWorkflow;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Write what each workflow posts.'**
+  String get coreWriteWhatEachWorkflowPosts;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A schedule\'s time is hours and minutes, 09:30.'**
+  String get coreASchedulesTimeIsHoursAnd;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel for each form.'**
+  String get corePickAChannelForEachForm;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A form needs a field to fill in.'**
+  String get coreAFormNeedsAFieldTo;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A form can have 5 fields at most.'**
+  String get coreAFormCanHave5Fields;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

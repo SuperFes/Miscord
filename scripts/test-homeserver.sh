@@ -20,6 +20,7 @@ JWT=miscord-test-lk-jwt
 POLLS=miscord-test-polls
 POLLS_TOKEN=test-polls-as-token
 AUTOMOD=miscord-test-automod
+WORKFLOWS=miscord-test-workflows
 CALLLINKS=miscord-test-calllinks
 
 case "${1:-start}" in
@@ -83,7 +84,7 @@ extra_well_known_client_content:
   com.miscord.polls: {url: "http://localhost:8090/polls"}
   com.miscord.call_links: {url: "http://localhost:8092/calllinks"}
 # The polls counter checks who's in a room through Synapse (MSC4502).
-app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/calllinks.yaml]
+app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/workflows.yaml, /data/calllinks.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
 experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true, msc3814_enabled: true}
@@ -106,6 +107,15 @@ hs_token: test-automod-hs-token
 sender_localpart: automod
 namespaces: {users: [{exclusive: true, regex: '@automod:localhost'}], rooms: [], aliases: []}
 url: http://localhost:8091
+rate_limited: false
+YAML
+    docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/workflows.yaml' <<'YAML'
+id: miscord-workflows
+as_token: test-workflows-as-token
+hs_token: test-workflows-hs-token
+sender_localpart: workflows
+namespaces: {users: [{exclusive: true, regex: '@workflows:localhost'}], rooms: [], aliases: []}
+url: http://localhost:8093
 rate_limited: false
 YAML
     docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/calllinks.yaml' <<'YAML'
@@ -137,6 +147,12 @@ YAML
     docker run -d --name "$AUTOMOD" --network "container:$NAME" -e MISCORD_DOMAIN=localhost \
         -e AUTOMOD_AS_TOKEN=test-automod-as-token -e AUTOMOD_HS_TOKEN=test-automod-hs-token \
         -e SYNAPSE_URL=http://localhost:8008 -e AUTOMOD_PORT=8091 miscord-automod:local >/dev/null
+    # Workflows look at schedules and forms every second here, not every 30.
+    docker rm -f "$WORKFLOWS" >/dev/null 2>&1 || true
+    docker build -q -t miscord-workflows:local "$(dirname "$0")/../box/workflows" >/dev/null
+    docker run -d --name "$WORKFLOWS" --network "container:$NAME" -e MISCORD_DOMAIN=localhost \
+        -e WORKFLOWS_AS_TOKEN=test-workflows-as-token -e WORKFLOWS_HS_TOKEN=test-workflows-hs-token \
+        -e SYNAPSE_URL=http://localhost:8008 -e WORKFLOWS_PORT=8093 -e WORKFLOWS_TICK=1 miscord-workflows:local >/dev/null
     docker rm -f "$CALLLINKS" >/dev/null 2>&1 || true
     docker build -q -t miscord-calllinks:local "$(dirname "$0")/../box/calllinks" >/dev/null
     docker run -d --name "$CALLLINKS" --network host -e MISCORD_DOMAIN=localhost \
@@ -156,7 +172,7 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$AUTOMOD" "$CALLLINKS" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
+    docker rm -f "$AUTOMOD" "$WORKFLOWS" "$CALLLINKS" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
     docker volume rm "$NAME" >/dev/null 2>&1 || true
     ;;
 *)

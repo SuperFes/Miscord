@@ -9,6 +9,7 @@ import '../rust/api/upgrades.dart';
 import '../theme.dart';
 import '../widgets/activity_settings.dart' show ServerActivitySwitch;
 import '../widgets/automod.dart' show AutoModDialog;
+import '../widgets/workflows.dart' show WorkflowsDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
 import '../widgets/discord_moving.dart';
@@ -1311,6 +1312,21 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               context: context,
               builder: (_) =>
                   AutoModDialog(client: widget.client, serverId: widget.roomId, channels: widget.welcomeChoices),
+            ),
+          ),
+          gap(),
+          ListTile(
+            key: const ValueKey('workflows'),
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.account_tree_outlined, color: c.textMuted),
+            title: Text(context.l.workflows, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.workflowsSubtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) =>
+                  WorkflowsDialog(client: widget.client, serverId: widget.roomId, channels: widget.welcomeChoices),
             ),
           ),
           gap(),

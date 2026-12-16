@@ -165,6 +165,13 @@ Miscords from before it would refuse to read.
 | `com.miscord.join_gate` | State of the server's space, key `""` | `{"enabled": true, "rules": "Markdown", "wait_minutes": 10, "version": 2}`; `{}` when it's off. The version goes up as the rules change |
 | `com.miscord.agreed` | In a member's own `m.room.member` content in the server's space | The join gate version they agreed to |
 
+### Workflows
+
+| Type | Where | Format |
+|---|---|---|
+| `com.miscord.workflows` | State of the server's space, key `""` | `{"workflows": [{"id", "name", "enabled": true, "when": {...}, "then": {"type": "post", "room": "!channel", "text": "Welcome, {user}!"}}]}`, at most 50, read and run by the box's Workflows bot. `when` is `{"type": "join"}` (someone joins the server); `{"type": "schedule", "every": "day" \| "week", "weekday": 0, "time": "09:00", "tz": "Europe/Berlin"}` (`weekday` 0 for Monday); or `{"type": "form", "room": "!channel", "text", "button", "title", "fields": [{"id", "label", "style": "short" \| "paragraph", "required": true}]}`, posted as a bot prompt (below) whose answers set it off. In the text, `{user}` is who joined or answered and `{answers}` a form's answers |
+| `com.miscord.workflows.kept` | The Workflows bot's own account data | When each schedule last ran, and which message is each form's, so a restart neither repeats nor misses them |
+
 ## Account data
 
 Per-user settings that only Miscord uses, kept in the account so every

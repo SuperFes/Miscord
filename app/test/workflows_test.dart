@@ -1,0 +1,140 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/types.dart' show ServerBot;
+import 'package:miscord/src/rust/api/workflows.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/workflows.dart';
+
+import 'screenshots/fake_client.dart';
+
+void main() {
+  const channels = [('!lobby', 'lobby'), ('!mods', 'mods'), ('!apply', 'apply')];
+
+  testWidgets('a welcome and a form are made with no code, and kept for the bot to run', (tester) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    List<Workflow>? saved;
+    final added = <String>[];
+    var botIn = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => WorkflowsDialog(
+                client: FakeClient(),
+                serverId: '!server',
+                channels: channels,
+                load: () async => const [],
+                save: (w) async => saved = w,
+                bots: () async => [
+                  ServerBot(
+                    userId: '@workflows:example.org',
+                    name: 'Workflows',
+                    description: '',
+                    usage: '',
+                    level: 0,
+                    channels: botIn ? const ['!server'] : const [],
+                  ),
+                ],
+                addBot: (id) async {
+                  added.add(id);
+                  botIn = true;
+                },
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text("The Workflows bot isn't in this server yet."), findsOneWidget);
+    await tester.tap(find.text('Add the bot'));
+    await tester.pumpAndSettle();
+    expect(added, ['@workflows:example.org']);
+    expect(find.text("The Workflows bot is in 1 of this server's rooms."), findsOneWidget);
+    expect(find.text('No workflows yet.'), findsOneWidget);
+
+    // A welcome.
+    await tester.tap(find.text('Add a workflow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('When someone joins').last);
+    await tester.pumpAndSettle();
+    expect(find.text('{user} is who joined.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Welcome');
+    await tester.enterText(find.widgetWithText(TextField, 'What to post'), 'Welcome, {user}!');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('When someone joins · Posts in #lobby'), findsOneWidget);
+
+    // A form whose answers go to the moderators.
+    await tester.tap(find.text('Add a workflow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A form in a channel').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Applications');
+    await tester.enterText(find.widgetWithText(TextField, 'Button'), 'Apply');
+    await tester.enterText(find.widgetWithText(TextField, 'Question'), 'Why you?');
+    await tester.tap(find.text('Add a field'));
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'Question'), findsNWidgets(2));
+    await tester.enterText(find.widgetWithText(TextField, 'Question').last, 'Name');
+    // Answers go to #mods.
+    await tester.tap(find.text('#lobby').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#mods').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'What to post'), '{user} applied:\n{answers}');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // Turned off for now, then kept.
+    await tester.tap(find.byType(Switch).first);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved, hasLength(2));
+    final [welcome, form] = saved!;
+    expect(welcome.name, 'Welcome');
+    expect(welcome.enabled, isFalse);
+    expect(welcome.when, const WorkflowWhen.join());
+    expect(welcome.postRoom, '!lobby');
+    expect(welcome.postText, 'Welcome, {user}!');
+    expect(form.postRoom, '!mods');
+    final when = form.when as WorkflowWhen_Form;
+    expect(when.room, '!lobby', reason: 'the form goes in the first channel unless picked');
+    expect(when.button, 'Apply');
+    expect([for (final f in when.fields) f.label], ['Why you?', 'Name']);
+  });
+
+  testWidgets('a schedule says when, in a line', (tester) async {
+    late String summary;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            summary = workflowSummary(
+              context,
+              const Workflow(
+                id: 'w',
+                name: 'Standup',
+                enabled: true,
+                when: WorkflowWhen.schedule(weekly: true, weekday: 0, time: '09:00', tz: 'Europe/Berlin'),
+                postRoom: '!team',
+                postText: 'Go',
+              ),
+              (id) => '#team',
+            );
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(summary, 'Every Monday at 09:00 · Posts in #team');
+  });
+}

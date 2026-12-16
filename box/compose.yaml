@@ -159,6 +159,16 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Workflows: a server's automations (workflows/workflows.py).
+  workflows:
+    image: miscord-workflows:local
+    build: ./workflows
+    profiles: [workflows]
+    restart: unless-stopped
+    env_file: data/workflows/workflows.env
+    depends_on:
+      synapse: {condition: service_healthy}
+
   # Call links: guests in a call from a browser (calllinks/calllinks.py).
   calllinks:
     image: miscord-calllinks:local

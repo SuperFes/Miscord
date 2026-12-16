@@ -9694,4 +9694,179 @@ class LEn extends L {
   @override
   String get coreThatMessageHasntBeenSentYet =>
       'That message hasn\'t been sent yet.';
+
+  @override
+  String get workflows => 'Workflows';
+
+  @override
+  String get workflowsSubtitle =>
+      'A welcome when someone joins, posts on a schedule, forms';
+
+  @override
+  String get workflowsAbout =>
+      'Automations the Workflows bot runs for this server, as it\'s set up here.';
+
+  @override
+  String get workflowsNoBot =>
+      'Your homeserver doesn\'t offer the Workflows bot, so nothing here would run.';
+
+  @override
+  String get workflowsBotNotIn =>
+      'The Workflows bot isn\'t in this server yet.';
+
+  @override
+  String workflowsBotIn(Object count) {
+    return 'The Workflows bot is in $count of this server\'s rooms.';
+  }
+
+  @override
+  String get addWorkflowsBot => 'Add the bot';
+
+  @override
+  String get workflowsNone => 'No workflows yet.';
+
+  @override
+  String get addWorkflow => 'Add a workflow';
+
+  @override
+  String get workflowWhenJoin => 'When someone joins';
+
+  @override
+  String get workflowWhenSchedule => 'On a schedule';
+
+  @override
+  String get workflowWhenForm => 'A form in a channel';
+
+  @override
+  String workflowEveryDay(Object time) {
+    return 'Every day at $time';
+  }
+
+  @override
+  String workflowEveryWeek(Object weekday, Object time) {
+    return 'Every $weekday at $time';
+  }
+
+  @override
+  String workflowFormIn(Object channel) {
+    return 'A form in $channel';
+  }
+
+  @override
+  String workflowPostsIn(Object channel) {
+    return 'Posts in $channel';
+  }
+
+  @override
+  String get workflowName => 'Name';
+
+  @override
+  String get workflowPostIn => 'Post in';
+
+  @override
+  String get workflowPostText => 'What to post';
+
+  @override
+  String workflowPostHintJoin(Object user) {
+    return '$user is who joined.';
+  }
+
+  @override
+  String workflowPostHintForm(Object user, Object answers) {
+    return '$user is who answered, $answers their answers.';
+  }
+
+  @override
+  String get workflowEvery => 'Every';
+
+  @override
+  String get workflowDay => 'Day';
+
+  @override
+  String get workflowWeek => 'Week';
+
+  @override
+  String get workflowOn => 'On';
+
+  @override
+  String get workflowAt => 'At';
+
+  @override
+  String workflowTimeZone(Object zone) {
+    return 'In $zone';
+  }
+
+  @override
+  String get workflowFormChannel => 'Form in';
+
+  @override
+  String get workflowFormText => 'Above the button';
+
+  @override
+  String get workflowFormButton => 'Button';
+
+  @override
+  String get workflowFormTitle => 'Form title';
+
+  @override
+  String get workflowFormFields => 'Fields';
+
+  @override
+  String get workflowAddField => 'Add a field';
+
+  @override
+  String get workflowFieldLabel => 'Question';
+
+  @override
+  String get workflowFieldLong => 'Long answer';
+
+  @override
+  String get workflowFieldRequired => 'Needed';
+
+  @override
+  String get workflowFormEncrypted =>
+      'Forms need a channel that isn\'t encrypted: the bot reads the answers.';
+
+  @override
+  String get removeWorkflow => 'Remove workflow';
+
+  @override
+  String couldntLoadWorkflows(Object reason) {
+    return 'Couldn\'t load the workflows: $reason';
+  }
+
+  @override
+  String couldntSaveWorkflows(Object reason) {
+    return 'Couldn\'t save the workflows: $reason';
+  }
+
+  @override
+  String couldntAddWorkflowsBot(Object reason) {
+    return 'Couldn\'t add the Workflows bot: $reason';
+  }
+
+  @override
+  String get coreAServerCanHave50Workflows =>
+      'A server can have 50 workflows at most.';
+
+  @override
+  String get corePickAChannelForEachWorkflow =>
+      'Pick a channel for each workflow to post in.';
+
+  @override
+  String get coreWriteWhatEachWorkflowPosts =>
+      'Write what each workflow posts.';
+
+  @override
+  String get coreASchedulesTimeIsHoursAnd =>
+      'A schedule\'s time is hours and minutes, 09:30.';
+
+  @override
+  String get corePickAChannelForEachForm => 'Pick a channel for each form.';
+
+  @override
+  String get coreAFormNeedsAFieldTo => 'A form needs a field to fill in.';
+
+  @override
+  String get coreAFormCanHave5Fields => 'A form can have 5 fields at most.';
 }

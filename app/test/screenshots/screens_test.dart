@@ -21,6 +21,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/proxy.dart' show ProxySettings;
 import 'package:miscord/src/widgets/proxy_settings.dart';
 import 'package:miscord/src/widgets/screen_picker.dart';
+import 'package:miscord/src/widgets/workflows.dart';
+import 'package:miscord/src/rust/api/workflows.dart';
 import 'package:miscord/src/widgets/account_switcher.dart';
 import 'package:miscord/src/merged_dms.dart';
 import 'package:miscord/src/app_icon.dart';
@@ -1456,6 +1458,72 @@ void main() {
     );
     expect(find.text('Call settings'), findsWidgets);
     expect(find.text('Noise suppression'), findsOneWidget);
+  });
+
+  testWidgets('desktop: a server\'s workflows', (tester) async {
+    tester.view.physicalSize = const Size(900, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: context.colors.chat,
+            body: Center(
+              child: TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => WorkflowsDialog(
+                    client: FakeClient(),
+                    serverId: '!haven',
+                    channels: const [('!welcome', 'welcome'), ('!general', 'general'), ('!mods', 'mods')],
+                    load: () async => const [
+                      Workflow(
+                        id: 'w1',
+                        name: 'Welcome',
+                        enabled: true,
+                        when: WorkflowWhen.join(),
+                        postRoom: '!welcome',
+                        postText: 'Welcome to Nerd Haven, {user}!',
+                      ),
+                      Workflow(
+                        id: 'w2',
+                        name: 'Weekly standup',
+                        enabled: true,
+                        when: WorkflowWhen.schedule(weekly: true, weekday: 0, time: '09:30', tz: 'Europe/Berlin'),
+                        postRoom: '!general',
+                        postText: 'What is everyone working on this week?',
+                      ),
+                      Workflow(
+                        id: 'w3',
+                        name: 'Moderator applications',
+                        enabled: false,
+                        when: WorkflowWhen.form(
+                          room: '!general',
+                          text: 'Want to help run Nerd Haven?',
+                          button: 'Apply',
+                          title: 'Your application',
+                          fields: [WorkflowField(id: 'why', label: 'Why you?', paragraph: true, required_: true)],
+                        ),
+                        postRoom: '!mods',
+                        postText: '{user} applied:\n{answers}',
+                      ),
+                    ],
+                    bots: () async => const [],
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/workflows.png'));
   });
 
   testWidgets('desktop: picking a window to share, as on X11 and Windows', (tester) async {

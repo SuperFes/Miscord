@@ -21,3 +21,4 @@ pub mod types;
 pub mod upgrades;
 pub mod verification;
 pub mod voice_messages;
+pub mod workflows;

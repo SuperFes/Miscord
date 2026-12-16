@@ -21,7 +21,7 @@
 # under Bots, to add to channels (with a name, what it does, how to use it,
 # and the power level it needs there: 0 to chat, 50 to moderate or keep
 # state). ./manage.sh unoffer echobot stops offering it. hookshot and
-# AutoMod are offered by themselves when they're on.
+# AutoMod and Workflows are offered by themselves when they're on.
 set -eu
 cd "$(dirname "$0")"
 
@@ -42,6 +42,10 @@ write_bots() {
         fi
         if grep -q '^AUTOMOD=true' .env; then
             printf '%s{"user_id":"@automod:%s","name":"AutoMod","description":"Enforces the server'"'"'s rules from its settings, AutoMod and Join gate: blocked words and phrases, links, invites to elsewhere, mass mentions; newcomers agree to the rules before posting. It can'"'"'t read encrypted channels, where only the join gate applies.","usage":"Add it to every channel from the server'"'"'s AutoMod settings, then write the rules there.","level":50}' "$sep" "$D"
+            sep=,
+        fi
+        if grep -q '^WORKFLOWS=true' .env; then
+            printf '%s{"user_id":"@workflows:%s","name":"Workflows","description":"Runs the server'"'"'s workflows from its settings: a post when someone joins, a post on a schedule, a form whose answers go to a channel.","usage":"Add it to every channel from the server'"'"'s Workflows settings, then make them there. Forms need a channel that isn'"'"'t encrypted.","level":0}' "$sep" "$D"
             sep=,
         fi
         if [ -f data/bots.tsv ]; then

@@ -630,9 +630,11 @@ one window on the desktop, and bots with buttons.
       added under `com.miscord.*` and written up in docs/bot-prompts.md;
       other clients show the body; pressing one tells the bot as a reply
       in the thread it can read
-- [ ] Workflows, run by a service in the box and set up from server
+- [x] Workflows, run by a service in the box and set up from server
       settings with no code: when someone joins, send this; every Monday,
       post that; a form whose answers go to a channel
+      (box/workflows; forms are bot prompts, so they need a channel that
+      isn't encrypted for the bot to read the answers)
 
 ## 0.34, calls that hold together (tagged 2026-12-15)
 

@@ -15,6 +15,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
 | Poll counter | anonymous polls: votes counted out of the room, only totals shown |
 | AutoMod | a server's rules enforced: blocked words, links, invites, mass mentions, a join gate |
+| Workflows | a server's automations with no code: a post when someone joins, on a schedule, a form's answers |
 | Call links | guests in a voice channel's call from a browser, without an account |
 | mautrix-discord + its guide (optional) | Discord servers brought over, still talking with Discord |
 
@@ -275,6 +276,20 @@ Bots, and AutoMod's settings add it to the whole server as moderator.
 
 Moderators are left alone. In encrypted channels it can't read messages, so
 there only the join gate applies.
+
+## Workflows
+
+On unless `WORKFLOWS=false` in `.env`. A server's admins make them in
+Miscord, under the server's settings, Workflows, as Discord's: when someone
+joins the server, post a welcome in a channel; every day or every week at a
+time, post something; or put a form in a channel (a message with a button
+that opens it) and post each answer in another, such as a moderators'
+channel. The workflows are kept in the server itself. `@workflows` runs them:
+it's offered under the server's Bots, and the Workflows settings add it to
+the whole server.
+
+It reads a form's answers as replies, so forms need a channel that isn't
+encrypted; posting works in any channel.
 
 ## Call links
 
