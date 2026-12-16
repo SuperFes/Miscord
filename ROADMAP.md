@@ -615,6 +615,9 @@ feature audit's calls, automation and carrying on.
       timer, on the lock screen and a watch, with Mute, Disconnect, and
       the speaker (or Deafen, with a headset in); the speaker off plays
       from the earpiece, the screen dark against the ear
+- [x] The recovery key's offered by itself after signing up (or in to an
+      account without one), to copy or save as a file, and its dialog
+      only closes once it's been kept somewhere
 
 ## 0.35, calls everywhere, more windows, and bots that do things (tagged 2026-12-16)
 

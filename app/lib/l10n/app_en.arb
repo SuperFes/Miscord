@@ -2089,7 +2089,7 @@
   },
   "notNow": "Not now",
   "@notNow": {
-    "description": "In lib/src/widgets/automod.dart."
+    "description": "Puts off making a recovery key; the banner keeps asking"
   },
   "iAgree": "I agree",
   "@iAgree": {
@@ -13306,5 +13306,21 @@
   "sharingYourScreen": "Sharing your screen",
   "@sharingYourScreen": {
     "description": "In the call notification on Android, while we share our screen"
+  },
+  "saveToAFile": "Save to a file",
+  "@saveToAFile": {
+    "description": "Saves the recovery key as a text file, from the dialog that shows it once"
+  },
+  "iveKeptItSomewhereSafe": "I've put it somewhere safe",
+  "@iveKeptItSomewhereSafe": {
+    "description": "Ticked before the recovery key's dialog can be closed: they've copied, saved or written it down"
+  },
+  "keepYourMessagesSafe": "Keep your messages safe",
+  "@keepYourMessagesSafe": {
+    "description": "Title of the dialog offered once after signing up or in, when the account has no recovery key yet"
+  },
+  "yourAccountsReadyNowARecoveryKey": "Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it's shown only once, so have somewhere ready to keep it, like a password manager.",
+  "@yourAccountsReadyNowARecoveryKey": {
+    "description": "Explains, after signing up, why to make a recovery key now"
   }
 }

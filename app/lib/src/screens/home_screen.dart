@@ -408,6 +408,28 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Security? _security;
+
+  /// Asked this run already: the security's watched, and comes again.
+  bool _recoveryOffered = false;
+
+  /// Signed up, or in to an account with no recovery key: it's offered by
+  /// itself, once per account, rather than only by the banner, so nobody
+  /// finds out there was one after they've lost their only device.
+  Future<void> _offerRecovery(Security security) async {
+    if (_recoveryOffered || security.recovery != Recovery.disabled || !security.verified) return;
+    _recoveryOffered = true;
+    final key = 'recovery.offered.${widget.client.userId()}';
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(key) ?? false) return;
+    await prefs.setBool(key, true);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => RecoveryDialog(client: widget.client, firstTime: true),
+    );
+  }
+
   Profile? _profile;
 
   /// Our profile card, for the status in the user panel.
@@ -678,7 +700,10 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_foreground) unawaited(_stillHere());
     });
     _startNotifications();
-    _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
+    _securitySub = widget.client.watchSecurity().listen((s) {
+      setState(() => _security = s);
+      unawaited(_offerRecovery(s));
+    });
     _syncSub = widget.client.startSync().listen((status) {
       setState(() => _sync = status);
       if (status is! SyncStatus_Reconnecting) {

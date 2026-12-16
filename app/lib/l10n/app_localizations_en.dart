@@ -10014,4 +10014,17 @@ class LEn extends L {
 
   @override
   String get sharingYourScreen => 'Sharing your screen';
+
+  @override
+  String get saveToAFile => 'Save to a file';
+
+  @override
+  String get iveKeptItSomewhereSafe => 'I\'ve put it somewhere safe';
+
+  @override
+  String get keepYourMessagesSafe => 'Keep your messages safe';
+
+  @override
+  String get yourAccountsReadyNowARecoveryKey =>
+      'Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it\'s shown only once, so have somewhere ready to keep it, like a password manager.';
 }

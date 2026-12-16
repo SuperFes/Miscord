@@ -1992,13 +1992,23 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: _theme(ShapeStyle.rounded),
-        home: Scaffold(body: RecoveryDialog(client: FakeClient())),
+        home: Scaffold(body: RecoveryDialog(client: FakeClient(), firstTime: true)),
       ),
     );
+    expect(find.text('Keep your messages safe'), findsOneWidget, reason: 'offered by itself after signing up');
+    expect(find.text('Not now'), findsOneWidget);
     await tester.tap(find.text('Set up'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Save your recovery key'), findsOneWidget);
+    expect(find.text('Save to a file'), findsOneWidget);
+    // It can't be closed until it's kept somewhere.
+    FilledButton done() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, "I've saved it"));
+    expect(done().onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('recovery-kept')));
+    await tester.pump();
+    expect(done().onPressed, isNotNull);
+    await tester.pump(const Duration(milliseconds: 300));
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/recovery_key.png'));
   });
 

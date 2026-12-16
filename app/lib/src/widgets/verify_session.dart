@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../rust/api/verification.dart';
+import '../screens/account_data.dart' show placeFile;
 import '../theme.dart';
 import 'emoji_verification.dart';
 import '../errors.dart';
@@ -439,7 +443,13 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
 /// Sets up secure backup, or makes a new recovery key, and shows the key
 /// once to write down.
 class RecoveryDialog extends StatefulWidget {
-  const RecoveryDialog({super.key, required this.client, this.replacing = false, this.afterReset = false});
+  const RecoveryDialog({
+    super.key,
+    required this.client,
+    this.replacing = false,
+    this.afterReset = false,
+    this.firstTime = false,
+  });
 
   final MiscordClient client;
 
@@ -448,6 +458,9 @@ class RecoveryDialog extends StatefulWidget {
 
   /// The account has backup already: a new key replaces the old.
   final bool replacing;
+
+  /// Offered by itself, just signed up or in to an account without one.
+  final bool firstTime;
 
   @override
   State<RecoveryDialog> createState() => _RecoveryDialogState();
@@ -459,6 +472,25 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
   String? _key;
   String? _error;
   bool _copied = false;
+  bool _savedFile = false;
+  bool _kept = false;
+
+  /// Saves the key as a text file where the person picks, and nowhere else:
+  /// the file on the way there is gone as soon as it's placed.
+  Future<void> _saveFile(String key) async {
+    final title = context.l.saveYourRecoveryKey;
+    final temp = File('${(await getTemporaryDirectory()).path}/miscord-recovery-key.txt');
+    try {
+      await temp.writeAsString('$title\n${widget.client.userId() ?? ''}\n\n$key\n');
+      if (!mounted) return;
+      final placed = await placeFile(context, temp.path, 'Miscord recovery key.txt');
+      if (placed != null && mounted) setState(() => _savedFile = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  }
 
   @override
   void dispose() {
@@ -490,6 +522,8 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
     final key = _key;
     return AlertDialog(
       backgroundColor: c.sidebar,
+      // Small screens, and phones on their side, scroll to the key.
+      scrollable: true,
       title: Text(
         key != null
             ? context.l.saveYourRecoveryKey
@@ -497,6 +531,8 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
             ? context.l.makeANewRecoveryKey
             : widget.afterReset
             ? context.l.yourIdentityIsNewSetUp
+            : widget.firstTime
+            ? context.l.keepYourMessagesSafe
             : context.l.setUpSecureBackup,
       ),
       content: SizedBox(
@@ -519,11 +555,41 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                       style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 15, height: 1.5),
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: key));
+                          if (mounted) setState(() => _copied = true);
+                        },
+                        icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
+                        label: Text(_copied ? context.l.copied : context.l.copy),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _saveFile(key),
+                        icon: Icon(_savedFile ? Icons.check_rounded : Icons.save_alt_rounded, size: 18),
+                        label: Text(context.l.saveToAFile),
+                      ),
+                    ],
+                  ),
+                  CheckboxListTile(
+                    key: const ValueKey('recovery-kept'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(context.l.iveKeptItSomewhereSafe, style: TextStyle(color: c.text)),
+                    value: _kept,
+                    onChanged: (v) => setState(() => _kept = v ?? false),
+                  ),
+                  if (_error != null) Text(_error!, style: TextStyle(color: c.mention)),
                 ]
               : [
                   Text(
                     widget.replacing
                         ? context.l.yourCurrentRecoveryKeyAndPassphrase
+                        : widget.firstTime
+                        ? context.l.yourAccountsReadyNowARecoveryKey
                         : context.l.yourMessageKeysAreStoredOn,
                     style: TextStyle(color: c.textMuted, height: 1.4),
                   ),
@@ -546,19 +612,12 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
         ),
       ),
       actions: key != null
-          ? [
-              TextButton.icon(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: key));
-                  if (mounted) setState(() => _copied = true);
-                },
-                icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
-                label: Text(_copied ? context.l.copied : context.l.copy),
-              ),
-              FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l.iveSavedIt)),
-            ]
+          ? [FilledButton(onPressed: _kept ? () => Navigator.pop(context) : null, child: Text(context.l.iveSavedIt))]
           : [
-              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
+              TextButton(
+                onPressed: _busy ? null : () => Navigator.pop(context),
+                child: Text(widget.firstTime ? context.l.notNow : context.l.cancel),
+              ),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
                 onPressed: _busy ? null : _start,

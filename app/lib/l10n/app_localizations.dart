@@ -2775,7 +2775,7 @@ abstract class L {
   /// **'Read them, then agree to post here.'**
   String get readThemThenAgreeToPost;
 
-  /// In lib/src/widgets/automod.dart.
+  /// Puts off making a recovery key; the banner keeps asking
   ///
   /// In en, this message translates to:
   /// **'Not now'**
@@ -15910,6 +15910,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sharing your screen'**
   String get sharingYourScreen;
+
+  /// Saves the recovery key as a text file, from the dialog that shows it once
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a file'**
+  String get saveToAFile;
+
+  /// Ticked before the recovery key's dialog can be closed: they've copied, saved or written it down
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve put it somewhere safe'**
+  String get iveKeptItSomewhereSafe;
+
+  /// Title of the dialog offered once after signing up or in, when the account has no recovery key yet
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your messages safe'**
+  String get keepYourMessagesSafe;
+
+  /// Explains, after signing up, why to make a recovery key now
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it\'s shown only once, so have somewhere ready to keep it, like a password manager.'**
+  String get yourAccountsReadyNowARecoveryKey;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
