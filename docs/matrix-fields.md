@@ -191,6 +191,7 @@ Miscord device agrees.
 | Anonymous poll | `com.miscord.anonymous` in an `m.room.message` | `{"counter": "https://matrix.example.org/polls"}`: where its votes go instead of the room (Miscord's server in a box has a counter, found in the client well-known as `com.miscord.polls`). The message is `m.text` with the question, the answers and "Vote in Miscord" as its body, and carries a poll start's content (`org.matrix.msc3381.poll.start`) beside it for Miscord to draw. Not a poll event, as other clients would let people vote into the room, for all to see and nobody to count |
 | Silent message | `com.miscord.silent` in an `m.room.message`'s content | `true`: sent with `@silent` first (taken off) or "Send silently". Miscord doesn't notify of it, though a mention in it still goes to the inbox; other clients notify as usual |
 | Super reaction | `com.miscord.super` in an `m.reaction`'s content, beside `m.relates_to` | `true`. Every client counts it as the ordinary reaction it is; Miscord bursts the emoji on screen as it arrives and gives the reaction a sparkle |
+| Bot buttons, menus and forms | `org.matrix.msc4139.prompts` in a bot's message ([MSC4139]); `m.prompts` read too | MSC4139's prompts, with Miscord's additions on each prompt for what Discord's components have: `com.miscord.style` on a `preset` (`primary`, `secondary`, `success`, `danger`), `com.miscord.url` making it a link that opens instead of answering, `com.miscord.placeholder` on an `input`, and two kinds, `com.miscord.select` (a menu) and `com.miscord.form` (a form, as Discord's modals). Answers are as MSC4139's, in an `m.room.message`. See [bot-prompts.md](bot-prompts.md) |
 
 ## Also from the spec and proposals
 
@@ -274,3 +275,4 @@ Miscord device agrees.
 [MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522
 [MSC2723]: https://github.com/matrix-org/matrix-spec-proposals/pull/2723
 [MSC3381]: https://github.com/matrix-org/matrix-spec-proposals/pull/3381
+[MSC4139]: https://github.com/matrix-org/matrix-spec-proposals/pull/4139

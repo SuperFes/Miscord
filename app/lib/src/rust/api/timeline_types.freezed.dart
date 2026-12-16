@@ -13,6 +13,474 @@ part of 'timeline_types.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$BotPromptKind {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'BotPromptKind()';
+}
+
+
+}
+
+/// @nodoc
+class $BotPromptKindCopyWith<$Res>  {
+$BotPromptKindCopyWith(BotPromptKind _, $Res Function(BotPromptKind) __);
+}
+
+
+/// Adds pattern-matching-related methods to [BotPromptKind].
+extension BotPromptKindPatterns on BotPromptKind {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BotPromptKind_Button value)?  button,TResult Function( BotPromptKind_Input value)?  input,TResult Function( BotPromptKind_Select value)?  select,TResult Function( BotPromptKind_Form value)?  form,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case BotPromptKind_Button() when button != null:
+return button(_that);case BotPromptKind_Input() when input != null:
+return input(_that);case BotPromptKind_Select() when select != null:
+return select(_that);case BotPromptKind_Form() when form != null:
+return form(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BotPromptKind_Button value)  button,required TResult Function( BotPromptKind_Input value)  input,required TResult Function( BotPromptKind_Select value)  select,required TResult Function( BotPromptKind_Form value)  form,}){
+final _that = this;
+switch (_that) {
+case BotPromptKind_Button():
+return button(_that);case BotPromptKind_Input():
+return input(_that);case BotPromptKind_Select():
+return select(_that);case BotPromptKind_Form():
+return form(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BotPromptKind_Button value)?  button,TResult? Function( BotPromptKind_Input value)?  input,TResult? Function( BotPromptKind_Select value)?  select,TResult? Function( BotPromptKind_Form value)?  form,}){
+final _that = this;
+switch (_that) {
+case BotPromptKind_Button() when button != null:
+return button(_that);case BotPromptKind_Input() when input != null:
+return input(_that);case BotPromptKind_Select() when select != null:
+return select(_that);case BotPromptKind_Form() when form != null:
+return form(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PromptStyle style,  String? url)?  button,TResult Function( String? validator,  String? placeholder)?  input,TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult Function( String title,  List<PromptField> fields)?  form,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case BotPromptKind_Button() when button != null:
+return button(_that.style,_that.url);case BotPromptKind_Input() when input != null:
+return input(_that.validator,_that.placeholder);case BotPromptKind_Select() when select != null:
+return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form() when form != null:
+return form(_that.title,_that.fields);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PromptStyle style,  String? url)  button,required TResult Function( String? validator,  String? placeholder)  input,required TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)  select,required TResult Function( String title,  List<PromptField> fields)  form,}) {final _that = this;
+switch (_that) {
+case BotPromptKind_Button():
+return button(_that.style,_that.url);case BotPromptKind_Input():
+return input(_that.validator,_that.placeholder);case BotPromptKind_Select():
+return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form():
+return form(_that.title,_that.fields);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PromptStyle style,  String? url)?  button,TResult? Function( String? validator,  String? placeholder)?  input,TResult? Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult? Function( String title,  List<PromptField> fields)?  form,}) {final _that = this;
+switch (_that) {
+case BotPromptKind_Button() when button != null:
+return button(_that.style,_that.url);case BotPromptKind_Input() when input != null:
+return input(_that.validator,_that.placeholder);case BotPromptKind_Select() when select != null:
+return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form() when form != null:
+return form(_that.title,_that.fields);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class BotPromptKind_Button extends BotPromptKind {
+  const BotPromptKind_Button({required this.style, this.url}): super._();
+  
+
+ final  PromptStyle style;
+ final  String? url;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BotPromptKind_ButtonCopyWith<BotPromptKind_Button> get copyWith => _$BotPromptKind_ButtonCopyWithImpl<BotPromptKind_Button>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Button&&(identical(other.style, style) || other.style == style)&&(identical(other.url, url) || other.url == url));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,style,url);
+}
+
+@override
+String toString() {
+    return 'BotPromptKind.button(style: $style, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BotPromptKind_ButtonCopyWith<$Res> implements $BotPromptKindCopyWith<$Res> {
+  factory $BotPromptKind_ButtonCopyWith(BotPromptKind_Button value, $Res Function(BotPromptKind_Button) _then) = _$BotPromptKind_ButtonCopyWithImpl;
+@useResult
+$Res call({
+ PromptStyle style, String? url
+});
+
+
+
+
+}
+/// @nodoc
+class _$BotPromptKind_ButtonCopyWithImpl<$Res>
+    implements $BotPromptKind_ButtonCopyWith<$Res> {
+  _$BotPromptKind_ButtonCopyWithImpl(this._self, this._then);
+
+  final BotPromptKind_Button _self;
+  final $Res Function(BotPromptKind_Button) _then;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? style = null,Object? url = freezed,}) {
+  return _then(BotPromptKind_Button(
+style: null == style ? _self.style : style // ignore: cast_nullable_to_non_nullable
+as PromptStyle,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BotPromptKind_Input extends BotPromptKind {
+  const BotPromptKind_Input({this.validator, this.placeholder}): super._();
+  
+
+ final  String? validator;
+ final  String? placeholder;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BotPromptKind_InputCopyWith<BotPromptKind_Input> get copyWith => _$BotPromptKind_InputCopyWithImpl<BotPromptKind_Input>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Input&&(identical(other.validator, validator) || other.validator == validator)&&(identical(other.placeholder, placeholder) || other.placeholder == placeholder));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,validator,placeholder);
+}
+
+@override
+String toString() {
+    return 'BotPromptKind.input(validator: $validator, placeholder: $placeholder)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BotPromptKind_InputCopyWith<$Res> implements $BotPromptKindCopyWith<$Res> {
+  factory $BotPromptKind_InputCopyWith(BotPromptKind_Input value, $Res Function(BotPromptKind_Input) _then) = _$BotPromptKind_InputCopyWithImpl;
+@useResult
+$Res call({
+ String? validator, String? placeholder
+});
+
+
+
+
+}
+/// @nodoc
+class _$BotPromptKind_InputCopyWithImpl<$Res>
+    implements $BotPromptKind_InputCopyWith<$Res> {
+  _$BotPromptKind_InputCopyWithImpl(this._self, this._then);
+
+  final BotPromptKind_Input _self;
+  final $Res Function(BotPromptKind_Input) _then;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? validator = freezed,Object? placeholder = freezed,}) {
+  return _then(BotPromptKind_Input(
+validator: freezed == validator ? _self.validator : validator // ignore: cast_nullable_to_non_nullable
+as String?,placeholder: freezed == placeholder ? _self.placeholder : placeholder // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BotPromptKind_Select extends BotPromptKind {
+  const BotPromptKind_Select({required  List<PromptOption> options, required this.min, required this.max, this.placeholder}): _options = options,super._();
+  
+
+ final  List<PromptOption> _options;
+ List<PromptOption> get options {
+  if (_options is EqualUnmodifiableListView) return _options;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_options);
+}
+
+ final  int min;
+ final  int max;
+ final  String? placeholder;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BotPromptKind_SelectCopyWith<BotPromptKind_Select> get copyWith => _$BotPromptKind_SelectCopyWithImpl<BotPromptKind_Select>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Select&&const DeepCollectionEquality().equals(other.options, _options)&&(identical(other.min, min) || other.min == min)&&(identical(other.max, max) || other.max == max)&&(identical(other.placeholder, placeholder) || other.placeholder == placeholder));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_options),min,max,placeholder);
+}
+
+@override
+String toString() {
+    return 'BotPromptKind.select(options: $options, min: $min, max: $max, placeholder: $placeholder)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BotPromptKind_SelectCopyWith<$Res> implements $BotPromptKindCopyWith<$Res> {
+  factory $BotPromptKind_SelectCopyWith(BotPromptKind_Select value, $Res Function(BotPromptKind_Select) _then) = _$BotPromptKind_SelectCopyWithImpl;
+@useResult
+$Res call({
+ List<PromptOption> options, int min, int max, String? placeholder
+});
+
+
+
+
+}
+/// @nodoc
+class _$BotPromptKind_SelectCopyWithImpl<$Res>
+    implements $BotPromptKind_SelectCopyWith<$Res> {
+  _$BotPromptKind_SelectCopyWithImpl(this._self, this._then);
+
+  final BotPromptKind_Select _self;
+  final $Res Function(BotPromptKind_Select) _then;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? options = null,Object? min = null,Object? max = null,Object? placeholder = freezed,}) {
+  return _then(BotPromptKind_Select(
+options: null == options ? _self._options : options // ignore: cast_nullable_to_non_nullable
+as List<PromptOption>,min: null == min ? _self.min : min // ignore: cast_nullable_to_non_nullable
+as int,max: null == max ? _self.max : max // ignore: cast_nullable_to_non_nullable
+as int,placeholder: freezed == placeholder ? _self.placeholder : placeholder // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BotPromptKind_Form extends BotPromptKind {
+  const BotPromptKind_Form({required this.title, required  List<PromptField> fields}): _fields = fields,super._();
+  
+
+ final  String title;
+ final  List<PromptField> _fields;
+ List<PromptField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BotPromptKind_FormCopyWith<BotPromptKind_Form> get copyWith => _$BotPromptKind_FormCopyWithImpl<BotPromptKind_Form>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Form&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other.fields, _fields));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,title,const DeepCollectionEquality().hash(_fields));
+}
+
+@override
+String toString() {
+    return 'BotPromptKind.form(title: $title, fields: $fields)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BotPromptKind_FormCopyWith<$Res> implements $BotPromptKindCopyWith<$Res> {
+  factory $BotPromptKind_FormCopyWith(BotPromptKind_Form value, $Res Function(BotPromptKind_Form) _then) = _$BotPromptKind_FormCopyWithImpl;
+@useResult
+$Res call({
+ String title, List<PromptField> fields
+});
+
+
+
+
+}
+/// @nodoc
+class _$BotPromptKind_FormCopyWithImpl<$Res>
+    implements $BotPromptKind_FormCopyWith<$Res> {
+  _$BotPromptKind_FormCopyWithImpl(this._self, this._then);
+
+  final BotPromptKind_Form _self;
+  final $Res Function(BotPromptKind_Form) _then;
+
+/// Create a copy of BotPromptKind
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? fields = null,}) {
+  return _then(BotPromptKind_Form(
+title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<PromptField>,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$EntryContent {
 
 
@@ -1431,6 +1899,426 @@ class _$ItemId_TransactionCopyWithImpl<$Res>
   return _then(ItemId_Transaction(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PromptAnswer {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PromptAnswer);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PromptAnswer()';
+}
+
+
+}
+
+/// @nodoc
+class $PromptAnswerCopyWith<$Res>  {
+$PromptAnswerCopyWith(PromptAnswer _, $Res Function(PromptAnswer) __);
+}
+
+
+/// Adds pattern-matching-related methods to [PromptAnswer].
+extension PromptAnswerPatterns on PromptAnswer {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PromptAnswer_Pressed value)?  pressed,TResult Function( PromptAnswer_Typed value)?  typed,TResult Function( PromptAnswer_Picked value)?  picked,TResult Function( PromptAnswer_Filled value)?  filled,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed() when pressed != null:
+return pressed(_that);case PromptAnswer_Typed() when typed != null:
+return typed(_that);case PromptAnswer_Picked() when picked != null:
+return picked(_that);case PromptAnswer_Filled() when filled != null:
+return filled(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PromptAnswer_Pressed value)  pressed,required TResult Function( PromptAnswer_Typed value)  typed,required TResult Function( PromptAnswer_Picked value)  picked,required TResult Function( PromptAnswer_Filled value)  filled,}){
+final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed():
+return pressed(_that);case PromptAnswer_Typed():
+return typed(_that);case PromptAnswer_Picked():
+return picked(_that);case PromptAnswer_Filled():
+return filled(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PromptAnswer_Pressed value)?  pressed,TResult? Function( PromptAnswer_Typed value)?  typed,TResult? Function( PromptAnswer_Picked value)?  picked,TResult? Function( PromptAnswer_Filled value)?  filled,}){
+final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed() when pressed != null:
+return pressed(_that);case PromptAnswer_Typed() when typed != null:
+return typed(_that);case PromptAnswer_Picked() when picked != null:
+return picked(_that);case PromptAnswer_Filled() when filled != null:
+return filled(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  pressed,TResult Function( String text)?  typed,TResult Function( List<String> ids)?  picked,TResult Function( List<PromptFieldValue> fields)?  filled,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed() when pressed != null:
+return pressed();case PromptAnswer_Typed() when typed != null:
+return typed(_that.text);case PromptAnswer_Picked() when picked != null:
+return picked(_that.ids);case PromptAnswer_Filled() when filled != null:
+return filled(_that.fields);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  pressed,required TResult Function( String text)  typed,required TResult Function( List<String> ids)  picked,required TResult Function( List<PromptFieldValue> fields)  filled,}) {final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed():
+return pressed();case PromptAnswer_Typed():
+return typed(_that.text);case PromptAnswer_Picked():
+return picked(_that.ids);case PromptAnswer_Filled():
+return filled(_that.fields);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  pressed,TResult? Function( String text)?  typed,TResult? Function( List<String> ids)?  picked,TResult? Function( List<PromptFieldValue> fields)?  filled,}) {final _that = this;
+switch (_that) {
+case PromptAnswer_Pressed() when pressed != null:
+return pressed();case PromptAnswer_Typed() when typed != null:
+return typed(_that.text);case PromptAnswer_Picked() when picked != null:
+return picked(_that.ids);case PromptAnswer_Filled() when filled != null:
+return filled(_that.fields);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class PromptAnswer_Pressed extends PromptAnswer {
+  const PromptAnswer_Pressed(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PromptAnswer_Pressed);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PromptAnswer.pressed()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class PromptAnswer_Typed extends PromptAnswer {
+  const PromptAnswer_Typed({required this.text}): super._();
+  
+
+ final  String text;
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PromptAnswer_TypedCopyWith<PromptAnswer_Typed> get copyWith => _$PromptAnswer_TypedCopyWithImpl<PromptAnswer_Typed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PromptAnswer_Typed&&(identical(other.text, text) || other.text == text));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,text);
+}
+
+@override
+String toString() {
+    return 'PromptAnswer.typed(text: $text)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PromptAnswer_TypedCopyWith<$Res> implements $PromptAnswerCopyWith<$Res> {
+  factory $PromptAnswer_TypedCopyWith(PromptAnswer_Typed value, $Res Function(PromptAnswer_Typed) _then) = _$PromptAnswer_TypedCopyWithImpl;
+@useResult
+$Res call({
+ String text
+});
+
+
+
+
+}
+/// @nodoc
+class _$PromptAnswer_TypedCopyWithImpl<$Res>
+    implements $PromptAnswer_TypedCopyWith<$Res> {
+  _$PromptAnswer_TypedCopyWithImpl(this._self, this._then);
+
+  final PromptAnswer_Typed _self;
+  final $Res Function(PromptAnswer_Typed) _then;
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? text = null,}) {
+  return _then(PromptAnswer_Typed(
+text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PromptAnswer_Picked extends PromptAnswer {
+  const PromptAnswer_Picked({required  List<String> ids}): _ids = ids,super._();
+  
+
+ final  List<String> _ids;
+ List<String> get ids {
+  if (_ids is EqualUnmodifiableListView) return _ids;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_ids);
+}
+
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PromptAnswer_PickedCopyWith<PromptAnswer_Picked> get copyWith => _$PromptAnswer_PickedCopyWithImpl<PromptAnswer_Picked>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PromptAnswer_Picked&&const DeepCollectionEquality().equals(other.ids, _ids));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_ids));
+}
+
+@override
+String toString() {
+    return 'PromptAnswer.picked(ids: $ids)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PromptAnswer_PickedCopyWith<$Res> implements $PromptAnswerCopyWith<$Res> {
+  factory $PromptAnswer_PickedCopyWith(PromptAnswer_Picked value, $Res Function(PromptAnswer_Picked) _then) = _$PromptAnswer_PickedCopyWithImpl;
+@useResult
+$Res call({
+ List<String> ids
+});
+
+
+
+
+}
+/// @nodoc
+class _$PromptAnswer_PickedCopyWithImpl<$Res>
+    implements $PromptAnswer_PickedCopyWith<$Res> {
+  _$PromptAnswer_PickedCopyWithImpl(this._self, this._then);
+
+  final PromptAnswer_Picked _self;
+  final $Res Function(PromptAnswer_Picked) _then;
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? ids = null,}) {
+  return _then(PromptAnswer_Picked(
+ids: null == ids ? _self._ids : ids // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PromptAnswer_Filled extends PromptAnswer {
+  const PromptAnswer_Filled({required  List<PromptFieldValue> fields}): _fields = fields,super._();
+  
+
+ final  List<PromptFieldValue> _fields;
+ List<PromptFieldValue> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PromptAnswer_FilledCopyWith<PromptAnswer_Filled> get copyWith => _$PromptAnswer_FilledCopyWithImpl<PromptAnswer_Filled>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PromptAnswer_Filled&&const DeepCollectionEquality().equals(other.fields, _fields));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_fields));
+}
+
+@override
+String toString() {
+    return 'PromptAnswer.filled(fields: $fields)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PromptAnswer_FilledCopyWith<$Res> implements $PromptAnswerCopyWith<$Res> {
+  factory $PromptAnswer_FilledCopyWith(PromptAnswer_Filled value, $Res Function(PromptAnswer_Filled) _then) = _$PromptAnswer_FilledCopyWithImpl;
+@useResult
+$Res call({
+ List<PromptFieldValue> fields
+});
+
+
+
+
+}
+/// @nodoc
+class _$PromptAnswer_FilledCopyWithImpl<$Res>
+    implements $PromptAnswer_FilledCopyWith<$Res> {
+  _$PromptAnswer_FilledCopyWithImpl(this._self, this._then);
+
+  final PromptAnswer_Filled _self;
+  final $Res Function(PromptAnswer_Filled) _then;
+
+/// Create a copy of PromptAnswer
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? fields = null,}) {
+  return _then(PromptAnswer_Filled(
+fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<PromptFieldValue>,
   ));
 }
 

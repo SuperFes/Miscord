@@ -12791,5 +12791,79 @@
   "openInNewWindow": "Open in new window",
   "@openInNewWindow": {
     "description": "Channel or DM menu: opens it in a window of its own beside Miscord's"
+  },
+  "promptForSomeoneElse": "For someone else to answer",
+  "@promptForSomeoneElse": {
+    "description": "Under a bot message whose buttons only certain people may use"
+  },
+  "promptAnswered": "Answered: {answer}",
+  "@promptAnswered": {
+    "description": "Under a bot message once you have picked one of its buttons or options",
+    "placeholders": {
+      "answer": {
+        "type": "Object"
+      }
+    }
+  },
+  "promptNotWhatsAsked": "That isn't what the bot asked for",
+  "@promptNotWhatsAsked": {
+    "description": "A bot prompt rejected what was typed"
+  },
+  "promptPick": "Pick…",
+  "@promptPick": {
+    "description": "Placeholder on a bot menu with no placeholder of its own"
+  },
+  "promptPickBetween": "Pick {min} to {max}",
+  "@promptPickBetween": {
+    "description": "Hint in a bot menu where several can be picked",
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "promptSend": "Send",
+  "@promptSend": {
+    "description": "Button sending an answer to a bot"
+  },
+  "promptFieldNeeded": "{field} is needed",
+  "@promptFieldNeeded": {
+    "description": "A required field in a bot form was left empty",
+    "placeholders": {
+      "field": {
+        "type": "Object"
+      }
+    }
+  },
+  "coreThatIsntWhatTheBotAsked": "That isn't what the bot asked for.",
+  "@coreThatIsntWhatTheBotAsked": {
+    "description": "An error from the core, shown as it is"
+  },
+  "corePickFromTheMenusOptions": "Pick from the menu's options.",
+  "@corePickFromTheMenusOptions": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThatIsntHowThisPromptIs": "That isn't how this prompt is answered.",
+  "@coreThatIsntHowThisPromptIs": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThatMessageHasNothingToAnswer": "That message has nothing to answer.",
+  "@coreThatMessageHasNothingToAnswer": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThatsForSomeoneElseToAnswer": "That's for someone else to answer.",
+  "@coreThatsForSomeoneElseToAnswer": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThatIsntOneOfItsPrompts": "That isn't one of its prompts any more.",
+  "@coreThatIsntOneOfItsPrompts": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThatMessageHasntBeenSentYet": "That message hasn't been sent yet.",
+  "@coreThatMessageHasntBeenSentYet": {
+    "description": "An error from the core, shown as it is"
   }
 }

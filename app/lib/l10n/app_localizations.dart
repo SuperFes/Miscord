@@ -15310,6 +15310,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open in new window'**
   String get openInNewWindow;
+
+  /// Under a bot message whose buttons only certain people may use
+  ///
+  /// In en, this message translates to:
+  /// **'For someone else to answer'**
+  String get promptForSomeoneElse;
+
+  /// Under a bot message once you have picked one of its buttons or options
+  ///
+  /// In en, this message translates to:
+  /// **'Answered: {answer}'**
+  String promptAnswered(Object answer);
+
+  /// A bot prompt rejected what was typed
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t what the bot asked for'**
+  String get promptNotWhatsAsked;
+
+  /// Placeholder on a bot menu with no placeholder of its own
+  ///
+  /// In en, this message translates to:
+  /// **'Pick…'**
+  String get promptPick;
+
+  /// Hint in a bot menu where several can be picked
+  ///
+  /// In en, this message translates to:
+  /// **'Pick {min} to {max}'**
+  String promptPickBetween(Object min, Object max);
+
+  /// Button sending an answer to a bot
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get promptSend;
+
+  /// A required field in a bot form was left empty
+  ///
+  /// In en, this message translates to:
+  /// **'{field} is needed'**
+  String promptFieldNeeded(Object field);
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t what the bot asked for.'**
+  String get coreThatIsntWhatTheBotAsked;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from the menu\'s options.'**
+  String get corePickFromTheMenusOptions;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t how this prompt is answered.'**
+  String get coreThatIsntHowThisPromptIs;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That message has nothing to answer.'**
+  String get coreThatMessageHasNothingToAnswer;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s for someone else to answer.'**
+  String get coreThatsForSomeoneElseToAnswer;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t one of its prompts any more.'**
+  String get coreThatIsntOneOfItsPrompts;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'That message hasn\'t been sent yet.'**
+  String get coreThatMessageHasntBeenSentYet;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

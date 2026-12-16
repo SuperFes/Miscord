@@ -624,10 +624,12 @@ one window on the desktop, and bots with buttons.
       (where is the desktop's to say on Wayland)
 
 ### Bots that do things
-- [ ] Buttons, menus and forms in bots' messages, as Discord's
-      components: `com.miscord.components`, written up as an MSC, with
-      text other clients show in their place; pressing one tells the bot
-      as a reply it can read
+- [x] Buttons, menus and forms in bots' messages, as Discord's
+      components: MSC4139's prompts (found already proposed, so built on
+      rather than a format of our own), with style, links, menus and forms
+      added under `com.miscord.*` and written up in docs/bot-prompts.md;
+      other clients show the body; pressing one tells the bot as a reply
+      in the thread it can read
 - [ ] Workflows, run by a service in the box and set up from server
       settings with no code: when someone joins, send this; every Monday,
       post that; a form whose answers go to a channel

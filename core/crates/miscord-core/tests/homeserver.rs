@@ -9527,3 +9527,77 @@ async fn a_room_read_elsewhere_counts_as_read() {
     laptop.mark_read(room.as_str()).await.unwrap();
     until(&phone, true, "the phone to count it read").await;
 }
+
+/// A bot's buttons (MSC4139) come with its message; pressing one answers
+/// in the message's thread, naming the prompt, which the bot reads.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bots_button_is_pressed_and_the_bot_hears_which() {
+    use matrix_sdk::room::MessagesOptions;
+    use miscord_core::prompts::Answer;
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let bot = register(&hs, "dicebot").await;
+    let me = register(&hs, "roller").await;
+    let room_id = create_room(&bot, "dice", false, &[me.user_id().unwrap().to_owned()]).await;
+    me.join_room_by_id(&room_id).await.unwrap();
+    let session = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+
+    let content = serde_json::json!({
+        "msgtype": "m.notice",
+        "body": "Say !roll 1d6",
+        "org.matrix.msc4139.prompts": {
+            "intro": { "type": "m.message", "content": { "m.text": [{ "body": "What shall we roll?" }] } },
+            "prompts": [
+                { "type": "preset", "id": "1d6", "label": { "m.text": [{ "body": "One die" }] } },
+                { "type": "preset", "id": "2d6", "label": { "m.text": [{ "body": "Two dice" }] } }
+            ]
+        }
+    });
+    bot.sync_once(Default::default()).await.unwrap();
+    let asked = bot.get_room(&room_id).unwrap().send_raw("m.room.message", content).await.unwrap().response.event_id;
+
+    let timeline = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let item = tokio::time::timeout(WAIT, async {
+        loop {
+            let (entries, _) = timeline.subscribe().await;
+            for entry in entries {
+                if let TimelineEntry::Event(e) = entry
+                    && let Some(prompts) = &e.prompts
+                {
+                    assert_eq!(prompts.intro.as_deref(), Some("What shall we roll?"));
+                    assert!(prompts.can_answer);
+                    assert!(matches!(&e.content, EntryContent::Text { body, .. } if body == "Say !roll 1d6"));
+                    return e.id.clone();
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the bot's message, with its buttons");
+
+    assert!(timeline.answer_prompt(&item, "3d6", Answer::Pressed).await.is_err(), "not one of its prompts");
+    timeline.answer_prompt(&item, "2d6", Answer::Pressed).await.unwrap();
+
+    let answer = tokio::time::timeout(WAIT, async {
+        loop {
+            bot.sync_once(Default::default()).await.unwrap();
+            let page = bot.get_room(&room_id).unwrap().messages(MessagesOptions::backward()).await.unwrap();
+            for event in page.chunk {
+                let json: serde_json::Value = event.raw().deserialize_as().unwrap();
+                if miscord_core::prompts::answered(&json["content"]).is_some() {
+                    return json;
+                }
+            }
+        }
+    })
+    .await
+    .expect("the bot hears the answer");
+    assert_eq!(answer["sender"], me.user_id().unwrap().as_str());
+    assert_eq!(answer["content"]["body"], "Two dice");
+    assert_eq!(answer["content"]["org.matrix.msc4139.used_prompt"]["id"], "2d6");
+    assert_eq!(answer["content"]["m.relates_to"]["rel_type"], "m.thread");
+    assert_eq!(answer["content"]["m.relates_to"]["event_id"], asked.as_str());
+}

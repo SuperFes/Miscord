@@ -675,6 +675,7 @@ class _MessageListState extends State<MessageList> {
     },
     onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
     onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),
+    onAnswerPrompt: (e, promptId, answer) => _c.timeline.answerPrompt(item: e.id, promptId: promptId, answer: answer),
     messageLink: switch (_c.later) {
       null => null,
       final later => (e) => switch (e.id) {

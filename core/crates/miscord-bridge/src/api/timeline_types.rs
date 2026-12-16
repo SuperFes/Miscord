@@ -255,6 +255,147 @@ pub struct EventEntry {
     /// The language it's in (a BCP 47 tag, `en`), as the sender's device
     /// found it as it was sent; none when it couldn't say or wasn't Miscord.
     pub lang: Option<String>,
+    /// A bot's buttons, menus and forms (MSC4139), as its latest edit has them.
+    pub prompts: Option<BotPrompts>,
+}
+
+/// A bot's buttons, menus and forms on a message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotPrompts {
+    /// Shown in the message's place where prompts are understood.
+    pub intro: Option<String>,
+    pub intro_html: Option<String>,
+    /// Who may answer; everyone when `None`, nobody when empty.
+    pub scope: Option<Vec<String>>,
+    /// We're among those who may answer.
+    pub can_answer: bool,
+    pub prompts: Vec<BotPrompt>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotPrompt {
+    pub id: String,
+    pub label: String,
+    pub kind: BotPromptKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BotPromptKind {
+    /// Answers when pressed; with a link, opens it instead.
+    Button { style: PromptStyle, url: Option<String> },
+    /// A line of text, which `validator` (a regex for the whole of it) checks.
+    Input { validator: Option<String>, placeholder: Option<String> },
+    /// Between `min` and `max` of `options`.
+    Select { options: Vec<PromptOption>, min: u32, max: u32, placeholder: Option<String> },
+    /// A button that opens a form.
+    Form { title: String, fields: Vec<PromptField> },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptStyle {
+    Primary,
+    Secondary,
+    Success,
+    Danger,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptOption {
+    pub id: String,
+    pub label: String,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptField {
+    pub id: String,
+    pub label: String,
+    pub paragraph: bool,
+    pub required: bool,
+    pub placeholder: Option<String>,
+    pub validator: Option<String>,
+}
+
+/// An answer to a bot's prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PromptAnswer {
+    Pressed,
+    Typed { text: String },
+    Picked { ids: Vec<String> },
+    /// A form's fields, by id.
+    Filled { fields: Vec<PromptFieldValue> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PromptFieldValue {
+    pub id: String,
+    pub value: String,
+}
+
+impl From<PromptAnswer> for miscord_core::prompts::Answer {
+    fn from(a: PromptAnswer) -> Self {
+        match a {
+            PromptAnswer::Pressed => Self::Pressed,
+            PromptAnswer::Typed { text } => Self::Typed(text),
+            PromptAnswer::Picked { ids } => Self::Picked(ids),
+            PromptAnswer::Filled { fields } => Self::Filled(fields.into_iter().map(|f| (f.id, f.value)).collect()),
+        }
+    }
+}
+
+impl From<miscord_core::prompts::Prompts> for BotPrompts {
+    fn from(p: miscord_core::prompts::Prompts) -> Self {
+        use miscord_core::prompts::{ButtonStyle, PromptKind};
+        Self {
+            intro: p.intro,
+            intro_html: p.intro_html,
+            scope: p.scope,
+            can_answer: p.can_answer,
+            prompts: p
+                .prompts
+                .into_iter()
+                .map(|p| BotPrompt {
+                    id: p.id,
+                    label: p.label,
+                    kind: match p.kind {
+                        PromptKind::Button { style, url } => BotPromptKind::Button {
+                            style: match style {
+                                ButtonStyle::Primary => PromptStyle::Primary,
+                                ButtonStyle::Secondary => PromptStyle::Secondary,
+                                ButtonStyle::Success => PromptStyle::Success,
+                                ButtonStyle::Danger => PromptStyle::Danger,
+                            },
+                            url,
+                        },
+                        PromptKind::Input { validator, placeholder } => BotPromptKind::Input { validator, placeholder },
+                        PromptKind::Select { options, min, max, placeholder } => BotPromptKind::Select {
+                            options: options
+                                .into_iter()
+                                .map(|o| PromptOption { id: o.id, label: o.label, description: o.description })
+                                .collect(),
+                            min,
+                            max,
+                            placeholder,
+                        },
+                        PromptKind::Form { title, fields } => BotPromptKind::Form {
+                            title,
+                            fields: fields
+                                .into_iter()
+                                .map(|f| PromptField {
+                                    id: f.id,
+                                    label: f.label,
+                                    paragraph: f.paragraph,
+                                    required: f.required,
+                                    placeholder: f.placeholder,
+                                    validator: f.validator,
+                                })
+                                .collect(),
+                        },
+                    },
+                })
+                .collect(),
+        }
+    }
 }
 
 /// A sender's clock when they sent a message.
@@ -498,6 +639,7 @@ impl From<core::EventEntry> for EventEntry {
             local_time: e.local_time.map(|t| SenderTime { offset_minutes: t.offset_minutes, zone: t.zone }),
             playing: e.playing.into_iter().map(Into::into).collect(),
             lang: e.lang,
+            prompts: e.prompts.map(Into::into),
         }
     }
 }

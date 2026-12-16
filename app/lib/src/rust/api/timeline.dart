@@ -25,6 +25,13 @@ Future<PackFileRead> readPackFile({
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>>
 abstract class RoomTimeline implements RustOpaqueInterface {
+  /// Answers a bot's prompt on `item`: a reply in its thread the bot reads.
+  Future<void> answerPrompt({
+    required ItemId item,
+    required String promptId,
+    required PromptAnswer answer,
+  });
+
   /// Whether to show link previews the sender bundled in their message:
   /// unless previews are off, here or everywhere.
   Future<bool> bundledPreviewsAllowed();

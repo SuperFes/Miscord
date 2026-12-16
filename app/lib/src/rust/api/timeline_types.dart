@@ -12,7 +12,97 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+
+class BotPrompt {
+  final String id;
+  final String label;
+  final BotPromptKind kind;
+
+  const BotPrompt({required this.id, required this.label, required this.kind});
+
+  @override
+  int get hashCode => id.hashCode ^ label.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BotPrompt &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          kind == other.kind;
+}
+
+@freezed
+sealed class BotPromptKind with _$BotPromptKind {
+  const BotPromptKind._();
+
+  /// Answers when pressed; with a link, opens it instead.
+  const factory BotPromptKind.button({
+    required PromptStyle style,
+    String? url,
+  }) = BotPromptKind_Button;
+
+  /// A line of text, which `validator` (a regex for the whole of it) checks.
+  const factory BotPromptKind.input({String? validator, String? placeholder}) =
+      BotPromptKind_Input;
+
+  /// Between `min` and `max` of `options`.
+  const factory BotPromptKind.select({
+    required List<PromptOption> options,
+    required int min,
+    required int max,
+    String? placeholder,
+  }) = BotPromptKind_Select;
+
+  /// A button that opens a form.
+  const factory BotPromptKind.form({
+    required String title,
+    required List<PromptField> fields,
+  }) = BotPromptKind_Form;
+}
+
+/// A bot's buttons, menus and forms on a message.
+class BotPrompts {
+  /// Shown in the message's place where prompts are understood.
+  final String? intro;
+  final String? introHtml;
+
+  /// Who may answer; everyone when `None`, nobody when empty.
+  final List<String>? scope;
+
+  /// We're among those who may answer.
+  final bool canAnswer;
+  final List<BotPrompt> prompts;
+
+  const BotPrompts({
+    this.intro,
+    this.introHtml,
+    this.scope,
+    required this.canAnswer,
+    required this.prompts,
+  });
+
+  @override
+  int get hashCode =>
+      intro.hashCode ^
+      introHtml.hashCode ^
+      scope.hashCode ^
+      canAnswer.hashCode ^
+      prompts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BotPrompts &&
+          runtimeType == other.runtimeType &&
+          intro == other.intro &&
+          introHtml == other.introHtml &&
+          scope == other.scope &&
+          canAnswer == other.canAnswer &&
+          prompts == other.prompts;
+}
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -194,6 +284,9 @@ class EventEntry {
   /// found it as it was sent; none when it couldn't say or wasn't Miscord.
   final String? lang;
 
+  /// A bot's buttons, menus and forms (MSC4139), as its latest edit has them.
+  final BotPrompts? prompts;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -217,6 +310,7 @@ class EventEntry {
     this.localTime,
     required this.playing,
     this.lang,
+    this.prompts,
   });
 
   @override
@@ -242,7 +336,8 @@ class EventEntry {
       status.hashCode ^
       localTime.hashCode ^
       playing.hashCode ^
-      lang.hashCode;
+      lang.hashCode ^
+      prompts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -270,7 +365,8 @@ class EventEntry {
           status == other.status &&
           localTime == other.localTime &&
           playing == other.playing &&
-          lang == other.lang;
+          lang == other.lang &&
+          prompts == other.prompts;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
@@ -706,6 +802,99 @@ class PollTally {
           ended == other.ended &&
           mine == other.mine;
 }
+
+@freezed
+sealed class PromptAnswer with _$PromptAnswer {
+  const PromptAnswer._();
+
+  const factory PromptAnswer.pressed() = PromptAnswer_Pressed;
+  const factory PromptAnswer.typed({required String text}) = PromptAnswer_Typed;
+  const factory PromptAnswer.picked({required List<String> ids}) =
+      PromptAnswer_Picked;
+
+  /// A form's fields, by id.
+  const factory PromptAnswer.filled({required List<PromptFieldValue> fields}) =
+      PromptAnswer_Filled;
+}
+
+class PromptField {
+  final String id;
+  final String label;
+  final bool paragraph;
+  final bool required_;
+  final String? placeholder;
+  final String? validator;
+
+  const PromptField({
+    required this.id,
+    required this.label,
+    required this.paragraph,
+    required this.required_,
+    this.placeholder,
+    this.validator,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      label.hashCode ^
+      paragraph.hashCode ^
+      required_.hashCode ^
+      placeholder.hashCode ^
+      validator.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PromptField &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          paragraph == other.paragraph &&
+          required_ == other.required_ &&
+          placeholder == other.placeholder &&
+          validator == other.validator;
+}
+
+class PromptFieldValue {
+  final String id;
+  final String value;
+
+  const PromptFieldValue({required this.id, required this.value});
+
+  @override
+  int get hashCode => id.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PromptFieldValue &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          value == other.value;
+}
+
+class PromptOption {
+  final String id;
+  final String label;
+  final String? description;
+
+  const PromptOption({required this.id, required this.label, this.description});
+
+  @override
+  int get hashCode => id.hashCode ^ label.hashCode ^ description.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PromptOption &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          description == other.description;
+}
+
+enum PromptStyle { primary, secondary, success, danger }
 
 class Reaction {
   final String key;

@@ -44,6 +44,7 @@ import 'mentions.dart';
 import 'receipts.dart';
 import 'location_card.dart';
 import 'pins.dart';
+import 'bot_prompts.dart';
 import 'polls.dart' show AnonymousPollActions, AnonymousPollCard, PollCard;
 import 'thread_reads.dart';
 import 'threads.dart';
@@ -93,6 +94,7 @@ class MessageActions {
     this.onForward,
     this.onVote,
     this.onEndPoll,
+    this.onAnswerPrompt,
     this.anonymousPolls,
     this.onError,
     this.messageLink,
@@ -132,6 +134,10 @@ class MessageActions {
 
   /// Votes in a poll with the answers picked; null where we can't.
   final void Function(EventEntry event, List<String> answers)? onVote;
+
+  /// Answers a bot's prompt on a message (MSC4139); null shows its
+  /// buttons without letting them be used.
+  final Future<void> Function(EventEntry event, String promptId, PromptAnswer answer)? onAnswerPrompt;
 
   /// Ends a poll of ours.
   final ValueChanged<EventEntry>? onEndPoll;
@@ -1544,13 +1550,19 @@ class _Content extends StatelessWidget {
           );
         }
         final previews = version != null ? MessageActions.noPreviews : actions.previewsOf(event);
+        // A bot's prompts come with what to say in the message's place.
+        final prompts = version == null ? event.prompts : null;
+        final (shownBody, shownHtml) = switch (prompts?.intro) {
+          final intro? => (intro, prompts!.introHtml),
+          null => (body, html),
+        };
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _text(
               context,
-              body: body,
-              html: html,
+              body: shownBody,
+              html: shownHtml,
               lead: emote ? name : null,
               // An emote is italic throughout, its sender's name and all.
               style: switch ((notice, emote)) {
@@ -1572,6 +1584,17 @@ class _Content extends StatelessWidget {
                 fallback: actions.linkPreviews
                     ? (url) => LinkPreviews(urls: [url], onOpen: (url) => actions.openLink(context, url))
                     : null,
+              ),
+            if ((prompts, event.id) case (final prompts?, ItemId_Event(field0: final eventId)))
+              BotPromptsView(
+                prompts: prompts,
+                eventId: eventId,
+                onAnswer: switch (actions.onAnswerPrompt) {
+                  final answer? => (id, a) => answer(event, id, a),
+                  null => (_, _) async {},
+                },
+                onOpenLink: (url) => actions.openLink(context, url),
+                onError: actions.onError,
               ),
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)
               LinkPreviews(

@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, EditVersion, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, EditVersion, PollTally, PromptAnswer, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -429,6 +429,12 @@ impl RoomTimeline {
     pub async fn end_poll(&self, item: ItemId) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.end_poll(&item.into()).await }).await?)
+    }
+
+    /// Answers a bot's prompt on `item`: a reply in its thread the bot reads.
+    pub async fn answer_prompt(&self, item: ItemId, prompt_id: String, answer: PromptAnswer) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.answer_prompt(&item.into(), &prompt_id, answer.into()).await }).await?)
     }
 
     /// Send a pack image as a sticker.

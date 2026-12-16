@@ -4367,6 +4367,7 @@ dependencies = [
  "nnnoiseless",
  "pulldown-cmark",
  "qrcode",
+ "regex",
  "reqwest 0.13.5",
  "rustls",
  "serde",

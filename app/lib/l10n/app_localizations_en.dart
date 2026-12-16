@@ -9640,4 +9640,58 @@ class LEn extends L {
 
   @override
   String get openInNewWindow => 'Open in new window';
+
+  @override
+  String get promptForSomeoneElse => 'For someone else to answer';
+
+  @override
+  String promptAnswered(Object answer) {
+    return 'Answered: $answer';
+  }
+
+  @override
+  String get promptNotWhatsAsked => 'That isn\'t what the bot asked for';
+
+  @override
+  String get promptPick => 'Pick…';
+
+  @override
+  String promptPickBetween(Object min, Object max) {
+    return 'Pick $min to $max';
+  }
+
+  @override
+  String get promptSend => 'Send';
+
+  @override
+  String promptFieldNeeded(Object field) {
+    return '$field is needed';
+  }
+
+  @override
+  String get coreThatIsntWhatTheBotAsked =>
+      'That isn\'t what the bot asked for.';
+
+  @override
+  String get corePickFromTheMenusOptions => 'Pick from the menu\'s options.';
+
+  @override
+  String get coreThatIsntHowThisPromptIs =>
+      'That isn\'t how this prompt is answered.';
+
+  @override
+  String get coreThatMessageHasNothingToAnswer =>
+      'That message has nothing to answer.';
+
+  @override
+  String get coreThatsForSomeoneElseToAnswer =>
+      'That\'s for someone else to answer.';
+
+  @override
+  String get coreThatIsntOneOfItsPrompts =>
+      'That isn\'t one of its prompts any more.';
+
+  @override
+  String get coreThatMessageHasntBeenSentYet =>
+      'That message hasn\'t been sent yet.';
 }

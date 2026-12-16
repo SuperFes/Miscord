@@ -490,6 +490,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  BotPrompt dco_decode_bot_prompt(dynamic raw);
+
+  @protected
+  BotPromptKind dco_decode_bot_prompt_kind(dynamic raw);
+
+  @protected
+  BotPrompts dco_decode_bot_prompts(dynamic raw);
+
+  @protected
   MiscordClient
   dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
@@ -506,6 +515,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw);
 
   @protected
   CameraBackground dco_decode_box_autoadd_camera_background(dynamic raw);
@@ -623,6 +635,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileEdit dco_decode_box_autoadd_profile_edit(dynamic raw);
+
+  @protected
+  PromptAnswer dco_decode_box_autoadd_prompt_answer(dynamic raw);
 
   @protected
   QuotedPost dco_decode_box_autoadd_quoted_post(dynamic raw);
@@ -985,6 +1000,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
+  List<BotPrompt> dco_decode_list_bot_prompt(dynamic raw);
+
+  @protected
   List<CallLink> dco_decode_list_call_link(dynamic raw);
 
   @protected
@@ -1169,6 +1187,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Profile> dco_decode_list_profile(dynamic raw);
 
   @protected
+  List<PromptField> dco_decode_list_prompt_field(dynamic raw);
+
+  @protected
+  List<PromptFieldValue> dco_decode_list_prompt_field_value(dynamic raw);
+
+  @protected
+  List<PromptOption> dco_decode_list_prompt_option(dynamic raw);
+
+  @protected
   List<PublicServer> dco_decode_list_public_server(dynamic raw);
 
   @protected
@@ -1332,6 +1359,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
+  BotPrompts? dco_decode_opt_box_autoadd_bot_prompts(dynamic raw);
+
+  @protected
   ChannelBackground? dco_decode_opt_box_autoadd_channel_background(dynamic raw);
 
   @protected
@@ -1457,6 +1487,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WornTag? dco_decode_opt_box_autoadd_worn_tag(dynamic raw);
 
   @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
   List<LinkPreview>? dco_decode_opt_list_link_preview(dynamic raw);
 
   @protected
@@ -1539,6 +1572,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileImage dco_decode_profile_image(dynamic raw);
+
+  @protected
+  PromptAnswer dco_decode_prompt_answer(dynamic raw);
+
+  @protected
+  PromptField dco_decode_prompt_field(dynamic raw);
+
+  @protected
+  PromptFieldValue dco_decode_prompt_field_value(dynamic raw);
+
+  @protected
+  PromptOption dco_decode_prompt_option(dynamic raw);
+
+  @protected
+  PromptStyle dco_decode_prompt_style(dynamic raw);
 
   @protected
   PublicServer dco_decode_public_server(dynamic raw);
@@ -2240,6 +2288,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  BotPrompt sse_decode_bot_prompt(SseDeserializer deserializer);
+
+  @protected
+  BotPromptKind sse_decode_bot_prompt_kind(SseDeserializer deserializer);
+
+  @protected
+  BotPrompts sse_decode_bot_prompts(SseDeserializer deserializer);
+
+  @protected
   MiscordClient
   sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
@@ -2256,6 +2313,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer);
 
   @protected
   CameraBackground sse_decode_box_autoadd_camera_background(
@@ -2399,6 +2459,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
+
+  @protected
+  PromptAnswer sse_decode_box_autoadd_prompt_answer(
+    SseDeserializer deserializer,
+  );
 
   @protected
   QuotedPost sse_decode_box_autoadd_quoted_post(SseDeserializer deserializer);
@@ -2791,6 +2856,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
+  List<BotPrompt> sse_decode_list_bot_prompt(SseDeserializer deserializer);
+
+  @protected
   List<CallLink> sse_decode_list_call_link(SseDeserializer deserializer);
 
   @protected
@@ -3017,6 +3085,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Profile> sse_decode_list_profile(SseDeserializer deserializer);
 
   @protected
+  List<PromptField> sse_decode_list_prompt_field(SseDeserializer deserializer);
+
+  @protected
+  List<PromptFieldValue> sse_decode_list_prompt_field_value(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PromptOption> sse_decode_list_prompt_option(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PublicServer> sse_decode_list_public_server(
     SseDeserializer deserializer,
   );
@@ -3202,6 +3283,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  BotPrompts? sse_decode_opt_box_autoadd_bot_prompts(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ChannelBackground? sse_decode_opt_box_autoadd_channel_background(
     SseDeserializer deserializer,
   );
@@ -3381,6 +3467,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WornTag? sse_decode_opt_box_autoadd_worn_tag(SseDeserializer deserializer);
 
   @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+
+  @protected
   List<LinkPreview>? sse_decode_opt_list_link_preview(
     SseDeserializer deserializer,
   );
@@ -3467,6 +3556,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileImage sse_decode_profile_image(SseDeserializer deserializer);
+
+  @protected
+  PromptAnswer sse_decode_prompt_answer(SseDeserializer deserializer);
+
+  @protected
+  PromptField sse_decode_prompt_field(SseDeserializer deserializer);
+
+  @protected
+  PromptFieldValue sse_decode_prompt_field_value(SseDeserializer deserializer);
+
+  @protected
+  PromptOption sse_decode_prompt_option(SseDeserializer deserializer);
+
+  @protected
+  PromptStyle sse_decode_prompt_style(SseDeserializer deserializer);
 
   @protected
   PublicServer sse_decode_public_server(SseDeserializer deserializer);
@@ -4256,6 +4360,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bot_prompt(BotPrompt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bot_prompt_kind(BotPromptKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bot_prompts(BotPrompts self, SseSerializer serializer);
+
+  @protected
   void
   sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
@@ -4274,6 +4387,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_bot_prompts(
+    BotPrompts self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_camera_background(
@@ -4488,6 +4607,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_profile_edit(
     ProfileEdit self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_prompt_answer(
+    PromptAnswer self,
     SseSerializer serializer,
   );
 
@@ -4993,6 +5118,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_bot_prompt(
+    List<BotPrompt> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_call_link(List<CallLink> self, SseSerializer serializer);
 
   @protected
@@ -5320,6 +5451,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_profile(List<Profile> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prompt_field(
+    List<PromptField> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prompt_field_value(
+    List<PromptFieldValue> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prompt_option(
+    List<PromptOption> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_public_server(
     List<PublicServer> self,
     SseSerializer serializer,
@@ -5565,6 +5714,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_bot_prompts(
+    BotPrompts? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_channel_background(
     ChannelBackground? self,
     SseSerializer serializer,
@@ -5793,6 +5948,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_link_preview(
     List<LinkPreview>? self,
     SseSerializer serializer,
@@ -5899,6 +6057,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_profile_image(ProfileImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prompt_answer(PromptAnswer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prompt_field(PromptField self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prompt_field_value(
+    PromptFieldValue self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_prompt_option(PromptOption self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prompt_style(PromptStyle self, SseSerializer serializer);
 
   @protected
   void sse_encode_public_server(PublicServer self, SseSerializer serializer);

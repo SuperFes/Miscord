@@ -9,6 +9,13 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'That message hasn\'t been sent yet.': _coreThatMessageHasntBeenSentYet,
+  'That isn\'t one of its prompts any more.': _coreThatIsntOneOfItsPrompts,
+  'That\'s for someone else to answer.': _coreThatsForSomeoneElseToAnswer,
+  'That message has nothing to answer.': _coreThatMessageHasNothingToAnswer,
+  'That isn\'t how this prompt is answered.': _coreThatIsntHowThisPromptIs,
+  'Pick from the menu\'s options.': _corePickFromTheMenusOptions,
+  'That isn\'t what the bot asked for.': _coreThatIsntWhatTheBotAsked,
   'A pattern can be 500 characters at most.': _coreAPatternCanBe500Characters,
   'A poll needs a question.': _coreAPollNeedsAQuestion,
   'Linking devices needs an account signed in through its server\'s page.': _coreLinkingDevicesNeedsAnAccountSigned,
@@ -123,3 +130,10 @@ String _coreYourServerCantMakeCallLinks(L l) => l.coreYourServerCantMakeCallLink
 String _coreYourServerDoesntMakeCalendarFeeds(L l) => l.coreYourServerDoesntMakeCalendarFeeds;
 String _coreYoureAlwaysWithYourself(L l) => l.coreYoureAlwaysWithYourself;
 String _itHasToEndAfterIt(L l) => l.itHasToEndAfterIt;
+String _coreThatIsntWhatTheBotAsked(L l) => l.coreThatIsntWhatTheBotAsked;
+String _corePickFromTheMenusOptions(L l) => l.corePickFromTheMenusOptions;
+String _coreThatIsntHowThisPromptIs(L l) => l.coreThatIsntHowThisPromptIs;
+String _coreThatMessageHasNothingToAnswer(L l) => l.coreThatMessageHasNothingToAnswer;
+String _coreThatsForSomeoneElseToAnswer(L l) => l.coreThatsForSomeoneElseToAnswer;
+String _coreThatIsntOneOfItsPrompts(L l) => l.coreThatIsntOneOfItsPrompts;
+String _coreThatMessageHasntBeenSentYet(L l) => l.coreThatMessageHasntBeenSentYet;

@@ -392,6 +392,8 @@ pub struct EventEntry {
     /// The language it's in, as the sender's device found it; see
     /// [`crate::message_lang`].
     pub lang: Option<String>,
+    /// A bot's buttons, menus and forms (MSC4139), as the latest edit has them.
+    pub prompts: Option<crate::prompts::Prompts>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -778,7 +780,24 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         local_time: sender_local_time(event),
         playing: sender_playing(event),
         lang: message_lang(event),
+        prompts: prompts(event).map(|p| p.for_user(me.as_str())),
     }
+}
+
+/// A bot's prompts on a message, as its latest edit has them.
+fn prompts(event: &EventTimelineItem) -> Option<crate::prompts::Prompts> {
+    let raw = event.latest_edit_json().or_else(|| event.original_json())?;
+    // Most messages have none: skip parsing them again on every change.
+    let text = raw.json().get();
+    if !text.contains(crate::prompts::PROMPTS) && !text.contains("\"m.prompts\"") {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    let content = &json["content"];
+    crate::prompts::of(match &content["m.new_content"] {
+        new if new.is_object() => new,
+        _ => content,
+    })
 }
 
 /// The sender's status as the message first carried it: an edit keeps it.
@@ -1902,6 +1921,12 @@ impl RoomTimeline {
         let ItemId::Event(id) = item else { return Err(Error::Invalid("That poll hasn't been sent yet.".into())) };
         let content = crate::polls::end(OwnedEventId::try_from(id.as_str())?);
         self.timeline.send(content.into()).await.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Answers a bot's prompt on `item` (MSC4139): a reply in its thread.
+    pub async fn answer_prompt(&self, item: &ItemId, prompt_id: &str, answer: crate::prompts::Answer) -> Result<()> {
+        let ItemId::Event(id) = item else { return Err(Error::Invalid("That message hasn't been sent yet.".into())) };
+        crate::prompts::answer(self.timeline.room(), &OwnedEventId::try_from(id.as_str())?, prompt_id, answer).await
     }
 
     /// The thread this is the timeline of.
