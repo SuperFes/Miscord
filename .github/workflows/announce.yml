@@ -34,11 +34,17 @@ jobs:
           release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,url,body)
           name=$(jq -r '.name // empty' <<<"$release")
           url=$(jq -r .url <<<"$release")
-          # The notes' first paragraph, which says what the release is.
-          summary=$(jq -r .body <<<"$release" | awk 'NF { print; found = 1; next } found { exit }')
+          # The notes' first paragraph, which says what the release is. Notes
+          # edited on GitHub come back with CRLF endings, whose blank lines
+          # aren't empty to awk until the \r goes.
+          summary=$(jq -r .body <<<"$release" | tr -d '\r' | awk 'NF { print; found = 1; next } found { exit }')
+          # The notes are Markdown: GitHub renders it, so the room sees it
+          # formatted rather than its asterisks.
+          summary_html=$(gh api markdown -f mode=gfm -f context="$GITHUB_REPOSITORY" -f text="$summary")
           title="Miscord ${TAG#v} is out"
-          [ -n "$name" ] && [ "$name" != "$TAG" ] && title="$title: $name"
-          jq -n --arg title "$title" --arg summary "$summary" --arg url "$url" '{
+          # A name that's only "Miscord 0.34.0" adds nothing to the title.
+          [ -n "$name" ] && [ "$name" != "$TAG" ] && [[ "$name" != *"${TAG#v}"* ]] && title="$title: $name"
+          jq -n --arg title "$title" --arg summary "$summary" --arg summary_html "$summary_html" --arg url "$url" '{
             text: "\($title)\n\n\($summary)\n\n\($url)",
-            html: "<p><strong>\($title | @html)</strong></p><p>\($summary | @html)</p><p><a href=\"\($url | @html)\">What’s new and downloads</a></p>"
+            html: "<p><strong>\($title | @html)</strong></p>\($summary_html)<p><a href=\"\($url | @html)\">What’s new and downloads</a></p>"
           }' | curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' --data @- "$WEBHOOK"
