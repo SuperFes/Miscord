@@ -21253,8 +21253,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CodeCard dco_decode_code_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 23)
+      throw Exception('unexpected arr length: expect 23 but see ${arr.length}');
     return CodeCard(
       url: dco_decode_String(arr[0]),
       forge: dco_decode_String(arr[1]),
@@ -21262,16 +21262,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: dco_decode_code_card_kind(arr[3]),
       number: dco_decode_opt_box_autoadd_u_32(arr[4]),
       title: dco_decode_String(arr[5]),
-      state: dco_decode_opt_box_autoadd_code_card_state(arr[6]),
-      author: dco_decode_opt_String(arr[7]),
-      labels: dco_decode_list_code_label(arr[8]),
-      comments: dco_decode_opt_box_autoadd_u_32(arr[9]),
-      createdMs: dco_decode_opt_box_autoadd_u_64(arr[10]),
-      additions: dco_decode_opt_box_autoadd_u_32(arr[11]),
-      deletions: dco_decode_opt_box_autoadd_u_32(arr[12]),
-      shortSha: dco_decode_opt_String(arr[13]),
-      firstLine: dco_decode_opt_box_autoadd_u_32(arr[14]),
-      lines: dco_decode_list_String(arr[15]),
+      description: dco_decode_opt_String(arr[6]),
+      stars: dco_decode_opt_box_autoadd_u_32(arr[7]),
+      forks: dco_decode_opt_box_autoadd_u_32(arr[8]),
+      language: dco_decode_opt_String(arr[9]),
+      archived: dco_decode_bool(arr[10]),
+      tag: dco_decode_opt_String(arr[11]),
+      prerelease: dco_decode_bool(arr[12]),
+      state: dco_decode_opt_box_autoadd_code_card_state(arr[13]),
+      author: dco_decode_opt_String(arr[14]),
+      labels: dco_decode_list_code_label(arr[15]),
+      comments: dco_decode_opt_box_autoadd_u_32(arr[16]),
+      createdMs: dco_decode_opt_box_autoadd_u_64(arr[17]),
+      additions: dco_decode_opt_box_autoadd_u_32(arr[18]),
+      deletions: dco_decode_opt_box_autoadd_u_32(arr[19]),
+      shortSha: dco_decode_opt_String(arr[20]),
+      firstLine: dco_decode_opt_box_autoadd_u_32(arr[21]),
+      lines: dco_decode_list_String(arr[22]),
     );
   }
 
@@ -26662,6 +26669,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_kind = sse_decode_code_card_kind(deserializer);
     var var_number = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_title = sse_decode_String(deserializer);
+    var var_description = sse_decode_opt_String(deserializer);
+    var var_stars = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_forks = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_language = sse_decode_opt_String(deserializer);
+    var var_archived = sse_decode_bool(deserializer);
+    var var_tag = sse_decode_opt_String(deserializer);
+    var var_prerelease = sse_decode_bool(deserializer);
     var var_state = sse_decode_opt_box_autoadd_code_card_state(deserializer);
     var var_author = sse_decode_opt_String(deserializer);
     var var_labels = sse_decode_list_code_label(deserializer);
@@ -26679,6 +26693,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: var_kind,
       number: var_number,
       title: var_title,
+      description: var_description,
+      stars: var_stars,
+      forks: var_forks,
+      language: var_language,
+      archived: var_archived,
+      tag: var_tag,
+      prerelease: var_prerelease,
       state: var_state,
       author: var_author,
       labels: var_labels,
@@ -33535,6 +33556,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_code_card_kind(self.kind, serializer);
     sse_encode_opt_box_autoadd_u_32(self.number, serializer);
     sse_encode_String(self.title, serializer);
+    sse_encode_opt_String(self.description, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.stars, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.forks, serializer);
+    sse_encode_opt_String(self.language, serializer);
+    sse_encode_bool(self.archived, serializer);
+    sse_encode_opt_String(self.tag, serializer);
+    sse_encode_bool(self.prerelease, serializer);
     sse_encode_opt_box_autoadd_code_card_state(self.state, serializer);
     sse_encode_opt_String(self.author, serializer);
     sse_encode_list_code_label(self.labels, serializer);

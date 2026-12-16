@@ -26964,6 +26964,13 @@ impl SseDecode for crate::api::types::CodeCard {
         let mut var_kind = <crate::api::types::CodeCardKind>::sse_decode(deserializer);
         let mut var_number = <Option<u32>>::sse_decode(deserializer);
         let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_description = <Option<String>>::sse_decode(deserializer);
+        let mut var_stars = <Option<u32>>::sse_decode(deserializer);
+        let mut var_forks = <Option<u32>>::sse_decode(deserializer);
+        let mut var_language = <Option<String>>::sse_decode(deserializer);
+        let mut var_archived = <bool>::sse_decode(deserializer);
+        let mut var_tag = <Option<String>>::sse_decode(deserializer);
+        let mut var_prerelease = <bool>::sse_decode(deserializer);
         let mut var_state = <Option<crate::api::types::CodeCardState>>::sse_decode(deserializer);
         let mut var_author = <Option<String>>::sse_decode(deserializer);
         let mut var_labels = <Vec<crate::api::types::CodeLabel>>::sse_decode(deserializer);
@@ -26981,6 +26988,13 @@ impl SseDecode for crate::api::types::CodeCard {
             kind: var_kind,
             number: var_number,
             title: var_title,
+            description: var_description,
+            stars: var_stars,
+            forks: var_forks,
+            language: var_language,
+            archived: var_archived,
+            tag: var_tag,
+            prerelease: var_prerelease,
             state: var_state,
             author: var_author,
             labels: var_labels,
@@ -27000,10 +27014,12 @@ impl SseDecode for crate::api::types::CodeCardKind {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::types::CodeCardKind::Issue,
-            1 => crate::api::types::CodeCardKind::PullRequest,
-            2 => crate::api::types::CodeCardKind::Commit,
-            3 => crate::api::types::CodeCardKind::Lines,
+            0 => crate::api::types::CodeCardKind::Repository,
+            1 => crate::api::types::CodeCardKind::Release,
+            2 => crate::api::types::CodeCardKind::Issue,
+            3 => crate::api::types::CodeCardKind::PullRequest,
+            4 => crate::api::types::CodeCardKind::Commit,
+            5 => crate::api::types::CodeCardKind::Lines,
             _ => unreachable!("Invalid variant for CodeCardKind: {}", inner),
         };
     }
@@ -35728,6 +35744,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::CodeCard {
             self.kind.into_into_dart().into_dart(),
             self.number.into_into_dart().into_dart(),
             self.title.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.stars.into_into_dart().into_dart(),
+            self.forks.into_into_dart().into_dart(),
+            self.language.into_into_dart().into_dart(),
+            self.archived.into_into_dart().into_dart(),
+            self.tag.into_into_dart().into_dart(),
+            self.prerelease.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
             self.author.into_into_dart().into_dart(),
             self.labels.into_into_dart().into_dart(),
@@ -35754,10 +35777,12 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::CodeCard>
 impl flutter_rust_bridge::IntoDart for crate::api::types::CodeCardKind {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::Issue => 0.into_dart(),
-            Self::PullRequest => 1.into_dart(),
-            Self::Commit => 2.into_dart(),
-            Self::Lines => 3.into_dart(),
+            Self::Repository => 0.into_dart(),
+            Self::Release => 1.into_dart(),
+            Self::Issue => 2.into_dart(),
+            Self::PullRequest => 3.into_dart(),
+            Self::Commit => 4.into_dart(),
+            Self::Lines => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -41349,6 +41374,13 @@ impl SseEncode for crate::api::types::CodeCard {
         <crate::api::types::CodeCardKind>::sse_encode(self.kind, serializer);
         <Option<u32>>::sse_encode(self.number, serializer);
         <String>::sse_encode(self.title, serializer);
+        <Option<String>>::sse_encode(self.description, serializer);
+        <Option<u32>>::sse_encode(self.stars, serializer);
+        <Option<u32>>::sse_encode(self.forks, serializer);
+        <Option<String>>::sse_encode(self.language, serializer);
+        <bool>::sse_encode(self.archived, serializer);
+        <Option<String>>::sse_encode(self.tag, serializer);
+        <bool>::sse_encode(self.prerelease, serializer);
         <Option<crate::api::types::CodeCardState>>::sse_encode(self.state, serializer);
         <Option<String>>::sse_encode(self.author, serializer);
         <Vec<crate::api::types::CodeLabel>>::sse_encode(self.labels, serializer);
@@ -41367,10 +41399,12 @@ impl SseEncode for crate::api::types::CodeCardKind {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::types::CodeCardKind::Issue => 0,
-                crate::api::types::CodeCardKind::PullRequest => 1,
-                crate::api::types::CodeCardKind::Commit => 2,
-                crate::api::types::CodeCardKind::Lines => 3,
+                crate::api::types::CodeCardKind::Repository => 0,
+                crate::api::types::CodeCardKind::Release => 1,
+                crate::api::types::CodeCardKind::Issue => 2,
+                crate::api::types::CodeCardKind::PullRequest => 3,
+                crate::api::types::CodeCardKind::Commit => 4,
+                crate::api::types::CodeCardKind::Lines => 5,
                 _ => {
                     unimplemented!("");
                 }

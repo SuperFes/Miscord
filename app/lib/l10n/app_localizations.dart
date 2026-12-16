@@ -15076,6 +15076,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Otherwise opening one shows its chat and who\'s in it, and its Join button connects.'**
   String get otherwiseItsJoinButtonDoes;
+
+  /// In lib/src/timeline/code_cards.dart. The kind of a card for a link to a GitHub/GitLab/Codeberg repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository'**
+  String get repository;
+
+  /// In lib/src/timeline/code_cards.dart. The kind of a card for a link to a software release.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get codeRelease;
+
+  /// In lib/src/timeline/code_cards.dart. A repository that is read-only now.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archived;
+
+  /// In lib/src/timeline/code_cards.dart. A release marked as not yet stable.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-release'**
+  String get preRelease;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

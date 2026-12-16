@@ -2093,8 +2093,18 @@ pub struct CodeCard {
     pub repo: String,
     pub kind: CodeCardKind,
     pub number: Option<u32>,
-    /// An issue's or pull request's title, a commit's first line, a file's path.
+    /// A repository's whole name, a release's name, an issue's or pull
+    /// request's title, a commit's first line, a file's path.
     pub title: String,
+    /// What a repository is, or what a release brings.
+    pub description: Option<String>,
+    pub stars: Option<u32>,
+    pub forks: Option<u32>,
+    pub language: Option<String>,
+    pub archived: bool,
+    /// Releases: its tag, and whether it's a pre-release.
+    pub tag: Option<String>,
+    pub prerelease: bool,
     pub state: Option<CodeCardState>,
     pub author: Option<String>,
     pub labels: Vec<CodeLabel>,
@@ -2110,6 +2120,8 @@ pub struct CodeCard {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeCardKind {
+    Repository,
+    Release,
     Issue,
     PullRequest,
     Commit,
@@ -2141,6 +2153,8 @@ impl From<miscord_core::code_links::CodeCard> for CodeCard {
             forge: c.forge,
             repo: c.repo,
             kind: match c.kind {
+                K::Repository => CodeCardKind::Repository,
+                K::Release => CodeCardKind::Release,
                 K::Issue => CodeCardKind::Issue,
                 K::PullRequest => CodeCardKind::PullRequest,
                 K::Commit => CodeCardKind::Commit,
@@ -2148,6 +2162,13 @@ impl From<miscord_core::code_links::CodeCard> for CodeCard {
             },
             number: c.number.and_then(|n| u32::try_from(n).ok()),
             title: c.title,
+            description: c.description,
+            stars: c.stars,
+            forks: c.forks,
+            language: c.language,
+            archived: c.archived,
+            tag: c.tag,
+            prerelease: c.prerelease,
             state: c.state.map(|s| match s {
                 S::Open => CodeCardState::Open,
                 S::Draft => CodeCardState::Draft,

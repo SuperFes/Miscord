@@ -529,8 +529,20 @@ class CodeCard {
   final CodeCardKind kind;
   final int? number;
 
-  /// An issue's or pull request's title, a commit's first line, a file's path.
+  /// A repository's whole name, a release's name, an issue's or pull
+  /// request's title, a commit's first line, a file's path.
   final String title;
+
+  /// What a repository is, or what a release brings.
+  final String? description;
+  final int? stars;
+  final int? forks;
+  final String? language;
+  final bool archived;
+
+  /// Releases: its tag, and whether it's a pre-release.
+  final String? tag;
+  final bool prerelease;
   final CodeCardState? state;
   final String? author;
   final List<CodeLabel> labels;
@@ -551,6 +563,13 @@ class CodeCard {
     required this.kind,
     this.number,
     required this.title,
+    this.description,
+    this.stars,
+    this.forks,
+    this.language,
+    required this.archived,
+    this.tag,
+    required this.prerelease,
     this.state,
     this.author,
     required this.labels,
@@ -571,6 +590,13 @@ class CodeCard {
       kind.hashCode ^
       number.hashCode ^
       title.hashCode ^
+      description.hashCode ^
+      stars.hashCode ^
+      forks.hashCode ^
+      language.hashCode ^
+      archived.hashCode ^
+      tag.hashCode ^
+      prerelease.hashCode ^
       state.hashCode ^
       author.hashCode ^
       labels.hashCode ^
@@ -593,6 +619,13 @@ class CodeCard {
           kind == other.kind &&
           number == other.number &&
           title == other.title &&
+          description == other.description &&
+          stars == other.stars &&
+          forks == other.forks &&
+          language == other.language &&
+          archived == other.archived &&
+          tag == other.tag &&
+          prerelease == other.prerelease &&
           state == other.state &&
           author == other.author &&
           labels == other.labels &&
@@ -605,7 +638,7 @@ class CodeCard {
           lines == other.lines;
 }
 
-enum CodeCardKind { issue, pullRequest, commit, lines }
+enum CodeCardKind { repository, release, issue, pullRequest, commit, lines }
 
 enum CodeCardState {
   open,

@@ -1,7 +1,7 @@
 name: announce
 
 # A published release, told to a Matrix room through a hookshot webhook:
-# its name, the first paragraph of its notes and a link. Needs
+# that it's out, and its link, which Miscord shows as the release's card. Needs
 # RELEASE_WEBHOOK, the webhook's URL (secret: anyone with it can post);
 # without it this says so and stops.
 on:
@@ -31,20 +31,11 @@ jobs:
             echo "::notice::No RELEASE_WEBHOOK secret, so no announcement"
             exit 0
           fi
-          release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,url,body)
-          name=$(jq -r '.name // empty' <<<"$release")
-          url=$(jq -r .url <<<"$release")
-          # The notes' first paragraph, which says what the release is. Notes
-          # edited on GitHub come back with CRLF endings, whose blank lines
-          # aren't empty to awk until the \r goes.
-          summary=$(jq -r .body <<<"$release" | tr -d '\r' | awk 'NF { print; found = 1; next } found { exit }')
-          # The notes are Markdown: GitHub renders it, so the room sees it
-          # formatted rather than its asterisks.
-          summary_html=$(gh api markdown -f mode=gfm -f context="$GITHUB_REPOSITORY" -f text="$summary")
+          url=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)
+          # Just the link: Miscord shows it as the release's card, with what
+          # it brings.
           title="Miscord ${TAG#v} is out"
-          # A name that's only "Miscord 0.34.0" adds nothing to the title.
-          [ -n "$name" ] && [ "$name" != "$TAG" ] && [[ "$name" != *"${TAG#v}"* ]] && title="$title: $name"
-          jq -n --arg title "$title" --arg summary "$summary" --arg summary_html "$summary_html" --arg url "$url" '{
-            text: "\($title)\n\n\($summary)\n\n\($url)",
-            html: "<p><strong>\($title | @html)</strong></p>\($summary_html)<p><a href=\"\($url | @html)\">What’s new and downloads</a></p>"
+          jq -n --arg title "$title" --arg url "$url" '{
+            text: "\($title): \($url)",
+            html: "\($title | @html): <a href=\"\($url | @html)\">\($url | @html)</a>"
           }' | curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' --data @- "$WEBHOOK"

@@ -1,6 +1,6 @@
-//! Cards for links to code: issues, pull (merge) requests and commits on
-//! GitHub, GitLab and Codeberg (and Forgejo), and file links with a line
-//! range shown as the lines themselves. Each forge's public API is asked
+//! Cards for links to code: repositories, releases, issues, pull (merge)
+//! requests and commits on GitHub, GitLab and Codeberg (and Forgejo), and
+//! file links with a line range shown as the lines themselves. Each forge's public API is asked
 //! straight from the device, without an account; answers are kept for a
 //! while, as GitHub allows 60 such requests an hour.
 
@@ -42,6 +42,10 @@ impl Forge {
 /// What a link points at.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
+    /// The repository's front page.
+    Repo,
+    /// A release by its tag, or the latest one.
+    Release(Option<String>),
     Issue(u64),
     Pull(u64),
     Commit(String),
@@ -63,6 +67,14 @@ pub struct CodeLink {
     pub repo: String,
     pub target: Target,
 }
+
+/// First parts of a forge's own pages, which look like `owner/repo` but
+/// aren't repositories.
+const NOT_OWNERS: &[&str] = &[
+    "about", "admin", "api", "apps", "collections", "dashboard", "enterprise", "events", "explore", "features",
+    "groups", "help", "issues", "login", "marketplace", "new", "notifications", "org", "organizations", "orgs",
+    "pricing", "pulls", "search", "settings", "sponsors", "topics", "trending", "user", "users",
+];
 
 /// The hosts whose links get cards: the big public forges.
 fn forge_of(host: &str) -> Option<Forge> {
@@ -105,10 +117,26 @@ pub fn parse(url: &str) -> Option<CodeLink> {
     let sha = |s: &str| (7..=64).contains(&s.len()) && s.chars().all(|c| c.is_ascii_hexdigit());
     let (repo, target) = match forge {
         Forge::GitHub | Forge::Forgejo => {
-            let [owner, repo, kind, rest @ ..] = parts.as_slice() else {
-                return None;
+            let (owner, repo, kind, rest): (&str, &str, Option<&str>, &[&str]) = match parts.as_slice() {
+                [owner, repo] => (owner, repo, None, &[]),
+                [owner, repo, kind, rest @ ..] => (owner, repo, Some(kind), rest),
+                _ => return None,
             };
-            let target = match (forge, *kind, rest) {
+            if NOT_OWNERS.contains(&owner) {
+                return None;
+            }
+            let repo = repo.strip_suffix(".git").unwrap_or(repo);
+            let Some(kind) = kind else {
+                return Some(CodeLink {
+                    forge,
+                    host,
+                    repo: format!("{owner}/{repo}"),
+                    target: Target::Repo,
+                });
+            };
+            let target = match (forge, kind, rest) {
+                (_, "releases", ["tag", tag]) => Target::Release(Some((*tag).to_owned())),
+                (_, "releases", ["latest"]) => Target::Release(None),
                 (_, "issues", [n]) => Target::Issue(number(n)?),
                 (Forge::GitHub, "pull", [n, ..]) | (Forge::Forgejo, "pulls", [n, ..]) => Target::Pull(number(n)?),
                 (_, "commit", [s, ..]) if sha(s) => Target::Commit((*s).to_owned()),
@@ -136,13 +164,25 @@ pub fn parse(url: &str) -> Option<CodeLink> {
             (format!("{owner}/{repo}"), target)
         }
         Forge::GitLab => {
-            // group/subgroup/project/-/issues/1
-            let dash = parts.iter().position(|p| *p == "-")?;
+            // group/subgroup/project/-/issues/1, or the project's own page.
+            if parts.first().is_none_or(|p| NOT_OWNERS.contains(p)) {
+                return None;
+            }
+            let Some(dash) = parts.iter().position(|p| *p == "-") else {
+                return (parts.len() >= 2).then(|| CodeLink {
+                    forge,
+                    host,
+                    repo: parts.join("/").trim_end_matches(".git").to_owned(),
+                    target: Target::Repo,
+                });
+            };
             if dash < 2 {
                 return None;
             }
             let repo = parts[..dash].join("/");
             let target = match &parts[dash + 1..] {
+                ["releases", "permalink", "latest"] => Target::Release(None),
+                ["releases", tag] => Target::Release(Some((*tag).to_owned())),
                 ["issues", n] => Target::Issue(number(n)?),
                 ["merge_requests", n, ..] => Target::Pull(number(n)?),
                 ["commit", s, ..] if sha(s) => Target::Commit((*s).to_owned()),
@@ -170,6 +210,8 @@ pub fn parse(url: &str) -> Option<CodeLink> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum CardKind {
+    Repository,
+    Release,
     Issue,
     PullRequest,
     Commit,
@@ -205,8 +247,20 @@ pub struct CodeCard {
     pub kind: CardKind,
     /// Issues and pull requests.
     pub number: Option<u64>,
-    /// An issue's or pull request's title, a commit's first line, a file's path.
+    /// A repository's whole name, a release's name, an issue's or pull
+    /// request's title, a commit's first line, a file's path.
     pub title: String,
+    /// What a repository is, or what a release brings: the first
+    /// paragraph of its notes.
+    pub description: Option<String>,
+    /// Repositories.
+    pub stars: Option<u32>,
+    pub forks: Option<u32>,
+    pub language: Option<String>,
+    pub archived: bool,
+    /// Releases: its tag, and whether it's a pre-release.
+    pub tag: Option<String>,
+    pub prerelease: bool,
     pub state: Option<CardState>,
     pub author: Option<String>,
     pub labels: Vec<Label>,
@@ -234,6 +288,13 @@ impl CodeCard {
                 _ => None,
             },
             title,
+            description: None,
+            stars: None,
+            forks: None,
+            language: None,
+            archived: false,
+            tag: None,
+            prerelease: false,
             state: None,
             author: None,
             labels: Vec::new(),
@@ -280,6 +341,76 @@ fn first_line(message: &str) -> String {
         .chars()
         .take(300)
         .collect()
+}
+
+fn flag(v: &Value, key: &str) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Text kept to a card's length.
+fn clip(text: &str) -> String {
+    const MAX: usize = 300;
+    if text.chars().count() <= MAX {
+        return text.to_owned();
+    }
+    let cut: String = text.chars().take(MAX - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// Release notes' first paragraph of words, past headings, as plain text:
+/// the Markdown's emphasis and code marks taken out, its lines joined.
+fn first_paragraph(notes: &str) -> Option<String> {
+    let notes = notes.replace('\r', "");
+    let paragraph = notes
+        .split("\n\n")
+        .map(str::trim)
+        .find(|p| !p.is_empty() && !p.starts_with('#') && !p.starts_with("<!--"))?;
+    let plain = paragraph
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace("**", "")
+        .replace("__", "")
+        .replace('`', "");
+    Some(clip(&plain))
+}
+
+/// A repository from any of the three APIs.
+pub fn repo_card(url: &str, link: &CodeLink, repo: &Value) -> Option<CodeCard> {
+    // Something with an id, rather than an error or a group.
+    repo.get("id")?;
+    let name = text(repo, "full_name")
+        .or_else(|| text(repo, "path_with_namespace"))
+        .unwrap_or_else(|| link.repo.clone());
+    let mut card = CodeCard::new(url, link, CardKind::Repository, name);
+    card.description = text(repo, "description").map(|d| clip(&d));
+    card.stars = count(repo, "stargazers_count")
+        .or_else(|| count(repo, "stars_count"))
+        .or_else(|| count(repo, "star_count"));
+    card.forks = count(repo, "forks_count");
+    card.language = text(repo, "language");
+    card.archived = flag(repo, "archived");
+    Some(card)
+}
+
+/// A release from any of the three APIs.
+pub fn release_card(url: &str, link: &CodeLink, release: &Value) -> Option<CodeCard> {
+    let tag = text(release, "tag_name")?;
+    let title = text(release, "name").unwrap_or_else(|| tag.clone());
+    let mut card = CodeCard::new(url, link, CardKind::Release, title);
+    card.description = text(release, "body")
+        .or_else(|| text(release, "description"))
+        .and_then(|notes| first_paragraph(&notes));
+    // Who published it, unless that was a workflow.
+    card.author = release
+        .get("author")
+        .and_then(|a| text(a, "login").or_else(|| text(a, "username")))
+        .filter(|a| !a.ends_with("[bot]"));
+    card.created_ms = time_ms(release, "published_at").or_else(|| time_ms(release, "released_at"));
+    card.prerelease = flag(release, "prerelease") || flag(release, "upcoming_release");
+    card.tag = Some(tag);
+    Some(card)
 }
 
 /// An issue or pull request from GitHub's or Forgejo's API (they're alike).
@@ -493,6 +624,21 @@ impl CodeCards {
         let repo = &link.repo;
         let host = &link.host;
         match (link.forge, &link.target) {
+            (Forge::GitHub, Target::Repo) => repo_card(
+                url,
+                link,
+                &self.json(&format!("https://api.github.com/repos/{repo}"), link).await?,
+            ),
+            (Forge::GitHub, Target::Release(tag)) => {
+                let which = tag.as_ref().map_or("latest".to_owned(), |t| format!("tags/{t}"));
+                release_card(
+                    url,
+                    link,
+                    &self
+                        .json(&format!("https://api.github.com/repos/{repo}/releases/{which}"), link)
+                        .await?,
+                )
+            }
             (Forge::GitHub, Target::Issue(n)) => issue_card(
                 url,
                 link,
@@ -520,6 +666,21 @@ impl CodeCards {
             (Forge::GitHub, Target::Lines { git_ref, path, .. }) => {
                 let raw = format!("https://raw.githubusercontent.com/{repo}/{git_ref}/{path}");
                 lines_card(url, link, &self.text(&raw).await?)
+            }
+            (Forge::Forgejo, Target::Repo) => repo_card(
+                url,
+                link,
+                &self.json(&format!("https://{host}/api/v1/repos/{repo}"), link).await?,
+            ),
+            (Forge::Forgejo, Target::Release(tag)) => {
+                let which = tag.as_ref().map_or("latest".to_owned(), |t| format!("tags/{t}"));
+                release_card(
+                    url,
+                    link,
+                    &self
+                        .json(&format!("https://{host}/api/v1/repos/{repo}/releases/{which}"), link)
+                        .await?,
+                )
             }
             (Forge::Forgejo, Target::Issue(n) | Target::Pull(n)) => {
                 let issue = self
@@ -551,6 +712,11 @@ impl CodeCards {
             (Forge::GitLab, target) => {
                 let project = format!("https://{host}/api/v4/projects/{}", encode(repo));
                 match target {
+                    Target::Repo => repo_card(url, link, &self.json(&project, link).await?),
+                    Target::Release(tag) => {
+                        let which = tag.as_deref().unwrap_or("permalink/latest");
+                        release_card(url, link, &self.json(&format!("{project}/releases/{which}"), link).await?)
+                    }
                     Target::Issue(n) => {
                         gitlab_card(url, link, &self.json(&format!("{project}/issues/{n}"), link).await?)
                     }
@@ -664,9 +830,11 @@ mod tests {
                 end: 12
             }
         );
-        // A file without lines, a repo's front page, other hosts: no card.
+        // A file without lines, a forge's own pages, other hosts: no card.
         assert!(parse("https://github.com/o/r/blob/main/README.md").is_none());
-        assert!(parse("https://github.com/o/r").is_none());
+        assert!(parse("https://github.com/settings/profile").is_none());
+        assert!(parse("https://github.com/o").is_none());
+        assert!(parse("https://gitlab.com/explore/projects").is_none());
         assert!(parse("https://example.org/o/r/issues/1").is_none());
         assert!(parse("http://github.com/o/r/issues/1").is_none());
 
@@ -777,6 +945,73 @@ mod tests {
         );
         let past_the_end = parse("https://github.com/o/r/blob/main/f.rs#L9").unwrap();
         assert!(lines_card("u", &past_the_end, "one").is_none());
+    }
+
+    #[test]
+    fn repositories_and_releases_are_taken_apart() {
+        let repo = parse("https://github.com/SuperFes/Miscord").unwrap();
+        assert_eq!((repo.repo.as_str(), &repo.target), ("SuperFes/Miscord", &Target::Repo));
+        assert_eq!(parse("https://github.com/o/r.git/").unwrap().repo, "o/r");
+        assert_eq!(
+            parse("https://github.com/o/r/releases/tag/v0.34.0").unwrap().target,
+            Target::Release(Some("v0.34.0".into()))
+        );
+        assert_eq!(
+            parse("https://github.com/o/r/releases/latest").unwrap().target,
+            Target::Release(None)
+        );
+        assert!(parse("https://github.com/o/r/releases").is_none());
+        assert_eq!(
+            parse("https://codeberg.org/forgejo/forgejo").unwrap().target,
+            Target::Repo
+        );
+        let gl = parse("https://gitlab.com/g/sub/p").unwrap();
+        assert_eq!((gl.repo.as_str(), &gl.target), ("g/sub/p", &Target::Repo));
+        assert_eq!(
+            parse("https://gitlab.com/g/p/-/releases/v1.2").unwrap().target,
+            Target::Release(Some("v1.2".into()))
+        );
+        assert_eq!(
+            parse("https://gitlab.com/g/p/-/releases/permalink/latest").unwrap().target,
+            Target::Release(None)
+        );
+    }
+
+    #[test]
+    fn repositories_and_releases_become_cards() {
+        let link = parse("https://github.com/SuperFes/Miscord").unwrap();
+        let repo = json!({
+            "id": 1, "full_name": "SuperFes/Miscord", "description": "A Discord-like Matrix client.",
+            "stargazers_count": 12, "forks_count": 3, "language": "Dart", "archived": false,
+        });
+        let card = repo_card("u", &link, &repo).unwrap();
+        assert_eq!(
+            (card.kind, card.title.as_str(), card.description.as_deref(), card.stars, card.forks, card.language.as_deref()),
+            (CardKind::Repository, "SuperFes/Miscord", Some("A Discord-like Matrix client."), Some(12), Some(3), Some("Dart"))
+        );
+        // GitLab's group, or an error: no card.
+        assert!(repo_card("u", &link, &json!({"message": "404 Project Not Found"})).is_none());
+        let gitlab = json!({"id": 2, "path_with_namespace": "g/p", "star_count": 4, "archived": true});
+        let card = repo_card("u", &parse("https://gitlab.com/g/p").unwrap(), &gitlab).unwrap();
+        assert_eq!((card.stars, card.archived), (Some(4), true));
+
+        let link = parse("https://github.com/o/r/releases/tag/v0.34.0").unwrap();
+        let release = json!({
+            "tag_name": "v0.34.0", "name": "Miscord 0.34.0", "prerelease": false,
+            "published_at": "2026-12-16T02:30:44Z", "author": {"login": "github-actions[bot]"},
+            "body": "## What's new\r\n\r\nCalls that **hold**\r\ntogether.\r\n\r\n### Calls\r\n- more",
+        });
+        let card = release_card("u", &link, &release).unwrap();
+        assert_eq!(
+            (card.kind, card.title.as_str(), card.tag.as_deref(), card.description.as_deref(), card.author),
+            (CardKind::Release, "Miscord 0.34.0", Some("v0.34.0"), Some("Calls that hold together."), None)
+        );
+        let gitlab = json!({"tag_name": "v1", "description": "Fixes", "upcoming_release": true, "author": {"username": "bo"}});
+        let card = release_card("u", &link, &gitlab).unwrap();
+        assert_eq!(
+            (card.title.as_str(), card.description.as_deref(), card.prerelease, card.author.as_deref()),
+            ("v1", Some("Fixes"), true, Some("bo"))
+        );
     }
 
     #[test]

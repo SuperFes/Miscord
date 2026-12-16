@@ -617,6 +617,8 @@ const sampleCodeCards = <String, CodeCard>{
     state: CodeCardState.merged,
     labels: [CodeLabel(name: 'proposal', color: '#0e8a16')],
     lines: [],
+    archived: false,
+    prerelease: false,
   ),
   'https://github.com/example/miscord/pull/42': CodeCard(
     url: 'https://github.com/example/miscord/pull/42',
@@ -633,6 +635,8 @@ const sampleCodeCards = <String, CodeCard>{
     ],
     comments: 3,
     lines: [],
+    archived: false,
+    prerelease: false,
   ),
 };
 

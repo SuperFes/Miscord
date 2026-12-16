@@ -16,11 +16,24 @@ void main() {
       'https://gitlab.com/g/sub/p/-/merge_requests/4',
       'https://codeberg.org/o/r/pulls/2',
       'https://codeberg.org/o/r/src/branch/main/x.rs#L4',
+      'https://github.com/SuperFes/Miscord',
+      'https://github.com/o/r/',
+      'https://github.com/o/r/releases/tag/v0.34.0',
+      'https://github.com/o/r/releases/latest',
+      'https://gitlab.com/g/sub/p',
+      'https://gitlab.com/g/p/-/releases/v1.2',
+      'https://codeberg.org/forgejo/forgejo',
+      'https://codeberg.org/o/r/releases/tag/v1',
     ]) {
       expect(isCodeLink(url), isTrue, reason: url);
     }
     for (final url in [
-      'https://github.com/o/r',
+      'https://github.com/o',
+      'https://github.com/settings/profile',
+      'https://github.com/o/r/releases',
+      'https://github.com/o/r/tree/main/docs',
+      'https://gitlab.com/explore/projects',
+      'https://gitlab.com/g/p/-/issues',
       'https://github.com/o/r/blob/main/README.md',
       'http://github.com/o/r/issues/1',
       'https://example.org/o/r/issues/1',

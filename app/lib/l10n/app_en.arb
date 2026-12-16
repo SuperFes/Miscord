@@ -12610,5 +12610,21 @@
   "otherwiseItsJoinButtonDoes": "Otherwise opening one shows its chat and who's in it, and its Join button connects.",
   "@otherwiseItsJoinButtonDoes": {
     "description": "Settings → Voice & Video: subtitle of the join-on-open switch."
+  },
+  "repository": "Repository",
+  "@repository": {
+    "description": "In lib/src/timeline/code_cards.dart. The kind of a card for a link to a GitHub/GitLab/Codeberg repository."
+  },
+  "codeRelease": "Release",
+  "@codeRelease": {
+    "description": "In lib/src/timeline/code_cards.dart. The kind of a card for a link to a software release."
+  },
+  "archived": "Archived",
+  "@archived": {
+    "description": "In lib/src/timeline/code_cards.dart. A repository that is read-only now."
+  },
+  "preRelease": "Pre-release",
+  "@preRelease": {
+    "description": "In lib/src/timeline/code_cards.dart. A release marked as not yet stable."
   }
 }

@@ -9512,4 +9512,16 @@ class LEn extends L {
   @override
   String get otherwiseItsJoinButtonDoes =>
       'Otherwise opening one shows its chat and who\'s in it, and its Join button connects.';
+
+  @override
+  String get repository => 'Repository';
+
+  @override
+  String get codeRelease => 'Release';
+
+  @override
+  String get archived => 'Archived';
+
+  @override
+  String get preRelease => 'Pre-release';
 }

@@ -1146,10 +1146,41 @@ Future<void> _renderStoreCards(WidgetTester tester, Brightness brightness) async
 }
 
 Future<void> _renderCodeCards(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(600, 640);
+  tester.view.physicalSize = const Size(600, 820);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final cards = [
+    const CodeCard(
+      url: 'https://github.com/example/miscord',
+      forge: 'GitHub',
+      repo: 'example/miscord',
+      kind: CodeCardKind.repository,
+      title: 'example/miscord',
+      description: 'A Discord-like Matrix client.',
+      language: 'Dart',
+      stars: 1240,
+      forks: 38,
+      labels: [],
+      lines: [],
+      archived: false,
+      prerelease: false,
+    ),
+    CodeCard(
+      url: 'https://github.com/example/miscord/releases/tag/v0.34.0',
+      forge: 'GitHub',
+      repo: 'example/miscord',
+      kind: CodeCardKind.release,
+      title: 'Miscord 0.34.0',
+      description:
+          'Calls that hold together: a call between two homeservers carries your voice, a dropped connection or a '
+          'restart puts you back in, and joining a voice channel is a click.',
+      tag: 'v0.34.0',
+      createdMs: BigInt.from(clock().subtract(const Duration(hours: 3)).millisecondsSinceEpoch),
+      labels: const [],
+      lines: const [],
+      archived: false,
+      prerelease: false,
+    ),
     sampleCodeCards['https://github.com/example/miscord/pull/42']!,
     const CodeCard(
       url: 'https://codeberg.org/example/miscord/commit/abcdef1',
@@ -1163,6 +1194,8 @@ Future<void> _renderCodeCards(WidgetTester tester) async {
       shortSha: 'abcdef1',
       labels: [],
       lines: [],
+      archived: false,
+      prerelease: false,
     ),
     const CodeCard(
       url: 'https://gitlab.com/example/miscord/-/issues/7',
@@ -1176,6 +1209,8 @@ Future<void> _renderCodeCards(WidgetTester tester) async {
       labels: [CodeLabel(name: 'bug')],
       comments: 1,
       lines: [],
+      archived: false,
+      prerelease: false,
     ),
     const CodeCard(
       url: 'https://github.com/example/miscord/blob/main/core/src/lib.rs#L10-L14',
@@ -1192,6 +1227,8 @@ Future<void> _renderCodeCards(WidgetTester tester) async {
         '}',
       ],
       labels: [],
+      archived: false,
+      prerelease: false,
     ),
   ];
   await tester.pumpWidget(
