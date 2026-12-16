@@ -37,7 +37,10 @@ jobs:
           $id = 'SuperFes.Miscord'
           $dir = "manifests/s/SuperFes/Miscord/$version"
           New-Item -ItemType Directory -Force $dir | Out-Null
+          # Each manifest starts with its schema, which winget's validator
+          # needs (the backtick keeps PowerShell from reading `$schema).
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           DefaultLocale: en-US
@@ -45,6 +48,7 @@ jobs:
           ManifestVersion: 1.9.0
           "@ | Set-Content "$dir/$id.yaml"
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           InstallerType: inno
@@ -64,6 +68,7 @@ jobs:
           ManifestVersion: 1.9.0
           "@ | Set-Content "$dir/$id.installer.yaml"
           @"
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           PackageLocale: en-US
@@ -87,7 +92,8 @@ jobs:
           ManifestVersion: 1.9.0
           "@ | Set-Content "$dir/$id.locale.en-US.yaml"
           Get-ChildItem $dir | ForEach-Object { "--- $($_.Name)"; Get-Content $_ }
-          "dir=$dir" >> $env:GITHUB_ENV
+          # Whole, as wingetcreate doesn't find a relative one.
+          "dir=$((Resolve-Path $dir).Path)" >> $env:GITHUB_ENV
 
       - name: Submit
         shell: pwsh
