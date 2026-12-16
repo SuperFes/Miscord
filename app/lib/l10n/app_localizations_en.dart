@@ -9637,4 +9637,7 @@ class LEn extends L {
   String couldntUseThatBackground(Object reason) {
     return 'Couldn\'t use that background: $reason';
   }
+
+  @override
+  String get openInNewWindow => 'Open in new window';
 }

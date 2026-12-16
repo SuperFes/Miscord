@@ -51,6 +51,7 @@ import 'src/chat_folders.dart';
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/call_window.dart';
+import 'src/room_windows.dart';
 import 'src/theme.dart';
 import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
@@ -100,6 +101,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadOpenFolders());
   unawaited(loadOpenChatFolder());
   unawaited(CallWindow.instance.loadSize());
+  unawaited(RoomWindows.instance.load());
   unawaited(ShareAccounts.load());
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();

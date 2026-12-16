@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../room_windows.dart';
 import '../voice.dart';
 import 'voice_widgets.dart' show voicePanelSpace;
 import '../media.dart';
@@ -351,6 +352,15 @@ class HomeList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Divider(height: 1, color: context.colors.border),
       ),
+    ],
+    if (RoomWindows.instance.canOpenFromMenu) ...[
+      menuItem(
+        context,
+        context.l.openInNewWindow,
+        Icons.open_in_new_rounded,
+        () => RoomWindows.instance.opener!(r.roomId),
+      ),
+      menuDivider(context),
     ],
     ...notifyMenuItems(
       context,

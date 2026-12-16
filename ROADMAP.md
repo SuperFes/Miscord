@@ -611,12 +611,17 @@ one window on the desktop, and bots with buttons.
       (dc68d60)
 
 ### More than one window
-- [ ] A channel or DM opened in a window of its own (its menu, or
+- [x] A channel or DM opened in a window of its own (its menu, or
       Shift+click), with its own composer, threads and members; closing
       it puts nothing away
 - [ ] Windows and X11 too, as the call's pop-out has only Wayland now;
       where a second window can't open, the button isn't offered
-- [ ] Which windows were open, and where, kept for the next start
+      (where one fails to open, the button goes; left off on Windows,
+      where Flutter's windowing starts with the app and a missing piece
+      would stop it starting, and X11, black under Xvfb, until each is
+      tried on a real machine)
+- [x] Which windows were open, and their sizes, kept for the next start
+      (where is the desktop's to say on Wayland)
 
 ### Bots that do things
 - [ ] Buttons, menus and forms in bots' messages, as Discord's

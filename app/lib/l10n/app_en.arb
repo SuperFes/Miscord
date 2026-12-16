@@ -12787,5 +12787,9 @@
         "type": "Object"
       }
     }
+  },
+  "openInNewWindow": "Open in new window",
+  "@openInNewWindow": {
+    "description": "Channel or DM menu: opens it in a window of its own beside Miscord's"
   }
 }

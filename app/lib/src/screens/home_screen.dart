@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../blocking.dart';
 import '../vip.dart';
 import '../call_window.dart';
+import '../room_windows.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../event_reminders.dart';
@@ -510,6 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    RoomWindows.instance.opener = _openInWindow;
     _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
     EmojiGlyph.warmUp();
     loadSkinTone();
@@ -606,6 +608,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _openLaunchRoom();
       _openJoined();
       _restorePlace();
+      _restoreWindows();
       _startEventReminders();
       _clearReadNotifications();
       _takeWaitingIncoming();
@@ -1316,6 +1319,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A DM or loose room, shown under Home.
   void _openHomeRoom(RoomSummary r) {
+    if (_wantsWindow && _openInWindow(r.roomId)) return;
     final closed = _list?.closedDirectMessages.any((d) => d.roomId == r.roomId) ?? false;
     // Opening a closed DM puts it back on the list.
     if (closed) _try(() => widget.client.reopenDm(roomId: r.roomId));
@@ -1560,6 +1564,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    // This account's rooms go with it; they're opened again next time.
+    RoomWindows.instance.closeAll();
+    if (RoomWindows.instance.opener == _openInWindow) RoomWindows.instance.opener = null;
     _upcomingTick?.cancel();
     _folders?.dispose();
     _chatFolders?.dispose();
@@ -2476,7 +2483,112 @@ class _HomeScreenState extends State<HomeScreen> {
     _switcherOpen = false;
   }
 
+  /// A room as it'd open in a window of its own; null when it isn't ours
+  /// (anymore).
+  _OpenRoom? _roomForWindow(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId && ch.joined) {
+          return _OpenRoom(
+            roomId: ch.roomId,
+            name: ch.name ?? 'channel',
+            kind: s.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
+            voice: ch.kind == ChannelKind.voice,
+            topic: ch.topic,
+            serverId: s.spaceId,
+          );
+        }
+      }
+    }
+    for (final r in [...?_list?.directMessages, ...?_list?.orphans]) {
+      if (r.roomId != roomId) continue;
+      final direct = _list?.directMessages.any((d) => d.roomId == r.roomId) ?? false;
+      return _OpenRoom(
+        roomId: r.roomId,
+        name: r.name ?? r.roomId,
+        kind: TimelineKind.standalone,
+        direct: direct,
+        group: direct && isGroupDm(r),
+        selfNote: direct && isNoteToSelf(r, widget.client.userId()),
+      );
+    }
+    return null;
+  }
+
+  /// A room's window's title: a channel with its server, as the call's.
+  String _windowTitle(_OpenRoom room) => switch (room.serverId) {
+    final server? => '#${room.name} — ${_server2Name(server)}',
+    null => room.name,
+  };
+
+  String _server2Name(String spaceId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == spaceId) return s.name ?? context.l.server;
+    }
+    return context.l.server;
+  }
+
+  /// Opens [roomId] in a window of its own, where that can be; false when
+  /// it can't, so it opens here instead.
+  bool _openInWindow(String roomId) {
+    final room = _roomForWindow(roomId);
+    if (room == null) return false;
+    return RoomWindows.instance.openRoom(roomId, _windowTitle(room));
+  }
+
+  /// Opens the rooms whose windows were open when Miscord last closed,
+  /// once they're in the list.
+  void _restoreWindows() {
+    for (final roomId in RoomWindows.instance.takeRestore((id) => _roomForWindow(id) != null)) {
+      _openInWindow(roomId);
+    }
+  }
+
+  /// Shift held as a room's picked: it's wanted in a window of its own.
+  bool get _wantsWindow => HardwareKeyboard.instance.isShiftPressed && RoomWindows.instance.supported;
+
+  /// What a room's window shows: the room, with its own composer, threads
+  /// and members, in Miscord's theme.
+  Widget _roomWindow(BuildContext context, String roomId) {
+    final room = _roomForWindow(roomId);
+    final title = room == null ? 'Miscord' : _windowTitle(room);
+    WidgetsBinding.instance.addPostFrameCallback((_) => RoomWindows.instance.setTitle(roomId, title));
+    return RoomWindowApp(
+      title: title,
+      theme: Theme.of(context),
+      child: Builder(
+        builder: (context) => Material(
+          color: context.colors.chatFill,
+          child: room == null
+              // Left, or gone from the list: nothing to show till it's closed.
+              ? Center(
+                  child: Text(context.l.pickAChannelToStartChatting, style: TextStyle(color: context.colors.textFaint)),
+                )
+              : _Conversation(
+                  client: widget.client,
+                  room: room,
+                  onMessage: _messageMember,
+                  onEditProfile: _editProfile,
+                  onSetStatus: _setStatus,
+                  packsVersion: _packsVersion,
+                  membersVersion: _membersVersion,
+                  channels: _channelsOf(room.serverId),
+                  resolveRoom: _roomName,
+                  onMatrixLink: _openMatrixLink,
+                  onOpenMessage: _openMessage,
+                  onOpenServer: _openServer,
+                  onAuditLog: _auditLog,
+                  onOpenNewVersion: _openWhenListed,
+                  onOpenEarlierVersion: _openEarlierVersion,
+                  followed: _followed,
+                ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openChannel(Channel ch) async {
+    if (ch.joined && _wantsWindow && _openInWindow(ch.roomId)) return;
     if (!ch.joined) {
       try {
         await widget.client.joinRoom(room: ch.roomId, via: ch.via);
@@ -3130,130 +3242,133 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onPopInvokedWithResult: (didPop, _) {
                                   if (!didPop) setState(() => _mobileChat = false);
                                 },
-                                child: Column(
-                                  children: [
-                                    if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
-                                    if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
-                                      _ReconnectingBanner(error: message),
-                                    if (_keysChanged)
-                                      KeysChangedBanner(onSignInAgain: widget.onLogout)
-                                    else if (_security case final security?
-                                        when !security.verified && security.recovery != Recovery.unknown)
-                                      VerifyBanner(client: widget.client, security: security),
-                                    if (_newSessions.firstOrNull case final session?)
-                                      NewSessionBanner(
-                                        client: widget.client,
-                                        session: session,
-                                        canVerify: _security?.verified ?? false,
-                                        onReview: () => Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => SessionsScreen(client: widget.client, onVerify: _verify),
-                                          ),
-                                        ),
-                                      ),
-                                    if (_handoffs.firstOrNull case final handoff?)
-                                      HandoffBanner(
-                                        key: ValueKey('handoff-${handoff.roomId}-${handoff.new_}'),
-                                        handoff: handoff,
-                                        answer: (accept) => widget.client.answerHandoff(
-                                          roomId: handoff.roomId,
-                                          new_: handoff.new_,
-                                          accept: accept,
-                                        ),
-                                      ),
-                                    if (_historyAsks.firstOrNull case final ask?)
-                                      HistoryAskBanner(
-                                        key: ValueKey('history-ask-${ask.requestId}'),
-                                        ask: ask,
-                                        answer: (send) =>
-                                            widget.client.answerHistoryAsk(requestId: ask.requestId, send: send),
-                                      ),
-                                    if (_update case final update?)
-                                      UpdateBanner(
-                                        update: update,
-                                        onDismiss: () {
-                                          UpdateCheck.dismiss(update);
-                                          setState(() => _update = null);
-                                        },
-                                      ),
-                                    // The sidebar's voice panel is out of sight in a conversation.
-                                    IncomingCallCard(voice: _voice, place: _callPlace, onAnswer: _answer),
-                                    if (inChat) CallBar(voice: _voice, place: _callPlace, onOpen: _openCall),
-                                    Expanded(
-                                      child: Stack(
-                                        children: [
-                                          Positioned.fill(
-                                            child: mobile
-                                                ? SwipePanes(
-                                                    sidebar: sidebar,
-                                                    chat: _room != null || invite != null ? chat : null,
-                                                    showChat: _mobileChat,
-                                                    onShowChat: (show) => setState(() => _mobileChat = show),
-                                                  )
-                                                : Row(
-                                                    children: [
-                                                      SizedPanel(
-                                                        panel: Panel.channels,
-                                                        edge: AxisDirection.right,
-                                                        extra: _railWidth,
-                                                        child: sidebar,
-                                                      ),
-                                                      Expanded(
-                                                        child: DecoratedBox(
-                                                          decoration: BoxDecoration(
-                                                            border: Border(top: BorderSide(color: c.border)),
-                                                          ),
-                                                          child: chat,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                          ),
-                                          // What's still playing once its message is out of sight.
-                                          const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
-                                          // The call we're in, while its channel isn't the one on screen.
-                                          if (!mobile)
-                                            Positioned.fill(
-                                              child: ListenableBuilder(
-                                                listenable: Listenable.merge([_voice, CallWindow.instance]),
-                                                builder: (context, _) {
-                                                  final window = CallWindow.instance;
-                                                  final callRoom = _voice.roomId;
-                                                  final place = callRoom == null ? null : _callPlace(callRoom);
-                                                  // Its window goes with the call.
-                                                  if (callRoom == null && window.isOpen) {
-                                                    WidgetsBinding.instance.addPostFrameCallback(
-                                                      (_) => window.bringBack(),
-                                                    );
-                                                  }
-                                                  window.setTitle(callWindowTitle(place));
-                                                  return CallWindowAnchor(
-                                                    builder: (_) => CallWindowView(
-                                                      voice: _voice,
-                                                      theme: Theme.of(context),
-                                                      place: place,
-                                                    ),
-                                                    child: switch (callRoom) {
-                                                      final callRoom?
-                                                          when _room?.roomId != callRoom && !window.isOpen =>
-                                                        CallPopOut(
-                                                          voice: _voice,
-                                                          place: place!,
-                                                          onOpen: () => _openCall(callRoom),
-                                                          onPopOut: window.supported
-                                                              ? () => window.popOut(callWindowTitle(place))
-                                                              : null,
-                                                        ),
-                                                      _ => const SizedBox.shrink(),
-                                                    },
-                                                  );
-                                                },
-                                              ),
+                                child: RoomWindowsAnchor(
+                                  builder: _roomWindow,
+                                  child: Column(
+                                    children: [
+                                      if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
+                                      if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
+                                        _ReconnectingBanner(error: message),
+                                      if (_keysChanged)
+                                        KeysChangedBanner(onSignInAgain: widget.onLogout)
+                                      else if (_security case final security?
+                                          when !security.verified && security.recovery != Recovery.unknown)
+                                        VerifyBanner(client: widget.client, security: security),
+                                      if (_newSessions.firstOrNull case final session?)
+                                        NewSessionBanner(
+                                          client: widget.client,
+                                          session: session,
+                                          canVerify: _security?.verified ?? false,
+                                          onReview: () => Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => SessionsScreen(client: widget.client, onVerify: _verify),
                                             ),
-                                        ],
+                                          ),
+                                        ),
+                                      if (_handoffs.firstOrNull case final handoff?)
+                                        HandoffBanner(
+                                          key: ValueKey('handoff-${handoff.roomId}-${handoff.new_}'),
+                                          handoff: handoff,
+                                          answer: (accept) => widget.client.answerHandoff(
+                                            roomId: handoff.roomId,
+                                            new_: handoff.new_,
+                                            accept: accept,
+                                          ),
+                                        ),
+                                      if (_historyAsks.firstOrNull case final ask?)
+                                        HistoryAskBanner(
+                                          key: ValueKey('history-ask-${ask.requestId}'),
+                                          ask: ask,
+                                          answer: (send) =>
+                                              widget.client.answerHistoryAsk(requestId: ask.requestId, send: send),
+                                        ),
+                                      if (_update case final update?)
+                                        UpdateBanner(
+                                          update: update,
+                                          onDismiss: () {
+                                            UpdateCheck.dismiss(update);
+                                            setState(() => _update = null);
+                                          },
+                                        ),
+                                      // The sidebar's voice panel is out of sight in a conversation.
+                                      IncomingCallCard(voice: _voice, place: _callPlace, onAnswer: _answer),
+                                      if (inChat) CallBar(voice: _voice, place: _callPlace, onOpen: _openCall),
+                                      Expanded(
+                                        child: Stack(
+                                          children: [
+                                            Positioned.fill(
+                                              child: mobile
+                                                  ? SwipePanes(
+                                                      sidebar: sidebar,
+                                                      chat: _room != null || invite != null ? chat : null,
+                                                      showChat: _mobileChat,
+                                                      onShowChat: (show) => setState(() => _mobileChat = show),
+                                                    )
+                                                  : Row(
+                                                      children: [
+                                                        SizedPanel(
+                                                          panel: Panel.channels,
+                                                          edge: AxisDirection.right,
+                                                          extra: _railWidth,
+                                                          child: sidebar,
+                                                        ),
+                                                        Expanded(
+                                                          child: DecoratedBox(
+                                                            decoration: BoxDecoration(
+                                                              border: Border(top: BorderSide(color: c.border)),
+                                                            ),
+                                                            child: chat,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                            ),
+                                            // What's still playing once its message is out of sight.
+                                            const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
+                                            // The call we're in, while its channel isn't the one on screen.
+                                            if (!mobile)
+                                              Positioned.fill(
+                                                child: ListenableBuilder(
+                                                  listenable: Listenable.merge([_voice, CallWindow.instance]),
+                                                  builder: (context, _) {
+                                                    final window = CallWindow.instance;
+                                                    final callRoom = _voice.roomId;
+                                                    final place = callRoom == null ? null : _callPlace(callRoom);
+                                                    // Its window goes with the call.
+                                                    if (callRoom == null && window.isOpen) {
+                                                      WidgetsBinding.instance.addPostFrameCallback(
+                                                        (_) => window.bringBack(),
+                                                      );
+                                                    }
+                                                    window.setTitle(callWindowTitle(place));
+                                                    return CallWindowAnchor(
+                                                      builder: (_) => CallWindowView(
+                                                        voice: _voice,
+                                                        theme: Theme.of(context),
+                                                        place: place,
+                                                      ),
+                                                      child: switch (callRoom) {
+                                                        final callRoom?
+                                                            when _room?.roomId != callRoom && !window.isOpen =>
+                                                          CallPopOut(
+                                                            voice: _voice,
+                                                            place: place!,
+                                                            onOpen: () => _openCall(callRoom),
+                                                            onPopOut: window.supported
+                                                                ? () => window.popOut(callWindowTitle(place))
+                                                                : null,
+                                                          ),
+                                                        _ => const SizedBox.shrink(),
+                                                      },
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               );
                             },

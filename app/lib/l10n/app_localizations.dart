@@ -15304,6 +15304,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t use that background: {reason}'**
   String couldntUseThatBackground(Object reason);
+
+  /// Channel or DM menu: opens it in a window of its own beside Miscord's
+  ///
+  /// In en, this message translates to:
+  /// **'Open in new window'**
+  String get openInNewWindow;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

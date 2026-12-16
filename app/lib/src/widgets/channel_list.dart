@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../room_windows.dart';
+
 import '../followed_threads.dart';
 import '../channel_symbols.dart';
 import '../media.dart';
@@ -417,6 +419,15 @@ class _ChannelListState extends State<ChannelList> {
           onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),
           vipId: ch.roomId,
         ),
+      if (ch.joined && RoomWindows.instance.canOpenFromMenu) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(
+          context,
+          context.l.openInNewWindow,
+          Icons.open_in_new_rounded,
+          () => RoomWindows.instance.opener!(ch.roomId),
+        ),
+      ],
       if (ch.joined && !ch.private && s.canInvite && actions?.inviteToChannel != null) ...[
         if (notify != null) menuDivider(context),
         menuItem(
