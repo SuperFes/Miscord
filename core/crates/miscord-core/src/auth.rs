@@ -566,7 +566,7 @@ impl QrCheckCode {
 }
 
 /// `data` as a QR code: its modules row by row, and how many a side.
-fn qr_modules(data: &[u8]) -> Option<(Vec<bool>, u32)> {
+pub fn qr_modules(data: &[u8]) -> Option<(Vec<bool>, u32)> {
     let code = qrcode::QrCode::new(data).ok()?;
     let width = u32::try_from(code.width()).ok()?;
     Some((code.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect(), width))

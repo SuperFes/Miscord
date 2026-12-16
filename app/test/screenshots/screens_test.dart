@@ -43,6 +43,7 @@ import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/away.dart';
 import 'package:miscord/src/rust/api/away.dart';
 import 'package:miscord/src/widgets/away_settings.dart';
+import 'package:miscord/src/widgets/chat_apps_settings.dart';
 import 'package:miscord/src/call_drawing.dart';
 import 'package:miscord/src/rust/api/call_ink.dart';
 import 'package:miscord/src/rust/api/calls.dart';
@@ -77,6 +78,12 @@ import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
     show
         AppInfo,
+        BridgeAsk,
+        BridgeField,
+        BridgeFlow,
+        BridgeLogin,
+        BridgeLoginStep,
+        ChatBridge,
         ChannelBackground,
         ChannelBackgrounds,
         SignOut,
@@ -1805,6 +1812,117 @@ void main() {
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_voice.png'));
   });
 
+  testWidgets('settings: other chat apps, and signing in to one with a code to scan', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const qr = BridgeFlow(id: 'qr', name: 'QR', description: 'Scan a QR code from the WhatsApp app');
+    const phone = BridgeFlow(id: 'phone', name: 'Pairing code', description: 'Type a code into the WhatsApp app');
+    final client = FakeClient()
+      ..bridgesOffered = ['whatsapp', 'signal', 'telegram']
+      ..bridges['whatsapp'] = const ChatBridge(
+        id: 'whatsapp',
+        name: 'WhatsApp',
+        icon: '',
+        flows: [qr, phone],
+        logins: [],
+      )
+      ..bridges['signal'] = const ChatBridge(
+        id: 'signal',
+        name: 'Signal',
+        icon: '',
+        flows: [BridgeFlow(id: 'qr', name: 'QR', description: '')],
+        logins: [BridgeLogin(id: 'u1', name: '+1 555 0100', state: 'CONNECTED')],
+      )
+      ..bridges['telegram'] = const ChatBridge(
+        id: 'telegram',
+        name: 'Telegram',
+        icon: '',
+        flows: [BridgeFlow(id: 'phone', name: 'Phone number', description: '')],
+        logins: [BridgeLogin(id: 't1', name: '@mira', state: 'BAD_CREDENTIALS', problem: 'Session revoked')],
+      );
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: SettingsPage(
+          title: 'Other chat apps',
+          children: [ChatAppsSettings(client: client)],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Signed out: sign in again'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_chat_apps.png'));
+
+    // WhatsApp: two ways in; the QR code, scanned, then a second step
+    // asking for something, then signed in.
+    client.bridgeSteps.addAll(<BridgeLoginStep>[
+      BridgeLoginStep(
+        process: 'p1',
+        stepId: 'fi.mau.whatsapp.qr',
+        instructions: 'Scan the QR code with the WhatsApp app on your phone.',
+        ask: BridgeAsk.show_(kind: 'qr', data: '2@abc', imageUrl: '', modules: _qrModules, width: 21),
+      ),
+      const BridgeLoginStep(
+        process: 'p1',
+        stepId: 'fi.mau.whatsapp.name',
+        instructions: '',
+        ask: BridgeAsk.fields(
+          fields: [
+            BridgeField(
+              id: 'device',
+              kind: 'username',
+              name: 'Device name',
+              description: '',
+              defaultValue: '',
+              optional: false,
+              pattern: r'^\w+$',
+              options: [],
+            ),
+          ],
+        ),
+      ),
+    ]);
+    client.bridges['whatsapp'] = const ChatBridge(
+      id: 'whatsapp',
+      name: 'WhatsApp',
+      icon: '',
+      flows: [qr, phone],
+      logins: [BridgeLogin(id: 'w1', name: '+44 7700 900123', state: 'CONNECTING')],
+    );
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+    expect(find.text('How would you like to sign in?'), findsOneWidget);
+    await tester.tap(find.text('QR'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bridge-qr')), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/bridge_login_qr.png'));
+
+    client.scanned.complete();
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog, ['start whatsapp qr', 'scanned fi.mau.whatsapp.qr']);
+    await tester.enterText(find.byKey(const ValueKey('bridge-field-device')), 'not ok!');
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text("That Device name doesn't look right."), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('bridge-field-device')), 'desk');
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog.last, 'answer fi.mau.whatsapp.name device=desk');
+    expect(find.text('Signed in. Your WhatsApp chats are on their way, as DMs and groups.'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('+44 7700 900123'), findsOneWidget, reason: 'the list catches up');
+    expect(client.bridgeLog.where((l) => l.startsWith('cancel')), isEmpty, reason: 'signed in, not given up');
+
+    // Signing an account out.
+    await tester.tap(find.text('Sign out').first);
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog.last, startsWith('log out '));
+  });
+
   testWidgets('settings: out of office, and meetings from the calendar', (tester) async {
     tester.view.physicalSize = const Size(720, 1000);
     tester.view.devicePixelRatio = 1;
@@ -3220,3 +3338,12 @@ class _FakeInk implements InkBackend {
   @override
   String? identity() => '$me:PHONE';
 }
+
+/// A made-up QR code, 21 modules a side, for the bridge's sign-in.
+final _qrModules = [
+  for (var y = 0; y < 21; y++)
+    for (var x = 0; x < 21; x++)
+      (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13)
+          ? (x % 6 == 0 || y % 6 == 0 || (x % 6 > 1 && x % 6 < 5 && y % 6 > 1 && y % 6 < 5))
+          : (x * 7 + y * 3) % 5 < 2,
+];

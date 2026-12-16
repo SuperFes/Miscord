@@ -13322,5 +13322,102 @@
   "yourAccountsReadyNowARecoveryKey": "Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it's shown only once, so have somewhere ready to keep it, like a password manager.",
   "@yourAccountsReadyNowARecoveryKey": {
     "description": "Explains, after signing up, why to make a recovery key now"
+  },
+  "otherChatApps": "Other chat apps",
+  "@otherChatApps": {
+    "description": "Settings page for signing in to WhatsApp, Signal, Telegram and Slack, bridged in by the server"
+  },
+  "yourWhatsAppSignalTelegramChats": "WhatsApp, Signal, Telegram and Slack chats, here with the rest",
+  "@yourWhatsAppSignalTelegramChats": {
+    "description": "Subtitle of the Other chat apps settings page"
+  },
+  "yourServerDoesntBringOtherChatApps": "Your server doesn't bring other chat apps in. A Miscord server in a box can: BRIDGES in its .env.",
+  "@yourServerDoesntBringOtherChatApps": {
+    "description": "Other chat apps, when the homeserver bridges none"
+  },
+  "signInToYourOtherChatApps": "Sign in to your own account on each, and its chats come in as DMs and groups, sent and answered from Miscord. They go through your server's bridge, which can read them.",
+  "@signInToYourOtherChatApps": {
+    "description": "Explains bridging on the Other chat apps page"
+  },
+  "addAnotherAccount": "Add another account",
+  "@addAnotherAccount": {
+    "description": "Signs in to another account on a bridged chat app"
+  },
+  "bridgeConnected": "Connected",
+  "@bridgeConnected": {
+    "description": "A bridged chat app account that works"
+  },
+  "bridgeConnecting": "Connecting…",
+  "@bridgeConnecting": {
+    "description": "A bridged chat app account connecting or catching up"
+  },
+  "bridgeReconnecting": "Reconnecting…",
+  "@bridgeReconnecting": {
+    "description": "A bridged chat app account that lost its connection for a moment"
+  },
+  "bridgeSignedOutSignInAgain": "Signed out: sign in again",
+  "@bridgeSignedOutSignInAgain": {
+    "description": "A bridged chat app account signed out from the app itself"
+  },
+  "howWouldYouLikeToSignIn": "How would you like to sign in?",
+  "@howWouldYouLikeToSignIn": {
+    "description": "Picks a way of signing in to a bridged chat app"
+  },
+  "scanThisWithAppOnYourPhone": "Scan this with {app} on your phone, under linked devices.",
+  "@scanThisWithAppOnYourPhone": {
+    "description": "Under a QR code that signs a bridged chat app in",
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "signedInYourAppChatsAreComing": "Signed in. Your {app} chats are on their way, as DMs and groups.",
+  "@signedInYourAppChatsAreComing": {
+    "description": "After signing in to a bridged chat app",
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "miscordCantSignInThisWayYet": "Miscord can't sign in this way yet. Cancel and pick another way.",
+  "@miscordCantSignInThisWayYet": {
+    "description": "A sign-in step for a bridged chat app that Miscord does not support"
+  },
+  "signInToApp": "Sign in to {app}",
+  "@signInToApp": {
+    "description": "Title of the dialog signing in to a bridged chat app",
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "fillInField": "Fill in {field}.",
+  "@fillInField": {
+    "description": "A required field left empty while signing in to a bridged chat app",
+    "placeholders": {
+      "field": {
+        "type": "Object"
+      }
+    }
+  },
+  "thatDoesntLookRight": "That {field} doesn't look right.",
+  "@thatDoesntLookRight": {
+    "description": "A field that does not match what a bridged chat app expects",
+    "placeholders": {
+      "field": {
+        "type": "Object"
+      }
+    }
+  },
+  "coreYourServerDoesntBridgeThatApp": "Your server doesn't bridge that app.",
+  "@coreYourServerDoesntBridgeThatApp": {
+    "description": "Error: a chat app the homeserver does not bridge in"
+  },
+  "coreYourServersBridgeHasNoWebAddress": "Your server's bridge for that app has no web address.",
+  "@coreYourServersBridgeHasNoWebAddress": {
+    "description": "Error: the homeserver's bridge for a chat app is set up wrongly"
   }
 }

@@ -198,6 +198,26 @@ link. Turned off, every channel's permissions go back as they were. The bot
 needs Manage Permissions for that, which its invite link asks for now; a bot
 added before has to be added again with the link.
 
+## Other chat apps (WhatsApp, Signal, Telegram, Slack)
+
+`BRIDGES=whatsapp,signal` in `.env` (any of `whatsapp`, `signal`,
+`telegram` and `slack`), then `./setup.sh` again. Each is a mautrix bridge
+(`BRIDGES_VERSION`), and each person signs in to their own account from
+Miscord: Settings → Other chat apps, with a QR code scanned on their phone,
+a phone number and its code, or a token, as the app asks. Their chats come in
+as DMs and groups, and what they send from their phone shows as theirs
+(double puppeting). Signing out there stops them coming.
+
+- Telegram needs an API ID and hash of the box's own, from
+  <https://my.telegram.org/apps>: `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`.
+- Bridged messages pass through the bridge, which can read them: someone
+  signing in is trusting this box with that app's chats.
+- Miscord finds the bridges in the client well-known
+  (`com.miscord.bridges`), and signs in through each bridge's provisioning
+  API at `https://matrix.MISCORD_DOMAIN/bridges/NAME/`, with the person's own
+  access token, which the bridge checks with Synapse.
+- Slack's sign-in by its web page isn't in Miscord yet; its token sign-in is.
+
 ## Bots by plugin (maubot)
 
 Set `MAUBOT=true` in `.env`, run `./setup.sh`, then

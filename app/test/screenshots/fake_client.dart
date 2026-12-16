@@ -2007,6 +2007,65 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setOutOfOffice({OutOfOffice? away}) async => this.away = away;
 
+  /// Other chat apps the server bridges in, and what signing in to them asks.
+  List<String> bridgesOffered = const [];
+  final bridges = <String, ChatBridge>{};
+  final bridgeSteps = <BridgeLoginStep>[];
+  final bridgeLog = <String>[];
+
+  /// A code shown waits until this completes.
+  Completer<void> scanned = Completer();
+
+  BridgeLoginStep _nextBridgeStep() => bridgeSteps.isEmpty
+      ? const BridgeLoginStep(
+          process: 'p',
+          stepId: 'done',
+          instructions: '',
+          ask: BridgeAsk.done(loginId: 'l'),
+        )
+      : bridgeSteps.removeAt(0);
+
+  @override
+  Future<List<String>> chatBridges() async => bridgesOffered;
+
+  @override
+  Future<ChatBridge> chatBridge({required String bridge}) async => bridges[bridge]!;
+
+  @override
+  Future<BridgeLoginStep> startBridgeLogin({required String bridge, required String flow}) async {
+    bridgeLog.add('start $bridge $flow');
+    return _nextBridgeStep();
+  }
+
+  @override
+  Future<BridgeLoginStep> answerBridgeLogin({
+    required String bridge,
+    required String process,
+    required String stepId,
+    required Map<String, String> values,
+  }) async {
+    bridgeLog.add('answer $stepId ${values.entries.map((e) => '${e.key}=${e.value}').join(',')}');
+    return _nextBridgeStep();
+  }
+
+  @override
+  Future<BridgeLoginStep> waitBridgeLogin({
+    required String bridge,
+    required String process,
+    required String stepId,
+  }) async {
+    await scanned.future;
+    bridgeLog.add('scanned $stepId');
+    return _nextBridgeStep();
+  }
+
+  @override
+  Future<void> cancelBridgeLogin({required String bridge, required String process}) async =>
+      bridgeLog.add('cancel $process');
+
+  @override
+  Future<void> logOutOfBridge({required String bridge, required String login}) async => bridgeLog.add('log out $login');
+
   /// Drafts and reading positions, as our other devices would have them.
   final syncedDrafts = <String, SyncedDraft>{};
   final syncedReadings = <String, SyncedReading>{};

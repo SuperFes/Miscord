@@ -15934,6 +15934,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it\'s shown only once, so have somewhere ready to keep it, like a password manager.'**
   String get yourAccountsReadyNowARecoveryKey;
+
+  /// Settings page for signing in to WhatsApp, Signal, Telegram and Slack, bridged in by the server
+  ///
+  /// In en, this message translates to:
+  /// **'Other chat apps'**
+  String get otherChatApps;
+
+  /// Subtitle of the Other chat apps settings page
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, Signal, Telegram and Slack chats, here with the rest'**
+  String get yourWhatsAppSignalTelegramChats;
+
+  /// Other chat apps, when the homeserver bridges none
+  ///
+  /// In en, this message translates to:
+  /// **'Your server doesn\'t bring other chat apps in. A Miscord server in a box can: BRIDGES in its .env.'**
+  String get yourServerDoesntBringOtherChatApps;
+
+  /// Explains bridging on the Other chat apps page
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your own account on each, and its chats come in as DMs and groups, sent and answered from Miscord. They go through your server\'s bridge, which can read them.'**
+  String get signInToYourOtherChatApps;
+
+  /// Signs in to another account on a bridged chat app
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account'**
+  String get addAnotherAccount;
+
+  /// A bridged chat app account that works
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get bridgeConnected;
+
+  /// A bridged chat app account connecting or catching up
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get bridgeConnecting;
+
+  /// A bridged chat app account that lost its connection for a moment
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get bridgeReconnecting;
+
+  /// A bridged chat app account signed out from the app itself
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out: sign in again'**
+  String get bridgeSignedOutSignInAgain;
+
+  /// Picks a way of signing in to a bridged chat app
+  ///
+  /// In en, this message translates to:
+  /// **'How would you like to sign in?'**
+  String get howWouldYouLikeToSignIn;
+
+  /// Under a QR code that signs a bridged chat app in
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this with {app} on your phone, under linked devices.'**
+  String scanThisWithAppOnYourPhone(Object app);
+
+  /// After signing in to a bridged chat app
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in. Your {app} chats are on their way, as DMs and groups.'**
+  String signedInYourAppChatsAreComing(Object app);
+
+  /// A sign-in step for a bridged chat app that Miscord does not support
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord can\'t sign in this way yet. Cancel and pick another way.'**
+  String get miscordCantSignInThisWayYet;
+
+  /// Title of the dialog signing in to a bridged chat app
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {app}'**
+  String signInToApp(Object app);
+
+  /// A required field left empty while signing in to a bridged chat app
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in {field}.'**
+  String fillInField(Object field);
+
+  /// A field that does not match what a bridged chat app expects
+  ///
+  /// In en, this message translates to:
+  /// **'That {field} doesn\'t look right.'**
+  String thatDoesntLookRight(Object field);
+
+  /// Error: a chat app the homeserver does not bridge in
+  ///
+  /// In en, this message translates to:
+  /// **'Your server doesn\'t bridge that app.'**
+  String get coreYourServerDoesntBridgeThatApp;
+
+  /// Error: the homeserver's bridge for a chat app is set up wrongly
+  ///
+  /// In en, this message translates to:
+  /// **'Your server\'s bridge for that app has no web address.'**
+  String get coreYourServersBridgeHasNoWebAddress;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

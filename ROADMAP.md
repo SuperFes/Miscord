@@ -605,8 +605,13 @@ feature audit's calls, automation and carrying on.
       data (`com.miscord.drafts`, `com.miscord.reading`) with the private
       settings' key, newest first, a sent draft or a room read to the end
       kept as such so an older copy doesn't come back
-- [ ] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
-      box, set up as the Discord bridge is
+- [x] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
+      box (`BRIDGES=` in its .env, mautrix's bridgev2 bridges with double
+      puppeting), each person signing in to their own from Settings →
+      Other chat apps through the bridge's provisioning API with their own
+      access token (`com.miscord.bridges` in the well-known); QR codes,
+      codes to type and fields to fill in. Slack's web-page sign-in (the
+      cookies step) is still to come
 
 - [x] Audio devices stay picked: a microphone or speakers that aren't
       there when a call starts (unplugged, or renamed as a headset

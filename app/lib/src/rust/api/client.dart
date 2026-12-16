@@ -26,7 +26,7 @@ import 'upgrades.dart';
 import 'verification.dart';
 import 'workflows.dart';
 
-// These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
+// These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Reads a Discord person's link to a server; None when `link` isn't one.
@@ -188,6 +188,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> answers,
   });
 
+  /// Answers a sign-in step that asked for something, by field ID.
+  Future<BridgeLoginStep> answerBridgeLogin({
+    required String bridge,
+    required String process,
+    required String stepId,
+    required Map<String, String> values,
+  });
+
   /// Lets `new` into `room_id`, or not.
   Future<void> answerHandoff({
     required String roomId,
@@ -321,6 +329,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// account's keys can, so matching emoji with it verifies them.
   Future<bool> canVouch();
 
+  /// Gives up signing in to a bridged app.
+  Future<void> cancelBridgeLogin({
+    required String bridge,
+    required String process,
+  });
+
   /// Gives up on a reset waiting to know it's you.
   Future<void> cancelIdentityReset();
 
@@ -345,6 +359,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A channel's permission overrides for roles, and whether we may change
   /// them.
   Future<ChannelOverrides> channelOverrides({required String channelId});
+
+  /// A bridged app, and our accounts on it.
+  Future<ChatBridge> chatBridge({required String bridge});
+
+  /// The other chat apps the homeserver bridges in, by name (`whatsapp`).
+  Future<List<String>> chatBridges();
 
   /// Checks a Discord bot token with Discord, without giving it to the
   /// bridge.
@@ -707,6 +727,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     BigInt? until,
     required int newcomersMinutes,
   });
+
+  /// Signs an account of ours out of a bridged app: its chats stop coming.
+  Future<void> logOutOfBridge({required String bridge, required String login});
 
   /// Mark a room read up to its newest message.
   Future<void> markRead({required String roomId});
@@ -1485,6 +1508,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required BigInt startMs,
   });
 
+  /// Starts signing in to a bridged app the way `flow` does.
+  Future<BridgeLoginStep> startBridgeLogin({
+    required String bridge,
+    required String flow,
+  });
+
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.
   Future<String> startDm({required List<String> userIds});
@@ -1610,6 +1639,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The account's VIPs, who and where always gets through.
   Future<VipSettings> vipSettings();
+
+  /// Waits on a sign-in step that showed something (a code to scan), for
+  /// the next.
+  Future<BridgeLoginStep> waitBridgeLogin({
+    required String bridge,
+    required String process,
+    required String stepId,
+  });
 
   /// Presence heard so far, then batches of changes as they come.
   /// Miscord's settings of type `kind` (`com.miscord.*`) in our account

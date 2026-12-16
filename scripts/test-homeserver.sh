@@ -3,7 +3,8 @@
 # LiveKit SFU (localhost:7880) and Element's JWT service (localhost:8070)
 # for calls, advertised as its MatrixRTC focus, and the box's counter for
 # anonymous polls (localhost:8090), and AutoMod's bot (in Synapse's network,
-# so each reaches the other on localhost), and call links (localhost:8092).
+# so each reaches the other on localhost), and call links (localhost:8092),
+# and mautrix's WhatsApp bridge, its sign-in API on localhost:29318.
 #
 #   scripts/test-homeserver.sh start   # then: MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test
 #   scripts/test-homeserver.sh stop    # removes the container and its data
@@ -22,6 +23,8 @@ POLLS_TOKEN=test-polls-as-token
 AUTOMOD=miscord-test-automod
 WORKFLOWS=miscord-test-workflows
 CALLLINKS=miscord-test-calllinks
+WHATSAPP=miscord-test-whatsapp
+WHATSAPP_IMAGE=dock.mau.dev/mautrix/whatsapp:v0.2611.0
 
 case "${1:-start}" in
 start)
@@ -83,8 +86,9 @@ extra_well_known_client_content:
   org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
   com.miscord.polls: {url: "http://localhost:8090/polls"}
   com.miscord.call_links: {url: "http://localhost:8092/calllinks"}
+  com.miscord.bridges: {whatsapp: {url: "http://localhost:29318/_matrix/provision"}}
 # The polls counter checks who's in a room through Synapse (MSC4502).
-app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/workflows.yaml, /data/calllinks.yaml]
+app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/workflows.yaml, /data/calllinks.yaml, /data/whatsapp.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
 experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true, msc3814_enabled: true}
@@ -128,7 +132,48 @@ url: null
 rate_limited: false
 io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
 YAML
-    docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 "$IMAGE" >/dev/null
+    # The WhatsApp bridge, as the box has it (box/setup.sh), without
+    # encryption or double puppeting: signing in is what's tested.
+    docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/whatsapp.yaml' <<'YAML'
+id: whatsapp
+as_token: test-whatsapp-as-token
+hs_token: test-whatsapp-hs-token
+url: http://localhost:29318
+sender_localpart: whatsappbot
+rate_limited: false
+namespaces:
+  rooms: []
+  aliases: []
+  users:
+    - {regex: '@whatsappbot:localhost', exclusive: true}
+    - {regex: '@whatsapp_.*:localhost', exclusive: true}
+YAML
+    docker rm -f "$WHATSAPP" >/dev/null 2>&1 || true
+    docker volume rm "$WHATSAPP" >/dev/null 2>&1 || true
+    docker volume create "$WHATSAPP" >/dev/null
+    docker run --rm -v "$NAME:/synapse" -v "$WHATSAPP:/data" --entrypoint sh "$IMAGE" -c 'cp /synapse/whatsapp.yaml /data/registration.yaml'
+    docker run --rm -i -v "$WHATSAPP:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/config.yaml' <<'YAML'
+homeserver: {address: "http://localhost:8008", domain: localhost, software: standard}
+appservice:
+    address: http://localhost:29318
+    hostname: 0.0.0.0
+    port: 29318
+    id: whatsapp
+    bot: {username: whatsappbot, displayname: WhatsApp bridge}
+    as_token: test-whatsapp-as-token
+    hs_token: test-whatsapp-hs-token
+    username_template: whatsapp_{{.}}
+database: {type: sqlite3-fk-wal, uri: "file:/data/mautrix-whatsapp.db?_txlock=immediate"}
+bridge:
+    personal_filtering_spaces: false
+    permissions: {"*": relay, localhost: user}
+provisioning: {shared_secret: test-whatsapp-provisioning-secret, allow_matrix_auth: true}
+encryption: {allow: false}
+logging: {min_level: info, writers: [{type: stdout, format: pretty}]}
+YAML
+    docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 \
+        -p 127.0.0.1:29318:29318 "$IMAGE" >/dev/null
+    docker run -d --name "$WHATSAPP" --restart on-failure --network "container:$NAME" -v "$WHATSAPP:/data" "$WHATSAPP_IMAGE" >/dev/null
     # Host networking: WebRTC's UDP is simplest that way, and both reach
     # Synapse on localhost.
     docker rm -f "$LIVEKIT" "$JWT" >/dev/null 2>&1 || true
@@ -172,8 +217,8 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$AUTOMOD" "$WORKFLOWS" "$CALLLINKS" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
-    docker volume rm "$NAME" >/dev/null 2>&1 || true
+    docker rm -f "$AUTOMOD" "$WORKFLOWS" "$CALLLINKS" "$WHATSAPP" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
+    docker volume rm "$NAME" "$WHATSAPP" >/dev/null 2>&1 || true
     ;;
 *)
     echo "usage: $0 start|stop" >&2

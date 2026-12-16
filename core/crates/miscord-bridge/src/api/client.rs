@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, UserTag, UserTagsView, KeptCard,
+use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -856,6 +856,63 @@ impl MiscordClient {
             link: None,
             join: None,
         }));
+    }
+
+    /// The other chat apps the homeserver bridges in, by name (`whatsapp`).
+    pub async fn chat_bridges(&self) -> Vec<String> {
+        let session = self.session.clone();
+        on_runtime(async move { session.chat_bridges().await }).await.into_iter().map(|b| b.id).collect()
+    }
+
+    /// A bridged app, and our accounts on it.
+    pub async fn chat_bridge(&self, bridge: String) -> anyhow::Result<ChatBridge> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.chat_bridge(&bridge).await }).await?.into())
+    }
+
+    /// Starts signing in to a bridged app the way `flow` does.
+    pub async fn start_bridge_login(&self, bridge: String, flow: String) -> anyhow::Result<BridgeLoginStep> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.start_bridge_login(&bridge, &flow).await }).await?.into())
+    }
+
+    /// Answers a sign-in step that asked for something, by field ID.
+    pub async fn answer_bridge_login(
+        &self,
+        bridge: String,
+        process: String,
+        step_id: String,
+        values: HashMap<String, String>,
+    ) -> anyhow::Result<BridgeLoginStep> {
+        let session = self.session.clone();
+        let step = bridge_step(process, step_id);
+        let values = values.into_iter().collect();
+        Ok(on_runtime(async move { session.answer_bridge_login(&bridge, &step, values).await }).await?.into())
+    }
+
+    /// Waits on a sign-in step that showed something (a code to scan), for
+    /// the next.
+    pub async fn wait_bridge_login(
+        &self,
+        bridge: String,
+        process: String,
+        step_id: String,
+    ) -> anyhow::Result<BridgeLoginStep> {
+        let session = self.session.clone();
+        let step = bridge_step(process, step_id);
+        Ok(on_runtime(async move { session.wait_bridge_login(&bridge, &step).await }).await?.into())
+    }
+
+    /// Gives up signing in to a bridged app.
+    pub async fn cancel_bridge_login(&self, bridge: String, process: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.cancel_bridge_login(&bridge, &process).await }).await?)
+    }
+
+    /// Signs an account of ours out of a bridged app: its chats stop coming.
+    pub async fn log_out_of_bridge(&self, bridge: String, login: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.log_out_of_bridge(&bridge, &login).await }).await?)
     }
 
     /// A message box's draft from our other devices (`key` the room's ID,
@@ -2163,4 +2220,14 @@ pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
     crate::logging::start();
     crate::problems::install();
+}
+
+/// A step to go on from, as the bridge named it.
+fn bridge_step(process: String, step_id: String) -> miscord_core::chat_bridges::Step {
+    miscord_core::chat_bridges::Step {
+        process,
+        step_id,
+        instructions: String::new(),
+        ask: miscord_core::chat_bridges::Ask::Unsupported { kind: String::new() },
+    }
 }

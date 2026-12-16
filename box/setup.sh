@@ -27,7 +27,8 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP \
+    BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -46,6 +47,17 @@ case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2;
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
 case "$CALENDAR" in true | false) ;; *) echo "CALENDAR must be true or false" >&2; exit 1 ;; esac
 case "$PROFILE_LOOKUP" in rooms | anyone) ;; *) echo "PROFILE_LOOKUP must be rooms or anyone" >&2; exit 1 ;; esac
+# Chat apps bridged in, each person signing in to their own from Miscord.
+BRIDGES=$(printf '%s' "$BRIDGES" | tr -d ' ' | tr 'A-Z' 'a-z')
+for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
+    case "$bridge" in whatsapp | signal | telegram | slack) ;; *) echo "BRIDGES can have whatsapp, signal, telegram and slack, not $bridge" >&2; exit 1 ;; esac
+done
+# Where each bridge listens, and what it's called.
+bridge_port() { case "$1" in whatsapp) echo 29318 ;; signal) echo 29328 ;; telegram) echo 29317 ;; slack) echo 29335 ;; esac; }
+bridge_name() { case "$1" in whatsapp) echo WhatsApp ;; signal) echo Signal ;; telegram) echo Telegram ;; slack) echo Slack ;; esac; }
+has_bridge() { case ",$BRIDGES," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
+! has_bridge telegram || { [ -n "$TELEGRAM_API_ID" ] && [ -n "$TELEGRAM_API_HASH" ]; } ||
+    { echo "BRIDGES with telegram needs TELEGRAM_API_ID and TELEGRAM_API_HASH in .env, from https://my.telegram.org/apps" >&2; exit 1; }
 [ "$SIGNUP" = false ] || [ "$REGISTRATION" = token ] || { echo "SIGNUP=true needs REGISTRATION=token: the sign-up page takes invite codes" >&2; exit 1; }
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
@@ -64,6 +76,7 @@ PROFILES=
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 [ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
 [ "$CALENDAR" = false ] || PROFILES=${PROFILES:+$PROFILES,}calendar
+[ -z "$BRIDGES" ] || PROFILES=${PROFILES:+$PROFILES,}$BRIDGES
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -72,6 +85,7 @@ fi
 
 umask 077
 mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/discord data/discordsetup data/signup data/calendar
+for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do mkdir -p "data/$bridge"; done
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -116,7 +130,11 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
     WORKFLOWS_AS_TOKEN WORKFLOWS_HS_TOKEN CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
-    DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY CALENDAR_MAS_SECRET; do
+    DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY CALENDAR_MAS_SECRET DOUBLEPUPPET_AS_TOKEN \
+    WHATSAPP_AS_TOKEN WHATSAPP_HS_TOKEN WHATSAPP_PROVISIONING_SECRET WHATSAPP_PICKLE_KEY \
+    SIGNAL_AS_TOKEN SIGNAL_HS_TOKEN SIGNAL_PROVISIONING_SECRET SIGNAL_PICKLE_KEY \
+    TELEGRAM_AS_TOKEN TELEGRAM_HS_TOKEN TELEGRAM_PROVISIONING_SECRET TELEGRAM_PICKLE_KEY \
+    SLACK_AS_TOKEN SLACK_HS_TOKEN SLACK_PROVISIONING_SECRET SLACK_PICKLE_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -205,7 +223,7 @@ limit_profile_requests_to_users_who_share_rooms: $([ "$PROFILE_LOOKUP" = rooms ]
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$WORKFLOWS" = false ] || echo ', /data/workflows.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$WORKFLOWS" = false ] || echo ', /data/workflows.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')$(for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do printf ', /data/%s.yaml' "$b"; done)$([ -z "$BRIDGES" ] || echo ', /data/doublepuppet.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -675,6 +693,16 @@ if [ "$CALENDAR" = true ]; then
 		reverse_proxy calendar:8080
 	}'
 fi
+# Chat apps bridged in: each bridge's sign-in API (bridgev2's provisioning
+# API), which takes the person's own access token and checks it with Synapse.
+BRIDGES_ROUTE=
+for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
+    BRIDGES_ROUTE="$BRIDGES_ROUTE
+	handle_path /bridges/$b/* {
+		rewrite * /_matrix/provision{uri}
+		reverse_proxy $b:$(bridge_port "$b")
+	}"
+done
 DISCORD_ROUTE=
 if [ "$DISCORD" = true ]; then
     DISCORD_ROUTE='
@@ -702,12 +730,24 @@ CALENDAR_WELL_KNOWN=
 # Bringing Discord servers over: Miscord finds the guide here.
 DISCORD_WELL_KNOWN=
 [ "$DISCORD" = false ] || DISCORD_WELL_KNOWN=$(printf ',"com.miscord.discord_bridge":{"url":"https://matrix.%s%s/discord"}' "$D" "$PORT")
+# Chat apps bridged in: Miscord signs each person in to theirs here.
+BRIDGES_WELL_KNOWN=
+if [ -n "$BRIDGES" ]; then
+    BRIDGES_WELL_KNOWN=',"com.miscord.bridges":{'
+    first=true
+    for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
+        $first || BRIDGES_WELL_KNOWN="$BRIDGES_WELL_KNOWN,"
+        first=false
+        BRIDGES_WELL_KNOWN=$(printf '%s"%s":{"url":"https://matrix.%s%s/bridges/%s"}' "$BRIDGES_WELL_KNOWN" "$b" "$D" "$PORT" "$b")
+    done
+    BRIDGES_WELL_KNOWN="$BRIDGES_WELL_KNOWN}"
+fi
 # The bots this server offers, for Miscord's "Add to server" (./manage.sh
 # offer, and hookshot when it's on).
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN")
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -793,7 +833,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}$HOOKSHOT_ROUTE$POLLS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE
+	}$HOOKSHOT_ROUTE$POLLS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE$BRIDGES_ROUTE
 	handle {
 		respond 404
 	}
@@ -1089,6 +1129,125 @@ EOF
     docker compose build -q discordsetup >/dev/null 2>&1 || { echo "couldn't build the Discord bridge's guide: docker compose build discordsetup" >&2; exit 1; }
 else
     rm -f data/synapse/discord.yaml
+fi
+
+# Chat apps bridged in (mautrix's bridgev2 bridges): each person signs in to
+# their own WhatsApp, Signal, Telegram or Slack from Miscord (Settings →
+# Other chat apps), through the bridge's sign-in API, and their chats come
+# in as DMs and groups. A config of what Miscord needs; the bridge fills in
+# the rest from its own example as it starts. Double puppeting (our own
+# messages sent from the phone show as ours) through an application service
+# of its own that may act as anyone here.
+DOMAIN_RE=$(printf '%s' "$D" | sed 's/\./\\./g')
+for b in whatsapp signal telegram slack; do
+    if ! has_bridge "$b"; then
+        rm -f "data/synapse/$b.yaml"
+        continue
+    fi
+    B=$(printf '%s' "$b" | tr 'a-z' 'A-Z')
+    eval "AS=\$${B}_AS_TOKEN HS=\$${B}_HS_TOKEN PROV=\$${B}_PROVISIONING_SECRET PICKLE=\$${B}_PICKLE_KEY"
+    BPORT=$(bridge_port "$b")
+    cat >"data/synapse/$b.yaml" <<EOF
+id: $b
+as_token: "$AS"
+hs_token: "$HS"
+url: http://$b:$BPORT
+sender_localpart: ${b}bot
+rate_limited: false
+receive_ephemeral: true
+de.sorunome.msc2409.push_ephemeral: true
+org.matrix.msc3202: true
+io.element.msc4190: true
+namespaces:
+  rooms: []
+  aliases: []
+  users:
+    - {regex: '@${b}bot:$DOMAIN_RE', exclusive: true}
+    - {regex: '@${b}_.*:$DOMAIN_RE', exclusive: true}
+EOF
+    cp "data/synapse/$b.yaml" "data/$b/registration.yaml"
+    NETWORK=
+    if [ "$b" = telegram ]; then
+        NETWORK="network:
+    api_id: $TELEGRAM_API_ID
+    api_hash: \"$TELEGRAM_API_HASH\""
+    fi
+    cat >"data/$b/config.yaml" <<EOF
+homeserver:
+    address: http://synapse:8008
+    domain: "$D"
+    software: standard
+appservice:
+    address: http://$b:$BPORT
+    hostname: 0.0.0.0
+    port: $BPORT
+    id: $b
+    bot:
+        username: ${b}bot
+        displayname: $(bridge_name "$b") bridge
+    ephemeral_events: true
+    as_token: "$AS"
+    hs_token: "$HS"
+    username_template: ${b}_{{.}}
+database:
+    type: sqlite3-fk-wal
+    uri: file:/data/mautrix-$b.db?_txlock=immediate
+bridge:
+    # Chats come in as Miscord shows them: no space of their own per account.
+    personal_filtering_spaces: false
+    # Signed in from Miscord; the bridge's own commands are for this
+    # server's people alone.
+    permissions:
+        "*": relay
+        "$D": user
+matrix:
+    message_status_events: false
+    delivery_receipts: false
+    sync_direct_chat_list: true
+# Miscord signs people in here, with their own access tokens.
+provisioning:
+    shared_secret: "$PROV"
+    allow_matrix_auth: true
+backfill:
+    enabled: true
+    max_initial_messages: 50
+    max_catchup_messages: 500
+double_puppet:
+    secrets:
+        "$D": "as_token:$DOUBLEPUPPET_AS_TOKEN"
+# Keys for encrypted rooms from Synapse without a login (MSC4190), as the
+# Discord bridge's.
+encryption:
+    allow: true
+    default: true
+    appservice: true
+    msc4190: true
+    require: false
+    allow_key_sharing: true
+    pickle_key: "$PICKLE"
+$NETWORK
+logging:
+    min_level: info
+    writers:
+    - type: stdout
+      format: pretty
+EOF
+done
+if [ -n "$BRIDGES" ]; then
+    cat >data/synapse/doublepuppet.yaml <<EOF
+# Lets the bridges send what we send from our phones as us.
+id: doublepuppet
+url:
+as_token: "$DOUBLEPUPPET_AS_TOKEN"
+hs_token: "$(printf 'hs-%s' "$DOUBLEPUPPET_AS_TOKEN" | sha256sum | cut -c1-64)"
+sender_localpart: doublepuppet
+rate_limited: false
+namespaces:
+  users:
+    - {regex: '@.*:$DOMAIN_RE', exclusive: false}
+EOF
+else
+    rm -f data/synapse/doublepuppet.yaml
 fi
 
 # Draupnir: its config, and the first time, its account and access token.

@@ -216,6 +216,66 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # WhatsApp, bridged in: each person signs in to their own from Miscord
+  # (BRIDGES in .env).
+  whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:${BRIDGES_VERSION}
+    profiles: [whatsapp]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/whatsapp:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
+  # Signal, bridged in: each person signs in to their own from Miscord
+  # (BRIDGES in .env).
+  signal:
+    image: dock.mau.dev/mautrix/signal:${BRIDGES_VERSION}
+    profiles: [signal]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/signal:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
+  # Telegram, bridged in: each person signs in to their own from Miscord
+  # (BRIDGES in .env).
+  telegram:
+    image: dock.mau.dev/mautrix/telegram:${BRIDGES_VERSION}
+    profiles: [telegram]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/telegram:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
+  # Slack, bridged in: each person signs in to their own from Miscord
+  # (BRIDGES in .env).
+  slack:
+    image: dock.mau.dev/mautrix/slack:${BRIDGES_VERSION}
+    profiles: [slack]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/slack:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   # Calendar feeds: a server's events for calendar apps (calendar/).
   calendar:
     image: miscord-calendar:local

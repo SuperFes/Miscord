@@ -9971,3 +9971,35 @@ async fn a_draft_follows_us_sealed() {
     .await
     .expect("sent, it's gone, and the older one never came back");
 }
+
+/// Signing in to WhatsApp through the test homeserver's bridge: offered in
+/// the well-known, it knows us by our own access token, and starting with
+/// the QR code gives a code to scan, which is then given up.
+#[tokio::test(flavor = "multi_thread")]
+async fn whatsapp_sign_in_starts_with_a_code_to_scan() {
+    use miscord_core::chat_bridges::Ask;
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "bridged").await;
+    let a = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    let offered = a.chat_bridges().await;
+    assert!(offered.iter().any(|b| b.id == "whatsapp"), "offered: {offered:?}");
+
+    let bridge = a.chat_bridge("whatsapp").await.unwrap();
+    assert_eq!(bridge.name, "WhatsApp");
+    assert!(bridge.logins.is_empty());
+    let qr = bridge.flows.iter().find(|f| f.id == "qr").expect("a QR code sign-in");
+
+    let step = a.start_bridge_login("whatsapp", &qr.id).await.unwrap();
+    match &step.ask {
+        Ask::Show { kind, data, .. } => {
+            assert_eq!(kind, "qr");
+            assert!(!data.is_empty(), "a code to scan");
+        }
+        other => panic!("not a code to scan: {other:?}"),
+    }
+    a.cancel_bridge_login("whatsapp", &step.process).await.unwrap();
+
+    // An app the server doesn't bridge.
+    assert!(a.chat_bridge("signal").await.is_err(), "not offered");
+}

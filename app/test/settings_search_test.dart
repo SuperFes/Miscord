@@ -73,7 +73,7 @@ void main() {
       'connectListenbrainz', 'connect', 'stopConnectingLastFm', 'connectLastFm', 'continueLabel',
       'languageSystem', 'languageTranslate', 'lock', 'chooseAPin', 'pin', 'again', 'yourPin', 'addMyFriends',
       'everyoneOn', 'playThemInMiscord', 'picturesAndVideoThroughFxtwitter', 'scriptsAndShortcuts', 'doNotDisturb',
-      'systemTray', 'voiceProcessing', 'outOfOffice', 'whatTheyreTold',
+      'systemTray', 'voiceProcessing', 'outOfOffice', 'whatTheyreTold', 'otherChatApps',
     };
     const files = [
       'lib/src/screens/settings_screen.dart',

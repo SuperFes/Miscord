@@ -12,6 +12,7 @@ import '../l10n.dart';
 import '../settings_search.dart';
 import '../away.dart';
 import '../widgets/away_settings.dart';
+import '../widgets/chat_apps_settings.dart';
 import '../widgets/language_picker.dart';
 import '../blocking.dart';
 import '../vip.dart';
@@ -210,6 +211,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: context.l.anAutomaticReplyToDmsAnd,
         open: () => _open(context, context.l.outOfOffice, [AwaySettings(client: client, meetings: widget.meetings)]),
       ),
+      SettingsPlace.chatApps: SettingsPlaceInfo(
+        icon: Icons.hub_outlined,
+        title: context.l.otherChatApps,
+        subtitle: context.l.yourWhatsAppSignalTelegramChats,
+        open: () => _open(context, context.l.otherChatApps, [ChatAppsSettings(client: client)]),
+      ),
       SettingsPlace.security: SettingsPlaceInfo(
         icon: Icons.shield_outlined,
         title: context.l.accountSecurity,
@@ -348,6 +355,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     SettingsPlace.emoji,
     SettingsPlace.activity,
     SettingsPlace.away,
+    SettingsPlace.chatApps,
     SettingsPlace.security,
   ];
 

@@ -13,6 +13,470 @@ part of 'types.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$BridgeAsk {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'BridgeAsk()';
+}
+
+
+}
+
+/// @nodoc
+class $BridgeAskCopyWith<$Res>  {
+$BridgeAskCopyWith(BridgeAsk _, $Res Function(BridgeAsk) __);
+}
+
+
+/// Adds pattern-matching-related methods to [BridgeAsk].
+extension BridgeAskPatterns on BridgeAsk {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BridgeAsk_Fields value)?  fields,TResult Function( BridgeAsk_Show value)?  show_,TResult Function( BridgeAsk_Done value)?  done,TResult Function( BridgeAsk_Unsupported value)?  unsupported,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case BridgeAsk_Fields() when fields != null:
+return fields(_that);case BridgeAsk_Show() when show_ != null:
+return show_(_that);case BridgeAsk_Done() when done != null:
+return done(_that);case BridgeAsk_Unsupported() when unsupported != null:
+return unsupported(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BridgeAsk_Fields value)  fields,required TResult Function( BridgeAsk_Show value)  show_,required TResult Function( BridgeAsk_Done value)  done,required TResult Function( BridgeAsk_Unsupported value)  unsupported,}){
+final _that = this;
+switch (_that) {
+case BridgeAsk_Fields():
+return fields(_that);case BridgeAsk_Show():
+return show_(_that);case BridgeAsk_Done():
+return done(_that);case BridgeAsk_Unsupported():
+return unsupported(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BridgeAsk_Fields value)?  fields,TResult? Function( BridgeAsk_Show value)?  show_,TResult? Function( BridgeAsk_Done value)?  done,TResult? Function( BridgeAsk_Unsupported value)?  unsupported,}){
+final _that = this;
+switch (_that) {
+case BridgeAsk_Fields() when fields != null:
+return fields(_that);case BridgeAsk_Show() when show_ != null:
+return show_(_that);case BridgeAsk_Done() when done != null:
+return done(_that);case BridgeAsk_Unsupported() when unsupported != null:
+return unsupported(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<BridgeField> fields)?  fields,TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult Function( String loginId)?  done,TResult Function( String kind)?  unsupported,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case BridgeAsk_Fields() when fields != null:
+return fields(_that.fields);case BridgeAsk_Show() when show_ != null:
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done() when done != null:
+return done(_that.loginId);case BridgeAsk_Unsupported() when unsupported != null:
+return unsupported(_that.kind);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<BridgeField> fields)  fields,required TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)  show_,required TResult Function( String loginId)  done,required TResult Function( String kind)  unsupported,}) {final _that = this;
+switch (_that) {
+case BridgeAsk_Fields():
+return fields(_that.fields);case BridgeAsk_Show():
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done():
+return done(_that.loginId);case BridgeAsk_Unsupported():
+return unsupported(_that.kind);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<BridgeField> fields)?  fields,TResult? Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult? Function( String loginId)?  done,TResult? Function( String kind)?  unsupported,}) {final _that = this;
+switch (_that) {
+case BridgeAsk_Fields() when fields != null:
+return fields(_that.fields);case BridgeAsk_Show() when show_ != null:
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done() when done != null:
+return done(_that.loginId);case BridgeAsk_Unsupported() when unsupported != null:
+return unsupported(_that.kind);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class BridgeAsk_Fields extends BridgeAsk {
+  const BridgeAsk_Fields({required  List<BridgeField> fields}): _fields = fields,super._();
+  
+
+ final  List<BridgeField> _fields;
+ List<BridgeField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BridgeAsk_FieldsCopyWith<BridgeAsk_Fields> get copyWith => _$BridgeAsk_FieldsCopyWithImpl<BridgeAsk_Fields>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk_Fields&&const DeepCollectionEquality().equals(other.fields, _fields));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_fields));
+}
+
+@override
+String toString() {
+    return 'BridgeAsk.fields(fields: $fields)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BridgeAsk_FieldsCopyWith<$Res> implements $BridgeAskCopyWith<$Res> {
+  factory $BridgeAsk_FieldsCopyWith(BridgeAsk_Fields value, $Res Function(BridgeAsk_Fields) _then) = _$BridgeAsk_FieldsCopyWithImpl;
+@useResult
+$Res call({
+ List<BridgeField> fields
+});
+
+
+
+
+}
+/// @nodoc
+class _$BridgeAsk_FieldsCopyWithImpl<$Res>
+    implements $BridgeAsk_FieldsCopyWith<$Res> {
+  _$BridgeAsk_FieldsCopyWithImpl(this._self, this._then);
+
+  final BridgeAsk_Fields _self;
+  final $Res Function(BridgeAsk_Fields) _then;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? fields = null,}) {
+  return _then(BridgeAsk_Fields(
+fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<BridgeField>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BridgeAsk_Show extends BridgeAsk {
+  const BridgeAsk_Show({required this.kind, required this.data, required this.imageUrl, required  List<bool> modules, required this.width}): _modules = modules,super._();
+  
+
+ final  String kind;
+ final  String data;
+ final  String imageUrl;
+ final  List<bool> _modules;
+ List<bool> get modules {
+  if (_modules is EqualUnmodifiableListView) return _modules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_modules);
+}
+
+ final  int width;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BridgeAsk_ShowCopyWith<BridgeAsk_Show> get copyWith => _$BridgeAsk_ShowCopyWithImpl<BridgeAsk_Show>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk_Show&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.data, data) || other.data == data)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&const DeepCollectionEquality().equals(other.modules, _modules)&&(identical(other.width, width) || other.width == width));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,kind,data,imageUrl,const DeepCollectionEquality().hash(_modules),width);
+}
+
+@override
+String toString() {
+    return 'BridgeAsk.show_(kind: $kind, data: $data, imageUrl: $imageUrl, modules: $modules, width: $width)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BridgeAsk_ShowCopyWith<$Res> implements $BridgeAskCopyWith<$Res> {
+  factory $BridgeAsk_ShowCopyWith(BridgeAsk_Show value, $Res Function(BridgeAsk_Show) _then) = _$BridgeAsk_ShowCopyWithImpl;
+@useResult
+$Res call({
+ String kind, String data, String imageUrl, List<bool> modules, int width
+});
+
+
+
+
+}
+/// @nodoc
+class _$BridgeAsk_ShowCopyWithImpl<$Res>
+    implements $BridgeAsk_ShowCopyWith<$Res> {
+  _$BridgeAsk_ShowCopyWithImpl(this._self, this._then);
+
+  final BridgeAsk_Show _self;
+  final $Res Function(BridgeAsk_Show) _then;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? data = null,Object? imageUrl = null,Object? modules = null,Object? width = null,}) {
+  return _then(BridgeAsk_Show(
+kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,data: null == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
+as String,imageUrl: null == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String,modules: null == modules ? _self._modules : modules // ignore: cast_nullable_to_non_nullable
+as List<bool>,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BridgeAsk_Done extends BridgeAsk {
+  const BridgeAsk_Done({required this.loginId}): super._();
+  
+
+ final  String loginId;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BridgeAsk_DoneCopyWith<BridgeAsk_Done> get copyWith => _$BridgeAsk_DoneCopyWithImpl<BridgeAsk_Done>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk_Done&&(identical(other.loginId, loginId) || other.loginId == loginId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,loginId);
+}
+
+@override
+String toString() {
+    return 'BridgeAsk.done(loginId: $loginId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BridgeAsk_DoneCopyWith<$Res> implements $BridgeAskCopyWith<$Res> {
+  factory $BridgeAsk_DoneCopyWith(BridgeAsk_Done value, $Res Function(BridgeAsk_Done) _then) = _$BridgeAsk_DoneCopyWithImpl;
+@useResult
+$Res call({
+ String loginId
+});
+
+
+
+
+}
+/// @nodoc
+class _$BridgeAsk_DoneCopyWithImpl<$Res>
+    implements $BridgeAsk_DoneCopyWith<$Res> {
+  _$BridgeAsk_DoneCopyWithImpl(this._self, this._then);
+
+  final BridgeAsk_Done _self;
+  final $Res Function(BridgeAsk_Done) _then;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? loginId = null,}) {
+  return _then(BridgeAsk_Done(
+loginId: null == loginId ? _self.loginId : loginId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BridgeAsk_Unsupported extends BridgeAsk {
+  const BridgeAsk_Unsupported({required this.kind}): super._();
+  
+
+ final  String kind;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BridgeAsk_UnsupportedCopyWith<BridgeAsk_Unsupported> get copyWith => _$BridgeAsk_UnsupportedCopyWithImpl<BridgeAsk_Unsupported>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk_Unsupported&&(identical(other.kind, kind) || other.kind == kind));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,kind);
+}
+
+@override
+String toString() {
+    return 'BridgeAsk.unsupported(kind: $kind)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BridgeAsk_UnsupportedCopyWith<$Res> implements $BridgeAskCopyWith<$Res> {
+  factory $BridgeAsk_UnsupportedCopyWith(BridgeAsk_Unsupported value, $Res Function(BridgeAsk_Unsupported) _then) = _$BridgeAsk_UnsupportedCopyWithImpl;
+@useResult
+$Res call({
+ String kind
+});
+
+
+
+
+}
+/// @nodoc
+class _$BridgeAsk_UnsupportedCopyWithImpl<$Res>
+    implements $BridgeAsk_UnsupportedCopyWith<$Res> {
+  _$BridgeAsk_UnsupportedCopyWithImpl(this._self, this._then);
+
+  final BridgeAsk_Unsupported _self;
+  final $Res Function(BridgeAsk_Unsupported) _then;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? kind = null,}) {
+  return _then(BridgeAsk_Unsupported(
+kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$IdentityResetAuth {
 
 

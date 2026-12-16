@@ -11,6 +11,8 @@ import 'l10n.dart';
 const Map<String, String Function(L)> coreErrors = {
   'That isn\'t a calendar link.': _coreThatIsntACalendarLink,
   'That calendar is too big to read.': _coreThatCalendarIsTooBig,
+  "Your server doesn't bridge that app.": _coreYourServerDoesntBridgeThatApp,
+  "Your server's bridge for that app has no web address.": _coreYourServersBridgeHasNoWebAddress,
   'That picture\'s too big for a board (8 MB at most).': _coreThatPictureIsTooBigFor,
   'A form can have 5 fields at most.': _coreAFormCanHave5Fields,
   'A form needs a field to fill in.': _coreAFormNeedsAFieldTo,
@@ -157,3 +159,5 @@ String _coreAFormCanHave5Fields(L l) => l.coreAFormCanHave5Fields;
 String _coreThatPictureIsTooBigFor(L l) => l.thatPictureIsTooBigFor;
 String _coreThatIsntACalendarLink(L l) => l.coreThatIsntACalendarLink;
 String _coreThatCalendarIsTooBig(L l) => l.coreThatCalendarIsTooBig;
+String _coreYourServerDoesntBridgeThatApp(L l) => l.coreYourServerDoesntBridgeThatApp;
+String _coreYourServersBridgeHasNoWebAddress(L l) => l.coreYourServersBridgeHasNoWebAddress;

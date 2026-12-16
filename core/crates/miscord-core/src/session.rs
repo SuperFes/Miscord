@@ -5700,6 +5700,46 @@ impl Session {
         Ok(())
     }
 
+    /// The other chat apps the homeserver bridges in; see [`crate::chat_bridges`].
+    pub async fn chat_bridges(&self) -> Vec<crate::chat_bridges::Offered> {
+        crate::chat_bridges::offered(&self.client).await
+    }
+
+    /// A bridge, and our accounts on it.
+    pub async fn chat_bridge(&self, bridge: &str) -> Result<crate::chat_bridges::Bridge> {
+        crate::chat_bridges::status(&self.client, bridge).await
+    }
+
+    /// Starts signing in to a bridged app.
+    pub async fn start_bridge_login(&self, bridge: &str, flow: &str) -> Result<crate::chat_bridges::Step> {
+        crate::chat_bridges::start(&self.client, bridge, flow).await
+    }
+
+    /// Answers a sign-in step that asked for something.
+    pub async fn answer_bridge_login(
+        &self,
+        bridge: &str,
+        step: &crate::chat_bridges::Step,
+        values: std::collections::BTreeMap<String, String>,
+    ) -> Result<crate::chat_bridges::Step> {
+        crate::chat_bridges::answer(&self.client, bridge, step, values).await
+    }
+
+    /// Waits on a sign-in step that showed something (a code to scan).
+    pub async fn wait_bridge_login(&self, bridge: &str, step: &crate::chat_bridges::Step) -> Result<crate::chat_bridges::Step> {
+        crate::chat_bridges::wait(&self.client, bridge, step).await
+    }
+
+    /// Gives up signing in to a bridged app.
+    pub async fn cancel_bridge_login(&self, bridge: &str, process: &str) -> Result<()> {
+        crate::chat_bridges::cancel(&self.client, bridge, process).await
+    }
+
+    /// Signs an account of ours out of a bridged app.
+    pub async fn log_out_of_bridge(&self, bridge: &str, login: &str) -> Result<()> {
+        crate::chat_bridges::log_out(&self.client, bridge, login).await
+    }
+
     /// A message box's draft from our other devices; see [`crate::carry_on`].
     pub async fn synced_draft(&self, key: &str) -> Option<crate::carry_on::Draft> {
         crate::carry_on::get(&self.tag_keys, &self.client, key).await

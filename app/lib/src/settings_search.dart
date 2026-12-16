@@ -12,6 +12,7 @@ enum SettingsPlace {
   emoji,
   activity,
   away,
+  chatApps,
   security,
   appearance,
   language,

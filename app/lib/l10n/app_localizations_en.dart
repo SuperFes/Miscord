@@ -10027,4 +10027,74 @@ class LEn extends L {
   @override
   String get yourAccountsReadyNowARecoveryKey =>
       'Your messages are end-to-end encrypted: only your devices have the keys. A recovery key backs them up, so you can still read everything if you lose this device or sign in somewhere new. It takes a moment, and it\'s shown only once, so have somewhere ready to keep it, like a password manager.';
+
+  @override
+  String get otherChatApps => 'Other chat apps';
+
+  @override
+  String get yourWhatsAppSignalTelegramChats =>
+      'WhatsApp, Signal, Telegram and Slack chats, here with the rest';
+
+  @override
+  String get yourServerDoesntBringOtherChatApps =>
+      'Your server doesn\'t bring other chat apps in. A Miscord server in a box can: BRIDGES in its .env.';
+
+  @override
+  String get signInToYourOtherChatApps =>
+      'Sign in to your own account on each, and its chats come in as DMs and groups, sent and answered from Miscord. They go through your server\'s bridge, which can read them.';
+
+  @override
+  String get addAnotherAccount => 'Add another account';
+
+  @override
+  String get bridgeConnected => 'Connected';
+
+  @override
+  String get bridgeConnecting => 'Connecting…';
+
+  @override
+  String get bridgeReconnecting => 'Reconnecting…';
+
+  @override
+  String get bridgeSignedOutSignInAgain => 'Signed out: sign in again';
+
+  @override
+  String get howWouldYouLikeToSignIn => 'How would you like to sign in?';
+
+  @override
+  String scanThisWithAppOnYourPhone(Object app) {
+    return 'Scan this with $app on your phone, under linked devices.';
+  }
+
+  @override
+  String signedInYourAppChatsAreComing(Object app) {
+    return 'Signed in. Your $app chats are on their way, as DMs and groups.';
+  }
+
+  @override
+  String get miscordCantSignInThisWayYet =>
+      'Miscord can\'t sign in this way yet. Cancel and pick another way.';
+
+  @override
+  String signInToApp(Object app) {
+    return 'Sign in to $app';
+  }
+
+  @override
+  String fillInField(Object field) {
+    return 'Fill in $field.';
+  }
+
+  @override
+  String thatDoesntLookRight(Object field) {
+    return 'That $field doesn\'t look right.';
+  }
+
+  @override
+  String get coreYourServerDoesntBridgeThatApp =>
+      'Your server doesn\'t bridge that app.';
+
+  @override
+  String get coreYourServersBridgeHasNoWebAddress =>
+      'Your server\'s bridge for that app has no web address.';
 }

@@ -2725,3 +2725,124 @@ impl From<SyncedReading> for miscord_core::carry_on::Reading {
         Self { event_id: r.event_id, from_bottom: r.from_bottom, ts: r.ts_ms.max(0) as u64 }
     }
 }
+
+/// A bridged app (WhatsApp, Signal, Telegram, Slack), and our accounts on it.
+#[derive(Debug, Clone)]
+pub struct ChatBridge {
+    pub id: String,
+    /// What the app is called.
+    pub name: String,
+    /// Its icon, an mxc:// URI, or empty.
+    pub icon: String,
+    pub flows: Vec<BridgeFlow>,
+    pub logins: Vec<BridgeLogin>,
+}
+
+/// A way of signing in to a bridged app.
+#[derive(Debug, Clone)]
+pub struct BridgeFlow {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+}
+
+/// An account of ours on a bridged app.
+#[derive(Debug, Clone)]
+pub struct BridgeLogin {
+    pub id: String,
+    /// A phone number, a username.
+    pub name: String,
+    /// `CONNECTED`, `CONNECTING`, `BAD_CREDENTIALS`, `TRANSIENT_DISCONNECT`…
+    pub state: String,
+    pub problem: Option<String>,
+}
+
+/// A step of signing in to a bridged app.
+#[derive(Debug, Clone)]
+pub struct BridgeLoginStep {
+    pub process: String,
+    pub step_id: String,
+    pub instructions: String,
+    pub ask: BridgeAsk,
+}
+
+/// What signing in asks of us next.
+#[derive(Debug, Clone)]
+pub enum BridgeAsk {
+    /// Fill these in.
+    Fields { fields: Vec<BridgeField> },
+    /// Show this and wait: `qr` (to make a QR code of, `modules` and
+    /// `width` as it's drawn), `code`, `emoji`, `nothing`.
+    Show { kind: String, data: String, image_url: String, modules: Vec<bool>, width: u32 },
+    /// Signed in.
+    Done { login_id: String },
+    /// A step Miscord can't do (a web page's cookies, a passkey).
+    Unsupported { kind: String },
+}
+
+/// Something to fill in while signing in.
+#[derive(Debug, Clone)]
+pub struct BridgeField {
+    pub id: String,
+    /// `phone_number`, `password`, `2fa_code`, `token`, `email`, `username`, `url`, `domain`, `select`…
+    pub kind: String,
+    pub name: String,
+    pub description: String,
+    pub default_value: String,
+    pub optional: bool,
+    pub pattern: String,
+    pub options: Vec<String>,
+}
+
+impl From<miscord_core::chat_bridges::Bridge> for ChatBridge {
+    fn from(b: miscord_core::chat_bridges::Bridge) -> Self {
+        Self {
+            id: b.id,
+            name: b.name,
+            icon: b.icon,
+            flows: b.flows.into_iter().map(|f| BridgeFlow { id: f.id, name: f.name, description: f.description }).collect(),
+            logins: b
+                .logins
+                .into_iter()
+                .map(|l| BridgeLogin { id: l.id, name: l.name, state: l.state, problem: l.problem })
+                .collect(),
+        }
+    }
+}
+
+impl From<miscord_core::chat_bridges::Step> for BridgeLoginStep {
+    fn from(s: miscord_core::chat_bridges::Step) -> Self {
+        use miscord_core::chat_bridges::Ask;
+        Self {
+            process: s.process,
+            step_id: s.step_id,
+            instructions: s.instructions,
+            ask: match s.ask {
+                Ask::Fields(fields) => BridgeAsk::Fields {
+                    fields: fields
+                        .into_iter()
+                        .map(|f| BridgeField {
+                            id: f.id,
+                            kind: f.kind,
+                            name: f.name,
+                            description: f.description,
+                            default_value: f.default_value,
+                            optional: f.optional,
+                            pattern: f.pattern,
+                            options: f.options,
+                        })
+                        .collect(),
+                },
+                Ask::Show { kind, data, image_url } => {
+                    let (modules, width) = (kind == "qr")
+                        .then(|| miscord_core::auth::qr_modules(data.as_bytes()))
+                        .flatten()
+                        .unwrap_or_default();
+                    BridgeAsk::Show { kind, data, image_url, modules, width }
+                }
+                Ask::Done { login_id } => BridgeAsk::Done { login_id },
+                Ask::Unsupported { kind } => BridgeAsk::Unsupported { kind },
+            },
+        }
+    }
+}

@@ -745,6 +745,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
 
   @protected
+  BridgeAsk dco_decode_bridge_ask(dynamic raw);
+
+  @protected
+  BridgeField dco_decode_bridge_field(dynamic raw);
+
+  @protected
+  BridgeFlow dco_decode_bridge_flow(dynamic raw);
+
+  @protected
+  BridgeLogin dco_decode_bridge_login(dynamic raw);
+
+  @protected
+  BridgeLoginStep dco_decode_bridge_login_step(dynamic raw);
+
+  @protected
   CadenceSettings dco_decode_cadence_settings(dynamic raw);
 
   @protected
@@ -797,6 +812,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelOverrides dco_decode_channel_overrides(dynamic raw);
+
+  @protected
+  ChatBridge dco_decode_chat_bridge(dynamic raw);
 
   @protected
   CodeCard dco_decode_code_card(dynamic raw);
@@ -1043,6 +1061,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BotPrompt> dco_decode_list_bot_prompt(dynamic raw);
+
+  @protected
+  List<BridgeField> dco_decode_list_bridge_field(dynamic raw);
+
+  @protected
+  List<BridgeFlow> dco_decode_list_bridge_flow(dynamic raw);
+
+  @protected
+  List<BridgeLogin> dco_decode_list_bridge_login(dynamic raw);
 
   @protected
   List<CallLink> dco_decode_list_call_link(dynamic raw);
@@ -2685,6 +2712,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
 
   @protected
+  BridgeAsk sse_decode_bridge_ask(SseDeserializer deserializer);
+
+  @protected
+  BridgeField sse_decode_bridge_field(SseDeserializer deserializer);
+
+  @protected
+  BridgeFlow sse_decode_bridge_flow(SseDeserializer deserializer);
+
+  @protected
+  BridgeLogin sse_decode_bridge_login(SseDeserializer deserializer);
+
+  @protected
+  BridgeLoginStep sse_decode_bridge_login_step(SseDeserializer deserializer);
+
+  @protected
   CadenceSettings sse_decode_cadence_settings(SseDeserializer deserializer);
 
   @protected
@@ -2739,6 +2781,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelOverrides sse_decode_channel_overrides(SseDeserializer deserializer);
+
+  @protected
+  ChatBridge sse_decode_chat_bridge(SseDeserializer deserializer);
 
   @protected
   CodeCard sse_decode_code_card(SseDeserializer deserializer);
@@ -2993,6 +3038,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BotPrompt> sse_decode_list_bot_prompt(SseDeserializer deserializer);
+
+  @protected
+  List<BridgeField> sse_decode_list_bridge_field(SseDeserializer deserializer);
+
+  @protected
+  List<BridgeFlow> sse_decode_list_bridge_flow(SseDeserializer deserializer);
+
+  @protected
+  List<BridgeLogin> sse_decode_list_bridge_login(SseDeserializer deserializer);
 
   @protected
   List<CallLink> sse_decode_list_call_link(SseDeserializer deserializer);
@@ -4998,6 +5052,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_worn_tag(WornTag self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bridge_ask(BridgeAsk self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bridge_field(BridgeField self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bridge_flow(BridgeFlow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bridge_login(BridgeLogin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bridge_login_step(
+    BridgeLoginStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_cadence_settings(
     CadenceSettings self,
     SseSerializer serializer,
@@ -5071,6 +5143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ChannelOverrides self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_chat_bridge(ChatBridge self, SseSerializer serializer);
 
   @protected
   void sse_encode_code_card(CodeCard self, SseSerializer serializer);
@@ -5375,6 +5450,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_bot_prompt(
     List<BotPrompt> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_bridge_field(
+    List<BridgeField> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_bridge_flow(
+    List<BridgeFlow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_bridge_login(
+    List<BridgeLogin> self,
     SseSerializer serializer,
   );
 
