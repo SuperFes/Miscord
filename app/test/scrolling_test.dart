@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/types.dart' show SyncedReading;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
@@ -297,4 +298,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(readingPositions.containsKey('!room/normal'), isFalse);
   });
+
+  testWidgets('where we were reading goes to our other devices, and theirs comes here', (tester) async {
+    final elsewhere = _Elsewhere();
+    readingPositions.sync = elsewhere;
+    await show(tester);
+    expect(elsewhere.puts, isEmpty, reason: 'opened and not moved: nothing to say');
+    await tester.drag(find.byType(ListView), const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await show(tester, memory: '!other/normal');
+    final sent = elsewhere.readings['!room/normal']!;
+    expect(sent.eventId, readingPositions['!room/normal']!.eventId);
+    expect(elsewhere.puts, ['!room/normal']);
+
+    // Further back on the phone since: that's where it opens.
+    final later = sent.tsMs + 60000;
+    elsewhere.readings['!room/normal'] = SyncedReading(eventId: '\$m250', fromBottom: 20, tsMs: later);
+    await show(tester);
+    expect(find.text('message 250').hitTestable(), findsOneWidget);
+    expect(readingPositions['!room/normal']!.eventId, '\$m250');
+    await show(tester, memory: '!other/normal');
+    expect(elsewhere.puts, ['!room/normal'], reason: 'nothing new to tell');
+
+    // Read to the newest on the phone: it opens at the newest.
+    elsewhere.readings['!room/normal'] = SyncedReading(fromBottom: 0, tsMs: later + 1);
+    await show(tester);
+    expect(find.text('Jump to present'), findsNothing);
+    expect(readingPositions.containsKey('!room/normal'), isFalse);
+  });
+}
+
+class _Elsewhere implements ReadingSync {
+  final readings = <String, SyncedReading>{};
+  final puts = <String>[];
+
+  @override
+  Future<SyncedReading?> get(String key) async => readings[key];
+
+  @override
+  Future<void> put(String key, SyncedReading reading) async {
+    puts.add(key);
+    readings[key] = reading;
+  }
 }

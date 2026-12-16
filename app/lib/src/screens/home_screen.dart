@@ -54,7 +54,7 @@ import '../rust/api/types.dart';
 import '../rust/api/verification.dart';
 import '../theme.dart';
 import '../timeline/composer.dart' show activeComposer;
-import '../timeline/message_list.dart' show Reveal, readingPositions;
+import '../timeline/message_list.dart' show Reveal, RustReadingSync, readingPositions;
 import '../timeline/room_view.dart';
 import '../timeline/search.dart';
 import '../widgets/panel_sizes.dart';
@@ -100,6 +100,7 @@ import '../widgets/call_stage.dart' show CallPopOut, CallWindowView, callWindowT
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
 import '../widgets/emoji_verification.dart';
+import '../timeline/drafts.dart';
 import '../widgets/verify_session.dart';
 import '../widgets/handoff_banner.dart';
 import '../widgets/history_ask_banner.dart';
@@ -700,6 +701,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_foreground) unawaited(_stillHere());
     });
     _startNotifications();
+    // Drafts follow us to our other devices, through this account.
+    composerDrafts.sync = RustDraftSync(widget.client);
+    readingPositions.sync = RustReadingSync(widget.client);
     _securitySub = widget.client.watchSecurity().listen((s) {
       setState(() => _security = s);
       unawaited(_offerRecovery(s));

@@ -2007,6 +2007,23 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setOutOfOffice({OutOfOffice? away}) async => this.away = away;
 
+  /// Drafts and reading positions, as our other devices would have them.
+  final syncedDrafts = <String, SyncedDraft>{};
+  final syncedReadings = <String, SyncedReading>{};
+
+  @override
+  Future<SyncedDraft?> syncedDraft({required String key}) async => syncedDrafts[key];
+
+  @override
+  Future<void> syncDraft({required String key, required SyncedDraft draft}) async => syncedDrafts[key] = draft;
+
+  @override
+  Future<SyncedReading?> syncedReading({required String key}) async => syncedReadings[key];
+
+  @override
+  Future<void> syncReading({required String key, required SyncedReading reading}) async =>
+      syncedReadings[key] = reading;
+
   @override
   Future<List<KeptCard>> keptUserCards() async => const [];
 

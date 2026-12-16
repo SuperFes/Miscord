@@ -1507,6 +1507,25 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// until `reset`, which makes a new one and stops the old one working.
   Future<StreamKey> streamKey({required String roomId, required bool reset});
 
+  /// Keeps a message box's draft for our other devices; empty text when
+  /// it's been sent or cleared.
+  Future<void> syncDraft({required String key, required SyncedDraft draft});
+
+  /// Keeps where we were reading in a room for our other devices.
+  Future<void> syncReading({
+    required String key,
+    required SyncedReading reading,
+  });
+
+  /// A message box's draft from our other devices (`key` the room's ID,
+  /// or `room/thread/root` for a thread's); none when there's none or
+  /// this device hasn't the key to read them yet.
+  Future<SyncedDraft?> syncedDraft({required String key});
+
+  /// Where we were reading in a room (`key` as the app keeps it), on
+  /// whichever of our devices was last; none when it isn't known.
+  Future<SyncedReading?> syncedReading({required String key});
+
   /// Whether we follow the thread from `root`: every reply in it notifies,
   /// even where the channel only notifies for mentions.
   Future<bool> threadFollowing({required String roomId, required String root});

@@ -9920,3 +9920,54 @@ async fn workflows_welcome_newcomers_and_pass_on_a_forms_answers() {
     // The weekly one waits for Monday.
     assert!(!from_bot(lobby.clone()).await.iter().any(|c| c["body"] == "Weekly"));
 }
+
+/// A draft left on one device is sealed in account data: the server has
+/// only ciphertext, and our device reads it back; an older one doesn't
+/// write over it, and a sent one is gone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_draft_follows_us_sealed() {
+    use miscord_core::carry_on::{Draft, EVENT_TYPE};
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "drafter").await;
+    let a = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let draft = |text: &str, ts| Draft { text: text.into(), mentions: vec![], ts };
+    a.sync_draft("!room:x", draft("a secret plan", now)).await.unwrap();
+
+    let raw = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(Some(raw)) = a
+                .client()
+                .account()
+                .fetch_account_data(matrix_sdk::ruma::events::GlobalAccountDataEventType::from(EVENT_TYPE))
+                .await
+            {
+                return raw.json().get().to_owned();
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the drafts reach the server");
+    assert!(!raw.contains("secret plan"), "sealed: {raw}");
+
+    // Read back once it's synced.
+    tokio::time::timeout(WAIT, async {
+        while a.synced_draft("!room:x").await.map(|d| d.text) != Some("a secret plan".into()) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("our device reads it");
+
+    a.sync_draft("!room:x", draft("older", now - 1)).await.unwrap();
+    a.sync_draft("!room:x", draft("", now + 1)).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while a.synced_draft("!room:x").await.map(|d| d.text) != Some(String::new()) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("sent, it's gone, and the older one never came back");
+}

@@ -706,6 +706,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StreamSource dco_decode_box_autoadd_stream_source(dynamic raw);
 
   @protected
+  SyncedDraft dco_decode_box_autoadd_synced_draft(dynamic raw);
+
+  @protected
+  SyncedReading dco_decode_box_autoadd_synced_reading(dynamic raw);
+
+  @protected
   ThreadEvent dco_decode_box_autoadd_thread_event(dynamic raw);
 
   @protected
@@ -857,6 +863,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft dco_decode_draft(dynamic raw);
+
+  @protected
+  DraftMention dco_decode_draft_mention(dynamic raw);
 
   @protected
   EditVersion dco_decode_edit_version(dynamic raw);
@@ -1073,6 +1082,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordMover> dco_decode_list_discord_mover(dynamic raw);
+
+  @protected
+  List<DraftMention> dco_decode_list_draft_mention(dynamic raw);
 
   @protected
   List<EditVersion> dco_decode_list_edit_version(dynamic raw);
@@ -1517,6 +1529,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StreamSource? dco_decode_opt_box_autoadd_stream_source(dynamic raw);
 
   @protected
+  SyncedDraft? dco_decode_opt_box_autoadd_synced_draft(dynamic raw);
+
+  @protected
+  SyncedReading? dco_decode_opt_box_autoadd_synced_reading(dynamic raw);
+
+  @protected
   ThreadEvent? dco_decode_opt_box_autoadd_thread_event(dynamic raw);
 
   @protected
@@ -1824,6 +1842,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus dco_decode_sync_status(dynamic raw);
+
+  @protected
+  SyncedDraft dco_decode_synced_draft(dynamic raw);
+
+  @protected
+  SyncedReading dco_decode_synced_reading(dynamic raw);
 
   @protected
   TextIssue dco_decode_text_issue(dynamic raw);
@@ -2610,6 +2634,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncedDraft sse_decode_box_autoadd_synced_draft(SseDeserializer deserializer);
+
+  @protected
+  SyncedReading sse_decode_box_autoadd_synced_reading(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer);
 
   @protected
@@ -2777,6 +2809,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft sse_decode_draft(SseDeserializer deserializer);
+
+  @protected
+  DraftMention sse_decode_draft_mention(SseDeserializer deserializer);
 
   @protected
   EditVersion sse_decode_edit_version(SseDeserializer deserializer);
@@ -3007,6 +3042,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordMover> sse_decode_list_discord_mover(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DraftMention> sse_decode_list_draft_mention(
     SseDeserializer deserializer,
   );
 
@@ -3565,6 +3605,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncedDraft? sse_decode_opt_box_autoadd_synced_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SyncedReading? sse_decode_opt_box_autoadd_synced_reading(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ThreadEvent? sse_decode_opt_box_autoadd_thread_event(
     SseDeserializer deserializer,
   );
@@ -3890,6 +3940,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus sse_decode_sync_status(SseDeserializer deserializer);
+
+  @protected
+  SyncedDraft sse_decode_synced_draft(SseDeserializer deserializer);
+
+  @protected
+  SyncedReading sse_decode_synced_reading(SseDeserializer deserializer);
 
   @protected
   TextIssue sse_decode_text_issue(SseDeserializer deserializer);
@@ -4873,6 +4929,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_synced_draft(
+    SyncedDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_synced_reading(
+    SyncedReading self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_thread_event(
     ThreadEvent self,
     SseSerializer serializer,
@@ -5090,6 +5158,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_draft(Draft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_draft_mention(DraftMention self, SseSerializer serializer);
 
   @protected
   void sse_encode_edit_version(EditVersion self, SseSerializer serializer);
@@ -5373,6 +5444,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_discord_mover(
     List<DiscordMover> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_draft_mention(
+    List<DraftMention> self,
     SseSerializer serializer,
   );
 
@@ -6126,6 +6203,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_synced_draft(
+    SyncedDraft? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_synced_reading(
+    SyncedReading? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_thread_event(
     ThreadEvent? self,
     SseSerializer serializer,
@@ -6502,6 +6591,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sync_status(SyncStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_synced_draft(SyncedDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_synced_reading(SyncedReading self, SseSerializer serializer);
 
   @protected
   void sse_encode_text_issue(TextIssue self, SseSerializer serializer);

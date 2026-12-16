@@ -7,6 +7,7 @@ import 'package:miscord/src/screens/pack_browser.dart' show forgetBrowsedPacks;
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/widgets/gif_picker.dart' show forgetGifCategories;
 import 'package:miscord/src/timeline/drafts.dart';
+import 'package:miscord/src/timeline/message_list.dart' show readingPositions;
 import 'package:miscord/src/timeline/search.dart' show forgetSearches;
 
 /// Every test starts with empty message boxes and open categories: they
@@ -14,6 +15,7 @@ import 'package:miscord/src/timeline/search.dart' show forgetSearches;
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   setUp(() {
     composerDrafts.clear();
+    readingPositions.clear();
     resetCollapsedCategories();
     forgetDiscover();
     forgetGifCategories();

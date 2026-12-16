@@ -5700,6 +5700,26 @@ impl Session {
         Ok(())
     }
 
+    /// A message box's draft from our other devices; see [`crate::carry_on`].
+    pub async fn synced_draft(&self, key: &str) -> Option<crate::carry_on::Draft> {
+        crate::carry_on::get(&self.tag_keys, &self.client, key).await
+    }
+
+    /// Where we were reading in a room, on whichever of our devices was last.
+    pub async fn synced_reading(&self, key: &str) -> Option<crate::carry_on::Reading> {
+        crate::carry_on::reading(&self.tag_keys, &self.client, key).await
+    }
+
+    /// Keeps where we were reading in a room for our other devices.
+    pub async fn sync_reading(&self, key: &str, reading: crate::carry_on::Reading) -> Result<()> {
+        crate::carry_on::set_reading(&self.tag_keys, &self.client, key, reading).await
+    }
+
+    /// Keeps a message box's draft for our other devices; empty when it's gone.
+    pub async fn sync_draft(&self, key: &str, draft: crate::carry_on::Draft) -> Result<()> {
+        crate::carry_on::set(&self.tag_keys, &self.client, key, draft).await
+    }
+
     /// Where we scrobble, without the tokens; see [`crate::scrobble`].
     pub async fn scrobbling(&self) -> crate::scrobble::View {
         self.scrobbling.view(&self.tag_keys, &self.client).await

@@ -2662,3 +2662,66 @@ impl From<miscord_core::identity_warnings::IdentityWarning> for IdentityWarning 
         }
     }
 }
+
+/// A message box's draft, as our devices share it.
+#[derive(Debug, Clone)]
+pub struct SyncedDraft {
+    pub text: String,
+    pub mentions: Vec<DraftMention>,
+    /// When it was written (ms since the epoch).
+    pub ts_ms: i64,
+}
+
+/// A mention picked in a draft: its text there and where it points.
+#[derive(Debug, Clone)]
+pub struct DraftMention {
+    pub text: String,
+    pub href: String,
+}
+
+impl From<miscord_core::carry_on::Draft> for SyncedDraft {
+    fn from(d: miscord_core::carry_on::Draft) -> Self {
+        Self {
+            text: d.text,
+            mentions: d.mentions.into_iter().map(|m| DraftMention { text: m.text, href: m.href }).collect(),
+            ts_ms: d.ts as i64,
+        }
+    }
+}
+
+impl From<SyncedDraft> for miscord_core::carry_on::Draft {
+    fn from(d: SyncedDraft) -> Self {
+        Self {
+            text: d.text,
+            mentions: d
+                .mentions
+                .into_iter()
+                .map(|m| miscord_core::carry_on::Mention { text: m.text, href: m.href })
+                .collect(),
+            ts: d.ts_ms.max(0) as u64,
+        }
+    }
+}
+
+/// Where we were reading in a room, as our devices share it: the message
+/// at the bottom of the view and how far above the bottom; none at the
+/// newest.
+#[derive(Debug, Clone)]
+pub struct SyncedReading {
+    pub event_id: Option<String>,
+    pub from_bottom: f64,
+    /// When we got there (ms since the epoch).
+    pub ts_ms: i64,
+}
+
+impl From<miscord_core::carry_on::Reading> for SyncedReading {
+    fn from(r: miscord_core::carry_on::Reading) -> Self {
+        Self { event_id: r.event_id, from_bottom: r.from_bottom, ts_ms: r.ts as i64 }
+    }
+}
+
+impl From<SyncedReading> for miscord_core::carry_on::Reading {
+    fn from(r: SyncedReading) -> Self {
+        Self { event_id: r.event_id, from_bottom: r.from_bottom, ts: r.ts_ms.max(0) as u64 }
+    }
+}

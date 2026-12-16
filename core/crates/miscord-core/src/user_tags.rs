@@ -52,7 +52,12 @@ pub const KEY_SHARE: &str = "com.miscord.user_tags_key.share";
 const LOCAL_KEY: &[u8] = b"miscord.user_tags_key";
 
 /// Every account data type sealed with the key.
-pub const SEALED: [&str; 2] = [EVENT_TYPE, crate::scrobble::EVENT_TYPE];
+pub const SEALED: [&str; 4] = [
+    EVENT_TYPE,
+    crate::scrobble::EVENT_TYPE,
+    crate::carry_on::EVENT_TYPE,
+    crate::carry_on::READING_TYPE,
+];
 
 /// The longest label, in characters.
 pub const LABEL_MAX: usize = 32;

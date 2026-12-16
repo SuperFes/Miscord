@@ -600,8 +600,11 @@ feature audit's calls, automation and carrying on.
       `m.notice` marked `com.miscord.auto_reply`, once per DM each time
       away (`com.miscord.out_of_office` in account data); the calendar's
       private iCal link stays on the device
-- [ ] **Carry on where you left off**: drafts and where you were reading,
-      from one device to the next (calls moved in 0.35)
+- [x] **Carry on where you left off**: drafts and where you were reading,
+      from one device to the next (calls moved in 0.35). Sealed in account
+      data (`com.miscord.drafts`, `com.miscord.reading`) with the private
+      settings' key, newest first, a sent draft or a room read to the end
+      kept as such so an older copy doesn't come back
 - [ ] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
       box, set up as the Discord bridge is
 

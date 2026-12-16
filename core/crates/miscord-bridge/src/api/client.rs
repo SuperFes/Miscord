@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, UserTag, UserTagsView, KeptCard,
+use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -856,6 +856,34 @@ impl MiscordClient {
             link: None,
             join: None,
         }));
+    }
+
+    /// A message box's draft from our other devices (`key` the room's ID,
+    /// or `room/thread/root` for a thread's); none when there's none or
+    /// this device hasn't the key to read them yet.
+    pub async fn synced_draft(&self, key: String) -> Option<SyncedDraft> {
+        let session = self.session.clone();
+        on_runtime(async move { session.synced_draft(&key).await }).await.map(Into::into)
+    }
+
+    /// Where we were reading in a room (`key` as the app keeps it), on
+    /// whichever of our devices was last; none when it isn't known.
+    pub async fn synced_reading(&self, key: String) -> Option<SyncedReading> {
+        let session = self.session.clone();
+        on_runtime(async move { session.synced_reading(&key).await }).await.map(Into::into)
+    }
+
+    /// Keeps where we were reading in a room for our other devices.
+    pub async fn sync_reading(&self, key: String, reading: SyncedReading) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.sync_reading(&key, reading.into()).await }).await?)
+    }
+
+    /// Keeps a message box's draft for our other devices; empty text when
+    /// it's been sent or cleared.
+    pub async fn sync_draft(&self, key: String, draft: SyncedDraft) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.sync_draft(&key, draft.into()).await }).await?)
     }
 
     /// Where we scrobble, as it is now.

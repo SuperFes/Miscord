@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor, SliverMultiBoxAdaptorParentData;
+import 'package:flutter/rendering.dart'
+    show RenderSliverMultiBoxAdaptor, ScrollDirection, SliverMultiBoxAdaptorParentData;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../widgets/server_events.dart' show EventAnnouncementCard;
 import '../saved.dart';
 import '../channel_symbols.dart';
 import '../screens/pack_browser.dart';
+import '../rust/api/client.dart' show MiscordClient;
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -55,7 +57,11 @@ class ReadingPositions extends ChangeNotifier {
 
   bool containsKey(String key) => _positions.containsKey(key);
 
-  void clear() => _positions.clear();
+  void clear() {
+    _positions.clear();
+    _synced.clear();
+    sync = null;
+  }
 
   /// Puts back positions saved last time, replacing these.
   void restore(Map<String, ReadingPosition> positions) {
@@ -63,6 +69,32 @@ class ReadingPositions extends ChangeNotifier {
       ..clear()
       ..addAll(positions);
   }
+
+  /// Our other devices' positions; none until signed in.
+  ReadingSync? sync;
+
+  /// When each room's position was last had from or sent to our other
+  /// devices, this run: one from elsewhere older than that is behind.
+  final _synced = <String, int>{};
+}
+
+/// Where reading positions go for our other devices: the core's (sealed in
+/// our account data), or a test's.
+abstract interface class ReadingSync {
+  Future<SyncedReading?> get(String key);
+  Future<void> put(String key, SyncedReading reading);
+}
+
+class RustReadingSync implements ReadingSync {
+  RustReadingSync(this.client);
+
+  final MiscordClient client;
+
+  @override
+  Future<SyncedReading?> get(String key) => client.syncedReading(key: key);
+
+  @override
+  Future<void> put(String key, SyncedReading reading) => client.syncReading(key: key, reading: reading);
 }
 
 final readingPositions = ReadingPositions();
@@ -211,6 +243,8 @@ class _MessageListState extends State<MessageList> {
     };
     _pendingReveal = widget.reveal;
     if (_pendingReveal != null) _restore = null;
+    _opened = _restore;
+    if (widget.memoryKey case final key? when _pendingReveal == null && !_c.focused) unawaited(_fromElsewhere(key));
     _scroll.addListener(_onScroll);
     _c.addListener(_onChange);
     _lifecycle = AppLifecycleListener(
@@ -219,6 +253,8 @@ class _MessageListState extends State<MessageList> {
         if (_readWaiting && _atBottom) _scheduleRead();
       },
       onInactive: () => _readTimer?.cancel(),
+      // Put away, perhaps for good: our other devices are told where we were.
+      onHide: _carryOn,
     );
     _onChange();
   }
@@ -253,6 +289,7 @@ class _MessageListState extends State<MessageList> {
 
   @override
   void dispose() {
+    _carryOn();
     _lifecycle.dispose();
     _readTimer?.cancel();
     _superTimer?.cancel();
@@ -266,6 +303,7 @@ class _MessageListState extends State<MessageList> {
   bool get _atBottom => !_scroll.hasClients || _scroll.offset < 48;
 
   void _onScroll() {
+    if (_scroll.position.userScrollDirection != ScrollDirection.idle) _moved = true;
     // The list is reversed: the oldest messages sit at the max extent.
     if (_scroll.position.extentAfter < 600) _guard(_c.loadOlder);
     if (_c.focused && _scroll.position.extentBefore < 600) _guard(_c.loadNewer);
@@ -278,6 +316,67 @@ class _MessageListState extends State<MessageList> {
   }
 
   Timer? _superTimer;
+
+  /// Where we were as the room opened, here or from another device.
+  ReadingPosition? _opened;
+
+  /// Scrolled by hand since it opened: where we are is ours to pass on.
+  bool _moved = false;
+
+  /// Counts the places to open at, so one overtaken isn't gone to.
+  int _restoring = 0;
+
+  /// Where we were reading on another of our devices, if that's newer
+  /// than here: gone to, unless we've scrolled meanwhile.
+  Future<void> _fromElsewhere(String key) async {
+    final sync = readingPositions.sync;
+    if (sync == null) return;
+    SyncedReading? there;
+    try {
+      there = await sync.get(key);
+    } catch (e) {
+      debugPrint('reading position: $e');
+    }
+    if (there == null || !mounted || _moved) return;
+    if (there.tsMs <= (readingPositions._synced[key] ?? 0)) return;
+    readingPositions._synced[key] = there.tsMs;
+    _restoring++;
+    final eventId = there.eventId;
+    if (eventId == null) {
+      // Read to the newest there.
+      _opened = null;
+      _restore = null;
+      readingPositions.remove(key);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_moved && _scroll.hasClients && !_atBottom) _scroll.jumpTo(0);
+      });
+      return;
+    }
+    final position = (eventId: eventId, fromBottom: there.fromBottom);
+    _opened = position;
+    readingPositions[key] = position;
+    if (_c.entries.isEmpty) {
+      _restore = position;
+    } else {
+      unawaited(_reveal(eventId, fromBottom: there.fromBottom));
+    }
+  }
+
+  /// Tells our other devices where we are, if we've moved since it opened.
+  void _carryOn() {
+    final key = _c.focused ? null : widget.memoryKey;
+    final sync = readingPositions.sync;
+    if (key == null || sync == null || !_moved) return;
+    final now = readingPositions[key];
+    if (now == _opened) return;
+    _opened = now;
+    _moved = false;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    readingPositions._synced[key] = ts;
+    // Never in the way of leaving, whatever goes wrong on the way.
+    Future.sync(() => sync.put(key, SyncedReading(eventId: now?.eventId, fromBottom: now?.fromBottom ?? 0, tsMs: ts)))
+        .catchError((Object e) => debugPrint('reading position: $e'));
+  }
 
   /// Looks up which reactions are super once the timeline settles: the
   /// timeline itself forgets, as after a restart.
@@ -330,7 +429,11 @@ class _MessageListState extends State<MessageList> {
     }
     if (_restore case final position? when _c.entries.isNotEmpty) {
       _restore = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(position.eventId, fromBottom: position.fromBottom));
+      final restoring = _restoring;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Overtaken by where another device was.
+        if (restoring == _restoring) _reveal(position.eventId, fromBottom: position.fromBottom);
+      });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _catchUp());
     if (_atBottom && _restore == null) _scheduleRead();
@@ -482,7 +585,10 @@ class _MessageListState extends State<MessageList> {
   Future<bool> _seek(String eventId, {double? fromBottom}) async {
     var pages = 0;
     var stalled = 0;
+    final restoring = _restoring;
     for (var step = 0; step < 200 && mounted && _scroll.hasClients; step++) {
+      // Another device's place came meanwhile: that's where we go.
+      if (restoring != _restoring) return false;
       if (_bounds(eventId) != null) {
         // Rows skipped over had estimated heights, which the next layout
         // corrects; measure again until it holds still.
@@ -552,6 +658,7 @@ class _MessageListState extends State<MessageList> {
   }
 
   void _jumpToPresent() {
+    _moved = true;
     if (_c.focused) {
       widget.onJumpToPresent?.call();
       return;

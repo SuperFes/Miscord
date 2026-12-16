@@ -190,17 +190,17 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     replyingTo: _c.replyingTo,
   );
 
-  /// Puts back what was left here last time.
+  /// Puts back what was left here last time, on this device or, if it's
+  /// newer, on another of ours.
   void _restoreDraft() {
     final key = widget.draftKey;
     if (key == null) return;
-    if (composerDrafts[key] case final draft?) {
-      _putBack(draft);
-      return;
-    }
-    // From before a restart: its text.
-    composerDrafts.stored(key).then((draft) {
-      if (draft == null || !mounted || _text.text.isNotEmpty) return;
+    final here = composerDrafts[key];
+    if (here != null) _putBack(here);
+    final shown = _text.text;
+    composerDrafts.newer(key, here).then((draft) {
+      // Typed in meanwhile: that's newer still.
+      if (draft == null || !mounted || _text.text != shown) return;
       _putBack(draft);
     });
   }
