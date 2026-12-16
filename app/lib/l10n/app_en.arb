@@ -13118,5 +13118,18 @@
   "coreAFormCanHave5Fields": "A form can have 5 fields at most.",
   "@coreAFormCanHave5Fields": {
     "description": "An error from the core, shown as it is"
+  },
+  "searchSettings": "Search settings",
+  "@searchSettings": {
+    "description": "The search box at the top of Settings"
+  },
+  "noSettingsMatch": "No settings match “{query}”.",
+  "@noSettingsMatch": {
+    "description": "Settings search found nothing for what was typed",
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
   }
 }

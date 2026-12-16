@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
+import '../settings_search.dart';
 import '../widgets/language_picker.dart';
 import '../blocking.dart';
 import '../vip.dart';
@@ -103,7 +104,7 @@ import '../widgets/identity_warnings.dart' show VerifiedSessionsOnlyTile;
 import '../widgets/invite_rules.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.client,
@@ -138,6 +139,20 @@ class SettingsScreen extends StatelessWidget {
   /// Verifies this session, offered on the Sessions page.
   final VoidCallback? onVerify;
 
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   /// Opens a page of settings under this one.
   static void _open(BuildContext context, String title, List<Widget> children) => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -145,195 +160,292 @@ class SettingsScreen extends StatelessWidget {
     ),
   );
 
+  /// The pages this device shows, in order, with how each opens.
+  Map<SettingsPlace, SettingsPlaceInfo> _places(BuildContext context) {
+    final appearance = AppearanceScope.maybeOf(context);
+    final widget = this.widget;
+    final client = widget.client;
+    final recovery = widget.recovery;
+    final accounts = widget.accounts;
+    final onVerify = widget.onVerify;
+    return {
+      if (widget.onEditProfile case final onEdit?)
+        SettingsPlace.profile: SettingsPlaceInfo(
+          icon: Icons.badge_outlined,
+          title: context.l.profile,
+          subtitle: context.l.nameAvatarBannerAccentColourStatus,
+          open: onEdit,
+        ),
+      if (widget.onManageEmoji case final onEmoji?)
+        SettingsPlace.emoji: SettingsPlaceInfo(
+          icon: Icons.emoji_emotions_outlined,
+          title: context.l.yourEmoji,
+          subtitle: context.l.customEmojiAndStickersYouCan,
+          open: onEmoji,
+        ),
+      SettingsPlace.activity: SettingsPlaceInfo(
+        icon: Icons.headphones_rounded,
+        title: context.l.activity,
+        subtitle: context.l.shareWhatYoureListeningToAnd,
+        open: () => _open(context, 'Activity', [
+          ActivitySettings(
+            account: ClientAccountSettings(client, activitySettingsKind),
+            programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
+            servers: () => activityServers(client),
+          ),
+          // Phones don't see what other apps play, but can show what a
+          // scrobbler says.
+          ScrobbleSettings(scrobbling: ClientScrobbling(client), playersHere: Platform.isLinux || Platform.isWindows),
+        ]),
+      ),
+      SettingsPlace.security: SettingsPlaceInfo(
+        icon: Icons.shield_outlined,
+        title: context.l.accountSecurity,
+        subtitle: context.l.whereYoureSignedInSecureBackup,
+        open: () => _open(context, context.l.accountSecurity, [
+          _LinkTile(
+            icon: Icons.devices_rounded,
+            title: context.l.sessions,
+            subtitle: context.l.whereYoureSignedInVerifyRename,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
+              ),
+            ),
+          ),
+          if (recovery case final recovery? when recovery != Recovery.unknown)
+            _LinkTile(
+              icon: Icons.key_rounded,
+              title: context.l.secureBackup,
+              subtitle: recovery == Recovery.disabled ? context.l.offSetItUpToKeep : context.l.onMakeANewRecoveryKey,
+              onTap: () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
+              ),
+            ),
+          _LinkTile(
+            icon: Icons.drive_file_move_outlined,
+            title: context.l.yourData,
+            subtitle: context.l.downloadItBringItInOr,
+            onTap: () => _open(context, context.l.yourData, [
+              AccountDataSection(client: client),
+              const SizedBox(height: 32),
+              HandoverSection(
+                client: client,
+                ownUserId: client.userId() ?? '',
+                ownAccounts: [
+                  for (final a in accounts?.accounts ?? const <AccountInfo>[])
+                    if (a.id != accounts!.current) a.userId,
+                ],
+              ),
+              if (accounts case AccountChoices(:final clientOf?, accounts: final all) when all.length > 1) ...[
+                const SizedBox(height: 32),
+                LinkedAccountsSection(accounts: all, clientOf: clientOf),
+              ],
+            ]),
+          ),
+          _AccountPageTile(client: client),
+          if (widget.onAccountDeleted case final deleted?) _DeleteAccountTile(client: client, onDeleted: deleted),
+        ]),
+      ),
+      if (appearance != null)
+        SettingsPlace.appearance: SettingsPlaceInfo(
+          icon: Icons.palette_outlined,
+          title: context.l.appearance,
+          subtitle: context.l.themeAccentColourAppIconShapes,
+          open: () => _open(context, 'Appearance', [AppearanceSection(appearance: appearance)]),
+        ),
+      if (LanguageScope.maybeOf(context) case final language?)
+        SettingsPlace.language: SettingsPlaceInfo(
+          icon: Icons.translate_rounded,
+          title: context.l.language,
+          subtitle: context.l.languageSubtitle,
+          open: () => _open(context, context.l.language, [LanguagePicker(language: language)]),
+        ),
+      SettingsPlace.notifications: SettingsPlaceInfo(
+        icon: Icons.notifications_none_rounded,
+        title: context.l.notifications,
+        subtitle: context.l.howTheyArriveWhileMiscordIs,
+        open: () => _open(context, 'Notifications', [NotificationSettings(client: client)]),
+      ),
+      SettingsPlace.privacy: SettingsPlaceInfo(
+        icon: Icons.visibility_off_outlined,
+        title: context.l.privacy,
+        subtitle: context.l.typingReadReceiptsAndLinkPreviews,
+        open: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
+      ),
+      SettingsPlace.proxy: SettingsPlaceInfo(
+        icon: Icons.vpn_lock_outlined,
+        title: context.l.proxy,
+        subtitle: context.l.aSocksOrHttpProxyOr,
+        open: () => _open(context, 'Proxy', [ProxySection(server: serverNameOf(client.userId() ?? ''))]),
+      ),
+      if (widget.voice case final voice?)
+        SettingsPlace.voice: SettingsPlaceInfo(
+          icon: Icons.headset_mic_outlined,
+          title: context.l.voiceVideo,
+          subtitle: context.l.microphoneSpeakersAndCameraVolumesMic,
+          open: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
+        ),
+      if (Platform.isLinux || Platform.isWindows)
+        SettingsPlace.startup: SettingsPlaceInfo(
+          icon: Icons.power_settings_new_rounded,
+          title: context.l.startupTray,
+          subtitle: context.l.openingMiscordWhenYouLogIn,
+          open: () => _open(context, context.l.startupTray, [const TraySection()]),
+        ),
+      if (Platform.isLinux || Platform.isWindows)
+        SettingsPlace.desktop: SettingsPlaceInfo(
+          icon: Icons.terminal_rounded,
+          title: context.l.desktop,
+          subtitle: context.l.scriptsAndShortcutsPhoneCallsStaying,
+          open: () => _open(context, 'Desktop', [const DesktopSection()]),
+        ),
+      SettingsPlace.messages: SettingsPlaceInfo(
+        icon: Icons.chat_bubble_outline_rounded,
+        title: context.l.messages,
+        subtitle: Platform.isAndroid
+            ? context.l.uploadsWhereDownloadsGoAndSpelling
+            : context.l.uploadsAndSpellingAndGrammarIn,
+        open: () => _open(context, 'Messages', [
+          const UploadSection(),
+          if (Platform.isAndroid) ...[const SizedBox(height: 32), const DownloadSection()],
+          const SizedBox(height: 32),
+          const SpellingSection(),
+        ]),
+      ),
+      SettingsPlace.troubleshooting: SettingsPlaceInfo(
+        icon: Icons.bug_report_outlined,
+        title: context.l.troubleshooting,
+        subtitle: context.l.theLogToSendAlongWhen,
+        open: () => _open(context, 'Troubleshooting', [const LogSection()]),
+      ),
+      SettingsPlace.about: SettingsPlaceInfo(
+        icon: Icons.info_outline_rounded,
+        title: context.l.about,
+        subtitle: context.l.versionSourceCodeReleaseNotesAnd,
+        open: () => _open(context, 'About', [const AboutSection()]),
+      ),
+    };
+  }
+
+  static const _userPlaces = [
+    SettingsPlace.profile,
+    SettingsPlace.emoji,
+    SettingsPlace.activity,
+    SettingsPlace.security,
+  ];
+
+  Widget _tile(SettingsPlaceInfo info) =>
+      _LinkTile(icon: info.icon, title: info.title, subtitle: info.subtitle, onTap: info.open);
+
   @override
   Widget build(BuildContext context) {
-    final appearance = AppearanceScope.maybeOf(context);
-    final client = this.client;
-    final recovery = this.recovery;
+    final places = _places(context);
+    final c = context.colors;
+    final searching = _query.trim().isNotEmpty;
     return SettingsPage(
       title: context.l.settings,
       children: [
-        if (accounts case final accounts?) ...[
-          _sectionHeading(context, 'Accounts', small: true),
-          AccountList(choices: accounts),
-          if (Platform.isAndroid && accounts.accounts.length > 1) ShareAccountsList(choices: accounts),
-          if (accounts.accounts.length > 1 && accounts.onOpenRoom != null)
-            ValueListenableBuilder<bool>(
-              valueListenable: mergedDms,
-              builder: (context, merged, _) => SwitchListTile(
-                key: const ValueKey('merged-dms'),
-                title: Text(context.l.allAccountsDirectMessagesTogether),
-                subtitle: Text(context.l.eachAccountsConversationsInOneList),
-                value: merged,
-                onChanged: setMergedDms,
-              ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: TextField(
+            key: const ValueKey('settings-search'),
+            controller: _search,
+            onChanged: (q) => setState(() => _query = q),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: context.l.searchSettings,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: searching
+                  ? IconButton(
+                      tooltip: context.l.clear,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() {
+                        _search.clear();
+                        _query = '';
+                      }),
+                    )
+                  : null,
+              filled: true,
+              fillColor: c.sidebar,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
             ),
+          ),
+        ),
+        if (searching)
+          ..._results(context, places)
+        else ...[
+          if (widget.accounts case final accounts?) ...[
+            _sectionHeading(context, 'Accounts', small: true),
+            AccountList(choices: accounts),
+            if (Platform.isAndroid && accounts.accounts.length > 1) ShareAccountsList(choices: accounts),
+            if (accounts.accounts.length > 1 && accounts.onOpenRoom != null)
+              ValueListenableBuilder<bool>(
+                valueListenable: mergedDms,
+                builder: (context, merged, _) => SwitchListTile(
+                  key: const ValueKey('merged-dms'),
+                  title: Text(context.l.allAccountsDirectMessagesTogether),
+                  subtitle: Text(context.l.eachAccountsConversationsInOneList),
+                  value: merged,
+                  onChanged: setMergedDms,
+                ),
+              ),
+          ],
+          _sectionHeading(context, context.l.userSettings, small: true),
+          for (final place in _userPlaces)
+            if (places[place] case final info?) _tile(info),
+          const SizedBox(height: 16),
+          _sectionHeading(context, context.l.appSettings, small: true),
+          for (final MapEntry(key: place, value: info) in places.entries)
+            if (!_userPlaces.contains(place)) _tile(info),
+          const VersionFooter(),
         ],
-        _sectionHeading(context, context.l.userSettings, small: true),
-        if (onEditProfile case final onEdit?)
-          _LinkTile(
-            icon: Icons.badge_outlined,
-            title: context.l.profile,
-            subtitle: context.l.nameAvatarBannerAccentColourStatus,
-            onTap: onEdit,
-          ),
-        if (onManageEmoji case final onEmoji?)
-          _LinkTile(
-            icon: Icons.emoji_emotions_outlined,
-            title: context.l.yourEmoji,
-            subtitle: context.l.customEmojiAndStickersYouCan,
-            onTap: onEmoji,
-          ),
-        _LinkTile(
-          icon: Icons.headphones_rounded,
-          title: context.l.activity,
-          subtitle: context.l.shareWhatYoureListeningToAnd,
-          onTap: () => _open(context, 'Activity', [
-            ActivitySettings(
-              account: ClientAccountSettings(client, activitySettingsKind),
-              programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
-              servers: () => activityServers(client),
-            ),
-            // Phones don't see what other apps play, but can show what a
-            // scrobbler says.
-            ScrobbleSettings(scrobbling: ClientScrobbling(client), playersHere: Platform.isLinux || Platform.isWindows),
-          ]),
-        ),
-        _LinkTile(
-          icon: Icons.shield_outlined,
-          title: context.l.accountSecurity,
-          subtitle: context.l.whereYoureSignedInSecureBackup,
-          onTap: () => _open(context, context.l.accountSecurity, [
-            _LinkTile(
-              icon: Icons.devices_rounded,
-              title: context.l.sessions,
-              subtitle: context.l.whereYoureSignedInVerifyRename,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
-                ),
-              ),
-            ),
-            if (recovery case final recovery? when recovery != Recovery.unknown)
-              _LinkTile(
-                icon: Icons.key_rounded,
-                title: context.l.secureBackup,
-                subtitle: recovery == Recovery.disabled ? context.l.offSetItUpToKeep : context.l.onMakeANewRecoveryKey,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
-                ),
-              ),
-            _LinkTile(
-              icon: Icons.drive_file_move_outlined,
-              title: context.l.yourData,
-              subtitle: context.l.downloadItBringItInOr,
-              onTap: () => _open(context, context.l.yourData, [
-                AccountDataSection(client: client),
-                const SizedBox(height: 32),
-                HandoverSection(
-                  client: client,
-                  ownUserId: client.userId() ?? '',
-                  ownAccounts: [
-                    for (final a in accounts?.accounts ?? const <AccountInfo>[])
-                      if (a.id != accounts!.current) a.userId,
-                  ],
-                ),
-                if (accounts case AccountChoices(:final clientOf?, accounts: final all) when all.length > 1) ...[
-                  const SizedBox(height: 32),
-                  LinkedAccountsSection(accounts: all, clientOf: clientOf),
-                ],
-              ]),
-            ),
-            _AccountPageTile(client: client),
-            if (onAccountDeleted case final deleted?) _DeleteAccountTile(client: client, onDeleted: deleted),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        _sectionHeading(context, context.l.appSettings, small: true),
-        if (appearance != null)
-          _LinkTile(
-            icon: Icons.palette_outlined,
-            title: context.l.appearance,
-            subtitle: context.l.themeAccentColourAppIconShapes,
-            onTap: () => _open(context, 'Appearance', [AppearanceSection(appearance: appearance)]),
-          ),
-        if (LanguageScope.maybeOf(context) case final language?)
-          _LinkTile(
-            icon: Icons.translate_rounded,
-            title: context.l.language,
-            subtitle: context.l.languageSubtitle,
-            onTap: () => _open(context, context.l.language, [LanguagePicker(language: language)]),
-          ),
-        _LinkTile(
-          icon: Icons.notifications_none_rounded,
-          title: context.l.notifications,
-          subtitle: context.l.howTheyArriveWhileMiscordIs,
-          onTap: () => _open(context, 'Notifications', [NotificationSettings(client: client)]),
-        ),
-        _LinkTile(
-          icon: Icons.visibility_off_outlined,
-          title: context.l.privacy,
-          subtitle: context.l.typingReadReceiptsAndLinkPreviews,
-          onTap: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
-        ),
-        _LinkTile(
-          icon: Icons.vpn_lock_outlined,
-          title: context.l.proxy,
-          subtitle: context.l.aSocksOrHttpProxyOr,
-          onTap: () => _open(context, 'Proxy', [ProxySection(server: serverNameOf(client.userId() ?? ''))]),
-        ),
-        if (voice case final voice?)
-          _LinkTile(
-            icon: Icons.headset_mic_outlined,
-            title: context.l.voiceVideo,
-            subtitle: context.l.microphoneSpeakersAndCameraVolumesMic,
-            onTap: () =>
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
-          ),
-        if (Platform.isLinux || Platform.isWindows)
-          _LinkTile(
-            icon: Icons.power_settings_new_rounded,
-            title: context.l.startupTray,
-            subtitle: context.l.openingMiscordWhenYouLogIn,
-            onTap: () => _open(context, context.l.startupTray, [const TraySection()]),
-          ),
-        if (Platform.isLinux || Platform.isWindows)
-          _LinkTile(
-            icon: Icons.terminal_rounded,
-            title: context.l.desktop,
-            subtitle: context.l.scriptsAndShortcutsPhoneCallsStaying,
-            onTap: () => _open(context, 'Desktop', [const DesktopSection()]),
-          ),
-        _LinkTile(
-          icon: Icons.chat_bubble_outline_rounded,
-          title: context.l.messages,
-          subtitle: Platform.isAndroid
-              ? context.l.uploadsWhereDownloadsGoAndSpelling
-              : context.l.uploadsAndSpellingAndGrammarIn,
-          onTap: () => _open(context, 'Messages', [
-            const UploadSection(),
-            if (Platform.isAndroid) ...[const SizedBox(height: 32), const DownloadSection()],
-            const SizedBox(height: 32),
-            const SpellingSection(),
-          ]),
-        ),
-        _LinkTile(
-          icon: Icons.bug_report_outlined,
-          title: context.l.troubleshooting,
-          subtitle: context.l.theLogToSendAlongWhen,
-          onTap: () => _open(context, 'Troubleshooting', [const LogSection()]),
-        ),
-        _LinkTile(
-          icon: Icons.info_outline_rounded,
-          title: context.l.about,
-          subtitle: context.l.versionSourceCodeReleaseNotesAnd,
-          onTap: () => _open(context, 'About', [const AboutSection()]),
-        ),
-        const VersionFooter(),
       ],
     );
+  }
+
+  List<Widget> _results(BuildContext context, Map<SettingsPlace, SettingsPlaceInfo> places) {
+    final c = context.colors;
+    final hits = searchSettings(context.l, _query, places);
+    if (hits.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            context.l.noSettingsMatch(_query.trim()),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.textMuted),
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final hit in hits)
+        if (places[hit.place] case final info?)
+          if (hit.title case final title?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: ListTile(
+                key: ValueKey('setting-hit-${hit.place.name}-$title'),
+                shape: context.shapes.surface(),
+                leading: Icon(info.icon, color: c.textMuted),
+                title: Text(title, style: TextStyle(color: c.text)),
+                subtitle: Text(
+                  [info.title, ?hit.section].join(' › '),
+                  style: TextStyle(color: c.textMuted, fontSize: 12),
+                ),
+                onTap: () {
+                  info.open();
+                  unawaited(revealSetting(title));
+                },
+              ),
+            )
+          else
+            _tile(info),
+    ];
   }
 }
 

@@ -2578,6 +2578,13 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_home.png'));
 
+    // Searching finds pages and the settings on them.
+    await tester.enterText(find.byKey(const ValueKey('settings-search')), 'noise');
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_search.png'));
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pump();
+
     // A page's own section doesn't repeat its title under the app bar.
     await tester.tap(find.text('Privacy'));
     await tester.pumpAndSettle();

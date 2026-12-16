@@ -580,7 +580,18 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.35, calls everywhere, more windows, and bots that do things
+## Next: 0.36
+
+Asked for on 0.35's release day (2026-12-16); the rest not picked yet.
+
+- [x] Audio devices stay picked: a microphone or speakers that aren't
+      there when a call starts (unplugged, or renamed as a headset
+      switches between music and calls) give way to the same device
+      under its new name, or the default for now, on Linux as on Windows
+- [x] Search in Settings: pages and the settings on them by name, a
+      found one scrolled to and pointed out
+
+## 0.35, calls everywhere, more windows, and bots that do things (tagged 2026-12-16)
 
 Picked on 2026-12-15 for 0.34, and moved on when 0.34 went out with
 what its first day brought: the last big 1.0 item (video in every call,

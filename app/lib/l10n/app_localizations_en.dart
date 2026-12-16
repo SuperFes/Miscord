@@ -9869,4 +9869,12 @@ class LEn extends L {
 
   @override
   String get coreAFormCanHave5Fields => 'A form can have 5 fields at most.';
+
+  @override
+  String get searchSettings => 'Search settings';
+
+  @override
+  String noSettingsMatch(Object query) {
+    return 'No settings match “$query”.';
+  }
 }

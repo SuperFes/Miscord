@@ -15682,6 +15682,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A form can have 5 fields at most.'**
   String get coreAFormCanHave5Fields;
+
+  /// The search box at the top of Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get searchSettings;
+
+  /// Settings search found nothing for what was typed
+  ///
+  /// In en, this message translates to:
+  /// **'No settings match “{query}”.'**
+  String noSettingsMatch(Object query);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
