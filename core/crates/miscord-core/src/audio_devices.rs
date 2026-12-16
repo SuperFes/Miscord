@@ -130,6 +130,35 @@ pub fn devices() -> Result<Devices> {
     Ok(found.borrow().deref().clone())
 }
 
+/// The device to open for the one picked, `want`, among those there are
+/// now: itself; else the same device under a new name, as when a headset
+/// switches between music and calls or a USB device's profile changes
+/// (`alsa_input.usb-…-00.analog-stereo` → `….mono-fallback`,
+/// `bluez_output.<address>.1` → `….a2dp-sink`); else none, the system's
+/// default, so the call has sound until it's plugged back in. The choice
+/// stays as picked, for the next time it's there.
+fn present(want: Option<&str>, there: &[Device]) -> Option<String> {
+    let want = want?;
+    if there.iter().any(|d| d.id == want) {
+        return Some(want.to_owned());
+    }
+    let stem = |id: &str| id.rsplit_once('.').map_or(id, |(stem, _)| stem).to_owned();
+    let wanted = stem(want);
+    there.iter().find(|d| stem(&d.id) == wanted).map(|d| d.id.clone())
+}
+
+/// `want` as [`present`] finds it, listing what there is; as asked when
+/// the list can't be had.
+fn resolve(want: Option<&str>, input: bool) -> Option<String> {
+    let want = want?;
+    let Ok(all) = devices() else { return Some(want.to_owned()) };
+    let found = present(Some(want), if input { &all.inputs } else { &all.outputs });
+    if found.as_deref() != Some(want) {
+        tracing::info!(want, ?found, "the picked device isn't there");
+    }
+    found
+}
+
 const SPEC: Spec = Spec {
     format: Format::S16NE,
     channels: 1,
@@ -166,11 +195,12 @@ fn buffer() -> BufferAttr {
 /// Records from `device` (the default when `None`), handing each 10 ms
 /// frame to `on_frame`.
 pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static) -> Result<Running> {
+    let device = resolve(device, true);
     let simple = Simple::new(
         None,
         "Miscord",
         Direction::Record,
-        device,
+        device.as_deref(),
         "Voice",
         &SPEC,
         None,
@@ -198,11 +228,12 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
 /// Plays to `device` (the default when `None`), asking `next_frame` for
 /// each 10 ms.
 pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] + Send + 'static) -> Result<Running> {
+    let device = resolve(device, false);
     let simple = Simple::new(
         None,
         "Miscord",
         Direction::Playback,
-        device,
+        device.as_deref(),
         "Call",
         &SPEC,
         None,
@@ -626,6 +657,28 @@ fn record_apps_on(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picked_device_thats_gone_or_renamed_is_found_or_left_for_the_default() {
+        let there = |ids: &[&str]| -> Vec<Device> {
+            ids.iter().map(|id| Device { id: id.to_string(), name: id.to_string() }).collect()
+        };
+        let usb = "alsa_input.usb-Blue_Yeti_REV8-00.analog-stereo";
+        let list = there(&["alsa_input.pci-0000_00_1f.3.analog-stereo", usb]);
+        assert_eq!(present(Some(usb), &list).as_deref(), Some(usb));
+        assert_eq!(present(None, &list), None);
+        // Its profile changed: the same device, named for the new one.
+        let mono = there(&["alsa_input.usb-Blue_Yeti_REV8-00.mono-fallback"]);
+        assert_eq!(present(Some(usb), &mono).as_deref(), Some("alsa_input.usb-Blue_Yeti_REV8-00.mono-fallback"));
+        let headset = there(&["bluez_output.AA_BB_CC_DD_EE_FF.a2dp-sink"]);
+        assert_eq!(
+            present(Some("bluez_output.AA_BB_CC_DD_EE_FF.1"), &headset).as_deref(),
+            Some("bluez_output.AA_BB_CC_DD_EE_FF.a2dp-sink")
+        );
+        // Unplugged: the default for now.
+        assert_eq!(present(Some(usb), &there(&["alsa_input.pci-0000_00_1f.3.analog-stereo"])), None);
+        assert_eq!(present(Some("bluez_output.AA_BB_CC_DD_EE_FF.1"), &there(&["bluez_output.11_22_33_44_55_66.1"])), None);
+    }
 
     #[test]
     fn turning_down_is_by_loudness_and_keeps_the_balance() {
