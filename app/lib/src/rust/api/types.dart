@@ -1286,6 +1286,9 @@ class LinkedRoom {
   /// Joining takes a knock its admins accept.
   final bool knock;
 
+  /// We've asked to join already, and they haven't answered.
+  final bool knocked;
+
   const LinkedRoom({
     required this.roomId,
     this.name,
@@ -1295,6 +1298,7 @@ class LinkedRoom {
     required this.space,
     required this.joined,
     required this.knock,
+    required this.knocked,
   });
 
   @override
@@ -1306,7 +1310,8 @@ class LinkedRoom {
       members.hashCode ^
       space.hashCode ^
       joined.hashCode ^
-      knock.hashCode;
+      knock.hashCode ^
+      knocked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1320,7 +1325,8 @@ class LinkedRoom {
           members == other.members &&
           space == other.space &&
           joined == other.joined &&
-          knock == other.knock;
+          knock == other.knock &&
+          knocked == other.knocked;
 }
 
 class Member {

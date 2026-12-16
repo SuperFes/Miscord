@@ -496,6 +496,8 @@ pub struct LinkedRoom {
     pub joined: bool,
     /// Joining takes a knock its admins accept.
     pub knock: bool,
+    /// We've asked to join already, and they haven't answered.
+    pub knocked: bool,
 }
 
 /// How long a push during [`Session::follow_rings`] waits for its message
@@ -3441,7 +3443,12 @@ impl Session {
     pub async fn invite_to_server(&self, server_id: &str, users: &[String]) -> Result<()> {
         let server = self.joined_room(server_id)?;
         for user in users {
-            server.invite_user_by_id(&OwnedUserId::try_from(user.as_str())?).await?;
+            let user = OwnedUserId::try_from(user.as_str())?;
+            // In or invited already: once is enough, and the server would
+            // refuse it as an error.
+            if !in_or_invited(&server, &user).await {
+                server.invite_user_by_id(&user).await?;
+            }
         }
         Ok(())
     }
@@ -3882,7 +3889,18 @@ impl Session {
             space: preview.room_type == Some(matrix_sdk::ruma::room::RoomType::Space),
             joined: preview.state == Some(matrix_sdk::RoomState::Joined),
             knock: matches!(preview.join_rule, Some(JoinRuleSummary::Knock | JoinRuleSummary::KnockRestricted(_))),
+            knocked: preview.state == Some(matrix_sdk::RoomState::Knocked),
         })
+    }
+
+    /// The rooms we've asked to join and are waiting on, as sync tells.
+    pub fn knocked_rooms(&self) -> Vec<String> {
+        self.client
+            .rooms()
+            .into_iter()
+            .filter(|r| r.state() == matrix_sdk::RoomState::Knocked)
+            .map(|r| r.room_id().to_string())
+            .collect()
     }
 
     /// Join a single room, such as an unjoined channel of a server.
@@ -4652,9 +4670,14 @@ impl Session {
         crate::call_links::create(&self.joined_room(room_id)?, hours).await
     }
 
-    /// Ends a call link we made.
-    pub async fn end_call_link(&self, code: &str) -> Result<()> {
-        crate::call_links::end(&self.client, code).await
+    /// The call links we made for `room_id` that are still going.
+    pub async fn call_links(&self, room_id: &str) -> Result<Vec<crate::call_links::CallLink>> {
+        Ok(crate::call_links::ours(&self.joined_room(room_id)?).await)
+    }
+
+    /// Ends a call link we made for `room_id`.
+    pub async fn end_call_link(&self, room_id: &str, code: &str) -> Result<()> {
+        crate::call_links::end(&self.joined_room(room_id)?, code).await
     }
 
     /// Whether our server can bring Discord servers over; see [`crate::discord_bridge`].

@@ -1524,6 +1524,8 @@ pub struct LinkedRoom {
     pub joined: bool,
     /// Joining takes a knock its admins accept.
     pub knock: bool,
+    /// We've asked to join already, and they haven't answered.
+    pub knocked: bool,
 }
 
 impl From<miscord_core::session::LinkedRoom> for LinkedRoom {
@@ -1537,6 +1539,7 @@ impl From<miscord_core::session::LinkedRoom> for LinkedRoom {
             space: r.space,
             joined: r.joined,
             knock: r.knock,
+            knocked: r.knocked,
         }
     }
 }

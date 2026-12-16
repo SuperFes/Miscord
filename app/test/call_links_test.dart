@@ -43,4 +43,45 @@ void main() {
     await tester.pump();
     expect(ended, ['abc123def456']);
   });
+
+  testWidgets('the links still going come back, rather than another being made', (tester) async {
+    final made = <int>[];
+    final ended = <String>[];
+    CallLink link(String code) => CallLink(
+      url: 'https://rtc.example.org/call/#$code',
+      code: code,
+      expiresAt: BigInt.from(DateTime(2030).millisecondsSinceEpoch),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: CallLinkDialog(
+            channelName: 'Lounge',
+            existing: () async => [link('first'), link('second')],
+            create: (hours) async {
+              made.add(hours);
+              return link('third');
+            },
+            end: (code) async => ended.add(code),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('https://rtc.example.org/call/#first'), findsOneWidget);
+    expect(find.text('https://rtc.example.org/call/#second'), findsOneWidget);
+    expect(find.text('Make a link'), findsNothing);
+    await tester.tap(find.text('End').first);
+    await tester.pump();
+    expect(ended, ['first']);
+    expect(find.text('https://rtc.example.org/call/#first'), findsNothing);
+    await tester.tap(find.text('Make another'));
+    await tester.pump();
+    await tester.tap(find.text('Make a link'));
+    await tester.pump();
+    expect(made, [24]);
+    expect(find.text('https://rtc.example.org/call/#third'), findsOneWidget);
+    expect(find.text('https://rtc.example.org/call/#second'), findsOneWidget);
+  });
 }

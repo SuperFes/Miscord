@@ -1935,7 +1935,20 @@ class _HomeScreenState extends State<HomeScreen> {
     _openAt(joining.room, eventId: joining.event);
   }
 
+  /// Links being looked up or joined: clicked again meanwhile, the one
+  /// going is enough.
+  final _openingLinks = <String>{};
+
   Future<void> _openLinkedRoom(MatrixLink link) async {
+    if (!_openingLinks.add(link.id)) return;
+    try {
+      await _openLinkedRoomOnce(link);
+    } finally {
+      _openingLinks.remove(link.id);
+    }
+  }
+
+  Future<void> _openLinkedRoomOnce(MatrixLink link) async {
     final LinkedRoom room;
     try {
       room = await widget.client.linkedRoom(room: link.id, via: link.via);

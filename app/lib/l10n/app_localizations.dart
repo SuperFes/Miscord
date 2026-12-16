@@ -15100,6 +15100,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Pre-release'**
   String get preRelease;
+
+  /// A message held to send later is going out at this moment, so it cannot be cancelled or sent again.
+  ///
+  /// In en, this message translates to:
+  /// **'That message is being sent now.'**
+  String get coreThatMessageIsBeingSentNow;
+
+  /// In lib/src/widgets/linked_room_dialog.dart. On a disabled button: we already asked to join this server or room, and its admins have not answered yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked, waiting for an answer'**
+  String get askedWaitingForAnAnswer;
+
+  /// In lib/src/screens/discover_screen.dart. On a disabled button: we already asked to join this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked'**
+  String get askedShort;
+
+  /// In lib/src/widgets/call_link_dialog.dart. Button: make one more call link beside those still going.
+  ///
+  /// In en, this message translates to:
+  /// **'Make another'**
+  String get makeAnother;
+
+  /// In lib/src/widgets/call_link_dialog.dart. Button beside one call link: stop it working.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get endIt;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

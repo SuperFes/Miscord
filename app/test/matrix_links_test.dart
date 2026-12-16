@@ -59,6 +59,7 @@ class _LinkingClient extends FakeClient {
       space: false,
       joined: false,
       knock: false,
+      knocked: false,
     );
   }
 

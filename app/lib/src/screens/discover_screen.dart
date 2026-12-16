@@ -90,6 +90,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     _homeserver = memory.homeserver;
     _search.text = memory.term;
     _joining.addAll(memory.asked);
+    // Asked from here before, or from another device: as sync tells.
+    try {
+      for (final id in widget.client.knockedRooms()) {
+        _joining.putIfAbsent(id, () => JoinState.asked);
+      }
+    } catch (e) {
+      debugPrint('discover: $e');
+    }
     if (memory.isFresh) {
       _servers.addAll(memory.servers);
       _next = memory.next;
@@ -463,7 +471,7 @@ class ServerCard extends StatelessWidget {
       JoinState.asked => TextButton(
         onPressed: null,
         style: TextButton.styleFrom(minimumSize: size),
-        child: Text('Asked', style: TextStyle(color: c.textMuted)),
+        child: Text(words.askedShort, style: TextStyle(color: c.textMuted)),
       ),
       null => FilledButton(
         onPressed: onJoin,

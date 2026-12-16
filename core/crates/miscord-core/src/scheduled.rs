@@ -104,6 +104,22 @@ pub struct Held {
     messages: Mutex<Vec<HeldMessage>>,
     changed: tokio::sync::Notify,
     running: std::sync::atomic::AtomicBool,
+    /// Ones being sent right now: by the loop as they came due, or by
+    /// Send now. Kept on disk until they've gone, so a crash meanwhile
+    /// loses nothing.
+    sending: Mutex<std::collections::HashSet<String>>,
+}
+
+/// A held message claimed for sending; let go when dropped.
+struct Sending<'a> {
+    held: &'a Held,
+    id: String,
+}
+
+impl Drop for Sending<'_> {
+    fn drop(&mut self) {
+        self.held.sending.lock().unwrap().remove(&self.id);
+    }
 }
 
 impl Held {
@@ -115,6 +131,7 @@ impl Held {
             messages: Mutex::new(messages),
             changed: tokio::sync::Notify::new(),
             running: std::sync::atomic::AtomicBool::new(false),
+            sending: Mutex::default(),
         }
     }
 
@@ -154,6 +171,18 @@ impl Held {
         held
     }
 
+    /// Claims a message for sending, unless it's being sent already.
+    fn claim(&self, id: &str) -> Option<Sending<'_>> {
+        self.sending.lock().unwrap().insert(id.to_owned()).then(|| Sending {
+            held: self,
+            id: id.to_owned(),
+        })
+    }
+
+    fn is_sending(&self, id: &str) -> bool {
+        self.sending.lock().unwrap().contains(id)
+    }
+
     fn take(&self, id: &str) -> Option<HeldMessage> {
         self.edit(|m| m.iter().position(|h| h.id == id).map(|i| m.remove(i)))
     }
@@ -171,6 +200,10 @@ impl Held {
                 let now = now_ms();
                 let due: Vec<HeldMessage> = held.list().into_iter().filter(|h| h.send_at_ms <= now).collect();
                 for message in due {
+                    // Send now has it.
+                    let Some(_claim) = held.claim(&message.id) else {
+                        continue;
+                    };
                     match send_held(&client, &message).await {
                         Ok(()) => {
                             held.take(&message.id);
@@ -428,6 +461,10 @@ async fn content_of(client: &Client, held: &Held, id: &str) -> Result<(String, O
     Ok((room, content))
 }
 
+fn sending() -> Error {
+    Error::Invalid("That message is being sent now.".into())
+}
+
 fn gone() -> Error {
     Error::Invalid("That message has already been sent or cancelled.".into())
 }
@@ -435,6 +472,9 @@ fn gone() -> Error {
 /// Don't send it.
 pub async fn cancel(client: &Client, held: &Held, id: &str) -> Result<()> {
     if id.starts_with(HELD) {
+        if held.is_sending(id) {
+            return Err(sending());
+        }
         return held.take(id).map(|_| ()).ok_or_else(gone);
     }
     update(client, id, "cancel").await
@@ -444,6 +484,8 @@ pub async fn cancel(client: &Client, held: &Held, id: &str) -> Result<()> {
 pub async fn send_now(client: &Client, held: &Held, id: &str) -> Result<()> {
     if id.starts_with(HELD) {
         let message = held.list().into_iter().find(|h| h.id == id).ok_or_else(gone)?;
+        // Going out already, as it came due: once is enough.
+        let _claim = held.claim(id).ok_or_else(sending)?;
         return match send_held(client, &message).await {
             Ok(()) => held.take(id).map(|_| ()).ok_or_else(gone),
             Err(SendFailure::Retry(e) | SendFailure::Drop(e)) => Err(Error::Timeline(e)),
@@ -525,6 +567,20 @@ mod tests {
             "the server returned an error: [403 / M_FORBIDDEN] Sending delayed events is disabled on this homeserver"
         ));
         assert!(!disabled_message("the server returned an error: [403 / M_FORBIDDEN] You don't have permission to post"));
+    }
+
+    #[test]
+    fn a_held_message_is_sent_once_at_a_time() {
+        let dir = std::env::temp_dir().join(format!("miscord-held-{}", new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let held = Held::load(&dir);
+        let message = held.add("!r:x", MESSAGE, 0, json!({"body": "hi"}));
+        let claim = held.claim(&message.id).unwrap();
+        assert!(held.claim(&message.id).is_none());
+        assert!(held.is_sending(&message.id));
+        drop(claim);
+        assert!(held.claim(&message.id).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

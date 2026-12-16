@@ -1857,10 +1857,18 @@ impl MiscordClient {
         Ok(CallLink { url: link.url, code: link.code, expires_at: link.expires_at })
     }
 
-    /// Ends a call link we made.
-    pub async fn end_call_link(&self, code: String) -> anyhow::Result<()> {
+    /// The call links we made for a room that are still going, here or
+    /// on another of our devices, oldest first.
+    pub async fn call_links(&self, room_id: String) -> anyhow::Result<Vec<CallLink>> {
         let session = self.session.clone();
-        Ok(on_runtime(async move { session.end_call_link(&code).await }).await?)
+        let links = on_runtime(async move { session.call_links(&room_id).await }).await?;
+        Ok(links.into_iter().map(|l| CallLink { url: l.url, code: l.code, expires_at: l.expires_at }).collect())
+    }
+
+    /// Ends a call link we made for a room.
+    pub async fn end_call_link(&self, room_id: String, code: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.end_call_link(&room_id, &code).await }).await?)
     }
 
     /// Whether our server can bring Discord servers over.
@@ -2010,6 +2018,12 @@ impl MiscordClient {
     }
 
     /// What a link to a room or alias leads to, joined or not.
+    /// The rooms we've asked to join and are waiting on.
+    #[frb(sync)]
+    pub fn knocked_rooms(&self) -> Vec<String> {
+        self.session.knocked_rooms()
+    }
+
     pub async fn linked_room(&self, room: String, via: Vec<String>) -> anyhow::Result<LinkedRoom> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.linked_room(&room, &via).await }).await?.into())

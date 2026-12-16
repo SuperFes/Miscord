@@ -974,6 +974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
+  List<CallLink> dco_decode_list_call_link(dynamic raw);
+
+  @protected
   List<CallParticipant> dco_decode_list_call_participant(dynamic raw);
 
   @protected
@@ -2755,6 +2758,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
+
+  @protected
+  List<CallLink> sse_decode_list_call_link(SseDeserializer deserializer);
 
   @protected
   List<CallParticipant> sse_decode_list_call_participant(
@@ -4925,6 +4931,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_call_link(List<CallLink> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_call_participant(

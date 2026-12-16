@@ -9524,4 +9524,19 @@ class LEn extends L {
 
   @override
   String get preRelease => 'Pre-release';
+
+  @override
+  String get coreThatMessageIsBeingSentNow => 'That message is being sent now.';
+
+  @override
+  String get askedWaitingForAnAnswer => 'Asked, waiting for an answer';
+
+  @override
+  String get askedShort => 'Asked';
+
+  @override
+  String get makeAnother => 'Make another';
+
+  @override
+  String get endIt => 'End';
 }

@@ -7480,8 +7480,24 @@ async fn call_links_let_guests_in() {
     .expect("the guest in the call");
     assert_eq!(named.name.as_deref(), Some("Sam (guest)"));
 
-    session.end_call_link(&code).await.unwrap();
-    assert_eq!(join(code).await.status(), 404, "an ended link lets nobody in");
+    // Kept, so asking again finds it rather than making another.
+    tokio::time::timeout(WAIT, async {
+        while session.call_links(open.as_str()).await.unwrap().iter().all(|l| l.code != code) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the link kept in the room's account data");
+
+    session.end_call_link(open.as_str(), &code).await.unwrap();
+    assert_eq!(join(code.clone()).await.status(), 404, "an ended link lets nobody in");
+    tokio::time::timeout(WAIT, async {
+        while session.call_links(open.as_str()).await.unwrap().iter().any(|l| l.code == code) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("an ended link no longer kept");
 }
 
 /// An account's data goes to another account through an export: its

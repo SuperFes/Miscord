@@ -279,6 +279,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool reset,
   });
 
+  /// The call links we made for a room that are still going, here or
+  /// on another of our devices, oldest first.
+  Future<List<CallLink>> callLinks({required String roomId});
+
   /// Whether our server can bring Discord servers over.
   Future<bool> canBringOverDiscord();
 
@@ -499,8 +503,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String counter,
   });
 
-  /// Ends a call link we made.
-  Future<void> endCallLink({required String code});
+  /// Ends a call link we made for a room.
+  Future<void> endCallLink({required String roomId, required String code});
 
   /// Writes this account's data to `path`, locked with `passphrase`; with
   /// `keys`, the keys to its encrypted messages too.
@@ -648,6 +652,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Asks to join a server that takes knocks.
   Future<void> knock({required String space, required List<String> via});
 
+  /// What a link to a room or alias leads to, joined or not.
+  /// The rooms we've asked to join and are waiting on.
+  List<String> knockedRooms();
+
   /// Leaves the call we're in.
   Future<void> leaveCall();
 
@@ -674,7 +682,6 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The accounts `user_id` is shown linked to.
   Future<List<String>> linkedAccounts({required String userId});
 
-  /// What a link to a room or alias leads to, joined or not.
   Future<LinkedRoom> linkedRoom({
     required String room,
     required List<String> via,

@@ -93,8 +93,15 @@ class LinkedRoomDialog extends StatelessWidget {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
         FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(room.knock ? context.l.askToJoin : 'Join ${room.space ? 'server' : 'room'}'),
+          // Asked already: once is enough, until they answer.
+          onPressed: room.knocked && !room.joined ? null : () => Navigator.pop(context, true),
+          child: Text(
+            room.knocked && !room.joined
+                ? context.l.askedWaitingForAnAnswer
+                : room.knock
+                ? context.l.askToJoin
+                : 'Join ${room.space ? 'server' : 'room'}',
+          ),
         ),
       ],
     );

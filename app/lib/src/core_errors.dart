@@ -20,6 +20,7 @@ const Map<String, String Function(L)> coreErrors = {
   'Start connecting Last.fm again': _coreStartConnectingLastFmAgain,
   'That isn\'t a Miscord export.': _coreThatIsntAMiscordExport,
   'That message has already been sent or cancelled.': _coreThatMessageHasAlreadyBeenSent,
+  'That message is being sent now.': _coreThatMessageIsBeingSentNow,
   'That message is empty.': _coreThatMessageIsEmpty,
   'That passphrase doesn\'t open this export.': _coreThatPassphraseDoesntOpenThisExport,
   'That poll hasn\'t been sent yet.': _coreThatPollHasntBeenSentYet,
@@ -94,6 +95,7 @@ String _coreThatIsntAMiscordExport(L l) => l.coreThatIsntAMiscordExport;
 String _coreThatIsntARoomsLink(L l) => l.coreThatIsntARoomsLink;
 String _coreThatLevel(L l) => l.coreThatLevel;
 String _coreThatMessageHasAlreadyBeenSent(L l) => l.coreThatMessageHasAlreadyBeenSent;
+String _coreThatMessageIsBeingSentNow(L l) => l.coreThatMessageIsBeingSentNow;
 String _coreThatMessageIsEmpty(L l) => l.coreThatMessageIsEmpty;
 String _coreThatPassphraseDoesntOpenThisExport(L l) => l.coreThatPassphraseDoesntOpenThisExport;
 String _coreThatPollHasntBeenSentYet(L l) => l.coreThatPollHasntBeenSentYet;

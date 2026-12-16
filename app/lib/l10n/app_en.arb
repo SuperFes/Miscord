@@ -12626,5 +12626,25 @@
   "preRelease": "Pre-release",
   "@preRelease": {
     "description": "In lib/src/timeline/code_cards.dart. A release marked as not yet stable."
+  },
+  "coreThatMessageIsBeingSentNow": "That message is being sent now.",
+  "@coreThatMessageIsBeingSentNow": {
+    "description": "A message held to send later is going out at this moment, so it cannot be cancelled or sent again."
+  },
+  "askedWaitingForAnAnswer": "Asked, waiting for an answer",
+  "@askedWaitingForAnAnswer": {
+    "description": "In lib/src/widgets/linked_room_dialog.dart. On a disabled button: we already asked to join this server or room, and its admins have not answered yet."
+  },
+  "askedShort": "Asked",
+  "@askedShort": {
+    "description": "In lib/src/screens/discover_screen.dart. On a disabled button: we already asked to join this server."
+  },
+  "makeAnother": "Make another",
+  "@makeAnother": {
+    "description": "In lib/src/widgets/call_link_dialog.dart. Button: make one more call link beside those still going."
+  },
+  "endIt": "End",
+  "@endIt": {
+    "description": "In lib/src/widgets/call_link_dialog.dart. Button beside one call link: stop it working."
   }
 }
