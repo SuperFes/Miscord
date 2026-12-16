@@ -41,7 +41,14 @@ void main() {
       expect(payloadAccount(encodeTarget(_n('!a'))), Accounts.first);
       expect(payloadAccount('!a\n\$e\n'), Accounts.first, reason: 'from before there could be more');
 
-      const call = IncomingCall(roomId: '!a', eventId: r'$r', caller: '@kai:example.org', vip: false, untilMs: 5);
+      const call = IncomingCall(
+        roomId: '!a',
+        eventId: r'$r',
+        caller: '@kai:example.org',
+        vip: false,
+        untilMs: 5,
+        video: false,
+      );
       final ring = encodeRing(call, account: 'b2');
       expect(decodeRing(ring)?.roomId, '!a');
       expect(payloadAccount(ring), 'b2');
@@ -121,7 +128,7 @@ void main() {
           closedDirectMessages: [],
           pinnedDms: [],
           friends: [],
-invites: [],
+          invites: [],
         ),
       ),
       Waiting.none,

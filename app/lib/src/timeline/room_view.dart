@@ -1427,98 +1427,133 @@ class RoomHeader extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),
       ),
-      child: Row(
-        children: [
-          if (onBack != null)
-            IconButton(
-              tooltip: context.l.back,
-              onPressed: onBack,
-              icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
-            ),
-          if (name != null) ...[
-            Icon(icon ?? Icons.tag_rounded, color: c.textFaint, size: 22),
-            const SizedBox(width: 6),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
-                  // The name first, cut short only when it alone won't fit;
-                  // the topic gets whatever is left.
-                  return Row(
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: (box.maxWidth - (hasSubtitle ? 24 : 0)).clamp(0, double.infinity),
-                        ),
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+      child: LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth, name, subtitle)),
+    );
+  }
+
+  /// Threads, pins and the room's activity, which go under More when the
+  /// header's narrow (a phone), as Discord's app has them.
+  List<({IconData icon, String label, bool open, VoidCallback onPressed})> _panels(BuildContext context) => [
+    if (onToggleThreads case final toggle?)
+      (icon: threadIcon, label: context.l.threads, open: threadsOpen, onPressed: toggle),
+    if (onTogglePins case final toggle?)
+      (icon: pinIcon, label: context.l.pinnedMessages, open: pinsOpen, onPressed: toggle),
+    if (onToggleActivity case final toggle?)
+      (icon: roomActivityIcon, label: context.l.roomActivity, open: activityOpen, onPressed: toggle),
+  ];
+
+  Widget _row(BuildContext context, double width, String? name, String? subtitle) {
+    final c = context.colors;
+    final panels = _panels(context);
+    // Room for the name beside every button, or not.
+    final buttons = panels.length + (onToggleMembers != null ? 1 : 0) + actions.length + (onBack != null ? 1 : 0);
+    final narrow = panels.length > 1 && width - buttons * 48 < 140;
+    return Row(
+      children: [
+        if (onBack != null)
+          IconButton(
+            tooltip: context.l.back,
+            onPressed: onBack,
+            icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
+          ),
+        if (name != null) ...[
+          Icon(icon ?? Icons.tag_rounded, color: c.textFaint, size: 22),
+          const SizedBox(width: 6),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
+                // The name first, cut short only when it alone won't fit;
+                // the topic gets whatever is left.
+                return Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: (box.maxWidth - (hasSubtitle ? 24 : 0)).clamp(0, double.infinity),
+                      ),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+                      ),
+                    ),
+                    if (hasSubtitle) ...[
+                      Container(
+                        width: 4,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(color: c.textFaint, shape: BoxShape.circle),
+                      ),
+                      Expanded(
+                        child: Tooltip(
+                          message: subtitle,
+                          waitDuration: const Duration(milliseconds: 600),
+                          child: Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.textMuted, fontSize: 14),
+                          ),
                         ),
                       ),
-                      if (hasSubtitle) ...[
-                        Container(
-                          width: 4,
-                          height: 4,
-                          margin: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(color: c.textFaint, shape: BoxShape.circle),
-                        ),
-                        Expanded(
-                          child: Tooltip(
-                            message: subtitle,
-                            waitDuration: const Duration(milliseconds: 600),
-                            child: Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: c.textMuted, fontSize: 14),
-                            ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+          if (narrow)
+            PopupMenuButton<VoidCallback>(
+              tooltip: context.l.more,
+              color: c.elevated,
+              icon: Icon(Icons.more_vert_rounded, size: 22, color: panels.any((p) => p.open) ? c.text : c.textMuted),
+              onSelected: (toggle) => toggle(),
+              itemBuilder: (context) => [
+                for (final p in panels)
+                  PopupMenuItem(
+                    value: p.onPressed,
+                    child: Row(
+                      children: [
+                        Icon(p.icon, size: 20, color: p.open ? c.text : c.textMuted),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            p.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.text),
                           ),
                         ),
                       ],
-                    ],
-                  );
-                },
+                    ),
+                  ),
+              ],
+            )
+          else
+            for (final p in panels)
+              IconButton(
+                tooltip: p.label,
+                onPressed: p.onPressed,
+                icon: Icon(p.icon, size: 22, color: p.open ? c.text : c.textMuted),
+              ),
+          if (onToggleMembers != null)
+            IconButton(
+              tooltip: switch ((profileToggle, membersOpen)) {
+                (true, true) => context.l.hideUserProfile,
+                (true, false) => context.l.showUserProfile,
+                (false, true) => context.l.hideMemberList,
+                (false, false) => context.l.showMemberList,
+              },
+              onPressed: onToggleMembers,
+              icon: Icon(
+                profileToggle ? Icons.account_circle_rounded : Icons.people_alt_rounded,
+                size: 22,
+                color: membersOpen ? c.text : c.textMuted,
               ),
             ),
-            if (onToggleThreads != null)
-              IconButton(
-                tooltip: context.l.threads,
-                onPressed: onToggleThreads,
-                icon: Icon(threadIcon, size: 22, color: threadsOpen ? c.text : c.textMuted),
-              ),
-            if (onTogglePins != null)
-              IconButton(
-                tooltip: context.l.pinnedMessages,
-                onPressed: onTogglePins,
-                icon: Icon(pinIcon, size: 22, color: pinsOpen ? c.text : c.textMuted),
-              ),
-            if (onToggleActivity != null)
-              IconButton(
-                tooltip: context.l.roomActivity,
-                onPressed: onToggleActivity,
-                icon: Icon(roomActivityIcon, size: 22, color: activityOpen ? c.text : c.textMuted),
-              ),
-            if (onToggleMembers != null)
-              IconButton(
-                tooltip: switch ((profileToggle, membersOpen)) {
-                  (true, true) => context.l.hideUserProfile,
-                  (true, false) => context.l.showUserProfile,
-                  (false, true) => context.l.hideMemberList,
-                  (false, false) => context.l.showMemberList,
-                },
-                onPressed: onToggleMembers,
-                icon: Icon(
-                  profileToggle ? Icons.account_circle_rounded : Icons.people_alt_rounded,
-                  size: 22,
-                  color: membersOpen ? c.text : c.textMuted,
-                ),
-              ),
-            ...actions,
-          ],
+          ...actions,
         ],
-      ),
+      ],
     );
   }
 }

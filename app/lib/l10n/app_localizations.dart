@@ -15130,6 +15130,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'End'**
   String get endIt;
+
+  /// In lib/src/widgets/voice_widgets.dart. Tooltip on the camera button in a DM header.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a video call'**
+  String get startAVideoCall;
+
+  /// In lib/src/widgets/voice_widgets.dart. Tooltip on the camera button in a DM header while a call is going.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with video'**
+  String get joinWithVideo;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call…'**
+  String get incomingVideoCall;
+
+  /// In lib/src/widgets/voice_widgets.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call in {where}…'**
+  String incomingVideoCallIn(Object where);
+
+  /// In lib/src/widgets/voice_widgets.dart. Answer a call with your camera on.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept with video'**
+  String get acceptWithVideo;
+
+  /// In lib/src/widgets/voice_widgets.dart. Answer a video call with your camera off.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept without video'**
+  String get acceptWithoutVideo;
+
+  /// In lib/src/notifications.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call'**
+  String get incomingVideoCall2;
+
+  /// In lib/src/notifications.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call in {place}'**
+  String incomingVideoCallIn2(Object place);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -611,13 +611,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   });
 
   /// Joins the call in `room_id`, leaving any other first, and streams
-  /// its state until it ends.
+  /// its state until it ends. `video` says we mean to see each other: a
+  /// DM's ring tells the others it's a video call.
   Stream<CallState> joinCall({
     required String roomId,
     required VoiceSettings settings,
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    required bool video,
   });
 
   /// Joins the room `room_id` was upgraded to; returns its ID.

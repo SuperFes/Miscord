@@ -4791,6 +4791,7 @@ async fn a_dm_call_rings_the_other_person() {
     let call = a.join_call(&dm).await.unwrap();
     tokio::time::timeout(WAIT, rings.wait_for(ringing)).await.expect("bob's phone rings").unwrap();
     assert!(rings.borrow()[&dm].event_id.is_some(), "the newer form, which can be declined");
+    assert!(!rings.borrow()[&dm].video, "a voice call");
     b.decline_call(&dm).await.unwrap();
     assert!(!rings.borrow().contains_key(&dm));
     tokio::time::sleep(Duration::from_secs(2)).await;
@@ -4807,8 +4808,9 @@ async fn a_dm_call_rings_the_other_person() {
     .expect("the first call's over");
     // The declined ring's quiet runs out with its lifetime.
     tokio::time::sleep(Duration::from_secs(30)).await;
-    let call = a.join_call(&dm).await.unwrap();
+    let call = a.join_call_for(&dm, true).await.unwrap();
     tokio::time::timeout(WAIT, rings.wait_for(ringing)).await.expect("rings again").unwrap();
+    assert!(rings.borrow()[&dm].video, "a video call says so");
     let answered = b.join_call(&dm).await.unwrap();
     assert!(!rings.borrow().contains_key(&dm));
     answered.leave().await.unwrap();

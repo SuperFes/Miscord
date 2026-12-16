@@ -1316,7 +1316,7 @@ void main() {
         );
       });
       testWidgets('mentions', (t) => check(t, room: null, then: (t) => t.tap(find.text('Mentions'))));
-      testWidgets('threads', (t) => check(t, then: (t) => t.tap(find.byTooltip('Threads'))));
+      testWidgets('threads', (t) => check(t, then: _openThreads));
     });
   }
 
@@ -2042,8 +2042,8 @@ void main() {
       const Size(400, 860),
       'thread_phone.png',
       then: (t) async {
-        await t.tap(find.byTooltip('Threads'));
-        await t.pumpAndSettle();
+        await _openThreads(t);
+        await t.pump(const Duration(seconds: 1));
         await t.tap(find.text('New server icon draft, thoughts?'));
       },
       capture: find.byType(ThreadPanel),
@@ -2290,7 +2290,9 @@ void main() {
 
   testWidgets('phone: someone calling, over the DMs', (tester) async {
     final client = FakeClient()
-      ..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org', vip: false, untilMs: 0)];
+      ..rings = const [
+        IncomingCall(roomId: '!dm2', caller: '@jonas:example.org', vip: false, untilMs: 0, video: false),
+      ];
     await _render(tester, const Size(400, 860), 'call_incoming_phone.png', server: null, room: null, client: client);
   });
 
@@ -2695,6 +2697,7 @@ class _NoVoice implements VoiceBackend {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    bool video = false,
   }) => const Stream.empty();
 
   @override
@@ -2876,4 +2879,21 @@ Future<void> _joinVoice(WidgetTester tester) async {
   }
   await tester.tap(find.widgetWithText(FilledButton, 'Join voice'));
   await tester.pump();
+}
+
+/// The header's Threads: its own button, or under More on a narrow phone.
+Future<void> _openThreads(WidgetTester t) async {
+  final button = find.byTooltip('Threads');
+  if (button.evaluate().isNotEmpty) return t.tap(button);
+  await t.tap(find.byTooltip('More'));
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 500));
+  // Pressed, not just touched, and the menu given its time to close.
+  final item = find.ancestor(of: find.text('Threads'), matching: find.byType(PopupMenuItem<VoidCallback>)).first;
+  final press = await t.startGesture(t.getCenter(item));
+  await t.pump(const Duration(milliseconds: 50));
+  await press.up();
+  for (var i = 0; i < 5; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
 }

@@ -354,9 +354,22 @@ pub(crate) fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
+/// What a call's for, as MSC4310's `m.call.intent` says: talking, or
+/// seeing each other too, which a DM's ring tells the others.
+pub fn intent(video: bool) -> &'static str {
+    if video { "video" } else { "audio" }
+}
+
 /// Our membership, as Element Call writes it: joined at `created_ts`, and
 /// over `expires` after that.
-fn membership(user: &UserId, device: &str, foci: &[String], created_ts: u64, expires: Duration) -> Value {
+fn membership(
+    user: &UserId,
+    device: &str,
+    foci: &[String],
+    created_ts: u64,
+    expires: Duration,
+    video: bool,
+) -> Value {
     let foci: Vec<Value> = foci.iter().map(|url| json!({ "type": "livekit", "livekit_service_url": url })).collect();
     json!({
         "application": "m.call",
@@ -366,7 +379,7 @@ fn membership(user: &UserId, device: &str, foci: &[String], created_ts: u64, exp
         "membershipID": identity(user.as_str(), device),
         "created_ts": created_ts,
         "expires": expires.as_millis() as u64,
-        "m.call.intent": "audio",
+        "m.call.intent": intent(video),
         "focus_active": { "type": "livekit", "focus_selection": "oldest_membership" },
         "foci_preferred": foci,
     })
@@ -771,11 +784,12 @@ pub async fn decline_ring(room: &Room, rings: &Rings, event_id: &str) -> Result<
 
 /// Rings everyone in `room` for the call our membership `membership`
 /// started: both forms of MSC4075, as Element Call sends them.
-async fn send_ring(room: Room, membership: String) {
+async fn send_ring(room: Room, membership: String, video: bool) {
     let mentions = json!({ "user_ids": [], "room": true });
     let ring = json!({
         "m.mentions": mentions,
         "notification_type": "ring",
+        "m.call.intent": intent(video),
         "m.relates_to": { "rel_type": "m.reference", "event_id": membership },
         "sender_ts": now_ms(),
         "lifetime": RING_LIFETIME_MS,
@@ -785,6 +799,7 @@ async fn send_ring(room: Room, membership: String) {
         "m.mentions": mentions,
         "notify_type": "ring",
         "call_id": "",
+        "m.call.intent": intent(video),
     });
     for (kind, content) in [(RING_EVENT, ring), (OLD_RING_EVENT, old)] {
         if let Err(e) = room.send_raw(kind, content).await {
@@ -806,6 +821,8 @@ pub struct Ring {
     pub call: Option<String>,
     /// When it stops ringing, in ms since the epoch.
     pub until_ms: u64,
+    /// A video call: the caller's camera is on, and ours would be.
+    pub video: bool,
 }
 
 /// The calls ringing us now, by room.
@@ -929,6 +946,7 @@ fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
         event_id,
         call,
         until_ms: until,
+        video: content["m.call.intent"] == "video",
     })
 }
 
@@ -1060,6 +1078,12 @@ pub struct Call {
 impl Call {
     /// Joins the call in `room`, starting it if nobody's in it.
     pub async fn join(room: &Room) -> Result<Self> {
+        Self::join_for(room, false).await
+    }
+
+    /// Joins the call in `room` to talk, or with `video` to see each other
+    /// too: what our membership says, and a DM's ring.
+    pub async fn join_for(room: &Room, video: bool) -> Result<Self> {
         let client = room.client();
         let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
         let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_string();
@@ -1128,7 +1152,7 @@ impl Call {
         };
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
-        let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires))?.cast_unchecked();
+        let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires, video))?.cast_unchecked();
         // A DM's call rings the others when we start it, as Discord does.
         let ring = room.is_direct().await.unwrap_or(false)
             && room.active_room_call_participants().iter().all(|u| *u == user);
@@ -1142,7 +1166,7 @@ impl Call {
         debug!(%room_id, delayed_leave = delay_id.is_some(), "call membership sent");
         IN_CALL.lock().unwrap().push(room_id.to_string());
         if ring {
-            tokio::spawn(send_ring(room.clone(), sent.event_id.to_string()));
+            tokio::spawn(send_ring(room.clone(), sent.event_id.to_string(), video));
         }
         // From here on, a failure takes the membership back: nobody would
         // otherwise, and the others would see us in a call we never reached.
@@ -1216,7 +1240,7 @@ impl Call {
                     loop {
                         tokio::time::sleep(RENEW).await;
                         let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
-                        let content = membership(&user, &device, &foci, created_ts, expires);
+                        let content = membership(&user, &device, &foci, created_ts, expires, video);
                         let sent = match Raw::new(&content) {
                             Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
                             Err(e) => Some(e.into()),
@@ -2086,6 +2110,7 @@ mod tests {
             event_id: call.map(|_| "$ring".into()),
             call: call.map(Into::into),
             until_ms,
+            video: false,
         };
         let until = now_ms() + 30_000;
         rings.ring(ring(until, Some("$call1")));

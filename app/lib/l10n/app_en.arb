@@ -12646,5 +12646,47 @@
   "endIt": "End",
   "@endIt": {
     "description": "In lib/src/widgets/call_link_dialog.dart. Button beside one call link: stop it working."
+  },
+  "startAVideoCall": "Start a video call",
+  "@startAVideoCall": {
+    "description": "In lib/src/widgets/voice_widgets.dart. Tooltip on the camera button in a DM header."
+  },
+  "joinWithVideo": "Join with video",
+  "@joinWithVideo": {
+    "description": "In lib/src/widgets/voice_widgets.dart. Tooltip on the camera button in a DM header while a call is going."
+  },
+  "incomingVideoCall": "Incoming video call…",
+  "@incomingVideoCall": {
+    "description": "In lib/src/widgets/voice_widgets.dart."
+  },
+  "incomingVideoCallIn": "Incoming video call in {where}…",
+  "@incomingVideoCallIn": {
+    "description": "In lib/src/widgets/voice_widgets.dart.",
+    "placeholders": {
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "acceptWithVideo": "Accept with video",
+  "@acceptWithVideo": {
+    "description": "In lib/src/widgets/voice_widgets.dart. Answer a call with your camera on."
+  },
+  "acceptWithoutVideo": "Accept without video",
+  "@acceptWithoutVideo": {
+    "description": "In lib/src/widgets/voice_widgets.dart. Answer a video call with your camera off."
+  },
+  "incomingVideoCall2": "Incoming video call",
+  "@incomingVideoCall2": {
+    "description": "In lib/src/notifications.dart."
+  },
+  "incomingVideoCallIn2": "Incoming video call in {place}",
+  "@incomingVideoCallIn2": {
+    "description": "In lib/src/notifications.dart.",
+    "placeholders": {
+      "place": {
+        "type": "Object"
+      }
+    }
   }
 }

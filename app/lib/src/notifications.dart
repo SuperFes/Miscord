@@ -186,9 +186,10 @@ typedef RingResponse = ({IncomingCall call, RingAction action});
 /// Room IDs start with `!`, so this can't be mistaken for one.
 const _ringPayload = 'ring\n';
 
-/// A ring's payload: room, ring event, caller and when it stops, a line each.
+/// A ring's payload: room, ring event, caller, when it stops, the account
+/// and whether it's a video call, a line each.
 String encodeRing(IncomingCall call, {String account = Accounts.first}) =>
-    '$_ringPayload${[call.roomId, call.eventId ?? '', call.caller, call.untilMs, account].join('\n')}';
+    '$_ringPayload${[call.roomId, call.eventId ?? '', call.caller, call.untilMs, account, call.video ? 'video' : ''].join('\n')}';
 
 IncomingCall? decodeRing(String? payload) {
   if (payload == null || !payload.startsWith(_ringPayload)) return null;
@@ -202,6 +203,8 @@ IncomingCall? decodeRing(String? payload) {
     caller: parts[2],
     vip: false,
     untilMs: until,
+    // Before video calls, a payload ended with the account.
+    video: parts.length > 5 && parts[5] == 'video',
   );
 }
 
@@ -797,7 +800,12 @@ class SystemNotifier implements Notifier {
         ],
       ),
     );
-    final where = place == null || place == callerName ? words.incomingCall2 : words.incomingCallIn2(place);
+    final where = switch ((place == null || place == callerName, call.video)) {
+      (true, false) => words.incomingCall2,
+      (true, true) => words.incomingVideoCall2,
+      (false, false) => words.incomingCallIn2(place!),
+      (false, true) => words.incomingVideoCallIn2(place!),
+    };
     await _plugin.show(
       id: ringNotificationId(call.roomId, account: account),
       title: !Platform.isAndroid && label != null ? '$callerName · $label' : callerName,

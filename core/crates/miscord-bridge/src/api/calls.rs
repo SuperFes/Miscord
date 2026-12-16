@@ -40,6 +40,8 @@ pub struct IncomingCall {
     pub until_ms: i64,
     /// From a VIP, or in a VIP's conversation: it rings through quiet hours.
     pub vip: bool,
+    /// A video call: the caller's camera is on.
+    pub video: bool,
 }
 
 impl IncomingCall {
@@ -57,6 +59,7 @@ impl From<&miscord_core::calls::Ring> for IncomingCall {
             event_id: r.event_id.clone(),
             until_ms: r.until_ms as i64,
             vip: false,
+            video: r.video,
         }
     }
 }
@@ -527,6 +530,7 @@ fn pump() -> tokio::task::JoinHandle<()> {
 
 /// Joins the call in `room_id` and starts its sound, as `settings` and the
 /// rest ask; its state goes to `sink`.
+#[allow(clippy::too_many_arguments)]
 async fn connect(
     session: Arc<Session>,
     room_id: &str,
@@ -535,8 +539,9 @@ async fn connect(
     deafened: bool,
     people: HashMap<String, PersonVolume>,
     sink: &StreamSink<CallState>,
+    video: bool,
 ) -> Result<Active, String> {
-    let call = Arc::new(session.join_call(room_id).await.map_err(|e| e.to_string())?);
+    let call = Arc::new(session.join_call_for(room_id, video).await.map_err(|e| e.to_string())?);
     #[cfg(voice)]
     let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
         Ok(audio) => {
@@ -622,7 +627,9 @@ async fn rejoin(lost: Active) {
         if GENERATION.load(Ordering::SeqCst) != generation {
             return;
         }
-        let tried = connect(session.clone(), &room_id, settings.clone(), muted, deafened, people.clone(), &sink).await;
+        // Back in, not ringing anyone again, so what it's for doesn't matter.
+        let tried =
+            connect(session.clone(), &room_id, settings.clone(), muted, deafened, people.clone(), &sink, false).await;
         match tried {
             Ok(active) => {
                 tracing::info!(%room_id, tries, "back in the call");
@@ -719,6 +726,7 @@ impl MiscordClient {
             event_id: call.event_id,
             call: None,
             until_ms: call.until_ms.max(0) as u64,
+            video: call.video,
         });
     }
 
@@ -883,8 +891,10 @@ impl MiscordClient {
     }
 
     /// Joins the call in `room_id`, leaving any other first, and streams
-    /// its state until it ends.
+    /// its state until it ends. `video` says we mean to see each other: a
+    /// DM's ring tells the others it's a video call.
     #[frb(sync)]
+    #[allow(clippy::too_many_arguments)]
     pub fn join_call(
         &self,
         room_id: String,
@@ -892,6 +902,7 @@ impl MiscordClient {
         muted: bool,
         deafened: bool,
         people: Vec<PersonVolume>,
+        video: bool,
         sink: StreamSink<CallState>,
     ) {
         let session = self.session();
@@ -917,7 +928,7 @@ impl MiscordClient {
                 screen: false,
             });
             let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
-            let active = match connect(session, &room_id, settings, muted, deafened, people, &sink).await {
+            let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video).await {
                 Ok(active) => active,
                 Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e)),
             };

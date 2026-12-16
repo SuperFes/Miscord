@@ -109,8 +109,12 @@ class _FakeBackend implements VoiceBackend {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    bool video = false,
   }) {
-    log.add('join $roomId muted=$muted deafened=$deafened people=${people.map((p) => p.userId).join(',')}');
+    log.add(
+      'join $roomId muted=$muted deafened=$deafened people=${people.map((p) => p.userId).join(',')}'
+      '${video ? ' video' : ''}',
+    );
     return (states[roomId] = StreamController<CallState>()).stream;
   }
 
@@ -572,7 +576,7 @@ void main() {
   test('a call ringing us rings until declined, answered, or over, but not over a call', () async {
     final backend = _FakeBackend();
     final voice = Voice(backend, ownId: '@me:x');
-    const ring = IncomingCall(roomId: '!dm', caller: '@kai:x', vip: false, untilMs: 0);
+    const ring = IncomingCall(roomId: '!dm', caller: '@kai:x', vip: false, untilMs: 0, video: false);
     backend.rings.add(const [ring]);
     await pumpEventQueue();
     expect(voice.rings, [ring]);
@@ -590,7 +594,10 @@ void main() {
     expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
 
     // In a call, another rings quietly: the card, no ringtone.
-    backend.rings.add(const [ring, IncomingCall(roomId: '!other', caller: '@lena:x', vip: false, untilMs: 0)]);
+    backend.rings.add(const [
+      ring,
+      IncomingCall(roomId: '!other', caller: '@lena:x', vip: false, untilMs: 0, video: false),
+    ]);
     await pumpEventQueue();
     expect(voice.rings.map((r) => r.roomId), ['!other']);
     expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
@@ -605,7 +612,7 @@ void main() {
     final backend = _FakeBackend();
     final platform = _FakePlatform();
     final voice = Voice(backend, ownId: '@me:x', platform: platform);
-    backend.rings.add(const [IncomingCall(roomId: '!dm', caller: '@kai:x', vip: false, untilMs: 0)]);
+    backend.rings.add(const [IncomingCall(roomId: '!dm', caller: '@kai:x', vip: false, untilMs: 0, video: false)]);
     await pumpEventQueue();
     expect(platform.log, ['ring true']);
     voice.dispose();
@@ -645,6 +652,40 @@ void main() {
     await voice.leave();
     expect(voice.cameraOn, isFalse);
     expect(backend.log, ['stop filming', 'leave']);
+  });
+
+  test('a video call films from the start and sends the camera once it\'s in', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!dm', video: true);
+    await pumpEventQueue();
+    expect(backend.log, contains('join !dm muted=false deafened=false people= video'));
+    expect(backend.log, contains('film null'), reason: 'the picture ready for when we are in');
+    expect(backend.log, isNot(contains('send camera true')), reason: 'not in yet');
+    backend.states['!dm']!.add(_connected('!dm'));
+    await pumpEventQueue();
+    expect(voice.cameraOn, isTrue);
+    expect(backend.log.where((l) => l == 'send camera true'), hasLength(1));
+    expect(backend.log, isNot(contains('stop filming')), reason: 'the camera handed on, never stopped between');
+
+    // A call to talk leaves the camera off.
+    backend.log.clear();
+    await voice.leave();
+    voice.join('!other');
+    backend.states['!other']!.add(_connected('!other'));
+    await pumpEventQueue();
+    expect(voice.cameraOn, isFalse);
+    expect(backend.log, isNot(contains('send camera true')));
+  });
+
+  test('a video call left before it connects lets the camera go', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!dm', video: true);
+    await pumpEventQueue();
+    await voice.leave();
+    expect(backend.log, contains('stop filming'));
+    expect(voice.cameraOn, isFalse);
   });
 
   test('a camera that can\'t be used says why, and stays off', () async {

@@ -258,6 +258,7 @@ abstract interface class VoiceBackend {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    bool video = false,
   });
   Future<void> leave();
 
@@ -378,7 +379,15 @@ class RustVoiceBackend implements VoiceBackend {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
-  }) => client.joinCall(roomId: roomId, settings: settings, muted: muted, deafened: deafened, people: people);
+    bool video = false,
+  }) => client.joinCall(
+    roomId: roomId,
+    settings: settings,
+    muted: muted,
+    deafened: deafened,
+    people: people,
+    video: video,
+  );
 
   @override
   Future<void> leave() => client.leaveCall();
@@ -657,8 +666,9 @@ class Voice extends ChangeNotifier {
   }
 
   /// Joins the call in [roomId], leaving any other; [place] names it for
-  /// the phone's notification.
-  void join(String roomId, {String place = ''}) {
+  /// the phone's notification. With [video], the camera goes on once we're
+  /// in, and a DM rings the others as a video call.
+  void join(String roomId, {String place = '', bool video = false}) {
     if (this.roomId == roomId) return;
     _resume = null;
     // Calls are WebRTC, which no proxy carries: the call server would see
@@ -691,10 +701,17 @@ class Voice extends ChangeNotifier {
     _remember(roomId, place);
     _beat?.cancel();
     _beat = Timer.periodic(_beatEvery, (_) => _remember(roomId, place));
-    unawaited(_connect(roomId, place, ++_joins));
+    _videoOnJoin = video;
+    // Filming already, so the picture's there as soon as we're in: a ring's
+    // preview hands the camera on rather than it stopping and starting.
+    if (video) unawaited(useCamera(#joining));
+    unawaited(_connect(roomId, place, ++_joins, video: video));
   }
 
-  Future<void> _connect(String roomId, String place, int join) async {
+  /// The camera goes on once the call we're joining is connected.
+  bool _videoOnJoin = false;
+
+  Future<void> _connect(String roomId, String place, int join, {bool video = false}) async {
     if (platform case final platform?) {
       // Refused, the call goes on without the microphone: the others are
       // still heard.
@@ -703,7 +720,14 @@ class Voice extends ChangeNotifier {
       platform.started(place);
     }
     _stateSub = _backend
-        .join(roomId, _prefs.settings, muted: _muted, deafened: _deafened, people: _people.values.toList())
+        .join(
+          roomId,
+          _prefs.settings,
+          muted: _muted,
+          deafened: _deafened,
+          people: _people.values.toList(),
+          video: video,
+        )
         .listen(
           (state) {
             // A previous call's goodbye.
@@ -715,6 +739,15 @@ class Voice extends ChangeNotifier {
             // screen kept being captured meanwhile, so nothing's picked
             // again.
             if (state.phase == CallPhase.connected && was == CallPhase.reconnecting) unawaited(_shareAgain());
+            // A video call: the camera on as we're in.
+            if (state.phase == CallPhase.connected && _videoOnJoin) {
+              _videoOnJoin = false;
+              unawaited(setCamera(true).whenComplete(() => releaseCamera(#joining)));
+            }
+            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
+              _videoOnJoin = false;
+              releaseCamera(#joining);
+            }
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
               // It gave up getting back in.
               if (was == CallPhase.reconnecting && state.message == null) {
@@ -803,6 +836,8 @@ class Voice extends ChangeNotifier {
     _state = null;
     // Sharing stops first: on Android, asking the call's service to stop
     // sharing after it's gone would start it again.
+    _videoOnJoin = false;
+    releaseCamera(#joining);
     _cameraOff();
     _screenOff();
     platform?.ended();

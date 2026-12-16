@@ -1,3 +1,5 @@
+import 'call_video.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -841,14 +843,27 @@ class DmCallButton extends StatelessWidget {
     final c = context.colors;
     final ours = voice.roomId == roomId;
     final going = voice.calls[roomId]?.isNotEmpty ?? false;
-    return IconButton(
-      tooltip: ours
-          ? context.l.inThisCall
-          : going
-          ? context.l.joinTheCall
-          : context.l.startACall,
-      onPressed: ours ? null : () => voice.join(roomId, place: name),
-      icon: Icon(Icons.call_rounded, size: 22, color: ours || going ? c.online : c.textMuted),
+    final color = ours || going ? c.online : c.textMuted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: ours
+              ? context.l.inThisCall
+              : going
+              ? context.l.joinTheCall
+              : context.l.startACall,
+          onPressed: ours ? null : () => voice.join(roomId, place: name),
+          icon: Icon(Icons.call_rounded, size: 22, color: color),
+        ),
+        // In the call already, the call's own camera button turns it on.
+        if (!ours)
+          IconButton(
+            tooltip: going ? context.l.joinWithVideo : context.l.startAVideoCall,
+            onPressed: () => voice.join(roomId, place: name, video: true),
+            icon: Icon(Icons.videocam_rounded, size: 22, color: color),
+          ),
+      ],
     );
   }
 }
@@ -863,8 +878,8 @@ class IncomingCallCard extends StatelessWidget {
   /// A call's DM, by name.
   final String Function(String roomId) place;
 
-  /// Answered: joins and opens the call's DM.
-  final ValueChanged<String> onAnswer;
+  /// Answered, with the camera on or not: joins and opens the call's DM.
+  final void Function(String roomId, {bool video}) onAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -900,7 +915,12 @@ class IncomingCallCard extends StatelessWidget {
                         style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        where == name ? context.l.incomingCall : context.l.incomingCallIn(where),
+                        switch ((where == name, ring.video)) {
+                          (true, false) => context.l.incomingCall,
+                          (true, true) => context.l.incomingVideoCall,
+                          (false, false) => context.l.incomingCallIn(where),
+                          (false, true) => context.l.incomingVideoCallIn(where),
+                        },
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.textMuted, fontSize: 13),
@@ -916,17 +936,75 @@ class IncomingCallCard extends StatelessWidget {
                   icon: const Icon(Icons.call_end_rounded),
                 ),
                 const SizedBox(width: 8),
+                // A video call: how we'd look, before answering with it.
+                if (ring.video) ...[
+                  _RingPreview(key: ValueKey(ring.roomId), voice: voice),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: context.l.acceptWithoutVideo,
+                    style: IconButton.styleFrom(backgroundColor: c.online, foregroundColor: Colors.white),
+                    onPressed: () => onAnswer(ring.roomId),
+                    icon: const Icon(Icons.call_rounded),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 IconButton.filled(
-                  tooltip: context.l.accept,
+                  tooltip: ring.video ? context.l.acceptWithVideo : context.l.accept,
                   style: IconButton.styleFrom(backgroundColor: c.online, foregroundColor: Colors.white),
-                  onPressed: () => onAnswer(ring.roomId),
-                  icon: const Icon(Icons.call_rounded),
+                  onPressed: () => onAnswer(ring.roomId, video: ring.video),
+                  icon: Icon(ring.video ? Icons.videocam_rounded : Icons.call_rounded),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Our camera, small, while a video call rings: how we'd look answering
+/// with it. Filming only while it shows; answering with video takes the
+/// camera on from here.
+class _RingPreview extends StatefulWidget {
+  const _RingPreview({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  State<_RingPreview> createState() => _RingPreviewState();
+}
+
+class _RingPreviewState extends State<_RingPreview> {
+  bool _filming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.voice.useCamera(this).then((ok) {
+      if (mounted) setState(() => _filming = ok);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.voice.releaseCamera(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 64,
+        height: 48,
+        color: c.sidebar,
+        child: _filming
+            ? CallVideoView.own(voice: widget.voice)
+            : Icon(Icons.videocam_off_outlined, size: 20, color: c.textMuted),
+      ),
     );
   }
 }

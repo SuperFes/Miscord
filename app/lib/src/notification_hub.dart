@@ -187,7 +187,10 @@ class AccountNotifier implements Notifier {
     if (_hub._waiting.remove(account) case final target?) return target;
     if (_hub._launchTaken) return null;
     final payload = await _hub._launch;
-    if (payload == null || payloadAccount(payload) != account) return null;
+    if (payload == null || payloadAccount(payload) != account) {
+      if (payload != null) debugPrint('notifications: launched for another account');
+      return null;
+    }
     final target = decodeTarget(payload);
     if (target != null) _hub._launchTaken = true;
     return target;

@@ -843,10 +843,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_placeSettled || !_placeLoaded || list == null) return;
     final place = _lastPlace;
     // Nothing to go back to, or something else (a notification) opened first.
+    // A notification's room the list hasn't brought yet goes first.
+    if (_launchTarget != null) return;
     if (place == null || _room != null || _inviteId != null) {
       _settlePlace();
       return;
     }
+    if (_placeGiveUp == null) debugPrint('place: going back to where we were');
     _placeGiveUp ??= Timer(const Duration(seconds: 15), _settlePlace);
     final server = place.server;
     if (server != null) {
@@ -939,7 +942,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (create == null) return;
     unawaited(resumeDelivery().catchError((Object e) => debugPrint('background delivery: $e')));
     final notifier = await create(
-      onOpen: _openTarget,
+      onOpen: _openTapped,
       onMarkRead: (t) => _try(() => widget.client.markRead(roomId: t.room)),
       onReply: (t, text) => _try(() => answerNotification(widget.client, t, replyAction, text)),
       onRing: _onRing,
@@ -949,8 +952,15 @@ class _HomeScreenState extends State<HomeScreen> {
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
     // Shown by a background check while the app was closed.
     (await notifier.showing()).forEach(_notified.shown);
-    _launchTarget = await notifier.launchTarget();
+    // Unless one was tapped since, while this was being asked.
+    final launched = await notifier.launchTarget();
+    _launchTarget ??= launched;
     final launchRing = await notifier.launchRing();
+    // Which notification started us, if one did: a tap that should have
+    // opened its room can be told from the log.
+    if (launched case final t?) {
+      debugPrint('notifications: launched by ${t.room} (event ${t.event != null}, thread ${t.thread != null})');
+    }
     // Rings put up while Miscord was closed ring on in here, with the
     // incoming call's Accept and Decline.
     for (final call in await notifier.ringing()) {
@@ -967,22 +977,50 @@ class _HomeScreenState extends State<HomeScreen> {
   /// list has arrived.
   NotificationTarget? _launchTarget;
 
-  /// The call a ring's Accept answered, joined once the server list has
-  /// arrived.
-  String? _launchAnswer;
+  /// The call a ring's Accept answered, and whether it was a video call,
+  /// joined once the server list has arrived.
+  ({String roomId, bool video})? _launchAnswer;
 
   void _openLaunchRoom() {
     if (_list == null) return;
-    if (_launchAnswer case final roomId?) {
+    if (_launchAnswer case final answer?) {
       _launchAnswer = null;
       _launchTarget = null;
-      _answer(roomId);
+      _answer(answer.roomId, video: answer.video);
       return;
     }
     final target = _launchTarget;
     if (target == null) return;
+    // The list comes in before all its rooms sometimes: the room's waited
+    // for a while, as the last place is, rather than dropped for it.
+    if (!_canOpen(target.room) && !(_launchGaveUp?.isActive == false)) {
+      _launchGaveUp ??= Timer(const Duration(seconds: 15), () {
+        if (!mounted) return;
+        debugPrint('notifications: ${target.room} never came, giving up');
+        _openLaunchRoom();
+        _restorePlace();
+      });
+      return;
+    }
+    _launchGaveUp?.cancel();
+    _launchGaveUp = null;
     _launchTarget = null;
     _openTarget(target);
+  }
+
+  /// Gives up waiting for a notification's room to come in the list.
+  Timer? _launchGaveUp;
+
+  /// Whether the list has [roomId], as a channel, DM, room, server or invite.
+  bool _canOpen(String roomId) =>
+      _knowsRoom(roomId) || _serverById(roomId) != null || (_list?.invites.any((i) => i.roomId == roomId) ?? false);
+
+  /// A notification was tapped: its room opens once the list has it.
+  void _openTapped(NotificationTarget t) {
+    _launchGaveUp?.cancel();
+    _launchGaveUp = null;
+    _launchTarget = t;
+    _openLaunchRoom();
   }
 
   /// A ring's notification, put up while Miscord was closed: Accept joins
@@ -996,7 +1034,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     switch (response.action) {
       case RingAction.answer:
-        _launchAnswer = call.roomId;
+        _launchAnswer = (roomId: call.roomId, video: call.video);
       case RingAction.decline:
         if (call.eventId case final eventId?) {
           _try(() => widget.client.declineRing(roomId: call.roomId, eventId: eventId));
@@ -1527,6 +1565,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _shownThread.dispose();
     _stopIncoming?.call();
     ShareAccounts.off.removeListener(_shareAccountsChanged);
+    _launchGaveUp?.cancel();
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
     readingPositions.removeListener(_positionsChanged);
@@ -1616,9 +1655,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _openRoomById(roomId);
   }
 
-  /// Answers the call ringing in [roomId], and opens its DM.
-  void _answer(String roomId) {
-    _voice.join(roomId, place: _callPlace(roomId));
+  /// Answers the call ringing in [roomId], with the camera on for [video],
+  /// and opens its DM.
+  void _answer(String roomId, {bool video = false}) {
+    _voice.join(roomId, place: _callPlace(roomId), video: video);
     _openCall(roomId);
   }
 
@@ -1812,6 +1852,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openTarget(NotificationTarget t) {
+    debugPrint('notifications: opening ${t.room}${_list == null ? ' before the list' : ''}');
     // From the tray, the window may be hidden; on Wayland it comes forward
     // with the token the notification's click gave.
     unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));

@@ -56,6 +56,7 @@ class _Backend extends Fake implements VoiceBackend {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    bool video = false,
   }) {
     joined.add(roomId);
     return (state = StreamController<CallState>()).stream;

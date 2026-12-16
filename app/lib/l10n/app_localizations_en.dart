@@ -9539,4 +9539,32 @@ class LEn extends L {
 
   @override
   String get endIt => 'End';
+
+  @override
+  String get startAVideoCall => 'Start a video call';
+
+  @override
+  String get joinWithVideo => 'Join with video';
+
+  @override
+  String get incomingVideoCall => 'Incoming video call…';
+
+  @override
+  String incomingVideoCallIn(Object where) {
+    return 'Incoming video call in $where…';
+  }
+
+  @override
+  String get acceptWithVideo => 'Accept with video';
+
+  @override
+  String get acceptWithoutVideo => 'Accept without video';
+
+  @override
+  String get incomingVideoCall2 => 'Incoming video call';
+
+  @override
+  String incomingVideoCallIn2(Object place) {
+    return 'Incoming video call in $place';
+  }
 }

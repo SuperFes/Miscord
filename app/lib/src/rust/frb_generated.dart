@@ -777,6 +777,7 @@ abstract class RustLibApi extends BaseApi {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    required bool video,
   });
 
   Future<String> crateApiClientMiscordClientJoinNewVersion({
@@ -7333,6 +7334,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    required bool video,
   }) {
     final sink = RustStreamSink<CallState>();
     handler.executeSync(
@@ -7348,6 +7350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(muted, serializer);
           sse_encode_bool(deafened, serializer);
           sse_encode_list_person_volume(people, serializer);
+          sse_encode_bool(video, serializer);
           sse_encode_StreamSink_call_state_Sse(sink, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
@@ -7360,7 +7363,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiClientMiscordClientJoinCallConstMeta,
-        argValues: [that, roomId, settings, muted, deafened, people, sink],
+        argValues: [
+          that,
+          roomId,
+          settings,
+          muted,
+          deafened,
+          people,
+          video,
+          sink,
+        ],
         apiImpl: this,
       ),
     );
@@ -7377,6 +7389,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "muted",
           "deafened",
           "people",
+          "video",
           "sink",
         ],
       );
@@ -22280,14 +22293,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   IncomingCall dco_decode_incoming_call(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return IncomingCall(
       roomId: dco_decode_String(arr[0]),
       caller: dco_decode_String(arr[1]),
       eventId: dco_decode_opt_String(arr[2]),
       untilMs: dco_decode_i_64(arr[3]),
       vip: dco_decode_bool(arr[4]),
+      video: dco_decode_bool(arr[5]),
     );
   }
 
@@ -27838,12 +27852,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_eventId = sse_decode_opt_String(deserializer);
     var var_untilMs = sse_decode_i_64(deserializer);
     var var_vip = sse_decode_bool(deserializer);
+    var var_video = sse_decode_bool(deserializer);
     return IncomingCall(
       roomId: var_roomId,
       caller: var_caller,
       eventId: var_eventId,
       untilMs: var_untilMs,
       vip: var_vip,
+      video: var_video,
     );
   }
 
@@ -34459,6 +34475,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.eventId, serializer);
     sse_encode_i_64(self.untilMs, serializer);
     sse_encode_bool(self.vip, serializer);
+    sse_encode_bool(self.video, serializer);
   }
 
   @protected
@@ -38740,13 +38757,15 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Joins the call in `room_id`, leaving any other first, and streams
-  /// its state until it ends.
+  /// its state until it ends. `video` says we mean to see each other: a
+  /// DM's ring tells the others it's a video call.
   Stream<CallState> joinCall({
     required String roomId,
     required VoiceSettings settings,
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    required bool video,
   }) => RustLib.instance.api.crateApiClientMiscordClientJoinCall(
     that: this,
     roomId: roomId,
@@ -38754,6 +38773,7 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     muted: muted,
     deafened: deafened,
     people: people,
+    video: video,
   );
 
   /// Joins the room `room_id` was upgraded to; returns its ID.

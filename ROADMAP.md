@@ -590,7 +590,7 @@ one window on the desktop, and bots with buttons.
 ### Calls everywhere
 - [ ] Windows: video drawn in the window, the camera (Media Foundation)
       and sharing a screen or a window, as Linux and Android have
-- [ ] DM calls that start with the camera on, ringing as video calls,
+- [x] DM calls that start with the camera on, ringing as video calls,
       with the camera's preview before answering
 - [x] Android's camera kept going in the background (a camera-type
       foreground service), as the microphone is

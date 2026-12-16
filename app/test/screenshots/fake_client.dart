@@ -1899,8 +1899,9 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setCallVoiceSettings({required VoiceSettings settings}) async {}
 
-  /// Rooms whose call we joined.
+  /// Rooms whose call we joined, and those of them joined for video.
   final joinedCalls = <String>[];
+  final videoCalls = <String>[];
 
   @override
   Stream<CallState> joinCall({
@@ -1909,8 +1910,10 @@ class FakeClient implements MiscordClient {
     required bool muted,
     required bool deafened,
     required List<PersonVolume> people,
+    required bool video,
   }) {
     joinedCalls.add(roomId);
+    if (video) videoCalls.add(roomId);
     return Stream.value(
       CallState(
         roomId: roomId,

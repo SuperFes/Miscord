@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/clock.dart';
+import 'package:miscord/src/last_place.dart';
+import 'package:miscord/src/timeline/message_list.dart' show ReadingPosition;
 import 'package:miscord/src/notifications.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
@@ -17,9 +19,12 @@ import 'package:miscord/src/timeline/threads.dart';
 import 'screenshots/fake_client.dart';
 
 class _Notifier implements Notifier {
-  _Notifier(this.launch, {this.launched, this.rings = const []});
+  _Notifier(this.launch, {this.launched, this.rings = const [], this.launchDelay = Duration.zero});
 
   final NotificationTarget? launch;
+
+  /// How long the system takes to say which notification launched us.
+  final Duration launchDelay;
   final RingResponse? launched;
   final List<IncomingCall> rings;
   final stopped = <String>[];
@@ -39,7 +44,10 @@ class _Notifier implements Notifier {
   Future<bool> scheduleReminders(List<ScheduledReminder> reminders) async => false;
 
   @override
-  Future<NotificationTarget?> launchTarget() async => launch;
+  Future<NotificationTarget?> launchTarget() async {
+    await Future<void>.delayed(launchDelay);
+    return launch;
+  }
 
   @override
   Future<List<String>> showing() async => const [];
@@ -95,6 +103,25 @@ class _Notifying extends _ReadingClient {
   Stream<List<IncomingCall>> watchRings() => ringing.stream;
 }
 
+/// Brings its DMs first and its servers after, as a list catching up does.
+class _Catching extends FakeClient {
+  final lists = StreamController<ServerList>.broadcast();
+
+  @override
+  Stream<ServerList> watchServers() async* {
+    yield ServerList(
+      servers: const [],
+      orphans: sampleServers.orphans,
+      directMessages: sampleServers.directMessages,
+      closedDirectMessages: sampleServers.closedDirectMessages,
+      pinnedDms: sampleServers.pinnedDms,
+      invites: sampleServers.invites,
+      friends: sampleServers.friends,
+    );
+    yield* lists.stream;
+  }
+}
+
 class _Sending extends FakeTimeline {
   _Sending(this.sent, this.where) : super(const []);
 
@@ -111,6 +138,7 @@ Future<ValueChanged<NotificationTarget>> _home(
   FakeClient? client,
   void Function(ValueChanged<NotificationTarget>? markRead)? markRead,
   _Notifier? notifier,
+  PlaceStore? places,
 }) async {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1;
@@ -124,6 +152,7 @@ Future<ValueChanged<NotificationTarget>> _home(
         media: FixtureMedia(),
         onSessionChanged: () {},
         onLogout: () {},
+        places: places,
         notifications: ({required onOpen, onMarkRead, onReply, onRing}) async {
           open = onOpen;
           markRead?.call(onMarkRead);
@@ -175,16 +204,33 @@ void main() {
   });
 
   test('a ring\'s payload carries its room, event, caller and end, and is no message\'s', () {
-    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', vip: false, untilMs: 1234);
+    const call = IncomingCall(
+      roomId: '!dm1',
+      caller: '@kai:example.org',
+      eventId: r'$ring',
+      vip: false,
+      untilMs: 1234,
+      video: false,
+    );
     expect(decodeRing(encodeRing(call)), call);
-    const old = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', vip: false, untilMs: 1234);
+    const old = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', vip: false, untilMs: 1234, video: false);
     expect(decodeRing(encodeRing(old)), old, reason: 'the older form has no event');
     expect(decodeTarget(encodeRing(call)), isNull);
     expect(decodeRing(encodeTarget(_n())), isNull);
+    const video = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', vip: false, untilMs: 1234, video: true);
+    expect(decodeRing(encodeRing(video)), video, reason: 'a video call answers with the camera on');
+    expect(decodeRing('ring\n!dm1\n\n@kai:example.org\n1234\nb2'), old, reason: 'from before video calls');
     expect(ringNotificationId('!dm1'), isNot(notificationId('!dm1')));
   });
 
-  const ring = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', vip: false, untilMs: 1234);
+  const ring = IncomingCall(
+    roomId: '!dm1',
+    caller: '@kai:example.org',
+    eventId: r'$ring',
+    vip: false,
+    untilMs: 1234,
+    video: false,
+  );
 
   testWidgets('a ring that launched the app rings on in it, in its DM', (tester) async {
     final client = FakeClient();
@@ -243,6 +289,37 @@ void main() {
     expect(client.read, ['!miscord']);
   });
 
+  for (final delay in [Duration.zero, const Duration(milliseconds: 300)]) {
+    testWidgets('a notification that launched the app opens its room, not where we were last '
+        '(the launch told ${delay.inMilliseconds}ms in)', (tester) async {
+      await _home(
+        tester,
+        places: _Places((server: null, room: '!dm1', view: PlaceView.room, chat: true)),
+        notifier: _Notifier((room: '!general', event: r'$msg', thread: null), launchDelay: delay),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+    });
+  }
+
+  testWidgets('a notification that launched the app waits for its room, if the list comes in without it first, '
+      'rather than going where we were last', (tester) async {
+    final client = _Catching();
+    await _home(
+      tester,
+      client: client,
+      places: _Places((server: null, room: '!dm1', view: PlaceView.room, chat: true)),
+      notifier: _Notifier((room: '!general', event: r'$msg', thread: null)),
+    );
+    client.lists.add(sampleServers);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+  });
+
   testWidgets('a thread reply that launched the app opens the thread', (tester) async {
     await _home(tester, launch: (room: '!miscord', event: r'$reply', thread: r'$t1'));
     expect(find.byType(ThreadPanel), findsOneWidget);
@@ -283,6 +360,7 @@ void main() {
       eventId: r'$ring',
       vip: false,
       untilMs: 99999999999999,
+      video: false,
     );
     client.ringing.add(const [call]);
     await tester.pump(const Duration(milliseconds: 200));
@@ -298,4 +376,29 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(const Duration(seconds: 1));
   });
+}
+
+/// Where we were last time, kept in memory.
+class _Places implements PlaceStore {
+  _Places(this.place);
+
+  Place? place;
+
+  @override
+  Future<Place?> load() async => place;
+
+  @override
+  Future<void> save(Place place) async => this.place = place;
+
+  @override
+  Future<Map<String, ReadingPosition>> loadPositions() async => {};
+
+  @override
+  Future<void> savePositions(Map<String, ReadingPosition> positions) async {}
+
+  @override
+  Future<List<String>> loadRecent() async => const [];
+
+  @override
+  Future<void> saveRecent(List<String> recent) async {}
 }

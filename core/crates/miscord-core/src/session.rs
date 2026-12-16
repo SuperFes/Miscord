@@ -1090,9 +1090,15 @@ impl Session {
 
     /// Joins the call in `room_id`: a voice channel's, or a DM's.
     pub async fn join_call(&self, room_id: &str) -> Result<crate::calls::Call> {
+        self.join_call_for(room_id, false).await
+    }
+
+    /// Joins `room_id`'s call to talk, or with `video` to see each other
+    /// too, which a DM's ring tells the others.
+    pub async fn join_call_for(&self, room_id: &str, video: bool) -> Result<crate::calls::Call> {
         // Answering, if it was ringing.
         self.rings.stop(room_id);
-        crate::calls::Call::join(&self.joined_room(room_id)?).await
+        crate::calls::Call::join_for(&self.joined_room(room_id)?, video).await
     }
 
     /// The calls ringing us, by room: now, then every change.

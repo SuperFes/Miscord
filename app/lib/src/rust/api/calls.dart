@@ -297,12 +297,16 @@ class IncomingCall {
   /// From a VIP, or in a VIP's conversation: it rings through quiet hours.
   final bool vip;
 
+  /// A video call: the caller's camera is on.
+  final bool video;
+
   const IncomingCall({
     required this.roomId,
     required this.caller,
     this.eventId,
     required this.untilMs,
     required this.vip,
+    required this.video,
   });
 
   @override
@@ -311,7 +315,8 @@ class IncomingCall {
       caller.hashCode ^
       eventId.hashCode ^
       untilMs.hashCode ^
-      vip.hashCode;
+      vip.hashCode ^
+      video.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -322,7 +327,8 @@ class IncomingCall {
           caller == other.caller &&
           eventId == other.eventId &&
           untilMs == other.untilMs &&
-          vip == other.vip;
+          vip == other.vip &&
+          video == other.video;
 }
 
 /// What the microphone sounds like, for a meter.
