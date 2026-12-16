@@ -25,7 +25,8 @@ import android.os.Looper
  * gets its echo cancellation, and the sound goes to a headset when there
  * is one, otherwise to the speaker, as in Discord. While the screen is
  * shared it's a mediaProjection service too, as Android needs for
- * [ScreenCapture].
+ * [ScreenCapture], and while the camera's filming a camera one, so the
+ * call keeps seeing us with Miscord in the background or the screen off.
  */
 class CallService : Service() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
@@ -64,6 +65,7 @@ class CallService : Service() {
                 ScreenCapture.stop()
                 foreground(sharing = false)
             }
+            ACTION_CAMERA -> foreground(sharing = ScreenCapture.capturing)
             else -> {
                 place = intent?.getStringExtra(EXTRA_PLACE) ?: ""
                 foreground(sharing = ScreenCapture.capturing)
@@ -83,6 +85,20 @@ class CallService : Service() {
             var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
             if (mic) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             if (sharing) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            // Filming in the background likewise needs the camera type,
+            // which Android 14 hands out only while Miscord's in sight, as
+            // when the camera's turned on; refused, the call goes on
+            // without it, and Android takes the camera in the background.
+            val camera = filming && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            if (camera) {
+                try {
+                    startForeground(NOTIFICATION_ID, notification, type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+                    return
+                } catch (e: SecurityException) {
+                    // As below, without it.
+                }
+            }
             startForeground(NOTIFICATION_ID, notification, type)
         } else {
             startForeground(NOTIFICATION_ID, notification)
@@ -201,6 +217,7 @@ class CallService : Service() {
         private const val ACTION_HANG_UP = "app.miscord.miscord.HANG_UP"
         private const val ACTION_SHARE = "app.miscord.miscord.SHARE_SCREEN"
         private const val ACTION_UNSHARE = "app.miscord.miscord.UNSHARE_SCREEN"
+        private const val ACTION_CAMERA = "app.miscord.miscord.CAMERA"
         private const val EXTRA_RESULT = "result"
         private const val EXTRA_DATA = "data"
 
@@ -221,6 +238,22 @@ class CallService : Service() {
          */
         @Volatile
         private var inCall = false
+
+        /** The camera's filming, from [Cameras]. */
+        @Volatile
+        private var filming = false
+
+        /**
+         * The camera started or stopped: the call's service keeps it going
+         * in the background while it films. Outside a call (the camera's
+         * test in settings) there's nothing to keep.
+         */
+        fun filming(context: Context, on: Boolean) {
+            if (filming == on) return
+            filming = on
+            if (!inCall) return
+            context.startService(Intent(context, CallService::class.java).setAction(ACTION_CAMERA))
+        }
 
         /** Shows the call in [place], e.g. "General / My Server". */
         fun start(context: Context, place: String) {

@@ -28,8 +28,9 @@ import java.nio.ByteBuffer
  * (core/crates/miscord-bridge/src/video.rs), which shows it to us and sends
  * it. "list" gives [{id, name}]; "start" (an id, or null for the front
  * camera) asks for the permission first and answers once filming, or with
- * an error; "stop" stops. Android takes the camera away in the background;
- * it's opened again as soon as it's free.
+ * an error; "stop" stops. In a call, [CallService] keeps it going in the
+ * background; otherwise Android takes it away there, and it's opened again
+ * as soon as it's free.
  */
 class Cameras(private val activity: Activity, engine: FlutterEngine) {
     private val manager = activity.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -154,6 +155,9 @@ class Cameras(private val activity: Activity, engine: FlutterEngine) {
             .filter { it.upper <= 30 }
             .maxWithOrNull(compareBy<Range<Int>> { it.upper }.thenBy { -it.lower })
 
+        // Told while Miscord's in sight, as Android 14 needs for the call
+        // to keep filming in the background.
+        CallService.filming(activity, true)
         val thread = HandlerThread("camera").also { it.start() }
         val handler = Handler(thread.looper)
         this.thread = thread
@@ -292,6 +296,7 @@ class Cameras(private val activity: Activity, engine: FlutterEngine) {
     private fun stop() {
         wanted = null
         closeCamera()
+        CallService.filming(activity, false)
     }
 
     // Rust's side: one frame, in YUV_420_888's planes.

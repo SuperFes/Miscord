@@ -592,7 +592,7 @@ one window on the desktop, and bots with buttons.
       and sharing a screen or a window, as Linux and Android have
 - [ ] DM calls that start with the camera on, ringing as video calls,
       with the camera's preview before answering
-- [ ] Android's camera kept going in the background (a camera-type
+- [x] Android's camera kept going in the background (a camera-type
       foreground service), as the microphone is
 - [ ] Background blur and virtual backgrounds, done on the device (a
       person-segmentation model), with a few pictures and your own
@@ -600,11 +600,12 @@ one window on the desktop, and bots with buttons.
       is in, and the desktop leaves quietly, nobody seeing you drop
 
 ### Polish
-- [ ] Every count and badge (Catch up, Welcome back, the rail, Mentions,
+- [x] Every count and badge (Catch up, Welcome back, the rail, Mentions,
       the app's icon) changes as soon as something's read, here or on
-      another device, checked by tests
-- [ ] The rest of "one of a thing, not two": everywhere something is
-      started, the one already going brought back instead
+      another device, checked by tests (d45bfcd)
+- [x] The rest of "one of a thing, not two": everywhere something is
+      started, the one already going brought back instead (09b48be;
+      joining a call we're in on another device goes with moving calls)
 - [x] Cards for links to repositories and releases (GitHub, GitLab,
       Codeberg), and release announcements that are just the link
       (dc68d60)
