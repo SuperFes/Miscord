@@ -580,7 +580,55 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.36, more windows everywhere, and away from the keyboard
+## Next: 0.37, game night, and running light
+
+Picked on 2026-12-16, 0.36's release day: an evening of games with
+friends sounding and looking as good as their connection allows, and
+Miscord lighter while it waits.
+
+**Game night**
+
+- [ ] **Quality per voice channel**, as Discord's bitrate: voice and
+      stream quality in channel settings, kept in the channel's state so
+      every Miscord in the call follows it, under a ceiling the server's
+      admins set (`com.miscord.server`), as it's their bandwidth.
+      Element still joins, sending at its own quality
+- [ ] **Voice that holds up**: up to 64–128 kbps with redundant packets
+      (Opus RED), so loss doesn't break it up; and a music mode, with no
+      noise suppression, automatic gain or silence suppression, in
+      stereo, for playing an instrument or a game's sound
+- [ ] **Go Live picker** on the screen button: 720p30, 1080p60, 1440p60
+      or the source, the bitrate scaled to match up to what the channel
+      allows; a screen's sound in stereo
+- [ ] **Voice channel status**: a line under a voice channel saying what
+      it's for right now ("ranked grind", "watching Dune"), set by
+      whoever's in it, in its state
+- [ ] **Raise a hand and react in a call**, as Element Call sends them
+      (MatrixRTC's reactions and raised hands), so they show in both
+- [ ] **Your own sounds**: clips of your own on the soundboard, an
+      entrance sound everyone hears as you join, and each listener can
+      turn others' off
+
+**Running light**
+
+- [ ] **Quiet while idle**: Miscord redraws in bursts every few seconds
+      with nothing changing, even minimised (seen 2026-12-16 on 0.35,
+      26% of a core on average); found with the profile AppImage and
+      fixed, with a test that an idle window draws nothing
+- [ ] **Secure backup always within reach**: Settings → Account security
+      shows it while Miscord's still finding out whether there's a
+      backup (or offline), rather than hiding it, so making a new
+      recovery key is never out of sight
+- [ ] **No asking for what isn't there**: an account-data lookup every
+      30 seconds that the server answers "not found" each time, asked
+      once and then followed from sync
+
+- [x] A channel's background for everyone can be toned: room events
+      can't hold fractions, so the toning goes in thousandths (3e4fd3e)
+- [x] A profile-mode AppImage beside each release for x86_64 Linux, for
+      DevTools (docs/problem-reports.md) while Miscord's young (b5bcb35)
+
+## 0.36, more windows everywhere, and away from the keyboard (tagged 2026-12-16)
 
 Picked on 2026-12-16, 0.35's release day: what was asked for that day,
 the windows Windows and X11 didn't get in 0.35, and the rest of the
@@ -930,7 +978,7 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
 - [x] **Move a call to another device**: answer on the phone what the
       desktop's in, and the desktop leaves quietly, with nobody seeing
       you drop and rejoin
-- [ ] **Draw on a shared screen**: everyone in the call can point and
+- [x] **Draw on a shared screen** (0.36): everyone in the call can point and
       draw over it, gone after a few seconds
 
 **Bots and automation**
@@ -955,10 +1003,10 @@ pictures to 0.30; friends, the proxy and deleting your account to 0.31.
       what you open (with the cadence above), and the summaries,
       translations and transcripts from section 7; on the device or
       the box, never a third party's cloud
-- [ ] **One inbox**: more bridges in the box (Signal, WhatsApp,
+- [x] **One inbox** (0.36): more bridges in the box (Signal, WhatsApp,
       Telegram, Slack, as mautrix makes them), so Miscord is where all
       of someone's chats are, as Beeper; the Discord bridge shows how
-- [ ] **Carry on where you left off**: drafts (section 7), calls (above)
+- [x] **Carry on where you left off** (0.36): drafts (section 7), calls (above)
       and where you were reading, from one device to the next
 - [ ] **Plugins, supported**: a sandboxed way to add to Miscord (WASM),
       reviewed and listed in Settings, so nobody needs a modified client
@@ -2374,7 +2422,7 @@ the same thing. Within each group, the most wanted first.
 - [ ] **Disappearing and view-once media** [C]: a timer per room, or a
       picture that opens once (Signal, WhatsApp, Telegram), in MSC2228's
       and MSC4425's fields. Said plainly that another app may keep it
-- [ ] **Drafts on every device** [C]: an unsent message follows you, in
+- [x] **Drafts on every device** [C] (0.36): an unsent message follows you, in
       account data (Slack, Telegram). Kept on the device today
 - [ ] Live location for a while, MSC3489 as Element shares it (a map card
       that moves), for meet-ups
