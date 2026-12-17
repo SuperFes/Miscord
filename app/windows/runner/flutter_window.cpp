@@ -46,6 +46,7 @@ bool FlutterWindow::OnCreate() {
   tray_ = std::make_unique<TrayIcon>(
       flutter_controller_->engine(), window, [this]() { ShowWindowRaised(); },
       [window]() { DestroyWindow(window); });
+  push_to_talk_ = std::make_unique<PushToTalk>(flutter_controller_->engine());
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "miscord/window",
@@ -287,6 +288,7 @@ void FlutterWindow::OnDestroy() {
   // Before the engine: the tray's channel goes with it.
   tray_ = nullptr;
   incoming_ = nullptr;
+  push_to_talk_ = nullptr;
   if (badge_ != nullptr) {
     DestroyIcon(badge_);
     badge_ = nullptr;

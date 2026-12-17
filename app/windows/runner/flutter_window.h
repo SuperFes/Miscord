@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "incoming.h"
+#include "push_to_talk.h"
 #include "tray_icon.h"
 
 #include "win32_window.h"
@@ -42,6 +43,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
   std::unique_ptr<TrayIcon> tray_;
   std::unique_ptr<Incoming> incoming_;
+  std::unique_ptr<PushToTalk> push_to_talk_;
 
   // Closing the window hides it, while the tray has Miscord.
   bool close_to_tray_ = false;

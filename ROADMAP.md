@@ -617,7 +617,10 @@ game night now sounds, and streaming in from OBS.
 
 - [ ] **Picture-in-picture on Android**: a call or a stream keeps
       playing in a small window over other apps
-- [ ] **Push to talk from any app on Windows**, a global hotkey
+- [x] **Push to talk from any app on Windows**: the key picked in
+      Settings heard whichever app's focused, as Discord's is, through a
+      low-level keyboard hook that never keeps the key from that app.
+      Keyboard keys only, not a mouse's side buttons yet
 - [x] **Windows 11's title bar in Miscord's colours**: the caption the
       rail's colour, its text the theme's and the window's border its
       hairline (DWM's caption, text and border colours), light or dark

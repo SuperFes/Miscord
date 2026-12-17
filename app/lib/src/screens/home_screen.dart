@@ -37,6 +37,7 @@ import '../call_platform.dart';
 import '../desktop.dart';
 import '../taskbar_buttons.dart';
 import '../rust/api/desktop.dart' show DesktopState;
+import '../any_app_key.dart';
 import '../global_shortcut.dart';
 import '../incoming.dart';
 import '../clock.dart';
@@ -450,6 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? IOSCallPlatform()
         : null,
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
+    anyAppKey: Platform.isWindows ? AnyAppKey() : null,
     ink: RustInkBackend(widget.client),
   );
 

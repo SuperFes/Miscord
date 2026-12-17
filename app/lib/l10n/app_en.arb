@@ -6318,6 +6318,10 @@
   "@notSetYourDesktopAsksFor": {
     "description": "In lib/src/screens/voice_settings.dart."
   },
+  "keyInAnyApp": "Key, in any app",
+  "@keyInAnyApp": {
+    "description": "In lib/src/screens/voice_settings.dart: push to talk's key on Windows, heard whichever app is focused."
+  },
   "keyWhileMiscordIsFocused": "Key while Miscord is focused",
   "@keyWhileMiscordIsFocused": {
     "description": "In lib/src/screens/voice_settings.dart."

@@ -13,6 +13,7 @@ add_executable(${BINARY_NAME} WIN32
   "tray_icon.cpp"
   "incoming.cpp"
   "main.cpp"
+  "push_to_talk.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'call_platform.dart';
 import 'call_drawing.dart';
+import 'any_app_key.dart';
 import 'global_shortcut.dart';
 import 'soundboard.dart';
 import 'tray.dart' show AppWindow;
@@ -598,7 +599,7 @@ class RustVoiceBackend implements VoiceBackend {
 final callInProgress = ValueNotifier(false);
 
 class Voice extends ChangeNotifier {
-  Voice(this._backend, {required this.ownId, this.platform, this.shortcut, this.ink}) {
+  Voice(this._backend, {required this.ownId, this.platform, this.shortcut, this.anyAppKey, this.ink}) {
     addListener(_tellInProgress);
     platform?.onControls(muted: setMuted, deafened: setDeafened);
     HardwareKeyboard.instance.addHandler(_onKey);
@@ -730,6 +731,10 @@ class Voice extends ChangeNotifier {
   /// Push-to-talk's shortcut anywhere on the desktop; null where there's
   /// none.
   final GlobalShortcut? shortcut;
+
+  /// Push-to-talk's key heard in any app, not only while Miscord's
+  /// focused; null where there's no such thing (all but Windows).
+  final AnyAppKey? anyAppKey;
   bool _talking = false;
   bool _shortcutBound = false;
 
@@ -1234,6 +1239,7 @@ class Voice extends ChangeNotifier {
   void _pushToTalkChanged() {
     final shortcut = this.shortcut;
     if (!_prefs.pushToTalk) talk(false);
+    unawaited(anyAppKey?.listen(_prefs.pushToTalk ? _prefs.talkKey : null, talk));
     if (shortcut == null || _prefs.pushToTalk == _shortcutBound) return;
     _shortcutBound = _prefs.pushToTalk;
     unawaited(_shortcutBound ? shortcut.bind(talk) : shortcut.unbind());
@@ -1680,6 +1686,7 @@ class Voice extends ChangeNotifier {
       platform != null ? platform!.ring(false) : _backend.setRinging(false);
     }
     shortcut?.dispose();
+    anyAppKey?.dispose();
     _callsSub?.cancel();
     _statusesSub?.cancel();
     _ownSoundsSub?.cancel();

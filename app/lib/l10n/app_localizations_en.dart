@@ -4693,6 +4693,9 @@ class LEn extends L {
       'Not set: your desktop asks for the keys, or set them in its shortcut settings.';
 
   @override
+  String get keyInAnyApp => 'Key, in any app';
+
+  @override
   String get keyWhileMiscordIsFocused => 'Key while Miscord is focused';
 
   @override

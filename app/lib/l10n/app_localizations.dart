@@ -8045,6 +8045,12 @@ abstract class L {
   /// **'Not set: your desktop asks for the keys, or set them in its shortcut settings.'**
   String get notSetYourDesktopAsksFor;
 
+  /// In lib/src/screens/voice_settings.dart: push to talk's key on Windows, heard whichever app is focused.
+  ///
+  /// In en, this message translates to:
+  /// **'Key, in any app'**
+  String get keyInAnyApp;
+
   /// In lib/src/screens/voice_settings.dart.
   ///
   /// In en, this message translates to:

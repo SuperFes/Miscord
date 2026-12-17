@@ -511,7 +511,7 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
             if (!focused && _recording) setState(() => _recording = false);
           },
           child: row(
-            context.l.keyWhileMiscordIsFocused,
+            voice.anyAppKey != null ? context.l.keyInAnyApp : context.l.keyWhileMiscordIsFocused,
             _recording ? context.l.pressAKeyEscToCancel : keyName ?? context.l.none,
             [
               if (keyName != null && !_recording)
