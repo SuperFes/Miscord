@@ -580,6 +580,28 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
+## Next: 0.39, servers people live in
+
+Picked on 2026-12-17, 0.38's release day (the user: "your list looks like
+a good set of features"; no hurry). Servers with more to them than a
+stream of messages, from section 7's Servers list.
+
+- [ ] **Forum channels**: a channel of posts, each a thread with a title
+      and the channel's tags, sorted by activity; a gallery look for
+      media channels. Plain threads in other apps
+- [ ] **Checklists**: a message whose items anyone (or only the sender)
+      can tick, as Telegram's, with relations like poll answers
+- [ ] **A label of your own in a server**: free text beside your name
+      there, not a role; in your member event
+- [ ] **Docs channel**: pages in Markdown kept in the room, editable by a
+      role, for rules, guides and FAQs; others see links
+- [ ] **Server insights**: for admins, joins and leaves, who's active,
+      busy channels and hours, from Synapse's admin API; counts only
+- [ ] **Follow an announcement channel** into a channel of your own
+      server: a bot reposts each announcement, with where it's from
+- [ ] Whatever trying 0.38 on real devices turns up: watch together,
+      Android picture-in-picture, the Windows items, KDE's title bar
+
 ## 0.38, game night, streamed (tagged 2026-12-17)
 
 Picked on 2026-12-17, 0.37's release day: streams that look as good as
