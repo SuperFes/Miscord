@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-
 /// The shape a picture is shown in, which its crop keeps to.
 @immutable
 class PictureFrame {
@@ -314,6 +313,20 @@ class ToneColors {
   final Color background;
 }
 
+/// How dark a vignette is going out from the middle: (how far, how dark).
+/// Eased in and out (smoothstep) rather than a straight ramp, which, starting
+/// all at once, shows as a ring where it starts.
+final _vignette = [
+  for (var i = 0; i <= 12; i++)
+    (
+      0.3 + 0.7 * i / 12,
+      () {
+        final t = i / 12;
+        return t * t * (3 - 2 * t);
+      }(),
+    ),
+];
+
 /// Draws [image] as [edit] makes it, filling [out]. The editor's view and
 /// what's saved are both drawn by this, so they're the same; so are
 /// channel backgrounds, toned as they're shown.
@@ -415,8 +428,8 @@ void paintEdited(Canvas canvas, ui.Image image, PictureEdit edit, Size out, {Ton
         ..shader = ui.Gradient.radial(
           whole.center,
           whole.shortestSide / 2 + whole.longestSide / 4,
-          [Colors.transparent, Colors.black.withValues(alpha: tone.vignette * 0.85)],
-          [0.45, 1],
+          [for (final (_, dark) in _vignette) Colors.black.withValues(alpha: tone.vignette * 0.85 * dark)],
+          [for (final (at, _) in _vignette) at],
         ),
     );
   }

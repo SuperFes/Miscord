@@ -117,4 +117,28 @@ void main() {
     expect(Tone.fromJson({'brightness': 9, 'blur': -2, 'tint': 'red'}), const Tone(brightness: 1));
     expect(Tone.none.matrix, isNull);
   });
+
+  test('a vignette darkens gently from where it starts, with no ring where it begins', () async {
+    final white = ui.PictureRecorder();
+    Canvas(white).drawRect(const Rect.fromLTWH(0, 0, 400, 300), Paint()..color = const Color(0xffffffff));
+    final picture = await white.endRecording().toImage(400, 300);
+    const out = Size(950, 720);
+    final drawn = ui.PictureRecorder();
+    final edit = PictureEdit(
+      crop: PictureEdit.fitted(const Size(400, 300), out.width / out.height),
+      tone: const Tone(vignette: 1),
+    );
+    paintEdited(Canvas(drawn), picture, edit, out);
+    final image = await drawn.endRecording().toImage(950, 720);
+    final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    // From the middle out to the right edge, every 10 px.
+    final row = [for (var x = 475; x < 950; x += 10) rgba.getUint8((360 * 950 + x) * 4)];
+    expect(row.first, 255, reason: 'the middle untouched');
+    expect(row.last, lessThan(140), reason: 'the edge dark');
+    final drops = [for (var i = 1; i < row.length; i++) row[i - 1] - row[i]];
+    for (var i = 1; i < drops.length; i++) {
+      // A straight ramp starting all at once jumped from nothing to 6 here.
+      expect((drops[i] - drops[i - 1]).abs(), lessThanOrEqualTo(3), reason: 'how fast it darkens changes gently: $row');
+    }
+  });
 }
