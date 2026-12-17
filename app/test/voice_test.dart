@@ -16,6 +16,8 @@ import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/soundboard.dart';
 import 'package:miscord/src/l10n.dart';
 import 'package:miscord/src/voice.dart';
+import 'package:file_selector/file_selector.dart' show XFile;
+import 'package:miscord/src/widgets/call_settings.dart' show AddSoundDialog;
 import 'package:miscord/src/widgets/voice_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,6 +33,25 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => calls.stream;
+
+  final ownSounds = StreamController<OwnSounds>();
+  final wavs = <String, Uint8List>{};
+
+  @override
+  Stream<OwnSounds> watchOwnSounds() => ownSounds.stream;
+
+  @override
+  Future<void> addOwnSound(String name, String emoji, Uint8List data, String filename) async =>
+      log.add('add sound $name $emoji $filename ${data.length}');
+
+  @override
+  Future<void> removeOwnSound(String id) async => log.add('remove sound $id');
+
+  @override
+  Future<void> setEntranceSound(String? entrance) async => log.add('entrance $entrance');
+
+  @override
+  Future<Uint8List> ownSoundWav(String url) async => wavs[url]!;
 
   final statuses = StreamController<List<VoiceStatus>>();
   final setStatuses = <(String, String?)>[];
@@ -483,6 +504,69 @@ void main() {
     final third = Voice(_FakeBackend(), ownId: '@me:x');
     await pumpEventQueue();
     expect(third.person('@lena:x').screenVolume, 0.5, reason: 'a stream volume is remembered too');
+  });
+
+  test('our entrance sound plays as we\'re in, once, not on getting back in', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    backend.wavs['mxc://x/bonk'] = _wav(4800);
+    backend.ownSounds.add(
+      const OwnSounds(
+        sounds: [OwnSound(id: 'bonk', name: 'Bonk', emoji: '🔨', url: 'mxc://x/bonk', durationMs: 100)],
+        entrance: 'bonk',
+      ),
+    );
+    await pumpEventQueue();
+    expect(voice.ownClips.single.own, isTrue);
+    expect(voice.entrance?.name, 'Bonk');
+    voice.join('!a');
+    await pumpEventQueue();
+    backend.states['!a']!.add(_connected('!a'));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(backend.clips, [(4800, 48000)]);
+
+    backend.states['!a']!.add(_connected('!a').copyWithPhase(CallPhase.reconnecting));
+    backend.states['!a']!.add(_connected('!a'));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(backend.clips, hasLength(1), reason: 'only on joining');
+
+    // One of Miscord's, by name.
+    backend.ownSounds.add(const OwnSounds(sounds: [], entrance: 'air-horn'));
+    await pumpEventQueue();
+    expect(voice.entrance?.id, 'air-horn');
+    await voice.setEntrance(null);
+    expect(backend.log.last, 'entrance null');
+  });
+
+  testWidgets('a sound of our own is made from a file, named after it', (tester) async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: AddSoundDialog(
+            voice: voice,
+            pick: () async => XFile.fromData(Uint8List(300), name: 'bonk_sound.mp3', path: 'bonk_sound.mp3'),
+          ),
+        ),
+      ),
+    );
+    ButtonStyleButton save() => tester.widget<ButtonStyleButton>(
+      find.ancestor(of: find.text('Save'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)),
+    );
+    expect(save().onPressed, isNull, reason: 'nothing picked yet');
+    await tester.tap(find.text('Pick a sound file'));
+    await tester.pumpAndSettle();
+    expect(find.text('bonk_sound.mp3'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'bonk sound'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '🔊'), '🔨');
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pump();
+    expect(backend.log, contains('add sound bonk sound 🔨 bonk_sound.mp3 300'));
   });
 
   test('someone\'s soundboard can be turned off for us, and everyone\'s, and that\'s kept', () async {
@@ -1165,5 +1249,50 @@ void main() {
       expect(platform.log.last, 'ended');
       expect(find.text('Moved to your other device'), findsOneWidget);
     },
+  );
+}
+
+/// A mono 16-bit WAV of [samples] at the call's rate, as our sounds are kept.
+Uint8List _wav(int samples) {
+  final data = ByteData(44 + samples * 2);
+  void tag(int at, String t) {
+    for (var i = 0; i < 4; i++) {
+      data.setUint8(at + i, t.codeUnitAt(i));
+    }
+  }
+
+  tag(0, 'RIFF');
+  data.setUint32(4, 36 + samples * 2, Endian.little);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  data.setUint32(16, 16, Endian.little);
+  data.setUint16(20, 1, Endian.little);
+  data.setUint16(22, 1, Endian.little);
+  data.setUint32(24, 48000, Endian.little);
+  data.setUint32(28, 96000, Endian.little);
+  data.setUint16(32, 2, Endian.little);
+  data.setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  data.setUint32(40, samples * 2, Endian.little);
+  return data.buffer.asUint8List();
+}
+
+extension on CallState {
+  CallState copyWithPhase(CallPhase phase) => CallState(
+    roomId: roomId,
+    phase: phase,
+    encrypted: encrypted,
+    audio: audio,
+    muted: muted,
+    deafened: deafened,
+    speaking: speaking,
+    level: level,
+    participants: participants,
+    videos: videos,
+    camera: camera,
+    screen: screen,
+    hands: hands,
+    reactions: reactions,
+    handRaised: handRaised,
   );
 }

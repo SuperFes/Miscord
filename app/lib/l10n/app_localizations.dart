@@ -16342,6 +16342,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Mute soundboard'**
   String get muteSoundboard;
+
+  /// Soundboard: heading over your own sounds
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get yourSounds;
+
+  /// Soundboard: make a sound of your own from a file; and the dialog's title
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sound'**
+  String get addASound;
+
+  /// The sound everyone in a call hears as you join
+  ///
+  /// In en, this message translates to:
+  /// **'Entrance sound'**
+  String get entranceSound;
+
+  /// Soundboard clip menu: everyone hears this sound as you join a call
+  ///
+  /// In en, this message translates to:
+  /// **'Make it my entrance sound'**
+  String get makeItMyEntranceSound;
+
+  /// Soundboard clip menu, on the current entrance sound: stop using it
+  ///
+  /// In en, this message translates to:
+  /// **'No entrance sound'**
+  String get noEntranceSound;
+
+  /// Soundboard menu on one of your own sounds
+  ///
+  /// In en, this message translates to:
+  /// **'Delete sound'**
+  String get deleteSound;
+
+  /// When adding, deleting or picking an entrance sound fails; the reason follows after a colon
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change your sounds'**
+  String get couldntChangeYourSounds;
+
+  /// File picker filter label: sound files
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get sounds;
+
+  /// Add a sound dialog: the button choosing the file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a sound file'**
+  String get pickASoundFile;
+
+  /// Under the sound file button
+  ///
+  /// In en, this message translates to:
+  /// **'MP3, Ogg, FLAC, WAV or M4A. The first five seconds are played.'**
+  String get pickASoundFileHint;
+
+  /// Soundboard: which sound everyone hears as you join a call
+  ///
+  /// In en, this message translates to:
+  /// **'Your entrance sound: {sound}'**
+  String entranceSoundIs(String sound);
+
+  /// Error: a file picked for the soundboard isn't a sound we can decode
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a sound Miscord can read.'**
+  String get coreThatIsntASoundMiscordCanRead;
+
+  /// Error: the sound file picked for the soundboard is too big
+  ///
+  /// In en, this message translates to:
+  /// **'That sound file is too big (20 MB at most).'**
+  String get coreThatSoundFileIsTooBig;
+
+  /// Error: adding a soundboard sound without a name
+  ///
+  /// In en, this message translates to:
+  /// **'Give the sound a name.'**
+  String get coreGiveTheSoundAName;
+
+  /// Error: too many soundboard sounds of your own
+  ///
+  /// In en, this message translates to:
+  /// **'You can have 30 sounds of your own at most.'**
+  String get coreYouCanHave30SoundsAtMost;
+
+  /// Under the Entrance sound setting
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in a call hears it as you join. Add your own from the soundboard'**
+  String get entranceSoundHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

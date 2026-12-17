@@ -13,6 +13,10 @@ const Map<String, String Function(L)> coreErrors = {
   "You don't have permission to set this channel's status.": _coreYouCantSetThisChannelsStatus,
   "You're not in the call yet.": _coreYoureNotInTheCallYet,
   'Pick an emoji.': _corePickAnEmoji,
+  "That isn't a sound Miscord can read.": _coreThatIsntASoundMiscordCanRead,
+  'That sound file is too big (20 MB at most).': _coreThatSoundFileIsTooBig,
+  'Give the sound a name.': _coreGiveTheSoundAName,
+  'You can have 30 sounds of your own at most.': _coreYouCanHave30SoundsAtMost,
   'That calendar is too big to read.': _coreThatCalendarIsTooBig,
   "Your server doesn't bridge that app.": _coreYourServerDoesntBridgeThatApp,
   "Your server's bridge for that app has no web address.": _coreYourServersBridgeHasNoWebAddress,
@@ -164,6 +168,10 @@ String _coreThatIsntACalendarLink(L l) => l.coreThatIsntACalendarLink;
 String _coreYouCantSetThisChannelsStatus(L l) => l.coreYouCantSetThisChannelsStatus;
 String _coreYoureNotInTheCallYet(L l) => l.coreYoureNotInTheCallYet;
 String _corePickAnEmoji(L l) => l.corePickAnEmoji;
+String _coreThatIsntASoundMiscordCanRead(L l) => l.coreThatIsntASoundMiscordCanRead;
+String _coreThatSoundFileIsTooBig(L l) => l.coreThatSoundFileIsTooBig;
+String _coreGiveTheSoundAName(L l) => l.coreGiveTheSoundAName;
+String _coreYouCanHave30SoundsAtMost(L l) => l.coreYouCanHave30SoundsAtMost;
 String _coreThatCalendarIsTooBig(L l) => l.coreThatCalendarIsTooBig;
 String _coreYourServerDoesntBridgeThatApp(L l) => l.coreYourServerDoesntBridgeThatApp;
 String _coreYourServersBridgeHasNoWebAddress(L l) => l.coreYourServersBridgeHasNoWebAddress;

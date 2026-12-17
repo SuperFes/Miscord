@@ -10266,4 +10266,59 @@ class LEn extends L {
 
   @override
   String get muteSoundboard => 'Mute soundboard';
+
+  @override
+  String get yourSounds => 'Yours';
+
+  @override
+  String get addASound => 'Add a sound';
+
+  @override
+  String get entranceSound => 'Entrance sound';
+
+  @override
+  String get makeItMyEntranceSound => 'Make it my entrance sound';
+
+  @override
+  String get noEntranceSound => 'No entrance sound';
+
+  @override
+  String get deleteSound => 'Delete sound';
+
+  @override
+  String get couldntChangeYourSounds => 'Couldn\'t change your sounds';
+
+  @override
+  String get sounds => 'Sounds';
+
+  @override
+  String get pickASoundFile => 'Pick a sound file';
+
+  @override
+  String get pickASoundFileHint =>
+      'MP3, Ogg, FLAC, WAV or M4A. The first five seconds are played.';
+
+  @override
+  String entranceSoundIs(String sound) {
+    return 'Your entrance sound: $sound';
+  }
+
+  @override
+  String get coreThatIsntASoundMiscordCanRead =>
+      'That isn\'t a sound Miscord can read.';
+
+  @override
+  String get coreThatSoundFileIsTooBig =>
+      'That sound file is too big (20 MB at most).';
+
+  @override
+  String get coreGiveTheSoundAName => 'Give the sound a name.';
+
+  @override
+  String get coreYouCanHave30SoundsAtMost =>
+      'You can have 30 sounds of your own at most.';
+
+  @override
+  String get entranceSoundHint =>
+      'Everyone in a call hears it as you join. Add your own from the soundboard';
 }

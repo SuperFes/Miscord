@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../profiles.dart';
@@ -11,6 +12,10 @@ import '../soundboard.dart';
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
+import 'channel_list.dart' show menuItem;
+import 'notify_menu.dart' show showContextMenu;
+import 'pressable.dart';
+import '../errors.dart';
 import 'window_root.dart';
 import '../l10n.dart';
 
@@ -410,42 +415,275 @@ class Soundboard extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
+                children: [for (final clip in soundClips) _SoundTile(voice: voice, clip: clip, ready: ready)],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                context.l.yourSounds,
+                style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  for (final clip in soundClips)
-                    SizedBox(
-                      width: 88,
-                      height: 72,
-                      child: Material(
-                        color: c.panel,
-                        shape: context.shapes.control(10),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: ready ? () => voice.playClip(clip) : null,
-                          child: Opacity(
-                            opacity: ready ? 1 : 0.45,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(clip.emoji, style: const TextStyle(fontSize: 24)),
-                                const SizedBox(height: 4),
-                                Text(
-                                  clip.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: c.text, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ),
+                  for (final clip in voice.ownClips) _SoundTile(voice: voice, clip: clip, ready: ready),
+                  SizedBox(
+                    width: 88,
+                    height: 72,
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: context.shapes.control(10).copyWith(side: BorderSide(color: c.border)),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => AddSoundDialog(voice: voice),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_rounded, color: c.textMuted),
+                            const SizedBox(height: 4),
+                            Text(context.l.addASound, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                          ],
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
+              if (voice.entrance case final entrance?) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.l.entranceSoundIs('${entrance.emoji} ${entrance.name}'),
+                  style: TextStyle(color: c.textFaint, fontSize: 12),
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// A clip on the soundboard: played at a tap; its menu makes it the
+/// entrance sound, or takes one of our own away.
+class _SoundTile extends StatelessWidget {
+  const _SoundTile({required this.voice, required this.clip, required this.ready});
+
+  final Voice voice;
+  final SoundClip clip;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final entrance = voice.entrance?.id == clip.id;
+    return SizedBox(
+      width: 88,
+      height: 72,
+      child: Pressable(
+        label: clip.name,
+        shape: context.shapes.control(10),
+        onTap: ready ? () => voice.playClip(clip) : null,
+        onMenu: (at) => showContextMenu(context, at, [
+          menuItem(
+            context,
+            entrance ? context.l.noEntranceSound : context.l.makeItMyEntranceSound,
+            Icons.login_rounded,
+            () => _tell(context, voice.setEntrance(entrance ? null : clip)),
+          ),
+          if (clip.own)
+            menuItem(
+              context,
+              context.l.deleteSound,
+              Icons.delete_outline_rounded,
+              () => _tell(context, voice.removeOwnSound(clip)),
+              danger: true,
+            ),
+        ]),
+        child: Material(
+          color: c.panel,
+          shape: context.shapes.control(10),
+          child: Opacity(
+            opacity: ready ? 1 : 0.45,
+            child: Stack(
+              children: [
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(clip.emoji, style: const TextStyle(fontSize: 24)),
+                      const SizedBox(height: 4),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          clip.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (entrance)
+                  Positioned(
+                    right: 4,
+                    top: 4,
+                    child: Tooltip(
+                      message: context.l.entranceSound,
+                      child: Icon(Icons.login_rounded, size: 14, color: c.accent),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says so when changing our sounds fails.
+void _tell(BuildContext context, Future<void> doing) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = context.l.couldntChangeYourSounds;
+  doing.catchError((Object e) {
+    messenger?.showSnackBar(SnackBar(content: Text('$failed: ${errorText(e)}')));
+  });
+}
+
+/// Makes a sound of our own from a sound file: picked, named, with an
+/// emoji, cut to five seconds.
+class AddSoundDialog extends StatefulWidget {
+  const AddSoundDialog({super.key, required this.voice, this.pick});
+
+  final Voice voice;
+
+  /// Picks the file; the system's file picker unless a test says otherwise.
+  final Future<XFile?> Function()? pick;
+
+  @override
+  State<AddSoundDialog> createState() => _AddSoundDialogState();
+}
+
+class _AddSoundDialogState extends State<AddSoundDialog> {
+  final _name = TextEditingController();
+  final _emoji = TextEditingController();
+  XFile? _file;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _emoji.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final file =
+        await (widget.pick?.call() ??
+            openFile(
+              acceptedTypeGroups: [
+                XTypeGroup(
+                  label: context.l.sounds,
+                  extensions: const ['mp3', 'ogg', 'oga', 'flac', 'wav', 'm4a', 'aac'],
+                  mimeTypes: const ['audio/*'],
+                ),
+              ],
+            ));
+    if (file == null || !mounted) return;
+    setState(() {
+      _file = file;
+      _error = null;
+      if (_name.text.trim().isEmpty) {
+        final base = file.name.contains('.') ? file.name.substring(0, file.name.lastIndexOf('.')) : file.name;
+        _name.text = base.replaceAll(RegExp(r'[_-]+'), ' ').trim();
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    final file = _file;
+    if (file == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.voice.addOwnSound(_name.text, _emoji.text, await file.readAsBytes(), file.name);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = errorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final ready = _file != null && _name.text.trim().isNotEmpty && !_saving;
+    return AlertDialog(
+      backgroundColor: c.sidebar,
+      title: Text(context.l.addASound),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _pick,
+              icon: const Icon(Icons.audio_file_rounded),
+              label: Text(_file?.name ?? context.l.pickASoundFile, overflow: TextOverflow.ellipsis),
+            ),
+            const SizedBox(height: 4),
+            Text(context.l.pickASoundFileHint, style: TextStyle(color: c.textMuted, fontSize: 12)),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 72,
+                  child: TextField(
+                    controller: _emoji,
+                    maxLength: 8,
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(labelText: context.l.emoji, hintText: '🔊', counterText: ''),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _name,
+                    maxLength: 32,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(labelText: context.l.name),
+                  ),
+                ),
+              ],
+            ),
+            if (_error case final error?) Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(context.l.cancel)),
+        FilledButton(
+          onPressed: ready ? _save : null,
+          child: _saving
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(context.l.save),
+        ),
+      ],
     );
   }
 }

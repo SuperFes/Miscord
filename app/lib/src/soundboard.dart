@@ -4,13 +4,19 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'l10n.dart';
 
-/// One of the soundboard's clips, made for Miscord by scripts/soundboard.py.
+/// One of the soundboard's clips: made for Miscord by scripts/soundboard.py,
+/// or one of our own, kept on our homeserver at [url].
 class SoundClip {
-  const SoundClip(this.id, this.name, this.emoji);
+  const SoundClip(this.id, this.name, this.emoji, {this.url});
 
   final String id;
   final String name;
   final String emoji;
+
+  /// Where one of our own is; null for Miscord's.
+  final String? url;
+
+  bool get own => url != null;
 
   String get asset => 'assets/soundboard/$id.wav';
 }
@@ -65,10 +71,19 @@ ClipSound? readWav(ByteData data) {
 
 final _loaded = <String, ClipSound>{};
 
-/// [clip]'s sound, read from the app once and kept.
-Future<ClipSound?> loadClip(SoundClip clip) async {
-  if (_loaded[clip.id] case final sound?) return sound;
-  final sound = readWav(await rootBundle.load(clip.asset));
-  if (sound != null) _loaded[clip.id] = sound;
+/// [clip]'s sound, read once and kept: from the app, or for one of our
+/// own, its WAV file through [fetch].
+Future<ClipSound?> loadClip(SoundClip clip, {Future<Uint8List> Function(String url)? fetch}) async {
+  final key = clip.url ?? clip.id;
+  if (_loaded[key] case final sound?) return sound;
+  final ByteData data;
+  if (clip.url case final url?) {
+    if (fetch == null) return null;
+    data = ByteData.sublistView(await fetch(url));
+  } else {
+    data = await rootBundle.load(clip.asset);
+  }
+  final sound = readWav(data);
+  if (sound != null) _loaded[key] = sound;
   return sound;
 }

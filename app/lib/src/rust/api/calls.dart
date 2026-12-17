@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -410,6 +410,64 @@ class MicLevel {
           runtimeType == other.runtimeType &&
           dbfs == other.dbfs &&
           speaking == other.speaking;
+}
+
+/// A soundboard sound of our own.
+class OwnSound {
+  final String id;
+  final String name;
+  final String emoji;
+
+  /// Where its WAV file is, for [MiscordClient::own_sound_wav].
+  final String url;
+  final int durationMs;
+
+  const OwnSound({
+    required this.id,
+    required this.name,
+    required this.emoji,
+    required this.url,
+    required this.durationMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      emoji.hashCode ^
+      url.hashCode ^
+      durationMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OwnSound &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          emoji == other.emoji &&
+          url == other.url &&
+          durationMs == other.durationMs;
+}
+
+/// Our own soundboard sounds, and the entrance sound: one of theirs by
+/// `id`, or one of Miscord's by name.
+class OwnSounds {
+  final List<OwnSound> sounds;
+  final String? entrance;
+
+  const OwnSounds({required this.sounds, this.entrance});
+
+  @override
+  int get hashCode => sounds.hashCode ^ entrance.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OwnSounds &&
+          runtimeType == other.runtimeType &&
+          sounds == other.sounds &&
+          entrance == other.entrance;
 }
 
 /// How loud someone is for us.

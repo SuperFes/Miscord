@@ -45,6 +45,8 @@ nnnoiseless = "0.5"
 # pick with both ring and aws-lc-rs compiled in; see calls::tls.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 getrandom = "0.3"
+# Decodes sounds of our own for the soundboard: MP3, Ogg Vorbis, FLAC, WAV, M4A (MPL-2.0).
+symphonia = { version = "0.5.4", default-features = false, features = ["mp3", "ogg", "vorbis", "flac", "wav", "pcm", "aac", "isomp4"] }
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 sha2 = "0.11"
 # Last.fm's signatures on its API calls.

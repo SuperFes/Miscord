@@ -10388,3 +10388,45 @@ async fn soundboards_go_on_their_own_track_only_when_everyone_plays_it() {
     call_b.leave().await.unwrap();
     call_a.leave().await.unwrap();
 }
+
+/// A sound of our own: made from a sound file, kept for our other devices,
+/// played back as it was cut, the entrance sound, and gone with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn our_own_sounds_reach_our_other_devices() {
+    use miscord_core::own_sounds;
+
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "soundmaker").await;
+    let name = localpart(&user);
+    let desktop = start(&hs, &name, &scratch_dir(), false).await;
+    let phone = start(&hs, &name, &scratch_dir(), false).await;
+
+    // Eight seconds of a tone, at a rate the call doesn't use.
+    let tone: Vec<i16> = (0..8 * 44_100).map(|i| ((i as f32 * 0.06).sin() * 9000.0) as i16).collect();
+    let mut file = own_sounds::wav(&tone);
+    file[24..28].copy_from_slice(&44_100u32.to_le_bytes());
+    desktop.add_own_sound("  Bonk  ", "🔨", file, "bonk.wav").await.unwrap();
+    let mine = desktop.own_sounds().borrow().clone();
+    let clip = mine.clips.first().cloned().expect("there");
+    assert_eq!((clip.name.as_str(), clip.emoji.as_str()), ("Bonk", "🔨"));
+    assert_eq!(clip.duration_ms, own_sounds::MAX_MS, "cut to the longest a clip plays");
+
+    let mut on_phone = phone.own_sounds();
+    tokio::time::timeout(WAIT, on_phone.wait_for(|s| s.clips.len() == 1)).await.expect("the phone has it").unwrap();
+    let wav = phone.own_sound_wav(&clip.url).await.unwrap();
+    let back = own_sounds::decode(wav, Some("wav")).unwrap();
+    assert_eq!(back.len() as u64, 48 * own_sounds::MAX_MS, "at the call's rate");
+
+    phone.set_entrance_sound(Some(&clip.id)).await.unwrap();
+    let mut on_desktop = desktop.own_sounds();
+    tokio::time::timeout(WAIT, on_desktop.wait_for(|s| s.entrance.as_deref() == Some(clip.id.as_str())))
+        .await
+        .expect("the desktop plays it as we join")
+        .unwrap();
+    desktop.remove_own_sound(&clip.id).await.unwrap();
+    tokio::time::timeout(WAIT, on_phone.wait_for(|s| s.clips.is_empty() && s.entrance.is_none()))
+        .await
+        .expect("gone, entrance and all")
+        .unwrap();
+    assert!(desktop.add_own_sound("Noise", "", b"not a sound".to_vec(), "noise.mp3").await.is_err());
+}

@@ -35,6 +35,25 @@ pub struct VoiceStatus {
     pub status: String,
 }
 
+/// A soundboard sound of our own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnSound {
+    pub id: String,
+    pub name: String,
+    pub emoji: String,
+    /// Where its WAV file is, for [MiscordClient::own_sound_wav].
+    pub url: String,
+    pub duration_ms: u32,
+}
+
+/// Our own soundboard sounds, and the entrance sound: one of theirs by
+/// `id`, or one of Miscord's by name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnSounds {
+    pub sounds: Vec<OwnSound>,
+    pub entrance: Option<String>,
+}
+
 /// Someone calling us, in a DM.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IncomingCall {
@@ -853,6 +872,64 @@ impl MiscordClient {
     pub async fn set_voice_status(&self, room_id: String, status: Option<String>) -> anyhow::Result<()> {
         let session = self.session();
         Ok(on_runtime(async move { session.set_voice_status(&room_id, status.as_deref()).await }).await?)
+    }
+
+    /// Stream our own soundboard sounds: now, then every change, from any
+    /// of our devices.
+    #[frb(sync)]
+    pub fn watch_own_sounds(&self, sink: StreamSink<OwnSounds>) {
+        let mut rx = self.session().own_sounds();
+        RUNTIME.spawn(async move {
+            loop {
+                let now = {
+                    let own = rx.borrow_and_update();
+                    OwnSounds {
+                        sounds: own
+                            .clips
+                            .iter()
+                            .map(|c| OwnSound {
+                                id: c.id.clone(),
+                                name: c.name.clone(),
+                                emoji: c.emoji.clone(),
+                                url: c.url.clone(),
+                                duration_ms: c.duration_ms.min(u64::from(u32::MAX)) as u32,
+                            })
+                            .collect(),
+                        entrance: own.entrance.clone(),
+                    }
+                };
+                if sink.add(now).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Adds a soundboard sound of our own, made from `data`, a sound file
+    /// called `filename` (MP3, Ogg Vorbis, FLAC, WAV or M4A), cut to five
+    /// seconds.
+    pub async fn add_own_sound(&self, name: String, emoji: String, data: Vec<u8>, filename: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.add_own_sound(&name, &emoji, data, &filename).await }).await?)
+    }
+
+    /// Takes a sound of ours away.
+    pub async fn remove_own_sound(&self, id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.remove_own_sound(&id).await }).await?)
+    }
+
+    /// Sets the sound everyone hears as we join a call: one of ours by id,
+    /// one of Miscord's by name, or none.
+    pub async fn set_entrance_sound(&self, entrance: Option<String>) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_entrance_sound(entrance.as_deref()).await }).await?)
+    }
+
+    /// One of our sounds, as the mono 16-bit WAV file it's kept as.
+    pub async fn own_sound_wav(&self, url: String) -> anyhow::Result<Vec<u8>> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.own_sound_wav(&url).await }).await?)
     }
 
     /// Stream the calls ringing us: now, then every change.

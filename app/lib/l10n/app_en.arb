@@ -13640,5 +13640,74 @@
   "muteSoundboard": "Mute soundboard",
   "@muteSoundboard": {
     "description": "In someone's volume menu: don't play their soundboard clips to me"
+  },
+  "yourSounds": "Yours",
+  "@yourSounds": {
+    "description": "Soundboard: heading over your own sounds"
+  },
+  "addASound": "Add a sound",
+  "@addASound": {
+    "description": "Soundboard: make a sound of your own from a file; and the dialog's title"
+  },
+  "entranceSound": "Entrance sound",
+  "@entranceSound": {
+    "description": "The sound everyone in a call hears as you join"
+  },
+  "makeItMyEntranceSound": "Make it my entrance sound",
+  "@makeItMyEntranceSound": {
+    "description": "Soundboard clip menu: everyone hears this sound as you join a call"
+  },
+  "noEntranceSound": "No entrance sound",
+  "@noEntranceSound": {
+    "description": "Soundboard clip menu, on the current entrance sound: stop using it"
+  },
+  "deleteSound": "Delete sound",
+  "@deleteSound": {
+    "description": "Soundboard menu on one of your own sounds"
+  },
+  "couldntChangeYourSounds": "Couldn't change your sounds",
+  "@couldntChangeYourSounds": {
+    "description": "When adding, deleting or picking an entrance sound fails; the reason follows after a colon"
+  },
+  "sounds": "Sounds",
+  "@sounds": {
+    "description": "File picker filter label: sound files"
+  },
+  "pickASoundFile": "Pick a sound file",
+  "@pickASoundFile": {
+    "description": "Add a sound dialog: the button choosing the file"
+  },
+  "pickASoundFileHint": "MP3, Ogg, FLAC, WAV or M4A. The first five seconds are played.",
+  "@pickASoundFileHint": {
+    "description": "Under the sound file button"
+  },
+  "entranceSoundIs": "Your entrance sound: {sound}",
+  "@entranceSoundIs": {
+    "description": "Soundboard: which sound everyone hears as you join a call",
+    "placeholders": {
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "coreThatIsntASoundMiscordCanRead": "That isn't a sound Miscord can read.",
+  "@coreThatIsntASoundMiscordCanRead": {
+    "description": "Error: a file picked for the soundboard isn't a sound we can decode"
+  },
+  "coreThatSoundFileIsTooBig": "That sound file is too big (20 MB at most).",
+  "@coreThatSoundFileIsTooBig": {
+    "description": "Error: the sound file picked for the soundboard is too big"
+  },
+  "coreGiveTheSoundAName": "Give the sound a name.",
+  "@coreGiveTheSoundAName": {
+    "description": "Error: adding a soundboard sound without a name"
+  },
+  "coreYouCanHave30SoundsAtMost": "You can have 30 sounds of your own at most.",
+  "@coreYouCanHave30SoundsAtMost": {
+    "description": "Error: too many soundboard sounds of your own"
+  },
+  "entranceSoundHint": "Everyone in a call hears it as you join. Add your own from the soundboard",
+  "@entranceSoundHint": {
+    "description": "Under the Entrance sound setting"
   }
 }

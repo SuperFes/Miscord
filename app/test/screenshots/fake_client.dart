@@ -1686,6 +1686,19 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  /// Our own soundboard sounds.
+  OwnSounds ownSounds = const OwnSounds(
+    sounds: [OwnSound(id: 'bonk', name: 'Bonk', emoji: '🔨', url: 'mxc://example.org/bonk', durationMs: 800)],
+    entrance: 'bonk',
+  );
+
+  @override
+  Stream<OwnSounds> watchOwnSounds() => Stream.value(ownSounds);
+
+  /// Nothing to play: screenshots are silent.
+  @override
+  Future<Uint8List> ownSoundWav({required String url}) async => Uint8List(0);
+
   /// What each voice channel's for right now.
   List<VoiceStatus> voiceStatuses = const [VoiceStatus(roomId: '!hangout', status: 'ranked grind')];
 

@@ -9,6 +9,7 @@ import '../widgets/fit_segments.dart';
 import '../rust/api/camera.dart' show CameraDevice;
 import '../widgets/camera_background_picker.dart';
 import '../theme.dart';
+import '../soundboard.dart';
 import '../voice.dart';
 import '../widgets/call_video.dart';
 import '../errors.dart';
@@ -375,6 +376,27 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       subtitle: Text(context.l.hearSoundboardsHint, style: TextStyle(color: c.textMuted)),
                       value: prefs.soundboards,
                       onChanged: (on) => _set(prefs.copyWith(soundboards: on)),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.entranceSound, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.entranceSoundHint, style: TextStyle(color: c.textMuted)),
+                      trailing: DropdownButton<String>(
+                        value: widget.voice.entrance?.id ?? '',
+                        onChanged: (id) {
+                          final clips = [...widget.voice.ownClips, ...soundClips];
+                          unawaited(
+                            widget.voice
+                                .setEntrance(clips.where((clip) => clip.id == id).firstOrNull)
+                                .catchError((Object e) => debugPrint('entrance sound: $e')),
+                          );
+                        },
+                        items: [
+                          DropdownMenuItem(value: '', child: Text(context.l.none)),
+                          for (final clip in [...widget.voice.ownClips, ...soundClips])
+                            DropdownMenuItem(value: clip.id, child: Text('${clip.emoji} ${clip.name}')),
+                        ],
+                      ),
                     ),
                   ],
           ),

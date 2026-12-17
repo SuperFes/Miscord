@@ -96,6 +96,7 @@ pub mod message_time;
 pub mod new_sessions;
 pub mod notes;
 pub mod notifications;
+pub mod own_sounds;
 pub mod out_of_office;
 pub mod ownership;
 pub mod pictures;

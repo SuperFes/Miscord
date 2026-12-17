@@ -284,6 +284,13 @@ class VoicePrefs {
 abstract interface class VoiceBackend {
   Stream<List<RoomCall>> watchCalls();
 
+  /// Our own soundboard sounds and entrance sound, and changing them.
+  Stream<OwnSounds> watchOwnSounds();
+  Future<void> addOwnSound(String name, String emoji, Uint8List data, String filename);
+  Future<void> removeOwnSound(String id);
+  Future<void> setEntranceSound(String? entrance);
+  Future<Uint8List> ownSoundWav(String url);
+
   /// Each voice channel's status, and setting the one of a call we're in.
   Stream<List<VoiceStatus>> watchVoiceStatuses();
   Future<void> setVoiceStatus(String roomId, String? status);
@@ -384,6 +391,22 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => client.watchCalls();
+
+  @override
+  Stream<OwnSounds> watchOwnSounds() => client.watchOwnSounds();
+
+  @override
+  Future<void> addOwnSound(String name, String emoji, Uint8List data, String filename) =>
+      client.addOwnSound(name: name, emoji: emoji, data: data, filename: filename);
+
+  @override
+  Future<void> removeOwnSound(String id) => client.removeOwnSound(id: id);
+
+  @override
+  Future<void> setEntranceSound(String? entrance) => client.setEntranceSound(entrance: entrance);
+
+  @override
+  Future<Uint8List> ownSoundWav(String url) => client.ownSoundWav(url: url);
 
   @override
   Stream<List<VoiceStatus>> watchVoiceStatuses() => client.watchVoiceStatuses();
@@ -584,6 +607,14 @@ class Voice extends ChangeNotifier {
       debugPrint('calls: $e');
     }
     try {
+      _ownSoundsSub = _backend.watchOwnSounds().listen((own) {
+        _ownSounds = own;
+        notifyListeners();
+      }, onError: (Object e) => debugPrint('own sounds: $e'));
+    } catch (e) {
+      debugPrint('own sounds: $e');
+    }
+    try {
       _statusesSub = _backend.watchVoiceStatuses().listen((statuses) {
         _statuses = {for (final s in statuses) s.roomId: s.status};
         notifyListeners();
@@ -713,6 +744,33 @@ class Voice extends ChangeNotifier {
 
   Map<String, List<String>> _calls = const {};
   StreamSubscription<List<VoiceStatus>>? _statusesSub;
+  StreamSubscription<OwnSounds>? _ownSoundsSub;
+  OwnSounds _ownSounds = const OwnSounds(sounds: [], entrance: null);
+
+  /// Our own soundboard sounds, as clips.
+  List<SoundClip> get ownClips => [
+    for (final s in _ownSounds.sounds) SoundClip(s.id, s.name, s.emoji.isEmpty ? '🔊' : s.emoji, url: s.url),
+  ];
+
+  /// The clip everyone hears as we join a call: one of ours, or one of
+  /// Miscord's; null for none.
+  SoundClip? get entrance => switch (_ownSounds.entrance) {
+    null => null,
+    final id => [...ownClips, ...soundClips].where((c) => c.id == id).firstOrNull,
+  };
+
+  /// Adds a sound of our own, made from [data], a sound file called
+  /// [filename], cut to five seconds.
+  Future<void> addOwnSound(String name, String emoji, Uint8List data, String filename) =>
+      _backend.addOwnSound(name, emoji, data, filename);
+
+  Future<void> removeOwnSound(SoundClip clip) => _backend.removeOwnSound(clip.id);
+
+  /// Sets the sound everyone hears as we join a call, or none.
+  Future<void> setEntrance(SoundClip? clip) => _backend.setEntranceSound(clip?.id);
+
+  /// The entrance sound's due once the call we're joining is connected.
+  bool _entranceDue = false;
   Map<String, String> _statuses = const {};
   CallState? _state;
   VoicePrefs _prefs = const VoicePrefs();
@@ -753,7 +811,7 @@ class Voice extends ChangeNotifier {
   /// Plays [clip] to everyone in the call, and to us; false when it can't be.
   Future<bool> playClip(SoundClip clip) async {
     if (!canPlayClips) return false;
-    final sound = await loadClip(clip);
+    final sound = await loadClip(clip, fetch: _backend.ownSoundWav);
     if (sound == null || !canPlayClips) return false;
     return _backend.playClip(sound.samples, sound.rate);
   }
@@ -849,11 +907,16 @@ class Voice extends ChangeNotifier {
     _beat?.cancel();
     _beat = Timer.periodic(_beatEvery, (_) => _remember(roomId, place));
     _videoOnJoin = video;
+    _entranceDue = true;
     // Filming already, so the picture's there as soon as we're in: a ring's
     // preview hands the camera on rather than it stopping and starting.
     if (video) unawaited(useCamera(#joining));
     unawaited(_connect(roomId, place, ++_joins, video: video));
   }
+
+  /// How long after connecting the entrance sound plays: the others are
+  /// hearing us by then.
+  static const _entranceAfter = Duration(milliseconds: 700);
 
   /// The camera goes on once the call we're joining is connected.
   bool _videoOnJoin = false;
@@ -888,6 +951,14 @@ class Voice extends ChangeNotifier {
             if (state.phase == CallPhase.connected && was == CallPhase.reconnecting) unawaited(_shareAgain());
             // Drawing, once we're in.
             if (state.phase == CallPhase.connected && _drawing == null) _startDrawing();
+            // Our entrance sound, as we're in, once the others' sound is
+            // flowing; not on getting back in after a drop.
+            if (state.phase == CallPhase.connected && _entranceDue) {
+              _entranceDue = false;
+              if (entrance case final clip?) {
+                unawaited(Future<void>.delayed(_entranceAfter, () => state.roomId == roomId ? playClip(clip) : null));
+              }
+            }
             // A video call: the camera on as we're in.
             if (state.phase == CallPhase.connected && _videoOnJoin) {
               _videoOnJoin = false;
@@ -1568,6 +1639,7 @@ class Voice extends ChangeNotifier {
     shortcut?.dispose();
     _callsSub?.cancel();
     _statusesSub?.cancel();
+    _ownSoundsSub?.cancel();
     _speakersSub?.cancel();
     _screenSub?.cancel();
     _lifecycle?.dispose();

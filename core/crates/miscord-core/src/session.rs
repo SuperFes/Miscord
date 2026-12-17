@@ -422,6 +422,7 @@ pub struct Session {
     settings_changes: broadcast::Sender<(String, String)>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
     voice_statuses: watch::Sender<crate::voice_status::Statuses>,
+    own_sounds: watch::Sender<crate::own_sounds::OwnSounds>,
     /// Who's speaking in calls we're not in.
     listening: Arc<crate::calls::Listening>,
     rings: Arc<crate::calls::Rings>,
@@ -855,6 +856,7 @@ impl Session {
             settings_changes: broadcast::Sender::new(16),
             calls: watch::Sender::default(),
             voice_statuses: watch::Sender::default(),
+            own_sounds: watch::Sender::default(),
             listening: Default::default(),
             rings: Arc::default(),
             verifications: watch::Sender::new(None),
@@ -1097,6 +1099,38 @@ impl Session {
     /// Each voice channel's status, kept current while sync runs.
     pub fn voice_statuses(&self) -> watch::Receiver<crate::voice_status::Statuses> {
         self.voice_statuses.subscribe()
+    }
+
+    /// Our own soundboard sounds and entrance sound, kept current while
+    /// sync runs.
+    pub fn own_sounds(&self) -> watch::Receiver<crate::own_sounds::OwnSounds> {
+        self.own_sounds.subscribe()
+    }
+
+    /// Adds a sound of our own, made from `data`, a sound file.
+    pub async fn add_own_sound(&self, name: &str, emoji: &str, data: Vec<u8>, filename: &str) -> Result<()> {
+        let now = crate::own_sounds::add(&self.client, name, emoji, data, filename).await?;
+        self.own_sounds.send_replace(now);
+        Ok(())
+    }
+
+    /// Takes a sound of ours away.
+    pub async fn remove_own_sound(&self, id: &str) -> Result<()> {
+        let now = crate::own_sounds::remove(&self.client, id).await?;
+        self.own_sounds.send_replace(now);
+        Ok(())
+    }
+
+    /// Sets the sound everyone hears as we join a call, or none.
+    pub async fn set_entrance_sound(&self, entrance: Option<&str>) -> Result<()> {
+        let now = crate::own_sounds::set_entrance(&self.client, entrance).await?;
+        self.own_sounds.send_replace(now);
+        Ok(())
+    }
+
+    /// One of our sounds, as the WAV file it's kept as.
+    pub async fn own_sound_wav(&self, url: &str) -> Result<Vec<u8>> {
+        crate::own_sounds::clip_wav(&self.client, url).await
     }
 
     /// Sets the status of the voice channel `room_id`, or clears it.
@@ -2079,6 +2113,7 @@ impl Session {
             () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
             () = crate::voice_status::follow(self.client.clone(), self.voice_statuses.clone()) => Ok(()),
+            () = crate::own_sounds::follow(self.client.clone(), self.own_sounds.clone()) => Ok(()),
             () = crate::dehydration::keep_fresh(self.client.clone()) => Ok(()),
             // Finishing would end sync, so it never does.
             () = async {

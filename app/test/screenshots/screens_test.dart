@@ -3067,6 +3067,21 @@ class _NoVoice implements VoiceBackend {
   Stream<List<VoiceStatus>> watchVoiceStatuses() => const Stream.empty();
 
   @override
+  Stream<OwnSounds> watchOwnSounds() => const Stream.empty();
+
+  @override
+  Future<void> addOwnSound(String name, String emoji, Uint8List data, String filename) async {}
+
+  @override
+  Future<void> removeOwnSound(String id) async {}
+
+  @override
+  Future<void> setEntranceSound(String? entrance) async {}
+
+  @override
+  Future<Uint8List> ownSoundWav(String url) async => Uint8List(0);
+
+  @override
   Future<void> setHand(bool raised) async {}
 
   @override

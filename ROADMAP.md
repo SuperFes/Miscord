@@ -616,9 +616,11 @@ Miscord lighter while it waits.
       hands in line on tiles and in the sidebar, Element Call's 17
       reactions popping up on tiles. Not yet: Element Call's sounds for
       them
-- [ ] **Your own sounds**: clips of your own on the soundboard, an
-      entrance sound everyone hears as you join, and each listener can
-      turn others' off
+- [x] **Your own sounds**: clips of your own on the soundboard (from
+      MP3, Ogg, FLAC, WAV or M4A, five seconds), an entrance sound
+      everyone hears as you join, and each listener can turn others' off,
+      everyone's or one person's, where everyone in the call is on
+      Miscord (with Element Call there, clips go with the microphone)
 
 **Running light**
 

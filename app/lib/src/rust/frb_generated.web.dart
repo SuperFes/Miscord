@@ -411,6 +411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<MicLevel> dco_decode_StreamSink_mic_level_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<OwnSounds> dco_decode_StreamSink_own_sounds_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<QrStep> dco_decode_StreamSink_qr_step_Sse(dynamic raw);
 
   @protected
@@ -1213,6 +1216,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<OverrideWarning> dco_decode_list_override_warning(dynamic raw);
 
   @protected
+  List<OwnSound> dco_decode_list_own_sound(dynamic raw);
+
+  @protected
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
 
   @protected
@@ -1619,6 +1625,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OwnLinkPreviews dco_decode_own_link_previews(dynamic raw);
+
+  @protected
+  OwnSound dco_decode_own_sound(dynamic raw);
+
+  @protected
+  OwnSounds dco_decode_own_sounds(dynamic raw);
 
   @protected
   PackFileRead dco_decode_pack_file_read(dynamic raw);
@@ -2331,6 +2343,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<MicLevel> sse_decode_StreamSink_mic_level_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<OwnSounds> sse_decode_StreamSink_own_sounds_Sse(
     SseDeserializer deserializer,
   );
 
@@ -3255,6 +3272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<OwnSound> sse_decode_list_own_sound(SseDeserializer deserializer);
+
+  @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
 
   @protected
@@ -3763,6 +3783,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OwnLinkPreviews sse_decode_own_link_previews(SseDeserializer deserializer);
+
+  @protected
+  OwnSound sse_decode_own_sound(SseDeserializer deserializer);
+
+  @protected
+  OwnSounds sse_decode_own_sounds(SseDeserializer deserializer);
 
   @protected
   PackFileRead sse_decode_pack_file_read(SseDeserializer deserializer);
@@ -4548,6 +4574,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_mic_level_Sse(
     RustStreamSink<MicLevel> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_own_sounds_Sse(
+    RustStreamSink<OwnSounds> self,
     SseSerializer serializer,
   );
 
@@ -5766,6 +5798,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_own_sound(List<OwnSound> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_pack_image(
     List<PackImage> self,
     SseSerializer serializer,
@@ -6453,6 +6488,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     OwnLinkPreviews self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_own_sound(OwnSound self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_own_sounds(OwnSounds self, SseSerializer serializer);
 
   @protected
   void sse_encode_pack_file_read(PackFileRead self, SseSerializer serializer);

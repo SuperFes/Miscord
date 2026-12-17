@@ -133,6 +133,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> userIds,
   });
 
+  /// Adds a soundboard sound of our own, made from `data`, a sound file
+  /// called `filename` (MP3, Ogg Vorbis, FLAC, WAV or M4A), cut to five
+  /// seconds.
+  Future<void> addOwnSound({
+    required String name,
+    required String emoji,
+    required List<int> data,
+    required String filename,
+  });
+
   /// Upload a picture into a pack under `shortcode`.
   Future<void> addPackImage({
     required String packId,
@@ -823,6 +833,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The user's own choice of link previews in a room.
   Future<OwnLinkPreviews> ownLinkPreviews({required String roomId});
 
+  /// One of our sounds, as the mono 16-bit WAV file it's kept as.
+  Future<Uint8List> ownSoundWav({required String url});
+
   /// The servers whose emoji we may change, by name.
   Future<List<PackServer>> packServers();
 
@@ -912,6 +925,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Remove a friend, decline their request or cancel ours.
   Future<void> removeFriend({required String userId});
+
+  /// Takes a sound of ours away.
+  Future<void> removeOwnSound({required String id});
 
   Future<void> removePackImage({
     required String packId,
@@ -1237,6 +1253,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String space,
     required bool on_,
   });
+
+  /// Sets the sound everyone hears as we join a call: one of ours by id,
+  /// one of Miscord's by name, or none.
+  Future<void> setEntranceSound({String? entrance});
 
   /// Keeps who may invite us: anyone, nobody, or `users` and `servers`
   /// (globs allowed) for [`InviteMode::Chosen`](crate::api::types::InviteMode::Chosen).
@@ -1706,6 +1726,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream messages that should notify, as they arrive while syncing.
   /// Catching up after startup doesn't notify; the unread counts show it.
   Stream<MessageNotification> watchNotifications();
+
+  /// Stream our own soundboard sounds: now, then every change, from any
+  /// of our devices.
+  Stream<OwnSounds> watchOwnSounds();
 
   /// Stream a room's pinned event IDs: the current ones first, then each change.
   Stream<List<String>> watchPins({required String roomId});
