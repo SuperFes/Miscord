@@ -4212,6 +4212,10 @@ class LEn extends L {
       'Off: set it up to keep your encrypted messages when you sign in somewhere new';
 
   @override
+  String get checkingForABackup =>
+      'Checking whether your account has a backup…';
+
+  @override
   String get onMakeANewRecoveryKey =>
       'On. Make a new recovery key if you lost yours or think someone else has it';
 

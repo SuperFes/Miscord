@@ -5746,6 +5746,10 @@
   "@offSetItUpToKeep": {
     "description": "In lib/src/screens/settings_screen.dart."
   },
+  "checkingForABackup": "Checking whether your account has a backup…",
+  "@checkingForABackup": {
+    "description": "Settings → Account security → Secure backup, while Miscord is still asking the server (or offline)."
+  },
   "onMakeANewRecoveryKey": "On. Make a new recovery key if you lost yours or think someone else has it",
   "@onMakeANewRecoveryKey": {
     "description": "In lib/src/screens/settings_screen.dart."

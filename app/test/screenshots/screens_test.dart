@@ -2853,6 +2853,40 @@ void main() {
     expect(find.text('Open-source licences'), findsOneWidget);
   });
 
+  testWidgets('settings: secure backup is there while Miscord still checks for one', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final recovery in [null, Recovery.unknown]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _theme(),
+          home: AppearanceScope(
+            appearance: Appearance(const AppearanceSettings()),
+            child: SettingsScreen(
+              key: ValueKey(recovery),
+              client: FakeClient(),
+              voice: Voice(_NoVoice(), ownId: me),
+              recovery: recovery,
+              onEditProfile: () {},
+              onManageEmoji: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Account & security'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Account & security'));
+      await tester.pumpAndSettle();
+      expect(find.text('Secure backup'), findsOneWidget, reason: '$recovery');
+      expect(find.text('Checking whether your account has a backup…'), findsOneWidget);
+      await tester.tap(find.text('Secure backup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing, reason: 'nothing to open yet');
+    }
+  });
+
   testWidgets('settings: startup and the system tray, where there is none', (tester) async {
     tester.view.physicalSize = const Size(720, 640);
     tester.view.devicePixelRatio = 1;

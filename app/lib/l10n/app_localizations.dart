@@ -7247,6 +7247,12 @@ abstract class L {
   /// **'Off: set it up to keep your encrypted messages when you sign in somewhere new'**
   String get offSetItUpToKeep;
 
+  /// Settings → Account security → Secure backup, while Miscord is still asking the server (or offline).
+  ///
+  /// In en, this message translates to:
+  /// **'Checking whether your account has a backup…'**
+  String get checkingForABackup;
+
   /// In lib/src/screens/settings_screen.dart.
   ///
   /// In en, this message translates to:

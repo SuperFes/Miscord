@@ -12,7 +12,6 @@ use std::time::Duration;
 
 use matrix_sdk::authentication::matrix::MatrixSession;
 use matrix_sdk::authentication::oauth::OAuthSession;
-use futures_util::future::Either;
 use futures_util::{Stream, StreamExt};
 use matrix_sdk::config::SyncSettings;
 use matrix_sdk::encryption::recovery::RecoveryState;
@@ -162,6 +161,30 @@ pub enum Error {
     /// A saved sign-in whose encrypted store is gone: see [`Session::restore`].
     #[error("{STORE_MISSING}")]
     StoreMissing,
+}
+
+/// Whether the account has secure backup set up, asked of the homeserver
+/// until it answers, as the SDK decides it: none without secret storage;
+/// set up when this session holds the cross-signing keys and backs up.
+async fn checked_recovery(client: &Client) -> Recovery {
+    let mut wait = Duration::from_secs(5);
+    loop {
+        let encryption = client.encryption();
+        match encryption.secret_storage().is_enabled().await {
+            Ok(false) => return Recovery::Disabled,
+            Ok(true) => {
+                let keys = encryption.cross_signing_status().await.is_some_and(|s| s.is_complete());
+                return if keys && encryption.backups().are_enabled().await {
+                    Recovery::Enabled
+                } else {
+                    Recovery::Incomplete
+                };
+            }
+            Err(e) => debug!("couldn't ask whether there's a backup, again in {wait:?}: {e}"),
+        }
+        tokio::time::sleep(wait).await;
+        wait = (wait * 2).min(Duration::from_secs(5 * 60));
+    }
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -5434,7 +5457,16 @@ impl Session {
     }
 
     /// Whether this session can read encrypted history, updated as it changes.
+    /// When the SDK can't tell whether there's a backup (it asks once, as
+    /// the session starts, and an answer that doesn't come, offline say,
+    /// leaves it unknown until secret storage changes), it's asked again
+    /// here until the homeserver answers.
     pub fn security(&self) -> impl Stream<Item = Security> + use<> {
+        enum Change {
+            Verified(VerificationState),
+            Recovery(matrix_sdk::encryption::recovery::RecoveryState),
+            Checked(Recovery),
+        }
         let encryption = self.client.encryption();
         let verification = encryption.verification_state();
         let recovery = encryption.recovery().state_stream();
@@ -5442,20 +5474,29 @@ impl Session {
             verified: verification.get() == VerificationState::Verified,
             recovery: encryption.recovery().state().into(),
         };
-        futures_util::stream::once(async move { current }).chain(
-            futures_util::stream::select(
-                verification.map(Either::Left),
-                recovery.map(Either::Right),
-            )
-            .scan(current, |state, change| {
-                match change {
-                    Either::Left(v) => state.verified = v == VerificationState::Verified,
-                    Either::Right(r) => state.recovery = r.into(),
-                }
-                std::future::ready(Some(*state))
-            }),
-        )
+        let checked = match current.recovery {
+            Recovery::Unknown => {
+                let client = self.client.clone();
+                futures_util::stream::once(async move { checked_recovery(&client).await }).left_stream()
+            }
+            _ => futures_util::stream::empty().right_stream(),
+        };
+        let changes = futures_util::stream::select(
+            futures_util::stream::select(verification.map(Change::Verified), recovery.map(Change::Recovery)),
+            checked.map(Change::Checked),
+        );
+        futures_util::stream::once(async move { current }).chain(changes.scan(current, |state, change| {
+            match change {
+                Change::Verified(v) => state.verified = v == VerificationState::Verified,
+                Change::Recovery(r) => state.recovery = r.into(),
+                // The SDK's own answer, when it has one, goes first.
+                Change::Checked(r) if state.recovery == Recovery::Unknown => state.recovery = r,
+                Change::Checked(_) => {}
+            }
+            std::future::ready(Some(*state))
+        }))
     }
+
 
     /// Whether the server holds other keys for this session's device than
     /// this session has: its keys were made anew under the same device ID,

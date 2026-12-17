@@ -232,8 +232,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          if (recovery case final recovery? when recovery != Recovery.unknown)
-            _LinkTile(
+          // There while Miscord's still finding out whether there's a
+          // backup (or offline), saying so, so it's never out of sight.
+          switch (recovery) {
+            final recovery? when recovery != Recovery.unknown => _LinkTile(
               icon: Icons.key_rounded,
               title: context.l.secureBackup,
               subtitle: recovery == Recovery.disabled ? context.l.offSetItUpToKeep : context.l.onMakeANewRecoveryKey,
@@ -243,6 +245,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
               ),
             ),
+            _ => _LinkTile(
+              icon: Icons.key_rounded,
+              title: context.l.secureBackup,
+              subtitle: context.l.checkingForABackup,
+              onTap: null,
+            ),
+          },
           _LinkTile(
             icon: Icons.drive_file_move_outlined,
             title: context.l.yourData,
@@ -2709,7 +2718,9 @@ class _LinkTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+
+  /// None while there's nowhere to go yet.
+  final VoidCallback? onTap;
 
   /// Opens in the browser rather than in the app.
   final bool external;
@@ -2728,7 +2739,9 @@ class _LinkTile extends StatelessWidget {
           style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(subtitle, style: TextStyle(color: c.textMuted)),
-        trailing: Icon(external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded, color: c.textMuted),
+        trailing: onTap == null
+            ? null
+            : Icon(external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded, color: c.textMuted),
         onTap: onTap,
       ),
     );
