@@ -297,6 +297,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// on another of our devices, oldest first.
   Future<List<CallLink>> callLinks({required String roomId});
 
+  /// Sends a reaction to the call we're in, as Element Call does: an
+  /// `emoji`, and its `name` there ("clapping") or "generic". False while
+  /// our last one still shows.
+  Future<bool> callReact({required String emoji, required String name});
+
   /// Whether our server can bring Discord servers over.
   Future<bool> canBringOverDiscord();
 
@@ -1160,6 +1165,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Deafens: nobody is heard, and our microphone is off too.
   void setCallDeafened({required bool deafened});
+
+  /// Raises our hand in the call we're in, or lowers it, as Element Call
+  /// does, so it shows there too.
+  Future<void> setCallHand({required bool raised});
 
   /// Mutes our microphone in the call.
   void setCallMuted({required bool muted});

@@ -10237,3 +10237,84 @@ async fn a_voice_channels_status_is_set_by_those_in_it_and_cleared_for_the_next_
         .unwrap();
     next.leave().await.unwrap();
 }
+
+/// Hands and reactions in an encrypted call, as Element Call sends them: a
+/// hand raised before someone joins is seen once they do, a reaction
+/// shows, and a lowered hand goes.
+#[tokio::test(flavor = "multi_thread")]
+async fn hands_and_reactions_reach_the_others_in_a_call() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "handraiser").await;
+    let bob = register(&hs, "handwatcher").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    call_a.set_hand(true).await.unwrap();
+    assert!(call_a.hand_raised(), "ours shows at once");
+    let alices_id = call_a.own_identity();
+
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while call_b.hands().iter().all(|h| h.identity != alices_id) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("Bob sees the hand Alice raised before he came");
+
+    assert!(call_a.react("👏", "clapping").await.unwrap());
+    assert!(!call_a.react("🎉", "party").await.unwrap(), "one at a time");
+    let seen = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(r) = call_b.reactions().into_iter().find(|r| r.identity == alices_id) {
+                return r;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("Bob sees Alice's reaction");
+    assert_eq!((seen.emoji.as_str(), seen.name.as_str()), ("👏", "clapping"));
+
+    call_a.set_hand(false).await.unwrap();
+    assert!(!call_a.hand_raised());
+    tokio::time::timeout(WAIT, async {
+        while !call_b.hands().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("Bob sees it lowered");
+    call_b.leave().await.unwrap();
+    call_a.leave().await.unwrap();
+}

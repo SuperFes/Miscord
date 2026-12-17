@@ -16174,6 +16174,156 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t set the status'**
   String get couldntSetTheStatus;
+
+  /// Call control: raise your hand, as Element Call does
+  ///
+  /// In en, this message translates to:
+  /// **'Raise hand'**
+  String get raiseHand;
+
+  /// Call control: lower your raised hand
+  ///
+  /// In en, this message translates to:
+  /// **'Lower hand'**
+  String get lowerHand;
+
+  /// Beside someone in a voice channel: their hand is up
+  ///
+  /// In en, this message translates to:
+  /// **'Hand raised'**
+  String get handRaised;
+
+  /// Call control: send a reaction (an emoji) to the call
+  ///
+  /// In en, this message translates to:
+  /// **'React'**
+  String get react;
+
+  /// When raising a hand or sending a reaction fails; the reason follows after a colon
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send that to the call'**
+  String get couldntSendThatToTheCall;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbs up'**
+  String get reactionThumbsUp;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Party'**
+  String get reactionParty;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Clapping'**
+  String get reactionClapping;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Dog'**
+  String get reactionDog;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get reactionCat;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Lightbulb'**
+  String get reactionLightbulb;
+
+  /// A call reaction's name: silence, nobody laughed
+  ///
+  /// In en, this message translates to:
+  /// **'Crickets'**
+  String get reactionCrickets;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbs down'**
+  String get reactionThumbsDown;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy'**
+  String get reactionDizzy;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get reactionOk;
+
+  /// A call reaction's name (a smiling face with hearts)
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get reactionHeart;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Laugh'**
+  String get reactionLaugh;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Deer'**
+  String get reactionDeer;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Rock on'**
+  String get reactionRock;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Wave'**
+  String get reactionWave;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Drum roll'**
+  String get reactionDrum;
+
+  /// A call reaction's name
+  ///
+  /// In en, this message translates to:
+  /// **'Bell'**
+  String get reactionBell;
+
+  /// On someone's call tile: their hand is up, and where in line (by when it went up)
+  ///
+  /// In en, this message translates to:
+  /// **'Hand raised, number {place} in line'**
+  String handRaisedNth(int place);
+
+  /// Error: raising a hand or reacting before we've joined the call
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not in the call yet.'**
+  String get coreYoureNotInTheCallYet;
+
+  /// Error: a call reaction with no emoji
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an emoji.'**
+  String get corePickAnEmoji;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

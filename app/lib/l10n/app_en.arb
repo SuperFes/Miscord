@@ -13523,5 +13523,110 @@
   "couldntSetTheStatus": "Couldn't set the status",
   "@couldntSetTheStatus": {
     "description": "When setting a voice channel's status fails; the reason follows after a colon"
+  },
+  "raiseHand": "Raise hand",
+  "@raiseHand": {
+    "description": "Call control: raise your hand, as Element Call does"
+  },
+  "lowerHand": "Lower hand",
+  "@lowerHand": {
+    "description": "Call control: lower your raised hand"
+  },
+  "handRaised": "Hand raised",
+  "@handRaised": {
+    "description": "Beside someone in a voice channel: their hand is up"
+  },
+  "react": "React",
+  "@react": {
+    "description": "Call control: send a reaction (an emoji) to the call"
+  },
+  "couldntSendThatToTheCall": "Couldn't send that to the call",
+  "@couldntSendThatToTheCall": {
+    "description": "When raising a hand or sending a reaction fails; the reason follows after a colon"
+  },
+  "reactionThumbsUp": "Thumbs up",
+  "@reactionThumbsUp": {
+    "description": "A call reaction's name"
+  },
+  "reactionParty": "Party",
+  "@reactionParty": {
+    "description": "A call reaction's name"
+  },
+  "reactionClapping": "Clapping",
+  "@reactionClapping": {
+    "description": "A call reaction's name"
+  },
+  "reactionDog": "Dog",
+  "@reactionDog": {
+    "description": "A call reaction's name"
+  },
+  "reactionCat": "Cat",
+  "@reactionCat": {
+    "description": "A call reaction's name"
+  },
+  "reactionLightbulb": "Lightbulb",
+  "@reactionLightbulb": {
+    "description": "A call reaction's name"
+  },
+  "reactionCrickets": "Crickets",
+  "@reactionCrickets": {
+    "description": "A call reaction's name: silence, nobody laughed"
+  },
+  "reactionThumbsDown": "Thumbs down",
+  "@reactionThumbsDown": {
+    "description": "A call reaction's name"
+  },
+  "reactionDizzy": "Dizzy",
+  "@reactionDizzy": {
+    "description": "A call reaction's name"
+  },
+  "reactionOk": "OK",
+  "@reactionOk": {
+    "description": "A call reaction's name"
+  },
+  "reactionHeart": "Love",
+  "@reactionHeart": {
+    "description": "A call reaction's name (a smiling face with hearts)"
+  },
+  "reactionLaugh": "Laugh",
+  "@reactionLaugh": {
+    "description": "A call reaction's name"
+  },
+  "reactionDeer": "Deer",
+  "@reactionDeer": {
+    "description": "A call reaction's name"
+  },
+  "reactionRock": "Rock on",
+  "@reactionRock": {
+    "description": "A call reaction's name"
+  },
+  "reactionWave": "Wave",
+  "@reactionWave": {
+    "description": "A call reaction's name"
+  },
+  "reactionDrum": "Drum roll",
+  "@reactionDrum": {
+    "description": "A call reaction's name"
+  },
+  "reactionBell": "Bell",
+  "@reactionBell": {
+    "description": "A call reaction's name"
+  },
+  "handRaisedNth": "Hand raised, number {place} in line",
+  "@handRaisedNth": {
+    "description": "On someone's call tile: their hand is up, and where in line (by when it went up)",
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "coreYoureNotInTheCallYet": "You're not in the call yet.",
+  "@coreYoureNotInTheCallYet": {
+    "description": "Error: raising a hand or reacting before we've joined the call"
+  },
+  "corePickAnEmoji": "Pick an emoji.",
+  "@corePickAnEmoji": {
+    "description": "Error: a call reaction with no emoji"
   }
 }

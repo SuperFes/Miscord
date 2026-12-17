@@ -58,6 +58,15 @@ class _Backend extends Fake implements VoiceBackend {
   void stopCamera() => log.add('stop filming');
 
   @override
+  Future<void> setHand(bool raised) async => log.add('hand $raised');
+
+  @override
+  Future<bool> react(String emoji, String name) async {
+    log.add('react $emoji $name');
+    return true;
+  }
+
+  @override
   Future<void> setCamera(bool on) async => log.add('send camera $on');
 
   final screen = StreamController<ScreenEvent>();
@@ -125,6 +134,9 @@ CallState _call(List<CallVideo> videos) => CallState(
   videos: videos,
   camera: false,
   screen: false,
+  hands: const [],
+  reactions: const [],
+  handRaised: false,
 );
 
 const _camera = CallVideo(
@@ -476,6 +488,9 @@ void main() {
         videos: const [],
         camera: false,
         screen: false,
+        hands: const [],
+        reactions: const [],
+        handRaised: false,
       ),
     );
     await tester.pumpWidget(
@@ -624,5 +639,92 @@ void main() {
     await tester.tap(find.byTooltip('Back into Miscord'));
     await tester.pump();
     expect(window.isOpen, isFalse);
+  });
+
+  testWidgets('hands raised show in line on their tiles, reactions pop up, and ours are sent', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    final people = [
+      for (final who in ['@ann:x', '@bo:x'])
+        CallParticipant(userId: who, participant: '$who:D', speaking: false, muted: false),
+    ];
+    CallState call({List<RaisedHand> hands = const [], List<CallReaction> reactions = const []}) => CallState(
+      roomId: '!voice',
+      phase: CallPhase.connected,
+      encrypted: true,
+      audio: true,
+      muted: false,
+      deafened: false,
+      speaking: false,
+      level: -60,
+      participants: people,
+      videos: const [],
+      camera: false,
+      screen: false,
+      hands: hands,
+      reactions: reactions,
+      handRaised: hands.any((h) => h.userId == '@me:x'),
+    );
+    backend.state.add(call());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byIcon(Icons.back_hand_rounded), findsOneWidget, reason: 'only the button');
+
+    backend.state.add(
+      call(
+        hands: const [
+          RaisedHand(userId: '@bo:x', participant: '@bo:x:D'),
+          RaisedHand(userId: '@ann:x', participant: '@ann:x:D'),
+        ],
+        reactions: const [
+          CallReaction(id: 1, userId: '@ann:x', participant: '@ann:x:D', emoji: '👏', name: 'clapping'),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(voice.handOf('@bo:x'), 1);
+    expect(voice.handOf('@ann:x'), 2);
+    expect(find.byTooltip('Hand raised, number 1 in line'), findsOneWidget);
+    expect(find.byTooltip('Hand raised, number 2 in line'), findsOneWidget);
+    expect(find.text('👏'), findsOneWidget);
+
+    // Shown for its while, then gone.
+    backend.state.add(call());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('👏'), findsNothing);
+    expect(find.byTooltip('Hand raised, number 1 in line'), findsNothing);
+
+    await tester.tap(find.byTooltip('Raise hand'));
+    await tester.tap(find.byTooltip('React'));
+    await tester.pump();
+    await tester.tap(find.text('🎉'));
+    await tester.pump();
+    expect(backend.log, containsAllInOrder(['hand true', 'react 🎉 party']));
+
+    backend.state.add(
+      call(
+        hands: const [RaisedHand(userId: '@me:x', participant: '@me:x:D')],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Lower hand'));
+    expect(backend.log.last, 'hand false');
   });
 }

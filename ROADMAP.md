@@ -611,8 +611,11 @@ Miscord lighter while it waits.
       whoever's in it, in its state (`com.miscord.voice_status`, at
       Connect's level); shown while the call lasts, and the next call
       starts without it, as Discord's
-- [ ] **Raise a hand and react in a call**, as Element Call sends them
-      (MatrixRTC's reactions and raised hands), so they show in both
+- [x] **Raise a hand and react in a call**, as Element Call sends them
+      (MatrixRTC's reactions and raised hands), so they show in both:
+      hands in line on tiles and in the sidebar, Element Call's 17
+      reactions popping up on tiles. Not yet: Element Call's sounds for
+      them
 - [ ] **Your own sounds**: clips of your own on the soundboard, an
       entrance sound everyone hears as you join, and each listener can
       turn others' off

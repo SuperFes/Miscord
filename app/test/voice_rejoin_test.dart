@@ -85,6 +85,9 @@ CallState _phase(CallPhase phase) => CallState(
   videos: const [],
   camera: false,
   screen: false,
+  hands: const [],
+  reactions: const [],
+  handRaised: false,
 );
 
 Map<String, Object> _remembered(Duration ago) => {
@@ -239,6 +242,9 @@ void main() {
         videos: const [],
         camera: false,
         screen: false,
+        hands: const [],
+        reactions: const [],
+        handRaised: false,
       ),
     );
     await pumpEventQueue();

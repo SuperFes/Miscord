@@ -107,6 +107,7 @@ class _VoiceChannelMembers extends StatelessWidget {
               speaking: voice.speakingIn(roomId, userId),
               micOff: ours && voice.micOff(userId),
               deafened: userId == ownId && ours && voice.deafened,
+              handRaised: ours && voice.handOf(userId) != null,
               mutedForUs: userId != ownId && voice.person(userId).muted,
               onMenu: userId == ownId ? null : (position) => showPersonVolume(context, voice, userId, position),
             ),
@@ -224,6 +225,7 @@ class VoiceMemberRow extends StatelessWidget {
     this.micOff = false,
     this.deafened = false,
     this.mutedForUs = false,
+    this.handRaised = false,
     this.onMenu,
   });
 
@@ -234,6 +236,9 @@ class VoiceMemberRow extends StatelessWidget {
 
   /// We muted them for ourselves.
   final bool mutedForUs;
+
+  /// Their hand's up, in the call we're in.
+  final bool handRaised;
   final ValueChanged<Offset>? onMenu;
 
   @override
@@ -270,6 +275,13 @@ class VoiceMemberRow extends StatelessWidget {
                 style: TextStyle(color: speaking ? c.text : c.textMuted, fontSize: 14, fontWeight: FontWeight.w500),
               ),
             ),
+            if (handRaised) ...[
+              Tooltip(
+                message: context.l.handRaised,
+                child: Icon(Icons.back_hand_rounded, size: 16, color: c.warning),
+              ),
+              const SizedBox(width: 4),
+            ],
             if (mutedForUs)
               Tooltip(
                 message: context.l.mutedForYou,

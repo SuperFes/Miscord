@@ -366,6 +366,19 @@ class _CallStageState extends State<CallStage> {
                     ),
                   ),
                 ),
+              if (person) ...[
+                if (voice.handOf(tile.userId) case final place?)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: IgnorePointer(child: _HandBadge(place: place)),
+                  ),
+                Positioned(
+                  right: 8,
+                  top: 4,
+                  child: IgnorePointer(child: _ReactionPop(reaction: voice.reactionOf(tile.userId))),
+                ),
+              ],
               Positioned(
                 left: 8,
                 bottom: 8,
@@ -505,6 +518,17 @@ class _Controls extends StatelessWidget {
             round(BoardButton(drawing: voice.drawing!)),
             if (canDraw) round(DrawButton(drawing: voice.drawing!)),
           ],
+          if (connected) ...[
+            round(
+              IconButton(
+                tooltip: voice.handRaised ? context.l.lowerHand : context.l.raiseHand,
+                isSelected: voice.handRaised,
+                onPressed: () => _tell(context, voice.setHand(!voice.handRaised)),
+                icon: Icon(Icons.back_hand_rounded, color: voice.handRaised ? c.warning : c.text),
+              ),
+            ),
+            round(ReactButton(voice: voice)),
+          ],
           if (connected)
             round(
               IconButton(
@@ -546,6 +570,151 @@ class _Controls extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Says so when [sending] a hand or reaction fails.
+void _tell(BuildContext context, Future<Object?> sending) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = context.l.couldntSendThatToTheCall;
+  sending.catchError((Object e) {
+    messenger?.showSnackBar(SnackBar(content: Text('$failed: ${errorText(e)}')));
+    return null;
+  });
+}
+
+/// Reactions to send to the call, Element Call's, a menu of them.
+class ReactButton extends StatelessWidget {
+  const ReactButton({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      Padding(
+        padding: const EdgeInsets.all(6),
+        child: SizedBox(
+          width: 6 * 44,
+          child: Wrap(
+            children: [
+              for (final (name, emoji) in callReactions)
+                SizedBox.square(
+                  dimension: 44,
+                  child: IconButton(
+                    tooltip: callReactionName(context, name),
+                    onPressed: () => _tell(context, voice.react(emoji, name)),
+                    icon: Text(emoji, style: const TextStyle(fontSize: 22)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    builder: (context, menu, _) => IconButton(
+      tooltip: context.l.react,
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      icon: Icon(Icons.add_reaction_rounded, color: context.colors.text),
+    ),
+  );
+}
+
+/// Element Call's reactions, by name, in its order: what it sends and
+/// plays a sound for.
+const callReactions = [
+  ('thumbsup', '👍'),
+  ('party', '🎉'),
+  ('clapping', '👏'),
+  ('dog', '🐶'),
+  ('cat', '🐱'),
+  ('lightbulb', '💡'),
+  ('crickets', '🦗'),
+  ('thumbsdown', '👎'),
+  ('dizzy', '😵‍💫'),
+  ('ok', '👌'),
+  ('heart', '🥰'),
+  ('laugh', '😄'),
+  ('deer', '🦌'),
+  ('rock', '🤘'),
+  ('wave', '👋'),
+  ('drum', '🥁'),
+  ('bell', '🛎'),
+];
+
+/// What a reaction's called, to say on hover and to screen readers.
+String callReactionName(BuildContext context, String name) => switch (name) {
+  'thumbsup' => context.l.reactionThumbsUp,
+  'party' => context.l.reactionParty,
+  'clapping' => context.l.reactionClapping,
+  'dog' => context.l.reactionDog,
+  'cat' => context.l.reactionCat,
+  'lightbulb' => context.l.reactionLightbulb,
+  'crickets' => context.l.reactionCrickets,
+  'thumbsdown' => context.l.reactionThumbsDown,
+  'dizzy' => context.l.reactionDizzy,
+  'ok' => context.l.reactionOk,
+  'heart' => context.l.reactionHeart,
+  'laugh' => context.l.reactionLaugh,
+  'deer' => context.l.reactionDeer,
+  'rock' => context.l.reactionRock,
+  'wave' => context.l.reactionWave,
+  'drum' => context.l.reactionDrum,
+  'bell' => context.l.reactionBell,
+  _ => name,
+};
+
+/// Someone's raised hand, and where it is in line, on their tile.
+class _HandBadge extends StatelessWidget {
+  const _HandBadge({required this.place});
+
+  final int place;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: context.l.handRaisedNth(place),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: ShapeDecoration(color: context.colors.warning, shape: context.shapes.control()),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.back_hand_rounded, size: 14, color: Colors.black),
+          const SizedBox(width: 4),
+          Text(
+            '$place',
+            style: const TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A reaction someone sent, popping up on their tile while it shows.
+class _ReactionPop extends StatelessWidget {
+  const _ReactionPop({required this.reaction});
+
+  final CallReaction? reaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final reaction = this.reaction;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      transitionBuilder: (child, animation) => ScaleTransition(
+        scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: reaction == null
+          ? const SizedBox.shrink()
+          : Text(
+              reaction.emoji,
+              key: ValueKey(reaction.id),
+              semanticsLabel: callReactionName(context, reaction.name),
+              style: const TextStyle(fontSize: 40, shadows: [Shadow(blurRadius: 8, color: Colors.black54)]),
+            ),
     );
   }
 }

@@ -784,6 +784,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallPhase dco_decode_call_phase(dynamic raw);
 
   @protected
+  CallReaction dco_decode_call_reaction(dynamic raw);
+
+  @protected
   CallState dco_decode_call_state(dynamic raw);
 
   @protected
@@ -1081,6 +1084,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CallParticipant> dco_decode_list_call_participant(dynamic raw);
 
   @protected
+  List<CallReaction> dco_decode_list_call_reaction(dynamic raw);
+
+  @protected
   List<CallVideo> dco_decode_list_call_video(dynamic raw);
 
   @protected
@@ -1272,6 +1278,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PublicServer> dco_decode_list_public_server(dynamic raw);
+
+  @protected
+  List<RaisedHand> dco_decode_list_raised_hand(dynamic raw);
 
   @protected
   List<Reaction> dco_decode_list_reaction(dynamic raw);
@@ -1701,6 +1710,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QuotedPost dco_decode_quoted_post(dynamic raw);
+
+  @protected
+  RaisedHand dco_decode_raised_hand(dynamic raw);
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
@@ -2762,6 +2774,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallPhase sse_decode_call_phase(SseDeserializer deserializer);
 
   @protected
+  CallReaction sse_decode_call_reaction(SseDeserializer deserializer);
+
+  @protected
   CallState sse_decode_call_state(SseDeserializer deserializer);
 
   @protected
@@ -3071,6 +3086,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CallReaction> sse_decode_list_call_reaction(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<CallVideo> sse_decode_list_call_video(SseDeserializer deserializer);
 
   @protected
@@ -3310,6 +3330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PublicServer> sse_decode_list_public_server(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<RaisedHand> sse_decode_list_raised_hand(SseDeserializer deserializer);
 
   @protected
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
@@ -3831,6 +3854,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QuotedPost sse_decode_quoted_post(SseDeserializer deserializer);
+
+  @protected
+  RaisedHand sse_decode_raised_hand(SseDeserializer deserializer);
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
@@ -5123,6 +5149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_call_phase(CallPhase self, SseSerializer serializer);
 
   @protected
+  void sse_encode_call_reaction(CallReaction self, SseSerializer serializer);
+
+  @protected
   void sse_encode_call_state(CallState self, SseSerializer serializer);
 
   @protected
@@ -5507,6 +5536,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_call_reaction(
+    List<CallReaction> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_call_video(
     List<CallVideo> self,
     SseSerializer serializer,
@@ -5851,6 +5886,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_public_server(
     List<PublicServer> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_raised_hand(
+    List<RaisedHand> self,
     SseSerializer serializer,
   );
 
@@ -6515,6 +6556,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_quoted_post(QuotedPost self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_raised_hand(RaisedHand self, SseSerializer serializer);
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);

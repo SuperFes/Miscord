@@ -1951,6 +1951,17 @@ class FakeClient implements MiscordClient {
         videos: const [],
         camera: false,
         screen: false,
+        hands: const [RaisedHand(userId: '@kai:example.org', participant: '@kai:example.org:KAI')],
+        reactions: const [
+          CallReaction(
+            id: 1,
+            userId: '@lena:example.org',
+            participant: '@lena:example.org:LENA',
+            emoji: '👏',
+            name: 'clapping',
+          ),
+        ],
+        handRaised: false,
       ),
     );
   }

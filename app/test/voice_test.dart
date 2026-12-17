@@ -38,6 +38,18 @@ class _FakeBackend implements VoiceBackend {
   @override
   Stream<List<VoiceStatus>> watchVoiceStatuses() => statuses.stream;
 
+  final hands = <bool>[];
+  final sentReactions = <(String, String)>[];
+
+  @override
+  Future<void> setHand(bool raised) async => hands.add(raised);
+
+  @override
+  Future<bool> react(String emoji, String name) async {
+    sentReactions.add((emoji, name));
+    return true;
+  }
+
   @override
   Future<void> setVoiceStatus(String roomId, String? status) async => setStatuses.add((roomId, status));
 
@@ -259,6 +271,9 @@ CallState _connected(String roomId, {List<CallParticipant> participants = const 
       videos: const [],
       camera: false,
       screen: false,
+      hands: const [],
+      reactions: const [],
+      handRaised: false,
     );
 
 void main() {
@@ -415,6 +430,9 @@ void main() {
         videos: [],
         camera: false,
         screen: false,
+        hands: [],
+        reactions: [],
+        handRaised: false,
       ),
     );
     await pumpEventQueue();
@@ -654,6 +672,9 @@ void main() {
         videos: [],
         camera: false,
         screen: false,
+        hands: [],
+        reactions: [],
+        handRaised: false,
       ),
     );
     await pumpEventQueue();
@@ -1117,6 +1138,9 @@ void main() {
           videos: [],
           camera: false,
           screen: false,
+          hands: [],
+          reactions: [],
+          handRaised: false,
         ),
       );
       await tester.runAsync(pumpEventQueue);

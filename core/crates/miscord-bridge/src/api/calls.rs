@@ -184,6 +184,26 @@ pub struct CallParticipant {
     pub guest_name: Option<String>,
 }
 
+/// Someone's raised hand in the call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RaisedHand {
+    pub user_id: String,
+    /// Their device's place in the call.
+    pub participant: String,
+}
+
+/// A reaction someone sent to the call, while it shows (three seconds).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallReaction {
+    /// Tells one from the next of the same.
+    pub id: u32,
+    pub user_id: String,
+    pub participant: String,
+    pub emoji: String,
+    /// Element Call's name for it ("clapping"), for its sound.
+    pub name: String,
+}
+
 /// A camera or screen someone shares in the call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallVideo {
@@ -232,6 +252,12 @@ pub struct CallState {
     pub camera: bool,
     /// Our screen is shared in it.
     pub screen: bool,
+    /// Hands raised, ours too, the first raised first.
+    pub hands: Vec<RaisedHand>,
+    /// Reactions showing now, ours too.
+    pub reactions: Vec<CallReaction>,
+    /// Our hand's up.
+    pub hand_raised: bool,
 }
 
 /// What the microphone sounds like, for a meter.
@@ -341,6 +367,9 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         videos: Vec::new(),
         camera: false,
         screen: false,
+        hands: Vec::new(),
+        reactions: Vec::new(),
+        hand_raised: false,
     });
 }
 
@@ -541,6 +570,29 @@ fn state_of(active: &Active) -> CallState {
             .collect(),
         camera: active.call.sending_camera(),
         screen: active.call.sharing_screen(),
+        hands: active
+            .call
+            .hands()
+            .into_iter()
+            .map(|h| RaisedHand {
+                user_id: user_of(&h.identity).to_owned(),
+                participant: h.identity,
+            })
+            .collect(),
+        reactions: active
+            .call
+            .reactions()
+            .into_iter()
+            .map(|r| CallReaction {
+                // Wrapping is fine: it only tells one from the next.
+                id: r.id as u32,
+                user_id: user_of(&r.identity).to_owned(),
+                participant: r.identity,
+                emoji: r.emoji,
+                name: r.name,
+            })
+            .collect(),
+        hand_raised: active.call.hand_raised(),
     }
 }
 
@@ -690,6 +742,9 @@ async fn rejoin(lost: Active) {
         videos: Vec::new(),
         camera: false,
         screen: false,
+        hands: Vec::new(),
+        reactions: Vec::new(),
+        hand_raised: false,
     });
     let_go(lost).await;
     let started = tokio::time::Instant::now();
@@ -1026,6 +1081,9 @@ impl MiscordClient {
                 videos: Vec::new(),
                 camera: false,
                 screen: false,
+                hands: Vec::new(),
+                reactions: Vec::new(),
+                hand_raised: false,
             });
             let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
             let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video).await {
@@ -1044,6 +1102,21 @@ impl MiscordClient {
     pub async fn in_call_elsewhere(&self, room_id: String) -> bool {
         let session = self.session();
         on_runtime(async move { session.in_call_elsewhere(&room_id).await }).await
+    }
+
+    /// Raises our hand in the call we're in, or lowers it, as Element Call
+    /// does, so it shows there too.
+    pub async fn set_call_hand(&self, raised: bool) -> anyhow::Result<()> {
+        let Some(call) = active_call() else { return Ok(()) };
+        Ok(on_runtime(async move { call.set_hand(raised).await }).await?)
+    }
+
+    /// Sends a reaction to the call we're in, as Element Call does: an
+    /// `emoji`, and its `name` there ("clapping") or "generic". False while
+    /// our last one still shows.
+    pub async fn call_react(&self, emoji: String, name: String) -> anyhow::Result<bool> {
+        let Some(call) = active_call() else { return Ok(false) };
+        Ok(on_runtime(async move { call.react(&emoji, &name).await }).await?)
     }
 
     /// Leaves the call we're in.

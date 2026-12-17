@@ -10179,4 +10179,81 @@ class LEn extends L {
 
   @override
   String get couldntSetTheStatus => 'Couldn\'t set the status';
+
+  @override
+  String get raiseHand => 'Raise hand';
+
+  @override
+  String get lowerHand => 'Lower hand';
+
+  @override
+  String get handRaised => 'Hand raised';
+
+  @override
+  String get react => 'React';
+
+  @override
+  String get couldntSendThatToTheCall => 'Couldn\'t send that to the call';
+
+  @override
+  String get reactionThumbsUp => 'Thumbs up';
+
+  @override
+  String get reactionParty => 'Party';
+
+  @override
+  String get reactionClapping => 'Clapping';
+
+  @override
+  String get reactionDog => 'Dog';
+
+  @override
+  String get reactionCat => 'Cat';
+
+  @override
+  String get reactionLightbulb => 'Lightbulb';
+
+  @override
+  String get reactionCrickets => 'Crickets';
+
+  @override
+  String get reactionThumbsDown => 'Thumbs down';
+
+  @override
+  String get reactionDizzy => 'Dizzy';
+
+  @override
+  String get reactionOk => 'OK';
+
+  @override
+  String get reactionHeart => 'Love';
+
+  @override
+  String get reactionLaugh => 'Laugh';
+
+  @override
+  String get reactionDeer => 'Deer';
+
+  @override
+  String get reactionRock => 'Rock on';
+
+  @override
+  String get reactionWave => 'Wave';
+
+  @override
+  String get reactionDrum => 'Drum roll';
+
+  @override
+  String get reactionBell => 'Bell';
+
+  @override
+  String handRaisedNth(int place) {
+    return 'Hand raised, number $place in line';
+  }
+
+  @override
+  String get coreYoureNotInTheCallYet => 'You\'re not in the call yet.';
+
+  @override
+  String get corePickAnEmoji => 'Pick an emoji.';
 }

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -157,6 +157,45 @@ enum CallPhase {
   moved,
 }
 
+/// A reaction someone sent to the call, while it shows (three seconds).
+class CallReaction {
+  /// Tells one from the next of the same.
+  final int id;
+  final String userId;
+  final String participant;
+  final String emoji;
+
+  /// Element Call's name for it ("clapping"), for its sound.
+  final String name;
+
+  const CallReaction({
+    required this.id,
+    required this.userId,
+    required this.participant,
+    required this.emoji,
+    required this.name,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      userId.hashCode ^
+      participant.hashCode ^
+      emoji.hashCode ^
+      name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CallReaction &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          userId == other.userId &&
+          participant == other.participant &&
+          emoji == other.emoji &&
+          name == other.name;
+}
+
 /// The call we're in, as it is now.
 class CallState {
   final String roomId;
@@ -189,6 +228,15 @@ class CallState {
   /// Our screen is shared in it.
   final bool screen;
 
+  /// Hands raised, ours too, the first raised first.
+  final List<RaisedHand> hands;
+
+  /// Reactions showing now, ours too.
+  final List<CallReaction> reactions;
+
+  /// Our hand's up.
+  final bool handRaised;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -203,6 +251,9 @@ class CallState {
     required this.videos,
     required this.camera,
     required this.screen,
+    required this.hands,
+    required this.reactions,
+    required this.handRaised,
   });
 
   @override
@@ -219,7 +270,10 @@ class CallState {
       participants.hashCode ^
       videos.hashCode ^
       camera.hashCode ^
-      screen.hashCode;
+      screen.hashCode ^
+      hands.hashCode ^
+      reactions.hashCode ^
+      handRaised.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -238,7 +292,10 @@ class CallState {
           participants == other.participants &&
           videos == other.videos &&
           camera == other.camera &&
-          screen == other.screen;
+          screen == other.screen &&
+          hands == other.hands &&
+          reactions == other.reactions &&
+          handRaised == other.handRaised;
 }
 
 /// A camera or screen someone shares in the call.
@@ -391,6 +448,27 @@ class PersonVolume {
           volume == other.volume &&
           muted == other.muted &&
           screenVolume == other.screenVolume;
+}
+
+/// Someone's raised hand in the call.
+class RaisedHand {
+  final String userId;
+
+  /// Their device's place in the call.
+  final String participant;
+
+  const RaisedHand({required this.userId, required this.participant});
+
+  @override
+  int get hashCode => userId.hashCode ^ participant.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RaisedHand &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          participant == other.participant;
 }
 
 /// The people in one room's call.

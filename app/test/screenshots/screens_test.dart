@@ -3067,6 +3067,12 @@ class _NoVoice implements VoiceBackend {
   Stream<List<VoiceStatus>> watchVoiceStatuses() => const Stream.empty();
 
   @override
+  Future<void> setHand(bool raised) async {}
+
+  @override
+  Future<bool> react(String emoji, String name) async => true;
+
+  @override
   Future<void> setVoiceStatus(String roomId, String? status) async {}
 
   @override
@@ -3372,6 +3378,9 @@ class _InCall extends _NoVoice {
       videos: const [],
       camera: false,
       screen: false,
+      hands: const [],
+      reactions: const [],
+      handRaised: false,
     ),
   );
 }

@@ -343,6 +343,11 @@ abstract interface class VoiceBackend {
   Future<bool> inCallElsewhere(String roomId);
   void setMuted(bool muted);
   void setDeafened(bool deafened);
+
+  /// Raises our hand in the call, or lowers it; sends a reaction to it,
+  /// false while our last one still shows. As Element Call's.
+  Future<void> setHand(bool raised);
+  Future<bool> react(String emoji, String name);
   void setPerson(PersonVolume person);
   Future<void> setSettings(VoiceSettings settings);
 
@@ -505,6 +510,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   void setDeafened(bool deafened) => client.setCallDeafened(deafened: deafened);
+
+  @override
+  Future<void> setHand(bool raised) => client.setCallHand(raised: raised);
+
+  @override
+  Future<bool> react(String emoji, String name) => client.callReact(emoji: emoji, name: name);
 
   @override
   void setPerson(PersonVolume person) => client.setPersonVolume(person: person);
@@ -815,6 +826,9 @@ class Voice extends ChangeNotifier {
       videos: const [],
       camera: false,
       screen: false,
+      hands: const [],
+      reactions: const [],
+      handRaised: false,
     );
     _cameraOff();
     _screenOff();
@@ -965,6 +979,9 @@ class Voice extends ChangeNotifier {
     videos: const [],
     camera: false,
     screen: false,
+    hands: const [],
+    reactions: const [],
+    handRaised: false,
   );
 
   /// Leaves the call; with [remember], starting again soon joins it again.
@@ -1217,6 +1234,28 @@ class Voice extends ChangeNotifier {
   }
 
   /// The cameras and screens shared in the call we're in.
+  /// Raised hands in the call we're in, the first raised first.
+  List<RaisedHand> get hands => _state?.phase == CallPhase.connected ? _state!.hands : const [];
+
+  /// Where [userId]'s hand is in line, from 1; null when it's down.
+  int? handOf(String userId) {
+    final at = hands.indexWhere((h) => h.userId == userId);
+    return at < 0 ? null : at + 1;
+  }
+
+  /// Whether our hand's up.
+  bool get handRaised => _state?.phase == CallPhase.connected && _state!.handRaised;
+
+  /// The reaction [userId] sent that's showing now, if any.
+  CallReaction? reactionOf(String userId) =>
+      _state?.phase == CallPhase.connected ? _state!.reactions.where((r) => r.userId == userId).firstOrNull : null;
+
+  /// Raises our hand, or lowers it, as Element Call does.
+  Future<void> setHand(bool raised) => _backend.setHand(raised);
+
+  /// Sends a reaction to the call; false while our last one still shows.
+  Future<bool> react(String emoji, String name) => _backend.react(emoji, name);
+
   List<CallVideo> get videos => _state?.phase == CallPhase.connected ? _state!.videos : const [];
 
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => _backend.showVideo(view, trackSid);

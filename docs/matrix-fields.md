@@ -216,6 +216,16 @@ Miscord device agrees.
   `io.element.call.encryption_keys` (`keys` and the newer `media_key`, both
   `{index, key}`), and a new one, at the next index of 256, whenever
   someone leaves, used 5 seconds after it's sent, as Element Call does.
+- Raised hands and reactions in calls, as Element Call sends them, so
+  they show in both: a hand is an `m.reaction` annotating the sender's
+  current `call.member` event with `🖐`, lowered by redacting it, and
+  counted only while that membership is still theirs (a hand raised
+  before we joined is found through `/relations`). A reaction is an
+  `io.element.call.reaction` referencing the same, with `emoji` and Element
+  Call's `name` for it (`clapping`), shown for 3 seconds, one at a time
+  from each. Both are ordinary timeline events, encrypted where the room
+  is. A client without `delayed_events` sends its membership again every
+  5 minutes, so Miscord raises its hand again on the new one.
 - Messages sent later: ordinary `m.room.message` events (encrypted where
   the room is) scheduled as delayed events ([MSC4140]), listed back from
   the homeserver's `delayed_events`, so every device sees the same list.

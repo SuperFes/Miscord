@@ -455,6 +455,20 @@ async fn membership_events(room: &Room) -> Vec<Value> {
         .collect()
 }
 
+/// The current memberships of `room`'s call, by event ID, to whose they
+/// are (their participant identity).
+pub(crate) async fn membership_ids(room: &Room) -> std::collections::HashMap<String, String> {
+    let now = now_ms();
+    membership_events(room)
+        .await
+        .iter()
+        .filter_map(|json| {
+            let member = call_member(json, now)?;
+            Some((json["event_id"].as_str()?.to_owned(), identity(member.user.as_str(), member.device.as_str())))
+        })
+        .collect()
+}
+
 /// Who's in the call in `room`, from their memberships.
 pub async fn call_members(room: &Room) -> Vec<CallMember> {
     let now = now_ms();
@@ -1119,6 +1133,9 @@ pub struct Call {
     /// Another of our devices joined the call since we did: it's moved there.
     moved: Arc<AtomicBool>,
     moved_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
+    /// Hands raised and reactions, and what keeps them current.
+    reactions: Arc<crate::call_reactions::Reactions>,
+    reaction_handlers: Vec<matrix_sdk::event_handler::EventHandlerHandle>,
 }
 
 impl Call {
@@ -1211,6 +1228,8 @@ impl Call {
                 stop_listening(&key_handler);
             })?;
         debug!(%room_id, delayed_leave = delay_id.is_some(), "call membership sent");
+        let reactions = Arc::new(crate::call_reactions::Reactions::default());
+        reactions.set_own(sent.event_id.to_string(), identity(user.as_str(), &device));
         IN_CALL.lock().unwrap().push(room_id.to_string());
         if ring {
             tokio::spawn(send_ring(room.clone(), sent.event_id.to_string(), video));
@@ -1283,17 +1302,29 @@ impl Call {
                 let room = room.clone();
                 let state_key = state_key.clone();
                 let (user, device, foci) = (user.clone(), device.clone(), foci.clone());
+                let reactions = reactions.clone();
                 tasks.push(tokio::spawn(async move {
                     loop {
                         tokio::time::sleep(RENEW).await;
                         let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
                         let content = membership(&user, &device, &foci, created_ts, expires, video);
                         let sent = match Raw::new(&content) {
-                            Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
-                            Err(e) => Some(e.into()),
+                            Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await,
+                            Err(e) => Err(e.into()),
                         };
-                        if let Some(e) = sent {
-                            warn!("couldn't renew the call membership: {e}");
+                        match sent {
+                            // A hand is on the membership it was raised on:
+                            // raised again on the new one.
+                            Ok(sent) => {
+                                let raised = reactions.hand_raised();
+                                reactions.set_own(sent.event_id.to_string(), identity(user.as_str(), &device));
+                                if raised
+                                    && let Err(e) = crate::call_reactions::set_hand(&room, &reactions, true).await
+                                {
+                                    warn!("couldn't keep our hand raised: {e}");
+                                }
+                            }
+                            Err(e) => warn!("couldn't renew the call membership: {e}"),
                         }
                     }
                 }));
@@ -1332,6 +1363,8 @@ impl Call {
                     }
                 })
             };
+            let (reaction_handlers, following) = crate::call_reactions::follow(room, reactions.clone());
+            tasks.push(following);
             Ok(Self {
                 room: room.clone(),
                 livekit,
@@ -1349,6 +1382,8 @@ impl Call {
                 ended_by,
                 moved,
                 moved_handler: Some(moved_handler),
+                reactions,
+                reaction_handlers,
             })
         }
         .await;
@@ -1445,6 +1480,32 @@ impl Call {
         all
     }
 
+    /// Hands raised, the first first.
+    pub fn hands(&self) -> Vec<crate::call_reactions::Hand> {
+        self.reactions.hands()
+    }
+
+    /// The reactions showing now.
+    pub fn reactions(&self) -> Vec<crate::call_reactions::Reaction> {
+        self.reactions.shown()
+    }
+
+    /// Whether our hand's up.
+    pub fn hand_raised(&self) -> bool {
+        self.reactions.hand_raised()
+    }
+
+    /// Raises our hand, or lowers it, as Element Call does.
+    pub async fn set_hand(&self, raised: bool) -> Result<()> {
+        crate::call_reactions::set_hand(&self.room, &self.reactions, raised).await
+    }
+
+    /// Sends a reaction, as Element Call does; false while our last one
+    /// still shows.
+    pub async fn react(&self, emoji: &str, name: &str) -> Result<bool> {
+        crate::call_reactions::react(&self.room, &self.reactions, emoji, name).await
+    }
+
     /// What happens in the call from now on.
     pub fn events(&self) -> broadcast::Receiver<RoomEvent> {
         self.events.subscribe()
@@ -1485,6 +1546,9 @@ impl Call {
             client.remove_event_handler(handle);
         }
         if let Some(handle) = self.moved_handler {
+            client.remove_event_handler(handle);
+        }
+        for handle in self.reaction_handlers {
             client.remove_event_handler(handle);
         }
         let _ = self.livekit.close().await;
