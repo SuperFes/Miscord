@@ -9,8 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 // ignore: implementation_imports, not exported, and the only way to name the app.
 import 'package:flutter_local_notifications_linux/src/model/hint.dart';
-// ignore: implementation_imports, the server's IDs for our notifications, which its replies name.
-import 'package:flutter_local_notifications_linux/src/storage.dart' show NotificationStorage;
 import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -265,36 +263,9 @@ class SystemNotifier implements Notifier {
   final bool _markup;
 
   /// It has replies typed in the notification (Plasma's): Reply is a
-  /// field there, answered with NotificationReplied.
+  /// field there, answered with NotificationReplied, which the (patched)
+  /// plugin hears and passes on as the inline-reply action, with the text.
   final bool _inlineReply;
-
-  static StreamSubscription<DBusSignal>? _replySignals;
-
-  /// Replies typed in Plasma's notifications: the server's ID for the
-  /// notification, which the notifications plugin keeps beside its payload.
-  static void _listenForReplies(void Function(NotificationTarget target, String account, String text) onReply) {
-    if (_replySignals != null) return;
-    try {
-      _replySignals =
-          DBusSignalStream(
-            DBusClient.session(),
-            interface: 'org.freedesktop.Notifications',
-            name: 'NotificationReplied',
-            signature: DBusSignature('us'),
-          ).listen((signal) async {
-            final systemId = (signal.values[0] as DBusUint32).value;
-            final text = (signal.values[1] as DBusString).value.trim();
-            if (text.isEmpty) return;
-            // A storage of its own reads the plugin's file afresh.
-            final payload = (await NotificationStorage().getBySystemId(systemId))?.payload;
-            final target = payload == null ? null : decodeTarget(payload);
-            if (target == null) return;
-            onReply(target, payloadAccount(payload!), text);
-          }, onError: (Object e) => debugPrint('notification reply: $e'));
-    } catch (e) {
-      debugPrint('notification reply: $e');
-    }
-  }
 
   /// How many messages came in per conversation since its notification
   /// went up, for a desktop's.
@@ -407,14 +378,15 @@ class SystemNotifier implements Notifier {
           }
           final target = decodeTarget(payload);
           if (target == null) return;
-          // Android's and Windows' Reply carry the text typed in the notification.
+          // Android's and Windows' Reply carry the text typed in the
+          // notification, and so does Plasma's reply field (inline-reply).
           final text = input?.trim() ?? '';
           if (actionId == markReadAction && onMarkRead != null) {
             onMarkRead(target, account);
-          } else if (actionId == replyAction && text.isNotEmpty && onReply != null) {
+          } else if ((actionId == replyAction || actionId == inlineReplyAction) && text.isNotEmpty && onReply != null) {
             onReply(target, account, text);
           } else if (actionId == inlineReplyAction) {
-            // Answered by NotificationReplied, with what was typed.
+            // Sent empty: nothing to do.
           } else {
             onOpen(target, account);
           }
@@ -446,7 +418,6 @@ class SystemNotifier implements Notifier {
         debugPrint('notification server: $e');
       }
       _listenForActivation();
-      if (inlineReply) _listenForReplies(onReply!);
     }
     return SystemNotifier._(plugin, markup: markup, inlineReply: inlineReply);
   }
