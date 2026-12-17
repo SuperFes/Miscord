@@ -10003,3 +10003,29 @@ async fn whatsapp_sign_in_starts_with_a_code_to_scan() {
     // An app the server doesn't bridge.
     assert!(a.chat_bridge("signal").await.is_err(), "not offered");
 }
+
+/// A channel's background for everyone is a state event, which can't hold
+/// a fraction: the homeserver takes it toned, and it reads back as it was.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_background_for_everyone_is_taken_toned() {
+    use miscord_core::backgrounds::{self, Background};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "painter").await;
+    let id = create_room(&me, "Main", false, &[]).await;
+    me.sync_once(Default::default()).await.unwrap();
+    let room = me.get_room(&id).unwrap();
+    let background = Background {
+        url: "mxc://example.org/picture".into(),
+        tone: serde_json::json!({ "brightness": -0.3, "blur": 0.125, "vignette": 0 }),
+    };
+    backgrounds::set(&room, true, Some(background.clone())).await.unwrap();
+    backgrounds::set(&room, false, Some(background.clone())).await.unwrap();
+    me.sync_once(Default::default()).await.unwrap();
+    let (own, server) = backgrounds::of(&room).await;
+    let server = server.expect("the server's background");
+    assert_eq!(server.url, background.url);
+    assert_eq!(server.tone["brightness"], -0.3);
+    assert_eq!(server.tone["blur"], 0.125);
+    assert_eq!(server.tone["vignette"], 0.0);
+    assert_eq!(own.expect("our own").tone, background.tone);
+}
