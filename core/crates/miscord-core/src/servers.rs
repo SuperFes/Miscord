@@ -257,8 +257,11 @@ pub async fn create_channel(
         request.creation_content = Some(Raw::new(&creation)?);
         // Everyone may join the call, as in Element Call's rooms; roles that
         // take Connect away raise this.
-        request.power_level_content_override =
-            Some(Raw::new(&json!({ "events": { crate::calls::MEMBER_EVENT: 0 } }))?.cast_unchecked());
+        // And whoever's in it may say what it's for.
+        request.power_level_content_override = Some(
+            Raw::new(&json!({ "events": { crate::calls::MEMBER_EVENT: 0, crate::voice_status::EVENT: 0 } }))?
+                .cast_unchecked(),
+        );
     }
     if encrypted {
         request.initial_state.push(

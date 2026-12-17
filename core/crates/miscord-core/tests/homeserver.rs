@@ -10180,3 +10180,60 @@ async fn a_screens_sound_arrives_in_stereo() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// A voice channel's status: set by whoever may be in its call, once an
+/// old channel's opened (as joining opens it to calls), seen by the others
+/// as sync brings it, and cleared as the next call starts after everyone
+/// left.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_voice_channels_status_is_set_by_those_in_it_and_cleared_for_the_next_call() {
+    use miscord_core::calls::Call;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "statusowner").await;
+    let guest = register(&hs, "statusguest").await;
+    let mut request = CreateRoom::new();
+    request.name = Some("Vox".to_owned());
+    request.invite = vec![guest.user_id().unwrap().to_owned()];
+    let mut content = CreationContent::new();
+    content.room_type = Some(RoomType::from("org.matrix.msc3417.call"));
+    request.creation_content = Some(Raw::new(&content).unwrap());
+    let vox = owner.create_room(request).await.unwrap().room_id().to_owned();
+    guest.join_room_by_id(&vox).await.unwrap();
+
+    let a = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&guest), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the channel", |list| list.orphans.iter().any(|r| r.room_id == vox.as_str())).await;
+    }
+    let refused = b.set_voice_status(vox.as_str(), Some("ranked grind")).await.expect_err("not theirs to set yet");
+    assert!(refused.to_string().contains("permission"), "{refused}");
+
+    let call = Call::join(&a.client().get_room(&vox).unwrap()).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while b.set_voice_status(vox.as_str(), Some("  ranked\ngrind ")).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the owner joining let everyone set it");
+    let mut statuses = a.voice_statuses();
+    tokio::time::timeout(WAIT, statuses.wait_for(|s| s.get(vox.as_str()).map(String::as_str) == Some("ranked grind")))
+        .await
+        .expect("the owner sees it, in one line")
+        .unwrap();
+
+    // Everyone gone, the next call starts without it.
+    call.leave().await.unwrap();
+    let mut calls = b.calls();
+    tokio::time::timeout(WAIT, calls.wait_for(|c| !c.contains_key(vox.as_str())))
+        .await
+        .expect("the call's over")
+        .unwrap();
+    let next = Call::join(&b.client().get_room(&vox).unwrap()).await.unwrap();
+    tokio::time::timeout(WAIT, statuses.wait_for(|s| !s.contains_key(vox.as_str())))
+        .await
+        .expect("cleared as the next call started")
+        .unwrap();
+    next.leave().await.unwrap();
+}

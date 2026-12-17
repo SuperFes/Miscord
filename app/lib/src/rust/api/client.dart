@@ -1477,6 +1477,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Makes `id` (someone's user ID, or a room's ID) a VIP, or not.
   Future<void> setVip({required String id, required bool on_});
 
+  /// Sets a voice channel's status, or clears it with none or a blank one.
+  Future<void> setVoiceStatus({required String roomId, String? status});
+
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
   Future<void> setWelcomeChannel({required String serverId, String? channelId});
@@ -1730,6 +1733,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream the verifications our other sessions ask for, as they come.
   Stream<SessionVerification> watchVerificationRequests();
+
+  /// Stream each voice channel's status: everything now, then every
+  /// change. Shown only while someone's in its call.
+  Stream<List<VoiceStatus>> watchVoiceStatuses();
 
   /// Wears a server's tag beside our name everywhere, or none.
   Future<void> wearServerTag({String? serverId});

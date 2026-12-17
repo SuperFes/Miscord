@@ -136,6 +136,7 @@ pub mod user_tags;
 pub mod verification;
 pub mod videos;
 pub mod voice_messages;
+pub mod voice_status;
 
 pub use miscord_model as model;
 pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent, SyncState};

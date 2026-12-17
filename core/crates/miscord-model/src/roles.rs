@@ -30,6 +30,8 @@ pub const EVERYONE: &str = "everyone";
 pub const ROLE_ROOM_TYPE: &str = "com.miscord.role";
 
 const CALL_MEMBER_EVENT: &str = "org.matrix.msc3401.call.member";
+/// A voice channel's status, set by whoever may be in its call.
+const VOICE_STATUS_EVENT: &str = "com.miscord.voice_status";
 const ADMIN_LEVEL: i64 = 100;
 const MAX_ROLE_LEVEL: i64 = 90;
 
@@ -295,6 +297,7 @@ impl RolesConfig {
         let voice = required(Permissions::CONNECT_VOICE, event(existing, CALL_MEMBER_EVENT));
         pl.events.insert("m.reaction".into(), reactions);
         pl.events.insert(CALL_MEMBER_EVENT.into(), voice);
+        pl.events.insert(VOICE_STATUS_EVENT.into(), voice);
         pl.events.insert("m.room.name".into(), manage_channels);
         pl.events.insert("m.room.topic".into(), manage_channels);
         pl.events.insert("m.room.avatar".into(), manage_channels);

@@ -28,6 +28,13 @@ pub struct RoomCall {
     pub user_ids: Vec<String>,
 }
 
+/// A voice channel's status: what it's for right now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VoiceStatus {
+    pub room_id: String,
+    pub status: String,
+}
+
 /// Someone calling us, in a DM.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IncomingCall {
@@ -756,6 +763,34 @@ impl MiscordClient {
                 }
             }
         });
+    }
+
+    /// Stream each voice channel's status: everything now, then every
+    /// change. Shown only while someone's in its call.
+    #[frb(sync)]
+    pub fn watch_voice_statuses(&self, sink: StreamSink<Vec<VoiceStatus>>) {
+        let mut rx = self.session().voice_statuses();
+        RUNTIME.spawn(async move {
+            loop {
+                let statuses: Vec<VoiceStatus> = rx
+                    .borrow_and_update()
+                    .iter()
+                    .map(|(room_id, status)| VoiceStatus {
+                        room_id: room_id.clone(),
+                        status: status.clone(),
+                    })
+                    .collect();
+                if sink.add(statuses).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Sets a voice channel's status, or clears it with none or a blank one.
+    pub async fn set_voice_status(&self, room_id: String, status: Option<String>) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_voice_status(&room_id, status.as_deref()).await }).await?)
     }
 
     /// Stream the calls ringing us: now, then every change.

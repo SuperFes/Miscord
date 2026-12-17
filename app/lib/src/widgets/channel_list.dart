@@ -395,6 +395,7 @@ class _ChannelListState extends State<ChannelList> {
   /// A channel's row; [category] is the one it's in, if any.
   Widget _row(Channel ch, Category? category, bool drag) {
     final notify = widget.notify;
+    final voice = VoiceScope.maybeOf(context);
     final s = _server;
     final actions = widget.actions;
     final deletable = actions != null && (category?.canManage ?? s.canManage);
@@ -435,6 +436,15 @@ class _ChannelListState extends State<ChannelList> {
           context.l.invitePeople,
           Icons.person_add_alt_1_rounded,
           () => actions!.inviteToChannel!(s, ch),
+        ),
+      ],
+      if (ch.kind == ChannelKind.voice && voice != null && voice.roomId == ch.roomId) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(
+          context,
+          context.l.setAChannelStatus,
+          Icons.edit_note_rounded,
+          () => editVoiceStatus(context, voice, ch.roomId),
         ),
       ],
       if (ch.joined &&

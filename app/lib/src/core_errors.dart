@@ -10,6 +10,7 @@ import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
   'That isn\'t a calendar link.': _coreThatIsntACalendarLink,
+  "You don't have permission to set this channel's status.": _coreYouCantSetThisChannelsStatus,
   'That calendar is too big to read.': _coreThatCalendarIsTooBig,
   "Your server doesn't bridge that app.": _coreYourServerDoesntBridgeThatApp,
   "Your server's bridge for that app has no web address.": _coreYourServersBridgeHasNoWebAddress,
@@ -158,6 +159,7 @@ String _coreAFormNeedsAFieldTo(L l) => l.coreAFormNeedsAFieldTo;
 String _coreAFormCanHave5Fields(L l) => l.coreAFormCanHave5Fields;
 String _coreThatPictureIsTooBigFor(L l) => l.thatPictureIsTooBigFor;
 String _coreThatIsntACalendarLink(L l) => l.coreThatIsntACalendarLink;
+String _coreYouCantSetThisChannelsStatus(L l) => l.coreYouCantSetThisChannelsStatus;
 String _coreThatCalendarIsTooBig(L l) => l.coreThatCalendarIsTooBig;
 String _coreYourServerDoesntBridgeThatApp(L l) => l.coreYourServerDoesntBridgeThatApp;
 String _coreYourServersBridgeHasNoWebAddress(L l) => l.coreYourServersBridgeHasNoWebAddress;

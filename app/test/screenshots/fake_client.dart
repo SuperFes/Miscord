@@ -1686,6 +1686,15 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  /// What each voice channel's for right now.
+  List<VoiceStatus> voiceStatuses = const [VoiceStatus(roomId: '!hangout', status: 'ranked grind')];
+
+  @override
+  Stream<List<VoiceStatus>> watchVoiceStatuses() => Stream.value(voiceStatuses);
+
+  @override
+  Future<void> setVoiceStatus({required String roomId, String? status}) async {}
+
   /// Who's speaking in calls we're not in.
   List<RoomCall> callSpeakers = const [
     RoomCall(roomId: '!hangout', userIds: ['@kai:example.org']),

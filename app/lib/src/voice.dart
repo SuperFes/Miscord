@@ -274,6 +274,10 @@ class VoicePrefs {
 abstract interface class VoiceBackend {
   Stream<List<RoomCall>> watchCalls();
 
+  /// Each voice channel's status, and setting the one of a call we're in.
+  Stream<List<VoiceStatus>> watchVoiceStatuses();
+  Future<void> setVoiceStatus(String roomId, String? status);
+
   /// Draws the video [trackSid] of the call we're in into [view], a
   /// [VideoTextures] view, hearing its size as it changes.
   Stream<VideoSize> showVideo(BigInt view, String trackSid);
@@ -365,6 +369,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => client.watchCalls();
+
+  @override
+  Stream<List<VoiceStatus>> watchVoiceStatuses() => client.watchVoiceStatuses();
+
+  @override
+  Future<void> setVoiceStatus(String roomId, String? status) => client.setVoiceStatus(roomId: roomId, status: status);
 
   @override
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => client.showVideo(view: view, trackSid: trackSid);
@@ -553,6 +563,14 @@ class Voice extends ChangeNotifier {
       debugPrint('calls: $e');
     }
     try {
+      _statusesSub = _backend.watchVoiceStatuses().listen((statuses) {
+        _statuses = {for (final s in statuses) s.roomId: s.status};
+        notifyListeners();
+      }, onError: (Object e) => debugPrint('voice statuses: $e'));
+    } catch (e) {
+      debugPrint('voice statuses: $e');
+    }
+    try {
       // Calls we're not in aren't watched while Miscord is out of sight.
       _lifecycle = AppLifecycleListener(
         onStateChange: (state) {
@@ -673,6 +691,8 @@ class Voice extends ChangeNotifier {
   StreamSubscription<CallState>? _stateSub;
 
   Map<String, List<String>> _calls = const {};
+  StreamSubscription<List<VoiceStatus>>? _statusesSub;
+  Map<String, String> _statuses = const {};
   CallState? _state;
   VoicePrefs _prefs = const VoicePrefs();
   Map<String, PersonVolume> _people = {};
@@ -681,6 +701,17 @@ class Voice extends ChangeNotifier {
 
   /// Who's in each room's call, the earliest first.
   Map<String, List<String>> get calls => _calls;
+
+  /// What [roomId]'s voice channel is for right now, while someone's in
+  /// its call.
+  String? statusOf(String roomId) => (_calls[roomId]?.isNotEmpty ?? false) ? _statuses[roomId] : null;
+
+  /// Sets the status of the voice channel we're in the call of, or clears
+  /// it with null or a blank one.
+  Future<void> setStatus(String roomId, String? status) async {
+    final line = status?.trim();
+    await _backend.setVoiceStatus(roomId, line == null || line.isEmpty ? null : line);
+  }
 
   /// The call we're in, or joining; null when in none.
   CallState? get state => _state;
@@ -1479,6 +1510,7 @@ class Voice extends ChangeNotifier {
     }
     shortcut?.dispose();
     _callsSub?.cancel();
+    _statusesSub?.cancel();
     _speakersSub?.cancel();
     _screenSub?.cancel();
     _lifecycle?.dispose();

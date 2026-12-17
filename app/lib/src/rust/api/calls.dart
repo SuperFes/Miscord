@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -547,4 +547,23 @@ class VoiceSettings {
           attenuateOthers == other.attenuateOthers &&
           attenuateMe == other.attenuateMe &&
           musicMode == other.musicMode;
+}
+
+/// A voice channel's status: what it's for right now.
+class VoiceStatus {
+  final String roomId;
+  final String status;
+
+  const VoiceStatus({required this.roomId, required this.status});
+
+  @override
+  int get hashCode => roomId.hashCode ^ status.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VoiceStatus &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          status == other.status;
 }

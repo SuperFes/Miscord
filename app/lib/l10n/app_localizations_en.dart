@@ -10159,4 +10159,24 @@ class LEn extends L {
   @override
   String get coreYourServersBridgeHasNoWebAddress =>
       'Your server\'s bridge for that app has no web address.';
+
+  @override
+  String get coreYouCantSetThisChannelsStatus =>
+      'You don\'t have permission to set this channel\'s status.';
+
+  @override
+  String get setAChannelStatus => 'Set a channel status';
+
+  @override
+  String get channelStatus => 'Channel status';
+
+  @override
+  String get channelStatusHint => 'Ranked grind, watching Dune…';
+
+  @override
+  String get channelStatusHelp =>
+      'Everyone sees it under the channel while the call lasts';
+
+  @override
+  String get couldntSetTheStatus => 'Couldn\'t set the status';
 }

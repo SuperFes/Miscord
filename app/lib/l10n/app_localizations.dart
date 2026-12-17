@@ -16138,6 +16138,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your server\'s bridge for that app has no web address.'**
   String get coreYourServersBridgeHasNoWebAddress;
+
+  /// Error: a voice channel's permissions don't let us set its status
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to set this channel\'s status.'**
+  String get coreYouCantSetThisChannelsStatus;
+
+  /// In a voice channel's call: the prompt to say what the channel's for right now, and its dialog's title
+  ///
+  /// In en, this message translates to:
+  /// **'Set a channel status'**
+  String get setAChannelStatus;
+
+  /// For screen readers: the line under a voice channel saying what it's for right now
+  ///
+  /// In en, this message translates to:
+  /// **'Channel status'**
+  String get channelStatus;
+
+  /// Hint in the voice channel status field: examples of what a call is for
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked grind, watching Dune…'**
+  String get channelStatusHint;
+
+  /// Under the voice channel status field
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone sees it under the channel while the call lasts'**
+  String get channelStatusHelp;
+
+  /// When setting a voice channel's status fails; the reason follows after a colon
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t set the status'**
+  String get couldntSetTheStatus;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -32,6 +32,15 @@ class _FakeBackend implements VoiceBackend {
   @override
   Stream<List<RoomCall>> watchCalls() => calls.stream;
 
+  final statuses = StreamController<List<VoiceStatus>>();
+  final setStatuses = <(String, String?)>[];
+
+  @override
+  Stream<List<VoiceStatus>> watchVoiceStatuses() => statuses.stream;
+
+  @override
+  Future<void> setVoiceStatus(String roomId, String? status) async => setStatuses.add((roomId, status));
+
   final clips = <(int, int)>[];
 
   @override
@@ -265,6 +274,25 @@ void main() {
     expect(voice.calls, {
       '!a': ['@kai:x'],
     });
+  });
+
+  test('a voice channel\'s status shows while someone\'s in its call, and is set trimmed, blank clearing it', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    backend.statuses.add(const [VoiceStatus(roomId: '!a', status: 'ranked grind')]);
+    await pumpEventQueue();
+    expect(voice.statusOf('!a'), isNull, reason: 'nobody in its call: the last call\'s');
+    backend.calls.add(const [
+      RoomCall(roomId: '!a', userIds: ['@kai:x']),
+    ]);
+    await pumpEventQueue();
+    expect(voice.statusOf('!a'), 'ranked grind');
+    expect(voice.statusOf('!b'), isNull);
+
+    await voice.setStatus('!a', '  watching Dune ');
+    await voice.setStatus('!a', '   ');
+    expect(backend.setStatuses, [('!a', 'watching Dune'), ('!a', null)]);
   });
 
   test('the app knows it\'s in a call, so switching accounts can ask first', () async {
@@ -953,6 +981,60 @@ void main() {
     await pumpEventQueue();
     expect(voice.screenShared, isFalse);
     expect(backend.log, isNot(contains('share screen true')));
+  });
+
+  testWidgets('a voice channel\'s status is under it, and those in its call can set it', (tester) async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    backend.calls.add(const [
+      RoomCall(roomId: '!vox', userIds: ['@kai:x']),
+    ]);
+    backend.statuses.add(const [VoiceStatus(roomId: '!vox', status: 'ranked grind')]);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: VoiceScope(
+            voice: voice,
+            child: const VoiceChannelMembers(roomId: '!vox'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('ranked grind'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_rounded), findsNothing, reason: "we're not in its call");
+    await tester.tap(find.text('ranked grind'));
+    await tester.pump();
+    expect(find.byType(AlertDialog), findsNothing);
+
+    voice.join('!vox');
+    await tester.runAsync(pumpEventQueue);
+    backend.states['!vox']!.add(_connected('!vox'));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pump();
+    await tester.tap(find.text('ranked grind'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set a channel status'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'watching Dune');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(backend.setStatuses, [('!vox', 'watching Dune')]);
+
+    // Cleared from the same dialog.
+    await tester.tap(find.text('ranked grind'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear status'));
+    await tester.pumpAndSettle();
+    expect(backend.setStatuses.last, ('!vox', null));
+
+    // None set: those in the call are asked for one.
+    backend.statuses.add(const []);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pump();
+    expect(find.text('Set a channel status'), findsOneWidget);
+    await tester.runAsync(voice.leave);
   });
 
   testWidgets('a voice channel says what joining needs, rather than failing to', (tester) async {

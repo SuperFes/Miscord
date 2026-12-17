@@ -93,11 +93,14 @@ class _VoiceChannelMembers extends StatelessWidget {
     if (voice == null || people.isEmpty) return const SizedBox.shrink();
     final ours = voice.roomId == roomId;
     final ownId = voice.ownId;
+    final status = voice.statusOf(roomId);
     return Padding(
       padding: const EdgeInsets.only(left: 28, bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (status != null || ours)
+            VoiceStatusLine(status: status, onEdit: ours ? () => editVoiceStatus(context, voice, roomId) : null),
           for (final userId in people)
             VoiceMemberRow(
               userId: userId,
@@ -112,6 +115,105 @@ class _VoiceChannelMembers extends StatelessWidget {
     );
   }
 }
+
+/// What a voice channel's for right now, over who's in it. In its call,
+/// [onEdit] sets it, from the line itself, or one asking for it when
+/// there's none.
+class VoiceStatusLine extends StatelessWidget {
+  const VoiceStatusLine({super.key, required this.status, this.onEdit});
+
+  final String? status;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final status = this.status;
+    final line = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 1, 8, 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              status ?? context.l.setAChannelStatus,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: status == null ? c.textFaint : c.textMuted, fontSize: 12),
+            ),
+          ),
+          if (onEdit != null) ...[const SizedBox(width: 4), Icon(Icons.edit_rounded, size: 12, color: c.textFaint)],
+        ],
+      ),
+    );
+    if (onEdit == null) return Semantics(label: context.l.channelStatus, child: line);
+    return Tooltip(
+      message: context.l.setAChannelStatus,
+      child: Pressable(onTap: onEdit, child: line),
+    );
+  }
+}
+
+/// Asks for a new status for [roomId], whose call we're in, and sets it.
+Future<void> editVoiceStatus(BuildContext context, Voice voice, String roomId) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = context.l.couldntSetTheStatus;
+  final status = await showDialog<String>(
+    context: context,
+    builder: (_) => _VoiceStatusDialog(current: voice.statusOf(roomId) ?? ''),
+  );
+  if (status == null) return;
+  try {
+    await voice.setStatus(roomId, status);
+  } catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text('$failed: ${errorText(e)}')));
+  }
+}
+
+/// Owns its text field's controller, which the closing animation still uses
+/// after the dialog returns.
+class _VoiceStatusDialog extends StatefulWidget {
+  const _VoiceStatusDialog({required this.current});
+
+  final String current;
+
+  @override
+  State<_VoiceStatusDialog> createState() => _VoiceStatusDialogState();
+}
+
+class _VoiceStatusDialogState extends State<_VoiceStatusDialog> {
+  late final _status = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _status.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: context.colors.sidebar,
+    title: Text(context.l.setAChannelStatus),
+    content: SizedBox(
+      width: 400,
+      child: TextField(
+        controller: _status,
+        autofocus: true,
+        maxLength: voiceStatusMaxChars,
+        decoration: InputDecoration(hintText: context.l.channelStatusHint, helperText: context.l.channelStatusHelp),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+    ),
+    actions: [
+      if (widget.current.isNotEmpty)
+        TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(context.l.clearStatus)),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+      FilledButton(onPressed: () => Navigator.pop(context, _status.text), child: Text(context.l.save)),
+    ],
+  );
+}
+
+/// The longest a voice channel's status may be, as the core keeps it.
+const voiceStatusMaxChars = 500;
 
 /// One person in a voice channel.
 class VoiceMemberRow extends StatelessWidget {

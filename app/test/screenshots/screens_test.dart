@@ -3064,6 +3064,12 @@ class _NoVoice implements VoiceBackend {
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
 
   @override
+  Stream<List<VoiceStatus>> watchVoiceStatuses() => const Stream.empty();
+
+  @override
+  Future<void> setVoiceStatus(String roomId, String? status) async {}
+
+  @override
   bool playClip(Int16List samples, int rate) => false;
 
   @override

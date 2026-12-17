@@ -399,6 +399,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_StreamSink_list_user_presence_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<List<VoiceStatus>> dco_decode_StreamSink_list_voice_status_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<MessageNotification>
   dco_decode_StreamSink_message_notification_Sse(dynamic raw);
 
@@ -1356,6 +1361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<VerificationEmoji> dco_decode_list_verification_emoji(dynamic raw);
 
   @protected
+  List<VoiceStatus> dco_decode_list_voice_status(dynamic raw);
+
+  @protected
   List<WearableTag> dco_decode_list_wearable_tag(dynamic raw);
 
   @protected
@@ -1967,6 +1975,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VoiceSettings dco_decode_voice_settings(dynamic raw);
 
   @protected
+  VoiceStatus dco_decode_voice_status(dynamic raw);
+
+  @protected
   WearableTag dco_decode_wearable_tag(dynamic raw);
 
   @protected
@@ -2296,6 +2307,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<List<UserPresence>>
   sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<List<VoiceStatus>> sse_decode_StreamSink_list_voice_status_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RustStreamSink<MessageNotification>
@@ -3399,6 +3415,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<VoiceStatus> sse_decode_list_voice_status(SseDeserializer deserializer);
+
+  @protected
   List<WearableTag> sse_decode_list_wearable_tag(SseDeserializer deserializer);
 
   @protected
@@ -4092,6 +4111,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VoiceSettings sse_decode_voice_settings(SseDeserializer deserializer);
 
   @protected
+  VoiceStatus sse_decode_voice_status(SseDeserializer deserializer);
+
+  @protected
   WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
 
   @protected
@@ -4482,6 +4504,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_list_user_presence_Sse(
     RustStreamSink<List<UserPresence>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_list_voice_status_Sse(
+    RustStreamSink<List<VoiceStatus>> self,
     SseSerializer serializer,
   );
 
@@ -5976,6 +6004,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_voice_status(
+    List<VoiceStatus> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_wearable_tag(
     List<WearableTag> self,
     SseSerializer serializer,
@@ -6786,6 +6820,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_voice_settings(VoiceSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_status(VoiceStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);

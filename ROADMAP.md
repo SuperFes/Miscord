@@ -606,9 +606,11 @@ Miscord lighter while it waits.
       and music mode's microphone, heard in stereo too, on Linux,
       Windows and Android (a phone's microphone stays mono). LiveKit's
       Rust SDK doesn't send stereo: patched in `core/vendor/livekit`
-- [ ] **Voice channel status**: a line under a voice channel saying what
+- [x] **Voice channel status**: a line under a voice channel saying what
       it's for right now ("ranked grind", "watching Dune"), set by
-      whoever's in it, in its state
+      whoever's in it, in its state (`com.miscord.voice_status`, at
+      Connect's level); shown while the call lasts, and the next call
+      starts without it, as Discord's
 - [ ] **Raise a hand and react in a call**, as Element Call sends them
       (MatrixRTC's reactions and raised hands), so they show in both
 - [ ] **Your own sounds**: clips of your own on the soundboard, an

@@ -421,6 +421,7 @@ pub struct Session {
     /// our devices: (type, content as JSON).
     settings_changes: broadcast::Sender<(String, String)>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
+    voice_statuses: watch::Sender<crate::voice_status::Statuses>,
     /// Who's speaking in calls we're not in.
     listening: Arc<crate::calls::Listening>,
     rings: Arc<crate::calls::Rings>,
@@ -853,6 +854,7 @@ impl Session {
             super_reactions: broadcast::Sender::new(64),
             settings_changes: broadcast::Sender::new(16),
             calls: watch::Sender::default(),
+            voice_statuses: watch::Sender::default(),
             listening: Default::default(),
             rings: Arc::default(),
             verifications: watch::Sender::new(None),
@@ -1090,6 +1092,16 @@ impl Session {
     /// Who's in each room's call, kept current while sync runs.
     pub fn calls(&self) -> watch::Receiver<crate::calls::ActiveCalls> {
         self.calls.subscribe()
+    }
+
+    /// Each voice channel's status, kept current while sync runs.
+    pub fn voice_statuses(&self) -> watch::Receiver<crate::voice_status::Statuses> {
+        self.voice_statuses.subscribe()
+    }
+
+    /// Sets the status of the voice channel `room_id`, or clears it.
+    pub async fn set_voice_status(&self, room_id: &str, status: Option<&str>) -> Result<()> {
+        crate::voice_status::set_status(&self.joined_room(room_id)?, status).await
     }
 
     /// Watches who's speaking in the calls in `room_ids`, which we're not
@@ -2066,6 +2078,7 @@ impl Session {
             () = self.follow_hierarchies() => Ok(()),
             () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
+            () = crate::voice_status::follow(self.client.clone(), self.voice_statuses.clone()) => Ok(()),
             () = crate::dehydration::keep_fresh(self.client.clone()) => Ok(()),
             // Finishing would end sync, so it never does.
             () = async {

@@ -532,7 +532,8 @@ pub(crate) enum Connect {
 
 pub(crate) fn connect(room: &Room, levels: &matrix_sdk::ruma::events::room::power_levels::RoomPowerLevels, user: &matrix_sdk::ruma::UserId) -> Connect {
     use matrix_sdk::ruma::events::{StateEventType, TimelineEventType};
-    let unset = !levels.events.contains_key(&TimelineEventType::from(MEMBER_EVENT));
+    let unset = !levels.events.contains_key(&TimelineEventType::from(MEMBER_EVENT))
+        || !levels.events.contains_key(&TimelineEventType::from(crate::voice_status::EVENT));
     let voice = room.room_type().is_some_and(|t| t.to_string() == crate::servers::VOICE_ROOM_TYPE);
     if unset && voice && levels.user_can_send_state(user, StateEventType::RoomPowerLevels) {
         Connect::Opens
@@ -561,7 +562,8 @@ async fn may_join(room: &Room, user: &matrix_sdk::ruma::UserId) -> Result<()> {
     }
 }
 
-/// Lets everyone send call memberships in `room`, at its default level.
+/// Lets everyone send call memberships in `room`, at its default level,
+/// and its status whoever may be in its call, where they're unset.
 async fn open_voice_to_everyone(room: &Room) -> Result<()> {
     use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
     use matrix_sdk::ruma::events::StateEventType;
@@ -578,7 +580,8 @@ async fn open_voice_to_everyone(room: &Room) -> Result<()> {
     let everyone = content.get("users_default").cloned().unwrap_or(json!(0));
     let events = content.entry("events").or_insert_with(|| json!({}));
     if let Some(events) = events.as_object_mut() {
-        events.insert(MEMBER_EVENT.to_owned(), everyone);
+        let member = events.entry(MEMBER_EVENT).or_insert(everyone).clone();
+        events.entry(crate::voice_status::EVENT).or_insert(member);
     }
     room.send_state_event_raw("m.room.power_levels", "", serde_json::Value::Object(content)).await?;
     Ok(())
@@ -1133,6 +1136,7 @@ impl Call {
         let room_id = room.room_id().to_string();
         info!(%room_id, "joining the call");
         may_join(room, &user).await?;
+        crate::voice_status::clear_if_left(room).await;
         let (service_url, own) = call_focus(room, &device)
             .await
             .inspect_err(|e| warn!(%room_id, "no LiveKit service for the call: {e}"))?;
