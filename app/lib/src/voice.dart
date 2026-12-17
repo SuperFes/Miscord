@@ -32,6 +32,20 @@ import 'l10n.dart';
 import 'proxy.dart' show callsAllowed, callsBlockedByProxy;
 
 const _prefsKey = 'voice.settings';
+
+/// How sharp and smooth a shared screen is sent, as Discord's Go Live
+/// picker: its height, 0 for the source's own, and frames a second. The
+/// bitrate follows, up to what the channel and its server allow.
+typedef GoLive = ({int height, int fps});
+
+/// What there is to pick from; the second is the default.
+const goLivePresets = <GoLive>[
+  (height: 720, fps: 30),
+  (height: 1080, fps: 30),
+  (height: 1080, fps: 60),
+  (height: 1440, fps: 60),
+  (height: 0, fps: 60),
+];
 const _peopleKey = 'voice.people';
 const _mutedKey = 'voice.muted';
 const _deafenedKey = 'voice.deafened';
@@ -60,6 +74,7 @@ class VoicePrefs {
     this.camera,
     this.cameraBackground = 'none',
     this.joinOnOpen = false,
+    this.goLive = const (height: 1080, fps: 30),
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -124,6 +139,9 @@ class VoicePrefs {
   /// Join button does.
   final bool joinOnOpen;
 
+  /// What screens were last shared at, picked again next time.
+  final GoLive goLive;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -164,6 +182,7 @@ class VoicePrefs {
     String? Function()? camera,
     String? cameraBackground,
     bool? joinOnOpen,
+    GoLive? goLive,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -185,6 +204,7 @@ class VoicePrefs {
     camera: camera == null ? this.camera : camera(),
     cameraBackground: cameraBackground ?? this.cameraBackground,
     joinOnOpen: joinOnOpen ?? this.joinOnOpen,
+    goLive: goLive ?? this.goLive,
   );
 
   Map<String, Object?> toJson() => {
@@ -208,6 +228,8 @@ class VoicePrefs {
     'camera': camera,
     'camera_background': cameraBackground,
     'join_on_open': joinOnOpen,
+    'go_live_height': goLive.height,
+    'go_live_fps': goLive.fps,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -234,6 +256,10 @@ class VoicePrefs {
       camera: json['camera'] as String?,
       cameraBackground: json['camera_background'] as String? ?? d.cameraBackground,
       joinOnOpen: json['join_on_open'] as bool? ?? d.joinOnOpen,
+      goLive: (
+        height: (json['go_live_height'] as num?)?.toInt() ?? d.goLive.height,
+        fps: (json['go_live_fps'] as num?)?.toInt() ?? d.goLive.fps,
+      ),
     );
   }
 
@@ -284,6 +310,9 @@ abstract interface class VoiceBackend {
 
   /// Shares the screen in the call we're in, or takes it out.
   Future<void> setScreen(bool on);
+
+  /// Captures and shares screens from now on at [goLive].
+  void setGoLive(GoLive goLive);
 
   /// The apps playing sound, whose sound can go with the screen; none
   /// where that can't be done.
@@ -401,6 +430,9 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setScreen(bool on) => client.setScreen(sharing: on);
+
+  @override
+  void setGoLive(GoLive goLive) => screen.setGoLive(height: goLive.height, fps: goLive.fps);
 
   @override
   Future<List<SoundApp>> soundApps() => screen.soundApps();
@@ -1341,13 +1373,22 @@ class Voice extends ChangeNotifier {
   /// Screen, with [sound]: [source], from [shareSources], or on Wayland
   /// and Android, with none, what's picked there first; turned down, it's
   /// simply not shared.
-  Future<void> setScreen(bool on, {ScreenSound sound = const ScreenSound.none(), ShareSource? source}) async {
+  /// Shares the screen, or stops; at [goLive], kept for next time, or as
+  /// last shared.
+  Future<void> setScreen(
+    bool on, {
+    ScreenSound sound = const ScreenSound.none(),
+    ShareSource? source,
+    GoLive? goLive,
+  }) async {
     if (on == _screenOn || (on && roomId == null)) return;
     if (!on) {
       _screenOff();
       await _unshare();
       return;
     }
+    if (goLive != null && goLive != prefs.goLive) await setPrefs(prefs.copyWith(goLive: goLive));
+    _backend.setGoLive(goLive ?? prefs.goLive);
     _screenOn = true;
     _screenError = null;
     _screenSound = sound;

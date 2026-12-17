@@ -3055,6 +3055,11 @@ class _BoundShortcut extends ChangeNotifier implements GlobalShortcut {
 }
 
 class _NoVoice implements VoiceBackend {
+  final goLives = <GoLive>[];
+
+  @override
+  void setGoLive(GoLive goLive) => goLives.add(goLive);
+
   @override
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
 

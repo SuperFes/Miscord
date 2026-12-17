@@ -40,6 +40,12 @@ Future<Uint8List?> shareSourcePicture({
 Stream<ScreenEvent> captureScreen({ShareSource? source}) =>
     RustLib.instance.api.crateApiScreenCaptureScreen(source: source);
 
+/// Shares screens from now on at `height` (0 for the source's own) and
+/// `fps`, as picked in Go Live; a screen already shared changes its size
+/// and smoothness at once, and its bitrate when it's next shared.
+void setGoLive({required int height, required int fps}) =>
+    RustLib.instance.api.crateApiScreenSetGoLive(height: height, fps: fps);
+
 /// Stops capturing the screen.
 void stopCapturingScreen() =>
     RustLib.instance.api.crateApiScreenStopCapturingScreen();

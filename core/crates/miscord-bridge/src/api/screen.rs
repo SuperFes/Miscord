@@ -157,6 +157,14 @@ pub fn capture_screen(source: Option<ShareSource>, events: StreamSink<ScreenEven
     }
 }
 
+/// Shares screens from now on at `height` (0 for the source's own) and
+/// `fps`, as picked in Go Live; a screen already shared changes its size
+/// and smoothness at once, and its bitrate when it's next shared.
+#[frb(sync)]
+pub fn set_go_live(height: u32, fps: u32) {
+    miscord_core::screen::set_go_live(miscord_core::screen::GoLive { height, fps });
+}
+
 /// Stops capturing the screen.
 #[frb(sync)]
 pub fn stop_capturing_screen() {

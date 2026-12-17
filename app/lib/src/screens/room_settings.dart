@@ -1504,9 +1504,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final l = context.l;
     final server = _server;
     String voice(int kbps) => kbps == 0 ? (server ? l.noLimit : l.standardVoiceQuality) : l.kbpsValue(kbps);
-    String stream(int kbps) => kbps == 0 ? (server ? l.noLimit : l.mbpsValue(3)) : l.mbpsValue((kbps / 1000).round());
+    // A screen goes at what its sharer picks; these are the most.
+    String stream(int kbps) => kbps == 0 ? l.noLimit : l.mbpsValue((kbps / 1000).round());
     final voices = server ? const [0, 64, 96] : const [0, 64, 96, 128];
-    final streams = server ? const [0, 3000, 6000, 10000] : const [0, 6000, 10000, 15000];
+    const streams = [0, 3000, 6000, 10000, 15000];
     Widget pick(
       String label,
       String key,

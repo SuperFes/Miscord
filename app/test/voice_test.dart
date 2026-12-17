@@ -20,6 +20,11 @@ import 'package:miscord/src/widgets/voice_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBackend implements VoiceBackend {
+  final goLives = <GoLive>[];
+
+  @override
+  void setGoLive(GoLive goLive) => goLives.add(goLive);
+
   final calls = StreamController<List<RoomCall>>();
   final states = <String, StreamController<CallState>>{};
   final log = <String>[];
@@ -866,6 +871,21 @@ void main() {
     await pumpEventQueue();
     expect(voice.screenOn, isFalse);
     expect(voice.screenError, "That window isn't there any more");
+  });
+
+  test('a screen is shared at the quality picked, and at that again next time', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    expect(voice.prefs.goLive, (height: 1080, fps: 30));
+
+    await voice.setScreen(true, goLive: (height: 1440, fps: 60));
+    await voice.setScreen(false);
+    await voice.setScreen(true);
+    expect(backend.goLives, [(height: 1440, fps: 60), (height: 1440, fps: 60)]);
+    expect(VoicePrefs.fromJson(voice.prefs.toJson()).goLive, (height: 1440, fps: 60));
   });
 
   test('the screen is shared once picked, and stops when the desktop stops it or the call ends', () async {

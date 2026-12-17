@@ -4055,7 +4055,7 @@ class LEn extends L {
 
   @override
   String get callQualityHint =>
-      'What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone\'s connection. Element sends at its own.';
+      'Voice is what everyone in a call here sends at, from when they next join; a shared screen goes at the quality its sharer picks, up to the most set here. Higher takes more from everyone\'s connection. Element sends at its own.';
 
   @override
   String get serverCallQualityHint =>
@@ -4991,6 +4991,24 @@ class LEn extends L {
 
   @override
   String get automaticGain => 'Automatic gain';
+
+  @override
+  String get goLiveQuality => 'Quality';
+
+  @override
+  String goLiveQualityIs(String quality) {
+    return 'Quality: $quality';
+  }
+
+  @override
+  String goLiveResolution(int height, int fps) {
+    return '${height}p, $fps fps';
+  }
+
+  @override
+  String goLiveSource(int fps) {
+    return 'Source, $fps fps';
+  }
 
   @override
   String get musicMode => 'Music mode';

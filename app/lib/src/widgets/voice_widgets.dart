@@ -468,6 +468,7 @@ class ScreenButton extends StatefulWidget {
 class _ScreenButtonState extends State<ScreenButton> {
   final _menu = MenuController();
   List<SoundApp> _apps = const [];
+  GoLive _goLive = goLivePresets[1];
 
   Future<void> _pressed() async {
     final voice = widget.voice;
@@ -479,8 +480,14 @@ class _ScreenButtonState extends State<ScreenButton> {
     if (sources.isNotEmpty) {
       final apps = Platform.isLinux ? await voice.soundApps() : null;
       if (!mounted) return;
-      final pick = await pickScreen(context, sources: sources, picture: voice.shareSourcePicture, soundApps: apps);
-      if (pick != null) await voice.setScreen(true, sound: pick.sound, source: pick.source);
+      final pick = await pickScreen(
+        context,
+        sources: sources,
+        picture: voice.shareSourcePicture,
+        soundApps: apps,
+        goLive: voice.prefs.goLive,
+      );
+      if (pick != null) await voice.setScreen(true, sound: pick.sound, source: pick.source, goLive: pick.goLive);
       return;
     }
     if (!(Platform.isLinux || Platform.isAndroid)) return voice.setScreen(true);
@@ -488,7 +495,10 @@ class _ScreenButtonState extends State<ScreenButton> {
     // A phone shares all its sound or none.
     final apps = Platform.isAndroid ? const <SoundApp>[] : await voice.soundApps();
     if (!mounted) return;
-    setState(() => _apps = apps);
+    setState(() {
+      _apps = apps;
+      _goLive = voice.prefs.goLive;
+    });
     _menu.open();
   }
 
@@ -502,7 +512,7 @@ class _ScreenButtonState extends State<ScreenButton> {
     Widget item(IconData icon, String label, ScreenSound sound) => MenuItemButton(
       leadingIcon: Icon(icon, size: 18, color: c.textMuted),
       style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
-      onPressed: () => voice.setScreen(true, sound: sound),
+      onPressed: () => voice.setScreen(true, sound: sound, goLive: _goLive),
       child: Text(
         label,
         style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
@@ -519,6 +529,28 @@ class _ScreenButtonState extends State<ScreenButton> {
             style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
           ),
         ),
+        // Picked first, as the share goes as soon as the sound is.
+        SubmenuButton(
+          leadingIcon: Icon(Icons.high_quality_rounded, size: 18, color: c.textMuted),
+          menuChildren: [
+            for (final preset in goLivePresets)
+              MenuItemButton(
+                closeOnActivate: false,
+                leadingIcon: Icon(
+                  preset == _goLive ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                  size: 18,
+                  color: preset == _goLive ? c.accent : c.textMuted,
+                ),
+                onPressed: () => setState(() => _goLive = preset),
+                child: Text(goLiveName(context, preset), style: TextStyle(color: c.text)),
+              ),
+          ],
+          child: Text(
+            context.l.goLiveQualityIs(goLiveName(context, _goLive)),
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+        ),
+        const Divider(height: 8),
         item(Icons.volume_off_rounded, context.l.withoutSound, const ScreenSound.none()),
         item(
           Icons.volume_up_rounded,

@@ -878,7 +878,8 @@ void settingsTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('128 kbps').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('3 Mbps'));
+    // A shared screen goes at what its sharer picks, up to this.
+    await tester.tap(find.text('No limit'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('10 Mbps').last);
     await tester.pumpAndSettle();

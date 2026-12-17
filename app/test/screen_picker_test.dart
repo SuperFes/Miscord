@@ -62,11 +62,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('With Music player').last);
     await tester.pumpAndSettle();
+    // As last shared, unless picked otherwise.
+    expect(find.text('1080p, 30 fps'), findsOneWidget);
+    await tester.tap(find.text('1080p, 30 fps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Source, 60 fps'), findsOneWidget);
+    await tester.tap(find.text('1440p, 60 fps').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     final pick = await result();
     expect(pick?.source, browser);
     expect(pick?.sound, const ScreenSound.app(name: 'Music player'));
+    expect(pick?.goLive, (height: 1440, fps: 60));
   });
 
   testWidgets('with no screens to list, the windows show; nothing picked, nothing shares; cancelled, none', (
@@ -98,5 +106,6 @@ void main() {
     final pick = await result();
     expect(pick?.source, editor);
     expect(pick?.sound, const ScreenSound.none());
+    expect(pick?.goLive, (height: 1080, fps: 30));
   });
 }

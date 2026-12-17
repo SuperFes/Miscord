@@ -13,8 +13,77 @@ use crate::calls::Call;
 use crate::camera::{Feed, Kind, publish, unpublish};
 use crate::session::Result;
 
-/// The biggest a shared screen is sent, as Discord's best: 1080p.
-pub const MAX: (u32, u32) = (1920, 1080);
+/// How sharp and smooth a shared screen is sent, as Discord's Go Live
+/// picker: its height (0 for the source's own, up to 4K) and frames a
+/// second.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoLive {
+    pub height: u32,
+    pub fps: u32,
+}
+
+impl GoLive {
+    /// What there is to pick from; [`GoLive::default`] is the second.
+    pub const PRESETS: [GoLive; 5] = [
+        GoLive { height: 720, fps: 30 },
+        GoLive { height: 1080, fps: 30 },
+        GoLive { height: 1080, fps: 60 },
+        GoLive { height: 1440, fps: 60 },
+        GoLive { height: 0, fps: 60 },
+    ];
+
+    /// The biggest it's sent, landscape: 16:9 at its height, or 4K for
+    /// the source.
+    pub fn most(self) -> (u32, u32) {
+        match self.height {
+            0 => (3840, 2160),
+            h => ((h * 16 / 9) & !1, h),
+        }
+    }
+
+    /// The bitrate it wants, in kbps, before the channel's and server's
+    /// say: enough for text to stay sharp as it scrolls. Half the frames
+    /// take about five eighths.
+    pub fn kbps(self) -> u32 {
+        let at_60 = match self.height {
+            0 => 15_000,
+            h if h <= 720 => 4_000,
+            h if h <= 1080 => 6_000,
+            _ => 10_000,
+        };
+        if self.fps <= 30 { at_60 * 5 / 8 } else { at_60 }
+    }
+
+    /// Made sensible: 1 to 60 frames a second, and a height of 240 to
+    /// 2160, or 0.
+    pub fn checked(self) -> GoLive {
+        GoLive {
+            height: if self.height == 0 { 0 } else { self.height.clamp(240, 2160) },
+            fps: self.fps.clamp(1, 60),
+        }
+    }
+}
+
+impl Default for GoLive {
+    /// 1080p at 30, as Discord's.
+    fn default() -> Self {
+        GoLive::PRESETS[1]
+    }
+}
+
+/// What a screen is shared at now: set before sharing, read as it's
+/// captured and sent. One screen's shared at a time.
+static GO_LIVE: std::sync::Mutex<GoLive> = std::sync::Mutex::new(GoLive { height: 1080, fps: 30 });
+
+/// Shares screens from now on at `go_live`.
+pub fn set_go_live(go_live: GoLive) {
+    *GO_LIVE.lock().unwrap() = go_live.checked();
+}
+
+/// What screens are shared at.
+pub fn go_live() -> GoLive {
+    *GO_LIVE.lock().unwrap()
+}
 
 impl Call {
     /// Shares `feed` in the call as our screen; one already shared is
@@ -128,10 +197,10 @@ async fn publish_sound(
     Ok(SentSound { track, task, capture })
 }
 
-/// `width`×`height` made to fit within [MAX], turned to suit a phone held
-/// upright, keeping its shape, with even sides as encoders like.
-pub fn fit(width: u32, height: u32) -> (u32, u32) {
-    let (most_wide, most_high) = if height > width { (MAX.1, MAX.0) } else { MAX };
+/// `width`×`height` made to fit within `most`, turned to suit a phone
+/// held upright, keeping its shape, with even sides as encoders like.
+pub fn fit(width: u32, height: u32, most: (u32, u32)) -> (u32, u32) {
+    let (most_wide, most_high) = if height > width { (most.1, most.0) } else { most };
     let scale = f64::min(1.0, f64::min(most_wide as f64 / width as f64, most_high as f64 / height as f64));
     let even = |side: u32| ((side as f64 * scale) as u32 & !1).max(2);
     (even(width), even(height))
@@ -146,7 +215,8 @@ pub enum Order {
     Rgba,
 }
 
-/// A picture, rows `stride` bytes apart, as I420 to send, made to [fit].
+/// A picture, rows `stride` bytes apart, as I420 to send, made to [fit]
+/// what [go_live] says.
 pub fn to_i420(data: &[u8], width: u32, height: u32, stride: u32, order: Order) -> I420Buffer {
     use livekit::webrtc::native::yuv_helper::{abgr_to_i420, argb_to_i420};
 
@@ -159,7 +229,7 @@ pub fn to_i420(data: &[u8], width: u32, height: u32, stride: u32, order: Order) 
         Order::Rgba => abgr_to_i420,
     };
     convert(data, stride, y, sy, u, su, v, sv, width as i32, height as i32);
-    let (w, h) = fit(width, height);
+    let (w, h) = fit(width, height, go_live().most());
     if (w, h) == (width, height) { buffer } else { buffer.scale(w as i32, h as i32) }
 }
 
@@ -204,9 +274,6 @@ mod desktop {
             }
         }
     }
-
-    /// As Discord streams.
-    const FPS: u32 = 30;
 
     fn capturer(kind: DesktopCaptureSourceType) -> Option<DesktopCapturer> {
         let mut options = DesktopCapturerOptions::new(kind);
@@ -361,7 +428,8 @@ mod desktop {
         }
     }
 
-    /// Captures `source` into `feed` at [FPS] until `stopping`.
+    /// Captures `source` into `feed` at [super::go_live]'s frames a second
+    /// until `stopping`.
     fn capture(
         mut capturer: DesktopCapturer,
         source: Option<livekit::webrtc::desktop_capturer::CaptureSource>,
@@ -387,7 +455,6 @@ mod desktop {
             Err(CaptureError::Temporary) => {}
             Err(CaptureError::Permanent) => seen.lock().unwrap().1 = true,
         });
-        let tick = Duration::from_secs(1) / FPS;
         let mut next = Instant::now();
         let mut started = false;
         while !stopping.load(Ordering::Relaxed) {
@@ -403,7 +470,7 @@ mod desktop {
                 tracing::info!("screen shared");
                 on_event(Event::Started);
             }
-            next += tick;
+            next += Duration::from_secs(1) / super::go_live().fps;
             let now = Instant::now();
             match next.checked_duration_since(now) {
                 Some(wait) => std::thread::sleep(wait),
@@ -421,16 +488,33 @@ mod tests {
 
     #[test]
     fn big_screens_are_sent_at_1080p_in_their_shape() {
-        assert_eq!(fit(1920, 1080), (1920, 1080));
-        assert_eq!(fit(1280, 720), (1280, 720));
-        assert_eq!(fit(3840, 2160), (1920, 1080));
+        let p1080 = GoLive::default().most();
+        assert_eq!(p1080, (1920, 1080));
+        assert_eq!(fit(1920, 1080, p1080), (1920, 1080));
+        assert_eq!(fit(1280, 720, p1080), (1280, 720));
+        assert_eq!(fit(3840, 2160, p1080), (1920, 1080));
         // Ultrawide: as wide as it may be.
-        assert_eq!(fit(3440, 1440), (1920, 802));
+        assert_eq!(fit(3440, 1440, p1080), (1920, 802));
         // A phone held upright: as 1080p turned.
-        assert_eq!(fit(1080, 2400), (864, 1920));
-        assert_eq!(fit(1000, 2000), (960, 1920));
+        assert_eq!(fit(1080, 2400, p1080), (864, 1920));
+        assert_eq!(fit(1000, 2000, p1080), (960, 1920));
         // Odd sides become even.
-        assert_eq!(fit(801, 601), (800, 600));
+        assert_eq!(fit(801, 601, p1080), (800, 600));
+    }
+
+    #[test]
+    fn go_live_picks_a_size_and_a_bitrate() {
+        let most = |height, fps| GoLive { height, fps }.most();
+        assert_eq!(most(720, 30), (1280, 720));
+        assert_eq!(most(1440, 60), (2560, 1440));
+        // The source as it is, up to 4K.
+        assert_eq!(fit(3440, 1440, most(0, 60)), (3440, 1440));
+        assert_eq!(fit(5120, 2880, most(0, 60)), (3840, 2160));
+        assert_eq!(fit(3840, 2160, most(1440, 60)), (2560, 1440));
+        let kbps: Vec<u32> = GoLive::PRESETS.iter().map(|g| g.kbps()).collect();
+        assert_eq!(kbps, [2_500, 3_750, 6_000, 10_000, 15_000]);
+        assert_eq!(GoLive { height: 99_999, fps: 0 }.checked(), GoLive { height: 2160, fps: 1 });
+        assert_eq!(GoLive { height: 0, fps: 240 }.checked(), GoLive { height: 0, fps: 60 });
     }
 
     #[test]

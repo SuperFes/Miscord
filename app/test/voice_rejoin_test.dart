@@ -8,6 +8,9 @@ import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Backend extends Fake implements VoiceBackend {
+  @override
+  void setGoLive(GoLive goLive) {}
+
   final calls = StreamController<List<RoomCall>>.broadcast();
   final joined = <String>[];
   StreamController<CallState>? state;

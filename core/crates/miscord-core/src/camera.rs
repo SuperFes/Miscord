@@ -120,19 +120,23 @@ pub(crate) async fn publish(
     let source = NativeVideoSource::new(VideoResolution { width, height }, kind == Kind::Screen);
     let (name, options) = match kind {
         Kind::Camera => ("camera", TrackPublishOptions { source: TrackSource::Camera, ..Default::default() }),
-        // At the channel's quality, under its server's ceiling: by default
-        // as Discord streams, smooth enough for games, sharp enough for text.
-        Kind::Screen => (
-            "screen",
-            TrackPublishOptions {
-                source: TrackSource::Screenshare,
-                video_encoding: Some(VideoEncoding {
-                    max_bitrate: crate::call_quality::for_call(call.room()).await.stream_bps(),
-                    max_framerate: 30.0,
-                }),
-                ..Default::default()
-            },
-        ),
+        // As picked, up to what the channel and its server allow.
+        Kind::Screen => {
+            let go_live = crate::screen::go_live();
+            (
+                "screen",
+                TrackPublishOptions {
+                    source: TrackSource::Screenshare,
+                    video_encoding: Some(VideoEncoding {
+                        max_bitrate: crate::call_quality::for_call(call.room())
+                            .await
+                            .stream_bps(go_live.kbps()),
+                        max_framerate: f64::from(go_live.fps),
+                    }),
+                    ..Default::default()
+                },
+            )
+        }
     };
     let track = LocalVideoTrack::create_video_track(name, RtcVideoSource::Native(source.clone()));
     // Before publishing, so the first frames aren't missed.

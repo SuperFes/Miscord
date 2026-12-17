@@ -5,9 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../rust/api/screen.dart' show ScreenSound, ShareSource, SoundApp;
 import '../theme.dart';
+import '../voice.dart' show GoLive, goLivePresets;
 
-/// What was picked to share: a screen or window, and whose sound goes with it.
-typedef ScreenPick = ({ShareSource source, ScreenSound sound});
+/// What was picked to share: a screen or window, whose sound goes with
+/// it, and how sharp and smooth.
+typedef ScreenPick = ({ShareSource source, ScreenSound sound, GoLive goLive});
+
+/// [goLive] as it's picked: "1080p, 60 fps", "Source, 60 fps".
+String goLiveName(BuildContext context, GoLive goLive) =>
+    goLive.height == 0 ? context.l.goLiveSource(goLive.fps) : context.l.goLiveResolution(goLive.height, goLive.fps);
 
 /// Asks which screen or window to share, as Discord's picker does, where
 /// the desktop doesn't ask itself (X11 and Windows): a tab each for screens
@@ -18,19 +24,29 @@ Future<ScreenPick?> pickScreen(
   required List<ShareSource> sources,
   required Future<Uint8List?> Function(ShareSource) picture,
   List<SoundApp>? soundApps,
+  GoLive goLive = (height: 1080, fps: 30),
 }) => showDialog<ScreenPick>(
   context: context,
-  builder: (_) => ScreenPicker(sources: sources, picture: picture, soundApps: soundApps),
+  builder: (_) => ScreenPicker(sources: sources, picture: picture, soundApps: soundApps, goLive: goLive),
 );
 
 class ScreenPicker extends StatefulWidget {
-  const ScreenPicker({super.key, required this.sources, required this.picture, this.soundApps});
+  const ScreenPicker({
+    super.key,
+    required this.sources,
+    required this.picture,
+    this.soundApps,
+    this.goLive = (height: 1080, fps: 30),
+  });
 
   final List<ShareSource> sources;
   final Future<Uint8List?> Function(ShareSource) picture;
 
   /// Apps whose sound can go with the screen; null where none can.
   final List<SoundApp>? soundApps;
+
+  /// Picked to start with: as last shared.
+  final GoLive goLive;
 
   @override
   State<ScreenPicker> createState() => _ScreenPickerState();
@@ -41,6 +57,7 @@ class _ScreenPickerState extends State<ScreenPicker> {
   ShareSource? _picked;
   bool _windows = false;
   ScreenSound _sound = const ScreenSound.none();
+  late GoLive _goLive = widget.goLive;
 
   List<ShareSource> get _screens => [
     for (final s in widget.sources)
@@ -74,7 +91,7 @@ class _ScreenPickerState extends State<ScreenPicker> {
   void _share([ShareSource? source]) {
     final picked = source ?? _picked;
     if (picked == null) return;
-    Navigator.of(context).pop<ScreenPick>((source: picked, sound: _sound));
+    Navigator.of(context).pop<ScreenPick>((source: picked, sound: _sound, goLive: _goLive));
   }
 
   /// A window by its title; a screen by its place, as their own names are
@@ -170,6 +187,30 @@ class _ScreenPickerState extends State<ScreenPicker> {
     );
   }
 
+  Widget _goLiveChoice(BuildContext context) {
+    final c = context.colors;
+    return DropdownButtonFormField<GoLive>(
+      initialValue: goLivePresets.contains(_goLive) ? _goLive : goLivePresets[1],
+      dropdownColor: c.elevated,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: context.l.goLiveQuality,
+        filled: true,
+        fillColor: c.panel,
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+      items: [
+        for (final preset in goLivePresets)
+          DropdownMenuItem(
+            value: preset,
+            child: Text(goLiveName(context, preset), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (g) => setState(() => _goLive = g ?? _goLive),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -230,7 +271,13 @@ class _ScreenPickerState extends State<ScreenPicker> {
                         itemBuilder: (context, i) => _tile(context, shown[i]),
                       ),
               ),
-              if (apps != null) ...[const SizedBox(height: 12), _soundChoice(context, apps)],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _goLiveChoice(context)),
+                  if (apps != null) ...[const SizedBox(width: 12), Expanded(child: _soundChoice(context, apps))],
+                ],
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [

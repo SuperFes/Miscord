@@ -1,6 +1,7 @@
 //! How good a voice channel's call sounds and looks, as Discord's bitrate:
-//! set in the channel's settings (`com.miscord.channel`'s `voice_kbps` and
-//! `stream_kbps`), so every Miscord in the call sends at it, under a
+//! set in the channel's settings (`com.miscord.channel`'s `voice_kbps`,
+//! what every Miscord in the call sends its voice at, and `stream_kbps`,
+//! the most a shared screen is sent at, whatever its sharer picks), under a
 //! ceiling the server's admins set (`com.miscord.server`'s
 //! `max_voice_kbps` and `max_stream_kbps`), as it's their bandwidth.
 //! Element still joins, sending at its own quality. All whole numbers, as
@@ -15,11 +16,9 @@ use crate::session::{Error, Result};
 /// The microphone's quality to pick from, in kbps; 0 leaves it to WebRTC
 /// (about 32, for speech).
 pub const VOICE_KBPS: [u32; 4] = [0, 64, 96, 128];
-/// A shared screen's, in kbps; 0 is [`DEFAULT_STREAM_KBPS`].
-pub const STREAM_KBPS: [u32; 4] = [0, 6_000, 10_000, 15_000];
-/// A screen shared with nothing set, as Discord streams: smooth enough for
-/// games, sharp enough for text.
-pub const DEFAULT_STREAM_KBPS: u32 = 3_000;
+/// The most a shared screen's sent at, in kbps; 0 for what its sharer
+/// picks ([`crate::screen::GoLive`]).
+pub const STREAM_KBPS: [u32; 5] = [0, 3_000, 6_000, 10_000, 15_000];
 
 /// Music mode's voice at least, in kbps: an instrument or a game's sound
 /// needs more than speech.
@@ -47,9 +46,9 @@ impl Quality {
         }
         Quality {
             voice_kbps: capped(self.voice_kbps, ceiling.voice_kbps),
+            // Both are ceilings on what the sharer picks.
             stream_kbps: match (self.stream_kbps, ceiling.stream_kbps) {
-                // The default is a quality too, and a ceiling under it holds.
-                (0, most) if most > 0 && most < DEFAULT_STREAM_KBPS => most,
+                (0, most) => most,
                 (s, most) => capped(s, most),
             },
         }
@@ -68,13 +67,14 @@ impl Quality {
         (self.voice_kbps > 0).then(|| u64::from(self.voice_kbps) * 1000)
     }
 
-    /// A shared screen's bitrate, in bits a second.
-    pub fn stream_bps(self) -> u64 {
-        u64::from(if self.stream_kbps > 0 {
-            self.stream_kbps
-        } else {
-            DEFAULT_STREAM_KBPS
-        }) * 1000
+    /// A screen shared at `wanted` kbps, in bits a second: no more than
+    /// this, when it's set.
+    pub fn stream_bps(self, wanted: u32) -> u64 {
+        let kbps = match self.stream_kbps {
+            0 => wanted,
+            most => wanted.min(most),
+        };
+        u64::from(kbps) * 1000
     }
 
     fn check(self) -> Result<Self> {
@@ -189,13 +189,19 @@ mod tests {
         };
         assert_eq!(q(128, 15_000).under(q(0, 0)), q(128, 15_000), "no ceiling");
         assert_eq!(q(128, 15_000).under(q(96, 6_000)), q(96, 6_000));
-        assert_eq!(q(64, 0).under(q(96, 10_000)), q(64, 0), "under it already");
+        assert_eq!(
+            q(64, 0).under(q(96, 10_000)),
+            q(64, 10_000),
+            "under it already, and the server's for a stream the channel leaves"
+        );
         assert_eq!(
             q(0, 0).under(q(64, 1_500)),
             q(0, 1_500),
-            "the default stream is over a low ceiling"
+            "the server's says for an unset channel"
         );
-        assert_eq!(q(0, 0).stream_bps(), 3_000_000);
+        assert_eq!(q(0, 0).stream_bps(6_000), 6_000_000, "as the sharer picks");
+        assert_eq!(q(0, 3_000).stream_bps(6_000), 3_000_000);
+        assert_eq!(q(0, 10_000).stream_bps(6_000), 6_000_000);
         assert_eq!(q(0, 0).voice_bps(), None);
         assert_eq!(q(96, 0).voice_bps(), Some(96_000));
     }

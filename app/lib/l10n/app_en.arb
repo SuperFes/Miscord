@@ -5532,7 +5532,7 @@
   "@noLimit": {
     "description": "Server settings, call quality: the server sets no ceiling."
   },
-  "callQualityHint": "What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone's connection. Element sends at its own.",
+  "callQualityHint": "Voice is what everyone in a call here sends at, from when they next join; a shared screen goes at the quality its sharer picks, up to the most set here. Higher takes more from everyone's connection. Element sends at its own.",
   "@callQualityHint": {
     "description": "Voice channel settings, under the call quality choices."
   },
@@ -6709,6 +6709,34 @@
     "description": "In lib/src/widgets/call_settings.dart."
   },
   "automaticGain": "Automatic gain",
+  "goLiveQuality": "Quality",
+  "goLiveQualityIs": "Quality: {quality}",
+  "@goLiveQualityIs": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "goLiveResolution": "{height}p, {fps} fps",
+  "@goLiveResolution": {
+    "placeholders": {
+      "height": {
+        "type": "int"
+      },
+      "fps": {
+        "type": "int"
+      }
+    }
+  },
+  "goLiveSource": "Source, {fps} fps",
+  "@goLiveSource": {
+    "placeholders": {
+      "fps": {
+        "type": "int"
+      }
+    }
+  },
   "musicMode": "Music mode",
   "musicModeHint": "For an instrument or a game's sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones",
   "@automaticGain": {

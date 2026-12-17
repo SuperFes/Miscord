@@ -7004,7 +7004,7 @@ abstract class L {
   /// Voice channel settings, under the call quality choices.
   ///
   /// In en, this message translates to:
-  /// **'What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone\'s connection. Element sends at its own.'**
+  /// **'Voice is what everyone in a call here sends at, from when they next join; a shared screen goes at the quality its sharer picks, up to the most set here. Higher takes more from everyone\'s connection. Element sends at its own.'**
   String get callQualityHint;
 
   /// Server settings, under the call quality ceilings.
@@ -8530,6 +8530,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Automatic gain'**
   String get automaticGain;
+
+  /// No description provided for @goLiveQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get goLiveQuality;
+
+  /// No description provided for @goLiveQualityIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality: {quality}'**
+  String goLiveQualityIs(String quality);
+
+  /// No description provided for @goLiveResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'{height}p, {fps} fps'**
+  String goLiveResolution(int height, int fps);
+
+  /// No description provided for @goLiveSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source, {fps} fps'**
+  String goLiveSource(int fps);
 
   /// No description provided for @musicMode.
   ///

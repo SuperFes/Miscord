@@ -14,6 +14,9 @@ import 'package:miscord/src/widgets/call_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Backend extends Fake implements VoiceBackend {
+  @override
+  void setGoLive(GoLive goLive) {}
+
   final state = StreamController<CallState>();
   final sizes = <String, StreamController<VideoSize>>{};
   final log = <String>[];
