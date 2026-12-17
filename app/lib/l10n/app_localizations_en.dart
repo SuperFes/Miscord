@@ -1278,6 +1278,28 @@ class LEn extends L {
   String get channelBackgrounds => 'Channel backgrounds';
 
   @override
+  String get windowTitle => 'Window title';
+
+  @override
+  String get whatTheWindowsTitleSays =>
+      'What Miscord\'s title says in Alt-Tab, the taskbar and window lists. \"Miscord\" always ends it.';
+
+  @override
+  String get titleUnreadCount => 'Unread count';
+
+  @override
+  String get titleChannel => 'Channel';
+
+  @override
+  String get titleServer => 'Server';
+
+  @override
+  String get titleCall => 'Call you\'re in';
+
+  @override
+  String get titleAccount => 'Account, with more than one';
+
+  @override
   String get picturesBehindChannelsMessagesSetBy =>
       'Pictures behind channels\' messages: set by a server\'s admins, or by you from a channel\'s menu.';
 

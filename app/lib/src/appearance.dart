@@ -12,6 +12,7 @@ import 'theme.dart';
 import 'themes.dart';
 import 'l10n.dart';
 import 'widgets/avatar.dart' show parseHexColor;
+import 'window_title.dart';
 
 const _shapeKey = 'appearance.shape';
 const _themeKey = 'appearance.theme';
@@ -32,6 +33,7 @@ const _secondsKey = 'appearance.clock_seconds';
 const _hiddenFlairKey = 'appearance.hidden_flair';
 const _otherHeadersKey = 'appearance.headers_other';
 const _backgroundsKey = 'appearance.channel_backgrounds';
+const _titlePartsKey = 'appearance.title_parts';
 
 /// How messages are laid out: Discord's cozy (avatars, names above the
 /// text) or compact (one line each, name beside the text).
@@ -95,6 +97,7 @@ class AppearanceSettings {
     this.clock = const ClockLook(),
     this.hiddenFlair = const {},
     this.backgrounds = ShownBackgrounds.all,
+    this.titleParts = TitlePart.standard,
   });
 
   final ShapeStyle shape;
@@ -140,6 +143,9 @@ class AppearanceSettings {
   /// Which channel backgrounds are shown.
   final ShownBackgrounds backgrounds;
 
+  /// What the window's title says (desktops; this device's own).
+  final Set<TitlePart> titleParts;
+
   /// The header for the [density] in use.
   HeaderLayout get header => density == MessageDensity.compact ? compactHeader : cozyHeader;
 
@@ -164,6 +170,7 @@ class AppearanceSettings {
     ClockLook? clock,
     Set<Flair>? hiddenFlair,
     ShownBackgrounds? backgrounds,
+    Set<TitlePart>? titleParts,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -183,6 +190,7 @@ class AppearanceSettings {
     clock: clock ?? this.clock,
     hiddenFlair: hiddenFlair ?? this.hiddenFlair,
     backgrounds: backgrounds ?? this.backgrounds,
+    titleParts: titleParts ?? this.titleParts,
   );
 }
 
@@ -247,6 +255,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         ),
         hiddenFlair: decodeFlair(prefs.getString(_hiddenFlairKey)),
         backgrounds: ShownBackgrounds.values.asNameMap()[prefs.getString(_backgroundsKey)] ?? ShownBackgrounds.all,
+        titleParts: TitlePart.decode(prefs.getString(_titlePartsKey)),
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -432,6 +441,11 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
 
   Future<void> setBackgrounds(ShownBackgrounds shown) =>
       _save(value.copyWith(backgrounds: shown), _backgroundsKey, shown.name);
+
+  Future<void> setTitlePart(TitlePart part, bool shown) {
+    final parts = shown ? {...value.titleParts, part} : ({...value.titleParts}..remove(part));
+    return _save(value.copyWith(titleParts: parts), _titlePartsKey, TitlePart.encode(parts));
+  }
 
   /// What follows the account to our other devices: the look, not what
   /// suits one screen (text size, density, spacing stay with the device).

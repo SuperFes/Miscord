@@ -1684,6 +1684,34 @@
   "@channelBackgrounds": {
     "description": "In lib/src/screens/settings_screen.dart."
   },
+  "windowTitle": "Window title",
+  "@windowTitle": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "whatTheWindowsTitleSays": "What Miscord's title says in Alt-Tab, the taskbar and window lists. \"Miscord\" always ends it.",
+  "@whatTheWindowsTitleSays": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "titleUnreadCount": "Unread count",
+  "@titleUnreadCount": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "titleChannel": "Channel",
+  "@titleChannel": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "titleServer": "Server",
+  "@titleServer": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "titleCall": "Call you're in",
+  "@titleCall": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
+  "titleAccount": "Account, with more than one",
+  "@titleAccount": {
+    "description": "In lib/src/screens/settings_screen.dart."
+  },
   "picturesBehindChannelsMessagesSetBy": "Pictures behind channels' messages: set by a server's admins, or by you from a channel's menu.",
   "@picturesBehindChannelsMessagesSetBy": {
     "description": "In lib/src/screens/settings_screen.dart."

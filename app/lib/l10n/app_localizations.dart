@@ -2238,6 +2238,48 @@ abstract class L {
   /// In lib/src/screens/settings_screen.dart.
   ///
   /// In en, this message translates to:
+  /// **'Window title'**
+  String get windowTitle;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What Miscord\'s title says in Alt-Tab, the taskbar and window lists. \"Miscord\" always ends it.'**
+  String get whatTheWindowsTitleSays;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread count'**
+  String get titleUnreadCount;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get titleChannel;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get titleServer;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call you\'re in'**
+  String get titleCall;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Account, with more than one'**
+  String get titleAccount;
+
+  /// In lib/src/screens/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
   /// **'Pictures behind channels\' messages: set by a server\'s admins, or by you from a channel\'s menu.'**
   String get picturesBehindChannelsMessagesSetBy;
 

@@ -88,6 +88,8 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.appearance, (l) => l.saturation),
   SettingsEntry(SettingsPlace.appearance, (l) => l.reduceMotion),
   SettingsEntry(SettingsPlace.appearance, (l) => l.messageEffects),
+  SettingsEntry(SettingsPlace.appearance, (l) => l.channelBackgrounds),
+  SettingsEntry(SettingsPlace.appearance, (l) => l.windowTitle),
   // Notifications.
   SettingsEntry(SettingsPlace.notifications, (l) => l.whenMiscordIsClosed),
   SettingsEntry(SettingsPlace.notifications, (l) => l.distributor),

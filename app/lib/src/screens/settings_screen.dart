@@ -105,6 +105,7 @@ import '../share_origin.dart';
 import '../widgets/fit_segments.dart';
 import '../widgets/identity_warnings.dart' show VerifiedSessionsOnlyTile;
 import '../widgets/invite_rules.dart';
+import '../window_title.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -1586,10 +1587,41 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           selected: s.backgrounds,
           onChanged: appearance.setBackgrounds,
         ),
+        if (Platform.isLinux || Platform.isWindows) ...[
+          const SizedBox(height: 12),
+          Text(
+            context.l.windowTitle,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 4),
+          Text(context.l.whatTheWindowsTitleSays, style: TextStyle(color: c.textMuted)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final part in TitlePart.values)
+                FilterChip(
+                  key: ValueKey('title-${part.key}'),
+                  label: Text(_titlePartName(context, part)),
+                  selected: s.titleParts.contains(part),
+                  onSelected: (on) => appearance.setTitlePart(part, on),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
+
+String _titlePartName(BuildContext context, TitlePart part) => switch (part) {
+  TitlePart.unread => context.l.titleUnreadCount,
+  TitlePart.channel => context.l.titleChannel,
+  TitlePart.server => context.l.titleServer,
+  TitlePart.call => context.l.titleCall,
+  TitlePart.account => context.l.titleAccount,
+};
 
 /// A setting picked on a slider in whole steps of [unit], with its value beside the
 /// label and a way back to the standard one.

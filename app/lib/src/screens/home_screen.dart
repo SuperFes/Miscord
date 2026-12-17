@@ -15,6 +15,8 @@ import '../call_window.dart';
 import '../room_windows.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
+import '../appearance.dart' show AppearanceScope;
+import '../window_title.dart';
 import '../event_reminders.dart';
 import '../quiet_hours.dart';
 import '../rust/api/server_events.dart';
@@ -537,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didUpdateWidget(old);
     final list = _list;
     if (old.accounts?.othersMentions != _othersMentions && list != null) {
-      _badge.show(badgeCount(list) + _othersMentions);
+      _showBadge();
       _showTray();
     }
   }
@@ -632,7 +634,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _list = list);
       _threadsOfRead();
       _acceptAnswers(list.invites);
-      _badge.show(badgeCount(list) + _othersMentions);
+      _showBadge();
       _showTray();
       _desktop?.rooms(desktopRooms(list));
       _presence.follow(#dms, [
@@ -1800,8 +1802,58 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A tapped notification: a thread reply opens its thread; anything else
   /// opens the room where the user was reading.
+  /// What the window's title says, as chosen in Settings → Appearance.
+  Set<TitlePart> _titleParts = TitlePart.standard;
+
+  /// The count on the launcher or taskbar, and the window's title with it.
+  void _showBadge() {
+    final list = _list;
+    final count = (list == null ? 0 : badgeCount(list)) + _othersMentions;
+    final room = _room;
+    final server = room == null ? _server : _serverNamed(room.serverId);
+    final channel = switch (room) {
+      null => null,
+      _OpenRoom(voice: false, kind: TimelineKind.serverChannel || TimelineKind.welcomeChannel) => '#${room.name}',
+      _ => room.name,
+    };
+    final call = _voice.roomId;
+    final accounts = widget.accounts;
+    _badge.show(
+      count,
+      title: windowTitle(
+        _titleParts,
+        unread: count,
+        channel: channel,
+        server: server?.name,
+        call: call == null ? null : _callChannel(call),
+        account: accounts != null && accounts.accounts.length > 1 ? accounts.current : null,
+      ),
+    );
+  }
+
+  Server? _serverNamed(String? spaceId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == spaceId) return s;
+    }
+    return null;
+  }
+
+  /// The call's channel by its own name, or the DM's.
+  String _callChannel(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) return ch.name ?? words.call;
+      }
+    }
+    for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages, ...?_list?.orphans]) {
+      if (r.roomId == roomId) return r.name ?? words.call;
+    }
+    return _roomName(roomId) ?? words.call;
+  }
+
   /// What wants us, and Do Not Disturb, in the system tray.
   void _showTray() {
+    _showBadge();
     final list = _list;
     final inCall = _voice.roomId != null;
     Tray.instance?.show(
@@ -2971,7 +3023,14 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => SavedScope(
+  Widget build(BuildContext context) {
+    final parts = AppearanceScope.maybeOf(context)?.value.titleParts ?? TitlePart.standard;
+    if (!setEquals(parts, _titleParts)) _titleParts = parts;
+    _showBadge();
+    return _home(context);
+  }
+
+  Widget _home(BuildContext context) => SavedScope(
     saved: _saved,
     child: FavouriteGifsScope(
       favourites: _favouriteGifs,

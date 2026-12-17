@@ -37,13 +37,20 @@ class UnreadBadge {
 
   DBusClient? _bus;
   int? _shown;
+  String? _title;
   bool _off = !(Platform.isLinux || Platform.isWindows);
 
-  Future<void> show(int count) async {
-    if (count == _shown || _off) return;
+  /// [count] on the launcher or taskbar, and [title] as the window's (see
+  /// window_title.dart), "(3) Miscord" if there's none.
+  Future<void> show(int count, {String? title}) async {
+    if (_off) return;
+    title ??= count == 0 ? words.miscord : '($count) Miscord';
+    if (count == _shown && title == _title) return;
+    final counted = count != _shown;
     _shown = count;
+    _title = title;
     try {
-      await _window.invokeMethod('setTitle', count == 0 ? words.miscord : '($count) Miscord');
+      await _window.invokeMethod('setTitle', title);
     } on MissingPluginException {
       // Not in Miscord's own window, as in tests: leave the desktop be.
       _off = true;
@@ -51,6 +58,7 @@ class UnreadBadge {
     } on PlatformException catch (e) {
       debugPrint('window title: $e');
     }
+    if (!counted) return;
     if (Platform.isWindows) return _taskbar(count);
     try {
       await (_bus ??= DBusClient.session()).emitSignal(
