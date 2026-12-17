@@ -1164,6 +1164,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Mutes our microphone in the call.
   void setCallMuted({required bool muted});
 
+  /// Sets a voice channel's quality in kbps, 0 for the default; for a
+  /// server, the most its voice channels may be set to, 0 for no limit.
+  Future<void> setCallQuality({
+    required String roomId,
+    required int voiceKbps,
+    required int streamKbps,
+  });
+
   /// Changes the sound settings in the call; a new device restarts the sound.
   Future<void> setCallVoiceSettings({required VoiceSettings settings});
 

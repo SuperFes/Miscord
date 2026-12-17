@@ -681,6 +681,8 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       canChangeAddress: true,
       slowMode: 0,
       canChangeSlowMode: true,
+      voiceKbps: 0,
+      streamKbps: 0,
       owner: true,
       creator: false,
     );

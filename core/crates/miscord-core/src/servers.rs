@@ -783,7 +783,7 @@ impl ServerTag {
     }
 }
 
-type Content = serde_json::Map<String, serde_json::Value>;
+pub(crate) type Content = serde_json::Map<String, serde_json::Value>;
 
 /// The contents of a server's look events, by type; missing ones are empty.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -824,7 +824,7 @@ impl LookParts {
 
 /// An event's content from the store, which has it with `/sync` but not
 /// with sliding sync: that only brings the state types it asks for.
-async fn stored_content(room: &Room, event_type: &str) -> Option<Content> {
+pub(crate) async fn stored_content(room: &Room, event_type: &str) -> Option<Content> {
     use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
     let raw = room.get_state_event(StateEventType::from(event_type), "").await.ok()??;
     let json = match raw {
@@ -839,7 +839,7 @@ async fn stored_content(room: &Room, event_type: &str) -> Option<Content> {
 }
 
 /// An event's content from the homeserver; empty when there's none.
-async fn fetched_content(client: &Client, room_id: &RoomId, event_type: &str) -> Result<Content> {
+pub(crate) async fn fetched_content(client: &Client, room_id: &RoomId, event_type: &str) -> Result<Content> {
     use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
     let request = get_state_event_for_key::v3::Request::new(room_id.to_owned(), event_type.into(), String::new());
     match client.send(request).await {
@@ -1086,6 +1086,11 @@ pub struct RoomSettings {
     /// Channels: seconds between each person's messages, 0 for none.
     pub slow_mode: u32,
     pub can_change_slow_mode: bool,
+    /// Voice channels: how good their calls are (see
+    /// [`crate::call_quality`]), changed by whoever may change slow mode.
+    /// Servers: the most their voice channels may be set to, changed by
+    /// whoever may change the look.
+    pub quality: crate::call_quality::Quality,
     /// Servers only: see [`Look`].
     pub welcome_channel: Option<String>,
     pub default_notify: Option<NotifyLevel>,
@@ -1132,6 +1137,10 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_address: can(StateEventType::RoomCanonicalAlias),
         slow_mode: slow_mode(room).await,
         can_change_slow_mode: can(StateEventType::from(CHANNEL_EVENT)),
+        quality: match room.is_space() {
+            true => crate::call_quality::ceiling(room).await,
+            false => crate::call_quality::channel(room).await,
+        },
         welcome_channel: look.welcome_channel,
         default_notify: look.default_notify,
         tagline: look.tagline,

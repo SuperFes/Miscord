@@ -4039,6 +4039,39 @@ class LEn extends L {
   String get accentColour2 => 'Accent colour';
 
   @override
+  String get callQuality => 'Call quality';
+
+  @override
+  String get voiceQuality => 'Voice';
+
+  @override
+  String get streamQuality => 'Shared screens';
+
+  @override
+  String get standardVoiceQuality => 'Standard (about 32 kbps)';
+
+  @override
+  String get noLimit => 'No limit';
+
+  @override
+  String get callQualityHint =>
+      'What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone\'s connection. Element sends at its own.';
+
+  @override
+  String get serverCallQualityHint =>
+      'The most this server\'s voice channels can be set to, as it\'s the server\'s bandwidth they use.';
+
+  @override
+  String kbpsValue(int n) {
+    return '$n kbps';
+  }
+
+  @override
+  String mbpsValue(int n) {
+    return '$n Mbps';
+  }
+
+  @override
   String get slowMode => 'Slow mode';
 
   @override

@@ -2593,6 +2593,12 @@ class RoomSettings {
   final int slowMode;
   final bool canChangeSlowMode;
 
+  /// Voice channels: their calls' voice and stream quality in kbps, 0
+  /// for the default; servers: the most their voice channels may be set
+  /// to, 0 for no limit.
+  final int voiceKbps;
+  final int streamKbps;
+
   /// Servers only: the channel newcomers land in, and are joined to.
   final String? welcomeChannel;
 
@@ -2640,6 +2646,8 @@ class RoomSettings {
     required this.canChangeAddress,
     required this.slowMode,
     required this.canChangeSlowMode,
+    required this.voiceKbps,
+    required this.streamKbps,
     this.welcomeChannel,
     this.defaultNotify,
     this.tagline,
@@ -2677,6 +2685,8 @@ class RoomSettings {
       canChangeAddress.hashCode ^
       slowMode.hashCode ^
       canChangeSlowMode.hashCode ^
+      voiceKbps.hashCode ^
+      streamKbps.hashCode ^
       welcomeChannel.hashCode ^
       defaultNotify.hashCode ^
       tagline.hashCode ^
@@ -2716,6 +2726,8 @@ class RoomSettings {
           canChangeAddress == other.canChangeAddress &&
           slowMode == other.slowMode &&
           canChangeSlowMode == other.canChangeSlowMode &&
+          voiceKbps == other.voiceKbps &&
+          streamKbps == other.streamKbps &&
           welcomeChannel == other.welcomeChannel &&
           defaultNotify == other.defaultNotify &&
           tagline == other.tagline &&

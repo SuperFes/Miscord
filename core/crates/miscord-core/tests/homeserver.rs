@@ -10052,3 +10052,28 @@ async fn sealed_settings_are_read_from_sync() {
         other => panic!("not opened: {other:?}"),
     }
 }
+
+/// A voice channel's call quality is in its state, as whole numbers, kept
+/// beside its other settings, and a call there sends at it under its
+/// server's ceiling.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_voice_channels_quality_is_under_its_servers_ceiling() {
+    use miscord_core::call_quality::{self, Quality};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "streamer").await;
+    let server = create_room(&me, "Games", true, &[]).await;
+    let channel = create_room(&me, "Lounge", false, &[]).await;
+    add_child(&me, &server, &channel).await;
+    me.sync_once(Default::default()).await.unwrap();
+    let (server, channel) = (me.get_room(&server).unwrap(), me.get_room(&channel).unwrap());
+    miscord_core::servers::set_slow_mode(&channel, 30).await.unwrap();
+
+    assert_eq!(call_quality::for_call(&channel).await, Quality::default(), "nothing set");
+    call_quality::set_channel(&channel, Quality { voice_kbps: 128, stream_kbps: 15_000 }).await.unwrap();
+    call_quality::set_ceiling(&server, Quality { voice_kbps: 96, stream_kbps: 0 }).await.unwrap();
+    me.sync_once(Default::default()).await.unwrap();
+    assert_eq!(call_quality::channel(&channel).await, Quality { voice_kbps: 128, stream_kbps: 15_000 });
+    assert_eq!(miscord_core::servers::slow_mode(&channel).await, 30, "the rest of its settings kept");
+    assert_eq!(call_quality::for_call(&channel).await, Quality { voice_kbps: 96, stream_kbps: 15_000 });
+    assert!(call_quality::set_channel(&channel, Quality { voice_kbps: 9_000, stream_kbps: 0 }).await.is_err());
+}

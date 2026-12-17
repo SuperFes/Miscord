@@ -436,7 +436,7 @@ class _NoInvitesClient extends FakeClient {
         closedDirectMessages: sampleServers.closedDirectMessages,
         pinnedDms: sampleServers.pinnedDms,
         friends: const [],
-invites: sampleServers.invites,
+        invites: sampleServers.invites,
       ),
     );
   }
@@ -812,6 +812,8 @@ void settingsTests() {
         canChangeAddress: true,
         slowMode: 0,
         canChangeSlowMode: true,
+        voiceKbps: 0,
+        streamKbps: 0,
         owner: false,
         creator: false,
       );
@@ -865,6 +867,34 @@ void settingsTests() {
     }, reason: 'the role allowed to post keeps it');
   });
 
+  testWidgets("a voice channel's call quality, and a server's limit on it", (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.voiceChannel, serverId: '!haven');
+    expect(find.text('Slow mode'), findsNothing, reason: 'a text channel thing');
+    await tester.scrollUntilVisible(find.text('Standard (about 32 kbps)'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Standard (about 32 kbps)'));
+    await tester.pump();
+    await tester.tap(find.text('Standard (about 32 kbps)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('128 kbps').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 Mbps'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10 Mbps').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(client.serverCalls, contains('quality !haven 128kbps 10000kbps'));
+
+    // A server offers ceilings, none by default.
+    await tester.pumpWidget(const SizedBox());
+    await _settingsPage(tester, FakeClient(), SettingsKind.server);
+    await tester.scrollUntilVisible(find.text('CALL QUALITY'), 200, scrollable: _page);
+    await tester.scrollUntilVisible(find.textContaining("server's bandwidth"), 200, scrollable: _page);
+    expect(find.text('No limit'), findsNWidgets(2));
+    expect(find.text('128 kbps'), findsNothing);
+  });
+
   testWidgets('a channel is made private from its settings, and a private one adds members', (tester) async {
     RoomSettings channel({required bool private, List<String> roles = const []}) => RoomSettings(
       name: 'plans',
@@ -886,6 +916,8 @@ void settingsTests() {
       canChangeAddress: true,
       slowMode: 0,
       canChangeSlowMode: true,
+      voiceKbps: 0,
+      streamKbps: 0,
       owner: false,
       creator: false,
     );
@@ -973,6 +1005,8 @@ RoomSettings _withOwner(RoomSettings s, {bool owner = true, bool creator = false
   canChangeAddress: s.canChangeAddress,
   slowMode: s.slowMode,
   canChangeSlowMode: s.canChangeSlowMode,
+  voiceKbps: s.voiceKbps,
+  streamKbps: s.streamKbps,
   owner: owner,
   creator: creator,
 );

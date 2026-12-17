@@ -3035,6 +3035,16 @@ impl Session {
         crate::servers::set_slow_mode(&self.joined_room(room_id)?, seconds).await
     }
 
+    /// Sets a voice channel's quality, or for a server, the most its voice
+    /// channels may be set to; see [`crate::call_quality`].
+    pub async fn set_call_quality(&self, room_id: &str, quality: crate::call_quality::Quality) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        match room.is_space() {
+            true => crate::call_quality::set_ceiling(&room, quality).await,
+            false => crate::call_quality::set_channel(&room, quality).await,
+        }
+    }
+
     /// How a channel is listed in `parent_id`, its category or server:
     /// whether new members join it straight away, the symbol it's shown
     /// with (`None` for its kind's own), and whether it's for adults.

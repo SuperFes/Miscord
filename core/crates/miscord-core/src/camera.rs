@@ -120,12 +120,16 @@ pub(crate) async fn publish(
     let source = NativeVideoSource::new(VideoResolution { width, height }, kind == Kind::Screen);
     let (name, options) = match kind {
         Kind::Camera => ("camera", TrackPublishOptions { source: TrackSource::Camera, ..Default::default() }),
-        // As Discord streams: smooth enough for games, sharp enough for text.
+        // At the channel's quality, under its server's ceiling: by default
+        // as Discord streams, smooth enough for games, sharp enough for text.
         Kind::Screen => (
             "screen",
             TrackPublishOptions {
                 source: TrackSource::Screenshare,
-                video_encoding: Some(VideoEncoding { max_bitrate: 3_000_000, max_framerate: 30.0 }),
+                video_encoding: Some(VideoEncoding {
+                    max_bitrate: crate::call_quality::for_call(call.room()).await.stream_bps(),
+                    max_framerate: 30.0,
+                }),
                 ..Default::default()
             },
         ),

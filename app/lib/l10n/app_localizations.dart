@@ -6971,6 +6971,60 @@ abstract class L {
   /// **'Accent colour'**
   String get accentColour2;
 
+  /// Voice channel and server settings: the heading over the call quality choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Call quality'**
+  String get callQuality;
+
+  /// Call quality: the microphone's quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get voiceQuality;
+
+  /// Call quality: a shared screen's quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared screens'**
+  String get streamQuality;
+
+  /// Call quality: the default voice quality, chosen by WebRTC.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard (about 32 kbps)'**
+  String get standardVoiceQuality;
+
+  /// Server settings, call quality: the server sets no ceiling.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get noLimit;
+
+  /// Voice channel settings, under the call quality choices.
+  ///
+  /// In en, this message translates to:
+  /// **'What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone\'s connection. Element sends at its own.'**
+  String get callQualityHint;
+
+  /// Server settings, under the call quality ceilings.
+  ///
+  /// In en, this message translates to:
+  /// **'The most this server\'s voice channels can be set to, as it\'s the server\'s bandwidth they use.'**
+  String get serverCallQualityHint;
+
+  /// Call quality: a bitrate in kilobits a second.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} kbps'**
+  String kbpsValue(int n);
+
+  /// Call quality: a bitrate in megabits a second.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} Mbps'**
+  String mbpsValue(int n);
+
   /// In lib/src/screens/room_settings.dart.
   ///
   /// In en, this message translates to:

@@ -1068,6 +1068,11 @@ pub struct RoomSettings {
     /// Channels: seconds between each person's messages, 0 for none.
     pub slow_mode: u32,
     pub can_change_slow_mode: bool,
+    /// Voice channels: their calls' voice and stream quality in kbps, 0
+    /// for the default; servers: the most their voice channels may be set
+    /// to, 0 for no limit.
+    pub voice_kbps: u32,
+    pub stream_kbps: u32,
     /// Servers only: the channel newcomers land in, and are joined to.
     pub welcome_channel: Option<String>,
     /// Servers only: what its channels notify members for until they
@@ -1114,6 +1119,8 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_address: s.can_change_address,
             slow_mode: s.slow_mode,
             can_change_slow_mode: s.can_change_slow_mode,
+            voice_kbps: s.quality.voice_kbps,
+            stream_kbps: s.quality.stream_kbps,
             welcome_channel: s.welcome_channel,
             default_notify: s.default_notify.map(Into::into),
             tagline: s.tagline,

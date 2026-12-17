@@ -2500,6 +2500,10 @@ class FakeClient implements MiscordClient {
   Future<void> setSlowMode({required String roomId, required int seconds}) async =>
       serverCalls.add('slow mode $roomId ${seconds}s');
 
+  @override
+  Future<void> setCallQuality({required String roomId, required int voiceKbps, required int streamKbps}) async =>
+      serverCalls.add('quality $roomId ${voiceKbps}kbps ${streamKbps}kbps');
+
   /// A channel's overrides as loaded, and what was saved.
   ChannelOverrides overridesNow = const ChannelOverrides(overrides: [], canEdit: true);
   final savedOverrides = <List<ChannelOverride>>[];
@@ -2628,6 +2632,8 @@ class FakeClient implements MiscordClient {
     canChangeAddress: true,
     slowMode: 0,
     canChangeSlowMode: true,
+    voiceKbps: 0,
+    streamKbps: 0,
     owner: true,
     creator: false,
   );

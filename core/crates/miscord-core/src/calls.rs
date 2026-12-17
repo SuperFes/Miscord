@@ -1366,6 +1366,11 @@ impl Call {
         &self.livekit
     }
 
+    /// The Matrix room the call is in.
+    pub fn room(&self) -> &Room {
+        &self.room
+    }
+
     /// The room the call is in.
     pub fn room_id(&self) -> String {
         self.room.room_id().to_string()
@@ -1944,9 +1949,16 @@ impl CallAudio {
             if settings.muted {
                 track.mute();
             }
+            // At the channel's quality, under its server's ceiling; with
+            // redundant packets, so loss doesn't break the voice up.
+            let quality = crate::call_quality::for_call(&call.room).await;
             let options = TrackPublishOptions {
                 source: TrackSource::Microphone,
                 dtx: true,
+                red: true,
+                audio_encoding: quality
+                    .voice_bps()
+                    .map(|max_bitrate| livekit::options::AudioEncoding { max_bitrate }),
                 ..Default::default()
             };
             call.livekit

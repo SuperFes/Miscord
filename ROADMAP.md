@@ -588,7 +588,7 @@ Miscord lighter while it waits.
 
 **Game night**
 
-- [ ] **Quality per voice channel**, as Discord's bitrate: voice and
+- [x] **Quality per voice channel**, as Discord's bitrate: voice and
       stream quality in channel settings, kept in the channel's state so
       every Miscord in the call follows it, under a ceiling the server's
       admins set (`com.miscord.server`), as it's their bandwidth.
@@ -614,8 +614,8 @@ Miscord lighter while it waits.
 - [~] **Quiet while idle**: Miscord redraws in bursts every few seconds
       with nothing changing, even minimised (seen 2026-12-16 on 0.35,
       26% of a core on average). Found: each decorated avatar played on
-      its own clock; now one at a time across the app, none while
-      Miscord's behind (5965689). Left: seen quiet on the real desktop,
+      its own clock; now they play only on hover and as a message lands
+      (b7a8cbf). Left: seen quiet on the real desktop,
       or the profile AppImage showing what else
 - [x] **Secure backup always within reach** (9541cb4): Settings → Account security
       shows it while Miscord's still finding out whether there's a

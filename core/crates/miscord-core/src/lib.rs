@@ -34,6 +34,7 @@ pub mod calendar_busy;
 pub mod calendar_feeds;
 pub mod call_ink;
 pub mod call_links;
+pub mod call_quality;
 pub mod call_video;
 pub mod camera;
 pub mod camera_backdrop;

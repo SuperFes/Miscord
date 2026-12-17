@@ -194,6 +194,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// A channel's slow mode, in seconds.
   int _slowMode = 0;
 
+  /// Voice channels: their calls' quality; servers: the most their voice
+  /// channels may be set to. In kbps, 0 for the default or no limit.
+  int _voiceKbps = 0;
+  int _streamKbps = 0;
+
   /// How a channel is listed, as saved and as changed here.
   late (bool, String?, bool) _savedListing = (
     widget.listing?.joinsNew ?? true,
@@ -365,6 +370,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _category = _placed;
     _welcome = saved?.welcomeChannel;
     _slowMode = saved?.slowMode ?? 0;
+    _voiceKbps = saved?.voiceKbps ?? 0;
+    _streamKbps = saved?.streamKbps ?? 0;
     _joinsNew = _savedListing.$1;
     _symbol = _savedListing.$2;
     _nsfw = _savedListing.$3;
@@ -413,6 +420,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
   bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol, _nsfw) != _savedListing;
   bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
+  bool get _hasQuality => _server || widget.kind == SettingsKind.voiceChannel;
+  bool get _qualityChanged =>
+      _hasQuality && (_voiceKbps != (_saved?.voiceKbps ?? 0) || _streamKbps != (_saved?.streamKbps ?? 0));
   bool get _announcementChanged => _overrides != null && _announcement != _savedAnnouncement;
   bool get _defaultNotifyChanged => _server && _defaultNotify != _saved?.defaultNotify;
   bool get _textChannel => widget.kind == SettingsKind.textChannel;
@@ -447,6 +457,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _addressChanged ||
           _welcomeChanged ||
           _slowModeChanged ||
+          _qualityChanged ||
           _listingChanged ||
           _announcementChanged ||
           _defaultNotifyChanged ||
@@ -574,6 +585,14 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         failures.add('Address: ${errorText(e)}');
       }
     }
+    var (voiceKbps, streamKbps) = (saved.voiceKbps, saved.streamKbps);
+    if (_qualityChanged &&
+        await attempt(
+          words.callQuality,
+          () => client.setCallQuality(roomId: id, voiceKbps: _voiceKbps, streamKbps: _streamKbps),
+        )) {
+      (voiceKbps, streamKbps) = (_voiceKbps, _streamKbps);
+    }
     var slowMode = saved.slowMode;
     if (_slowModeChanged && await attempt(words.slowMode, () => client.setSlowMode(roomId: id, seconds: _slowMode))) {
       slowMode = _slowMode;
@@ -667,6 +686,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeAddress: saved.canChangeAddress,
         slowMode: slowMode,
         canChangeSlowMode: saved.canChangeSlowMode,
+        voiceKbps: voiceKbps,
+        streamKbps: streamKbps,
         welcomeChannel: welcome,
         defaultNotify: defaultNotify,
         tagline: tagline,
@@ -1051,6 +1072,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           why(overrides.canEdit),
         ],
       ],
+      if (widget.kind == SettingsKind.voiceChannel) ...[
+        gap(),
+        ..._quality(c, saved, allowed: saved.canChangeSlowMode),
+        why(saved.canChangeSlowMode),
+      ],
       if (_server) ...[
         gap(),
         FieldLabel('Banner'),
@@ -1257,6 +1283,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             style: TextStyle(color: c.textFaint, fontSize: 12),
           ),
         ),
+        why(saved.canChangeLook),
+        gap(),
+        ..._quality(c, saved, allowed: saved.canChangeLook),
         why(saved.canChangeLook),
         if (saved.canChangeLook) ...[
           gap(),
@@ -1466,6 +1495,58 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
       ],
+    ];
+  }
+
+  /// Call quality: for a voice channel, what its calls send at; for a
+  /// server, the most its voice channels may be set to.
+  List<Widget> _quality(MiscordColors c, RoomSettings saved, {required bool allowed}) {
+    final l = context.l;
+    final server = _server;
+    String voice(int kbps) => kbps == 0 ? (server ? l.noLimit : l.standardVoiceQuality) : l.kbpsValue(kbps);
+    String stream(int kbps) => kbps == 0 ? (server ? l.noLimit : l.mbpsValue(3)) : l.mbpsValue((kbps / 1000).round());
+    final voices = server ? const [0, 64, 96] : const [0, 64, 96, 128];
+    final streams = server ? const [0, 3000, 6000, 10000] : const [0, 6000, 10000, 15000];
+    Widget pick(
+      String label,
+      String key,
+      int value,
+      List<int> choices,
+      String Function(int) name,
+      ValueChanged<int> set,
+    ) {
+      final shown = choices.contains(value) ? value : 0;
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: DropdownButtonFormField<int>(
+          key: ValueKey((key, shown)),
+          initialValue: shown,
+          dropdownColor: c.panel,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: label),
+          items: [
+            for (final kbps in choices)
+              DropdownMenuItem(
+                value: kbps,
+                child: Text(name(kbps), style: TextStyle(color: c.text)),
+              ),
+          ],
+          onChanged: allowed && !_saving ? (v) => setState(() => set(v ?? 0)) : null,
+        ),
+      );
+    }
+
+    return [
+      FieldLabel(l.callQuality),
+      pick(l.voiceQuality, 'voice-quality', _voiceKbps, voices, voice, (v) => _voiceKbps = v),
+      pick(l.streamQuality, 'stream-quality', _streamKbps, streams, stream, (v) => _streamKbps = v),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          server ? l.serverCallQualityHint : l.callQualityHint,
+          style: TextStyle(color: c.textFaint, fontSize: 12),
+        ),
+      ),
     ];
   }
 

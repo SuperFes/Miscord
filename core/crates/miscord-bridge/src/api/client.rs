@@ -1387,6 +1387,17 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_slow_mode(&room_id, seconds).await }).await?)
     }
 
+    /// Sets a voice channel's quality in kbps, 0 for the default; for a
+    /// server, the most its voice channels may be set to, 0 for no limit.
+    pub async fn set_call_quality(&self, room_id: String, voice_kbps: u32, stream_kbps: u32) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        let quality = miscord_core::call_quality::Quality {
+            voice_kbps,
+            stream_kbps,
+        };
+        Ok(on_runtime(async move { session.set_call_quality(&room_id, quality).await }).await?)
+    }
+
     /// The server `space_id` was opened: the channels we haven't joined
     /// there are asked about again, unless that was just done.
     #[frb(sync)]

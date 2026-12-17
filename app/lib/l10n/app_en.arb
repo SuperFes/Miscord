@@ -5512,6 +5512,52 @@
   "@accentColour2": {
     "description": "In lib/src/screens/room_settings.dart."
   },
+  "callQuality": "Call quality",
+  "@callQuality": {
+    "description": "Voice channel and server settings: the heading over the call quality choices."
+  },
+  "voiceQuality": "Voice",
+  "@voiceQuality": {
+    "description": "Call quality: the microphone's quality."
+  },
+  "streamQuality": "Shared screens",
+  "@streamQuality": {
+    "description": "Call quality: a shared screen's quality."
+  },
+  "standardVoiceQuality": "Standard (about 32 kbps)",
+  "@standardVoiceQuality": {
+    "description": "Call quality: the default voice quality, chosen by WebRTC."
+  },
+  "noLimit": "No limit",
+  "@noLimit": {
+    "description": "Server settings, call quality: the server sets no ceiling."
+  },
+  "callQualityHint": "What everyone in a call here sends at, from when they next join or share. Higher sounds and looks better and takes more from everyone's connection. Element sends at its own.",
+  "@callQualityHint": {
+    "description": "Voice channel settings, under the call quality choices."
+  },
+  "serverCallQualityHint": "The most this server's voice channels can be set to, as it's the server's bandwidth they use.",
+  "@serverCallQualityHint": {
+    "description": "Server settings, under the call quality ceilings."
+  },
+  "kbpsValue": "{n} kbps",
+  "@kbpsValue": {
+    "description": "Call quality: a bitrate in kilobits a second.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mbpsValue": "{n} Mbps",
+  "@mbpsValue": {
+    "description": "Call quality: a bitrate in megabits a second.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "slowMode": "Slow mode",
   "@slowMode": {
     "description": "In lib/src/screens/room_settings.dart."
