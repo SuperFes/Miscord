@@ -10718,3 +10718,105 @@ async fn a_camera_comes_at_the_size_its_shown() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// Someone joining a call where a screen's already shared, as 0.36 sent one
+/// (VP8 at three sizes, 1080p), sees it, rather than the app going down.
+#[tokio::test(flavor = "multi_thread")]
+async fn joining_where_a_screen_is_shared_already() {
+    use livekit::options::{TrackPublishOptions, VideoEncoding};
+    use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
+    use livekit::webrtc::prelude::{VideoFrame, VideoRotation};
+    use livekit::webrtc::video_source::native::NativeVideoSource;
+    use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "early").await;
+    let bob = register(&hs, "late").await;
+    let room_id = create_room(&alice, "late", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+    let call_a = Call::join(&room(&a)).await.unwrap();
+
+    let (width, height) = (1920, 1080);
+    let source = NativeVideoSource::new(VideoResolution { width, height }, true);
+    let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
+    let options = TrackPublishOptions {
+        source: TrackSource::Screenshare,
+        video_encoding: Some(VideoEncoding { max_bitrate: 3_000_000, max_framerate: 30.0 }),
+        ..Default::default()
+    };
+    call_a.livekit().local_participant().publish_track(LocalTrack::Video(track), options).await.unwrap();
+    let sharing = tokio::spawn(async move {
+        let picture = [0u8, 255, 0, 255].repeat((width * height) as usize);
+        loop {
+            let buffer = miscord_core::camera::rgba_to_i420(&picture, width, height);
+            source.capture_frame(&VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+            tokio::time::sleep(Duration::from_millis(33)).await;
+        }
+    });
+    tokio::time::sleep(Duration::from_secs(3)).await;
+
+    // Bob listens first, as the channel list does, then joins.
+    let listening = calls::Listener::start(&room(&b)).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    drop(listening);
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    let video = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(video) = call_b.videos().into_iter().find(|v| v.screen) {
+                return video;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("bob sees the screen");
+    let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let watching = call_b.watch_video(&video.track_sid, move |frame| {
+        let _ = frames.send(frame);
+    });
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let frame = seen.recv().await.expect("frames");
+            let [r, g, b, _] = frame.pixel(frame.width / 2, frame.height / 2);
+            if g > 200 && r < 60 && b < 60 {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("bob sees it green");
+    tokio::time::sleep(Duration::from_secs(5)).await;
+
+    drop(watching);
+    sharing.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
