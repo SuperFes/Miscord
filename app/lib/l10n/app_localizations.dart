@@ -2532,7 +2532,7 @@ abstract class L {
   /// In lib/src/screens/voice_settings.dart.
   ///
   /// In en, this message translates to:
-  /// **'A chime when someone joins or leaves, and when you mute or deafen.'**
+  /// **'A chime when someone joins or leaves or raises a hand, a sound for reactions, and when you mute or deafen.'**
   String get aChimeWhenSomeoneJoinsOr;
 
   /// In lib/src/screens/voice_settings.dart.

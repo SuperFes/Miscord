@@ -4,6 +4,9 @@ they're Miscord's own (CC0, like the rest of its sounds).
 
     python3 scripts/soundboard.py app/assets/soundboard
 
+and the sounds for raised hands and reactions in calls, beside it in
+app/assets/call_sounds.
+
 Each clip is written as 24 kHz mono 16-bit WAV; Miscord plays them at the
 call's 48 kHz. Re-running gives the same files: the noise is seeded.
 """
@@ -250,6 +253,33 @@ CLIPS = {
 }
 
 
+def hand():
+    """A raised hand: two soft bell notes going up, a fifth apart."""
+    out = np.zeros(int(0.9 * RATE))
+    for freq, start in [(783.99, 0.0), (1174.66, 0.12)]:
+        x = t(0.75)
+        partials = [(1, 1.0, 5), (2.76, 0.3, 9), (5.4, 0.1, 14)]
+        bell = sum(a * np.sin(2 * np.pi * freq * r * x) * decay(len(x), d) for r, a, d in partials)
+        place(out, bell * env(len(x), 0.002, 0.1), start)
+    return out
+
+
+def pop():
+    """A reaction without a sound of its own: a short bubbly pop."""
+    x = t(0.25)
+    tone = sweep(500, 1400, x, 0.6) * decay(len(x), 18)
+    click = high(rng.standard_normal(len(x)), 3000) * decay(len(x), 120) * 0.15
+    return (tone + click) * env(len(x), 0.001, 0.05)
+
+
+# Played in a call as a hand goes up or a reaction pops up, as Element
+# Call's are; reactions with a soundboard clip of their own play that.
+CALL_SOUNDS = {
+    "hand": hand,
+    "pop": pop,
+}
+
+
 def write(path, samples):
     # About as loud as each other and as a voice (RMS 0.15), never past
     # 0.9 at the peak.
@@ -270,6 +300,12 @@ def main():
     for name, make in CLIPS.items():
         write(out / f"{name}.wav", make())
         print(name)
+    # After the clips, so their noise comes out as it always has.
+    calls = out.parent / "call_sounds"
+    calls.mkdir(exist_ok=True)
+    for name, make in CALL_SOUNDS.items():
+        write(calls / f"{name}.wav", make())
+        print(f"call_sounds/{name}")
 
 
 if __name__ == "__main__":

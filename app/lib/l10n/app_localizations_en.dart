@@ -1453,7 +1453,7 @@ class LEn extends L {
 
   @override
   String get aChimeWhenSomeoneJoinsOr =>
-      'A chime when someone joins or leaves, and when you mute or deafen.';
+      'A chime when someone joins or leaves or raises a hand, a sound for reactions, and when you mute or deafen.';
 
   @override
   String get holdTalkInTheCallBar => 'Hold Talk in the call bar to be heard.';

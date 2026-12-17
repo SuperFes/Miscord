@@ -1249,6 +1249,18 @@ impl MiscordClient {
         false
     }
 
+    /// Plays a sound to us only, mono `samples` at `rate`, over the call
+    /// we're in (not while deafened): a hand going up, or a reaction.
+    #[frb(sync)]
+    pub fn play_call_sound(&self, samples: Vec<i16>, rate: u32) {
+        #[cfg(voice)]
+        if let Some(audio) = ACTIVE.lock().unwrap().as_ref().and_then(|a| a.audio.as_ref()) {
+            audio.mixer.lock().unwrap().clip(&miscord_core::audio::resample(&samples, rate));
+        }
+        #[cfg(not(voice))]
+        let _ = (samples, rate);
+    }
+
     /// Stops our soundboard clips, for everyone.
     #[frb(sync)]
     pub fn stop_call_clips(&self) {

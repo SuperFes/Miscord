@@ -1900,7 +1900,7 @@
   "@callSounds": {
     "description": "In lib/src/screens/voice_settings.dart."
   },
-  "aChimeWhenSomeoneJoinsOr": "A chime when someone joins or leaves, and when you mute or deafen.",
+  "aChimeWhenSomeoneJoinsOr": "A chime when someone joins or leaves or raises a hand, a sound for reactions, and when you mute or deafen.",
   "@aChimeWhenSomeoneJoinsOr": {
     "description": "In lib/src/screens/voice_settings.dart."
   },

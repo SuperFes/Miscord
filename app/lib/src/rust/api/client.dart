@@ -866,6 +866,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool entrance,
   });
 
+  /// Plays a sound to us only, mono `samples` at `rate`, over the call
+  /// we're in (not while deafened): a hand going up, or a reaction.
+  void playCallSound({required List<int> samples, required int rate});
+
   /// An anonymous poll's totals, from its `counter`.
   Future<PollTally> pollTally({
     required String roomId,

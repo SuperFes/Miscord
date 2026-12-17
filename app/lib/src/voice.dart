@@ -386,6 +386,10 @@ abstract interface class VoiceBackend {
   /// false when it couldn't be. An [entrance] sound plays muted too.
   bool playClip(Int16List samples, int rate, {bool entrance = false});
   void stopClips();
+
+  /// Plays a sound to us only, over the call we're in: a hand going up,
+  /// or a reaction.
+  void playSound(Int16List samples, int rate);
 }
 
 class RustVoiceBackend implements VoiceBackend {
@@ -542,6 +546,9 @@ class RustVoiceBackend implements VoiceBackend {
   @override
   bool playClip(Int16List samples, int rate, {bool entrance = false}) =>
       client.playCallClip(samples: samples, rate: rate, entrance: entrance);
+
+  @override
+  void playSound(Int16List samples, int rate) => client.playCallSound(samples: samples, rate: rate);
 
   @override
   void stopClips() => client.stopCallClips();
@@ -952,8 +959,10 @@ class Voice extends ChangeNotifier {
           (state) {
             // A previous call's goodbye.
             if (state.roomId != roomId) return;
-            final was = _state?.phase;
+            final earlier = _state;
+            final was = earlier?.phase;
             _state = state;
+            if (was == CallPhase.connected && state.phase == CallPhase.connected) _soundsFor(earlier!, state);
             // Back in after the connection dropped: what we shared went
             // with it, and goes into the call again. The camera and the
             // screen kept being captured meanwhile, so nothing's picked
@@ -1009,6 +1018,24 @@ class Voice extends ChangeNotifier {
   }
 
   bool get _reconnecting => _state?.phase == CallPhase.reconnecting;
+
+  /// Sounds for what happened in the call between [before] and [now], as
+  /// Element Call plays them: someone else's hand going up, and every
+  /// reaction popping up, ours too. With the chimes, and like them only
+  /// for what happens while we're in, not what was already there.
+  void _soundsFor(CallState before, CallState now) {
+    if (!_prefs.sounds) return;
+    final raised = now.hands.any((h) => h.userId != ownId && !before.hands.contains(h));
+    final seen = {for (final r in before.reactions) r.id};
+    final reacted = now.reactions.where((r) => !seen.contains(r.id)).map((r) => r.name);
+    for (final name in {if (raised) null, ...reacted}) {
+      unawaited(
+        loadCallSound(name).then((sound) {
+          if (sound != null && _state?.phase == CallPhase.connected) _backend.playSound(sound.samples, sound.rate);
+        }),
+      );
+    }
+  }
 
   /// Where drawing in calls goes; none, none drawn (as in most tests).
   final InkBackend? ink;

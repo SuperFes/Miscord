@@ -624,7 +624,10 @@ game night now sounds, and streaming in from OBS.
       as Windows is, and Mica behind the window where the theme's
       translucent; the native caption kept, so snap layouts still show
       on the maximise button. Windows 10 gets the dark or light caption
-- [ ] Element Call's sounds for raised hands and reactions
+- [x] Element Call's sounds for raised hands and reactions: played as
+      it plays them (someone else's hand going up, every reaction), our
+      own sounds rather than its (some are Pixabay's, the rest AGPL), the
+      soundboard's where a reaction has one, with the chimes
 - [x] The entrance sound played when joining muted or deafened too, as
       Discord's is: on the soundboard's own track, so the microphone stays
       shut; with someone on Element Call in the call (where clips go out

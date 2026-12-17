@@ -86,6 +86,11 @@ class _FakeBackend implements VoiceBackend {
   @override
   void stopClips() => log.add('stop clips');
 
+  final sounds = <int>[];
+
+  @override
+  void playSound(Int16List samples, int rate) => sounds.add(samples.length);
+
   final speakers = StreamController<List<RoomCall>>();
 
   @override
@@ -281,24 +286,29 @@ class _FakeShortcut extends ChangeNotifier implements GlobalShortcut {
   Future<void> configure() async => log.add('configure');
 }
 
-CallState _connected(String roomId, {List<CallParticipant> participants = const [], bool speaking = false}) =>
-    CallState(
-      roomId: roomId,
-      phase: CallPhase.connected,
-      encrypted: true,
-      audio: true,
-      muted: false,
-      deafened: false,
-      speaking: speaking,
-      level: -40,
-      participants: participants,
-      videos: const [],
-      camera: false,
-      screen: false,
-      hands: const [],
-      reactions: const [],
-      handRaised: false,
-    );
+CallState _connected(
+  String roomId, {
+  List<CallParticipant> participants = const [],
+  bool speaking = false,
+  List<RaisedHand> hands = const [],
+  List<CallReaction> reactions = const [],
+}) => CallState(
+  roomId: roomId,
+  phase: CallPhase.connected,
+  encrypted: true,
+  audio: true,
+  muted: false,
+  deafened: false,
+  speaking: speaking,
+  level: -40,
+  participants: participants,
+  videos: const [],
+  camera: false,
+  screen: false,
+  hands: hands,
+  reactions: reactions,
+  handRaised: false,
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -555,6 +565,48 @@ void main() {
     expect(voice.entrance?.id, 'air-horn');
     await voice.setEntrance(null);
     expect(backend.log.last, 'entrance null');
+  });
+
+  test('a hand going up and reactions play their sounds, as Element Call\'s do', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    await pumpEventQueue();
+    const kai = RaisedHand(userId: '@kai:x', participant: '@kai:x:A');
+    const mine = RaisedHand(userId: '@me:x', participant: '@me:x:A');
+    CallReaction react(int id, String name) =>
+        CallReaction(id: id, userId: '@kai:x', participant: '@kai:x:A', emoji: '👏', name: name);
+    voice.join('!a');
+    await pumpEventQueue();
+    // Up before we came in: no sound.
+    backend.states['!a']!.add(_connected('!a', hands: [kai]));
+    await pumpEventQueue();
+    backend.states['!a']!.add(_connected('!a', hands: [kai, mine]));
+    await pumpEventQueue();
+    expect(backend.sounds, isEmpty, reason: 'neither one already up nor our own');
+
+    backend.states['!a']!.add(_connected('!a', hands: [mine]));
+    backend.states['!a']!.add(_connected('!a', hands: [mine, kai]));
+    await pumpEventQueue();
+    final hand = (await loadCallSound(null))!.samples.length;
+    expect(backend.sounds, [hand]);
+
+    backend.states['!a']!.add(_connected('!a', reactions: [react(1, 'clapping')]));
+    await pumpEventQueue();
+    backend.states['!a']!.add(_connected('!a', reactions: [react(1, 'clapping')]));
+    backend.states['!a']!.add(_connected('!a', reactions: [react(2, 'dog')]));
+    await pumpEventQueue();
+    expect(backend.sounds.skip(1), [
+      (await loadCallSound('clapping'))!.samples.length,
+      (await loadCallSound('dog'))!.samples.length,
+    ], reason: 'each once, the applause clip and the pop');
+    expect(callSoundAsset('dog'), 'assets/call_sounds/pop.wav');
+
+    await voice.setPrefs(voice.prefs.copyWith(sounds: false));
+    backend.states['!a']!.add(_connected('!a', reactions: [react(3, 'party')]));
+    await pumpEventQueue();
+    expect(backend.sounds, hasLength(3), reason: 'not with the chimes off');
   });
 
   testWidgets('a sound of our own is made from a file, named after it', (tester) async {

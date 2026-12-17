@@ -3094,6 +3094,9 @@ class _NoVoice implements VoiceBackend {
   bool playClip(Int16List samples, int rate, {bool entrance = false}) => false;
 
   @override
+  void playSound(Int16List samples, int rate) {}
+
+  @override
   void stopClips() {}
 
   @override

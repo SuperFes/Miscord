@@ -87,3 +87,26 @@ Future<ClipSound?> loadClip(SoundClip clip, {Future<Uint8List> Function(String u
   if (sound != null) _loaded[key] = sound;
   return sound;
 }
+
+/// The sound for something happening in a call, as Element Call plays one:
+/// a hand going up (null), or a reaction by its Element Call name, those
+/// with a soundboard clip of their own playing that and the rest a pop.
+String callSoundAsset(String? reaction) => switch (reaction) {
+  null => 'assets/call_sounds/hand.wav',
+  'party' => 'assets/soundboard/ta-da.wav',
+  'clapping' => 'assets/soundboard/applause.wav',
+  'crickets' => 'assets/soundboard/crickets.wav',
+  'drum' => 'assets/soundboard/rimshot.wav',
+  'bell' || 'lightbulb' => 'assets/soundboard/ding.wav',
+  'thumbsdown' => 'assets/soundboard/buzzer.wav',
+  _ => 'assets/call_sounds/pop.wav',
+};
+
+final _callSounds = <String, ClipSound?>{};
+
+/// [callSoundAsset]'s sound, read once.
+Future<ClipSound?> loadCallSound(String? reaction) async {
+  final asset = callSoundAsset(reaction);
+  if (_callSounds.containsKey(asset)) return _callSounds[asset];
+  return _callSounds[asset] = readWav(await rootBundle.load(asset));
+}

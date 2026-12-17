@@ -130,6 +130,8 @@ flutter:
     - assets/notes/
     # The soundboard's clips, made by ../scripts/soundboard.py.
     - assets/soundboard/
+    # A hand going up and reactions in calls, made by the same script.
+    - assets/call_sounds/
     - assets/fonts/Inter-LICENSE.txt
 
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).
