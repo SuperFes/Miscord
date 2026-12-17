@@ -7,6 +7,7 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME}
+  "kde_title_bar.cc"
   "main.cc"
   "my_application.cc"
   "scale_fix.cc"
@@ -31,7 +32,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE ${CMAKE_DL_LIBS})
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # The taskbar icon on Wayland goes through xdg-toplevel-icon-v1 (KDE Plasma),
-# when the protocol's description is here to build it from.
+# when the protocol's description is here to build it from; with it,
+# MISCORD_TOPLEVEL_ICON also brings Wayland to kde_title_bar.cc.
 find_program(WAYLAND_SCANNER wayland-scanner)
 pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
 pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)

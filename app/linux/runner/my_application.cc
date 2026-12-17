@@ -3,6 +3,7 @@
 #include <string>
 
 #include "scale_fix.h"
+#include "kde_title_bar.h"
 #include "taskbar_icon.h"
 #include "video_texture.h"
 
@@ -188,6 +189,7 @@ static bool is_app_icon(const char* name) {
 }
 
 // "miscord/window": setTitle, for the unread count in the title;
+// setTitleBar, Plasma's title bar in a colour scheme of ours;
 // setWindowIcon, the app icon picked in the settings (a file in data/icons);
 // for the system tray, show (with an activation token, or null), hide,
 // visible, quit, setCloseToTray and startedHidden.
@@ -223,6 +225,14 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   } else if (strcmp(fl_method_call_get_name(call), "setTitle") == 0 &&
       fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
     gtk_window_set_title(window, fl_value_get_string(args));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "setTitleBar") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
+    // Plasma's title bar in the theme's colours: a .colors file of ours.
+    FlValue* scheme = fl_value_lookup_string(args, "kdeColorScheme");
+    if (scheme != nullptr && fl_value_get_type(scheme) == FL_VALUE_TYPE_STRING) {
+      kde_title_bar_set(window, fl_value_get_string(scheme));
+    }
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(fl_method_call_get_name(call), "setWindowIcon") == 0 &&
              fl_value_get_type(args) == FL_VALUE_TYPE_STRING &&
