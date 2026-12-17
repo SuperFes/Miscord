@@ -580,7 +580,37 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.37, game night, and running light
+## Next: 0.38, game night, streamed
+
+Picked on 2026-12-17, 0.37's release day: streams that look as good as
+game night now sounds, and streaming in from OBS.
+
+**Sharper streams**
+
+- [ ] **VP9 or AV1 for shared screens, in layers** (scalable video
+      coding), so they're sharper at the same bitrate and one stream
+      serves every viewer's connection; hardware H.264 where the
+      graphics card has it
+- [ ] **Cameras at several sizes at once** (simulcast), each tile asking
+      for the size it's shown at
+- [ ] **Shorter buffering on streams**, so watching someone play feels
+      live
+
+**Streaming in**
+
+- [ ] **Stream from OBS into a voice channel**: a channel's stream key
+      (WHIP, which OBS 30+ sends natively), through LiveKit's ingress
+      service in the box, shown as a screen tile everyone can watch
+
+**Everywhere else**
+
+- [ ] **Picture-in-picture on Android**: a call or a stream keeps
+      playing in a small window over other apps
+- [ ] **Push to talk from any app on Windows**, a global hotkey
+- [ ] Element Call's sounds for raised hands and reactions
+- [ ] The entrance sound played when joining muted too
+
+## 0.37, game night, and running light (tagged 2026-12-17)
 
 Picked on 2026-12-16, 0.36's release day: an evening of games with
 friends sounding and looking as good as their connection allows, and
@@ -2026,7 +2056,7 @@ Element Call's in the same rooms, encryption included.
 - [ ] **Game-night quality**, for servers that have the bandwidth (today
       the microphone is mono at Opus's speech default with silence
       suppression, a screen 1080p30 at 3 Mbps, all fixed in code)
-  - [ ] Quality per voice channel, as Discord's bitrate: voice quality and
+  - [x] Quality per voice channel, as Discord's bitrate: voice quality and
         stream quality in channel settings, kept in the channel's state so
         every client follows it; the server's admins set the ceiling (in
         `com.miscord.server`), since it's their bandwidth. Element still
@@ -2473,7 +2503,7 @@ the same thing. Within each group, the most wanted first.
 - [ ] **Follow an announcement channel** into a channel of your own
       server, as on Discord [B]: a bot reposts each announcement, with
       where it's from
-- [ ] **Voice channel status** [C]: a line under a voice channel saying
+- [x] **Voice channel status** [C] (0.37): a line under a voice channel saying
       what it's for right now ("ranked grind", "watching Dune"), set by
       whoever's in it; in its state
 - [ ] **A label of your own in a server** [C]: free text beside your name
@@ -2492,7 +2522,7 @@ the same thing. Within each group, the most wanted first.
 **Calls**
 - [ ] **Picture-in-picture on Android** [C]: a call, a stream or a video
       keeps playing in a small window over other apps
-- [ ] **Raise a hand and react in a call** [C]: MatrixRTC's reactions and
+- [x] **Raise a hand and react in a call** [C] (0.37): MatrixRTC's reactions and
       raised hands as Element Call sends them, so they show in both
 - [x] **Call links** [B]: a link anyone can join a voice channel's call from
       in a browser, without an account, for an evening with friends not on
