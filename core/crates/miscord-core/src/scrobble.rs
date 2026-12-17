@@ -394,7 +394,11 @@ impl Scrobbling {
     }
 
     async fn settings(keys: &TagKeys, client: &Client) -> (Settings, bool) {
-        match keys.open_json(client, EVENT_TYPE).await {
+        Self::settings_from(keys.open_json(client, EVENT_TYPE).await)
+    }
+
+    fn settings_from(private: Private) -> (Settings, bool) {
+        match private {
             Private::Nothing => (Settings::default(), false),
             Private::Locked => (Settings::default(), true),
             Private::Open(v) => (serde_json::from_value(v).unwrap_or_default(), false),
@@ -733,7 +737,10 @@ impl Scrobbling {
         let mut hearing = Hearing::default();
         loop {
             if read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(30)) {
-                settings = Self::settings(keys, client).await.0;
+                // As sync last brought them: asking the homeserver every
+                // 30 seconds was a request each time, "not found" for
+                // everyone who doesn't scrobble.
+                settings = Self::settings_from(keys.open_json_synced(client, EVENT_TYPE).await).0;
                 read_at = Some(std::time::Instant::now());
             }
             let lb = settings.listenbrainz.clone().filter(|l| !self.is_rejected(&l.token));

@@ -263,7 +263,23 @@ impl TagKeys {
     /// What's sealed as `event_type`, asking our other devices for the key
     /// if this one hasn't got it.
     pub async fn open_json(&self, client: &Client, event_type: &str) -> Private {
-        let Some(sealed) = sealed_as(client, event_type).await else { return Private::Nothing };
+        let sealed = sealed_as(client, event_type).await;
+        self.open_sealed(client, sealed).await
+    }
+
+    /// As [`Self::open_json`], from what sync last brought rather than
+    /// asking the homeserver: for reading again and again, where asking
+    /// each time would be a request every time, answered "not found" while
+    /// there's nothing there.
+    pub async fn open_json_synced(&self, client: &Client, event_type: &str) -> Private {
+        let kind = GlobalAccountDataEventType::from(event_type);
+        let raw = client.account().account_data_raw(kind).await.ok().flatten();
+        let sealed = raw.and_then(|r| serde_json::from_str(r.json().get()).ok());
+        self.open_sealed(client, sealed).await
+    }
+
+    async fn open_sealed(&self, client: &Client, sealed: Option<Sealed>) -> Private {
+        let Some(sealed) = sealed else { return Private::Nothing };
         if let Some(key) = local_key(client).await
             && let Some(value) = open_bytes(&key, &sealed).and_then(|p| serde_json::from_slice(&p).ok())
         {

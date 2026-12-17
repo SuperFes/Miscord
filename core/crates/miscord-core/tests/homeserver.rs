@@ -10029,3 +10029,26 @@ async fn a_background_for_everyone_is_taken_toned() {
     assert_eq!(server.tone["vignette"], 0.0);
     assert_eq!(own.expect("our own").tone, background.tone);
 }
+
+/// What's sealed in our account data can be read from what sync brought,
+/// so a loop that reads it again and again doesn't ask the homeserver each
+/// time: nothing before it's there, and what was sealed once sync has it.
+#[tokio::test(flavor = "multi_thread")]
+async fn sealed_settings_are_read_from_sync() {
+    use miscord_core::user_tags::{Private, TagKeys};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "scrobbler").await;
+    let (session, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+    let client = session.client();
+    let keys = TagKeys::default();
+    client.sync_once(Default::default()).await.unwrap();
+    assert!(matches!(keys.open_json_synced(client, "com.miscord.test.sealed").await, Private::Nothing));
+
+    let value = serde_json::json!({ "show_heard": true });
+    keys.seal_json(client, "com.miscord.test.sealed", &value).await.unwrap();
+    client.sync_once(Default::default()).await.unwrap();
+    match keys.open_json_synced(client, "com.miscord.test.sealed").await {
+        Private::Open(found) => assert_eq!(found, value),
+        other => panic!("not opened: {other:?}"),
+    }
+}
