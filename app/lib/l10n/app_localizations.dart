@@ -16438,6 +16438,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Everyone in a call hears it as you join. Add your own from the soundboard'**
   String get entranceSoundHint;
+
+  /// Catch up: heading over rooms that are unread but whose new messages can't be shown there
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t show here'**
+  String get cantShowHere;
+
+  /// Catch up: a room counted unread whose messages can't be shown in the list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A new message} other{{count} new messages}} Miscord can\'t show here. Open it to see, or mark it done.'**
+  String newMessagesCantShowHere(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

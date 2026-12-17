@@ -543,7 +543,9 @@ pub(crate) async fn decrypted(
 
 /// A message as a search result shows it: ours too, and all of its text.
 pub async fn describe_message(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> Option<MessageNotification> {
-    let event = raw.deserialize().ok()?;
+    let Ok(event) = raw.deserialize() else {
+        return describe_unreadable(room, raw).await;
+    };
     let body = raw_body(raw, &event)?;
     let mut n = notification_for(
         room,
@@ -556,6 +558,24 @@ pub async fn describe_message(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> O
     n.body = body.render(&n.sender_name).trim().to_owned();
     n.thread_root = thread_root(&event);
     Some(n)
+}
+
+/// A message whose content doesn't read as its type says (as some bridges'
+/// and bots' do): at least who it's from, and when, as Matrix counts it
+/// unread all the same. Nothing for what isn't a message.
+async fn describe_unreadable(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> Option<MessageNotification> {
+    let kind = raw.get_field::<String>("type").ok().flatten()?;
+    let message = matches!(
+        kind.as_str(),
+        "m.room.message" | "m.sticker" | "m.room.encrypted" | "m.message" | "m.poll.start" | "org.matrix.msc3381.poll.start"
+    );
+    if !message || raw.get_field::<serde_json::Value>("state_key").ok().flatten().is_some() {
+        return None;
+    }
+    let sender = raw.get_field::<matrix_sdk::ruma::OwnedUserId>("sender").ok().flatten()?;
+    let event_id = raw.get_field::<String>("event_id").ok().flatten();
+    let ts = raw.get_field::<u64>("origin_server_ts").ok().flatten().unwrap_or(0);
+    Some(notification_for(room, &sender, event_id, ts, "Sent a message".to_owned()).await)
 }
 
 /// Whether `space` lists `child` as one of its rooms.
@@ -727,9 +747,13 @@ pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
         AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => {
             Body::Plain("Sent a message".to_owned())
         }
-        AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_)) => {
+        AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_))
+        | AnySyncMessageLikeEvent::PollStart(SyncMessageLikeEvent::Original(_)) => {
             Body::Plain("Started a poll".to_owned())
         }
+        // Counted unread, as a poll's start is.
+        AnySyncMessageLikeEvent::UnstablePollEnd(SyncMessageLikeEvent::Original(_))
+        | AnySyncMessageLikeEvent::PollEnd(SyncMessageLikeEvent::Original(_)) => Body::Plain("Ended a poll".to_owned()),
         AnySyncMessageLikeEvent::CallInvite(_) | AnySyncMessageLikeEvent::CallNotify(_) => {
             Body::Plain(STARTED_A_CALL.to_owned())
         }

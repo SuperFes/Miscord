@@ -14,7 +14,7 @@ use matrix_sdk::deserialized_responses::TimelineEvent;
 use matrix_sdk::ruma::events::receipt::{ReceiptThread, ReceiptType};
 use matrix_sdk::ruma::UserId;
 use serde_json::Value;
-use tracing::warn;
+use tracing::{info, warn};
 
 use miscord_model::spaces::NotifyLevel;
 
@@ -39,6 +39,9 @@ pub enum UnreadReason {
     /// Anything else, grouped by server.
     #[default]
     Channel,
+    /// Unread, but with nothing Miscord can show here: messages it can't
+    /// decrypt yet, or from before what the device has.
+    Unseen,
     /// Marked unread by hand, with nothing new in it.
     Marked,
 }
@@ -53,6 +56,9 @@ pub struct UnreadRoom {
     pub more: bool,
     /// Marked unread by hand, with nothing new in it.
     pub marked: bool,
+    /// With no [`Self::messages`] to show, how many unread ones there are
+    /// all the same; 0 otherwise.
+    pub unseen: u32,
     pub reason: UnreadReason,
 }
 
@@ -186,10 +192,32 @@ pub async fn unread_in(room: &Room) -> Option<UnreadRoom> {
         more = true;
     }
     let marked = room.is_marked_unread();
-    if messages.is_empty() && !marked {
+    // Unread all the same, as the sidebar and Catch up's count have it: the
+    // room stays, to be opened or marked read, rather than counted and
+    // nowhere to be found.
+    let unseen = if messages.is_empty() { room.num_unread_messages().min(u64::from(u32::MAX)) as u32 } else { 0 };
+    if messages.is_empty() && !marked && unseen == 0 {
         return None;
     }
-    let mut out = UnreadRoom { room_id: room.room_id().to_string(), messages, more, marked, reason: Default::default() };
+    if unseen > 0 {
+        let undecrypted = tail.iter().filter(|&&i| events[i].kind.is_utd()).count();
+        info!(
+            room_id = %room.room_id(),
+            unseen,
+            cached = events.len(),
+            after_read = tail.len(),
+            undecrypted,
+            "unread, with nothing to show in Catch up"
+        );
+    }
+    let mut out = UnreadRoom {
+        room_id: room.room_id().to_string(),
+        messages,
+        more,
+        marked,
+        unseen,
+        reason: Default::default(),
+    };
     out.reason = reason(&out, &[]);
     Some(out)
 }
@@ -198,7 +226,9 @@ pub async fn unread_in(room: &Room) -> Option<UnreadRoom> {
 /// its messages that we follow.
 pub fn reason(room: &UnreadRoom, followed: &[String]) -> UnreadReason {
     let m = &room.messages;
-    if m.is_empty() {
+    if m.is_empty() && room.unseen > 0 {
+        UnreadReason::Unseen
+    } else if m.is_empty() {
         UnreadReason::Marked
     } else if m.iter().any(|m| m.is_direct) {
         UnreadReason::Direct
@@ -275,6 +305,19 @@ mod tests {
         assert_eq!(unread_tail(&events, &read, "@me:x"), (vec![0, 1], false));
     }
 
+    #[test]
+    fn a_room_unread_with_nothing_to_show_comes_after_the_rest_but_before_marked_ones() {
+        let mut unseen = room("!u", None);
+        unseen.marked = false;
+        unseen.unseen = 2;
+        unseen.reason = reason(&unseen, &[]);
+        assert_eq!(unseen.reason, UnreadReason::Unseen);
+        let mut rooms = vec![room("!m", None), unseen, room("!c", Some(5))];
+        sort(&mut rooms);
+        let order: Vec<&str> = rooms.iter().map(|r| r.room_id.as_str()).collect();
+        assert_eq!(order, ["!c", "!u", "!m"]);
+    }
+
     fn room(id: &str, last: Option<u64>) -> UnreadRoom {
         let messages = last
             .map(|ts| {
@@ -302,7 +345,14 @@ mod tests {
                 }]
             })
             .unwrap_or_default();
-        let mut r = UnreadRoom { room_id: id.into(), messages, more: false, marked: last.is_none(), reason: Default::default() };
+        let mut r = UnreadRoom {
+            room_id: id.into(),
+            messages,
+            more: false,
+            marked: last.is_none(),
+            unseen: 0,
+            reason: Default::default(),
+        };
         r.reason = reason(&r, &[]);
         r
     }

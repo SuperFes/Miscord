@@ -10430,3 +10430,79 @@ async fn our_own_sounds_reach_our_other_devices() {
         .unwrap();
     assert!(desktop.add_own_sound("Noise", "", b"not a sound".to_vec(), "noise.mp3").await.is_err());
 }
+
+/// What Matrix counts unread is in Catch up, rather than counted beside it
+/// and nowhere to be found: a poll's end (as the polls bot sends), and a
+/// message whose content doesn't read as one (as some bridges' don't), at
+/// least as who sent something; and marking the room read clears it.
+#[tokio::test(flavor = "multi_thread")]
+async fn whatever_counts_as_unread_is_in_catch_up() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "catcher").await;
+    let friend = register(&hs, "oddsender").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "odd", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let poll = room
+        .send_raw(
+            "org.matrix.msc3381.poll.start",
+            serde_json::json!({
+                "org.matrix.msc3381.poll.start": {
+                    "question": { "org.matrix.msc1767.text": "Dinner?" },
+                    "kind": "org.matrix.msc3381.poll.disclosed",
+                    "max_selections": 1,
+                    "answers": [
+                        { "id": "a", "org.matrix.msc1767.text": "pizza" },
+                        { "id": "b", "org.matrix.msc1767.text": "tacos" },
+                    ],
+                },
+                "org.matrix.msc1767.text": "Dinner?\n1. pizza\n2. tacos",
+            }),
+        )
+        .await
+        .unwrap()
+        .response
+        .event_id;
+    room.send_raw(
+        "org.matrix.msc3381.poll.end",
+        serde_json::json!({
+            "m.relates_to": { "rel_type": "m.reference", "event_id": poll },
+            "org.matrix.msc3381.poll.end": {},
+            "org.matrix.msc1767.text": "The poll has ended. Top answer: pizza",
+        }),
+    )
+    .await
+    .unwrap();
+    room.send_raw("m.room.message", serde_json::json!({ "msgtype": "m.image", "body": "pic.png" })).await.unwrap();
+    wait_for(&session, "it counts as unread", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.has_unread)
+    })
+    .await;
+
+    let caught = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(u) = session.unreads().await.into_iter().find(|u| u.room_id == shared.as_str())
+                && u.messages.len() == 3
+            {
+                return u;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("all three in Catch up");
+    let said: Vec<&str> = caught.messages.iter().map(|m| m.body.as_str()).collect();
+    assert_eq!(said, ["Started a poll", "Ended a poll", "Sent a message"]);
+    assert_eq!(caught.unseen, 0);
+
+    session.mark_read(shared.as_str()).await.unwrap();
+    wait_for(&session, "read", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && !r.unread.has_unread)
+    })
+    .await;
+    assert!(session.unreads().await.iter().all(|u| u.room_id != shared.as_str()));
+}

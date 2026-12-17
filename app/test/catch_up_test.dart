@@ -90,6 +90,7 @@ void main() {
     messages: [_msg('!b', r'$4', 'mira', 'hey', 9)],
     more: false,
     marked: false,
+    unseen: 0,
     reason: UnreadReason.direct,
   );
   final general = UnreadRoom(
@@ -101,6 +102,7 @@ void main() {
     ],
     more: true,
     marked: false,
+    unseen: 0,
     reason: UnreadReason.channel,
   );
   final art = UnreadRoom(
@@ -108,9 +110,17 @@ void main() {
     messages: [_msg('!d', r'$5', 'sol', 'new sketch, @you?', 4, highlight: true)],
     more: false,
     marked: false,
+    unseen: 0,
     reason: UnreadReason.mention,
   );
-  const marked = UnreadRoom(roomId: '!c', messages: [], more: false, marked: true, reason: UnreadReason.marked);
+  const marked = UnreadRoom(
+    roomId: '!c',
+    messages: [],
+    more: false,
+    marked: true,
+    unseen: 0,
+    reason: UnreadReason.marked,
+  );
 
   testWidgets('every unread room, its messages under it, under why it comes there', (tester) async {
     final opened = <MessageNotification>[];
@@ -131,6 +141,25 @@ void main() {
     expect(opened.single.eventId, r'$2');
     await tester.tap(find.text('Marked unread'));
     expect(openedRooms, ['!c']);
+  });
+
+  testWidgets('a room unread with nothing to show here is listed all the same, to open or be done with', (
+    tester,
+  ) async {
+    const unseen = UnreadRoom(
+      roomId: '!u',
+      messages: [],
+      more: false,
+      marked: false,
+      unseen: 3,
+      reason: UnreadReason.unseen,
+    );
+    final openedRooms = <String>[];
+    await _show(tester, _Fake([unseen]), openedRooms: openedRooms);
+    expect(find.text("CAN'T SHOW HERE"), findsOneWidget);
+    expect(find.text("3 new messages Miscord can't show here. Open it to see, or mark it done."), findsOneWidget);
+    await tester.tap(find.textContaining("can't show here."));
+    expect(openedRooms, ['!u']);
   });
 
   testWidgets('done hides a room, and marks it read once Undo has run out', (tester) async {
@@ -247,6 +276,7 @@ void main() {
           messages: [for (var j = 0; j < 4; j++) _msg('!r$i', '\$$i-$j', 'p$j', 'line $j of room $i', j * 10)],
           more: false,
           marked: false,
+          unseen: 0,
           reason: UnreadReason.channel,
         ),
     ];

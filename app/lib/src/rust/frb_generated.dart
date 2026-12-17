@@ -27233,14 +27233,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UnreadRoom dco_decode_unread_room(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return UnreadRoom(
       roomId: dco_decode_String(arr[0]),
       messages: dco_decode_list_message_notification(arr[1]),
       more: dco_decode_bool(arr[2]),
       marked: dco_decode_bool(arr[3]),
-      reason: dco_decode_unread_reason(arr[4]),
+      unseen: dco_decode_u_32(arr[4]),
+      reason: dco_decode_unread_reason(arr[5]),
     );
   }
 
@@ -34780,12 +34781,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_messages = sse_decode_list_message_notification(deserializer);
     var var_more = sse_decode_bool(deserializer);
     var var_marked = sse_decode_bool(deserializer);
+    var var_unseen = sse_decode_u_32(deserializer);
     var var_reason = sse_decode_unread_reason(deserializer);
     return UnreadRoom(
       roomId: var_roomId,
       messages: var_messages,
       more: var_more,
       marked: var_marked,
+      unseen: var_unseen,
       reason: var_reason,
     );
   }
@@ -41670,6 +41673,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_message_notification(self.messages, serializer);
     sse_encode_bool(self.more, serializer);
     sse_encode_bool(self.marked, serializer);
+    sse_encode_u_32(self.unseen, serializer);
     sse_encode_unread_reason(self.reason, serializer);
   }
 

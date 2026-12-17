@@ -13709,5 +13709,18 @@
   "entranceSoundHint": "Everyone in a call hears it as you join. Add your own from the soundboard",
   "@entranceSoundHint": {
     "description": "Under the Entrance sound setting"
+  },
+  "cantShowHere": "Can't show here",
+  "@cantShowHere": {
+    "description": "Catch up: heading over rooms that are unread but whose new messages can't be shown there"
+  },
+  "newMessagesCantShowHere": "{count, plural, =1{A new message} other{{count} new messages}} Miscord can't show here. Open it to see, or mark it done.",
+  "@newMessagesCantShowHere": {
+    "description": "Catch up: a room counted unread whose messages can't be shown in the list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

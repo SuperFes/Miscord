@@ -3725,6 +3725,9 @@ enum UnreadReason {
   /// Anything else, grouped by server.
   channel,
 
+  /// Unread, with nothing Miscord can show in Catch up.
+  unseen,
+
   /// Marked unread by hand, with nothing new in it.
   marked,
 }
@@ -3741,6 +3744,10 @@ class UnreadRoom {
 
   /// Marked unread by hand, with nothing new in it.
   final bool marked;
+
+  /// With no messages to show, how many unread ones there are all the
+  /// same: ones Miscord can't decrypt yet, or doesn't have.
+  final int unseen;
   final UnreadReason reason;
 
   const UnreadRoom({
@@ -3748,6 +3755,7 @@ class UnreadRoom {
     required this.messages,
     required this.more,
     required this.marked,
+    required this.unseen,
     required this.reason,
   });
 
@@ -3757,6 +3765,7 @@ class UnreadRoom {
       messages.hashCode ^
       more.hashCode ^
       marked.hashCode ^
+      unseen.hashCode ^
       reason.hashCode;
 
   @override
@@ -3768,6 +3777,7 @@ class UnreadRoom {
           messages == other.messages &&
           more == other.more &&
           marked == other.marked &&
+          unseen == other.unseen &&
           reason == other.reason;
 }
 

@@ -252,6 +252,9 @@ pub struct UnreadRoom {
     pub more: bool,
     /// Marked unread by hand, with nothing new in it.
     pub marked: bool,
+    /// With no messages to show, how many unread ones there are all the
+    /// same: ones Miscord can't decrypt yet, or doesn't have.
+    pub unseen: u32,
     pub reason: UnreadReason,
 }
 
@@ -268,6 +271,8 @@ pub enum UnreadReason {
     Thread,
     /// Anything else, grouped by server.
     Channel,
+    /// Unread, with nothing Miscord can show in Catch up.
+    Unseen,
     /// Marked unread by hand, with nothing new in it.
     Marked,
 }
@@ -281,6 +286,7 @@ impl From<miscord_core::unreads::UnreadReason> for UnreadReason {
             R::Vip => Self::Vip,
             R::Thread => Self::Thread,
             R::Channel => Self::Channel,
+            R::Unseen => Self::Unseen,
             R::Marked => Self::Marked,
         }
     }
@@ -293,6 +299,7 @@ impl From<miscord_core::unreads::UnreadRoom> for UnreadRoom {
             messages: r.messages.into_iter().map(Into::into).collect(),
             more: r.more,
             marked: r.marked,
+            unseen: r.unseen,
             reason: r.reason.into(),
         }
     }

@@ -35524,7 +35524,8 @@ impl SseDecode for crate::api::types::UnreadReason {
             2 => crate::api::types::UnreadReason::Vip,
             3 => crate::api::types::UnreadReason::Thread,
             4 => crate::api::types::UnreadReason::Channel,
-            5 => crate::api::types::UnreadReason::Marked,
+            5 => crate::api::types::UnreadReason::Unseen,
+            6 => crate::api::types::UnreadReason::Marked,
             _ => unreachable!("Invalid variant for UnreadReason: {}", inner),
         };
     }
@@ -35538,12 +35539,14 @@ impl SseDecode for crate::api::types::UnreadRoom {
             <Vec<crate::api::types::MessageNotification>>::sse_decode(deserializer);
         let mut var_more = <bool>::sse_decode(deserializer);
         let mut var_marked = <bool>::sse_decode(deserializer);
+        let mut var_unseen = <u32>::sse_decode(deserializer);
         let mut var_reason = <crate::api::types::UnreadReason>::sse_decode(deserializer);
         return crate::api::types::UnreadRoom {
             room_id: var_roomId,
             messages: var_messages,
             more: var_more,
             marked: var_marked,
+            unseen: var_unseen,
             reason: var_reason,
         };
     }
@@ -44260,7 +44263,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UnreadReason {
             Self::Vip => 2.into_dart(),
             Self::Thread => 3.into_dart(),
             Self::Channel => 4.into_dart(),
-            Self::Marked => 5.into_dart(),
+            Self::Unseen => 5.into_dart(),
+            Self::Marked => 6.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -44284,6 +44288,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UnreadRoom {
             self.messages.into_into_dart().into_dart(),
             self.more.into_into_dart().into_dart(),
             self.marked.into_into_dart().into_dart(),
+            self.unseen.into_into_dart().into_dart(),
             self.reason.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -50543,7 +50548,8 @@ impl SseEncode for crate::api::types::UnreadReason {
                 crate::api::types::UnreadReason::Vip => 2,
                 crate::api::types::UnreadReason::Thread => 3,
                 crate::api::types::UnreadReason::Channel => 4,
-                crate::api::types::UnreadReason::Marked => 5,
+                crate::api::types::UnreadReason::Unseen => 5,
+                crate::api::types::UnreadReason::Marked => 6,
                 _ => {
                     unimplemented!("");
                 }
@@ -50560,6 +50566,7 @@ impl SseEncode for crate::api::types::UnreadRoom {
         <Vec<crate::api::types::MessageNotification>>::sse_encode(self.messages, serializer);
         <bool>::sse_encode(self.more, serializer);
         <bool>::sse_encode(self.marked, serializer);
+        <u32>::sse_encode(self.unseen, serializer);
         <crate::api::types::UnreadReason>::sse_encode(self.reason, serializer);
     }
 }

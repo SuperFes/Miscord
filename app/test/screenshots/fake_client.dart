@@ -1221,6 +1221,7 @@ final sampleUnreads = [
     ],
     more: false,
     marked: false,
+    unseen: 0,
     reason: UnreadReason.direct,
   ),
   UnreadRoom(
@@ -1256,9 +1257,17 @@ final sampleUnreads = [
     ],
     more: true,
     marked: false,
+    unseen: 0,
     reason: UnreadReason.channel,
   ),
-  const UnreadRoom(roomId: '!showcase', messages: [], more: false, marked: true, reason: UnreadReason.marked),
+  const UnreadRoom(
+    roomId: '!showcase',
+    messages: [],
+    more: false,
+    marked: true,
+    unseen: 0,
+    reason: UnreadReason.marked,
+  ),
 ];
 
 final sampleMentions = [

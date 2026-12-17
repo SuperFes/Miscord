@@ -123,6 +123,7 @@ String sectionTitle(UnreadReason reason, MentionPlace place) => switch (reason) 
   UnreadReason.vip => 'VIPs',
   UnreadReason.thread => words.threadsYouFollow,
   UnreadReason.channel => place.server ?? words.otherConversations,
+  UnreadReason.unseen => words.cantShowHere,
   UnreadReason.marked => words.markedUnread,
 };
 
@@ -968,7 +969,10 @@ class _RoomCardState extends State<_RoomCard> {
               onTap: widget.onOpenRoom,
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text(context.l.markedUnread, style: TextStyle(color: c.textMuted, fontSize: 13.5)),
+                child: Text(
+                  room.unseen > 0 ? context.l.newMessagesCantShowHere(room.unseen) : context.l.markedUnread,
+                  style: TextStyle(color: c.textMuted, fontSize: 13.5),
+                ),
               ),
             ),
           if (room.more && messages.isNotEmpty)

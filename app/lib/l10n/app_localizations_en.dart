@@ -10321,4 +10321,18 @@ class LEn extends L {
   @override
   String get entranceSoundHint =>
       'Everyone in a call hears it as you join. Add your own from the soundboard';
+
+  @override
+  String get cantShowHere => 'Can\'t show here';
+
+  @override
+  String newMessagesCantShowHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new messages',
+      one: 'A new message',
+    );
+    return '$_temp0 Miscord can\'t show here. Open it to see, or mark it done.';
+  }
 }
