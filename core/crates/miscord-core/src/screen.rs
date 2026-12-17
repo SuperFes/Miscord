@@ -85,6 +85,24 @@ pub fn go_live() -> GoLive {
     *GO_LIVE.lock().unwrap()
 }
 
+/// How a shared screen is encoded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Encoder {
+    pub codec: livekit::options::VideoCodec,
+    /// Layers in the one stream (SVC).
+    pub scalability: Option<&'static str>,
+}
+
+/// How screens are encoded: VP9, sharper than VP8 for the same bits, in
+/// three frame rates in one stream (L1T3), so a viewer whose connection
+/// can't take them all gets fewer frames rather than a blur. Not three
+/// sizes too, as VP9 makes those of a screen only in a mode WebRTC
+/// doesn't use, nor H.264 on the graphics card, as LiveKit's VA-API
+/// encoder brings the app down on AMD's driver (seen 2026-12-17).
+pub fn encoder() -> Encoder {
+    Encoder { codec: livekit::options::VideoCodec::VP9, scalability: Some("L1T3") }
+}
+
 impl Call {
     /// Shares `feed` in the call as our screen; one already shared is
     /// replaced.
@@ -279,6 +297,16 @@ mod desktop {
     }
 
     fn capturer(kind: DesktopCaptureSourceType) -> Option<DesktopCapturer> {
+        // Windows' own capture (Windows.Graphics.Capture), which WebRTC
+        // tries each window with before listing it, needs COM on the thread
+        // that asks: without it no window was capturable, so none listed.
+        // A second call is harmless.
+        #[cfg(windows)]
+        // SAFETY: only sets COM up for this thread.
+        unsafe {
+            use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
         let mut options = DesktopCapturerOptions::new(kind);
         options.set_include_cursor(true);
         DesktopCapturer::new(options)
@@ -315,8 +343,13 @@ mod desktop {
         }
         let mut found = Vec::new();
         for window in [false, true] {
-            let Some(capturer) = capturer(kind(window)) else { continue };
-            for source in capturer.get_source_list() {
+            let Some(capturer) = capturer(kind(window)) else {
+                tracing::info!("no capturer for {}", if window { "windows" } else { "screens" });
+                continue;
+            };
+            let list = capturer.get_source_list();
+            tracing::info!("{} {} to share", list.len(), if window { "windows" } else { "screens" });
+            for source in list {
                 let title = source.title();
                 // Windows with no title are rarely what's meant: tool tips, helpers.
                 if window && title.trim().is_empty() {

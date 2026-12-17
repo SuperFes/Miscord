@@ -10506,3 +10506,129 @@ async fn whatever_counts_as_unread_is_in_catch_up() {
     .await;
     assert!(session.unreads().await.iter().all(|u| u.room_id != shared.as_str()));
 }
+
+/// A screen sent as Miscord encodes one, VP9 in layers, in an encrypted
+/// call: the viewer gets it in VP9 and sees it, so the layers and the codec
+/// both come through the server and the call's encryption.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_screen_is_seen_in_vp9_layers() {
+    use livekit::options::{TrackPublishOptions, VideoCodec, VideoEncoding};
+    use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
+    use livekit::webrtc::prelude::{VideoFrame, VideoRotation};
+    use livekit::webrtc::video_source::native::NativeVideoSource;
+    use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+    use miscord_core::screen;
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "codecs").await;
+    let bob = register(&hs, "watcher").await;
+    let room_id = create_room(&alice, "codecs", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    assert!(call_a.encrypted() && call_b.encrypted());
+
+    let vp9 = screen::encoder();
+    assert_eq!((vp9.codec, vp9.scalability), (VideoCodec::VP9, Some("L1T3")));
+
+    for (encoder, mime) in [(vp9, "video/vp9")] {
+        let (width, height) = (1280, 720);
+        let source = NativeVideoSource::new(VideoResolution { width, height }, true);
+        let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
+        let options = TrackPublishOptions {
+            source: TrackSource::Screenshare,
+            video_encoding: Some(VideoEncoding { max_bitrate: 3_000_000, max_framerate: 30.0 }),
+            video_codec: encoder.codec,
+            scalability_mode: encoder.scalability.map(str::to_owned),
+            ..Default::default()
+        };
+        let sent = call_a.livekit().local_participant();
+        sent.publish_track(LocalTrack::Video(track.clone()), options).await.unwrap();
+        let sharing = tokio::spawn(async move {
+            let picture = [0u8, 255, 0, 255].repeat((width * height) as usize);
+            loop {
+                let buffer = miscord_core::camera::rgba_to_i420(&picture, width, height);
+                source.capture_frame(&VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+                tokio::time::sleep(Duration::from_millis(33)).await;
+            }
+        });
+
+        let video = tokio::time::timeout(WAIT, async {
+            loop {
+                if let Some(video) = call_b.videos().into_iter().find(|v| v.screen) {
+                    return video;
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("bob sees the screen in {mime}"));
+        let publication = call_b
+            .livekit()
+            .remote_participants()
+            .values()
+            .flat_map(|p| p.track_publications().into_values())
+            .find(|t| t.sid().to_string() == video.track_sid)
+            .unwrap();
+        assert_eq!(publication.mime_type().to_lowercase(), mime);
+
+        let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+        let watching = call_b.watch_video(&video.track_sid, move |frame| {
+            let _ = frames.send(frame);
+        });
+        let frame = tokio::time::timeout(Duration::from_secs(30), async {
+            loop {
+                let frame = seen.recv().await.expect("frames");
+                let [r, g, b, _] = frame.pixel(frame.width / 2, frame.height / 2);
+                if g > 200 && r < 60 && b < 60 {
+                    return frame;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("bob sees the green screen in {mime}"));
+        eprintln!("{mime}: seen at {}×{}", frame.width, frame.height);
+
+        drop(watching);
+        sharing.abort();
+        sent.unpublish_track(&track.sid()).await.unwrap();
+        tokio::time::timeout(WAIT, async {
+            while call_b.videos().iter().any(|v| v.screen) {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("and sees it go");
+    }
+
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}

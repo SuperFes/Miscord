@@ -587,10 +587,13 @@ game night now sounds, and streaming in from OBS.
 
 **Sharper streams**
 
-- [ ] **VP9 or AV1 for shared screens, in layers** (scalable video
-      coding), so they're sharper at the same bitrate and one stream
-      serves every viewer's connection; hardware H.264 where the
-      graphics card has it
+- [x] **VP9 for shared screens, in layers** (scalable video coding):
+      sharper than VP8 at the same bitrate, three frame rates in one
+      stream (L1T3), so a slow connection gets fewer frames, not a blur.
+      Not three sizes, which libvpx makes of a screen only in a mode
+      WebRTC doesn't use; and not yet hardware H.264, as LiveKit's VA-API
+      encoder aborts the app on AMD's radeonsi driver (seen 2026-12-17),
+      and NVENC needs CUDA's headers where the app is built
 - [ ] **Cameras at several sizes at once** (simulcast), each tile asking
       for the size it's shown at
 - [ ] **Shorter buffering on streams**, so watching someone play feels

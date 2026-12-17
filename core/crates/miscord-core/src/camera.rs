@@ -125,15 +125,21 @@ pub(crate) async fn publish(
             let go_live = crate::screen::go_live();
             (
                 "screen",
-                TrackPublishOptions {
-                    source: TrackSource::Screenshare,
-                    video_encoding: Some(VideoEncoding {
-                        max_bitrate: crate::call_quality::for_call(call.room())
-                            .await
-                            .stream_bps(go_live.kbps()),
-                        max_framerate: f64::from(go_live.fps),
-                    }),
-                    ..Default::default()
+                {
+                    let encoder = crate::screen::encoder();
+                    tracing::info!("sharing a screen as {encoder:?}");
+                    TrackPublishOptions {
+                        source: TrackSource::Screenshare,
+                        video_encoding: Some(VideoEncoding {
+                            max_bitrate: crate::call_quality::for_call(call.room())
+                                .await
+                                .stream_bps(go_live.kbps()),
+                            max_framerate: f64::from(go_live.fps),
+                        }),
+                        video_codec: encoder.codec,
+                        scalability_mode: encoder.scalability.map(str::to_owned),
+                        ..Default::default()
+                    }
                 },
             )
         }
