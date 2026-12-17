@@ -596,11 +596,14 @@ game night now sounds, and streaming in from OBS.
 - [ ] **Shorter buffering on streams**, so watching someone play feels
       live
 
-**Streaming in**
+**Watching together**
 
-- [ ] **Stream from OBS into a voice channel**: a channel's stream key
-      (WHIP, which OBS 30+ sends natively), through LiveKit's ingress
-      service in the box, shown as a screen tile everyone can watch
+- [ ] **Watch together**: a video played in sync for everyone in the
+      call, play, pause and seeking shared over the call's data channel,
+      each viewer streaming it themselves (never re-encoded, nor sent
+      through someone's upload): a plain video link, a file in the room,
+      PeerTube; Jellyfin next. (Streaming in from OBS, first planned
+      here, was done in 0.21's time, 43e8e45.)
 
 **Everywhere else**
 
@@ -2079,7 +2082,7 @@ Element Call's in the same rooms, encryption included.
         feels live
 - [ ] **Going live**, with LiveKit's ingress and egress services on the
       server (shipped in the box)
-  - [ ] Stream from OBS into a voice channel: a channel's stream key
+  - [x] Stream from OBS into a voice channel (43e8e45): a channel's stream key
         (WHIP, which OBS 30+ sends natively, or RTMP), the stream shown as
         a screen tile everyone can watch. Streamers keep their scenes,
         overlays and alerts, and can send the same to Twitch at once
