@@ -603,7 +603,7 @@ game night now sounds, and streaming in from OBS.
       each viewer streaming it themselves (never re-encoded, nor sent
       through someone's upload): a plain video link, a file in the room,
       PeerTube; Jellyfin next. (Streaming in from OBS, first planned
-      here, was done in 0.21's time, 43e8e45.)
+      here, was done already, 43e8e45.)
 
 **Everywhere else**
 
