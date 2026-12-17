@@ -2338,9 +2338,21 @@ void showImageViewer(
                 ),
                 AsyncSnapshot(data: final image?) => Padding(
                   padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
-                  child: InteractiveViewer(
-                    maxScale: 8,
-                    child: Center(child: Image(image: image)),
+                  // The viewer fills the screen, so a tap beside the picture
+                  // lands on it, not the backdrop: it closes from here, and
+                  // the picture's own tap (innermost, so it wins) keeps it.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.pop(dialog),
+                    child: InteractiveViewer(
+                      maxScale: 8,
+                      child: Center(
+                        child: GestureDetector(
+                          onTap: () {},
+                          child: Image(image: image),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 _ => Center(

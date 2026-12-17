@@ -155,8 +155,8 @@ void FlutterWindow::SetTitleBar(const flutter::EncodableMap* paint) {
     const auto* value = find(key);
     if (value == nullptr) continue;
     std::optional<int64_t> colour;
-    if (const auto* small = std::get_if<int32_t>(value)) colour = *small;
-    if (const auto* big = std::get_if<int64_t>(value)) colour = *big;
+    if (const auto* narrow = std::get_if<int32_t>(value)) colour = *narrow;
+    if (const auto* wide = std::get_if<int64_t>(value)) colour = *wide;
     if (!colour) continue;
     COLORREF ref = static_cast<COLORREF>(*colour & 0xffffff);
     DwmSetWindowAttribute(window, attribute, &ref, sizeof(ref));
