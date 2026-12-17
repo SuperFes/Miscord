@@ -1898,32 +1898,55 @@ impl CallAudio {
         });
         let mut tasks = Vec::new();
 
-        // Out: the microphone first, so a call goes on without it.
-        let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
+        // Out: the microphone first, so a call goes on without it. Music
+        // mode sends it in stereo, as it is.
+        let stereo = settings.music;
+        let channels: u32 = if stereo { 2 } else { 1 };
+        let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<i16>>();
         let board = Arc::new(Mutex::new(std::collections::VecDeque::new()));
         let sending = board.clone();
         let processing = input_settings.clone();
         let mut processor = InputProcessor::new(settings);
         let cleaning = webrtc.clone();
-        let (microphone, microphone_error) = match crate::audio_devices::record(input, move |raw| {
-            processor.settings = *processing.lock().unwrap();
-            let mut raw = *raw;
-            cleaning.lock().unwrap().capture(&mut raw, &processor.settings);
-            let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
-            let level = processor.process(&mut frame);
-            let _ = level_tx.send(level);
-            // Clips go out over what the filters left, and stop at a mute.
+        // Clips go out over what the filters left, in both ears, and stop at a mute.
+        let add_clips = move |frame: &mut [f32], muted: bool, channels: usize| {
             let mut clips = sending.lock().unwrap();
-            if processor.settings.muted {
+            if muted {
                 clips.clear();
             }
             let take = clips.len().min(FRAME);
-            for (f, c) in frame.iter_mut().zip(clips.drain(..take)) {
-                *f = (*f + f32::from(c)).clamp(-32768.0, 32767.0);
+            for (pair, c) in frame.chunks_mut(channels).zip(clips.drain(..take)) {
+                for f in pair {
+                    *f = (*f + f32::from(c)).clamp(-32768.0, 32767.0);
+                }
             }
-            drop(clips);
-            let _ = frames_tx.send(std::array::from_fn(|i| frame[i] as i16));
-        }) {
+        };
+        let recorded = if stereo {
+            let processing = processing.clone();
+            let level_tx = level_tx.clone();
+            let frames_tx = frames_tx.clone();
+            let mut processor = InputProcessor::new(settings);
+            let add_clips = add_clips.clone();
+            crate::audio_devices::record_stereo(input, move |raw| {
+                processor.settings = *processing.lock().unwrap();
+                let mut frame: [f32; crate::audio::STEREO] = std::array::from_fn(|i| f32::from(raw[i]));
+                let _ = level_tx.send(processor.process_stereo(&mut frame));
+                add_clips(&mut frame, processor.settings.muted, 2);
+                let _ = frames_tx.send(frame.iter().map(|&s| s as i16).collect());
+            })
+        } else {
+            crate::audio_devices::record(input, move |raw| {
+                processor.settings = *processing.lock().unwrap();
+                let mut raw = *raw;
+                cleaning.lock().unwrap().capture(&mut raw, &processor.settings);
+                let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
+                let level = processor.process(&mut frame);
+                let _ = level_tx.send(level);
+                add_clips(&mut frame, processor.settings.muted, 1);
+                let _ = frames_tx.send(frame.iter().map(|&s| s as i16).collect());
+            })
+        };
+        let (microphone, microphone_error) = match recorded {
             Ok(microphone) => {
                 info!(?input, "microphone open");
                 (Some(microphone), None)
@@ -1942,7 +1965,7 @@ impl CallAudio {
                     auto_gain_control: false,
                 },
                 RATE,
-                1,
+                channels,
                 0,
             );
             let track = LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
@@ -1961,6 +1984,7 @@ impl CallAudio {
             let options = TrackPublishOptions {
                 source: TrackSource::Microphone,
                 dtx: !settings.music,
+                stereo,
                 red: true,
                 audio_encoding: quality
                     .voice_bps()
@@ -1975,9 +1999,9 @@ impl CallAudio {
             tasks.push(tokio::spawn(async move {
                 while let Some(samples) = frames_rx.recv().await {
                     let frame = AudioFrame {
-                        data: samples.to_vec().into(),
+                        data: samples.into(),
                         sample_rate: RATE,
-                        num_channels: 1,
+                        num_channels: channels,
                         samples_per_channel: FRAME as u32,
                     };
                     if source.capture_frame(&frame).await.is_err() {
@@ -2000,7 +2024,9 @@ impl CallAudio {
         let incoming = mixer.clone();
         let listen = |track: livekit::prelude::RemoteAudioTrack, who: String, mixer: Arc<Mutex<Mixer>>| {
             tokio::spawn(async move {
-                let mut stream = NativeAudioStream::new(track.rtc_track(), RATE as i32, 1);
+                // A screen's sound in stereo, as it's sent; a voice in mono.
+                let channels = if crate::audio::screen_of(&who).is_some() { 2 } else { 1 };
+                let mut stream = NativeAudioStream::new(track.rtc_track(), RATE as i32, channels);
                 while let Some(frame) = stream.next().await {
                     mixer.lock().unwrap().push(&who, &frame.data);
                 }
@@ -2053,7 +2079,7 @@ impl CallAudio {
         let playing = mixer.clone();
         let speakers = crate::audio_devices::play(output, move || {
             let frame = playing.lock().unwrap().mix();
-            webrtc.lock().unwrap().render(&frame);
+            webrtc.lock().unwrap().render(&crate::audio::to_mono(&frame));
             frame
         })
         .inspect_err(|e| warn!(?output, "couldn't open the speakers: {e}"))?;

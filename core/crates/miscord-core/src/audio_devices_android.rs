@@ -75,8 +75,17 @@ fn aaudio_error(result: ffi::aaudio_result_t) -> String {
     text.to_string_lossy().into_owned()
 }
 
-/// An open AAudio stream, closed when dropped.
-struct Stream(NonNull<ffi::AAudioStream>);
+/// An open AAudio stream, closed when dropped, and its channels: the
+/// microphone in mono, the speaker in stereo where the phone takes it.
+struct Stream(NonNull<ffi::AAudioStream>, usize);
+
+/// The channels a stream in `direction` asks for.
+fn channels(direction: Direction) -> usize {
+    match direction {
+        Direction::Input => 1,
+        Direction::Output => 2,
+    }
+}
 
 impl Stream {
     /// Mono samples read into `buffer`, waiting up to [`WAIT`]; an error
@@ -94,18 +103,28 @@ impl Stream {
         usize::try_from(n).map_err(|_| ())
     }
 
-    /// Mono samples written from `buffer`, waiting up to [`WAIT`] for room.
+    /// Stereo samples, left and right in turn, written from `buffer`,
+    /// waiting up to [`WAIT`] for room; how many samples went. A mono
+    /// speaker gets both folded together.
     fn write(&self, buffer: &[i16]) -> std::result::Result<usize, ()> {
-        // SAFETY: `buffer` holds `buffer.len()` mono 16-bit frames.
+        let folded: Vec<i16>;
+        let samples = if self.1 == 1 {
+            folded = buffer.chunks(2).map(|p| ((i32::from(p[0]) + i32::from(p[1])) / 2) as i16).collect();
+            &folded[..]
+        } else {
+            buffer
+        };
+        // SAFETY: `samples` holds `buffer.len() / 2` 16-bit frames of
+        // `self.1` channels.
         let n = unsafe {
             ffi::AAudioStream_write(
                 self.0.as_ptr(),
-                buffer.as_ptr().cast(),
-                buffer.len() as i32,
+                samples.as_ptr().cast(),
+                (buffer.len() / 2) as i32,
                 WAIT.as_nanos() as i64,
             )
         };
-        usize::try_from(n).map_err(|_| ())
+        usize::try_from(n).map(|frames| frames * 2).map_err(|_| ())
     }
 }
 
@@ -141,7 +160,7 @@ fn open(direction: Direction) -> Result<Stream> {
             } as i32,
         );
         ffi::AAudioStreamBuilder_setFormat(builder, ffi::AAUDIO_FORMAT_PCM_I16 as i32);
-        ffi::AAudioStreamBuilder_setChannelCount(builder, 1);
+        ffi::AAudioStreamBuilder_setChannelCount(builder, channels(direction) as i32);
         ffi::AAudioStreamBuilder_setSampleRate(builder, RATE as i32);
         ffi::AAudioStreamBuilder_setSharingMode(builder, ffi::AAUDIO_SHARING_MODE_SHARED as i32);
         ffi::AAudioStreamBuilder_setPerformanceMode(builder, ffi::AAUDIO_PERFORMANCE_MODE_LOW_LATENCY as i32);
@@ -154,12 +173,17 @@ fn open(direction: Direction) -> Result<Stream> {
         if result != ffi::AAUDIO_OK as i32 {
             return Err(failed(&format!("{what}: {}", aaudio_error(result))));
         }
-        let stream = Stream(NonNull::new(raw).ok_or_else(|| failed(what))?);
         let (rate, channels) = (
             ffi::AAudioStream_getSampleRate(raw),
             ffi::AAudioStream_getChannelCount(raw),
         );
-        if rate != RATE as i32 || channels != 1 || ffi::AAudioStream_getFormat(raw) != ffi::AAUDIO_FORMAT_PCM_I16 as i32
+        // The speaker may come in mono, which is played folded.
+        let channels_ok = match direction {
+            Direction::Input => channels == 1,
+            Direction::Output => channels == 1 || channels == 2,
+        };
+        let stream = Stream(NonNull::new(raw).ok_or_else(|| failed(what))?, channels.max(1) as usize);
+        if rate != RATE as i32 || !channels_ok || ffi::AAudioStream_getFormat(raw) != ffi::AAUDIO_FORMAT_PCM_I16 as i32
         {
             return Err(failed(&format!("{what}: the phone offered {rate} Hz in {channels} channels")));
         }
@@ -247,14 +271,26 @@ pub fn record(_device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + S
     })
 }
 
-/// Plays to the speaker Android picks, asking `next_frame` for each 10 ms.
-/// There's no picking a device on Android: `device` is ignored.
-pub fn play(_device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] + Send + 'static) -> Result<Running> {
+/// Records as [`record`] does, in both ears: phones' microphones are
+/// mono, as they're opened for a call.
+pub fn record_stereo(
+    device: Option<&str>,
+    mut on_frame: impl FnMut(&crate::audio::StereoFrame) + Send + 'static,
+) -> Result<Running> {
+    record(device, move |frame| on_frame(&crate::audio::to_stereo(frame)))
+}
+
+/// Plays to the speaker Android picks, asking `next_frame` for each 10 ms,
+/// in stereo. There's no picking a device on Android: `device` is ignored.
+pub fn play(
+    _device: Option<&str>,
+    mut next_frame: impl FnMut() -> crate::audio::StereoFrame + Send + 'static,
+) -> Result<Running> {
     run("miscord-speaker", Direction::Output, move |stream, stopping| {
         while !stopping.load(Ordering::SeqCst) {
             let frame = next_frame();
             let mut written = 0;
-            while written < FRAME {
+            while written < frame.len() {
                 if stopping.load(Ordering::SeqCst) {
                     return;
                 }

@@ -35,6 +35,22 @@ pub enum Sensitivity {
     PushToTalk,
 }
 
+/// Samples in 10 ms of stereo, left and right in turn.
+pub const STEREO: usize = FRAME * 2;
+
+/// 10 ms of stereo, left and right in turn.
+pub type StereoFrame = [i16; STEREO];
+
+/// `frame` in both ears.
+pub fn to_stereo(frame: &[i16; FRAME]) -> StereoFrame {
+    std::array::from_fn(|i| frame[i / 2])
+}
+
+/// `frame` folded to one channel.
+pub fn to_mono(frame: &StereoFrame) -> [i16; FRAME] {
+    std::array::from_fn(|i| ((i32::from(frame[2 * i]) + i32::from(frame[2 * i + 1])) / 2) as i16)
+}
+
 /// How the microphone is treated.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InputSettings {
@@ -219,6 +235,39 @@ impl InputProcessor {
             denoise: DenoiseState::new(),
             gate: 0.0,
             hold: 0,
+        }
+    }
+
+    /// Processes 10 ms of stereo in place for music mode (samples scaled to
+    /// ±32768), ready to send: only the volume, the gate for muting and
+    /// push to talk, and the limiter. The meter hears both sides together.
+    pub fn process_stereo(&mut self, frame: &mut [f32; STEREO]) -> Level {
+        for s in frame.iter_mut() {
+            *s *= self.settings.gain;
+        }
+        let mono: [f32; FRAME] = std::array::from_fn(|i| (frame[2 * i] + frame[2 * i + 1]) / 2.0);
+        let level = dbfs(&mono);
+        let (loud, hold) = match self.settings.sensitivity {
+            Sensitivity::PushToTalk => (TALKING.load(Ordering::SeqCst), RELEASE_FRAMES),
+            _ => (true, HOLD_FRAMES),
+        };
+        if loud {
+            self.hold = hold;
+        } else {
+            self.hold = self.hold.saturating_sub(1);
+        }
+        let open = self.hold > 0 && !self.settings.muted;
+        let target = if open { 1.0 } else { 0.0 };
+        let step = 1.0 / (RATE as f32 * 0.005);
+        for pair in frame.chunks_mut(2) {
+            self.gate += (target - self.gate).clamp(-step, step);
+            for s in pair {
+                *s = soft_limit(*s * self.gate);
+            }
+        }
+        Level {
+            dbfs: level,
+            speaking: open,
         }
     }
 
@@ -533,11 +582,13 @@ impl Default for Mixer {
 }
 
 impl Mixer {
-    /// Queues sound from `who` (their participant).
+    /// Queues sound from `who` (their participant): mono for a voice, and
+    /// stereo, left and right in turn, for a screen's sound ([`screen_queue`]).
     pub fn push(&mut self, who: &str, samples: &[i16]) {
+        let most = if screen_of(who).is_some() { MAX_QUEUED * 2 } else { MAX_QUEUED };
         let queue = self.queues.entry(who.to_owned()).or_default();
         queue.extend(samples);
-        let excess = queue.len().saturating_sub(MAX_QUEUED);
+        let excess = queue.len().saturating_sub(most);
         queue.drain(..excess);
     }
 
@@ -618,14 +669,15 @@ impl Mixer {
         })
     }
 
-    /// The next 10 ms to play.
-    pub fn mix(&mut self) -> [i16; FRAME] {
+    /// The next 10 ms to play, in stereo: voices in the middle, a
+    /// screen's sound as it was sent.
+    pub fn mix(&mut self) -> StereoFrame {
         let ducks = self.ducking();
         let mut sum = [0f32; FRAME];
+        let mut sides = [0f32; STEREO];
         for (who, queue) in &mut self.queues {
             let user = user_of(who);
             let person = self.people.get(user).copied().unwrap_or_default();
-            let take = queue.len().min(FRAME);
             // Their screen's sound is its own, and goes, unheard, while nobody watches it.
             let gain = match screen_of(who) {
                 Some(participant) if self.screens.contains(participant) => person.screen_gain,
@@ -634,8 +686,17 @@ impl Mixer {
                 None => person.gain,
             };
             let ducked = !self.priority.contains(user);
-            for (i, s) in queue.drain(..take).enumerate() {
-                sum[i] += f32::from(s) * gain * if ducked { ducks[i] } else { 1.0 };
+            let duck = |i: usize| if ducked { ducks[i] } else { 1.0 };
+            if screen_of(who).is_some() {
+                let take = queue.len().min(STEREO) & !1;
+                for (i, s) in queue.drain(..take).enumerate() {
+                    sides[i] += f32::from(s) * gain * duck(i / 2);
+                }
+            } else {
+                let take = queue.len().min(FRAME);
+                for (i, s) in queue.drain(..take).enumerate() {
+                    sum[i] += f32::from(s) * gain * duck(i);
+                }
             }
         }
         let volume = if self.deafened { 0.0 } else { self.volume };
@@ -648,12 +709,8 @@ impl Mixer {
         for (i, s) in self.clips.drain(..take).enumerate() {
             sum[i] += f32::from(s);
         }
-        let mut out = [0i16; FRAME];
-        for ((o, s), c) in out.iter_mut().zip(sum).zip(cues) {
-            // Chimes follow the output volume, deafened or not.
-            *o = soft_limit(s * volume + c * self.volume) as i16;
-        }
-        out
+        // Chimes follow the output volume, deafened or not.
+        std::array::from_fn(|i| soft_limit((sum[i / 2] + sides[i]) * volume + cues[i / 2] * self.volume) as i16)
     }
 }
 
@@ -809,6 +866,28 @@ mod tests {
     }
 
     #[test]
+    fn music_mode_in_stereo_keeps_its_sides_and_mutes() {
+        let mut processor = InputProcessor::new(InputSettings {
+            music: true,
+            gain: 0.5,
+            ..Default::default()
+        });
+        let left_only: [f32; STEREO] = std::array::from_fn(|i| if i % 2 == 0 { 8_000.0 } else { 0.0 });
+        let mut frame = left_only;
+        for _ in 0..5 {
+            frame = left_only;
+            assert!(processor.process_stereo(&mut frame).speaking);
+        }
+        assert_eq!((frame[0], frame[1]), (4_000.0, 0.0), "at its volume, on its side");
+        processor.settings.muted = true;
+        for _ in 0..5 {
+            frame = left_only;
+            processor.process_stereo(&mut frame);
+        }
+        assert!(frame.iter().all(|s| s.abs() < 1.0), "muted: silence");
+    }
+
+    #[test]
     fn push_to_talk_opens_only_while_held() {
         let mut processor = InputProcessor::new(InputSettings {
             noise_suppression: false,
@@ -866,7 +945,7 @@ mod tests {
         let mut mixer = Mixer::default();
         let frame = |mixer: &mut Mixer| {
             mixer.push("@a:x:D", &[1_000; FRAME]);
-            mixer.push(&screen_queue("@a:x:D"), &[2_000; FRAME]);
+            mixer.push(&screen_queue("@a:x:D"), &[2_000; STEREO]);
             mixer.mix()[0]
         };
         assert_eq!(frame(&mut mixer), 1_000, "not watched: their voice alone");
@@ -883,6 +962,21 @@ mod tests {
         mixer.screens.remove("@a:x:D");
         assert_eq!(frame(&mut mixer), 0);
         assert!(mixer.queues[&screen_queue("@a:x:D")].is_empty(), "unwatched, it doesn't pile up");
+    }
+
+    #[test]
+    fn a_screens_sound_keeps_its_sides_and_voices_are_in_the_middle() {
+        let mut mixer = Mixer::default();
+        mixer.screens.add("@a:x:D");
+        mixer.push("@b:x:D", &[1_000; FRAME]);
+        // Their game's sound: on the left only.
+        let left_only: Vec<i16> = (0..STEREO).map(|i| if i % 2 == 0 { 4_000 } else { 0 }).collect();
+        mixer.push(&screen_queue("@a:x:D"), &left_only);
+        let out = mixer.mix();
+        assert_eq!((out[0], out[1]), (5_000, 1_000), "the game on the left, the voice in both");
+        assert_eq!((out[STEREO - 2], out[STEREO - 1]), (5_000, 1_000), "a whole frame of each");
+        assert_eq!(to_mono(&out)[0], 3_000);
+        assert_eq!(to_stereo(&[7; FRAME]), [7; STEREO]);
     }
 
     #[test]
@@ -964,11 +1058,11 @@ mod tests {
         mixer.cue(Cue::Deafened);
         let heard: Vec<i16> = (0..30).flat_map(|_| mixer.mix()).collect();
         assert!(heard.iter().any(|&s| s.abs() > 1_000));
-        assert_eq!(mixer.mix(), [0; FRAME], "the chime is over");
+        assert_eq!(mixer.mix(), [0; STEREO], "the chime is over");
 
         mixer.sounds = false;
         mixer.cue(Cue::Joined);
-        assert_eq!(mixer.mix(), [0; FRAME]);
+        assert_eq!(mixer.mix(), [0; STEREO]);
     }
 
     #[test]

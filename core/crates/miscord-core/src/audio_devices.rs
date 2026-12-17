@@ -23,7 +23,7 @@ use pulse::sample::{Format, Spec};
 use pulse::stream::Direction;
 use pulse::volume::{ChannelVolumes, Volume, VolumeLinear};
 
-use crate::audio::{FRAME, RATE};
+use crate::audio::{FRAME, RATE, STEREO, StereoFrame};
 use crate::session::{Error, Result};
 
 /// A microphone or a speaker.
@@ -165,6 +165,14 @@ const SPEC: Spec = Spec {
     rate: RATE,
 };
 
+/// Apps' sound, as they play it (games and films are stereo), and the
+/// call's, as a screen's sound is.
+const STEREO_SPEC: Spec = Spec {
+    format: Format::S16NE,
+    channels: 2,
+    rate: RATE,
+};
+
 /// A stream running on its own thread until dropped.
 pub struct Running {
     stop: Arc<AtomicBool>,
@@ -180,9 +188,9 @@ impl Drop for Running {
     }
 }
 
-/// Small buffers, so speech isn't held back: two frames.
-fn buffer() -> BufferAttr {
-    let bytes = (FRAME * 2 * 2) as u32;
+/// Small buffers, so speech isn't held back: two frames of `samples`.
+fn buffer(samples: usize) -> BufferAttr {
+    let bytes = (samples * 2 * 2) as u32;
     BufferAttr {
         maxlength: u32::MAX,
         tlength: bytes,
@@ -204,7 +212,7 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
         "Voice",
         &SPEC,
         None,
-        Some(&buffer()),
+        Some(&buffer(FRAME)),
     )
     .map_err(|e| failed(&format!("can't record: {e}")))?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -225,9 +233,43 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
     })
 }
 
+/// Records from `device` in stereo, as music mode does, handing each
+/// 10 ms to `on_frame`, left and right in turn; a mono microphone comes in
+/// both.
+pub fn record_stereo(device: Option<&str>, mut on_frame: impl FnMut(&StereoFrame) + Send + 'static) -> Result<Running> {
+    let device = resolve(device, true);
+    let simple = Simple::new(
+        None,
+        "Miscord",
+        Direction::Record,
+        device.as_deref(),
+        "Music",
+        &STEREO_SPEC,
+        None,
+        Some(&buffer(STEREO)),
+    )
+    .map_err(|e| failed(&format!("can't record: {e}")))?;
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopping = stop.clone();
+    let thread = std::thread::Builder::new().name("miscord-mic".into()).spawn(move || {
+        let mut bytes = [0u8; STEREO * 2];
+        while !stopping.load(Ordering::SeqCst) {
+            if simple.read(&mut bytes).is_err() {
+                break;
+            }
+            let frame: StereoFrame = std::array::from_fn(|i| i16::from_ne_bytes([bytes[2 * i], bytes[2 * i + 1]]));
+            on_frame(&frame);
+        }
+    })?;
+    Ok(Running {
+        stop,
+        thread: Some(thread),
+    })
+}
+
 /// Plays to `device` (the default when `None`), asking `next_frame` for
-/// each 10 ms.
-pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] + Send + 'static) -> Result<Running> {
+/// each 10 ms, in stereo.
+pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> StereoFrame + Send + 'static) -> Result<Running> {
     let device = resolve(device, false);
     let simple = Simple::new(
         None,
@@ -235,9 +277,9 @@ pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] +
         Direction::Playback,
         device.as_deref(),
         "Call",
-        &SPEC,
+        &STEREO_SPEC,
         None,
-        Some(&buffer()),
+        Some(&buffer(STEREO)),
     )
     .map_err(|e| failed(&format!("can't play: {e}")))?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -489,14 +531,14 @@ struct Heard {
 }
 
 /// Held before playing, so it doesn't run dry between deliveries: 30 ms.
-const PRIMED: usize = FRAME * 3;
+const PRIMED: usize = STEREO * 3;
 /// Past this, as when its clock runs ahead of ours, it's brought back to
 /// [PRIMED]: 120 ms.
-const BEHIND: usize = FRAME * 12;
+const BEHIND: usize = STEREO * 12;
 
 impl Heard {
     /// Up to a frame of what came, or nothing while it's priming.
-    fn take(&mut self, into: &mut [i32; FRAME]) {
+    fn take(&mut self, into: &mut [i32; STEREO]) {
         if self.queue.len() > BEHIND {
             self.queue.drain(..self.queue.len() - PRIMED);
         }
@@ -506,12 +548,12 @@ impl Heard {
             }
             self.primed = true;
         }
-        let take = self.queue.len().min(FRAME);
+        let take = self.queue.len().min(STEREO);
         for (sum, s) in into.iter_mut().zip(self.queue.drain(..take)) {
             *sum += i32::from(s);
         }
         // Ran dry: primes again before playing on.
-        if take < FRAME {
+        if take < STEREO {
             self.primed = false;
         }
     }
@@ -534,15 +576,15 @@ impl Heard {
 
 /// Records `which` apps' sound, each stream of theirs on its own so
 /// nothing else is heard, following them as they start and stop playing,
-/// mixed into 10 ms frames for `on_frame`.
-pub fn record_apps(which: AppSound, on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static) -> Result<Running> {
+/// mixed into 10 ms stereo frames for `on_frame`.
+pub fn record_apps(which: AppSound, on_frame: impl FnMut(&StereoFrame) + Send + 'static) -> Result<Running> {
     record_apps_on(None, which, on_frame)
 }
 
 fn record_apps_on(
     server: Option<String>,
     which: AppSound,
-    mut on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static,
+    mut on_frame: impl FnMut(&StereoFrame) + Send + 'static,
 ) -> Result<Running> {
     use pulse::context::subscribe::InterestMaskSet;
     use pulse::stream::{FlagSet as StreamFlagSet, Stream};
@@ -622,10 +664,10 @@ fn record_apps_on(
                     if heard.contains_key(&index) {
                         continue;
                     }
-                    let Some(mut stream) = Stream::new(&mut context, "Screen sound", &SPEC, None) else {
+                    let Some(mut stream) = Stream::new(&mut context, "Screen sound", &STEREO_SPEC, None) else {
                         continue;
                     };
-                    let bytes = (FRAME * 2) as u32;
+                    let bytes = (STEREO * 2) as u32;
                     let attr = BufferAttr {
                         maxlength: u32::MAX,
                         tlength: u32::MAX,
@@ -668,7 +710,7 @@ fn record_apps_on(
                 }
                 std::thread::sleep((next - now).min(Duration::from_millis(2)));
             }
-            let mut sum = [0i32; FRAME];
+            let mut sum = [0i32; STEREO];
             for h in heard.values_mut() {
                 h.take(&mut sum);
             }
@@ -844,8 +886,9 @@ mod tests {
         let record = |which: AppSound| {
             let heard = Arc::new(std::sync::Mutex::new(Vec::<i16>::new()));
             let into = heard.clone();
+            // The left: the apps play mono, which is in both.
             let running = record_apps_on(Some(server.clone()), which, move |frame| {
-                into.lock().unwrap().extend_from_slice(frame)
+                into.lock().unwrap().extend(frame.iter().step_by(2))
             })
             .unwrap();
             (running, heard)

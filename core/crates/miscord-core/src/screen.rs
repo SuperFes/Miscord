@@ -8,7 +8,7 @@
 
 use livekit::webrtc::prelude::I420Buffer;
 
-use crate::audio::{FRAME, RATE};
+use crate::audio::{FRAME, RATE, StereoFrame};
 use crate::calls::Call;
 use crate::camera::{Feed, Kind, publish, unpublish};
 use crate::session::Result;
@@ -119,12 +119,12 @@ impl Call {
         self.share_sound(received, Box::new(capture)).await
     }
 
-    /// Sends `frames` as our screen's sound, in place of any sent, keeping
-    /// `capture`, whatever records them, until it's taken out: as Android
-    /// records the phone's sound itself.
+    /// Sends `frames`, in stereo, as our screen's sound, in place of any
+    /// sent, keeping `capture`, whatever records them, until it's taken
+    /// out: as Android records the phone's sound itself.
     pub async fn share_sound(
         &self,
-        frames: tokio::sync::mpsc::UnboundedReceiver<[i16; FRAME]>,
+        frames: tokio::sync::mpsc::UnboundedReceiver<StereoFrame>,
         capture: Box<dyn Send + Sync>,
     ) -> Result<()> {
         self.stop_screen_sound().await;
@@ -154,7 +154,7 @@ pub(crate) struct SentSound {
 /// Sends `frames` in `call` as our screen's sound, keeping `capture`.
 async fn publish_sound(
     call: &Call,
-    mut frames: tokio::sync::mpsc::UnboundedReceiver<[i16; FRAME]>,
+    mut frames: tokio::sync::mpsc::UnboundedReceiver<StereoFrame>,
     capture: Box<dyn Send + Sync>,
 ) -> Result<SentSound> {
     use livekit::options::{AudioEncoding, TrackPublishOptions};
@@ -169,11 +169,14 @@ async fn publish_sound(
         noise_suppression: false,
         auto_gain_control: false,
     };
-    let source = NativeAudioSource::new(options, RATE, 1, 0);
+    let source = NativeAudioSource::new(options, RATE, 2, 0);
     let track = LocalAudioTrack::create_audio_track("screen-audio", RtcAudioSource::Native(source.clone()));
+    // In stereo, at enough for both sides of music to hold up.
     let options = TrackPublishOptions {
         source: TrackSource::ScreenshareAudio,
-        audio_encoding: Some(AudioEncoding { max_bitrate: 96_000 }),
+        audio_encoding: Some(AudioEncoding { max_bitrate: 128_000 }),
+        stereo: true,
+        dtx: false,
         ..Default::default()
     };
     call.livekit()
@@ -186,7 +189,7 @@ async fn publish_sound(
             let frame = AudioFrame {
                 data: samples.to_vec().into(),
                 sample_rate: RATE,
-                num_channels: 1,
+                num_channels: 2,
                 samples_per_channel: FRAME as u32,
             };
             if source.capture_frame(&frame).await.is_err() {

@@ -8564,7 +8564,7 @@ abstract class L {
   /// No description provided for @musicModeHint.
   ///
   /// In en, this message translates to:
-  /// **'For an instrument or a game\'s sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones'**
+  /// **'For an instrument or a game\'s sound: your microphone as it is, in stereo, without the processing below, at 128 kbps or better. Wear headphones'**
   String get musicModeHint;
 
   /// In lib/src/widgets/call_settings.dart.

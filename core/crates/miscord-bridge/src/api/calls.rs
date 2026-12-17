@@ -1150,7 +1150,9 @@ pub fn play_ringtone(ringing: bool) -> anyhow::Result<()> {
             playing.take();
         } else if playing.is_none() {
             let mut ringtone = miscord_core::audio::Ringtone::default();
-            *playing = Some(miscord_core::audio_devices::play(None, move || ringtone.next_frame())?);
+            *playing = Some(miscord_core::audio_devices::play(None, move || {
+                miscord_core::audio::to_stereo(&ringtone.next_frame())
+            })?);
         }
     }
     #[cfg(not(voice))]

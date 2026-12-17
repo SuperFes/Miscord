@@ -157,24 +157,59 @@ fn config_of(device: &CpalDevice, input: bool) -> Result<(StreamConfig, SampleFo
 /// Records from `device` (the default when `None`), handing each 10 ms
 /// frame to `on_frame`.
 pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static) -> Result<Running> {
+    record_as(device, false, move |samples| {
+        if let Ok(frame) = samples.try_into() {
+            on_frame(frame);
+        }
+    })
+}
+
+/// Records from `device` in stereo, as music mode does, handing each 10 ms
+/// to `on_frame`, left and right in turn; a mono microphone in both.
+pub fn record_stereo(
+    device: Option<&str>,
+    mut on_frame: impl FnMut(&crate::audio::StereoFrame) + Send + 'static,
+) -> Result<Running> {
+    record_as(device, true, move |samples| {
+        if let Ok(frame) = samples.try_into() {
+            on_frame(frame);
+        }
+    })
+}
+
+/// Records from `device` in mono, or stereo, handing on each 10 ms.
+fn record_as(device: Option<&str>, stereo: bool, mut on_frame: impl FnMut(&[i16]) + Send + 'static) -> Result<Running> {
     let device = find(true, device)?;
     let (config, format) = config_of(&device, true)?;
     let stop = Arc::new(AtomicBool::new(false));
     let stopping = stop.clone();
     let (opened, opening) = mpsc::channel::<Result<()>>();
     let thread = std::thread::Builder::new().name("miscord-mic".into()).spawn(move || {
-        let (frames, received) = mpsc::channel::<[i16; FRAME]>();
+        let (frames, received) = mpsc::channel::<Vec<i16>>();
         let channels = usize::from(config.channels.max(1));
-        let mut resampler = Resampler::new(config.sample_rate, RATE);
-        let mut pending: Vec<f32> = Vec::with_capacity(FRAME * 2);
-        // Each callback's samples, mixed to mono, at 48 kHz, in whole frames.
-        let mut take = move |mono: &mut dyn Iterator<Item = f32>| {
-            for sample in mono {
-                resampler.push(sample, &mut pending);
+        let (mut left, mut right) = (Resampler::new(config.sample_rate, RATE), Resampler::new(config.sample_rate, RATE));
+        let (mut lefts, mut rights): (Vec<f32>, Vec<f32>) = (Vec::with_capacity(FRAME * 2), Vec::with_capacity(FRAME * 2));
+        // Each callback's samples, mixed to mono or kept as left and right,
+        // at 48 kHz, in whole frames.
+        let mut take = move |heard: &mut dyn Iterator<Item = Heard>| {
+            for h in heard {
+                if stereo {
+                    left.push(h.left, &mut lefts);
+                    right.push(h.right, &mut rights);
+                } else {
+                    left.push(h.mono, &mut lefts);
+                }
             }
-            while pending.len() >= FRAME {
-                let frame: [i16; FRAME] = std::array::from_fn(|i| to_i16(pending[i]));
-                pending.drain(..FRAME);
+            while lefts.len() >= FRAME && (!stereo || rights.len() >= FRAME) {
+                let frame: Vec<i16> = if stereo {
+                    (0..FRAME).flat_map(|i| [to_i16(lefts[i]), to_i16(rights[i])]).collect()
+                } else {
+                    lefts[..FRAME].iter().map(|&s| to_i16(s)).collect()
+                };
+                lefts.drain(..FRAME);
+                if stereo {
+                    rights.drain(..FRAME);
+                }
                 let _ = frames.send(frame);
             }
         };
@@ -211,20 +246,33 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
     })
 }
 
+/// One moment of what a microphone heard: its first two channels, and all
+/// of them mixed.
+struct Heard {
+    left: f32,
+    right: f32,
+    mono: f32,
+}
+
 fn input_stream<S: SizedSample + Into<Float>>(
     device: &CpalDevice,
     config: &StreamConfig,
     channels: usize,
-    mut take: impl FnMut(&mut dyn Iterator<Item = f32>) + Send + 'static,
+    mut take: impl FnMut(&mut dyn Iterator<Item = Heard>) + Send + 'static,
 ) -> Result<cpal::Stream> {
     device
         .build_input_stream(
             *config,
             move |data: &[S], _| {
-                let mut mono = data
-                    .chunks(channels)
-                    .map(|c| c.iter().map(|&s| Into::<Float>::into(s).0).sum::<f32>() / c.len() as f32);
-                take(&mut mono);
+                let mut heard = data.chunks(channels).map(|c| {
+                    let at = |i: usize| Into::<Float>::into(c[i.min(c.len() - 1)]).0;
+                    Heard {
+                        left: at(0),
+                        right: at(1),
+                        mono: c.iter().map(|&s| Into::<Float>::into(s).0).sum::<f32>() / c.len() as f32,
+                    }
+                });
+                take(&mut heard);
             },
             |e| tracing::warn!("microphone: {e}"),
             None,
@@ -248,8 +296,11 @@ impl From<i16> for Float {
 }
 
 /// Plays to `device` (the default when `None`), asking `next_frame` for
-/// each 10 ms.
-pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] + Send + 'static) -> Result<Running> {
+/// each 10 ms, in stereo.
+pub fn play(
+    device: Option<&str>,
+    mut next_frame: impl FnMut() -> crate::audio::StereoFrame + Send + 'static,
+) -> Result<Running> {
     let device = find(false, device)?;
     let (config, format) = config_of(&device, false)?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -260,8 +311,8 @@ pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] +
         .spawn(move || {
             let channels = usize::from(config.channels.max(1));
             let rate = config.sample_rate;
-            // Mono samples at the device's rate, waiting to be played.
-            let queue = Arc::new(Mutex::new(VecDeque::<f32>::new()));
+            // Left and right at the device's rate, waiting to be played.
+            let queue = Arc::new(Mutex::new(VecDeque::<(f32, f32)>::new()));
             let stream = match format {
                 SampleFormat::F32 => output_stream(&device, &config, channels, queue.clone(), |s| s),
                 SampleFormat::I16 => output_stream(&device, &config, channels, queue.clone(), to_i16),
@@ -279,19 +330,21 @@ pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] +
             };
             // Kept about three frames ahead, so speech isn't held back.
             let ahead = (rate as usize / 100) * 3;
-            let mut resampler = Resampler::new(RATE, rate);
-            let mut converted = Vec::with_capacity(FRAME * 2);
+            let (mut left, mut right) = (Resampler::new(RATE, rate), Resampler::new(RATE, rate));
+            let (mut lefts, mut rights) = (Vec::with_capacity(FRAME * 2), Vec::with_capacity(FRAME * 2));
             while !stopping.load(Ordering::SeqCst) {
                 let waiting = queue.lock().unwrap().len();
                 if waiting >= ahead {
                     std::thread::sleep(Duration::from_millis(3));
                     continue;
                 }
-                converted.clear();
-                for sample in next_frame() {
-                    resampler.push(f32::from(sample) / f32::from(i16::MAX), &mut converted);
+                lefts.clear();
+                rights.clear();
+                for pair in next_frame().chunks(2) {
+                    left.push(f32::from(pair[0]) / f32::from(i16::MAX), &mut lefts);
+                    right.push(f32::from(pair[1]) / f32::from(i16::MAX), &mut rights);
                 }
-                queue.lock().unwrap().extend(converted.iter().copied());
+                queue.lock().unwrap().extend(lefts.iter().copied().zip(rights.iter().copied()));
             }
             drop(stream);
         })?;
@@ -306,7 +359,7 @@ fn output_stream<S: SizedSample + Send + 'static>(
     device: &CpalDevice,
     config: &StreamConfig,
     channels: usize,
-    queue: Arc<Mutex<VecDeque<f32>>>,
+    queue: Arc<Mutex<VecDeque<(f32, f32)>>>,
     convert: fn(f32) -> S,
 ) -> Result<cpal::Stream> {
     device
@@ -316,8 +369,17 @@ fn output_stream<S: SizedSample + Send + 'static>(
                 let mut queue = queue.lock().unwrap();
                 for frame in data.chunks_mut(channels) {
                     // Silence when the call's fallen behind, not a stutter of old sound.
-                    let sample = convert(queue.pop_front().unwrap_or(0.0));
-                    frame.fill(sample);
+                    let (left, right) = queue.pop_front().unwrap_or((0.0, 0.0));
+                    match frame {
+                        [only] => *only = convert((left + right) / 2.0),
+                        // Front left and right; the rest (centre, surround) left quiet.
+                        [l, r, rest @ ..] => {
+                            *l = convert(left);
+                            *r = convert(right);
+                            rest.fill(convert(0.0));
+                        }
+                        [] => {}
+                    }
                 }
             },
             |e| tracing::warn!("speakers: {e}"),

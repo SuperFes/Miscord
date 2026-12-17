@@ -326,9 +326,10 @@ object ScreenSound {
         val format = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setSampleRate(RATE)
-            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+            // In stereo, as a game or a film is.
+            .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
             .build()
-        val least = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val least = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT)
         val record = try {
             AudioRecord.Builder()
                 .setAudioFormat(format)

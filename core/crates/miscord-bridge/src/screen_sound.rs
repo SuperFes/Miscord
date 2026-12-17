@@ -4,13 +4,13 @@
 
 use std::sync::Mutex;
 
-use miscord_core::audio::FRAME;
+use miscord_core::audio::{STEREO, StereoFrame};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 /// Where recorded sound goes, and what's left over short of a frame.
 struct Sound {
     listener: u64,
-    frames: UnboundedSender<[i16; FRAME]>,
+    frames: UnboundedSender<StereoFrame>,
     pending: Vec<i16>,
 }
 
@@ -32,24 +32,25 @@ impl Drop for Listening {
 
 /// Starts taking recorded sound in, in place of any listener: it comes
 /// out frame by frame.
-pub(crate) fn listen() -> (UnboundedReceiver<[i16; FRAME]>, Listening) {
+pub(crate) fn listen() -> (UnboundedReceiver<StereoFrame>, Listening) {
     let listener = LISTENERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let (frames, received) = unbounded_channel();
     *SOUND.lock().unwrap() = Some(Sound {
         listener,
         frames,
-        pending: Vec::with_capacity(FRAME * 2),
+        pending: Vec::with_capacity(STEREO * 2),
     });
     (received, Listening(listener))
 }
 
-/// Sound the platform recorded, 48 kHz mono; dropped while nobody listens.
+/// Sound the platform recorded, 48 kHz stereo, left and right in turn;
+/// dropped while nobody listens.
 pub(crate) fn heard(samples: &[i16]) {
     let mut sound = SOUND.lock().unwrap();
     let Some(sound) = sound.as_mut() else { return };
     sound.pending.extend_from_slice(samples);
-    let whole = sound.pending.len() / FRAME * FRAME;
-    for frame in sound.pending[..whole].as_chunks::<FRAME>().0 {
+    let whole = sound.pending.len() / STEREO * STEREO;
+    for frame in sound.pending[..whole].as_chunks::<STEREO>().0 {
         let _ = sound.frames.send(*frame);
     }
     sound.pending.drain(..whole);
@@ -61,21 +62,21 @@ mod tests {
 
     #[test]
     fn recorded_sound_goes_out_in_whole_frames_while_listened_to() {
-        heard(&[1; FRAME]);
+        heard(&[1; STEREO]);
         let (mut frames, listening) = listen();
-        heard(&[2; 700]);
-        assert_eq!(frames.try_recv().unwrap(), [2; FRAME]);
-        assert!(frames.try_recv().is_err(), "220 left over");
-        heard(&[3; 260]);
+        heard(&[2; 1_400]);
+        assert_eq!(frames.try_recv().unwrap(), [2; STEREO]);
+        assert!(frames.try_recv().is_err(), "440 left over");
+        heard(&[3; 520]);
         let second = frames.try_recv().unwrap();
-        assert_eq!((second[0], second[219], second[220], second[FRAME - 1]), (2, 2, 3, 3));
+        assert_eq!((second[0], second[439], second[440], second[STEREO - 1]), (2, 2, 3, 3));
 
         let (mut newer, again) = listen();
         drop(listening);
-        heard(&[4; FRAME]);
-        assert_eq!(newer.try_recv().unwrap(), [4; FRAME], "an older listener going leaves the newer");
+        heard(&[4; STEREO]);
+        assert_eq!(newer.try_recv().unwrap(), [4; STEREO], "an older listener going leaves the newer");
         drop(again);
-        heard(&[5; FRAME]);
+        heard(&[5; STEREO]);
         assert!(newer.try_recv().is_err());
     }
 }

@@ -5015,7 +5015,7 @@ class LEn extends L {
 
   @override
   String get musicModeHint =>
-      'For an instrument or a game\'s sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones';
+      'For an instrument or a game\'s sound: your microphone as it is, in stereo, without the processing below, at 128 kbps or better. Wear headphones';
 
   @override
   String get evensOutAQuietOrLoud => 'Evens out a quiet or loud voice';

@@ -10077,3 +10077,106 @@ async fn a_voice_channels_quality_is_under_its_servers_ceiling() {
     assert_eq!(call_quality::for_call(&channel).await, Quality { voice_kbps: 96, stream_kbps: 15_000 });
     assert!(call_quality::set_channel(&channel, Quality { voice_kbps: 9_000, stream_kbps: 0 }).await.is_err());
 }
+
+/// A screen's sound arrives in stereo: a tone on the left only stays on
+/// the left, rather than being folded into mono for both ears.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_screens_sound_arrives_in_stereo() {
+    use futures_util::StreamExt;
+    use livekit::prelude::{RemoteTrack, RoomEvent};
+    use livekit::webrtc::audio_stream::native::NativeAudioStream;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "streamer").await;
+    let bob = register(&hs, "watcher").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while call_b.participants().is_empty() || call_a.participants().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("each sees the other's participant");
+
+    // Alice shares a sound: 440 Hz on the left, nothing on the right.
+    let (frames, received) = tokio::sync::mpsc::unbounded_channel();
+    let feeding = tokio::spawn(async move {
+        let mut phase = 0f32;
+        let mut tick = tokio::time::interval(Duration::from_millis(10));
+        loop {
+            tick.tick().await;
+            let mut frame = [0i16; miscord_core::audio::FRAME * 2];
+            for pair in frame.chunks_mut(2) {
+                phase += 440.0 * std::f32::consts::TAU / 48_000.0;
+                pair[0] = (phase.sin() * 12_000.0) as i16;
+            }
+            if frames.send(frame).is_err() {
+                break;
+            }
+        }
+    });
+    call_a.share_sound(received, Box::new(())).await.unwrap();
+
+    // Bob hears it on the left, and the right stays quiet.
+    let mut events = call_b.events();
+    let (left, right) = tokio::time::timeout(Duration::from_secs(30), async {
+        let track = loop {
+            if let Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), .. }) = events.recv().await {
+                break track;
+            }
+        };
+        let mut stream = NativeAudioStream::new(track.rtc_track(), 48_000, 2);
+        let mut loud = 0;
+        while let Some(frame) = stream.next().await {
+            assert_eq!(frame.num_channels, 2);
+            let peak = |channel: usize| frame.data.iter().skip(channel).step_by(2).map(|s| s.unsigned_abs()).max().unwrap_or(0);
+            let (left, right) = (peak(0), peak(1));
+            if left > 4_000 {
+                loud += 1;
+                // Past the first few, as the decoder settles.
+                if loud > 50 {
+                    return (left, right);
+                }
+            }
+        }
+        (0, 0)
+    })
+    .await
+    .expect("bob heard alice's sound in time");
+    assert!(left > 4_000, "the left is loud: {left}");
+    assert!(right < left / 10, "the right is quiet: left {left}, right {right}");
+    feeding.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}

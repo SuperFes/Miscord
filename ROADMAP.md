@@ -600,13 +600,12 @@ Miscord lighter while it waits.
       playing an instrument or a game's sound (Settings → Voice & Video,
       and the call's settings). Stereo moved to the Go Live item: all of
       a call's sound is mono, in and out, on all three platforms
-- [~] **Go Live picker** on the screen button: 720p30, 1080p60, 1440p60
-      or the source, the bitrate scaled to match up to what the channel
-      allows; and stereo, for a screen's sound and music mode's
-      microphone, which means a call heard in stereo too. The picker's
-      in (720p30, 1080p30, 1080p60, 1440p60 or the source up to 4K, at
-      2.5 to 15 Mbps, under the channel's and server's most); stereo's
-      next, with a patch to LiveKit's Rust SDK, which doesn't ask for it
+- [x] **Go Live picker** on the screen button: 720p30, 1080p30,
+      1080p60, 1440p60 or the source up to 4K, at 2.5 to 15 Mbps, under
+      the channel's and server's most; and stereo, for a screen's sound
+      and music mode's microphone, heard in stereo too, on Linux,
+      Windows and Android (a phone's microphone stays mono). LiveKit's
+      Rust SDK doesn't send stereo: patched in `core/vendor/livekit`
 - [ ] **Voice channel status**: a line under a voice channel saying what
       it's for right now ("ranked grind", "watching Dune"), set by
       whoever's in it, in its state
@@ -2027,10 +2026,10 @@ Element Call's in the same rooms, encryption included.
         joins, sending at its own quality
   - [x] Voice up to 64–128 kbps, with redundant packets (Opus RED) so
         loss doesn't break it up
-  - [ ] Stereo for a screen's sound, so a game's audio arrives as it plays
-  - [~] Music / high-fidelity mode: no noise suppression, automatic gain
+  - [x] Stereo for a screen's sound, so a game's audio arrives as it plays
+  - [x] Music / high-fidelity mode: no noise suppression, automatic gain
         or silence suppression (they mangle music and game audio), stereo
-        and a high bitrate, for streaming a game or playing an instrument (in 0.37, mono; stereo with the Go Live picker)
+        and a high bitrate, for streaming a game or playing an instrument
   - [x] A Go Live picker on the screen button: 720p30, 1080p60, 1440p60 or
         the source, the bitrate scaled to match (up to what the channel
         allows, 10–15 Mbps on a home server)
