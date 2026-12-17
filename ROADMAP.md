@@ -580,7 +580,7 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.38, game night, streamed
+## 0.38, game night, streamed (tagged 2026-12-17)
 
 Picked on 2026-12-17, 0.37's release day: streams that look as good as
 game night now sounds, and streaming in from OBS.
