@@ -628,6 +628,14 @@ game night now sounds, and streaming in from OBS.
       Settings heard whichever app's focused, as Discord's is, through a
       low-level keyboard hook that never keeps the key from that app.
       Keyboard keys only, not a mouse's side buttons yet
+- [x] **KDE's title bar in Miscord's colours** (asked for 2026-12-17), as
+      Windows' is: a KDE colour scheme written from the theme, which KWin
+      is asked to draw it in (Wayland: `org_kde_kwin_server_decoration_palette`;
+      X11: `_KDE_NET_WM_COLOR_SCHEME`). Still KDE's own decoration. Not yet
+      seen on a real Plasma desktop
+- [x] **Useful words in the title bar, your choice of them** (asked for
+      2026-12-17): unreads, channel, server, call, account, in Settings →
+      Appearance → Window title, on Linux and Windows
 - [x] **Windows 11's title bar in Miscord's colours**: the caption the
       rail's colour, its text the theme's and the window's border its
       hairline (DWM's caption, text and border colours), light or dark
@@ -2269,17 +2277,6 @@ Element Call's in the same rooms, encryption included.
 
 ## 6. Platforms and release
 
-- [ ] **KDE's title bar in Miscord's colours** (asked for 2026-12-17), as
-      Windows' is in 0.38: KWin draws it, in whatever colour scheme the
-      window asks for, so we write a `.colors` scheme from the theme and
-      point KWin at it (Wayland: `org_kde_kwin_server_decoration_palette`;
-      X11: `_KDE_NET_WM_COLOR_SCHEME`). Still KDE's own decoration and
-      buttons; follows a theme change. Other desktops as they are
-- [ ] **Useful words in the title bar, your choice of them** (asked for
-      2026-12-17): the unreads, the server and channel you're in, the call
-      you're in and who's in it, the account, put together as you like in
-      Settings → Appearance; seen in Alt-Tab, the taskbar and window lists
-      on every desktop and on Windows
 - [~] Mobile push: UnifiedPush on Android (done); APNs on iOS only with an
       Apple developer account, if enough people want it (see 1.0). No
       Firebase/Google Play Services: Android stays free of Google
