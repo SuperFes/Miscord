@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show chatLook;
@@ -31,6 +31,10 @@ const avatarDecorations = [
   AvatarDecoration('crown', 'Crown'),
 ];
 
+/// How many decorated avatars are playing on their own right now.
+@visibleForTesting
+int decorationsPlayingOnTheirOwn() => _DecoratedAvatarState._idlePlayingNow;
+
 AvatarDecoration? decorationById(String? id) => avatarDecorations.where((d) => d.id == id).firstOrNull;
 
 /// The colours someone's decoration is drawn in: their profile theme's,
@@ -49,8 +53,12 @@ List<Color> decorationColors({List<String> theme = const [], String? accent, req
 /// frame plays a couple of times when it appears (if [playOnShow]) and
 /// whenever the pointer is over it, then rests, and stays still for those
 /// who've asked for less motion. Now and then, at a random moment within
-/// [idleEvery], it also plays on its own, fading into motion and back to
-/// rest, so it comes alive where there's no pointer, as on phones.
+/// [idleEvery], one decorated avatar of all those shown also plays on its
+/// own, fading into motion and back to rest, so they come alive where
+/// there's no pointer, as on phones: one at a time across the app, and only
+/// while Miscord's in front. (Each had a clock of its own once, so a
+/// member list full of them kept Miscord drawing every few seconds, even
+/// minimised.)
 class DecoratedAvatar extends StatefulWidget {
   const DecoratedAvatar({
     super.key,
@@ -92,30 +100,57 @@ class DecoratedAvatar extends StatefulWidget {
 class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProviderStateMixin {
   late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
   bool _shown = false;
-  Timer? _idleTimer;
 
   /// Playing on its own, fading in and out of motion.
   bool _idlePlaying = false;
   static final _random = math.Random();
 
+  /// The decorated avatars shown that may play on their own, and the one
+  /// clock that picks one of them now and then.
+  static final _idlers = <_DecoratedAvatarState>{};
+  static Timer? _idleTimer;
+
+  static int get _idlePlayingNow => _idlers.where((s) => s._idlePlaying).length;
+
   @override
   void initState() {
     super.initState();
-    _scheduleIdle();
+    _idle(widget.idle);
   }
 
-  void _scheduleIdle() {
-    _idleTimer?.cancel();
-    if (!widget.idle) return;
-    final (:min, :max) = DecoratedAvatar.idleEvery;
-    final wait = min + (max - min) * _random.nextDouble();
-    _idleTimer = Timer(wait, _idlePlay);
+  void _idle(bool on) {
+    if (on) {
+      _idlers.add(this);
+      _idleTimer ??= _nextIdle();
+    } else {
+      _idlers.remove(this);
+      if (_idlers.isEmpty) {
+        _idleTimer?.cancel();
+        _idleTimer = null;
+      }
+    }
   }
+
+  static Timer _nextIdle() {
+    final (:min, :max) = DecoratedAvatar.idleEvery;
+    return Timer(min + (max - min) * _random.nextDouble(), () {
+      _idleTimer = _idlers.isEmpty ? null : _nextIdle();
+      // Not while Miscord's behind other windows, minimised or locked away.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) return;
+      final ready = [
+        for (final s in _idlers)
+          if (s.mounted && !s._loop.isAnimating && s._canPlay) s,
+      ];
+      if (ready.isEmpty) return;
+      ready[_random.nextInt(ready.length)]._idlePlay();
+    });
+  }
+
+  bool get _canPlay =>
+      decorationById(widget.decoration) != null && MediaQuery.maybeDisableAnimationsOf(context) != true;
 
   void _idlePlay() {
-    _scheduleIdle();
-    if (!mounted || _loop.isAnimating) return;
-    if (decorationById(widget.decoration) == null || MediaQuery.maybeDisableAnimationsOf(context) == true) return;
     setState(() => _idlePlaying = true);
     _loop.value = 0;
     _loop.forward().whenCompleteOrCancel(() {
@@ -138,11 +173,11 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
     // A new pick shows itself off.
     if (widget.playOnShow && old.decoration != widget.decoration) _play(1);
     if (widget.play && !old.play) _play(1);
-    if (widget.idle != old.idle) _scheduleIdle();
+    if (widget.idle != old.idle) _idle(widget.idle);
   }
 
   void _play(int times) {
-    if (decorationById(widget.decoration) == null || MediaQuery.maybeDisableAnimationsOf(context) == true) return;
+    if (!_canPlay) return;
     if (_loop.isAnimating) return;
     _loop
       ..value = 0
@@ -151,7 +186,7 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
 
   @override
   void dispose() {
-    _idleTimer?.cancel();
+    _idle(false);
     _loop.dispose();
     super.dispose();
   }

@@ -259,6 +259,52 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('of many decorated avatars, one at a time plays on its own, and none while Miscord is behind', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Wrap(
+          children: [
+            for (var i = 0; i < 30; i++)
+              const DecoratedAvatar(
+                decoration: 'sparkles',
+                size: 20,
+                colors: [Colors.red, Colors.green, Colors.blue],
+                child: SizedBox.square(dimension: 20),
+              ),
+          ],
+        ),
+      ),
+    );
+    // Ten minutes: each with a clock of its own, thirty would play every
+    // few seconds, and several at once.
+    var plays = 0;
+    var playing = false;
+    var busy = Duration.zero;
+    const step = Duration(milliseconds: 200);
+    for (var t = Duration.zero; t < const Duration(minutes: 10); t += step) {
+      await tester.pump(step);
+      expect(decorationsPlayingOnTheirOwn(), lessThanOrEqualTo(1));
+      final now = decorationsPlayingOnTheirOwn() == 1;
+      if (now && !playing) plays++;
+      if (tester.hasRunningAnimations) busy += step;
+      playing = now;
+    }
+    expect(plays, inInclusiveRange(10, 30), reason: 'once every 20 to 60 seconds');
+    expect(busy, lessThan(const Duration(minutes: 2)), reason: 'still most of the time');
+
+    // Minimised or behind other windows, nothing plays.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pumpAndSettle();
+    await tester.pump(DecoratedAvatar.idleEvery.max * 3);
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(decorationsPlayingOnTheirOwn(), 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
   testWidgets('a decoration stays still for those who want less motion', (tester) async {
     await tester.pumpWidget(
       _app(
