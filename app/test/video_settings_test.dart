@@ -37,6 +37,9 @@ class _Backend extends Fake implements VoiceBackend {
   void hideVideo(BigInt view) {}
 
   @override
+  void videoShownAt(BigInt view, int height) {}
+
+  @override
   Future<void> listenTo(List<String> roomIds) async {}
 
   @override

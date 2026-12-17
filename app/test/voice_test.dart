@@ -94,6 +94,9 @@ class _FakeBackend implements VoiceBackend {
   @override
   void hideVideo(BigInt view) {}
 
+  @override
+  void videoShownAt(BigInt view, int height) {}
+
   /// Why the camera can't be started, when it can't.
   String? cameraFails;
 

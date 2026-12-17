@@ -1039,6 +1039,18 @@ impl MiscordClient {
         *shown.watching.lock().unwrap() = Some(crate::video::Shown::Call(watching));
     }
 
+    /// `view` is shown `height` pixels tall now, so a camera on it comes
+    /// at the size that's sharp there and no bigger.
+    #[frb(sync)]
+    pub fn video_shown_at(&self, view: u64, height: u32) {
+        let _runtime = RUNTIME.enter();
+        let Some(shown) = crate::video::get(view) else { return };
+        let watching = shown.watching.lock().unwrap();
+        if let Some(crate::video::Shown::Call(watching)) = watching.as_ref() {
+            watching.show_at(height);
+        }
+    }
+
     /// Sends our camera in the call, or takes it out. It has to be filming,
     /// with [crate::api::camera::start_camera] or Android's own.
     pub async fn set_camera(&self, sending: bool) -> anyhow::Result<()> {

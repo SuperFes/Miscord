@@ -134,11 +134,23 @@ class _CallVideoViewState extends State<CallVideoView> {
     }, onError: (Object e) => debugPrint('video: $e'));
   }
 
+  int? _tall;
+
+  /// Tells the call how tall the video's drawn, once each time it changes.
+  void _shownAt(int tall, VideoTexture texture) {
+    if (tall == _tall) return;
+    _tall = tall;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed && _tall == tall) widget.voice.videoShownAt(BigInt.from(texture.view), tall);
+    });
+  }
+
   @override
   void didUpdateWidget(CallVideoView old) {
     super.didUpdateWidget(old);
     if (old.trackSid != widget.trackSid || old.screen != widget.screen) {
       _size = null;
+      _tall = null;
       _show();
     }
   }
@@ -168,7 +180,7 @@ class _CallVideoViewState extends State<CallVideoView> {
       child: Texture(textureId: texture.texture),
     );
     final shown = widget.trackSid == null && !widget.screen ? Transform.flip(flipX: true, child: picture) : picture;
-    return Center(
+    final video = Center(
       child: AspectRatio(
         aspectRatio: upright,
         child: switch (widget.overlay) {
@@ -176,6 +188,18 @@ class _CallVideoViewState extends State<CallVideoView> {
           null => shown,
         },
       ),
+    );
+    if (widget.trackSid == null) return video;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // As tall as it's drawn, in the screen's own pixels, so a camera
+        // comes at the size that's sharp there.
+        final tall = constraints.hasBoundedWidth
+            ? (constraints.maxWidth / upright).clamp(0.0, constraints.maxHeight)
+            : constraints.maxHeight;
+        if (tall.isFinite) _shownAt((tall * MediaQuery.devicePixelRatioOf(context)).round(), texture);
+        return video;
+      },
     );
   }
 }

@@ -594,8 +594,10 @@ game night now sounds, and streaming in from OBS.
       WebRTC doesn't use; and not yet hardware H.264, as LiveKit's VA-API
       encoder aborts the app on AMD's radeonsi driver (seen 2026-12-17),
       and NVENC needs CUDA's headers where the app is built
-- [ ] **Cameras at several sizes at once** (simulcast), each tile asking
-      for the size it's shown at
+- [x] **Cameras at several sizes at once** (simulcast), each tile asking
+      for the size it's shown at: a small tile gets about 180 lines, a
+      middling one 360, a big one the camera's own, the tallest showing
+      deciding where one's on show twice
 - [ ] **Shorter buffering on streams**, so watching someone play feels
       live
 
@@ -613,6 +615,12 @@ game night now sounds, and streaming in from OBS.
 - [ ] **Picture-in-picture on Android**: a call or a stream keeps
       playing in a small window over other apps
 - [ ] **Push to talk from any app on Windows**, a global hotkey
+- [ ] **Windows 11's title bar in Miscord's colours**: the caption, its
+      text and the window's border in the theme's own (DWM's caption,
+      text and border colours), light or dark as Miscord is rather than
+      as Windows is, and Mica behind the window where the theme's
+      translucent; the native caption kept, so snap layouts still show
+      on the maximise button. Windows 10 gets the dark or light caption
 - [ ] Element Call's sounds for raised hands and reactions
 - [ ] The entrance sound played when joining muted too
 

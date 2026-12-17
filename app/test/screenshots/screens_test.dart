@@ -3148,6 +3148,9 @@ class _NoVoice implements VoiceBackend {
   void hideVideo(BigInt view) {}
 
   @override
+  void videoShownAt(BigInt view, int height) {}
+
+  @override
   Stream<List<RoomCall>> watchSpeakers() => const Stream.empty();
 
   @override

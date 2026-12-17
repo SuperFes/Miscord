@@ -10632,3 +10632,89 @@ async fn a_screen_is_seen_in_vp9_layers() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// A camera sent at several sizes comes at the one that suits how tall it's
+/// shown: small in a small tile, full size when it fills the screen.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_camera_comes_at_the_size_its_shown() {
+    use livekit::webrtc::prelude::{VideoFrame, VideoRotation};
+    use miscord_core::calls::{self, Call};
+    use miscord_core::camera::{self, Feed};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "sizes").await;
+    let bob = register(&hs, "tiles").await;
+    let room_id = create_room(&alice, "sizes", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        let alices = alice.get_room(&room_id).unwrap();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+
+    let feed = Feed::default();
+    let pushing = {
+        let feed = feed.clone();
+        tokio::spawn(async move {
+            let (width, height) = (1280, 720);
+            let picture = [255u8, 0, 0, 255].repeat((width * height) as usize);
+            loop {
+                let buffer = camera::rgba_to_i420(&picture, width, height);
+                feed.push(VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+                tokio::time::sleep(Duration::from_millis(33)).await;
+            }
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    call_a.send_camera(&feed).await.unwrap();
+    let video = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(video) = call_b.videos().into_iter().next() {
+                return video;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("bob sees alice's camera");
+
+    let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let watching = call_b.watch_video(&video.track_sid, move |frame| {
+        let _ = frames.send((frame.width, frame.height));
+    });
+    let mut until = async |what: &str, ok: &dyn Fn(u32) -> bool| {
+        tokio::time::timeout(Duration::from_secs(40), async {
+            loop {
+                let (_, height) = seen.recv().await.expect("frames");
+                if ok(height) {
+                    return height;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"))
+    };
+    watching.show_at(150);
+    let small = until("a small tile gets the small size", &|h| h <= 200).await;
+    watching.show_at(1000);
+    let big = until("filling the screen gets the full size", &|h| h >= 540).await;
+    eprintln!("small {small} lines, big {big}");
+
+    drop(watching);
+    pushing.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}

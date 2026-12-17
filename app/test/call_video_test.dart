@@ -41,6 +41,9 @@ class _Backend extends Fake implements VoiceBackend {
   void hideVideo(BigInt view) => log.add('hide $view');
 
   @override
+  void videoShownAt(BigInt view, int height) => log.add('shown $height tall on $view');
+
+  @override
   Stream<VideoSize> showCamera(BigInt view) {
     log.add('show own camera on $view');
     return (sizes['own'] = StreamController<VideoSize>()).stream;
@@ -205,6 +208,10 @@ void main() {
     expect(turned.quarterTurns, 1);
     expect(shown.height, greaterThan(shown.width));
     expect([101, 102], contains(texture.textureId));
+    // How tall it's drawn goes to the call, for the camera's size to suit.
+    await tester.pump();
+    final dpr = tester.view.devicePixelRatio;
+    expect(backend.log, contains('shown ${(shown.height * dpr).round()} tall on 1'));
 
     // Tapped: it fills the space; the other's texture goes.
     await tester.tap(find.byType(CallVideoView).first);

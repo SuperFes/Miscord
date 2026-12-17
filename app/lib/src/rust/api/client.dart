@@ -1677,6 +1677,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Asks `user_id` to verify with us, in our DM with them.
   Future<SessionVerification> verifyUser({required String userId});
 
+  /// `view` is shown `height` pixels tall now, so a camera on it comes
+  /// at the size that's sharp there and no bigger.
+  void videoShownAt({required BigInt view, required int height});
+
   /// The account's VIPs, who and where always gets through.
   Future<VipSettings> vipSettings();
 

@@ -3,10 +3,12 @@
 //! watches it, as Discord only streams what's on screen.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use futures_util::StreamExt;
 use livekit::prelude::{RemoteTrack, RemoteTrackPublication, RemoteVideoTrack, RoomEvent, TrackKind, TrackSource};
+use livekit::track::VideoQuality;
 use livekit::webrtc::prelude::{BoxVideoFrame, VideoFormatType, VideoRotation};
 use livekit::webrtc::video_frame::native::VideoFrameBufferExt;
 use livekit::webrtc::video_stream::native::NativeVideoStream;
@@ -77,6 +79,26 @@ pub struct Video {
 pub(crate) struct Watched {
     tracks: Arc<Mutex<HashMap<String, usize>>>,
     pub(crate) screens: WatchedScreens,
+    /// How tall each video is shown, in pixels, by track and by who shows
+    /// it, and the quality last asked of the server for it.
+    shown: Arc<Mutex<HashMap<String, Shown>>>,
+}
+
+#[derive(Default)]
+struct Shown {
+    heights: HashMap<u64, u32>,
+    asked: Option<VideoQuality>,
+}
+
+/// Which of a camera's sizes (LiveKit sends 180, 360 and 720 or so lines)
+/// to get for showing it `height` pixels tall: the smallest that's sharp
+/// there, or the biggest while it isn't known.
+pub fn quality_for(height: Option<u32>) -> VideoQuality {
+    match height {
+        Some(h) if h <= 200 => VideoQuality::Low,
+        Some(h) if h <= 400 => VideoQuality::Medium,
+        _ => VideoQuality::High,
+    }
 }
 
 impl Watched {
@@ -101,6 +123,37 @@ impl Watched {
         left.is_none_or(|n| n == 0)
     }
 
+    /// `watch` shows `sid` `height` pixels tall now, or no longer (None).
+    fn show_at(&self, sid: &str, watch: u64, height: Option<u32>) {
+        let mut shown = self.shown.lock().unwrap();
+        let entry = shown.entry(sid.to_owned()).or_default();
+        match height {
+            Some(h) => entry.heights.insert(watch, h),
+            None => entry.heights.remove(&watch),
+        };
+        if entry.heights.is_empty() && height.is_none() {
+            shown.remove(sid);
+        }
+    }
+
+    /// Asks the server for the size of `publication` its tallest showing
+    /// needs, where it's sent at several (a camera), when that's changed.
+    fn ask_size(&self, publication: &RemoteTrackPublication) {
+        if !publication.simulcasted() {
+            return;
+        }
+        let sid = publication.sid().to_string();
+        let mut shown = self.shown.lock().unwrap();
+        let Some(entry) = shown.get_mut(&sid) else { return };
+        let quality = quality_for(entry.heights.values().max().copied());
+        if entry.asked != Some(quality) {
+            entry.asked = Some(quality);
+            drop(shown);
+            tracing::debug!("{sid} asked for at {quality:?}");
+            publication.set_video_quality(quality);
+        }
+    }
+
     /// A video just subscribed to: off unless it's watched.
     pub(crate) fn subscribed(&self, publication: &RemoteTrackPublication) {
         if publication.kind() == TrackKind::Video && !self.is_watched(&publication.sid().to_string()) {
@@ -112,6 +165,8 @@ impl Watched {
 /// Watching a video: frames go to the callback until this is dropped.
 pub struct Watching {
     sid: String,
+    /// Telling this from others watching the same video.
+    id: u64,
     watched: Watched,
     publication: Arc<Mutex<Option<RemoteTrackPublication>>>,
     /// Whose screen it is, once found, when it's a screen.
@@ -122,6 +177,10 @@ pub struct Watching {
 impl Drop for Watching {
     fn drop(&mut self) {
         self.task.abort();
+        self.watched.show_at(&self.sid, self.id, None);
+        if let Some(publication) = self.publication.lock().unwrap().as_ref() {
+            self.watched.ask_size(publication);
+        }
         if let Some(participant) = self.screen_of.lock().unwrap().take() {
             self.watched.screens.remove(&participant);
         }
@@ -132,6 +191,20 @@ impl Drop for Watching {
         }
     }
 }
+
+impl Watching {
+    /// It's shown `height` pixels tall now: a camera's sent at the size
+    /// that's sharp there, not bigger, as Discord's, so a small tile costs
+    /// a small picture's bits.
+    pub fn show_at(&self, height: u32) {
+        self.watched.show_at(&self.sid, self.id, Some(height));
+        if let Some(publication) = self.publication.lock().unwrap().as_ref() {
+            self.watched.ask_size(publication);
+        }
+    }
+}
+
+static WATCHES: AtomicU64 = AtomicU64::new(1);
 
 impl Call {
     /// Whether `participant`'s screen is watched, so its sound is heard.
@@ -170,6 +243,8 @@ impl Call {
     pub fn watch_video(&self, track_sid: &str, mut on_frame: impl FnMut(Frame) + Send + 'static) -> Watching {
         let watched = self.watched.clone();
         watched.add(track_sid);
+        let id = WATCHES.fetch_add(1, Ordering::Relaxed);
+        let asking = watched.clone();
         let publication = Arc::new(Mutex::new(None));
         let found = publication.clone();
         let screen_of = Arc::new(Mutex::new(None));
@@ -201,7 +276,9 @@ impl Call {
                 if let Some(RemoteTrack::Video(t)) = publication.track() {
                     track = Some(t);
                 }
-                *found.lock().unwrap() = Some(publication);
+                // Kept first, so a height given meanwhile asks too.
+                *found.lock().unwrap() = Some(publication.clone());
+                asking.ask_size(&publication);
             }
             // Not subscribed yet: wait for it.
             while track.is_none() {
@@ -215,7 +292,8 @@ impl Call {
                             hear(&participant.identity().0, &publication);
                         }
                         publication.set_enabled(true);
-                        *found.lock().unwrap() = Some(publication);
+                        *found.lock().unwrap() = Some(publication.clone());
+                        asking.ask_size(&publication);
                         track = Some(t);
                     }
                     Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
@@ -229,6 +307,7 @@ impl Call {
         });
         Watching {
             sid: track_sid.to_owned(),
+            id,
             watched,
             publication,
             screen_of,

@@ -27,7 +27,7 @@ pub(crate) static SCREEN: LazyLock<Feed> = LazyLock::new(Feed::default);
 /// What a view shows.
 pub(crate) enum Shown {
     /// A video in the call.
-    Call(#[allow(dead_code)] Watching),
+    Call(Watching),
     /// Our own camera or screen.
     Own(#[allow(dead_code)] FeedWatch),
 }

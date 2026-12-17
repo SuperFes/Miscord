@@ -300,6 +300,10 @@ abstract interface class VoiceBackend {
   Stream<VideoSize> showVideo(BigInt view, String trackSid);
   void hideVideo(BigInt view);
 
+  /// [view] is shown [height] physical pixels tall, so a camera on it is
+  /// sent at the size that's sharp there and no bigger.
+  void videoShownAt(BigInt view, int height);
+
   /// The cameras there are, filming with one, and seeing it.
   Future<List<CameraDevice>> cameras();
   Future<void> startCamera(String? id);
@@ -419,6 +423,9 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   void hideVideo(BigInt view) => client.hideVideo(view: view);
+
+  @override
+  void videoShownAt(BigInt view, int height) => client.videoShownAt(view: view, height: height);
 
   // Android films with Camera2, in the app; the core only shows and sends it.
   static final _android = Platform.isAndroid ? AndroidCameras() : null;
@@ -1349,6 +1356,7 @@ class Voice extends ChangeNotifier {
 
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => _backend.showVideo(view, trackSid);
   void hideVideo(BigInt view) => _backend.hideVideo(view);
+  void videoShownAt(BigInt view, int height) => _backend.videoShownAt(view, height);
 
   /// What's using the camera: the call, the settings' preview. It films
   /// while anything is.
