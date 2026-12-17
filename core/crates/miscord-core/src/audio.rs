@@ -362,6 +362,8 @@ struct Person {
     muted: bool,
     /// Their screen's sound, apart from their voice, as Discord's stream volume.
     screen_gain: f32,
+    /// Their soundboard's clips aren't played to us.
+    board_muted: bool,
 }
 
 impl Default for Person {
@@ -370,6 +372,7 @@ impl Default for Person {
             gain: 1.0,
             muted: false,
             screen_gain: 1.0,
+            board_muted: false,
         }
     }
 }
@@ -386,6 +389,25 @@ pub fn screen_of(queue: &str) -> Option<&str> {
 pub fn screen_queue(participant: &str) -> String {
     format!("{participant}{SCREEN}")
 }
+
+/// What someone's soundboard clips are queued under, when they come on a
+/// track of their own: their participant's, marked.
+const BOARD: &str = "#board";
+
+/// The participant whose soundboard `queue` is, if it is one.
+pub fn board_of(queue: &str) -> Option<&str> {
+    queue.strip_suffix(BOARD)
+}
+
+/// The queue a participant's soundboard goes in.
+pub fn board_queue(participant: &str) -> String {
+    format!("{participant}{BOARD}")
+}
+
+/// What a soundboard's own track is called. Element Call plays only
+/// microphones and screens' sound, so it's sent this way only when everyone
+/// in the call is on Miscord, and mixed into the microphone otherwise.
+pub const BOARD_TRACK: &str = "soundboard";
 
 /// Whose screens are being watched, by participant, and by how many views:
 /// their sound is only heard then, as Discord plays a stream's sound only
@@ -561,6 +583,8 @@ pub struct Mixer {
     pub deafened: bool,
     /// Whose screens are watched; others' screens' sound isn't played.
     pub screens: WatchedScreens,
+    /// Others' soundboards are played, where they come on their own track.
+    pub boards: bool,
 }
 
 impl Default for Mixer {
@@ -577,6 +601,7 @@ impl Default for Mixer {
             volume: 1.0,
             deafened: false,
             screens: WatchedScreens::default(),
+            boards: true,
         }
     }
 }
@@ -600,6 +625,11 @@ impl Mixer {
     /// How loud `user`'s screen's sound plays, 0 to 2, while it's watched.
     pub fn set_screen_gain(&mut self, user: &str, gain: f32) {
         self.people.entry(user.to_owned()).or_default().screen_gain = gain.clamp(0.0, 2.0);
+    }
+
+    /// Turns `user`'s soundboard off for us alone, or back on.
+    pub fn set_board_muted(&mut self, user: &str, muted: bool) {
+        self.people.entry(user.to_owned()).or_default().board_muted = muted;
     }
 
     /// Mutes `user` for us alone.
@@ -642,7 +672,7 @@ impl Mixer {
     /// frame, sample by sample, from whether one is talking in it.
     fn ducking(&mut self) -> [f32; FRAME] {
         let talking = self.queues.iter().any(|(who, queue)| {
-            if screen_of(who).is_some() {
+            if screen_of(who).is_some() || board_of(who).is_some() {
                 return false;
             }
             let user = user_of(who);
@@ -683,6 +713,9 @@ impl Mixer {
                 Some(participant) if self.screens.contains(participant) => person.screen_gain,
                 Some(_) => 0.0,
                 None if person.muted => 0.0,
+                // Their clips, on their own: as loud as they are, unless
+                // we've turned soundboards, or theirs, off.
+                None if board_of(who).is_some() && (!self.boards || person.board_muted) => 0.0,
                 None => person.gain,
             };
             let ducked = !self.priority.contains(user);
@@ -717,6 +750,23 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_soundboard_on_its_own_track_can_be_turned_off_for_everyone_or_one() {
+        let heard = |mixer: &mut Mixer, who: &str| {
+            mixer.push(who, &[1000; FRAME]);
+            mixer.mix()[0]
+        };
+        let mut mixer = Mixer::default();
+        assert!(heard(&mut mixer, &board_queue("@a:x:A")) > 0);
+        mixer.set_board_muted("@a:x", true);
+        assert_eq!(heard(&mut mixer, &board_queue("@a:x:A")), 0);
+        assert!(heard(&mut mixer, &board_queue("@b:x:B")) > 0, "only theirs");
+        assert!(heard(&mut mixer, "@a:x:A") > 0, "their voice still is");
+        mixer.boards = false;
+        assert_eq!(heard(&mut mixer, &board_queue("@b:x:B")), 0);
+        assert_eq!(board_of(&board_queue("@b:x:B")), Some("@b:x:B"));
+    }
 
     #[test]
     fn clips_are_resampled_to_the_call_and_overlaid() {

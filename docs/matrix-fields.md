@@ -216,6 +216,13 @@ Miscord device agrees.
   `io.element.call.encryption_keys` (`keys` and the newer `media_key`, both
   `{index, key}`), and a new one, at the next index of 256, whenever
   someone leaves, used 5 seconds after it's sent, as Element Call does.
+- Soundboards: Miscord's call memberships carry
+  `"com.miscord.soundboard_track": true`, saying it plays soundboard clips
+  sent on an audio track of their own (LiveKit source `unknown`, named
+  `soundboard`), which each listener can turn off. Clips go that way only
+  when every other membership in the call says so; otherwise (Element Call
+  plays only microphones and screens' sound) they're mixed into the
+  microphone, as before.
 - Raised hands and reactions in calls, as Element Call sends them, so
   they show in both: a hand is an `m.reaction` annotating the sender's
   current `call.member` event with `🖐`, lowered by redacting it, and

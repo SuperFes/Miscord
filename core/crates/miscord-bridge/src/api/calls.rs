@@ -122,6 +122,8 @@ pub struct VoiceSettings {
     /// Music mode: the microphone as it is, for an instrument or a game's
     /// sound, at 128 kbps or the channel's better quality.
     pub music_mode: bool,
+    /// Others' soundboards are played, where they come on their own track.
+    pub soundboards: bool,
 }
 
 impl VoiceSettings {
@@ -155,6 +157,9 @@ pub struct PersonVolume {
     pub muted: bool,
     /// Their screen's sound, 0 to 2, heard while their screen is watched.
     pub screen_volume: f32,
+    /// Their soundboard's clips aren't played to us, where they come on a
+    /// track of their own (everyone in the call on Miscord).
+    pub board_muted: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -483,11 +488,13 @@ async fn start_audio(
         let mut mixer = audio.mixer.lock().unwrap();
         mixer.volume = settings.output_volume.clamp(0.0, 2.0);
         mixer.sounds = settings.sounds;
+        mixer.boards = settings.soundboards;
         mixer.deafened = deafened;
         for person in people.values() {
             mixer.set_gain(&person.user_id, person.volume);
             mixer.set_muted(&person.user_id, person.muted);
             mixer.set_screen_gain(&person.user_id, person.screen_volume);
+            mixer.set_board_muted(&person.user_id, person.board_muted);
         }
     }
     Ok(audio)
@@ -1179,6 +1186,7 @@ impl MiscordClient {
                 mixer.set_gain(&person.user_id, person.volume);
                 mixer.set_muted(&person.user_id, person.muted);
                 mixer.set_screen_gain(&person.user_id, person.screen_volume);
+                mixer.set_board_muted(&person.user_id, person.board_muted);
             }
             active.people.insert(person.user_id.clone(), person);
         }
@@ -1200,6 +1208,7 @@ impl MiscordClient {
                 let mut mixer = audio.mixer.lock().unwrap();
                 mixer.volume = settings.output_volume.clamp(0.0, 2.0);
                 mixer.sounds = settings.sounds;
+                mixer.boards = settings.soundboards;
             }
             active.settings = settings.clone();
             devices_changed

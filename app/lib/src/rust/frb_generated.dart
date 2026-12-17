@@ -25569,13 +25569,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PersonVolume dco_decode_person_volume(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return PersonVolume(
       userId: dco_decode_String(arr[0]),
       volume: dco_decode_f_32(arr[1]),
       muted: dco_decode_bool(arr[2]),
       screenVolume: dco_decode_f_32(arr[3]),
+      boardMuted: dco_decode_bool(arr[4]),
     );
   }
 
@@ -27173,8 +27174,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VoiceSettings dco_decode_voice_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return VoiceSettings(
       inputDevice: dco_decode_opt_String(arr[0]),
       outputDevice: dco_decode_opt_String(arr[1]),
@@ -27192,6 +27193,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       attenuateOthers: dco_decode_bool(arr[13]),
       attenuateMe: dco_decode_bool(arr[14]),
       musicMode: dco_decode_bool(arr[15]),
+      soundboards: dco_decode_bool(arr[16]),
     );
   }
 
@@ -32939,11 +32941,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_volume = sse_decode_f_32(deserializer);
     var var_muted = sse_decode_bool(deserializer);
     var var_screenVolume = sse_decode_f_32(deserializer);
+    var var_boardMuted = sse_decode_bool(deserializer);
     return PersonVolume(
       userId: var_userId,
       volume: var_volume,
       muted: var_muted,
       screenVolume: var_screenVolume,
+      boardMuted: var_boardMuted,
     );
   }
 
@@ -34691,6 +34695,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_attenuateOthers = sse_decode_bool(deserializer);
     var var_attenuateMe = sse_decode_bool(deserializer);
     var var_musicMode = sse_decode_bool(deserializer);
+    var var_soundboards = sse_decode_bool(deserializer);
     return VoiceSettings(
       inputDevice: var_inputDevice,
       outputDevice: var_outputDevice,
@@ -34708,6 +34713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       attenuateOthers: var_attenuateOthers,
       attenuateMe: var_attenuateMe,
       musicMode: var_musicMode,
+      soundboards: var_soundboards,
     );
   }
 
@@ -40208,6 +40214,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.volume, serializer);
     sse_encode_bool(self.muted, serializer);
     sse_encode_f_32(self.screenVolume, serializer);
+    sse_encode_bool(self.boardMuted, serializer);
   }
 
   @protected
@@ -41469,6 +41476,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.attenuateOthers, serializer);
     sse_encode_bool(self.attenuateMe, serializer);
     sse_encode_bool(self.musicMode, serializer);
+    sse_encode_bool(self.soundboards, serializer);
   }
 
   @protected

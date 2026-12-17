@@ -412,6 +412,36 @@ fn membership(
         "m.call.intent": intent(video),
         "focus_active": { "type": "livekit", "focus_selection": "oldest_membership" },
         "foci_preferred": foci,
+        // We play others' soundboards from a track of their own, which
+        // Element Call doesn't: theirs go in the microphone where it's here.
+        BOARD_FIELD: true,
+    })
+}
+
+/// The mixer's queue for `who`'s audio track from `source`, called `name`:
+/// a screen's sound and a soundboard on its own track apart from their
+/// voice, under the same person.
+#[cfg(voice)]
+fn queue_of(who: &str, source: livekit::prelude::TrackSource, name: &str) -> String {
+    use livekit::prelude::TrackSource;
+    match source {
+        TrackSource::ScreenshareAudio => crate::audio::screen_queue(who),
+        TrackSource::Unknown if name == crate::audio::BOARD_TRACK => crate::audio::board_queue(who),
+        _ => who.to_owned(),
+    }
+}
+
+/// Says a member plays soundboards sent on a track of their own.
+pub const BOARD_FIELD: &str = "com.miscord.soundboard_track";
+
+/// Whether everyone else in `room`'s call (we're `own`, by identity) plays
+/// soundboards sent on their own track: then ours goes that way, for each
+/// to turn off as they like.
+pub(crate) async fn everyone_hears_boards(room: &Room, own: &str) -> bool {
+    let now = now_ms();
+    membership_events(room).await.iter().all(|json| match call_member(json, now) {
+        Some(m) if identity(m.user.as_str(), m.device.as_str()) != own => json["content"][BOARD_FIELD] == true,
+        _ => true,
     })
 }
 
@@ -1135,6 +1165,8 @@ pub struct Call {
     moved_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
     /// Hands raised and reactions, and what keeps them current.
     reactions: Arc<crate::call_reactions::Reactions>,
+    /// Everyone else plays soundboards from a track of their own.
+    boards_heard: Arc<AtomicBool>,
     reaction_handlers: Vec<matrix_sdk::event_handler::EventHandlerHandle>,
 }
 
@@ -1363,7 +1395,13 @@ impl Call {
                     }
                 })
             };
-            let (reaction_handlers, following) = crate::call_reactions::follow(room, reactions.clone());
+            let boards_heard = Arc::new(AtomicBool::new(false));
+            let (reaction_handlers, following) = crate::call_reactions::follow(
+                room,
+                reactions.clone(),
+                boards_heard.clone(),
+                identity(user.as_str(), &device),
+            );
             tasks.push(following);
             Ok(Self {
                 room: room.clone(),
@@ -1383,6 +1421,7 @@ impl Call {
                 moved,
                 moved_handler: Some(moved_handler),
                 reactions,
+                boards_heard,
                 reaction_handlers,
             })
         }
@@ -1493,6 +1532,12 @@ impl Call {
     /// Whether our hand's up.
     pub fn hand_raised(&self) -> bool {
         self.reactions.hand_raised()
+    }
+
+    /// Whether everyone else in the call plays soundboards sent on a track
+    /// of their own, so ours goes that way.
+    pub fn boards_heard(&self) -> bool {
+        self.boards_heard.load(Ordering::SeqCst)
     }
 
     /// Raises our hand, or lowers it, as Element Call does.
@@ -1878,6 +1923,10 @@ pub struct CallAudio {
     /// Soundboard clips still to send, mixed in after the microphone's
     /// filters so noise suppression leaves them be.
     board: Arc<Mutex<std::collections::VecDeque<i16>>>,
+    /// Clips still to send on the soundboard's own track, when everyone
+    /// else plays it ([`Call::boards_heard`]); none when it couldn't be sent.
+    board_track: Option<Arc<Mutex<std::collections::VecDeque<i16>>>>,
+    boards_heard: Arc<AtomicBool>,
     /// Why there's no microphone, such as Android's permission refused:
     /// the others are still heard.
     pub microphone_error: Option<String>,
@@ -1907,7 +1956,12 @@ impl CallAudio {
             return false;
         }
         let samples = crate::audio::resample(samples, rate);
-        crate::audio::overlay(&mut self.board.lock().unwrap(), &samples);
+        match &self.board_track {
+            Some(own) if self.boards_heard.load(Ordering::SeqCst) => {
+                crate::audio::overlay(&mut own.lock().unwrap(), &samples)
+            }
+            _ => crate::audio::overlay(&mut self.board.lock().unwrap(), &samples),
+        }
         self.mixer.lock().unwrap().clip(&samples);
         true
     }
@@ -1915,6 +1969,9 @@ impl CallAudio {
     /// Stops the clips playing, for everyone.
     pub fn stop_clips(&self) {
         self.board.lock().unwrap().clear();
+        if let Some(own) = &self.board_track {
+            own.lock().unwrap().clear();
+        }
         self.mixer.lock().unwrap().stop_clips();
     }
 
@@ -1973,11 +2030,27 @@ impl CallAudio {
         let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<i16>>();
         let board = Arc::new(Mutex::new(std::collections::VecDeque::new()));
         let sending = board.clone();
+        // The soundboard's own track, fed on the microphone's clock.
+        let board_out = Arc::new(Mutex::new(std::collections::VecDeque::<i16>::new()));
+        let (board_tx, mut board_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<i16>>();
+        let board_sending = board_out.clone();
         let processing = input_settings.clone();
         let mut processor = InputProcessor::new(settings);
         let cleaning = webrtc.clone();
         // Clips go out over what the filters left, in both ears, and stop at a mute.
         let add_clips = move |frame: &mut [f32], muted: bool, channels: usize| {
+            {
+                let mut own = board_sending.lock().unwrap();
+                if muted {
+                    own.clear();
+                }
+                if !own.is_empty() {
+                    let take = own.len().min(FRAME);
+                    let mut out: Vec<i16> = own.drain(..take).collect();
+                    out.resize(FRAME, 0);
+                    let _ = board_tx.send(out);
+                }
+            }
             let mut clips = sending.lock().unwrap();
             if muted {
                 clips.clear();
@@ -2082,12 +2155,54 @@ impl CallAudio {
             None
         };
 
-        // In: every audio track into the mixer, under its participant; a
-        // screen's sound apart from their voice, under the same person.
-        let queue_of = |who: &str, source: TrackSource| match source {
-            TrackSource::ScreenshareAudio => crate::audio::screen_queue(who),
-            _ => who.to_owned(),
+        // The soundboard's own track, beside the microphone.
+        let board_track = if track.is_some() {
+            let source = NativeAudioSource::new(
+                AudioSourceOptions {
+                    echo_cancellation: false,
+                    noise_suppression: false,
+                    auto_gain_control: false,
+                },
+                RATE,
+                1,
+                0,
+            );
+            let own =
+                LocalAudioTrack::create_audio_track(crate::audio::BOARD_TRACK, RtcAudioSource::Native(source.clone()));
+            let options = TrackPublishOptions {
+                source: TrackSource::Unknown,
+                dtx: true,
+                ..Default::default()
+            };
+            match call.livekit.local_participant().publish_track(LocalTrack::Audio(own), options).await {
+                Ok(_) => {
+                    tasks.push(tokio::spawn(async move {
+                        while let Some(samples) = board_rx.recv().await {
+                            let frame = AudioFrame {
+                                data: samples.into(),
+                                sample_rate: RATE,
+                                num_channels: 1,
+                                samples_per_channel: FRAME as u32,
+                            };
+                            if source.capture_frame(&frame).await.is_err() {
+                                break;
+                            }
+                        }
+                    }));
+                    Some(board_out)
+                }
+                Err(e) => {
+                    warn!("couldn't send the soundboard's own track; clips go with the microphone: {e}");
+                    None
+                }
+            }
+        } else {
+            None
         };
+
+        // In: every audio track into the mixer, under its participant; a
+        // screen's sound apart from their voice, and a soundboard on its
+        // own track, under the same person.
         let mut events = call.events();
         let incoming = mixer.clone();
         let listen = |track: livekit::prelude::RemoteAudioTrack, who: String, mixer: Arc<Mutex<Mixer>>| {
@@ -2108,7 +2223,7 @@ impl CallAudio {
             for publication in participant.track_publications().values() {
                 if let Some(RemoteTrack::Audio(track)) = publication.track() {
                     let identity = participant.identity().0;
-                    let who = queue_of(&identity, source_of(&identity, publication.source()));
+                    let who = queue_of(&identity, source_of(&identity, publication.source()), &publication.name());
                     tasks.push(listen(track, who, mixer.clone()));
                 }
             }
@@ -2123,7 +2238,7 @@ impl CallAudio {
                         participant,
                     }) => {
                         let identity = participant.identity().0;
-                        let who = queue_of(&identity, source_of(&identity, publication.source()));
+                        let who = queue_of(&identity, source_of(&identity, publication.source()), &publication.name());
                         listening.push(listen(track, who, incoming.clone()));
                     }
                     Ok(RoomEvent::ParticipantConnected(p)) => {
@@ -2157,6 +2272,8 @@ impl CallAudio {
             input: input_settings,
             level,
             board,
+            board_track,
+            boards_heard: call.boards_heard.clone(),
             microphone_error,
             track,
             _microphone: microphone,
@@ -2283,6 +2400,14 @@ mod tests {
         assert!(!is_stream("@mira:example.org:DEVICE"));
         assert!(!is_stream("ingress:obs"), "not a user's");
         assert_eq!(source_of(obs, TrackSource::Camera), TrackSource::Screenshare);
+        #[cfg(voice)]
+        {
+            let who = "@mira:example.org:DEVICE";
+            assert_eq!(queue_of(who, TrackSource::Unknown, crate::audio::BOARD_TRACK), crate::audio::board_queue(who));
+            assert_eq!(queue_of(who, TrackSource::Unknown, "something else"), who);
+            assert_eq!(queue_of(who, TrackSource::Microphone, "soundboard"), who);
+            assert_eq!(queue_of(who, TrackSource::ScreenshareAudio, ""), crate::audio::screen_queue(who));
+        }
         assert_eq!(source_of(obs, TrackSource::Microphone), TrackSource::ScreenshareAudio);
         assert_eq!(source_of("@mira:example.org:DEVICE", TrackSource::Camera), TrackSource::Camera);
         assert_eq!(crate::audio::user_of(&crate::audio::screen_queue(obs)), "@mira:example.org");

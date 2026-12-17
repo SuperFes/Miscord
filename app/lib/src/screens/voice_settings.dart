@@ -369,6 +369,13 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       value: prefs.sounds,
                       onChanged: (on) => _set(prefs.copyWith(sounds: on)),
                     ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.hearSoundboards, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.hearSoundboardsHint, style: TextStyle(color: c.textMuted)),
+                      value: prefs.soundboards,
+                      onChanged: (on) => _set(prefs.copyWith(soundboards: on)),
+                    ),
                   ],
           ),
         ),

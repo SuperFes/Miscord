@@ -365,7 +365,12 @@ async fn raised_before(room: &Room, reactions: &Reactions, memberships: &[String
 
 /// Keeps `reactions` up to date with `room` while the handlers returned
 /// stay: what's already there, then what sync brings.
-pub(crate) fn follow(room: &Room, reactions: Arc<Reactions>) -> (Vec<EventHandlerHandle>, tokio::task::JoinHandle<()>) {
+pub(crate) fn follow(
+    room: &Room,
+    reactions: Arc<Reactions>,
+    boards_heard: Arc<std::sync::atomic::AtomicBool>,
+    own: String,
+) -> (Vec<EventHandlerHandle>, tokio::task::JoinHandle<()>) {
     let timeline = {
         let reactions = reactions.clone();
         room.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: Room| {
@@ -392,14 +397,21 @@ pub(crate) fn follow(room: &Room, reactions: Arc<Reactions>) -> (Vec<EventHandle
             }
         })
     };
+    let boards = |room: Room, boards_heard: Arc<std::sync::atomic::AtomicBool>, own: String| async move {
+        let all = crate::calls::everyone_hears_boards(&room, &own).await;
+        boards_heard.store(all, std::sync::atomic::Ordering::SeqCst);
+    };
     let members = {
         let reactions = reactions.clone();
+        let (boards_heard, own) = (boards_heard.clone(), own.clone());
         room.add_event_handler(
             move |event: Raw<matrix_sdk::ruma::events::AnySyncStateEvent>, room: Room| {
                 let reactions = reactions.clone();
+                let (boards_heard, own) = (boards_heard.clone(), own.clone());
                 async move {
                     if event.get_field::<String>("type").ok().flatten().as_deref() == Some(crate::calls::MEMBER_EVENT) {
                         reactions.set_memberships(crate::calls::membership_ids(&room).await);
+                        boards(room, boards_heard, own).await;
                     }
                 }
             },
@@ -408,6 +420,7 @@ pub(crate) fn follow(room: &Room, reactions: Arc<Reactions>) -> (Vec<EventHandle
     let first = {
         let room = room.clone();
         tokio::spawn(async move {
+            boards(room.clone(), boards_heard, own).await;
             let memberships = crate::calls::membership_ids(&room).await;
             let ids: Vec<String> = memberships.keys().cloned().collect();
             reactions.set_memberships(memberships);

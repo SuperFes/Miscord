@@ -33255,11 +33255,13 @@ impl SseDecode for crate::api::calls::PersonVolume {
         let mut var_volume = <f32>::sse_decode(deserializer);
         let mut var_muted = <bool>::sse_decode(deserializer);
         let mut var_screenVolume = <f32>::sse_decode(deserializer);
+        let mut var_boardMuted = <bool>::sse_decode(deserializer);
         return crate::api::calls::PersonVolume {
             user_id: var_userId,
             volume: var_volume,
             muted: var_muted,
             screen_volume: var_screenVolume,
+            board_muted: var_boardMuted,
         };
     }
 }
@@ -35442,6 +35444,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
         let mut var_attenuateOthers = <bool>::sse_decode(deserializer);
         let mut var_attenuateMe = <bool>::sse_decode(deserializer);
         let mut var_musicMode = <bool>::sse_decode(deserializer);
+        let mut var_soundboards = <bool>::sse_decode(deserializer);
         return crate::api::calls::VoiceSettings {
             input_device: var_inputDevice,
             output_device: var_outputDevice,
@@ -35459,6 +35462,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
             attenuate_others: var_attenuateOthers,
             attenuate_me: var_attenuateMe,
             music_mode: var_musicMode,
+            soundboards: var_soundboards,
         };
     }
 }
@@ -41596,6 +41600,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::PersonVolume {
             self.volume.into_into_dart().into_dart(),
             self.muted.into_into_dart().into_dart(),
             self.screen_volume.into_into_dart().into_dart(),
+            self.board_muted.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -44168,6 +44173,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::VoiceSettings {
             self.attenuate_others.into_into_dart().into_dart(),
             self.attenuate_me.into_into_dart().into_dart(),
             self.music_mode.into_into_dart().into_dart(),
+            self.soundboards.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -48631,6 +48637,7 @@ impl SseEncode for crate::api::calls::PersonVolume {
         <f32>::sse_encode(self.volume, serializer);
         <bool>::sse_encode(self.muted, serializer);
         <f32>::sse_encode(self.screen_volume, serializer);
+        <bool>::sse_encode(self.board_muted, serializer);
     }
 }
 
@@ -50277,6 +50284,7 @@ impl SseEncode for crate::api::calls::VoiceSettings {
         <bool>::sse_encode(self.attenuate_others, serializer);
         <bool>::sse_encode(self.attenuate_me, serializer);
         <bool>::sse_encode(self.music_mode, serializer);
+        <bool>::sse_encode(self.soundboards, serializer);
     }
 }
 

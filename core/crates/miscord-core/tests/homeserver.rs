@@ -10318,3 +10318,73 @@ async fn hands_and_reactions_reach_the_others_in_a_call() {
     call_b.leave().await.unwrap();
     call_a.leave().await.unwrap();
 }
+
+/// Soundboard clips go on a track of their own only when everyone else in
+/// the call says they play it (Miscord does); with someone who doesn't, as
+/// on Element Call, they go with the microphone, for them to hear.
+#[tokio::test(flavor = "multi_thread")]
+async fn soundboards_go_on_their_own_track_only_when_everyone_plays_it() {
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "boardplayer").await;
+    let bob = register(&hs, "boardlistener").await;
+    let element = register(&hs, "boardelement").await;
+    let invited = [bob.user_id().unwrap().to_owned(), element.user_id().unwrap().to_owned()];
+    let room_id = create_room(&alice, "voice", false, &invited).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    element.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alice.get_room(&room_id).unwrap().send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    let until = |what: &'static str, want: bool| {
+        let call_a = &call_a;
+        async move {
+            tokio::time::timeout(WAIT, async {
+                while call_a.boards_heard() != want {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+            })
+            .await
+            .expect(what);
+        }
+    };
+    until("Bob plays it", true).await;
+    tokio::time::timeout(WAIT, async {
+        while !call_b.boards_heard() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("and Alice does, for Bob");
+
+    // Someone on Element Call joins: a membership without the field.
+    let membership = serde_json::json!({
+        "application": "m.call", "call_id": "", "scope": "m.room", "device_id": "ELEMENT",
+        "created_ts": miscord_model::roles::now_ms(), "expires": 600_000,
+        "focus_active": { "type": "livekit", "focus_selection": "oldest_membership" },
+        "foci_preferred": [],
+    });
+    let key = format!("_{}_ELEMENT_m.call", element.user_id().unwrap());
+    element.get_room(&room_id).unwrap().send_state_event_raw(calls::MEMBER_EVENT, &key, membership).await.unwrap();
+    until("with Element there, clips go with the microphone", false).await;
+
+    element.get_room(&room_id).unwrap().send_state_event_raw(calls::MEMBER_EVENT, &key, serde_json::json!({})).await.unwrap();
+    until("once they've left, on their own track again", true).await;
+    call_b.leave().await.unwrap();
+    call_a.leave().await.unwrap();
+}

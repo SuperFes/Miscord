@@ -395,6 +395,15 @@ class PersonVolumeMenu extends StatelessWidget {
                     color: person.muted ? c.accent : c.textMuted,
                   ),
                 ),
+                item(
+                  context.l.muteSoundboard,
+                  () => voice.setPerson(userId, boardMuted: !person.boardMuted),
+                  trailing: Icon(
+                    person.boardMuted ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    size: 18,
+                    color: person.boardMuted ? c.accent : c.textMuted,
+                  ),
+                ),
                 if (person.volume != 1) item(context.l.resetVolume, () => voice.setPerson(userId, volume: 1)),
               ],
               if (streamOnly || sharing) stream,

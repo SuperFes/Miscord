@@ -13628,5 +13628,17 @@
   "corePickAnEmoji": "Pick an emoji.",
   "@corePickAnEmoji": {
     "description": "Error: a call reaction with no emoji"
+  },
+  "hearSoundboards": "Hear soundboards",
+  "@hearSoundboards": {
+    "description": "Voice settings switch: play the soundboard clips others in a call play"
+  },
+  "hearSoundboardsHint": "Off, others' clips aren't played to you, in calls where everyone's on Miscord; with someone on Element, clips go with their voice",
+  "@hearSoundboardsHint": {
+    "description": "Under the Hear soundboards switch"
+  },
+  "muteSoundboard": "Mute soundboard",
+  "@muteSoundboard": {
+    "description": "In someone's volume menu: don't play their soundboard clips to me"
   }
 }

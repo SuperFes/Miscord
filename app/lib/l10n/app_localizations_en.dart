@@ -10256,4 +10256,14 @@ class LEn extends L {
 
   @override
   String get corePickAnEmoji => 'Pick an emoji.';
+
+  @override
+  String get hearSoundboards => 'Hear soundboards';
+
+  @override
+  String get hearSoundboardsHint =>
+      'Off, others\' clips aren\'t played to you, in calls where everyone\'s on Miscord; with someone on Element, clips go with their voice';
+
+  @override
+  String get muteSoundboard => 'Mute soundboard';
 }

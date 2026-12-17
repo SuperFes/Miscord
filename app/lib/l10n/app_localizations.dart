@@ -16324,6 +16324,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Pick an emoji.'**
   String get corePickAnEmoji;
+
+  /// Voice settings switch: play the soundboard clips others in a call play
+  ///
+  /// In en, this message translates to:
+  /// **'Hear soundboards'**
+  String get hearSoundboards;
+
+  /// Under the Hear soundboards switch
+  ///
+  /// In en, this message translates to:
+  /// **'Off, others\' clips aren\'t played to you, in calls where everyone\'s on Miscord; with someone on Element, clips go with their voice'**
+  String get hearSoundboardsHint;
+
+  /// In someone's volume menu: don't play their soundboard clips to me
+  ///
+  /// In en, this message translates to:
+  /// **'Mute soundboard'**
+  String get muteSoundboard;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

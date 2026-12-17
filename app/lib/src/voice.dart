@@ -65,6 +65,7 @@ class VoicePrefs {
     this.echoCancellation = true,
     this.autoGain = false,
     this.musicMode = false,
+    this.soundboards = true,
     this.sounds = true,
     this.pushToTalk = false,
     this.talkKey,
@@ -99,6 +100,10 @@ class VoicePrefs {
   /// noise suppression, filter, echo cancellation, automatic gain or
   /// gate, at 128 kbps or better.
   final bool musicMode;
+
+  /// Others' soundboards are heard, where they come on their own track
+  /// (everyone in the call on Miscord); off, only ours.
+  final bool soundboards;
 
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
@@ -154,6 +159,7 @@ class VoicePrefs {
     echoCancellation: echoCancellation,
     autoGain: autoGain,
     musicMode: musicMode,
+    soundboards: soundboards,
     sounds: sounds,
     pushToTalk: pushToTalk,
     attenuation: attenuation,
@@ -173,6 +179,7 @@ class VoicePrefs {
     bool? echoCancellation,
     bool? autoGain,
     bool? musicMode,
+    bool? soundboards,
     bool? sounds,
     bool? pushToTalk,
     int? Function()? talkKey,
@@ -195,6 +202,7 @@ class VoicePrefs {
     echoCancellation: echoCancellation ?? this.echoCancellation,
     autoGain: autoGain ?? this.autoGain,
     musicMode: musicMode ?? this.musicMode,
+    soundboards: soundboards ?? this.soundboards,
     sounds: sounds ?? this.sounds,
     pushToTalk: pushToTalk ?? this.pushToTalk,
     talkKey: talkKey == null ? this.talkKey : talkKey(),
@@ -219,6 +227,7 @@ class VoicePrefs {
     'echo_cancellation': echoCancellation,
     'auto_gain': autoGain,
     'music_mode': musicMode,
+    'soundboards': soundboards,
     'sounds': sounds,
     'push_to_talk': pushToTalk,
     'talk_key': talkKey,
@@ -247,6 +256,7 @@ class VoicePrefs {
       echoCancellation: json['echo_cancellation'] as bool? ?? d.echoCancellation,
       autoGain: json['auto_gain'] as bool? ?? d.autoGain,
       musicMode: json['music_mode'] as bool? ?? d.musicMode,
+      soundboards: json['soundboards'] as bool? ?? d.soundboards,
       sounds: json['sounds'] as bool? ?? d.sounds,
       pushToTalk: json['push_to_talk'] as bool? ?? d.pushToTalk,
       talkKey: (json['talk_key'] as num?)?.toInt(),
@@ -767,6 +777,7 @@ class Voice extends ChangeNotifier {
               volume: ((value as Map<String, Object?>)['volume'] as num?)?.toDouble() ?? 1,
               muted: value['muted'] as bool? ?? false,
               screenVolume: (value['screen'] as num?)?.toDouble() ?? 1,
+              boardMuted: value['board_muted'] as bool? ?? false,
             ),
         };
       }
@@ -1038,17 +1049,19 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [userId]'s volume for us, whether we muted them, and their screen's sound's volume.
+  /// [userId]'s volume for us, whether we muted them, their screen's
+  /// sound's volume, and whether we turned their soundboard off.
   PersonVolume person(String userId) =>
-      _people[userId] ?? PersonVolume(userId: userId, volume: 1, muted: false, screenVolume: 1);
+      _people[userId] ?? PersonVolume(userId: userId, volume: 1, muted: false, screenVolume: 1, boardMuted: false);
 
-  void setPerson(String userId, {double? volume, bool? muted, double? screenVolume}) {
+  void setPerson(String userId, {double? volume, bool? muted, double? screenVolume, bool? boardMuted}) {
     final now = person(userId);
     final next = PersonVolume(
       userId: userId,
       volume: volume ?? now.volume,
       muted: muted ?? now.muted,
       screenVolume: screenVolume ?? now.screenVolume,
+      boardMuted: boardMuted ?? now.boardMuted,
     );
     _people[userId] = next;
     _backend.setPerson(next);
@@ -1057,8 +1070,13 @@ class Voice extends ChangeNotifier {
         _peopleKey,
         jsonEncode({
           for (final person in _people.values)
-            if (person.volume != 1 || person.muted || person.screenVolume != 1)
-              person.userId: {'volume': person.volume, 'muted': person.muted, 'screen': person.screenVolume},
+            if (person.volume != 1 || person.muted || person.screenVolume != 1 || person.boardMuted)
+              person.userId: {
+                'volume': person.volume,
+                'muted': person.muted,
+                'screen': person.screenVolume,
+                'board_muted': person.boardMuted,
+              },
         }),
       ),
     );

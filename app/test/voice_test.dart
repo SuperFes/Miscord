@@ -485,6 +485,22 @@ void main() {
     expect(third.person('@lena:x').screenVolume, 0.5, reason: 'a stream volume is remembered too');
   });
 
+  test('someone\'s soundboard can be turned off for us, and everyone\'s, and that\'s kept', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.setPerson('@kai:x', boardMuted: true);
+    await voice.setPrefs(voice.prefs.copyWith(soundboards: false));
+    await pumpEventQueue();
+    expect(voice.prefs.settings.soundboards, isFalse);
+
+    final again = Voice(_FakeBackend(), ownId: '@me:x');
+    await pumpEventQueue();
+    expect(again.person('@kai:x').boardMuted, isTrue);
+    expect(again.person('@kai:x').volume, 1);
+    expect(again.prefs.soundboards, isFalse);
+  });
+
   test('speaking shows in calls on screen we\'re not in, while Miscord is in sight', () async {
     final backend = _FakeBackend();
     final voice = Voice(backend, ownId: '@me:x');

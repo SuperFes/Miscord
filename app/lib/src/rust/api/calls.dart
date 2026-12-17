@@ -425,11 +425,16 @@ class PersonVolume {
   /// Their screen's sound, 0 to 2, heard while their screen is watched.
   final double screenVolume;
 
+  /// Their soundboard's clips aren't played to us, where they come on a
+  /// track of their own (everyone in the call on Miscord).
+  final bool boardMuted;
+
   const PersonVolume({
     required this.userId,
     required this.volume,
     required this.muted,
     required this.screenVolume,
+    required this.boardMuted,
   });
 
   @override
@@ -437,7 +442,8 @@ class PersonVolume {
       userId.hashCode ^
       volume.hashCode ^
       muted.hashCode ^
-      screenVolume.hashCode;
+      screenVolume.hashCode ^
+      boardMuted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -447,7 +453,8 @@ class PersonVolume {
           userId == other.userId &&
           volume == other.volume &&
           muted == other.muted &&
-          screenVolume == other.screenVolume;
+          screenVolume == other.screenVolume &&
+          boardMuted == other.boardMuted;
 }
 
 /// Someone's raised hand in the call.
@@ -566,6 +573,9 @@ class VoiceSettings {
   /// sound, at 128 kbps or the channel's better quality.
   final bool musicMode;
 
+  /// Others' soundboards are played, where they come on their own track.
+  final bool soundboards;
+
   const VoiceSettings({
     this.inputDevice,
     this.outputDevice,
@@ -583,6 +593,7 @@ class VoiceSettings {
     required this.attenuateOthers,
     required this.attenuateMe,
     required this.musicMode,
+    required this.soundboards,
   });
 
   @override
@@ -602,7 +613,8 @@ class VoiceSettings {
       attenuation.hashCode ^
       attenuateOthers.hashCode ^
       attenuateMe.hashCode ^
-      musicMode.hashCode;
+      musicMode.hashCode ^
+      soundboards.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -624,7 +636,8 @@ class VoiceSettings {
           attenuation == other.attenuation &&
           attenuateOthers == other.attenuateOthers &&
           attenuateMe == other.attenuateMe &&
-          musicMode == other.musicMode;
+          musicMode == other.musicMode &&
+          soundboards == other.soundboards;
 }
 
 /// A voice channel's status: what it's for right now.
