@@ -611,17 +611,19 @@ Miscord lighter while it waits.
 
 **Running light**
 
-- [ ] **Quiet while idle**: Miscord redraws in bursts every few seconds
+- [~] **Quiet while idle**: Miscord redraws in bursts every few seconds
       with nothing changing, even minimised (seen 2026-12-16 on 0.35,
-      26% of a core on average); found with the profile AppImage and
-      fixed, with a test that an idle window draws nothing
-- [ ] **Secure backup always within reach**: Settings → Account security
+      26% of a core on average). Found: each decorated avatar played on
+      its own clock; now one at a time across the app, none while
+      Miscord's behind (5965689). Left: seen quiet on the real desktop,
+      or the profile AppImage showing what else
+- [x] **Secure backup always within reach** (9541cb4): Settings → Account security
       shows it while Miscord's still finding out whether there's a
       backup (or offline), rather than hiding it, so making a new
       recovery key is never out of sight
-- [ ] **No asking for what isn't there**: an account-data lookup every
-      30 seconds that the server answers "not found" each time, asked
-      once and then followed from sync
+- [x] **No asking for what isn't there**: an account-data lookup every
+      30 seconds that the server answers "not found" each time (the
+      scrobbler's settings), read from sync now (e45087b)
 
 - [x] A channel's background for everyone can be toned: room events
       can't hold fractions, so the toning goes in thousandths (3e4fd3e)
