@@ -282,20 +282,27 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     _heading(context, context.l.voiceProcessing, small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.musicMode, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.musicModeHint, style: TextStyle(color: c.textMuted)),
+                      value: prefs.musicMode,
+                      onChanged: (on) => _set(prefs.copyWith(musicMode: on)),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
                       title: Text(context.l.noiseSuppression, style: TextStyle(color: c.text)),
                       subtitle: Text(
                         context.l.takesOutFansKeyboardsAndBackground,
                         style: TextStyle(color: c.textMuted),
                       ),
                       value: prefs.noiseSuppression,
-                      onChanged: (on) => _set(prefs.copyWith(noiseSuppression: on)),
+                      onChanged: prefs.musicMode ? null : (on) => _set(prefs.copyWith(noiseSuppression: on)),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(context.l.reduceRumbleAndPops, style: TextStyle(color: c.text)),
                       subtitle: Text(context.l.filtersOutTheLowThumpsOf, style: TextStyle(color: c.textMuted)),
                       value: prefs.highPass,
-                      onChanged: (on) => _set(prefs.copyWith(highPass: on)),
+                      onChanged: prefs.musicMode ? null : (on) => _set(prefs.copyWith(highPass: on)),
                     ),
                     // Phones cancel echo themselves, in the voice call they record as.
                     if (!Platform.isAndroid)
@@ -307,14 +314,14 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                           style: TextStyle(color: c.textMuted),
                         ),
                         value: prefs.echoCancellation,
-                        onChanged: (on) => _set(prefs.copyWith(echoCancellation: on)),
+                        onChanged: prefs.musicMode ? null : (on) => _set(prefs.copyWith(echoCancellation: on)),
                       ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(context.l.automaticGainControl, style: TextStyle(color: c.text)),
                       subtitle: Text(context.l.evensOutYourVolumeWhenYoure, style: TextStyle(color: c.textMuted)),
                       value: prefs.autoGain,
-                      onChanged: (on) => _set(prefs.copyWith(autoGain: on)),
+                      onChanged: prefs.musicMode ? null : (on) => _set(prefs.copyWith(autoGain: on)),
                     ),
                     // PulseAudio and PipeWire let other apps be turned down; phones duck for calls themselves.
                     if (_attenuates) ...[

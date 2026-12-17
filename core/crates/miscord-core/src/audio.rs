@@ -50,6 +50,11 @@ pub struct InputSettings {
     pub auto_gain: bool,
     /// Muted: nothing goes out, though the meter still moves.
     pub muted: bool,
+    /// Music mode: the microphone as it is, for an instrument or a game's
+    /// sound. No noise suppression, filter, echo cancellation, automatic
+    /// gain or gate (push to talk still holds), and sent without pauses
+    /// for silence at [`crate::call_quality::MUSIC_KBPS`] or better.
+    pub music: bool,
 }
 
 /// The push-to-talk key is held: one keyboard, whichever microphone is on.
@@ -70,6 +75,7 @@ impl Default for InputSettings {
             echo_cancellation: true,
             auto_gain: false,
             muted: false,
+            music: false,
         }
     }
 }
@@ -163,10 +169,10 @@ impl Webrtc {
     /// Cleans a frame from the microphone, doing what `settings` ask.
     pub fn capture(&mut self, frame: &mut [i16; FRAME], settings: &InputSettings) {
         // The phone cancels echo itself, in the voice call it records as.
-        let echo = settings.echo_cancellation && !cfg!(target_os = "android");
-        let wanted = (echo, settings.auto_gain);
+        let echo = settings.echo_cancellation && !settings.music && !cfg!(target_os = "android");
+        let wanted = (echo, settings.auto_gain && !settings.music);
         if wanted != self.made_for || (self.apm.is_none() && wanted != (false, false)) {
-            self.apm = (wanted != (false, false)).then(|| AudioProcessingModule::new(echo, settings.auto_gain, false, false));
+            self.apm = (wanted != (false, false)).then(|| AudioProcessingModule::new(wanted.0, wanted.1, false, false));
             self.made_for = wanted;
         }
         let Some(apm) = &mut self.apm else { return };
@@ -219,12 +225,13 @@ impl InputProcessor {
     /// Processes one 10 ms frame in place (samples scaled to ±32768),
     /// ready to send.
     pub fn process(&mut self, frame: &mut [f32; FRAME]) -> Level {
-        if self.settings.high_pass {
+        let music = self.settings.music;
+        if self.settings.high_pass && !music {
             self.high_pass.process(frame);
         }
         // RNNoise also judges whether it's speech, which Auto needs.
         let mut voice = 0.0;
-        if self.settings.noise_suppression || self.settings.sensitivity == Sensitivity::Auto {
+        if !music && (self.settings.noise_suppression || self.settings.sensitivity == Sensitivity::Auto) {
             let mut out = [0f32; FRAME];
             voice = self.denoise.process_frame(&mut out, frame);
             if self.settings.noise_suppression {
@@ -236,6 +243,8 @@ impl InputProcessor {
         }
         let level = dbfs(frame);
         let (loud, hold) = match self.settings.sensitivity {
+            // Music's quiet passages are music too.
+            Sensitivity::Auto | Sensitivity::Threshold(_) if music => (true, HOLD_FRAMES),
             Sensitivity::Auto => (voice >= VOICE, HOLD_FRAMES),
             Sensitivity::Threshold(threshold) => (level >= threshold, HOLD_FRAMES),
             Sensitivity::PushToTalk => (TALKING.load(Ordering::SeqCst), RELEASE_FRAMES),
@@ -768,6 +777,35 @@ mod tests {
         assert!(!levels[79], "closed in the quiet");
         // A 440 Hz tone at 10000 moves at most ~575 a sample; a click would be thousands.
         assert!(biggest_jump < 1_000.0, "no clicks, biggest step {biggest_jump}");
+    }
+
+    #[test]
+    fn music_mode_sends_the_quiet_and_the_hiss_as_they_are() {
+        let mut processor = InputProcessor::new(InputSettings {
+            music: true,
+            ..Default::default()
+        });
+        // A quiet passage with the room behind it: noise suppression and
+        // the gate would both take it out.
+        let frames = noise(1_000.0, 100);
+        let before = dbfs(&frames[99]);
+        let mut level = Level {
+            dbfs: -100.0,
+            speaking: false,
+        };
+        let mut last = [0f32; FRAME];
+        for mut frame in frames {
+            level = processor.process(&mut frame);
+            last = frame;
+        }
+        assert!(level.speaking, "the gate stays open");
+        assert!((dbfs(&last) - before).abs() < 1.0, "as loud as it came in");
+        // And a low note keeps its bottom end.
+        let mut low = tone(40.0, 10_000.0, 50);
+        low.iter_mut().for_each(|f| {
+            processor.process(f);
+        });
+        assert!(dbfs(&low[49]) > dbfs(&tone(40.0, 10_000.0, 1)[0]) - 1.0);
     }
 
     #[test]

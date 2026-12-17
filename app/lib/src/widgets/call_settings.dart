@@ -121,7 +121,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
         style: TextStyle(color: c.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
       ),
     );
-    Widget toggle(String title, String subtitle, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
+    Widget toggle(String title, String subtitle, bool value, ValueChanged<bool>? onChanged) => SwitchListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
       title: Text(title, style: TextStyle(color: c.text, fontSize: 14)),
@@ -211,16 +211,22 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
             ],
             heading(context.l.voiceProcessing),
             toggle(
+              context.l.musicMode,
+              context.l.musicModeHint,
+              prefs.musicMode,
+              (on) => set(prefs.copyWith(musicMode: on)),
+            ),
+            toggle(
               context.l.noiseSuppression,
               context.l.takesOutFansKeyboardsAndHum,
               prefs.noiseSuppression,
-              (on) => set(prefs.copyWith(noiseSuppression: on)),
+              prefs.musicMode ? null : (on) => set(prefs.copyWith(noiseSuppression: on)),
             ),
             toggle(
               context.l.reduceRumbleAndPops,
               context.l.deskKnocksAndBreathingOnThe,
               prefs.highPass,
-              (on) => set(prefs.copyWith(highPass: on)),
+              prefs.musicMode ? null : (on) => set(prefs.copyWith(highPass: on)),
             ),
             // Phones cancel echo themselves.
             if (!Platform.isAndroid)
@@ -228,13 +234,13 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
                 context.l.echoCancellation,
                 context.l.othersDontHearThemselvesThroughYour,
                 prefs.echoCancellation,
-                (on) => set(prefs.copyWith(echoCancellation: on)),
+                prefs.musicMode ? null : (on) => set(prefs.copyWith(echoCancellation: on)),
               ),
             toggle(
               context.l.automaticGain,
               context.l.evensOutAQuietOrLoud,
               prefs.autoGain,
-              (on) => set(prefs.copyWith(autoGain: on)),
+              prefs.musicMode ? null : (on) => set(prefs.copyWith(autoGain: on)),
             ),
             if (others.isNotEmpty) ...[
               heading('People'),

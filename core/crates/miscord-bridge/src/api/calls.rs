@@ -112,6 +112,9 @@ pub struct VoiceSettings {
     pub attenuate_others: bool,
     /// Turned down while we speak.
     pub attenuate_me: bool,
+    /// Music mode: the microphone as it is, for an instrument or a game's
+    /// sound, at 128 kbps or the channel's better quality.
+    pub music_mode: bool,
 }
 
 impl VoiceSettings {
@@ -130,6 +133,7 @@ impl VoiceSettings {
             echo_cancellation: self.echo_cancellation,
             auto_gain: self.auto_gain,
             muted,
+            music: self.music_mode,
         }
     }
 }
@@ -1077,8 +1081,10 @@ impl MiscordClient {
         let restart = {
             let mut guard = ACTIVE.lock().unwrap();
             let Some(active) = guard.as_mut() else { return };
+            // Music mode is sent differently too: republished.
             let devices_changed = active.settings.input_device != settings.input_device
-                || active.settings.output_device != settings.output_device;
+                || active.settings.output_device != settings.output_device
+                || active.settings.music_mode != settings.music_mode;
             #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 let muted = active.muted || active.deafened;

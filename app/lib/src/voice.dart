@@ -50,6 +50,7 @@ class VoicePrefs {
     this.threshold = -50,
     this.echoCancellation = true,
     this.autoGain = false,
+    this.musicMode = false,
     this.sounds = true,
     this.pushToTalk = false,
     this.talkKey,
@@ -78,6 +79,11 @@ class VoicePrefs {
 
   /// Evens out a quiet or loud microphone.
   final bool autoGain;
+
+  /// The microphone as it is, for an instrument or a game's sound: no
+  /// noise suppression, filter, echo cancellation, automatic gain or
+  /// gate, at 128 kbps or better.
+  final bool musicMode;
 
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
@@ -129,6 +135,7 @@ class VoicePrefs {
     threshold: threshold,
     echoCancellation: echoCancellation,
     autoGain: autoGain,
+    musicMode: musicMode,
     sounds: sounds,
     pushToTalk: pushToTalk,
     attenuation: attenuation,
@@ -147,6 +154,7 @@ class VoicePrefs {
     double? threshold,
     bool? echoCancellation,
     bool? autoGain,
+    bool? musicMode,
     bool? sounds,
     bool? pushToTalk,
     int? Function()? talkKey,
@@ -167,6 +175,7 @@ class VoicePrefs {
     threshold: threshold ?? this.threshold,
     echoCancellation: echoCancellation ?? this.echoCancellation,
     autoGain: autoGain ?? this.autoGain,
+    musicMode: musicMode ?? this.musicMode,
     sounds: sounds ?? this.sounds,
     pushToTalk: pushToTalk ?? this.pushToTalk,
     talkKey: talkKey == null ? this.talkKey : talkKey(),
@@ -189,6 +198,7 @@ class VoicePrefs {
     'threshold': threshold,
     'echo_cancellation': echoCancellation,
     'auto_gain': autoGain,
+    'music_mode': musicMode,
     'sounds': sounds,
     'push_to_talk': pushToTalk,
     'talk_key': talkKey,
@@ -214,6 +224,7 @@ class VoicePrefs {
       threshold: number('threshold', d.threshold),
       echoCancellation: json['echo_cancellation'] as bool? ?? d.echoCancellation,
       autoGain: json['auto_gain'] as bool? ?? d.autoGain,
+      musicMode: json['music_mode'] as bool? ?? d.musicMode,
       sounds: json['sounds'] as bool? ?? d.sounds,
       pushToTalk: json['push_to_talk'] as bool? ?? d.pushToTalk,
       talkKey: (json['talk_key'] as num?)?.toInt(),

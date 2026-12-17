@@ -8531,6 +8531,18 @@ abstract class L {
   /// **'Automatic gain'**
   String get automaticGain;
 
+  /// No description provided for @musicMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Music mode'**
+  String get musicMode;
+
+  /// No description provided for @musicModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For an instrument or a game\'s sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones'**
+  String get musicModeHint;
+
   /// In lib/src/widgets/call_settings.dart.
   ///
   /// In en, this message translates to:

@@ -143,6 +143,7 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.voice, (l) => l.inputMode),
   SettingsEntry(SettingsPlace.voice, (l) => l.pushToTalk),
   SettingsEntry(SettingsPlace.voice, (l) => l.inputSensitivity),
+  SettingsEntry(SettingsPlace.voice, (l) => l.musicMode),
   SettingsEntry(SettingsPlace.voice, (l) => l.noiseSuppression),
   SettingsEntry(SettingsPlace.voice, (l) => l.reduceRumbleAndPops),
   SettingsEntry(SettingsPlace.voice, (l) => l.echoCancellation),

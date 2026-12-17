@@ -6709,6 +6709,8 @@
     "description": "In lib/src/widgets/call_settings.dart."
   },
   "automaticGain": "Automatic gain",
+  "musicMode": "Music mode",
+  "musicModeHint": "For an instrument or a game's sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones",
   "@automaticGain": {
     "description": "In lib/src/widgets/call_settings.dart."
   },

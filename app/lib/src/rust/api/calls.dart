@@ -484,6 +484,10 @@ class VoiceSettings {
   /// Turned down while we speak.
   final bool attenuateMe;
 
+  /// Music mode: the microphone as it is, for an instrument or a game's
+  /// sound, at 128 kbps or the channel's better quality.
+  final bool musicMode;
+
   const VoiceSettings({
     this.inputDevice,
     this.outputDevice,
@@ -500,6 +504,7 @@ class VoiceSettings {
     required this.attenuation,
     required this.attenuateOthers,
     required this.attenuateMe,
+    required this.musicMode,
   });
 
   @override
@@ -518,7 +523,8 @@ class VoiceSettings {
       sounds.hashCode ^
       attenuation.hashCode ^
       attenuateOthers.hashCode ^
-      attenuateMe.hashCode;
+      attenuateMe.hashCode ^
+      musicMode.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -539,5 +545,6 @@ class VoiceSettings {
           sounds == other.sounds &&
           attenuation == other.attenuation &&
           attenuateOthers == other.attenuateOthers &&
-          attenuateMe == other.attenuateMe;
+          attenuateMe == other.attenuateMe &&
+          musicMode == other.musicMode;
 }

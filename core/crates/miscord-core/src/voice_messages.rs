@@ -242,6 +242,7 @@ impl Recorder {
             echo_cancellation: false,
             auto_gain: false,
             muted: false,
+            music: false,
         });
         let max = (MAX_MS * u64::from(RATE) / 1000) as usize;
         let running = crate::audio_devices::record(device, move |frame| {

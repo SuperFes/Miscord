@@ -21,6 +21,10 @@ pub const STREAM_KBPS: [u32; 4] = [0, 6_000, 10_000, 15_000];
 /// games, sharp enough for text.
 pub const DEFAULT_STREAM_KBPS: u32 = 3_000;
 
+/// Music mode's voice at least, in kbps: an instrument or a game's sound
+/// needs more than speech.
+pub const MUSIC_KBPS: u32 = 128;
+
 /// The highest either may be set to.
 const VOICE_MAX: u32 = 510;
 const STREAM_MAX: u32 = 50_000;
@@ -48,6 +52,14 @@ impl Quality {
                 (0, most) if most > 0 && most < DEFAULT_STREAM_KBPS => most,
                 (s, most) => capped(s, most),
             },
+        }
+    }
+
+    /// For music mode: voice at least [`MUSIC_KBPS`].
+    pub fn for_music(self) -> Quality {
+        Quality {
+            voice_kbps: self.voice_kbps.max(MUSIC_KBPS),
+            ..self
         }
     }
 
@@ -141,7 +153,17 @@ pub async fn set_ceiling(server: &Room, quality: Quality) -> Result<()> {
 /// What a call in `room` sends at: the channel's quality under its
 /// server's ceiling.
 pub async fn for_call(room: &Room) -> Quality {
-    let set = channel(room).await;
+    channel(room).await.under(server_ceiling(room).await)
+}
+
+/// What music mode sends at: the channel's quality, but voice at least
+/// [`MUSIC_KBPS`], still under its server's ceiling.
+pub async fn for_music(room: &Room) -> Quality {
+    channel(room).await.for_music().under(server_ceiling(room).await)
+}
+
+/// The ceiling of the server `room` is in; none outside one.
+async fn server_ceiling(room: &Room) -> Quality {
     let server = match crate::notifications::server_of(room).await {
         Some((id, _, _)) => {
             let id = matrix_sdk::ruma::RoomId::parse(&id).ok();
@@ -150,8 +172,8 @@ pub async fn for_call(room: &Room) -> Quality {
         None => None,
     };
     match server {
-        Some(server) => set.under(ceiling(&server).await),
-        None => set,
+        Some(server) => ceiling(&server).await,
+        None => Quality::default(),
     }
 }
 
@@ -176,6 +198,21 @@ mod tests {
         assert_eq!(q(0, 0).stream_bps(), 3_000_000);
         assert_eq!(q(0, 0).voice_bps(), None);
         assert_eq!(q(96, 0).voice_bps(), Some(96_000));
+    }
+
+    #[test]
+    fn music_is_sent_at_128_kbps_or_better_under_the_ceiling() {
+        let q = |voice_kbps, stream_kbps| Quality {
+            voice_kbps,
+            stream_kbps,
+        };
+        assert_eq!(q(0, 0).for_music(), q(128, 0));
+        assert_eq!(q(256, 6_000).for_music(), q(256, 6_000), "a better channel stays");
+        assert_eq!(
+            q(0, 0).for_music().under(q(96, 0)),
+            q(96, 0),
+            "the server's ceiling holds"
+        );
     }
 
     #[test]

@@ -593,13 +593,17 @@ Miscord lighter while it waits.
       every Miscord in the call follows it, under a ceiling the server's
       admins set (`com.miscord.server`), as it's their bandwidth.
       Element still joins, sending at its own quality
-- [ ] **Voice that holds up**: up to 64–128 kbps with redundant packets
+- [x] **Voice that holds up**: up to 64–128 kbps with redundant packets
       (Opus RED), so loss doesn't break it up; and a music mode, with no
-      noise suppression, automatic gain or silence suppression, in
-      stereo, for playing an instrument or a game's sound
+      noise suppression, filter, echo cancellation, automatic gain, gate
+      or silence suppression, at 128 kbps or the channel's better, for
+      playing an instrument or a game's sound (Settings → Voice & Video,
+      and the call's settings). Stereo moved to the Go Live item: all of
+      a call's sound is mono, in and out, on all three platforms
 - [ ] **Go Live picker** on the screen button: 720p30, 1080p60, 1440p60
       or the source, the bitrate scaled to match up to what the channel
-      allows; a screen's sound in stereo
+      allows; and stereo, for a screen's sound and music mode's
+      microphone, which means a call heard in stereo too
 - [ ] **Voice channel status**: a line under a voice channel saying what
       it's for right now ("ranked grind", "watching Dune"), set by
       whoever's in it, in its state
@@ -2018,12 +2022,12 @@ Element Call's in the same rooms, encryption included.
         every client follows it; the server's admins set the ceiling (in
         `com.miscord.server`), since it's their bandwidth. Element still
         joins, sending at its own quality
-  - [ ] Voice up to 64–128 kbps, with redundant packets (Opus RED) so
+  - [x] Voice up to 64–128 kbps, with redundant packets (Opus RED) so
         loss doesn't break it up
   - [ ] Stereo for a screen's sound, so a game's audio arrives as it plays
-  - [ ] Music / high-fidelity mode: no noise suppression, automatic gain
+  - [~] Music / high-fidelity mode: no noise suppression, automatic gain
         or silence suppression (they mangle music and game audio), stereo
-        and a high bitrate, for streaming a game or playing an instrument
+        and a high bitrate, for streaming a game or playing an instrument (in 0.37, mono; stereo with the Go Live picker)
   - [ ] A Go Live picker on the screen button: 720p30, 1080p60, 1440p60 or
         the source, the bitrate scaled to match (up to what the channel
         allows, 10–15 Mbps on a home server)

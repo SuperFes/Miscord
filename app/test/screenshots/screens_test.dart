@@ -1473,6 +1473,13 @@ void main() {
     );
     expect(find.text('Call settings'), findsWidgets);
     expect(find.text('Noise suppression'), findsOneWidget);
+    // Music mode does without the processing, so it can't be switched on beside it.
+    SwitchListTile processing(String title) => tester.widget(find.widgetWithText(SwitchListTile, title));
+    expect(processing('Noise suppression').onChanged, isNotNull);
+    await tester.tap(find.text('Music mode'));
+    await tester.pump();
+    expect(processing('Music mode').value, isTrue);
+    expect(processing('Noise suppression').onChanged, isNull);
   });
 
   testWidgets('desktop: a server\'s workflows', (tester) async {

@@ -4993,6 +4993,13 @@ class LEn extends L {
   String get automaticGain => 'Automatic gain';
 
   @override
+  String get musicMode => 'Music mode';
+
+  @override
+  String get musicModeHint =>
+      'For an instrument or a game\'s sound: your microphone as it is, without the processing below, at 128 kbps or better. Wear headphones';
+
+  @override
   String get evensOutAQuietOrLoud => 'Evens out a quiet or loud voice';
 
   @override

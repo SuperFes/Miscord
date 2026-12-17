@@ -1951,10 +1951,16 @@ impl CallAudio {
             }
             // At the channel's quality, under its server's ceiling; with
             // redundant packets, so loss doesn't break the voice up.
-            let quality = crate::call_quality::for_call(&call.room).await;
+            // Music mode at its own, without pauses for silence, which
+            // would cut the quiet notes.
+            let quality = if settings.music {
+                crate::call_quality::for_music(&call.room).await
+            } else {
+                crate::call_quality::for_call(&call.room).await
+            };
             let options = TrackPublishOptions {
                 source: TrackSource::Microphone,
-                dtx: true,
+                dtx: !settings.music,
                 red: true,
                 audio_encoding: quality
                     .voice_bps()

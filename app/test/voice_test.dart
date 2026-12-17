@@ -494,6 +494,14 @@ void main() {
     expect((back.settings.attenuation, back.settings.attenuateOthers, back.settings.attenuateMe), (0.6, false, true));
   });
 
+  test('music mode is kept and goes to the call', () {
+    expect(const VoicePrefs().settings.musicMode, isFalse);
+    final prefs = const VoicePrefs().copyWith(musicMode: true);
+    final back = VoicePrefs.fromJson(prefs.toJson());
+    expect(back.musicMode, isTrue);
+    expect(back.settings.musicMode, isTrue);
+  });
+
   test('opening a voice channel joins it only when asked to, and that is kept', () {
     expect(const VoicePrefs().joinOnOpen, isFalse, reason: 'its Join button joins');
     expect(VoicePrefs.fromJson(const {}).joinOnOpen, isFalse, reason: 'settings kept before it was a setting');

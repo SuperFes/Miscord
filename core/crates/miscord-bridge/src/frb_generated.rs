@@ -35084,6 +35084,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
         let mut var_attenuation = <f32>::sse_decode(deserializer);
         let mut var_attenuateOthers = <bool>::sse_decode(deserializer);
         let mut var_attenuateMe = <bool>::sse_decode(deserializer);
+        let mut var_musicMode = <bool>::sse_decode(deserializer);
         return crate::api::calls::VoiceSettings {
             input_device: var_inputDevice,
             output_device: var_outputDevice,
@@ -35100,6 +35101,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
             attenuation: var_attenuation,
             attenuate_others: var_attenuateOthers,
             attenuate_me: var_attenuateMe,
+            music_mode: var_musicMode,
         };
     }
 }
@@ -43727,6 +43729,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::VoiceSettings {
             self.attenuation.into_into_dart().into_dart(),
             self.attenuate_others.into_into_dart().into_dart(),
             self.attenuate_me.into_into_dart().into_dart(),
+            self.music_mode.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -49750,6 +49753,7 @@ impl SseEncode for crate::api::calls::VoiceSettings {
         <f32>::sse_encode(self.attenuation, serializer);
         <bool>::sse_encode(self.attenuate_others, serializer);
         <bool>::sse_encode(self.attenuate_me, serializer);
+        <bool>::sse_encode(self.music_mode, serializer);
     }
 }
 
