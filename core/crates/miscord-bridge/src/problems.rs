@@ -37,6 +37,9 @@ pub(crate) fn install() {
             .map(|l| format!("{}:{}", l.file(), l.line()))
             .unwrap_or_default();
         let thread = std::thread::current().name().unwrap_or("unnamed").to_owned();
+        // In the log too, as it's the last thing there when one takes the
+        // app down; the log stays on the device, so it's said as it is.
+        tracing::error!("panicked at {at} (thread {thread}): {message}");
         keep(&message, &format!("at {at} (thread {thread})"));
         previous(info);
     }));

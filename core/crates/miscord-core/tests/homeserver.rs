@@ -10824,3 +10824,134 @@ async fn joining_where_a_screen_is_shared_already() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// How long a screen's frame takes from being captured to being seen, with
+/// the playout delay WebRTC adds or without it (`MISCORD_TEST_ZERO_PLAYOUT`
+/// set, which has to be before anything else in the process uses WebRTC,
+/// so run this alone). Each frame's brightness says which it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn how_live_a_screen_is() {
+    use livekit::options::{TrackPublishOptions, VideoEncoding};
+    use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
+    use livekit::webrtc::prelude::{I420Buffer, VideoFrame, VideoRotation};
+    use livekit::webrtc::video_source::native::NativeVideoSource;
+    use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
+    use miscord_core::calls::{self, Call};
+    use std::sync::{Arc, Mutex};
+    use std::time::Instant;
+
+    let hs = homeserver_or_skip!();
+    let zero = std::env::var("MISCORD_TEST_ZERO_PLAYOUT").is_ok_and(|v| !v.is_empty());
+    if zero {
+        miscord_core::calls::watch_streams_live();
+    }
+    let alice = register(&hs, "streamer").await;
+    let bob = register(&hs, "watcher").await;
+    let room_id = create_room(&alice, "live", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        let alices = alice.get_room(&room_id).unwrap();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+
+    let (width, height) = (1280u32, 720u32);
+    let source = NativeVideoSource::new(VideoResolution { width, height }, true);
+    let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
+    let encoder = miscord_core::screen::encoder();
+    let options = TrackPublishOptions {
+        source: TrackSource::Screenshare,
+        video_encoding: Some(VideoEncoding { max_bitrate: 4_000_000, max_framerate: 60.0 }),
+        video_codec: encoder.codec,
+        scalability_mode: encoder.scalability.map(str::to_owned),
+        ..Default::default()
+    };
+    call_a.livekit().local_participant().publish_track(LocalTrack::Video(track), options).await.unwrap();
+    // Brightness 40 to 200 in steps of 40: five frames, told apart after
+    // encoding, each sent at a known time.
+    let sent: Arc<Mutex<[Option<Instant>; 5]>> = Arc::default();
+    let sending = {
+        let sent = sent.clone();
+        tokio::spawn(async move {
+            let mut n = 0usize;
+            loop {
+                let mut buffer = I420Buffer::new(width, height);
+                let (y, u, v) = buffer.data_mut();
+                y.fill(40 + 40 * (n % 5) as u8);
+                u.fill(128);
+                v.fill(128);
+                sent.lock().unwrap()[n % 5] = Some(Instant::now());
+                source.capture_frame(&VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+                n += 1;
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        })
+    };
+    let video = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(video) = call_b.videos().into_iter().find(|v| v.screen) {
+                return video;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("bob sees the screen");
+    let delays: Arc<Mutex<Vec<f64>>> = Arc::default();
+    let last = Arc::new(Mutex::new(None::<usize>));
+    let watching = {
+        let (delays, sent, last) = (delays.clone(), sent.clone(), last.clone());
+        call_b.watch_video(&video.track_sid, move |frame| {
+            // Grey's luma as RGB, from BT.601's studio range.
+            let [r, ..] = frame.pixel(frame.width / 2, frame.height / 2);
+            let luma = r as f64 * 219.0 / 255.0 + 16.0;
+            let n = (luma - 40.0) / 40.0;
+            if (n - n.round()).abs() > 0.2 || !(0.0..5.0).contains(&n.round()) {
+                return;
+            }
+            let n = n.round();
+            let n = n as usize;
+            // Only the first time each frame's seen.
+            if *last.lock().unwrap() == Some(n) {
+                return;
+            }
+            *last.lock().unwrap() = Some(n);
+            if let Some(at) = sent.lock().unwrap()[n] {
+                delays.lock().unwrap().push(at.elapsed().as_secs_f64() * 1000.0);
+            }
+        })
+    };
+    // Settled first, then measured.
+    tokio::time::sleep(Duration::from_secs(8)).await;
+    delays.lock().unwrap().clear();
+    tokio::time::sleep(Duration::from_secs(15)).await;
+    let mut measured = delays.lock().unwrap().clone();
+    measured.sort_by(f64::total_cmp);
+    assert!(measured.len() > 50, "frames seen: {}", measured.len());
+    let at = |q: f64| measured[((measured.len() - 1) as f64 * q) as usize];
+    eprintln!(
+        "zero playout delay {}: median {:.0} ms, 90th {:.0} ms, of {} frames",
+        zero,
+        at(0.5),
+        at(0.9),
+        measured.len()
+    );
+
+    drop(watching);
+    sending.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}

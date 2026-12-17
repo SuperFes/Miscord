@@ -598,8 +598,11 @@ game night now sounds, and streaming in from OBS.
       for the size it's shown at: a small tile gets about 180 lines, a
       middling one 360, a big one the camera's own, the tallest showing
       deciding where one's on show twice
-- [ ] **Shorter buffering on streams**, so watching someone play feels
-      live
+- [x] **Shorter buffering on streams**, so watching someone play feels
+      live: video's shown as it's decoded, without WebRTC's playout
+      delay (on the test server a screen's frame took 17 ms from capture
+      to the viewer with it, 5 without; on a real connection it's more),
+      for cameras too, which may run a little ahead of their voices
 
 **Watching together**
 

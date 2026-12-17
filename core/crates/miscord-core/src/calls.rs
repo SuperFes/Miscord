@@ -1138,6 +1138,16 @@ fn tls() {
     });
 }
 
+/// Shows others' video as soon as it's decoded, rather than after the
+/// buffer WebRTC keeps to smooth it out, so a stream's as live as it can
+/// be. For every call from then on, so it's done as Miscord starts, before
+/// any; later, it's said in the log and left as it was.
+pub fn watch_streams_live() {
+    if let Err(e) = livekit::webrtc::enable_zero_playout_delay() {
+        tracing::warn!("streams keep WebRTC's playout delay: {e}");
+    }
+}
+
 /// Being in a call.
 pub struct Call {
     room: Room,

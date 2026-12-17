@@ -2230,6 +2230,8 @@ pub fn init_app() {
     }
     flutter_rust_bridge::setup_default_user_utils();
     crate::logging::start();
+    // Before any call, as WebRTC's set up once for all of them.
+    miscord_core::calls::watch_streams_live();
     crate::problems::install();
 }
 
