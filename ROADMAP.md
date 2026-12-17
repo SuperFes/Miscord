@@ -618,12 +618,13 @@ game night now sounds, and streaming in from OBS.
 - [ ] **Picture-in-picture on Android**: a call or a stream keeps
       playing in a small window over other apps
 - [ ] **Push to talk from any app on Windows**, a global hotkey
-- [ ] **Windows 11's title bar in Miscord's colours**: the caption, its
-      text and the window's border in the theme's own (DWM's caption,
-      text and border colours), light or dark as Miscord is rather than
-      as Windows is, and Mica behind the window where the theme's
-      translucent; the native caption kept, so snap layouts still show
-      on the maximise button. Windows 10 gets the dark or light caption
+- [x] **Windows 11's title bar in Miscord's colours**: the caption the
+      rail's colour, its text the theme's and the window's border its
+      hairline (DWM's caption, text and border colours), light or dark
+      as Miscord is rather than as Windows is; the native caption kept,
+      so snap layouts still show on the maximise button. Windows 10 gets
+      the dark or light caption. Not Mica, as no theme of Miscord's is
+      see-through; and the main window only, not room windows yet
 - [x] Element Call's sounds for raised hands and reactions: played as
       it plays them (someone else's hand going up, every reaction), our
       own sounds rather than its (some are Pixabay's, the rest AGPL), the

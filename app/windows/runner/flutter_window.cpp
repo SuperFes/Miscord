@@ -1,10 +1,12 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <dwmapi.h>
 #include <shobjidl.h>
 
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "utils.h"
 
@@ -89,6 +91,11 @@ bool FlutterWindow::OnCreate() {
                               ? nullptr
                               : std::get_if<flutter::EncodableList>(args));
           result->Success();
+        } else if (name == "setTitleBar") {
+          SetTitleBar(args == nullptr
+                          ? nullptr
+                          : std::get_if<flutter::EncodableMap>(args));
+          result->Success();
         } else if (name == "setBadge") {
           SetBadge(args == nullptr
                        ? nullptr
@@ -118,6 +125,45 @@ void FlutterWindow::ShowWindowRaised() {
   HWND window = GetHandle();
   ::ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
   SetForegroundWindow(window);
+}
+
+void FlutterWindow::SetTitleBar(const flutter::EncodableMap* paint) {
+  if (paint == nullptr) return;
+  // Redefined for Windows SDKs older than Windows 11's.
+  constexpr DWORD kDarkMode = 20;     // DWMWA_USE_IMMERSIVE_DARK_MODE
+  constexpr DWORD kBorderColor = 34;  // DWMWA_BORDER_COLOR
+  constexpr DWORD kCaptionColor = 35; // DWMWA_CAPTION_COLOR
+  constexpr DWORD kTextColor = 36;    // DWMWA_TEXT_COLOR
+  HWND window = GetHandle();
+  auto find = [paint](const char* key) -> const flutter::EncodableValue* {
+    auto at = paint->find(flutter::EncodableValue(key));
+    return at == paint->end() ? nullptr : &at->second;
+  };
+  if (const auto* dark = find("dark")) {
+    if (const auto* is = std::get_if<bool>(dark)) {
+      BOOL value = *is ? TRUE : FALSE;
+      DwmSetWindowAttribute(window, kDarkMode, &value, sizeof(value));
+      theme_from_app_ = true;
+    }
+  }
+  // Windows 10 has none of these and says so; its caption stays dark or
+  // light as above.
+  const std::pair<const char*, DWORD> colours[] = {
+      {"caption", kCaptionColor}, {"text", kTextColor}, {"border", kBorderColor}};
+  for (const auto& [key, attribute] : colours) {
+    const auto* value = find(key);
+    if (value == nullptr) continue;
+    std::optional<int64_t> colour;
+    if (const auto* small = std::get_if<int32_t>(value)) colour = *small;
+    if (const auto* big = std::get_if<int64_t>(value)) colour = *big;
+    if (!colour) continue;
+    COLORREF ref = static_cast<COLORREF>(*colour & 0xffffff);
+    DwmSetWindowAttribute(window, attribute, &ref, sizeof(ref));
+  }
+  // Windows 10 repaints the caption only when asked.
+  SetWindowPos(window, nullptr, 0, 0, 0, 0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                   SWP_FRAMECHANGED);
 }
 
 void FlutterWindow::SetBadge(const flutter::EncodableMap* badge) {

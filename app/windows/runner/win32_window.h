@@ -71,6 +71,11 @@ class Win32Window {
   // Called when Destroy is called.
   virtual void OnDestroy();
 
+  // Set once the app has painted the title bar in its own theme
+  // (FlutterWindow's setTitleBar), so Windows' light or dark no longer
+  // replaces it.
+  bool theme_from_app_ = false;
+
  private:
   friend class WindowClassRegistrar;
 

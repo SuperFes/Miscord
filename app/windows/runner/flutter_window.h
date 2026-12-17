@@ -55,6 +55,10 @@ class FlutterWindow : public Win32Window {
 
   // The count on the taskbar button, from Dart's pixels; none when empty.
   void SetBadge(const flutter::EncodableMap* badge);
+
+  // Windows' title bar in the theme's colours: light or dark, and on
+  // Windows 11 the caption, its text and the window border.
+  void SetTitleBar(const flutter::EncodableMap* paint);
   HICON badge_ = nullptr;
 
   // The taskbar preview's buttons during a call (mute, deafen, leave),

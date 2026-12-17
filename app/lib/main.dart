@@ -53,6 +53,7 @@ import 'src/spelling.dart';
 import 'src/call_window.dart';
 import 'src/room_windows.dart';
 import 'src/theme.dart';
+import 'src/title_bar.dart';
 import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
 import 'src/errors.dart';
@@ -159,6 +160,8 @@ class MiscordApp extends StatelessWidget {
             builder: (context, child) {
               // The words for code with no context of its own, as on screen.
               wordsFrom(context);
+              // Windows' title bar in the theme's colours.
+              TitleBar.follow(context);
               final s = appearance.value;
               // Verifications with people float over every screen and dialog;
               // the app lock over them all.
