@@ -47,3 +47,25 @@ For a build of your own:
 ```sh
 flutter build linux --release --dart-define=PROBLEMS_DSN=https://<key>@glitchtip.example.org/1
 ```
+
+## When Miscord is slow: the profile AppImage
+
+While Miscord's young, each release has a second AppImage for x86_64 Linux,
+`Miscord-<version>-x86_64-profile.AppImage`. It's built in Flutter's profile
+mode, so it's almost as fast as the regular one, and Dart DevTools can connect
+to it to show what's using the CPU and what keeps redrawing. It updates itself
+to the next profile AppImage, not to the regular one.
+
+1. Run it from a terminal. Near the start it prints a line like
+   `The Dart VM service is listening on http://127.0.0.1:41234/AbCdEf=/`.
+2. Open DevTools for that address. With a Flutter SDK, run
+   `dart devtools http://127.0.0.1:41234/AbCdEf=/`. It opens in the browser.
+3. When it's slow, record for 10–20 seconds:
+   - **CPU Profiler**: Record, then Stop. Shows which code is busy.
+   - **Performance**: shows each frame, and with "Track widget builds" on,
+     which widgets were rebuilt.
+4. Export the recording (the download button) and attach it to the issue.
+
+The address lets programs on the same computer reach into Miscord, so it only
+listens on 127.0.0.1, and it ends with a secret token. Don't share the address
+itself.

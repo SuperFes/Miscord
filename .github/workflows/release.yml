@@ -136,6 +136,29 @@ jobs:
           cargo build --release --locked -p miscord-ctl --manifest-path ../core/Cargo.toml
           cp ../core/target/release/miscord-ctl build/linux/${{ matrix.flutter_arch }}/release/bundle/
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
+      # While Miscord's young, the same again in Flutter's profile mode, as
+      # Miscord-<version>-x86_64-profile.AppImage: about as fast, and
+      # DevTools can connect to it (it prints where when it starts) to see
+      # what's using the CPU or rebuilding. Never offered as the update for
+      # the regular AppImage; it updates to the next profile one. The Rust
+      # is built the same for both, so the release build's is used.
+      - name: Profile build
+        if: matrix.arch == 'x86_64'
+        env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
+          PROBLEMS_DSN: ${{ secrets.PROBLEMS_DSN }}
+        run: |
+          clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
+          a=build/linux/${{ matrix.flutter_arch }}
+          mkdir -p $a/profile/plugins/miscord_bridge
+          ln -sfn "$PWD/$a/release/plugins/miscord_bridge/cargokit_build" $a/profile/plugins/miscord_bridge/cargokit_build
+          flutter build linux --profile --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")" --dart-define=PROBLEMS_DSN="$(clean "$PROBLEMS_DSN")"
+          cp -a $a/release/bundle/lib/libmiscord_web*.so $a/profile/bundle/lib/ 2>/dev/null || true
+          [[ -x $a/release/bundle/lib/miscord-web-qt ]] && cp -a $a/release/bundle/lib/miscord-web-qt $a/profile/bundle/lib/
+          cp ../core/target/release/miscord-ctl $a/profile/bundle/
+          MODE=profile linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
         with:

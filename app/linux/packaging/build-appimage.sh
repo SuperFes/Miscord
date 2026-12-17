@@ -2,9 +2,12 @@
 # Packs a `flutter build linux --release` bundle into an AppImage.
 #
 #   linux/packaging/build-appimage.sh [version]
+#   MODE=profile linux/packaging/build-appimage.sh [version]
 #
 # Run from app/. Downloads linuxdeploy and its GTK plugin into build/appimage
-# on first use. Writes build/Miscord-<version>-<arch>.AppImage.
+# on first use. Writes build/Miscord-<version>-<arch>.AppImage, or with
+# MODE=profile, a `flutter build linux --profile` bundle (DevTools can
+# connect to it) as build/Miscord-<version>-<arch>-profile.AppImage.
 set -euo pipefail
 
 version=${1:-dev}
@@ -16,13 +19,19 @@ case $arch in
 esac
 
 here=$(cd "$(dirname "$0")" && pwd)
-bundle=build/linux/$flutter_arch/release/bundle
+mode=${MODE:-release}
+case $mode in
+  release) suffix= ;;
+  profile) suffix=-profile ;;
+  *) echo "MODE is release or profile, not $mode" >&2; exit 1 ;;
+esac
+bundle=build/linux/$flutter_arch/$mode/bundle
 work=build/appimage
 appdir=$work/Miscord.AppDir
-out=build/Miscord-$version-$arch.AppImage
+out=build/Miscord-$version-$arch$suffix.AppImage
 
 if [[ ! -x $bundle/miscord ]]; then
-  echo "no release bundle at $bundle; run flutter build linux --release first" >&2
+  echo "no $mode bundle at $bundle; run flutter build linux --$mode first" >&2
   exit 1
 fi
 

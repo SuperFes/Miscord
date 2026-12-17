@@ -166,6 +166,10 @@ void main() {
       '/a/Miscord-0.20.0-x86_64.AppImage',
     );
     expect(
+      placeFor('/a/Miscord-0.19.0-x86_64-profile.AppImage', 'Miscord-0.20.0-x86_64-profile.AppImage'),
+      '/a/Miscord-0.20.0-x86_64-profile.AppImage',
+    );
+    expect(
       placeFor('/a/Miscord-0.20.0-rc1-aarch64.AppImage', 'Miscord-0.20.0-aarch64.AppImage'),
       '/a/Miscord-0.20.0-aarch64.AppImage',
     );

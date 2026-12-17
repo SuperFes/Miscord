@@ -140,7 +140,7 @@ class SelfUpdate extends ChangeNotifier {
   /// otherwise its AppImage for this machine.
   String _fileFor(Update update) => windowsApp != null
       ? 'Miscord-${update.version}-windows-x64-setup.exe'
-      : 'Miscord-${update.version}-$arch.AppImage';
+      : 'Miscord-${update.version}-$arch${kProfileMode ? '-profile' : ''}.AppImage';
 
   Uri? assetFor(Update update) => switch (update.assets[_fileFor(update)]) {
     final url? => Uri.tryParse(url),
@@ -272,7 +272,8 @@ Future<void> _followRename(String placed) =>
 String placeFor(String running, String name) {
   final slash = running.lastIndexOf('/');
   final own = running.substring(slash + 1);
-  if (!RegExp(r'^Miscord-[0-9][0-9A-Za-z.+-]*-(?:x86_64|aarch64)\.AppImage$').hasMatch(own)) return running;
+  final release = RegExp(r'^Miscord-[0-9][0-9A-Za-z.+-]*-(?:x86_64|aarch64)(?:-profile)?\.AppImage$');
+  if (!release.hasMatch(own)) return running;
   return '${running.substring(0, slash + 1)}$name';
 }
 
