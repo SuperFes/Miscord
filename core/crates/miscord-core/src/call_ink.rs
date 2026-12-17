@@ -192,9 +192,13 @@ impl Call {
     }
 
     /// What's heard about drawing, until the call's over.
+    /// Called off the runtime, nothing's heard, rather than a panic.
     pub fn ink(&self) -> mpsc::UnboundedReceiver<InkEvent> {
         let (tx, rx) = mpsc::unbounded_channel();
-        tokio::spawn(listen(self.events(), tx));
+        match tokio::runtime::Handle::try_current() {
+            Ok(runtime) => drop(runtime.spawn(listen(self.events(), tx))),
+            Err(_) => tracing::error!("drawing isn't heard: asked for off the runtime"),
+        }
         rx
     }
 }

@@ -177,6 +177,11 @@ impl MiscordClient {
 
     /// What's heard about drawing in the call we're in, until it's over.
     pub fn watch_call_ink(&self, sink: StreamSink<InkHeard>) {
+        // On the runtime, as hearing it starts a task there: called from
+        // the bridge's own thread, that panicked, and as a panic can't
+        // leave through the bridge, the app went down (0.36, on showing a
+        // shared screen in a call).
+        let _runtime = RUNTIME.enter();
         let Some(call) = active_call() else { return };
         let mut heard = call.ink();
         drop(call);

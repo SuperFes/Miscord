@@ -3793,6 +3793,10 @@ async fn a_line_drawn_in_a_call_reaches_the_others() {
     })
     .await
     .expect("each sees the other's participant");
+    // Asked for off the runtime, as the app's bridge once did: nothing's
+    // heard, but nothing panics either (a panic there took the app down).
+    let off_runtime = std::thread::scope(|scope| scope.spawn(|| call_b.ink().is_closed()).join());
+    assert!(matches!(off_runtime, Ok(true)), "no panic, and nothing to hear");
     let mut heard = call_b.ink();
     let alices_id = call_a.own_identity();
     assert_eq!(alices_id, calls::identity(alice.user_id().unwrap().as_str(), a.client().device_id().unwrap().as_str()));
