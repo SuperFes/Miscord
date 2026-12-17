@@ -52,8 +52,13 @@ class CallStage extends StatefulWidget {
     this.textures = const VideoTextures(),
     this.sizes,
     this.inWindow = false,
+    this.pictureInPicture = false,
     this.place,
   });
+
+  /// Shrunk into a window over other apps: only what's being watched
+  /// (a screen first, then a camera), with no controls, filling it.
+  final bool pictureInPicture;
 
   final Voice voice;
   final String roomId;
@@ -153,6 +158,7 @@ class _CallStageState extends State<CallStage> {
     _watchDrawing();
     final c = context.colors;
     final window = CallWindow.instance;
+    if (widget.pictureInPicture) return _shrunk(context);
     final fill = widget.inWindow;
     if (!fill && window.isOpen) return _PoppedOut(voice: voice, onShow: _popOut);
     // Typing on a phone: the keyboard takes half the screen, and the call
@@ -221,6 +227,27 @@ class _CallStageState extends State<CallStage> {
             ),
         ],
       ),
+    );
+  }
+
+  /// [CallStage.pictureInPicture]'s: the one picked, else whoever's there.
+  Widget _shrunk(BuildContext context) {
+    final tiles = _tiles();
+    final shown =
+        tiles.where((t) => t.key == _focused && t.video != null).firstOrNull ??
+        tiles.where((t) => t.screen && t.video != null && !t.own).firstOrNull ??
+        tiles.where((t) => t.video != null && !t.own).firstOrNull ??
+        tiles.where((t) => t.video != null).firstOrNull;
+    return ColoredBox(
+      color: Colors.black,
+      child: shown != null
+          ? Center(
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: _tile(context, shown, onTap: () {}),
+              ),
+            )
+          : SingleChildScrollView(padding: const EdgeInsets.all(4), child: _grid(context, tiles)),
     );
   }
 

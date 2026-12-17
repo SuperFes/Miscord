@@ -1320,7 +1320,21 @@ class Voice extends ChangeNotifier {
   void notifyListeners() {
     _relisten();
     _showNotice();
+    _offerPictureInPicture();
     super.notifyListeners();
+  }
+
+  /// Whether the phone may shrink the call into a window over other apps.
+  bool _pictureInPicture = false;
+
+  /// While the call has something to watch (someone's screen or camera),
+  /// leaving Miscord keeps it playing in a small window, as Discord's app
+  /// does; a call of voices alone keeps going in its notification.
+  void _offerPictureInPicture() {
+    final on = platform != null && videos.isNotEmpty;
+    if (on == _pictureInPicture) return;
+    _pictureInPicture = on;
+    platform!.pictureInPicture(on);
   }
 
   /// What the call's notification last said.

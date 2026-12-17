@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -16,6 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Backend extends Fake implements VoiceBackend {
   @override
   void setGoLive(GoLive goLive) {}
+
+  /// Hands and reactions' sounds.
+  @override
+  void playSound(Int16List samples, int rate) => log.add('sound');
 
   final state = StreamController<CallState>();
   final sizes = <String, StreamController<VideoSize>>{};
@@ -159,6 +164,33 @@ const _screen = CallVideo(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('shrunk into picture-in-picture, only the screen being shared shows, filling it', (tester) async {
+    final backend = _Backend();
+    final textures = _Textures();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera, _screen]));
+    tester.view.physicalSize = const Size(480, 270);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ListenableBuilder(
+          listenable: voice,
+          builder: (context, _) =>
+              CallStage(voice: voice, roomId: '!voice', textures: textures, pictureInPicture: true),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(backend.log, ['show TR_screen on 1'], reason: 'the screen, not the camera beside it');
+    expect(find.text('bo\'s screen'), findsOneWidget);
+    expect(find.text('ann'), findsNothing);
+  });
 
   testWidgets('shared cameras and screens get a texture each, drawn upright at their own shape', (tester) async {
     final backend = _Backend();

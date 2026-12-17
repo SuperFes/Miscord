@@ -255,6 +255,9 @@ class _FakePlatform implements CallPlatform {
     pressMute = muted;
     pressDeafen = deafened;
   }
+
+  @override
+  void pictureInPicture(bool allowed) => log.add('picture in picture $allowed');
 }
 
 class _FakeShortcut extends ChangeNotifier implements GlobalShortcut {
@@ -292,6 +295,7 @@ CallState _connected(
   bool speaking = false,
   List<RaisedHand> hands = const [],
   List<CallReaction> reactions = const [],
+  List<CallVideo> videos = const [],
 }) => CallState(
   roomId: roomId,
   phase: CallPhase.connected,
@@ -302,7 +306,7 @@ CallState _connected(
   speaking: speaking,
   level: -40,
   participants: participants,
-  videos: const [],
+  videos: videos,
   camera: false,
   screen: false,
   hands: hands,
@@ -747,6 +751,38 @@ void main() {
 
     await voice.leave();
     expect(platform.log.last, 'ended');
+  });
+
+  test('the call shrinks into picture-in-picture while there\'s something to watch', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform()..asked.complete(true);
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    addTearDown(voice.dispose);
+    await pumpEventQueue();
+    voice.join('!a');
+    await pumpEventQueue();
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    expect(
+      platform.log.where((l) => l.startsWith('picture')),
+      isEmpty,
+      reason: 'voices alone keep to the notification',
+    );
+    const screen = CallVideo(
+      userId: '@kai:x',
+      participant: '@kai:x:D',
+      trackSid: 'TR_1',
+      screen: true,
+      unencrypted: false,
+    );
+    backend.states['!a']!.add(_connected('!a', videos: [screen]));
+    await pumpEventQueue();
+    backend.states['!a']!.add(_connected('!a', videos: [screen], speaking: true));
+    await pumpEventQueue();
+    expect(platform.log.where((l) => l.startsWith('picture')), ['picture in picture true']);
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    expect(platform.log.last, 'picture in picture false');
   });
 
   test('the call\'s notification shows who\'s in it and for how long, and its Mute and Deafen work', () async {

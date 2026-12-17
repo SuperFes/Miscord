@@ -2,13 +2,16 @@ package app.miscord.miscord
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.PictureInPictureParams
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Rational
 import android.view.WindowManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,6 +36,43 @@ class MainActivity : FlutterFragmentActivity() {
 
     // Brought back after Android stopped it, with the intent it had then.
     private var restored = false
+
+    // Calls, for telling Dart it's shrunk into picture-in-picture.
+    private var callChannel: MethodChannel? = null
+
+    // A call with something to watch: leaving Miscord shrinks it into a
+    // window over other apps, rather than out of sight.
+    private var pictureInPicture = false
+
+    private val canPictureInPicture
+        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun pictureInPictureParams(): PictureInPictureParams {
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+        // Android 12 shrinks it itself, smoothly, as home's gone to.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setAutoEnterEnabled(pictureInPicture).setSeamlessResizeEnabled(true)
+        }
+        return params.build()
+    }
+
+    private fun allowPictureInPicture(on: Boolean) {
+        pictureInPicture = on
+        if (canPictureInPicture) setPictureInPictureParams(pictureInPictureParams())
+    }
+
+    // Before Android 12, shrunk as we leave.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (pictureInPicture && canPictureInPicture && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            enterPictureInPictureMode(pictureInPictureParams())
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(inPictureInPicture: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPictureInPicture, newConfig)
+        callChannel?.invokeMethod("pictureInPicture", inPictureInPicture)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         restored = savedInstanceState != null
@@ -61,6 +101,7 @@ class MainActivity : FlutterFragmentActivity() {
     // the core directly.
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         CallService.toDart = null
+        callChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -132,6 +173,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         // Calls: the microphone permission, and CallService while in one.
         val callChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/call")
+        this.callChannel = callChannel
         // The call notification's Mute and Deafen go through Dart, so the
         // app shows them, while it's here.
         CallService.toDart = { method, on ->
@@ -159,6 +201,11 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "ended" -> {
                     CallService.stop(this)
+                    allowPictureInPicture(false)
+                    result.success(null)
+                }
+                "pictureInPicture" -> {
+                    allowPictureInPicture(call.arguments == true)
                     result.success(null)
                 }
                 "ring" -> {

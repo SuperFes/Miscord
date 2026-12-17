@@ -97,7 +97,7 @@ import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../user_tags.dart' show UserTagStore, UserTagScope;
 import '../widgets/status_dialog.dart' show showStatusDialog, messageStatusKind;
-import '../widgets/call_stage.dart' show CallPopOut, CallWindowView, callWindowTitle;
+import '../widgets/call_stage.dart' show CallPopOut, CallStage, CallWindowView, callWindowTitle;
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
 import '../widgets/emoji_verification.dart';
@@ -2977,7 +2977,30 @@ class _HomeScreenState extends State<HomeScreen> {
         child: CatchUpScope(
           rooms: _unreadRooms.length,
           onOpen: _openCatchUp,
-          child: Builder(builder: _build),
+          // Shrunk into a window over other apps, only the call shows;
+          // the rest stays as it was beneath, for coming back.
+          child: ValueListenableBuilder<bool>(
+            valueListenable: inPictureInPicture,
+            child: Builder(builder: _build),
+            builder: (context, shrunk, home) {
+              final call = shrunk ? _voice.roomId : null;
+              return Stack(
+                children: [
+                  Offstage(offstage: call != null, child: home),
+                  if (call != null)
+                    Positioned.fill(
+                      child: ListenableBuilder(
+                        listenable: _voice,
+                        builder: (context, _) => switch (_voice.roomId) {
+                          final roomId? => CallStage(voice: _voice, roomId: roomId, pictureInPicture: true),
+                          null => const ColoredBox(color: Colors.black),
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     ),

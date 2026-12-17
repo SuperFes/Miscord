@@ -30,7 +30,15 @@ abstract interface class CallPlatform {
 
   /// The notification's Mute and Deafen, pressed, as the call should be.
   void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened});
+
+  /// Whether leaving the app shrinks the call into a window over other
+  /// apps (picture-in-picture); see [pictureInPicture].
+  void pictureInPicture(bool allowed);
 }
+
+/// True while the app's shrunk into a picture-in-picture window, which
+/// then shows only the call (HomeScreen); Android tells.
+final inPictureInPicture = ValueNotifier<bool>(false);
 
 /// The call as its notification shows it, as a phone's call: who's in it,
 /// for how long, and whether we're muted, deafened or sharing.
@@ -115,6 +123,9 @@ class AndroidCallPlatform implements CallPlatform {
   void show(CallNotice notice) => _invoke('show', notice.toMap(words));
 
   @override
+  void pictureInPicture(bool allowed) => _invoke('pictureInPicture', allowed);
+
+  @override
   void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {
     _call.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -122,6 +133,8 @@ class AndroidCallPlatform implements CallPlatform {
           muted(call.arguments == true);
         case 'deafened':
           deafened(call.arguments == true);
+        case 'pictureInPicture':
+          inPictureInPicture.value = call.arguments == true;
       }
     });
   }
@@ -151,6 +164,10 @@ class IOSCallPlatform extends AndroidCallPlatform {
 
   @override
   void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {}
+
+  // Not on iOS yet: its picture-in-picture needs AVKit's own player.
+  @override
+  void pictureInPicture(bool allowed) {}
 }
 
 /// Whether a call ringing while Miscord is closed may take the whole

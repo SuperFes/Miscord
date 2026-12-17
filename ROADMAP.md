@@ -615,8 +615,11 @@ game night now sounds, and streaming in from OBS.
 
 **Everywhere else**
 
-- [ ] **Picture-in-picture on Android**: a call or a stream keeps
-      playing in a small window over other apps
+- [x] **Picture-in-picture on Android**: a call with something to watch
+      (a screen or a camera) keeps playing in a small window over other
+      apps as Miscord's left, showing what's being shared; a call of
+      voices alone keeps to its notification. Not iOS, whose needs
+      AVKit's own player
 - [x] **Push to talk from any app on Windows**: the key picked in
       Settings heard whichever app's focused, as Discord's is, through a
       low-level keyboard hook that never keeps the key from that app.
