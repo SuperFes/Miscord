@@ -1961,16 +1961,23 @@ impl CallAudio {
     /// Plays a soundboard clip, `samples` of mono sound at `rate`, to
     /// everyone in the call and to us. False when it can't be: muted, or
     /// without a microphone to send it through.
-    pub fn play_clip(&self, samples: &[i16], rate: u32) -> bool {
-        if self.track.is_none() || self.input.lock().unwrap().muted {
+    ///
+    /// `through_mute` plays it muted too (an entrance sound), on the
+    /// soundboard's own track: never by opening the microphone, so muted
+    /// with someone on Element Call in the call, it isn't played.
+    pub fn play_clip(&self, samples: &[i16], rate: u32, through_mute: bool) -> bool {
+        if self.track.is_none() {
+            return false;
+        }
+        let muted = self.input.lock().unwrap().muted;
+        let own = self.board_track.as_ref().filter(|_| self.boards_heard.load(Ordering::SeqCst));
+        if muted && !(through_mute && own.is_some()) {
             return false;
         }
         let samples = crate::audio::resample(samples, rate);
-        match &self.board_track {
-            Some(own) if self.boards_heard.load(Ordering::SeqCst) => {
-                crate::audio::overlay(&mut own.lock().unwrap(), &samples)
-            }
-            _ => crate::audio::overlay(&mut self.board.lock().unwrap(), &samples),
+        match own {
+            Some(own) => crate::audio::overlay(&mut own.lock().unwrap(), &samples),
+            None => crate::audio::overlay(&mut self.board.lock().unwrap(), &samples),
         }
         self.mixer.lock().unwrap().clip(&samples);
         true
@@ -2048,11 +2055,16 @@ impl CallAudio {
         let mut processor = InputProcessor::new(settings);
         let cleaning = webrtc.clone();
         // Clips go out over what the filters left, in both ears, and stop at a mute.
+        // On their own track they stop as the mute starts rather than all through
+        // it, so an entrance sound still goes out as someone joins muted.
+        let was_muted = Arc::new(AtomicBool::new(false));
         let add_clips = move |frame: &mut [f32], muted: bool, channels: usize| {
             {
                 let mut own = board_sending.lock().unwrap();
-                if muted {
+                if muted && !was_muted.swap(true, Ordering::SeqCst) {
                     own.clear();
+                } else if !muted {
+                    was_muted.store(false, Ordering::SeqCst);
                 }
                 if !own.is_empty() {
                     let take = own.len().min(FRAME);

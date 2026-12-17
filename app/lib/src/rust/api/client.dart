@@ -858,8 +858,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
   /// the call and to us; false when it can't be (muted, deafened, no
-  /// microphone, or not in a call).
-  bool playCallClip({required List<int> samples, required int rate});
+  /// microphone, or not in a call). An `entrance` sound plays muted or
+  /// deafened too, where it can without opening the microphone.
+  bool playCallClip({
+    required List<int> samples,
+    required int rate,
+    required bool entrance,
+  });
 
   /// An anonymous poll's totals, from its `counter`.
   Future<PollTally> pollTally({

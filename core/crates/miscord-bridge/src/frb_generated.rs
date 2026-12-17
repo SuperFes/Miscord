@@ -11045,6 +11045,7 @@ fn wire__crate__api__client__MiscordClient_play_call_clip_impl(
             >>::sse_decode(&mut deserializer);
             let api_samples = <Vec<i16>>::sse_decode(&mut deserializer);
             let api_rate = <u32>::sse_decode(&mut deserializer);
+            let api_entrance = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let mut api_that_guard = None;
@@ -11065,6 +11066,7 @@ fn wire__crate__api__client__MiscordClient_play_call_clip_impl(
                     &*api_that_guard,
                     api_samples,
                     api_rate,
+                    api_entrance,
                 ))?;
                 std::result::Result::Ok(output_ok)
             })())

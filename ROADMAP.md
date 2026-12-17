@@ -625,7 +625,10 @@ game night now sounds, and streaming in from OBS.
       translucent; the native caption kept, so snap layouts still show
       on the maximise button. Windows 10 gets the dark or light caption
 - [ ] Element Call's sounds for raised hands and reactions
-- [ ] The entrance sound played when joining muted too
+- [x] The entrance sound played when joining muted or deafened too, as
+      Discord's is: on the soundboard's own track, so the microphone stays
+      shut; with someone on Element Call in the call (where clips go out
+      in the voice) it isn't, rather than opening the microphone for it
 
 ## 0.37, game night, and running light (tagged 2026-12-17)
 

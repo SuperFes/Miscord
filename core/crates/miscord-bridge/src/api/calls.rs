@@ -1232,19 +1232,20 @@ impl MiscordClient {
 
     /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
     /// the call and to us; false when it can't be (muted, deafened, no
-    /// microphone, or not in a call).
+    /// microphone, or not in a call). An `entrance` sound plays muted or
+    /// deafened too, where it can without opening the microphone.
     #[frb(sync)]
-    pub fn play_call_clip(&self, samples: Vec<i16>, rate: u32) -> bool {
+    pub fn play_call_clip(&self, samples: Vec<i16>, rate: u32, entrance: bool) -> bool {
         let guard = ACTIVE.lock().unwrap();
         let Some(active) = guard.as_ref() else { return false };
-        if active.muted || active.deafened {
+        if (active.muted || active.deafened) && !entrance {
             return false;
         }
         #[cfg(voice)]
         if let Some(audio) = &active.audio {
-            return audio.play_clip(&samples, rate);
+            return audio.play_clip(&samples, rate, entrance);
         }
-        let _ = (samples, rate);
+        let _ = (samples, rate, entrance);
         false
     }
 

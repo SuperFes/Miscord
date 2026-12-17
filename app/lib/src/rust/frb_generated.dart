@@ -1082,6 +1082,7 @@ abstract class RustLibApi extends BaseApi {
     required MiscordClient that,
     required List<int> samples,
     required int rate,
+    required bool entrance,
   });
 
   Future<PollTally> crateApiClientMiscordClientPollTally({
@@ -9785,6 +9786,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required MiscordClient that,
     required List<int> samples,
     required int rate,
+    required bool entrance,
   }) {
     return handler.executeSync(
       SyncTask(
@@ -9796,6 +9798,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_list_prim_i_16_loose(samples, serializer);
           sse_encode_u_32(rate, serializer);
+          sse_encode_bool(entrance, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -9807,7 +9810,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiClientMiscordClientPlayCallClipConstMeta,
-        argValues: [that, samples, rate],
+        argValues: [that, samples, rate, entrance],
         apiImpl: this,
       ),
     );
@@ -9816,7 +9819,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiClientMiscordClientPlayCallClipConstMeta =>
       const TaskConstMeta(
         debugName: "MiscordClient_play_call_clip",
-        argNames: ["that", "samples", "rate"],
+        argNames: ["that", "samples", "rate", "entrance"],
       );
 
   @override
@@ -43409,13 +43412,18 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
 
   /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
   /// the call and to us; false when it can't be (muted, deafened, no
-  /// microphone, or not in a call).
-  bool playCallClip({required List<int> samples, required int rate}) =>
-      RustLib.instance.api.crateApiClientMiscordClientPlayCallClip(
-        that: this,
-        samples: samples,
-        rate: rate,
-      );
+  /// microphone, or not in a call). An `entrance` sound plays muted or
+  /// deafened too, where it can without opening the microphone.
+  bool playCallClip({
+    required List<int> samples,
+    required int rate,
+    required bool entrance,
+  }) => RustLib.instance.api.crateApiClientMiscordClientPlayCallClip(
+    that: this,
+    samples: samples,
+    rate: rate,
+    entrance: entrance,
+  );
 
   /// An anonymous poll's totals, from its `counter`.
   Future<PollTally> pollTally({

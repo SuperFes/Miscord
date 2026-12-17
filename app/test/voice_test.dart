@@ -77,9 +77,9 @@ class _FakeBackend implements VoiceBackend {
   final clips = <(int, int)>[];
 
   @override
-  bool playClip(Int16List samples, int rate) {
+  bool playClip(Int16List samples, int rate, {bool entrance = false}) {
     clips.add((samples.length, rate));
-    log.add('clip');
+    log.add(entrance ? 'entrance clip' : 'clip');
     return true;
   }
 
@@ -533,6 +533,21 @@ void main() {
     backend.states['!a']!.add(_connected('!a'));
     await Future<void>.delayed(const Duration(milliseconds: 800));
     expect(backend.clips, hasLength(1), reason: 'only on joining');
+
+    expect(backend.log, contains('entrance clip'));
+    expect(backend.log, isNot(contains('clip')));
+
+    // Joining muted, it's still played, as Discord's is: the others hear
+    // it while our microphone stays shut.
+    voice.leave();
+    await pumpEventQueue();
+    voice.setMuted(true);
+    voice.join('!b');
+    await pumpEventQueue();
+    backend.states['!b']!.add(_connected('!b'));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(backend.clips, hasLength(2));
+    expect(await voice.playClip(voice.ownClips.single), isFalse, reason: 'other clips still wait for the mute');
 
     // One of Miscord's, by name.
     backend.ownSounds.add(const OwnSounds(sounds: [], entrance: 'air-horn'));

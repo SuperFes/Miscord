@@ -383,8 +383,8 @@ abstract interface class VoiceBackend {
   void setRinging(bool ringing);
 
   /// Plays a soundboard clip in the call we're in, to everyone and to us;
-  /// false when it couldn't be.
-  bool playClip(Int16List samples, int rate);
+  /// false when it couldn't be. An [entrance] sound plays muted too.
+  bool playClip(Int16List samples, int rate, {bool entrance = false});
   void stopClips();
 }
 
@@ -540,7 +540,8 @@ class RustVoiceBackend implements VoiceBackend {
   Future<bool> inCallElsewhere(String roomId) => client.inCallElsewhere(roomId: roomId);
 
   @override
-  bool playClip(Int16List samples, int rate) => client.playCallClip(samples: samples, rate: rate);
+  bool playClip(Int16List samples, int rate, {bool entrance = false}) =>
+      client.playCallClip(samples: samples, rate: rate, entrance: entrance);
 
   @override
   void stopClips() => client.stopCallClips();
@@ -816,11 +817,13 @@ class Voice extends ChangeNotifier {
   bool get canPlayClips => state?.phase == CallPhase.connected && !_muted && !_deafened;
 
   /// Plays [clip] to everyone in the call, and to us; false when it can't be.
-  Future<bool> playClip(SoundClip clip) async {
-    if (!canPlayClips) return false;
+  /// An [entrance] sound plays muted or deafened too, as Discord's does.
+  Future<bool> playClip(SoundClip clip, {bool entrance = false}) async {
+    bool can() => entrance ? state?.phase == CallPhase.connected : canPlayClips;
+    if (!can()) return false;
     final sound = await loadClip(clip, fetch: _backend.ownSoundWav);
-    if (sound == null || !canPlayClips) return false;
-    return _backend.playClip(sound.samples, sound.rate);
+    if (sound == null || !can()) return false;
+    return _backend.playClip(sound.samples, sound.rate, entrance: entrance);
   }
 
   /// Stops our clips, for everyone.
@@ -963,7 +966,12 @@ class Voice extends ChangeNotifier {
             if (state.phase == CallPhase.connected && _entranceDue) {
               _entranceDue = false;
               if (entrance case final clip?) {
-                unawaited(Future<void>.delayed(_entranceAfter, () => state.roomId == roomId ? playClip(clip) : null));
+                unawaited(
+                  Future<void>.delayed(
+                    _entranceAfter,
+                    () => state.roomId == roomId ? playClip(clip, entrance: true) : null,
+                  ),
+                );
               }
             }
             // A video call: the camera on as we're in.
