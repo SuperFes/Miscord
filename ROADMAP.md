@@ -2562,7 +2562,7 @@ the same thing. Within each group, the most wanted first.
       game first
 
 **Calls**
-- [ ] **Picture-in-picture on Android** [C]: a call, a stream or a video
+- [x] **Picture-in-picture on Android** [C]: a call, a stream or a video
       keeps playing in a small window over other apps
 - [x] **Raise a hand and react in a call** [C] (0.37): MatrixRTC's reactions and
       raised hands as Element Call sends them, so they show in both
