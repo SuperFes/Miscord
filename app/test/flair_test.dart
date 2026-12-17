@@ -208,60 +208,7 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse, reason: 'resting');
   });
 
-  testWidgets('a resting decoration plays now and then on its own, fading in and out', (tester) async {
-    DecorationPainter painter() =>
-        tester
-                .widget<CustomPaint>(
-                  find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is DecorationPainter),
-                )
-                .foregroundPainter!
-            as DecorationPainter;
-    Future<void> show({bool still = false}) => tester.pumpWidget(
-      _app(
-        MediaQuery(
-          data: MediaQueryData(disableAnimations: still),
-          child: const Center(
-            child: DecoratedAvatar(
-              decoration: 'neon',
-              size: 40,
-              colors: [Colors.red, Colors.green, Colors.blue],
-              child: SizedBox.square(dimension: 40),
-            ),
-          ),
-        ),
-      ),
-    );
-    await show();
-    expect(tester.hasRunningAnimations, isFalse, reason: 'resting at first');
-    await tester.pump(DecoratedAvatar.idleEvery.min - const Duration(seconds: 1));
-    expect(tester.hasRunningAnimations, isFalse, reason: 'not before the shortest rest');
-    // Some time before the longest rest is over, it plays.
-    var played = false;
-    for (var waited = Duration.zero; waited < DecoratedAvatar.idleEvery.max; waited += const Duration(seconds: 1)) {
-      await tester.pump(const Duration(seconds: 1));
-      if (tester.hasRunningAnimations) {
-        played = true;
-        break;
-      }
-    }
-    expect(played, isTrue);
-    await tester.pump(const Duration(milliseconds: 100));
-    final blend = painter().blend!.value;
-    expect(blend, inExclusiveRange(0, 1), reason: 'fading into motion');
-    await tester.pump(const Duration(milliseconds: 1300));
-    expect(painter().blend!.value, 1, reason: 'in full motion midway');
-    await tester.pumpAndSettle();
-    expect(painter().blend, isNull, reason: 'back to rest');
-
-    // Never for those who want less motion.
-    await show(still: true);
-    await tester.pump(DecoratedAvatar.idleEvery.max * 2);
-    expect(tester.hasRunningAnimations, isFalse);
-  });
-
-  testWidgets('of many decorated avatars, one at a time plays on its own, and none while Miscord is behind', (
-    tester,
-  ) async {
+  testWidgets('a resting decoration stays still: nothing plays on a clock', (tester) async {
     await tester.pumpWidget(
       _app(
         Wrap(
@@ -277,32 +224,46 @@ void main() {
         ),
       ),
     );
-    // Ten minutes: each with a clock of its own, thirty would play every
-    // few seconds, and several at once.
-    var plays = 0;
-    var playing = false;
-    var busy = Duration.zero;
-    const step = Duration(milliseconds: 200);
-    for (var t = Duration.zero; t < const Duration(minutes: 10); t += step) {
-      await tester.pump(step);
-      expect(decorationsPlayingOnTheirOwn(), lessThanOrEqualTo(1));
-      final now = decorationsPlayingOnTheirOwn() == 1;
-      if (now && !playing) plays++;
-      if (tester.hasRunningAnimations) busy += step;
-      playing = now;
+    // Once each played every 20 to 60 seconds, and thirty kept Miscord
+    // drawing every few seconds.
+    for (var t = Duration.zero; t < const Duration(minutes: 10); t += const Duration(seconds: 1)) {
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.hasRunningAnimations, isFalse, reason: 'still at $t');
     }
-    expect(plays, inInclusiveRange(10, 30), reason: 'once every 20 to 60 seconds');
-    expect(busy, lessThan(const Duration(minutes: 2)), reason: 'still most of the time');
+  });
 
-    // Minimised or behind other windows, nothing plays.
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    await tester.pumpAndSettle();
-    await tester.pump(DecoratedAvatar.idleEvery.max * 3);
-    expect(tester.hasRunningAnimations, isFalse);
-    expect(decorationsPlayingOnTheirOwn(), 0);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  testWidgets("a message's author's decoration plays as it lands, not as history scrolls by", (tester) async {
+    final now = DateTime.utc(2026, 12, 17, 12);
+    clock = () => now;
+    addTearDown(() => clock = DateTime.now);
+    expect(landing(now.millisecondsSinceEpoch - 2000), isTrue, reason: 'just sent');
+    expect(landing(now.millisecondsSinceEpoch + 1000), isTrue, reason: 'a clock a little ahead');
+    expect(landing(now.subtract(const Duration(minutes: 5)).millisecondsSinceEpoch), isFalse, reason: 'history');
+    for (final (sent, plays) in [(now, true), (now.subtract(const Duration(hours: 1)), false)]) {
+      await tester.pumpWidget(
+        _app(
+          Center(
+            key: ValueKey(sent),
+            child: DecoratedAvatar(
+              decoration: 'aurora',
+              size: 40,
+              colors: const [Colors.red, Colors.green, Colors.blue],
+              playOnShow: landing(sent.millisecondsSinceEpoch),
+              child: const SizedBox.square(dimension: 40),
+            ),
+          ),
+        ),
+      );
+      final painter =
+          tester
+                  .widget<CustomPaint>(
+                    find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is DecorationPainter),
+                  )
+                  .foregroundPainter!
+              as DecorationPainter;
+      expect(painter.progress.isAnimating, plays, reason: '$sent');
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a decoration stays still for those who want less motion', (tester) async {

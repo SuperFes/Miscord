@@ -1189,7 +1189,14 @@ class _MessageTileState extends State<MessageTile> {
                         alignment: Alignment.topLeft,
                         child: widget.actions.profileTap(
                           e.sender,
-                          FlairAvatar(userId: e.sender, name: name, mxc: e.senderAvatar, play: _hover),
+                          FlairAvatar(
+                            userId: e.sender,
+                            name: name,
+                            mxc: e.senderAvatar,
+                            play: _hover,
+                            // As the message lands, not as history scrolls by.
+                            playOnShow: landing(e.timestampMs.toInt()),
+                          ),
                         ),
                       ),
                     ),
