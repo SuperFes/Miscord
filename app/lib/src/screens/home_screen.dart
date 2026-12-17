@@ -97,6 +97,7 @@ import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../user_tags.dart' show UserTagStore, UserTagScope;
 import '../widgets/status_dialog.dart' show showStatusDialog, messageStatusKind;
+import '../watch_together.dart';
 import '../widgets/call_stage.dart' show CallPopOut, CallStage, CallWindowView, callWindowTitle;
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
@@ -453,6 +454,8 @@ class _HomeScreenState extends State<HomeScreen> {
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
     anyAppKey: Platform.isWindows ? AnyAppKey() : null,
     ink: RustInkBackend(widget.client),
+    watchBackend: RustWatchBackend(widget.client),
+    watchPlayer: () => MediaKitWatchPlayer(_media),
   );
 
   /// Our status says when we're in a meeting, by our calendar.

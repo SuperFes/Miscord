@@ -13,6 +13,7 @@ import '../rust/api/calls.dart';
 import '../theme.dart';
 import 'pressable.dart';
 import '../voice.dart';
+import '../watch_together.dart';
 import 'avatar.dart';
 import 'call_settings.dart';
 import 'call_drawing_view.dart';
@@ -193,12 +194,34 @@ class _CallStageState extends State<CallStage> {
             fit: fill || chosen != null ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-              child: focused != null
-                  ? AspectRatio(
+              child: Column(
+                children: [
+                  // What's watched together, first and biggest.
+                  if (voice.together case final watch? when watch.state != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: ShapeClip(
+                              shape: context.shapes.surface(8),
+                              child: WatchTile(watch: watch),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (focused != null)
+                    AspectRatio(
                       aspectRatio: 16 / 9,
                       child: _tile(context, focused, onTap: () => setState(() => _focused = null)),
                     )
-                  : _grid(context, tiles),
+                  else
+                    _grid(context, tiles),
+                ],
+              ),
             ),
           ),
           if (voice.drawing case final drawing?) DrawTools(drawing: drawing, surfaces: _surfaces(tiles)),
@@ -232,6 +255,12 @@ class _CallStageState extends State<CallStage> {
 
   /// [CallStage.pictureInPicture]'s: the one picked, else whoever's there.
   Widget _shrunk(BuildContext context) {
+    if (widget.voice.together case final watch? when watch.state != null) {
+      return ColoredBox(
+        color: Colors.black,
+        child: WatchTile(watch: watch, compact: true),
+      );
+    }
     final tiles = _tiles();
     final shown =
         tiles.where((t) => t.key == _focused && t.video != null).firstOrNull ??
@@ -556,6 +585,14 @@ class _Controls extends StatelessWidget {
             ),
             round(ReactButton(voice: voice)),
           ],
+          if (connected && voice.together != null)
+            round(
+              IconButton(
+                tooltip: context.l.watchTogether,
+                onPressed: () => showWatchTogetherDialog(context, voice.together!),
+                icon: Icon(Icons.live_tv_rounded, color: c.text),
+              ),
+            ),
           if (connected)
             round(
               IconButton(

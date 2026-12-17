@@ -16456,6 +16456,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{A new message} other{{count} new messages}} Miscord can\'t show here. Open it to see, or mark it done.'**
   String newMessagesCantShowHere(int count);
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Pause for everyone'**
+  String get pauseForEveryone;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Play for everyone'**
+  String get playForEveryone;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Stop watching, for everyone'**
+  String get stopWatchingForEveryone;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Watch together'**
+  String get watchTogether;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the call watches it with you, in step: anyone can pause it, play it or skip along. Each of you streams it yourself, so it\'s as sharp as your own connection allows. A link to a video file or a PeerTube video; a video in a chat can be put on from its own buttons.'**
+  String get watchTogetherExplained;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'https://…'**
+  String get watchTogetherLinkHint;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get watch;
+
+  /// Watching a video together in a call (lib/src/watch_together.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Watch together in the call'**
+  String get watchTogetherInTheCall;
+
+  /// A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a link.'**
+  String get coreThatIsntALink;
+
+  /// A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'Only http and https links can be watched.'**
+  String get coreOnlyHttpLinksCanBeWatched;
+
+  /// A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That PeerTube server\'s answer wasn\'t a video.'**
+  String get coreThatPeerTubeAnswerWasntAVideo;
+
+  /// A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That PeerTube video has no file to play.'**
+  String get coreThatPeerTubeVideoHasNoFile;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -9,6 +9,7 @@ import 'account_handover.dart';
 import 'auth.dart';
 import 'away.dart';
 import 'call_ink.dart';
+import 'call_watch.dart';
 import 'calls.dart';
 import 'history.dart';
 import 'identity.dart';
@@ -234,6 +235,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? category,
     String? before,
   });
+
+  /// Asks the call what's being watched.
+  Future<void> askCallWatch();
 
   /// Asks `people` to let this account into `room_id`, which `old` was in.
   Future<int> askHandoff({
@@ -985,6 +989,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// working.
   Future<String> resetRecoveryKey({String? passphrase});
 
+  /// What a link to watch plays, and its title.
+  Future<WatchLink> resolveWatchLink({required String link});
+
   /// Rings us again for `call`, from the notification that opened
   /// Miscord, unless it's over.
   void restoreRing({required IncomingCall call});
@@ -1084,6 +1091,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Sends `ink` to everyone in the call we're in, or to participant `to`.
   Future<void> sendCallInk({required CallInk ink, String? to});
+
+  /// Says what's watched (none: nothing, it's stopped) as change `seq`,
+  /// to everyone in the call or to participant `to` alone.
+  Future<void> sendCallWatch({
+    required BigInt seq,
+    WatchState? state,
+    String? to,
+  });
 
   /// Sends everyone on Discord who hasn't moved their own link by DM:
   /// how many it's sending.
@@ -1716,6 +1731,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
   /// watches: everything now, then every change.
   Stream<List<RoomCall>> watchCallSpeakers();
+
+  /// What's heard about watching together in the call we're in, until
+  /// it's over.
+  Stream<WatchHeard> watchCallTogether();
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();

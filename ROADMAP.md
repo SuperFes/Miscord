@@ -606,12 +606,16 @@ game night now sounds, and streaming in from OBS.
 
 **Watching together**
 
-- [ ] **Watch together**: a video played in sync for everyone in the
-      call, play, pause and seeking shared over the call's data channel,
-      each viewer streaming it themselves (never re-encoded, nor sent
-      through someone's upload): a plain video link, a file in the room,
-      PeerTube; Jellyfin next. (Streaming in from OBS, first planned
-      here, was done already, 43e8e45.)
+- [x] **Watch together**: a video played in step for everyone in the
+      call, play, pause, skipping and stopping anyone's and everyone's,
+      shared over the call's data channel (encrypted with it), each viewer
+      streaming it themselves (never re-encoded, nor sent through
+      someone's upload): a link to a video file, a PeerTube video (its
+      best file up to 1080p, or its HLS), or a video in a chat, put on
+      from its own buttons. Whoever changed it last says where it's got
+      to every five seconds; those who drift more than 1.5 s are moved
+      back. Jellyfin next. (Streaming in from OBS, first planned here,
+      was done already, 43e8e45.)
 
 **Everywhere else**
 

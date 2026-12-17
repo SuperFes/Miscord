@@ -13726,5 +13726,53 @@
         "type": "int"
       }
     }
+  },
+  "pauseForEveryone": "Pause for everyone",
+  "@pauseForEveryone": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "playForEveryone": "Play for everyone",
+  "@playForEveryone": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "stopWatchingForEveryone": "Stop watching, for everyone",
+  "@stopWatchingForEveryone": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "watchTogether": "Watch together",
+  "@watchTogether": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "watchTogetherExplained": "Everyone in the call watches it with you, in step: anyone can pause it, play it or skip along. Each of you streams it yourself, so it's as sharp as your own connection allows. A link to a video file or a PeerTube video; a video in a chat can be put on from its own buttons.",
+  "@watchTogetherExplained": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "watchTogetherLinkHint": "https://…",
+  "@watchTogetherLinkHint": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "watch": "Watch",
+  "@watch": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "watchTogetherInTheCall": "Watch together in the call",
+  "@watchTogetherInTheCall": {
+    "description": "Watching a video together in a call (lib/src/watch_together.dart)."
+  },
+  "coreThatIsntALink": "That isn't a link.",
+  "@coreThatIsntALink": {
+    "description": "A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs)."
+  },
+  "coreOnlyHttpLinksCanBeWatched": "Only http and https links can be watched.",
+  "@coreOnlyHttpLinksCanBeWatched": {
+    "description": "A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs)."
+  },
+  "coreThatPeerTubeAnswerWasntAVideo": "That PeerTube server's answer wasn't a video.",
+  "@coreThatPeerTubeAnswerWasntAVideo": {
+    "description": "A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs)."
+  },
+  "coreThatPeerTubeVideoHasNoFile": "That PeerTube video has no file to play.",
+  "@coreThatPeerTubeVideoHasNoFile": {
+    "description": "A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs)."
   }
 }

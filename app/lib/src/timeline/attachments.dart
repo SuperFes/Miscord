@@ -22,6 +22,7 @@ import 'uploads.dart';
 import '../share_origin.dart';
 import 'voice_record.dart' show Waveform;
 import '../errors.dart';
+import '../voice.dart' show VoiceScope;
 import '../l10n.dart';
 
 /// "0:07", "4:32", "1:02:09".
@@ -187,6 +188,28 @@ List<Widget> _fileButtons(BuildContext context, String sourceJson, String filena
       onPressed: () => saveAttachment(context, sourceJson, filename),
     ),
   ];
+}
+
+/// Puts the video on for everyone in the call we're in, to watch together;
+/// none outside a call.
+Widget? _watchTogetherButton(BuildContext context, {String? source, String? link, required String filename}) {
+  // Read, not listened to: the call changes many times a second while
+  // people talk, and the buttons are built again as they show anyway.
+  final watch = VoiceScope.read(context)?.together;
+  if (watch == null || (source == null && link == null)) return null;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  return IconButton(
+    icon: const Icon(Icons.live_tv_rounded, size: 20),
+    tooltip: context.l.watchTogetherInTheCall,
+    color: Colors.white,
+    visualDensity: VisualDensity.compact,
+    onPressed: () {
+      if (source != null) return watch.startRoomVideo(source, filename);
+      watch.startLink(link!).catchError((Object e) {
+        messenger?.showSnackBar(SnackBar(content: Text(errorText(e))));
+      });
+    },
+  );
 }
 
 /// Opens a linked video or song on its site.
@@ -740,9 +763,17 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                         decoration: ShapeDecoration(color: Colors.black54, shape: context.shapes.control()),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: source != null
-                              ? _fileButtons(context, source, widget.filename, color: Colors.white)
-                              : [_openLinkButton(widget.onOpenLink!, color: Colors.white)],
+                          children: [
+                            ?_watchTogetherButton(
+                              context,
+                              source: source,
+                              link: widget.link,
+                              filename: widget.filename,
+                            ),
+                            ...source != null
+                                ? _fileButtons(context, source, widget.filename, color: Colors.white)
+                                : [_openLinkButton(widget.onOpenLink!, color: Colors.white)],
+                          ],
                         ),
                       ),
                     ),

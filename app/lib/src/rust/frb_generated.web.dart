@@ -12,6 +12,7 @@ import 'api/activity.dart';
 import 'api/auth.dart';
 import 'api/away.dart';
 import 'api/call_ink.dart';
+import 'api/call_watch.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
@@ -459,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<VideoSize> dco_decode_StreamSink_video_size_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<WatchHeard> dco_decode_StreamSink_watch_heard_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -748,6 +752,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VoiceSettings dco_decode_box_autoadd_voice_settings(dynamic raw);
+
+  @protected
+  WatchState dco_decode_box_autoadd_watch_state(dynamic raw);
 
   @protected
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
@@ -1603,6 +1610,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails? dco_decode_opt_box_autoadd_video_details(dynamic raw);
 
   @protected
+  WatchState? dco_decode_opt_box_autoadd_watch_state(dynamic raw);
+
+  @protected
   WornTag? dco_decode_opt_box_autoadd_worn_tag(dynamic raw);
 
   @protected
@@ -2000,6 +2010,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VoiceStatus dco_decode_voice_status(dynamic raw);
+
+  @protected
+  WatchHeard dco_decode_watch_heard(dynamic raw);
+
+  @protected
+  WatchLink dco_decode_watch_link(dynamic raw);
+
+  @protected
+  WatchState dco_decode_watch_state(dynamic raw);
 
   @protected
   WearableTag dco_decode_wearable_tag(dynamic raw);
@@ -2407,6 +2426,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<WatchHeard> sse_decode_StreamSink_watch_heard_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -2752,6 +2776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VoiceSettings sse_decode_box_autoadd_voice_settings(
     SseDeserializer deserializer,
   );
+
+  @protected
+  WatchState sse_decode_box_autoadd_watch_state(SseDeserializer deserializer);
 
   @protected
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
@@ -3757,6 +3784,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  WatchState? sse_decode_opt_box_autoadd_watch_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   WornTag? sse_decode_opt_box_autoadd_worn_tag(SseDeserializer deserializer);
 
   @protected
@@ -4164,6 +4196,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VoiceStatus sse_decode_voice_status(SseDeserializer deserializer);
+
+  @protected
+  WatchHeard sse_decode_watch_heard(SseDeserializer deserializer);
+
+  @protected
+  WatchLink sse_decode_watch_link(SseDeserializer deserializer);
+
+  @protected
+  WatchState sse_decode_watch_state(SseDeserializer deserializer);
 
   @protected
   WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
@@ -4650,6 +4691,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_watch_heard_Sse(
+    RustStreamSink<WatchHeard> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -5131,6 +5178,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_voice_settings(
     VoiceSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_watch_state(
+    WatchState self,
     SseSerializer serializer,
   );
 
@@ -6448,6 +6501,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_watch_state(
+    WatchState? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_worn_tag(
     WornTag? self,
     SseSerializer serializer,
@@ -6908,6 +6967,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_voice_status(VoiceStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watch_heard(WatchHeard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watch_link(WatchLink self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watch_state(WatchState self, SseSerializer serializer);
 
   @protected
   void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);

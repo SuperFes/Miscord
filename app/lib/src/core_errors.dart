@@ -9,6 +9,10 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  "That isn't a link.": _coreThatIsntALink,
+  "Only http and https links can be watched.": _coreOnlyHttpLinksCanBeWatched,
+  "That PeerTube server's answer wasn't a video.": _coreThatPeerTubeAnswerWasntAVideo,
+  "That PeerTube video has no file to play.": _coreThatPeerTubeVideoHasNoFile,
   'That isn\'t a calendar link.': _coreThatIsntACalendarLink,
   "You don't have permission to set this channel's status.": _coreYouCantSetThisChannelsStatus,
   "You're not in the call yet.": _coreYoureNotInTheCallYet,
@@ -175,3 +179,7 @@ String _coreYouCanHave30SoundsAtMost(L l) => l.coreYouCanHave30SoundsAtMost;
 String _coreThatCalendarIsTooBig(L l) => l.coreThatCalendarIsTooBig;
 String _coreYourServerDoesntBridgeThatApp(L l) => l.coreYourServerDoesntBridgeThatApp;
 String _coreYourServersBridgeHasNoWebAddress(L l) => l.coreYourServersBridgeHasNoWebAddress;
+String _coreThatIsntALink(L l) => l.coreThatIsntALink;
+String _coreOnlyHttpLinksCanBeWatched(L l) => l.coreOnlyHttpLinksCanBeWatched;
+String _coreThatPeerTubeAnswerWasntAVideo(L l) => l.coreThatPeerTubeAnswerWasntAVideo;
+String _coreThatPeerTubeVideoHasNoFile(L l) => l.coreThatPeerTubeVideoHasNoFile;

@@ -10338,4 +10338,44 @@ class LEn extends L {
     );
     return '$_temp0 Miscord can\'t show here. Open it to see, or mark it done.';
   }
+
+  @override
+  String get pauseForEveryone => 'Pause for everyone';
+
+  @override
+  String get playForEveryone => 'Play for everyone';
+
+  @override
+  String get stopWatchingForEveryone => 'Stop watching, for everyone';
+
+  @override
+  String get watchTogether => 'Watch together';
+
+  @override
+  String get watchTogetherExplained =>
+      'Everyone in the call watches it with you, in step: anyone can pause it, play it or skip along. Each of you streams it yourself, so it\'s as sharp as your own connection allows. A link to a video file or a PeerTube video; a video in a chat can be put on from its own buttons.';
+
+  @override
+  String get watchTogetherLinkHint => 'https://…';
+
+  @override
+  String get watch => 'Watch';
+
+  @override
+  String get watchTogetherInTheCall => 'Watch together in the call';
+
+  @override
+  String get coreThatIsntALink => 'That isn\'t a link.';
+
+  @override
+  String get coreOnlyHttpLinksCanBeWatched =>
+      'Only http and https links can be watched.';
+
+  @override
+  String get coreThatPeerTubeAnswerWasntAVideo =>
+      'That PeerTube server\'s answer wasn\'t a video.';
+
+  @override
+  String get coreThatPeerTubeVideoHasNoFile =>
+      'That PeerTube video has no file to play.';
 }

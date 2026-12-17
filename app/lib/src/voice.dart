@@ -12,6 +12,7 @@ import 'call_drawing.dart';
 import 'any_app_key.dart';
 import 'global_shortcut.dart';
 import 'soundboard.dart';
+import 'watch_together.dart';
 import 'tray.dart' show AppWindow;
 import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
@@ -599,7 +600,16 @@ class RustVoiceBackend implements VoiceBackend {
 final callInProgress = ValueNotifier(false);
 
 class Voice extends ChangeNotifier {
-  Voice(this._backend, {required this.ownId, this.platform, this.shortcut, this.anyAppKey, this.ink}) {
+  Voice(
+    this._backend, {
+    required this.ownId,
+    this.platform,
+    this.shortcut,
+    this.anyAppKey,
+    this.ink,
+    this.watchBackend,
+    this.watchPlayer,
+  }) {
     addListener(_tellInProgress);
     platform?.onControls(muted: setMuted, deafened: setDeafened);
     HardwareKeyboard.instance.addHandler(_onKey);
@@ -975,6 +985,7 @@ class Voice extends ChangeNotifier {
             if (state.phase == CallPhase.connected && was == CallPhase.reconnecting) unawaited(_shareAgain());
             // Drawing, once we're in.
             if (state.phase == CallPhase.connected && _drawing == null) _startDrawing();
+            if (state.phase == CallPhase.connected) _startWatching();
             // Our entrance sound, as we're in, once the others' sound is
             // flowing; not on getting back in after a drop.
             if (state.phase == CallPhase.connected && _entranceDue) {
@@ -1062,6 +1073,37 @@ class Voice extends ChangeNotifier {
   void _stopDrawing() {
     _drawing?.dispose();
     _drawing = null;
+    _together?.dispose();
+    _together = null;
+  }
+
+  /// Where watching together goes, and what plays it here; none, nothing's
+  /// watched (as in most tests).
+  final WatchBackend? watchBackend;
+  final WatchPlayer Function()? watchPlayer;
+  WatchTogether? _together;
+
+  /// Watching a video together in the call we're in, once we're in.
+  WatchTogether? get together => _together;
+
+  void _startWatching() {
+    final backend = watchBackend;
+    final player = watchPlayer;
+    if (backend == null || player == null || _together != null) return;
+    try {
+      _together = WatchTogether(backend, player: player)..addListener(_togetherChanged);
+    } catch (e) {
+      debugPrint('watch together: $e');
+    }
+  }
+
+  /// Something put on or taken off changes the call's tiles.
+  bool _watchingSomething = false;
+  void _togetherChanged() {
+    final now = _together?.state != null;
+    if (now == _watchingSomething) return;
+    _watchingSomething = now;
+    notifyListeners();
   }
 
   /// Sends the camera and screen we had on into the call we're back in.
@@ -1331,7 +1373,7 @@ class Voice extends ChangeNotifier {
   /// leaving Miscord keeps it playing in a small window, as Discord's app
   /// does; a call of voices alone keeps going in its notification.
   void _offerPictureInPicture() {
-    final on = platform != null && videos.isNotEmpty;
+    final on = platform != null && (videos.isNotEmpty || _together?.state != null);
     if (on == _pictureInPicture) return;
     _pictureInPicture = on;
     platform!.pictureInPicture(on);

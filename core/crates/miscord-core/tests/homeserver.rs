@@ -3852,6 +3852,124 @@ async fn a_line_drawn_in_a_call_reaches_the_others() {
     call_b.leave().await.unwrap();
 }
 
+/// Watching together in an encrypted call: what one puts on, and where
+/// it's got to, reaches the other, and so does asking what's on; a link
+/// to someone's disk is never taken.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_video_put_on_to_watch_together_reaches_the_others() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::call_watch::{Source, Watch, WatchEvent, Watching};
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "host").await;
+    let bob = register(&hs, "guest").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    assert!(call_a.encrypted() && call_b.encrypted());
+    tokio::time::timeout(WAIT, async {
+        while call_b.participants().is_empty() || call_a.participants().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("each sees the other's participant");
+    let off_runtime = std::thread::scope(|scope| scope.spawn(|| call_b.watch_together().is_closed()).join());
+    assert!(matches!(off_runtime, Ok(true)), "no panic, and nothing to hear");
+    let mut heard_b = call_b.watch_together();
+    let mut heard_a = call_a.watch_together();
+    let alices_id = call_a.own_identity();
+
+    // Keys take a moment to swap: Alice says until Bob hears it.
+    let on = Watch::State {
+        seq: 1,
+        watching: Some(Watching {
+            source: Source::Link { url: "https://videos.example/film.webm".into() },
+            title: "film.webm".into(),
+            playing: true,
+            position_ms: 12_000,
+        }),
+    };
+    let got = tokio::time::timeout(WAIT, async {
+        loop {
+            call_a.send_watch(&on, None).await.unwrap();
+            match tokio::time::timeout(Duration::from_millis(500), heard_b.recv()).await {
+                Ok(Some(WatchEvent::Watch { from, watch })) => return (from, watch),
+                Ok(Some(_)) | Err(_) => continue,
+                Ok(None) => panic!("the call's over"),
+            }
+        }
+    })
+    .await
+    .expect("Bob hears what Alice put on");
+    assert_eq!(got, (alices_id.clone(), on));
+
+    // Bob asks, as someone just come does; Alice hears it and tells him alone.
+    call_b.send_watch(&Watch::Ask, None).await.unwrap();
+    let asked = tokio::time::timeout(WAIT, async {
+        loop {
+            match heard_a.recv().await {
+                Some(WatchEvent::Watch { from, watch: Watch::Ask }) => return from,
+                Some(_) => {}
+                None => panic!("the call's over"),
+            }
+        }
+    })
+    .await
+    .expect("Alice hears Bob ask");
+    assert_eq!(asked, call_b.own_identity());
+    let stopped = Watch::State { seq: 2, watching: None };
+    call_a.send_watch(&stopped, Some(&asked)).await.unwrap();
+    let told = tokio::time::timeout(WAIT, async {
+        loop {
+            match heard_b.recv().await {
+                Some(WatchEvent::Watch { watch, .. }) if watch != got.1 => return watch,
+                Some(_) => {}
+                None => panic!("the call's over"),
+            }
+        }
+    })
+    .await
+    .expect("Bob's told");
+    assert_eq!(told, stopped);
+
+    // A file on someone's disk is never taken.
+    let sneaky = br#"{"t":"state","seq":3,"watching":{"source":{"kind":"link","url":"file:///etc/passwd"},"title":"x","playing":true,"position_ms":0}}"#;
+    assert_eq!(Watch::decode(sneaky), None);
+
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Two people in an encrypted room's call, as Element Call holds it: both
 /// get a LiveKit token and a membership, swap keys, and one hears the
 /// other's tone decrypted. Leaving takes the membership back.
