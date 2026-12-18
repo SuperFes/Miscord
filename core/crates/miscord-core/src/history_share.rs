@@ -45,7 +45,7 @@ use matrix_sdk::{Client, Room, RoomState};
 use matrix_sdk_base::crypto::CollectStrategy;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tokio::sync::{broadcast, watch};
+use tokio::sync::{Semaphore, broadcast, watch};
 use tracing::{debug, info, warn};
 
 use crate::privacy::{Privacy, SendHistory};
@@ -217,6 +217,11 @@ pub struct HistoryShare {
     /// When each room's whole history was last asked for, in seconds since
     /// 1970.
     whole: Mutex<HashMap<OwnedRoomId, u64>>,
+    /// One answer at a time: each reads every key we hold and encrypts them
+    /// slowly on purpose, so a newcomer asking for twenty rooms at once
+    /// would otherwise do all of that twenty times over together, more than
+    /// a phone's memory takes.
+    sending: Semaphore,
 }
 
 /// What's kept across restarts: our requests still open, those we were
@@ -260,6 +265,7 @@ impl HistoryShare {
             fates: Default::default(),
             changed: broadcast::Sender::new(16),
             whole: Mutex::new(saved.whole),
+            sending: Semaphore::new(1),
         }
     }
 
@@ -573,6 +579,9 @@ impl HistoryShare {
 
     async fn send(&self, client: &Client, held: &Held) -> Result<()> {
         let request = &held.request;
+        // Waited for before asking whether someone else has answered, as
+        // they may have meanwhile.
+        let _turn = self.sending.acquire().await.map_err(|e| Error::Invalid(e.to_string()))?;
         if !request.all && self.is_done(&request.request_id) {
             debug!(room = %request.room_id, "someone already sent this history");
             return Ok(());
