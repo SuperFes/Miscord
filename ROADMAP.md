@@ -2742,25 +2742,26 @@ config in room state), which a Miscord homeserver would ship.
 - [ ] **Linked accounts on profiles** [C]: GitHub, Steam, Mastodon, Twitch,
       a website, in MSC4133 profile fields (Matrix 1.16); a ✓ when the
       other side links back (the MXID in a gist, bio or `rel=me`)
-- [ ] **Rich presence, "Playing…"** [C]: MSC4544 (other clients already
+- [x] **Rich presence, "Playing…"** [C]: MSC4544 (other clients already
       speak it), and on desktop a Discord-RPC-compatible listener (as
       arRPC does) so games that only talk to Discord show up too. In 0.26
-- [ ] **Feed channels** [B]: RSS/Atom, a repo's releases, a status page,
+- [x] **Feed channels** [B] (0.40): RSS/Atom, a repo's releases, a status page,
       through hookshot; "Add feed" when making a channel, articles as cards
 - [ ] **Repo channels** [B]: a channel linked to a repo
       (`com.miscord.channel.link` + a hookshot connection): Feed, Issues,
       PRs, Releases tabs and a CI status pill in the header; actions
       (re-run, close) later. An issue per thread, as Zulip's topics
-- [ ] **Webhooks** [B]: "Create webhook" in channel settings, as on
+- [x] **Webhooks** [B] (0.40): "Create webhook" in channel settings, as on
       Discord, through hookshot's webhooks, so any CI, monitor or game
       server that can POST can post
-- [ ] **Game server status** [B]: a bot asks Minecraft / Valve (A2S)
+- [x] **Game server status** [B] (0.40): a bot asks Minecraft / Valve (A2S)
       servers and keeps players, map and up/down in room state; a
       "🟢 12/20" pill and a copy-connect button
-- [ ] **Looking for group** posts: a game, slots and a time on a thread's
+- [x] **Looking for group** posts (0.41): a game, slots and a time on a thread's
       root, "Join (2/5)", expiring by themselves; with the raid planner
-- [ ] **Twitch/YouTube live** notifications [B], and live members to the
-      top of the list
+- [~] **Twitch/YouTube live** notifications [B] (0.41, with an admin's own
+      keys; and the OBS Live mark), and live members to the top of the
+      list (not yet)
 - [ ] **Miscord server in a box**: one compose stack with a homeserver,
       MAS, LiveKit, hookshot, Draupnir and maubot, so "needs a bot" means
       "already there"; and an "Add to server" flow for bots (invite, raise
