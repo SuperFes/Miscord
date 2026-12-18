@@ -2562,7 +2562,7 @@ the same thing. Within each group, the most wanted first.
       that moves), for meet-ups
 
 **Servers**
-- [ ] **Forum channels** (from "Later" below, since people use them): a
+- [x] **Forum channels** (from "Later" below, since people use them): a
       channel of posts, each a thread with a title, tags from the channel
       (in its state), sorted by activity, a gallery look for media
       channels. Shown as plain threads in other apps
