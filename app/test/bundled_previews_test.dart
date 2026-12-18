@@ -16,6 +16,7 @@ EventEntry _message(String id, {required bool own, List<LinkPreview>? bundled}) 
   senderName: own ? 'Sam' : 'Kai',
   timestampMs: BigInt.from(DateTime.now().millisecondsSinceEpoch),
   isOwn: own,
+  viewOnce: false,
   editable: own,
   canReply: true,
   highlighted: false,

@@ -1946,6 +1946,27 @@ impl Session {
             },
         );
 
+        // Disappearing messages of ours to delete when they're due, and
+        // view-once ones of ours that someone opened.
+        self.client.add_event_handler(
+            move |raw: matrix_sdk::ruma::serde::Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>,
+                  room: matrix_sdk::Room| async move {
+                let text = raw.json().get();
+                let ours = text.contains(crate::disappearing::AFTER);
+                let opened = text.contains(crate::disappearing::VIEWED);
+                if !ours && !opened {
+                    return;
+                }
+                let Ok(event) = serde_json::from_str::<serde_json::Value>(text) else { return };
+                if ours {
+                    crate::disappearing::noted(&room.client(), &room, &event).await;
+                }
+                if event["type"] == crate::disappearing::VIEWED {
+                    tokio::spawn(async move { crate::disappearing::viewed(&room, &event).await });
+                }
+            },
+        );
+
         // Someone knocking where we can let them in: the push rules keep
         // membership changes quiet, so it's told here.
         let state = self.notify.clone();
@@ -2449,6 +2470,17 @@ impl Session {
                 crate::discord_bridge::catch_up(&client).await;
                 if let Err(e) = crate::notify_rules::ensure(&client).await {
                     warn!("couldn't set what notifies: {e}");
+                }
+            });
+            // What we sent that's to disappear goes when it's due, for as
+            // long as the session lasts.
+            let weak = self.client.downgrade();
+            tokio::spawn(async move {
+                loop {
+                    let Some(client) = weak.get() else { break };
+                    crate::disappearing::sweep(&client, crate::calls::now_ms()).await;
+                    drop(client);
+                    tokio::time::sleep(Duration::from_secs(20)).await;
                 }
             });
         }
@@ -3294,6 +3326,26 @@ impl Session {
     /// Sets a channel's slow mode: seconds between each person's messages.
     pub async fn set_slow_mode(&self, room_id: &str, seconds: u32) -> Result<()> {
         crate::servers::set_slow_mode(&self.joined_room(room_id)?, seconds).await
+    }
+
+    /// A channel's disappearing-messages timer, in milliseconds.
+    pub async fn disappearing_timer(&self, room_id: &str) -> Result<Option<u64>> {
+        Ok(crate::disappearing::timer(&self.room_state, &self.joined_room(room_id)?).await)
+    }
+
+    /// Sets a channel's disappearing-messages timer, `None` for off.
+    pub async fn set_disappearing_timer(&self, room_id: &str, after_ms: Option<u64>) -> Result<()> {
+        crate::disappearing::set_timer(&self.room_state, &self.joined_room(room_id)?, after_ms).await
+    }
+
+    /// The view-once messages we've opened, on any of our devices.
+    pub async fn opened_once(&self) -> Vec<String> {
+        crate::disappearing::opened(&self.client).await
+    }
+
+    /// Opens a view-once message: kept as opened, and its sender told.
+    pub async fn open_once(&self, room_id: &str, event_id: &str) -> Result<()> {
+        crate::disappearing::open(&self.joined_room(room_id)?, event_id).await
     }
 
     /// Sets a voice channel's quality, or for a server, the most its voice
@@ -5320,7 +5372,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -5332,12 +5384,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].

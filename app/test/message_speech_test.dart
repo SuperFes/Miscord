@@ -28,6 +28,7 @@ EventEntry _message({
   senderName: 'Them',
   timestampMs: BigInt.from(DateTime(2026, 12, 11, 21, 40).millisecondsSinceEpoch),
   isOwn: false,
+  viewOnce: false,
   editable: false,
   canReply: true,
   highlighted: false,

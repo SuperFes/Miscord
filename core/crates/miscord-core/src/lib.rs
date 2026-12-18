@@ -138,6 +138,7 @@ pub mod checklists;
 pub mod lfg;
 pub mod linked_accounts;
 pub mod game_servers;
+pub mod disappearing;
 pub mod docs;
 pub mod forum;
 pub mod insights;

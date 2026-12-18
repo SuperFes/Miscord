@@ -39,6 +39,17 @@ Future<void> setIncognitoKeyboard(bool on) async {
   await (await SharedPreferences.getInstance()).setBool(_keyboardKey, on);
 }
 
+/// Secured while something that shouldn't be kept is open (a view-once
+/// picture), whatever the setting; back to the setting after.
+Future<void> secureWhile(Future<void> Function() open) async {
+  await _apply(true);
+  try {
+    await open();
+  } finally {
+    await _apply(secureScreen.value);
+  }
+}
+
 Future<void> _apply(bool on) async {
   if (kIsWeb || !Platform.isAndroid) return;
   try {

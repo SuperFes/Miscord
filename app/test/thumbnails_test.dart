@@ -32,6 +32,7 @@ class _PictureClient extends FakeClient {
             senderName: 'Kai',
             timestampMs: BigInt.from(DateTime.now().millisecondsSinceEpoch),
             isOwn: false,
+            viewOnce: false,
             editable: false,
             canReply: true,
             highlighted: false,

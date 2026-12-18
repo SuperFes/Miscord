@@ -112,6 +112,10 @@ Future<LinkCheck> checkLinkedAccount({
   userId: userId,
 );
 
+/// The timers a channel's disappearing messages can have, in milliseconds.
+Uint64List disappearingChoices() =>
+    RustLib.instance.api.crateApiClientDisappearingChoices();
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
   /// Accept a friend request that came as an invite.
@@ -552,6 +556,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 
+  /// A channel's disappearing-messages timer, in milliseconds; none when off.
+  Future<BigInt?> disappearingTimer({required String roomId});
+
   /// Stops scrobbling to Last.fm, forgetting its session.
   Future<void> disconnectLastfm();
 
@@ -915,6 +922,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A forum's posts. Keep the handle while they're on screen.
   Future<ForumPostList> openForumPosts({required String roomId});
 
+  /// Opens a view-once message: kept as opened, and its sender told.
+  Future<void> openOnce({required String roomId, required String eventId});
+
   /// A room's pinned messages, oldest first, kept up to date as they're
   /// pinned and unpinned.
   Future<RoomTimeline> openPinnedTimeline({
@@ -940,6 +950,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required TimelineKind kind,
     required String eventId,
   });
+
+  /// The view-once messages we've opened, on any of our devices.
+  Future<List<String>> openedOnce();
 
   /// Whether we're away, as the account has it.
   Future<OutOfOffice?> outOfOffice();
@@ -1433,6 +1446,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String deviceId,
     required bool enabled,
   });
+
+  /// Sets a channel's disappearing-messages timer: one of
+  /// [`disappearing_choices`], or none for off.
+  Future<void> setDisappearingTimer({required String roomId, BigInt? afterMs});
 
   /// Makes Discord's side of a server we brought over read only (only the
   /// bot and our webhooks still post there), or opens it again.

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../channel_symbols.dart';
 import '../profiles.dart';
+import '../disappearing.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../rust/api/upgrades.dart';
@@ -198,6 +199,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// A channel's slow mode, in seconds.
   int _slowMode = 0;
 
+  /// The disappearing-messages timer in milliseconds, 0 for off, as saved
+  /// once it's been asked for, and as chosen.
+  int? _savedTimer;
+  int _timer = 0;
+
   /// Voice channels: their calls' quality; servers: the most their voice
   /// channels may be set to. In kbps, 0 for the default or no limit.
   int _voiceKbps = 0;
@@ -253,6 +259,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     }
     _load();
     _loadUpgrade();
+    _loadTimer();
     upgrading.addListener(_upgradesChanged);
   }
 
@@ -267,6 +274,16 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// closed: so it's not started twice.
   static final upgrading = ValueNotifier<Set<String>>(const {});
   bool get _upgrading => upgrading.value.contains(widget.roomId);
+
+  Future<void> _loadTimer() async {
+    if (!_textChannel) return;
+    try {
+      final ms = (await widget.client.disappearingTimer(roomId: widget.roomId))?.toInt() ?? 0;
+      if (mounted) setState(() => _savedTimer = _timer = ms);
+    } catch (e) {
+      debugPrint('disappearing timer: $e');
+    }
+  }
 
   Future<void> _loadUpgrade() async {
     try {
@@ -423,6 +440,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
   bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol, _nsfw) != _savedListing;
+  bool get _timerChanged => _savedTimer != null && _timer != _savedTimer;
   bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
   bool get _hasQuality => _server || widget.kind == SettingsKind.voiceChannel;
   bool get _qualityChanged =>
@@ -461,6 +479,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _addressChanged ||
           _welcomeChanged ||
           _slowModeChanged ||
+          _timerChanged ||
           _qualityChanged ||
           _listingChanged ||
           _announcementChanged ||
@@ -600,6 +619,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     var slowMode = saved.slowMode;
     if (_slowModeChanged && await attempt(words.slowMode, () => client.setSlowMode(roomId: id, seconds: _slowMode))) {
       slowMode = _slowMode;
+    }
+    if (_timerChanged &&
+        await attempt(
+          words.disappearingMessages,
+          () => client.setDisappearingTimer(roomId: id, afterMs: _timer == 0 ? null : BigInt.from(_timer)),
+        )) {
+      _savedTimer = _timer;
     }
     final before = _overrides;
     if (_announcementChanged && before != null) {
@@ -1084,6 +1110,28 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeSlowMode),
+        if (_savedTimer != null) ...[
+          gap(),
+          FieldLabel(context.l.disappearingMessages),
+          DropdownButtonFormField<int>(
+            initialValue: _timer,
+            key: ValueKey(('timer', _timer)),
+            dropdownColor: c.panel,
+            isExpanded: true,
+            items: [
+              for (final ms in [0, ...disappearingChoices().map((m) => m.toInt())])
+                DropdownMenuItem(
+                  value: ms,
+                  child: Text(disappearingLabel(context, ms), style: TextStyle(color: c.text)),
+                ),
+            ],
+            onChanged: saved.canChangeSlowMode && !_saving ? (v) => setState(() => _timer = v ?? 0) : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(context.l.disappearingMessagesAbout, style: TextStyle(color: c.textFaint, fontSize: 12)),
+          ),
+        ],
         if (_overrides case final overrides?) ...[
           gap(),
           SwitchListTile(

@@ -12,6 +12,7 @@ TimelineEntry _message(String id, {required bool own, List<String> readBy = cons
         sender: own ? '@sam:example.org' : '@mira:example.org',
         timestampMs: BigInt.zero,
         isOwn: own,
+        viewOnce: false,
         editable: own,
         canReply: true,
         highlighted: false,

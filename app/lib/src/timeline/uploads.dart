@@ -30,6 +30,7 @@ class PendingUpload {
       original = from.original ?? from,
       edit = edited.edit {
     altText = from.altText;
+    viewOnce = from.viewOnce;
   }
 
   final String? path;
@@ -46,7 +47,13 @@ class PendingUpload {
   /// text.
   String? altText;
 
+  /// Opens once for each person, then goes (pictures and videos).
+  bool viewOnce = false;
+
   bool get isImage => isPictureName(name);
+
+  /// A video, by its name.
+  bool get isVideo => const {'mp4', 'webm', 'mov', 'mkv', 'm4v'}.contains(name.split('.').last.toLowerCase());
 
   /// Size in bytes, or null if the file can't be read.
   int? get size {
@@ -402,6 +409,11 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                   style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 if (size != null) Text(formatBytes(size), style: TextStyle(color: c.textFaint, fontSize: 11.5)),
+                if (file.viewOnce)
+                  Text(
+                    context.l.viewOnce,
+                    style: TextStyle(color: c.accent, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
               ],
             ),
           ),
@@ -448,6 +460,20 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                     onTap: () async {
                       if (await describeUpload(context, file) && mounted) setState(() {});
                     },
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                if (file.isImage || file.isVideo) ...[
+                  _corner(
+                    context,
+                    key: const ValueKey('view-once-upload'),
+                    tip: '${context.l.viewOnce}: ${context.l.viewOnceAbout}',
+                    icon: Icon(
+                      file.viewOnce ? Icons.looks_one_rounded : Icons.looks_one_outlined,
+                      size: 17,
+                      color: file.viewOnce ? c.accent : c.textMuted,
+                    ),
+                    onTap: () => setState(() => file.viewOnce = !file.viewOnce),
                   ),
                   const SizedBox(width: 4),
                 ],

@@ -14978,5 +14978,103 @@
   "checkLinkedAccountsDetail": "A ✓ on a profile's GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.",
   "@checkLinkedAccountsDetail": {
     "description": "Privacy setting explanation. In lib/src/connections.dart."
+  },
+  "disappearingMessages": "Disappearing messages",
+  "@disappearingMessages": {
+    "description": "Channel setting label. In lib/src/screens/room_settings.dart."
+  },
+  "disappearingMessagesAbout": "New messages here are deleted for everyone this long after they're sent. Others' apps, screenshots and copies can still keep them, and pictures stay on the server until its admin clears them.",
+  "@disappearingMessagesAbout": {
+    "description": "Under the channel's disappearing messages setting."
+  },
+  "disappearingOff": "Off",
+  "@disappearingOff": {
+    "description": "Disappearing messages timer: none."
+  },
+  "disappearingMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@disappearingMinutes": {
+    "description": "Disappearing messages timer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disappearingHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@disappearingHours": {
+    "description": "Disappearing messages timer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disappearingDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@disappearingDays": {
+    "description": "Disappearing messages timer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disappearingWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@disappearingWeeks": {
+    "description": "Disappearing messages timer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disappearsAt": "Disappears {when}",
+  "@disappearsAt": {
+    "description": "Tooltip on a disappearing message's timer.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesDisappearAfter": "Messages here disappear after {after}",
+  "@messagesDisappearAfter": {
+    "description": "Above the message box in a channel with a timer.",
+    "placeholders": {
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOnce": "View once",
+  "@viewOnce": {
+    "description": "Upload preview toggle: the picture or video opens once for each person."
+  },
+  "viewOnceAbout": "Opens once for each person, then goes. They can still take a screenshot or a photo of their screen.",
+  "@viewOnceAbout": {
+    "description": "Tooltip on the view-once toggle."
+  },
+  "viewOncePhoto": "Photo · view once",
+  "@viewOncePhoto": {
+    "description": "A view-once picture not yet opened."
+  },
+  "viewOnceVideo": "Video · view once",
+  "@viewOnceVideo": {
+    "description": "A view-once video not yet opened."
+  },
+  "viewOncePhotoSent": "You sent a view-once photo",
+  "@viewOncePhotoSent": {
+    "description": "Our own view-once picture."
+  },
+  "viewOnceVideoSent": "You sent a view-once video",
+  "@viewOnceVideoSent": {
+    "description": "Our own view-once video."
+  },
+  "viewOnceOpened": "Opened",
+  "@viewOnceOpened": {
+    "description": "A view-once picture or video already opened."
+  },
+  "coreNotATimer": "That isn't one of the timers.",
+  "@coreNotATimer": {
+    "description": "Error from the core."
   }
 }

@@ -262,6 +262,10 @@ pub struct EventEntry {
     pub lang: Option<String>,
     /// A bot's buttons, menus and forms (MSC4139), as its latest edit has them.
     pub prompts: Option<BotPrompts>,
+    /// When it disappears, milliseconds since the epoch.
+    pub expires_ms: Option<u64>,
+    /// A picture or video that opens once.
+    pub view_once: bool,
 }
 
 /// A bot's buttons, menus and forms on a message.
@@ -659,6 +663,8 @@ impl From<core::EventEntry> for EventEntry {
             playing: e.playing.into_iter().map(Into::into).collect(),
             lang: e.lang,
             prompts: e.prompts.map(Into::into),
+            expires_ms: e.expires_ms,
+            view_once: e.view_once,
         }
     }
 }
@@ -984,6 +990,8 @@ pub struct UploadOptions {
     pub video: Option<VideoDetails>,
     /// A picture's description for those who can't see it.
     pub alt_text: Option<String>,
+    /// A picture or video that opens once for each person.
+    pub view_once: bool,
 }
 
 /// A video's size and length, and a frame from it to show before it plays.
@@ -1007,6 +1015,7 @@ impl From<UploadOptions> for miscord_core::timeline::UploadOptions {
                 poster: v.poster,
             }),
             alt_text: o.alt_text,
+            view_once: o.view_once,
         }
     }
 }

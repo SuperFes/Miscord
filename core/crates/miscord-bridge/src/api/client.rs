@@ -1463,6 +1463,31 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_slow_mode(&room_id, seconds).await }).await?)
     }
 
+    /// A channel's disappearing-messages timer, in milliseconds; none when off.
+    pub async fn disappearing_timer(&self, room_id: String) -> anyhow::Result<Option<u64>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.disappearing_timer(&room_id).await }).await?)
+    }
+
+    /// Sets a channel's disappearing-messages timer: one of
+    /// [`disappearing_choices`], or none for off.
+    pub async fn set_disappearing_timer(&self, room_id: String, after_ms: Option<u64>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_disappearing_timer(&room_id, after_ms).await }).await?)
+    }
+
+    /// The view-once messages we've opened, on any of our devices.
+    pub async fn opened_once(&self) -> Vec<String> {
+        let session = self.session.clone();
+        on_runtime(async move { session.opened_once().await }).await
+    }
+
+    /// Opens a view-once message: kept as opened, and its sender told.
+    pub async fn open_once(&self, room_id: String, event_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.open_once(&room_id, &event_id).await }).await?)
+    }
+
     /// Sets a voice channel's quality in kbps, 0 for the default; for a
     /// server, the most its voice channels may be set to, 0 for no limit.
     pub async fn set_call_quality(&self, room_id: String, voice_kbps: u32, stream_kbps: u32) -> anyhow::Result<()> {
@@ -2400,4 +2425,10 @@ pub async fn check_linked_account(
     on_runtime(async move { miscord_core::linked_accounts::check(&account.into(), &user_id).await })
         .await
         .into()
+}
+
+/// The timers a channel's disappearing messages can have, in milliseconds.
+#[flutter_rust_bridge::frb(sync)]
+pub fn disappearing_choices() -> Vec<u64> {
+    miscord_core::disappearing::CHOICES.to_vec()
 }

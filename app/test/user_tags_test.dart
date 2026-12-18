@@ -39,6 +39,7 @@ EventEntry _message() => EventEntry(
   senderName: 'Them',
   timestampMs: BigInt.zero,
   isOwn: false,
+  viewOnce: false,
   editable: false,
   canReply: true,
   highlighted: false,

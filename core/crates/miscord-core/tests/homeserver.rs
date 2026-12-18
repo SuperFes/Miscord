@@ -754,6 +754,111 @@ async fn answers_to_our_posts_notify_us() {
     );
 }
 
+/// A channel's timer: what's sent there carries when it goes, and the
+/// sender's devices delete it for everyone then. A view-once picture goes
+/// once everyone else has opened it, and what we've opened is kept.
+#[tokio::test(flavor = "multi_thread")]
+async fn disappearing_messages_and_view_once_go() {
+    use miscord_core::compose::Draft;
+    use miscord_core::disappearing::{self, AFTER, VIEW_ONCE, VIEWED};
+    use miscord_core::timeline::{TimelineKind, Upload, UploadOptions};
+    use serde_json::json;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "vanisher").await;
+    let friend = register(&hs, "witness").await;
+    let them = friend.user_id().unwrap().to_owned();
+    let shared = create_room(&owner, "fleeting", false, std::slice::from_ref(&them)).await;
+    friend.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let theirs = friend.get_room(&shared).unwrap();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+
+    assert_eq!(session.disappearing_timer(shared.as_str()).await.unwrap(), None);
+    assert!(session.set_disappearing_timer(shared.as_str(), Some(1234)).await.is_err(), "not one of the timers");
+    let hour = disappearing::CHOICES[1];
+    session.set_disappearing_timer(shared.as_str(), Some(hour)).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while session.disappearing_timer(shared.as_str()).await.unwrap() != Some(hour) {
+        assert!(tokio::time::Instant::now() < deadline, "the timer never came back");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let now_ms = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let sent_at = now_ms();
+    timeline.send(&Draft::from("gone in an hour"), None).await.unwrap();
+    let png = {
+        let picture = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(8, 8, image::Rgb([200, 0, 0])));
+        let mut data = Vec::new();
+        picture.write_to(&mut std::io::Cursor::new(&mut data), image::ImageFormat::Png).unwrap();
+        data
+    };
+    let upload = Upload::Bytes { data: png, filename: "once.png".to_owned() };
+    timeline.send_attachment(upload, None, None, UploadOptions { view_once: true, ..Default::default() }).await.unwrap();
+
+    // The friend sees both, with when they go.
+    let found = async |what: &str| loop {
+        friend.sync_once(Default::default()).await.unwrap();
+        let messages = theirs.messages(matrix_sdk::room::MessagesOptions::backward()).await.unwrap();
+        let hit = messages.chunk.iter().find_map(|e| {
+            let json: serde_json::Value = serde_json::from_str(e.raw().json().get()).ok()?;
+            (json["content"]["body"] == what).then_some(json)
+        });
+        if let Some(json) = hit {
+            return json;
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    };
+    let text = found("gone in an hour").await;
+    let at = text["content"][AFTER].as_u64().unwrap();
+    assert!(at >= sent_at + hour && at < sent_at + hour + 60_000, "an hour from when it was sent");
+    let picture = found("once.png").await;
+    assert_eq!(picture["content"][VIEW_ONCE], true);
+    assert!(picture["content"][AFTER].as_u64().unwrap() <= sent_at + hour + 60_000, "the sooner of the two");
+    let text_id = matrix_sdk::ruma::OwnedEventId::try_from(text["event_id"].as_str().unwrap()).unwrap();
+    let picture_id = matrix_sdk::ruma::OwnedEventId::try_from(picture["event_id"].as_str().unwrap()).unwrap();
+
+    let gone = async |id: &matrix_sdk::ruma::OwnedEventId| {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            friend.sync_once(Default::default()).await.unwrap();
+            let event = theirs.event(id, None).await.unwrap();
+            let json: serde_json::Value = serde_json::from_str(event.raw().json().get()).unwrap();
+            if json["unsigned"]["redacted_because"].is_object() {
+                return;
+            }
+            assert!(tokio::time::Instant::now() < deadline, "never deleted");
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    };
+
+    // The friend opens the picture: everyone else has, so it goes.
+    theirs
+        .send_raw(VIEWED, json!({"m.relates_to": {"rel_type": "m.reference", "event_id": picture_id}}))
+        .await
+        .unwrap();
+    gone(&picture_id).await;
+
+    // Not due yet, the text stays; an hour on, it goes.
+    assert_eq!(disappearing::sweep(session.client(), now_ms()).await, 0);
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while disappearing::sweep(session.client(), now_ms() + hour + 60_000).await == 0 {
+        assert!(tokio::time::Instant::now() < deadline, "it was never noted to go");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    gone(&text_id).await;
+
+    // Opening theirs: kept as opened, and they're told.
+    let mut once = json!({"msgtype": "m.text", "body": "a secret"});
+    once[VIEW_ONCE] = true.into();
+    let theirs_once = theirs.send_raw("m.room.message", once).await.unwrap().response.event_id;
+    session.open_once(shared.as_str(), theirs_once.as_str()).await.unwrap();
+    assert!(session.opened_once().await.contains(&theirs_once.to_string()));
+    session.set_disappearing_timer(shared.as_str(), None).await.unwrap();
+}
+
 /// Replies in a thread we don't follow notify only when they mention us;
 /// in one we follow, all of them do, even in a channel set to mentions
 /// only. Replying or being mentioned in a thread follows it. Kept by the server's thread

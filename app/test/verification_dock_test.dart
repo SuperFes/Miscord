@@ -76,6 +76,7 @@ EventEntry _request({required String from, required String to, Duration ago = Du
   senderName: from == me ? 'Sam' : 'Kai',
   timestampMs: BigInt.from(DateTime.now().subtract(ago).millisecondsSinceEpoch),
   isOwn: from == me,
+  viewOnce: false,
   editable: false,
   canReply: true,
   highlighted: false,

@@ -8,6 +8,8 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import '../screen_security.dart';
+import '../disappearing.dart';
 import '../sensitive.dart';
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
 import '../blocking.dart';
@@ -108,7 +110,12 @@ class MessageActions {
     this.onEmote,
     this.editHistory,
     this.blurMedia = false,
+    this.roomId,
   });
+
+  /// The room's ID, where something needs it said: opening a view-once
+  /// message.
+  final String? roomId;
 
   /// Pictures and videos blurred till tapped: in a channel for adults, or
   /// a DM from someone you share no server with, if chosen.
@@ -1547,7 +1554,7 @@ class _Content extends StatelessWidget {
     final content = version ?? event.content;
     switch (content) {
       case EntryContent_Text(:final body, :final html, :final emote, :final notice, :final edited, :final emojiOnly):
-        final edit = !edited || version != null
+        final editMark = !edited || version != null
             ? null
             : switch (actions.editHistory) {
                 null => Text(context.l.edited, style: TextStyle(color: c.textFaint, fontSize: 11)),
@@ -1563,6 +1570,12 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               };
+        // When it disappears, beside "edited".
+        final gone = version == null ? event.expiresMs : null;
+        final timer = gone == null ? null : DisappearsMark(expiresMs: gone);
+        final edit = editMark != null && timer != null
+            ? Row(mainAxisSize: MainAxisSize.min, children: [editMark, const SizedBox(width: 4), timer])
+            : editMark ?? timer;
         if (emojiOnly) {
           return Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
@@ -1654,6 +1667,34 @@ class _Content extends StatelessWidget {
                 sent: event.sendState is SendState_Sent,
               )
             : null;
+        // Opens once, full screen, with nothing to save it by.
+        if (event.viewOnce && version == null && (kind == MediaKind.image || kind == MediaKind.video)) {
+          final opened = OpenedOnceScope.maybeOf(context);
+          final id = switch (event.id) {
+            ItemId_Event(:final field0) => field0,
+            _ => null,
+          };
+          return ViewOnceCard(
+            video: kind == MediaKind.video,
+            own: event.isOwn,
+            opened: id != null && (opened?.has(id) ?? false),
+            onOpen: id == null || opened == null || actions.roomId == null
+                ? null
+                : () => secureWhile(() async {
+                    unawaited(opened.open(actions.roomId!, id));
+                    if (kind == MediaKind.image && sourceJson != null) {
+                      final full = MediaScope.maybeOf(context)?.attachment(sourceJson, null);
+                      if (full != null) await showImageViewer(context, full, filename: filename);
+                    } else {
+                      await showDialog<void>(
+                        context: context,
+                        barrierColor: Colors.black87,
+                        builder: (_) => Center(child: mediaAttachment(content, sent: true)),
+                      );
+                    }
+                  }),
+          );
+        }
         var attachment = switch ((picture, alt)) {
           (final picture?, final alt?) => AltText(alt: alt, child: picture),
           (final picture?, null) => picture,
@@ -2353,13 +2394,13 @@ class ExternalGifView extends StatelessWidget {
 
 /// The full-size image over a dark backdrop, zoomable, with its name and
 /// buttons to open, save and close along the top. Tap outside to close.
-void showImageViewer(
+Future<void> showImageViewer(
   BuildContext context,
   Future<ImageProvider?> image, {
   required String filename,
   String? sourceJson,
 }) {
-  showDialog<void>(
+  return showDialog<void>(
     context: context,
     barrierColor: Colors.black87,
     builder: (dialog) {

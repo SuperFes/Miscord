@@ -12,6 +12,7 @@ TimelineEntry _msg(String body, {String? effect, Duration ago = Duration.zero}) 
     sender: '@a:x',
     timestampMs: BigInt.from(_now.subtract(ago).millisecondsSinceEpoch),
     isOwn: false,
+    viewOnce: false,
     editable: false,
     canReply: true,
     highlighted: false,

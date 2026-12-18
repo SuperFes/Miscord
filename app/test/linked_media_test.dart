@@ -11,6 +11,7 @@ EventEntry _message(String body) => EventEntry(
   sender: '@me:x',
   timestampMs: BigInt.zero,
   isOwn: true,
+  viewOnce: false,
   editable: true,
   canReply: true,
   highlighted: false,

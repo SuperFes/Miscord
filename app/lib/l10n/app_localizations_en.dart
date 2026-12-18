@@ -11278,4 +11278,93 @@ class LEn extends L {
   @override
   String get checkLinkedAccountsDetail =>
       'A ✓ on a profile\'s GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.';
+
+  @override
+  String get disappearingMessages => 'Disappearing messages';
+
+  @override
+  String get disappearingMessagesAbout =>
+      'New messages here are deleted for everyone this long after they\'re sent. Others\' apps, screenshots and copies can still keep them, and pictures stay on the server until its admin clears them.';
+
+  @override
+  String get disappearingOff => 'Off';
+
+  @override
+  String disappearingMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String disappearingHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String disappearingDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String disappearingWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String disappearsAt(String when) {
+    return 'Disappears $when';
+  }
+
+  @override
+  String messagesDisappearAfter(String after) {
+    return 'Messages here disappear after $after';
+  }
+
+  @override
+  String get viewOnce => 'View once';
+
+  @override
+  String get viewOnceAbout =>
+      'Opens once for each person, then goes. They can still take a screenshot or a photo of their screen.';
+
+  @override
+  String get viewOncePhoto => 'Photo · view once';
+
+  @override
+  String get viewOnceVideo => 'Video · view once';
+
+  @override
+  String get viewOncePhotoSent => 'You sent a view-once photo';
+
+  @override
+  String get viewOnceVideoSent => 'You sent a view-once video';
+
+  @override
+  String get viewOnceOpened => 'Opened';
+
+  @override
+  String get coreNotATimer => 'That isn\'t one of the timers.';
 }

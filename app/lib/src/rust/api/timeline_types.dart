@@ -298,6 +298,12 @@ class EventEntry {
   /// A bot's buttons, menus and forms (MSC4139), as its latest edit has them.
   final BotPrompts? prompts;
 
+  /// When it disappears, milliseconds since the epoch.
+  final BigInt? expiresMs;
+
+  /// A picture or video that opens once.
+  final bool viewOnce;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -322,6 +328,8 @@ class EventEntry {
     required this.playing,
     this.lang,
     this.prompts,
+    this.expiresMs,
+    required this.viewOnce,
   });
 
   @override
@@ -348,7 +356,9 @@ class EventEntry {
       localTime.hashCode ^
       playing.hashCode ^
       lang.hashCode ^
-      prompts.hashCode;
+      prompts.hashCode ^
+      expiresMs.hashCode ^
+      viewOnce.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -377,7 +387,9 @@ class EventEntry {
           localTime == other.localTime &&
           playing == other.playing &&
           lang == other.lang &&
-          prompts == other.prompts;
+          prompts == other.prompts &&
+          expiresMs == other.expiresMs &&
+          viewOnce == other.viewOnce;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
@@ -1359,13 +1371,22 @@ class UploadOptions {
   /// A picture's description for those who can't see it.
   final String? altText;
 
-  const UploadOptions({required this.compress, this.video, this.altText});
+  /// A picture or video that opens once for each person.
+  final bool viewOnce;
+
+  const UploadOptions({
+    required this.compress,
+    this.video,
+    this.altText,
+    required this.viewOnce,
+  });
 
   static Future<UploadOptions> default_() =>
       RustLib.instance.api.crateApiTimelineTypesUploadOptionsDefault();
 
   @override
-  int get hashCode => compress.hashCode ^ video.hashCode ^ altText.hashCode;
+  int get hashCode =>
+      compress.hashCode ^ video.hashCode ^ altText.hashCode ^ viewOnce.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1374,7 +1395,8 @@ class UploadOptions {
           runtimeType == other.runtimeType &&
           compress == other.compress &&
           video == other.video &&
-          altText == other.altText;
+          altText == other.altText &&
+          viewOnce == other.viewOnce;
 }
 
 /// A video's size and length, and a frame from it to show before it plays.

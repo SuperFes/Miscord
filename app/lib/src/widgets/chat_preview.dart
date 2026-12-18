@@ -97,6 +97,7 @@ class _ChatPreviewState extends State<ChatPreview> {
     senderName: name,
     timestampMs: BigInt.from(clock().subtract(Duration(minutes: minutesAgo)).millisecondsSinceEpoch),
     isOwn: false,
+    viewOnce: false,
     editable: false,
     canReply: false,
     highlighted: false,

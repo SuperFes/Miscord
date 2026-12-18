@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../disappearing.dart';
 import '../sensitive.dart';
 import '../blocking.dart';
 import '../followed_threads.dart';
@@ -400,7 +401,22 @@ class _RoomViewState extends State<RoomView> {
     _loadMembers(roomId);
     _loadPacks(roomId);
     unawaited(_loadUpgrade(roomId));
+    unawaited(_loadTimer(roomId));
     await _openTimeline();
+  }
+
+  /// The room's disappearing-messages timer, said above the message box.
+  int _timer = 0;
+
+  Future<void> _loadTimer(String roomId) async {
+    setState(() => _timer = 0);
+    if (widget._activity) return;
+    try {
+      final ms = (await widget.client.disappearingTimer(roomId: roomId))?.toInt() ?? 0;
+      if (mounted && widget.roomId == roomId) setState(() => _timer = ms);
+    } catch (e) {
+      debugPrint('disappearing timer of $roomId: $e');
+    }
   }
 
   /// Opens the live timeline, or with [around] the room's history around
@@ -1329,6 +1345,23 @@ class _RoomViewState extends State<RoomView> {
                                   client: widget.client,
                                   roomId: widget.roomId,
                                 ),
+                                if (_timer > 0)
+                                  Padding(
+                                    key: const ValueKey('disappearing-hint'),
+                                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.timer_outlined, size: 14, color: context.colors.textMuted),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            context.l.messagesDisappearAfter(disappearingLabel(context, _timer)),
+                                            style: TextStyle(color: context.colors.textMuted, fontSize: 12),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 Composer(
                                   key: ValueKey(widget.roomId),
                                   controller: controller,

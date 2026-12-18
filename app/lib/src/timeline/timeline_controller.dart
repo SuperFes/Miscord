@@ -525,7 +525,7 @@ class TimelineController extends ChangeNotifier {
   ) async {
     final compress = await compressPictures();
     for (final file in files) {
-      final options = UploadOptions(compress: compress, altText: file.altText);
+      final options = UploadOptions(compress: compress, altText: file.altText, viewOnce: file.viewOnce);
       try {
         final path = file.path;
         if (path != null) {

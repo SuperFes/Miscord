@@ -883,6 +883,7 @@ class _FormattedClient extends FakeClient {
               DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, 18, 5).millisecondsSinceEpoch,
             ),
             isOwn: false,
+            viewOnce: false,
             editable: false,
             canReply: true,
             highlighted: false,

@@ -16,6 +16,7 @@ EventEntry _joined(String id, String sender, String name, {bool own = false}) =>
   senderName: name,
   timestampMs: BigInt.from(_joinedAt),
   isOwn: own,
+  viewOnce: false,
   editable: false,
   canReply: false,
   highlighted: false,

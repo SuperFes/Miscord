@@ -584,7 +584,7 @@ Home's Unreads (0.21) grown into a place to catch up.
 
 Picked with the user on 2026-12-18:
 
-- [ ] **Disappearing and view-once media** (section 7): a timer per
+- [x] **Disappearing and view-once media** (section 7): a timer per
       channel after which messages go, or a picture or video that opens
       once, in MSC2228's and MSC4425's fields; said plainly that another
       app may keep a copy
@@ -2663,7 +2663,7 @@ the same thing. Within each group, the most wanted first.
       message comes in, sent in Element's message types and set off by the
       same emoji (🎉), so they cross between the two; off with Reduce
       motion or its own switch in Appearance
-- [ ] **Disappearing and view-once media** [C]: a timer per room, or a
+- [x] **Disappearing and view-once media** [C]: a timer per room, or a
       picture that opens once (Signal, WhatsApp, Telegram), in MSC2228's
       and MSC4425's fields. Said plainly that another app may keep it
 - [x] **Drafts on every device** [C] (0.36): an unsent message follows you, in

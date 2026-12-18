@@ -9,6 +9,7 @@ TimelineEntry _msg(String id, {String sender = '@a:x', int minute = 0, ReplyPrev
         sender: sender,
         timestampMs: BigInt.from(minute * 60 * 1000),
         isOwn: false,
+        viewOnce: false,
         editable: false,
         canReply: true,
         highlighted: false,

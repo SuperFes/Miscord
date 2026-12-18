@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
+import '../disappearing.dart';
 import '../errors.dart';
 import '../links.dart';
 import '../widgets/server_events.dart' show EventAnnouncementCard;
@@ -211,6 +213,26 @@ class MessageList extends StatefulWidget {
 }
 
 class _MessageListState extends State<MessageList> {
+  /// Due when the next disappearing message goes, to take it away then.
+  Timer? _goneTimer;
+  DateTime? _goneAt;
+
+  void _lookAgainWhenGone(List<TimelineEntry> entries) {
+    final next = nextGone([
+      for (final e in entries)
+        if (e case TimelineEntry_Event(:final field0)) field0.expiresMs,
+    ]);
+    if (next == null) return;
+    final at = clock().add(next);
+    if (_goneTimer?.isActive == true && _goneAt != null && !_goneAt!.isAfter(at)) return;
+    _goneTimer?.cancel();
+    _goneAt = at;
+    // A second late, so it's surely gone by then.
+    _goneTimer = Timer(next + const Duration(seconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   final _scroll = ScrollController();
   final _viewport = GlobalKey();
   Timer? _readTimer;
@@ -294,6 +316,7 @@ class _MessageListState extends State<MessageList> {
     _carryOn();
     _lifecycle.dispose();
     _readTimer?.cancel();
+    _goneTimer?.cancel();
     _superTimer?.cancel();
     _flashTimer?.cancel();
     _c.removeListener(_onChange);
@@ -782,6 +805,7 @@ class _MessageListState extends State<MessageList> {
             later.client.endAnonymousPoll(roomId: later.roomId, eventId: eventId, counter: counter),
       ),
     },
+    roomId: _c.later?.roomId,
     checklists: switch (_c.later) {
       null => null,
       final later => checklistActions(later.client, later.roomId),
@@ -854,7 +878,13 @@ class _MessageListState extends State<MessageList> {
         final entries = _c.entries;
         final marks = widget.oneToOne ? dmMarks(entries) : null;
         // The room's activity is in its own panel, not among what's said.
-        final hidden = widget.inThread ? const <int>{} : hiddenFromConversation(entries);
+        final hidden = {
+          ...widget.inThread ? const <int>{} : hiddenFromConversation(entries),
+          // Disappeared, whether or not its sender has deleted it yet.
+          for (final (i, e) in entries.indexed)
+            if (e case TimelineEntry_Event(:final field0) when isGone(field0.expiresMs)) i,
+        };
+        _lookAgainWhenGone(entries);
         final list = ListView.builder(
           key: _viewport,
           controller: _scroll,

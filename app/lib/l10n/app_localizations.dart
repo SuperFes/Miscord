@@ -18003,6 +18003,108 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A ✓ on a profile\'s GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.'**
   String get checkLinkedAccountsDetail;
+
+  /// Channel setting label. In lib/src/screens/room_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing messages'**
+  String get disappearingMessages;
+
+  /// Under the channel's disappearing messages setting.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages here are deleted for everyone this long after they\'re sent. Others\' apps, screenshots and copies can still keep them, and pictures stay on the server until its admin clears them.'**
+  String get disappearingMessagesAbout;
+
+  /// Disappearing messages timer: none.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get disappearingOff;
+
+  /// Disappearing messages timer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String disappearingMinutes(int count);
+
+  /// Disappearing messages timer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String disappearingHours(int count);
+
+  /// Disappearing messages timer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String disappearingDays(int count);
+
+  /// Disappearing messages timer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String disappearingWeeks(int count);
+
+  /// Tooltip on a disappearing message's timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears {when}'**
+  String disappearsAt(String when);
+
+  /// Above the message box in a channel with a timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages here disappear after {after}'**
+  String messagesDisappearAfter(String after);
+
+  /// Upload preview toggle: the picture or video opens once for each person.
+  ///
+  /// In en, this message translates to:
+  /// **'View once'**
+  String get viewOnce;
+
+  /// Tooltip on the view-once toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens once for each person, then goes. They can still take a screenshot or a photo of their screen.'**
+  String get viewOnceAbout;
+
+  /// A view-once picture not yet opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo · view once'**
+  String get viewOncePhoto;
+
+  /// A view-once video not yet opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Video · view once'**
+  String get viewOnceVideo;
+
+  /// Our own view-once picture.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a view-once photo'**
+  String get viewOncePhotoSent;
+
+  /// Our own view-once video.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a view-once video'**
+  String get viewOnceVideoSent;
+
+  /// A view-once picture or video already opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get viewOnceOpened;
+
+  /// Error from the core.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t one of the timers.'**
+  String get coreNotATimer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

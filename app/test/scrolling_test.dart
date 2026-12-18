@@ -21,6 +21,7 @@ TimelineEntry _message(int i) => TimelineEntry.event(
     senderAvatar: null,
     timestampMs: BigInt.from(1700000000000 + i * 60000),
     isOwn: false,
+    viewOnce: false,
     editable: false,
     canReply: true,
     highlighted: false,

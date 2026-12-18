@@ -465,6 +465,7 @@ TimelineEntry _msg(
     senderAvatar: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
     timestampMs: BigInt.from(_base + minutes * 60000),
     isOwn: sender == me,
+    viewOnce: false,
     editable: sender == me,
     canReply: true,
     highlighted: highlighted,

@@ -402,6 +402,11 @@ pub struct EventEntry {
     pub lang: Option<String>,
     /// A bot's buttons, menus and forms (MSC4139), as the latest edit has them.
     pub prompts: Option<crate::prompts::Prompts>,
+    /// When it disappears, milliseconds since the epoch; see
+    /// [`crate::disappearing`].
+    pub expires_ms: Option<u64>,
+    /// A picture or video that opens once.
+    pub view_once: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -749,6 +754,7 @@ fn with_alt(mut content: EntryContent, event: &EventTimelineItem) -> EntryConten
 }
 
 fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
+    let gone = disappearing(event);
     let (sender_name, sender_avatar) = profile(event.sender_profile());
     let msg_like = event.content().as_msglike();
     let who = display_name(event.sender(), sender_name.as_deref());
@@ -830,6 +836,8 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         local_time: sender_local_time(event),
         playing: sender_playing(event),
         lang: message_lang(event),
+        expires_ms: gone.0,
+        view_once: gone.1,
         prompts: prompts(event).map(|p| p.for_user(me.as_str())),
     }
 }
@@ -880,6 +888,18 @@ fn sender_playing(event: &EventTimelineItem) -> Vec<crate::activity::Activity> {
     raw.deserialize_as::<serde_json::Value>()
         .map(|json| crate::activity::on_message(&json["content"]))
         .unwrap_or_default()
+}
+
+/// When a message goes, and whether it opens once; see
+/// [`crate::disappearing`].
+fn disappearing(event: &EventTimelineItem) -> (Option<u64>, bool) {
+    let Some(raw) = event.original_json() else { return (None, false) };
+    let text = raw.json().get();
+    if !text.contains(crate::disappearing::AFTER) && !text.contains(crate::disappearing::VIEW_ONCE) {
+        return (None, false);
+    }
+    let Ok(json) = raw.deserialize_as::<serde_json::Value>() else { return (None, false) };
+    (crate::disappearing::expires(&json["content"]), crate::disappearing::is_view_once(&json["content"]))
 }
 
 /// The language the sender's device found the message in as it was sent.
@@ -1236,6 +1256,9 @@ pub struct UploadOptions {
     pub video: Option<VideoDetails>,
     /// A picture's description for those who can't see it.
     pub alt_text: Option<String>,
+    /// A picture or video that opens once for each person; see
+    /// [`crate::disappearing`].
+    pub view_once: bool,
 }
 
 /// A video's size and length, and a frame from it to show before it plays.
@@ -1378,6 +1401,8 @@ pub struct RoomTimeline {
     activity: Option<Arc<crate::activity::ActivityHub>>,
     /// Told of messages sent before we joined, to ask for their keys.
     history: Option<Arc<crate::history_share::HistoryShare>>,
+    /// Our state that sync doesn't bring: the room's disappearing timer.
+    room_state: Arc<crate::room_state::RoomState>,
 }
 
 /// A message's versions, with the latest edit they were found with.
@@ -1508,6 +1533,7 @@ impl RoomTimeline {
             own_status: Default::default(),
             activity: None,
             history: None,
+            room_state: Default::default(),
         })
     }
 
@@ -1531,6 +1557,11 @@ impl RoomTimeline {
     }
 
     /// Messages sent before we joined are asked for from who was there.
+    pub fn with_room_state(mut self, state: Arc<crate::room_state::RoomState>) -> Self {
+        self.room_state = state;
+        self
+    }
+
     pub fn with_history(mut self, history: Arc<crate::history_share::HistoryShare>) -> Self {
         self.history = Some(history);
         self
@@ -1690,7 +1721,7 @@ impl RoomTimeline {
     /// messages, our local time while we show our time zone, and the
     /// language of `text` (what's typed) when it can be told.
     async fn extras(&self, silent: bool, text: Option<&str>) -> serde_json::Map<String, serde_json::Value> {
-        let mut extra = serde_json::Map::new();
+        let mut extra = self.disappearing(false).await;
         if silent {
             extra.insert(crate::compose::SILENT.to_owned(), serde_json::Value::Bool(true));
         }
@@ -1716,6 +1747,13 @@ impl RoomTimeline {
             }
         }
         extra
+    }
+
+    /// When what's sent now goes, by the room's timer, and whether it's
+    /// `view_once`; see [`crate::disappearing`].
+    async fn disappearing(&self, view_once: bool) -> serde_json::Map<String, serde_json::Value> {
+        let timer = crate::disappearing::timer(&self.room_state, self.timeline.room()).await;
+        crate::disappearing::fields(timer, view_once, crate::calls::now_ms())
     }
 
     /// Sends `content` with our own fields ([`Self::extras`]), its relations
@@ -1878,7 +1916,14 @@ impl RoomTimeline {
             caption,
             mentions,
             in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
-            extra_content: alt.map(|alt| serde_json::Map::from_iter([(ALT_TEXT.to_owned(), alt_text_content(alt))])),
+            extra_content: {
+                let view_once = options.view_once && matches!(mime.type_(), mime::IMAGE | mime::VIDEO);
+                let mut extra = self.disappearing(view_once).await;
+                if let Some(alt) = alt {
+                    extra.insert(ALT_TEXT.to_owned(), alt_text_content(alt));
+                }
+                (!extra.is_empty()).then_some(extra)
+            },
             ..Default::default()
         };
         self.timeline
@@ -1901,6 +1946,7 @@ impl RoomTimeline {
                 waveform: Some(clip.waveform),
             })),
             in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
+            extra_content: Some(self.disappearing(false).await).filter(|e| !e.is_empty()),
             ..Default::default()
         };
         let mime: mime::Mime = "audio/ogg".parse().map_err(|_| Error::Media("audio/ogg".into()))?;

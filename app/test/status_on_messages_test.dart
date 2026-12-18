@@ -28,6 +28,7 @@ EventEntry _message({UserStatus? status, List<PlayingNow> playing = const []}) =
   senderName: 'Brother',
   timestampMs: BigInt.zero,
   isOwn: false,
+  viewOnce: false,
   editable: false,
   canReply: true,
   highlighted: false,
