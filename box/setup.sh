@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS \
     BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
@@ -47,6 +47,8 @@ case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2;
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
 case "$CALENDAR" in true | false) ;; *) echo "CALENDAR must be true or false" >&2; exit 1 ;; esac
 case "$PROFILE_LOOKUP" in rooms | anyone) ;; *) echo "PROFILE_LOOKUP must be rooms or anyone" >&2; exit 1 ;; esac
+case "$LINK_PREVIEWS" in true | false) ;; *) echo "LINK_PREVIEWS must be true or false" >&2; exit 1 ;; esac
+case "$POLL_NOTIFICATIONS" in true | false) ;; *) echo "POLL_NOTIFICATIONS must be true or false" >&2; exit 1 ;; esac
 # Chat apps bridged in, each person signing in to their own from Miscord.
 BRIDGES=$(printf '%s' "$BRIDGES" | tr -d ' ' | tr 'A-Z' 'a-z')
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
@@ -209,7 +211,8 @@ max_upload_size: 100M
 # picture, so the site sees the server, not the reader. Never addresses
 # inside the box or on its network, so a link can't make the server probe
 # them. Miscord doesn't ask in encrypted channels unless the reader chose to.
-url_preview_enabled: true
+# LINK_PREVIEWS=false turns it off.
+url_preview_enabled: $LINK_PREVIEWS
 url_preview_ip_range_blacklist:
   - "127.0.0.0/8"
   - "10.0.0.0/8"
@@ -266,6 +269,7 @@ experimental_features:
   msc4306_enabled: true   # thread subscriptions
   msc3881_enabled: true   # a session's pusher switched off remotely
   msc4133_enabled: true   # custom profile fields
+  msc3381_polls_enabled: $POLL_NOTIFICATIONS  # polls notify (MSC3930's push rules)
   msc4502_enabled: true   # the JWT service's membership checks
   msc4512_enabled: true   # requests proxied to the JWT service
   msc3814_enabled: true   # dehydrated devices: keys kept while every session is off
