@@ -891,6 +891,88 @@ pub struct UserCard {
     pub utc_offset_minutes: Option<i32>,
     /// What they're playing, a game first, up to when it's known to count.
     pub playing: Vec<PlayingNow>,
+    /// Their accounts elsewhere, in their order.
+    pub links: Vec<LinkedAccount>,
+}
+
+/// An account elsewhere on a profile.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedAccount {
+    pub kind: LinkedAccountKind,
+    /// The account's page, `https://`.
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkedAccountKind {
+    Steam,
+    Twitch,
+    Youtube,
+    Github,
+    Mastodon,
+    Bluesky,
+    Website,
+}
+
+/// Whether a linked account says it's theirs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkCheck {
+    LinksBack,
+    DoesNot,
+    /// The site can't be asked (Twitch, YouTube), or didn't answer.
+    CantTell,
+}
+
+impl From<miscord_core::linked_accounts::Check> for LinkCheck {
+    fn from(c: miscord_core::linked_accounts::Check) -> Self {
+        use miscord_core::linked_accounts::Check;
+        match c {
+            Check::LinksBack => Self::LinksBack,
+            Check::DoesNot => Self::DoesNot,
+            Check::CantTell => Self::CantTell,
+        }
+    }
+}
+
+impl From<miscord_core::linked_accounts::Kind> for LinkedAccountKind {
+    fn from(k: miscord_core::linked_accounts::Kind) -> Self {
+        use miscord_core::linked_accounts::Kind;
+        match k {
+            Kind::Steam => Self::Steam,
+            Kind::Twitch => Self::Twitch,
+            Kind::Youtube => Self::Youtube,
+            Kind::Github => Self::Github,
+            Kind::Mastodon => Self::Mastodon,
+            Kind::Bluesky => Self::Bluesky,
+            Kind::Website => Self::Website,
+        }
+    }
+}
+
+impl From<LinkedAccountKind> for miscord_core::linked_accounts::Kind {
+    fn from(k: LinkedAccountKind) -> Self {
+        match k {
+            LinkedAccountKind::Steam => Self::Steam,
+            LinkedAccountKind::Twitch => Self::Twitch,
+            LinkedAccountKind::Youtube => Self::Youtube,
+            LinkedAccountKind::Github => Self::Github,
+            LinkedAccountKind::Mastodon => Self::Mastodon,
+            LinkedAccountKind::Bluesky => Self::Bluesky,
+            LinkedAccountKind::Website => Self::Website,
+        }
+    }
+}
+
+impl From<miscord_core::linked_accounts::Link> for LinkedAccount {
+    fn from(l: miscord_core::linked_accounts::Link) -> Self {
+        Self { kind: l.kind.into(), url: l.url }
+    }
+}
+
+impl From<LinkedAccount> for miscord_core::linked_accounts::Link {
+    fn from(l: LinkedAccount) -> Self {
+        Self { kind: l.kind.into(), url: l.url }
+    }
 }
 
 /// Something someone's playing, as their rich presence says (MSC4544).
@@ -972,6 +1054,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
                 .into_iter()
                 .map(|a| PlayingNow { until: c.activity_until, ..a.into() })
                 .collect(),
+            links: c.links.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -1027,6 +1110,8 @@ pub enum ProfileEdit {
     Status(Option<UserStatus>),
     /// Shows this device's time zone on our profile, kept up to date, or not.
     ShareTimeZone(bool),
+    /// Our accounts elsewhere, in order; each tidied as it's kept.
+    Links(Vec<LinkedAccount>),
 }
 
 impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
@@ -1046,6 +1131,7 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
                 Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }))
             }
             ProfileEdit::ShareTimeZone(on) => Self::ShareTimeZone(on),
+            ProfileEdit::Links(links) => Self::Links(links.into_iter().map(Into::into).collect()),
         }
     }
 }

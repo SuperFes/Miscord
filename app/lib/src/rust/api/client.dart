@@ -92,6 +92,26 @@ void setLogDir({required String dir}) =>
 void logApp({required String line}) =>
     RustLib.instance.api.crateApiClientLogApp(line: line);
 
+/// A linked account from what was typed (a name, a handle or its page's
+/// address), as it would be kept; an error says what's wrong with it.
+LinkedAccount tidyLinkedAccount({
+  required LinkedAccountKind kind,
+  required String typed,
+}) => RustLib.instance.api.crateApiClientTidyLinkedAccount(
+  kind: kind,
+  typed: typed,
+);
+
+/// Asks a linked account's site, from this device, whether it says it's
+/// `user_id`'s.
+Future<LinkCheck> checkLinkedAccount({
+  required LinkedAccount account,
+  required String userId,
+}) => RustLib.instance.api.crateApiClientCheckLinkedAccount(
+  account: account,
+  userId: userId,
+);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
   /// Accept a friend request that came as an invite.

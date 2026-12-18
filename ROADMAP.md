@@ -614,9 +614,14 @@ without them):
       its own length (a third of the time, about 170 MB at most instead of
       300). Kept in the store by the file. Not yet tried on a phone. The
       box's Whisper isn't needed for now
-- [ ] **Linked accounts on profiles** (section 7, added 2026-12-18): Steam,
+- [x] **Linked accounts on profiles** (section 7, added 2026-12-18): Steam,
       Twitch, GitHub, Mastodon, a website on the profile card, in Matrix
-      1.16's profile fields, with a ✓ when the other side links back
+      1.16's profile fields, with a ✓ when the other side links back.
+      Done as "Connections" (Discord's word; "linked accounts" is already
+      our Matrix accounts linked together): `com.miscord.links`, as no
+      proposal has a field; YouTube and Bluesky too; the ✓ asked by the
+      viewer's device (Privacy → Check connections). Twitch and YouTube
+      never get one
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
 
 Next time (0.42, the user, 2026-12-18): **disappearing and view-once
@@ -2745,7 +2750,7 @@ config in room state), which a Miscord homeserver would ship.
       GitHub's 60 an hour run out; a switch in Settings → Privacy
   - [ ] CI checks on pull requests (another request per card), and
         self-hosted GitLab and Forgejo (which hosts to trust?)
-- [ ] **Linked accounts on profiles** [C]: GitHub, Steam, Mastodon, Twitch,
+- [x] **Linked accounts on profiles** [C] (0.41, as Connections): GitHub, Steam, Mastodon, Twitch,
       a website, in MSC4133 profile fields (Matrix 1.16); a ✓ when the
       other side links back (the MXID in a gist, bio or `rel=me`)
 - [x] **Rich presence, "Playing…"** [C]: MSC4544 (other clients already

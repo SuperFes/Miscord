@@ -48,7 +48,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -243776528;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1095703600;
 
 // Section: executor
 
@@ -28332,6 +28332,46 @@ fn wire__crate__api__screen__capture_screen_impl(
         },
     )
 }
+fn wire__crate__api__client__check_linked_account_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "check_linked_account",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_account = <crate::api::types::LinkedAccount>::sse_decode(&mut deserializer);
+            let api_user_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(
+                            crate::api::client::check_linked_account(api_account, api_user_id)
+                                .await,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__net__check_proxy_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -30435,6 +30475,39 @@ fn wire__crate__api__desktop__tell_desktop_impl(
                 })?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__client__tidy_linked_account_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tidy_linked_account",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind = <crate::api::types::LinkedAccountKind>::sse_decode(&mut deserializer);
+            let api_typed = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::client::tidy_linked_account(api_kind, api_typed)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -33830,6 +33903,19 @@ impl SseDecode for crate::api::lfg::LfgRoster {
     }
 }
 
+impl SseDecode for crate::api::types::LinkCheck {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::LinkCheck::LinksBack,
+            1 => crate::api::types::LinkCheck::DoesNot,
+            2 => crate::api::types::LinkCheck::CantTell,
+            _ => unreachable!("Invalid variant for LinkCheck: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::LinkPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -33884,6 +33970,35 @@ impl SseDecode for crate::api::auth::LinkStep {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::types::LinkedAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::types::LinkedAccountKind>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        return crate::api::types::LinkedAccount {
+            kind: var_kind,
+            url: var_url,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::LinkedAccountKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::LinkedAccountKind::Steam,
+            1 => crate::api::types::LinkedAccountKind::Twitch,
+            2 => crate::api::types::LinkedAccountKind::Youtube,
+            3 => crate::api::types::LinkedAccountKind::Github,
+            4 => crate::api::types::LinkedAccountKind::Mastodon,
+            5 => crate::api::types::LinkedAccountKind::Bluesky,
+            6 => crate::api::types::LinkedAccountKind::Website,
+            _ => unreachable!("Invalid variant for LinkedAccountKind: {}", inner),
+        };
     }
 }
 
@@ -34554,6 +34669,18 @@ impl SseDecode for Vec<crate::api::types::LinkPreview> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::LinkPreview>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::LinkedAccount> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::LinkedAccount>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -36926,6 +37053,11 @@ impl SseDecode for crate::api::types::ProfileEdit {
                 let mut var_field0 = <bool>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::ShareTimeZone(var_field0);
             }
+            11 => {
+                let mut var_field0 =
+                    <Vec<crate::api::types::LinkedAccount>>::sse_decode(deserializer);
+                return crate::api::types::ProfileEdit::Links(var_field0);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -38589,6 +38721,7 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_timeZone = <Option<String>>::sse_decode(deserializer);
         let mut var_utcOffsetMinutes = <Option<i32>>::sse_decode(deserializer);
         let mut var_playing = <Vec<crate::api::types::PlayingNow>>::sse_decode(deserializer);
+        let mut var_links = <Vec<crate::api::types::LinkedAccount>>::sse_decode(deserializer);
         return crate::api::types::UserCard {
             user_id: var_userId,
             display_name: var_displayName,
@@ -38608,6 +38741,7 @@ impl SseDecode for crate::api::types::UserCard {
             time_zone: var_timeZone,
             utc_offset_minutes: var_utcOffsetMinutes,
             playing: var_playing,
+            links: var_links,
         };
     }
 }
@@ -41239,92 +41373,95 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         479 => wire__crate__api__camera__cameras_impl(port, ptr, rust_vec_len, data_len),
-        482 => wire__crate__api__net__check_proxy_impl(port, ptr, rust_vec_len, data_len),
-        483 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
-        484 => wire__crate__api__desktop__desktop_settings_default_impl(
+        482 => {
+            wire__crate__api__client__check_linked_account_impl(port, ptr, rust_vec_len, data_len)
+        }
+        483 => wire__crate__api__net__check_proxy_impl(port, ptr, rust_vec_len, data_len),
+        484 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
+        485 => wire__crate__api__desktop__desktop_settings_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        485 => {
+        486 => {
             wire__crate__api__desktop__desktop_state_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        487 => wire__crate__api__client__discord_join_info_impl(port, ptr, rust_vec_len, data_len),
-        488 => {
+        488 => wire__crate__api__client__discord_join_info_impl(port, ptr, rust_vec_len, data_len),
+        489 => {
             wire__crate__api__timeline_types__draft_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        489 => wire__crate__api__pictures__drawable_picture_impl(port, ptr, rust_vec_len, data_len),
-        490 => wire__crate__api__pictures__encode_edited_picture_impl(
+        490 => wire__crate__api__pictures__drawable_picture_impl(port, ptr, rust_vec_len, data_len),
+        491 => wire__crate__api__pictures__encode_edited_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        491 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        492 => {
+        492 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        493 => {
             wire__crate__api__spelling__grammar_available_impl(port, ptr, rust_vec_len, data_len)
         }
-        494 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        497 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        498 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        499 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        501 => {
+        495 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        498 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        499 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        500 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        502 => {
             wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        502 => wire__crate__api__account_export__open_account_export_impl(
+        503 => wire__crate__api__account_export__open_account_export_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        503 => wire__crate__api__pictures__picture_web_copy_impl(port, ptr, rust_vec_len, data_len),
-        505 => wire__crate__api__net__proxy_relay_impl(port, ptr, rust_vec_len, data_len),
-        506 => wire__crate__api__timeline__read_pack_file_impl(port, ptr, rust_vec_len, data_len),
-        507 => wire__crate__api__net__read_proxy_impl(port, ptr, rust_vec_len, data_len),
-        508 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        509 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        510 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        511 => wire__crate__api__timeline_types__role_mention_default_impl(
+        504 => wire__crate__api__pictures__picture_web_copy_impl(port, ptr, rust_vec_len, data_len),
+        506 => wire__crate__api__net__proxy_relay_impl(port, ptr, rust_vec_len, data_len),
+        507 => wire__crate__api__timeline__read_pack_file_impl(port, ptr, rust_vec_len, data_len),
+        508 => wire__crate__api__net__read_proxy_impl(port, ptr, rust_vec_len, data_len),
+        509 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        510 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        511 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        512 => wire__crate__api__timeline_types__role_mention_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        512 => wire__crate__api__activity__running_programs_impl(port, ptr, rust_vec_len, data_len),
-        513 => {
+        513 => wire__crate__api__activity__running_programs_impl(port, ptr, rust_vec_len, data_len),
+        514 => {
             wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        514 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        515 => {
+        515 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        516 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        517 => {
+        518 => {
             wire__crate__api__camera__set_camera_background_impl(port, ptr, rust_vec_len, data_len)
         }
-        524 => wire__crate__api__net__set_proxy_impl(port, ptr, rust_vec_len, data_len),
-        526 => {
+        525 => wire__crate__api__net__set_proxy_impl(port, ptr, rust_vec_len, data_len),
+        527 => {
             wire__crate__api__screen__share_source_picture_impl(port, ptr, rust_vec_len, data_len)
         }
-        527 => wire__crate__api__screen__share_sources_impl(port, ptr, rust_vec_len, data_len),
-        530 => wire__crate__api__types__site_keys_default_impl(port, ptr, rust_vec_len, data_len),
-        531 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
-        532 => {
+        528 => wire__crate__api__screen__share_sources_impl(port, ptr, rust_vec_len, data_len),
+        531 => wire__crate__api__types__site_keys_default_impl(port, ptr, rust_vec_len, data_len),
+        532 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
+        533 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        533 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
-        534 => wire__crate__api__desktop__start_desktop_impl(port, ptr, rust_vec_len, data_len),
-        535 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        536 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        537 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        542 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        543 => wire__crate__api__timeline_types__upload_options_default_impl(
+        534 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
+        535 => wire__crate__api__desktop__start_desktop_impl(port, ptr, rust_vec_len, data_len),
+        536 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        537 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        538 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        544 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        545 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        544 => wire__crate__api__timeline_types__video_details_default_impl(
+        546 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -41672,26 +41809,27 @@ fn pde_ffi_dispatcher_sync_impl(
         478 => wire__crate__api__camera__camera_backgrounds_impl(ptr, rust_vec_len, data_len),
         480 => wire__crate__api__voice_messages__can_record_voice_impl(ptr, rust_vec_len, data_len),
         481 => wire__crate__api__screen__capture_screen_impl(ptr, rust_vec_len, data_len),
-        486 => wire__crate__api__workflows__device_time_zone_impl(ptr, rust_vec_len, data_len),
-        493 => wire__crate__api__identity__identity_public_of_impl(ptr, rust_vec_len, data_len),
-        495 => wire__crate__api__client__log_app_impl(ptr, rust_vec_len, data_len),
-        496 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
-        500 => wire__crate__api__identity__new_identity_key_impl(ptr, rust_vec_len, data_len),
-        504 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
-        516 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        518 => wire__crate__api__desktop__set_desktop_media_impl(ptr, rust_vec_len, data_len),
-        519 => wire__crate__api__desktop__set_desktop_rooms_impl(ptr, rust_vec_len, data_len),
-        520 => wire__crate__api__desktop__set_desktop_settings_impl(ptr, rust_vec_len, data_len),
-        521 => wire__crate__api__desktop__set_desktop_state_impl(ptr, rust_vec_len, data_len),
-        522 => wire__crate__api__screen__set_go_live_impl(ptr, rust_vec_len, data_len),
-        523 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
-        525 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
-        528 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
-        529 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
-        538 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
-        539 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
-        540 => wire__crate__api__desktop__stop_desktop_impl(ptr, rust_vec_len, data_len),
-        541 => wire__crate__api__desktop__tell_desktop_impl(ptr, rust_vec_len, data_len),
+        487 => wire__crate__api__workflows__device_time_zone_impl(ptr, rust_vec_len, data_len),
+        494 => wire__crate__api__identity__identity_public_of_impl(ptr, rust_vec_len, data_len),
+        496 => wire__crate__api__client__log_app_impl(ptr, rust_vec_len, data_len),
+        497 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
+        501 => wire__crate__api__identity__new_identity_key_impl(ptr, rust_vec_len, data_len),
+        505 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
+        517 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        519 => wire__crate__api__desktop__set_desktop_media_impl(ptr, rust_vec_len, data_len),
+        520 => wire__crate__api__desktop__set_desktop_rooms_impl(ptr, rust_vec_len, data_len),
+        521 => wire__crate__api__desktop__set_desktop_settings_impl(ptr, rust_vec_len, data_len),
+        522 => wire__crate__api__desktop__set_desktop_state_impl(ptr, rust_vec_len, data_len),
+        523 => wire__crate__api__screen__set_go_live_impl(ptr, rust_vec_len, data_len),
+        524 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
+        526 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        529 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
+        530 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
+        539 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
+        540 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
+        541 => wire__crate__api__desktop__stop_desktop_impl(ptr, rust_vec_len, data_len),
+        542 => wire__crate__api__desktop__tell_desktop_impl(ptr, rust_vec_len, data_len),
+        543 => wire__crate__api__client__tidy_linked_account_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -44976,6 +45114,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::lfg::LfgRoster> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::LinkCheck {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::LinksBack => 0.into_dart(),
+            Self::DoesNot => 1.into_dart(),
+            Self::CantTell => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::LinkCheck {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LinkCheck>
+    for crate::api::types::LinkCheck
+{
+    fn into_into_dart(self) -> crate::api::types::LinkCheck {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::LinkPreview {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -45027,6 +45184,53 @@ impl flutter_rust_bridge::IntoDart for crate::api::auth::LinkStep {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::auth::LinkStep {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::auth::LinkStep> for crate::api::auth::LinkStep {
     fn into_into_dart(self) -> crate::api::auth::LinkStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::LinkedAccount {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::LinkedAccount
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LinkedAccount>
+    for crate::api::types::LinkedAccount
+{
+    fn into_into_dart(self) -> crate::api::types::LinkedAccount {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::LinkedAccountKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Steam => 0.into_dart(),
+            Self::Twitch => 1.into_dart(),
+            Self::Youtube => 2.into_dart(),
+            Self::Github => 3.into_dart(),
+            Self::Mastodon => 4.into_dart(),
+            Self::Bluesky => 5.into_dart(),
+            Self::Website => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::LinkedAccountKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::LinkedAccountKind>
+    for crate::api::types::LinkedAccountKind
+{
+    fn into_into_dart(self) -> crate::api::types::LinkedAccountKind {
         self
     }
 }
@@ -46078,6 +46282,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ProfileEdit {
             }
             crate::api::types::ProfileEdit::ShareTimeZone(field0) => {
                 [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::ProfileEdit::Links(field0) => {
+                [11.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -48052,6 +48259,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.time_zone.into_into_dart().into_dart(),
             self.utc_offset_minutes.into_into_dart().into_dart(),
             self.playing.into_into_dart().into_dart(),
+            self.links.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -51109,6 +51317,23 @@ impl SseEncode for crate::api::lfg::LfgRoster {
     }
 }
 
+impl SseEncode for crate::api::types::LinkCheck {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::LinkCheck::LinksBack => 0,
+                crate::api::types::LinkCheck::DoesNot => 1,
+                crate::api::types::LinkCheck::CantTell => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::types::LinkPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -51149,6 +51374,35 @@ impl SseEncode for crate::api::auth::LinkStep {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::types::LinkedAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::types::LinkedAccountKind>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.url, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::LinkedAccountKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::LinkedAccountKind::Steam => 0,
+                crate::api::types::LinkedAccountKind::Twitch => 1,
+                crate::api::types::LinkedAccountKind::Youtube => 2,
+                crate::api::types::LinkedAccountKind::Github => 3,
+                crate::api::types::LinkedAccountKind::Mastodon => 4,
+                crate::api::types::LinkedAccountKind::Bluesky => 5,
+                crate::api::types::LinkedAccountKind::Website => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -51673,6 +51927,16 @@ impl SseEncode for Vec<crate::api::types::LinkPreview> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::LinkPreview>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::LinkedAccount> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::LinkedAccount>::sse_encode(item, serializer);
         }
     }
 }
@@ -53559,6 +53823,10 @@ impl SseEncode for crate::api::types::ProfileEdit {
                 <i32>::sse_encode(10, serializer);
                 <bool>::sse_encode(field0, serializer);
             }
+            crate::api::types::ProfileEdit::Links(field0) => {
+                <i32>::sse_encode(11, serializer);
+                <Vec<crate::api::types::LinkedAccount>>::sse_encode(field0, serializer);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -54811,6 +55079,7 @@ impl SseEncode for crate::api::types::UserCard {
         <Option<String>>::sse_encode(self.time_zone, serializer);
         <Option<i32>>::sse_encode(self.utc_offset_minutes, serializer);
         <Vec<crate::api::types::PlayingNow>>::sse_encode(self.playing, serializer);
+        <Vec<crate::api::types::LinkedAccount>>::sse_encode(self.links, serializer);
     }
 }
 

@@ -134,6 +134,7 @@ pub mod thread_follows;
 mod tokens;
 pub mod checklists;
 pub mod lfg;
+pub mod linked_accounts;
 pub mod game_servers;
 pub mod docs;
 pub mod forum;

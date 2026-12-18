@@ -107,6 +107,7 @@ import '../widgets/identity_warnings.dart' show VerifiedSessionsOnlyTile;
 import '../widgets/invite_rules.dart';
 import '../window_title.dart';
 import '../timeline/transcripts.dart';
+import '../connections.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -2035,6 +2036,16 @@ class _PrivacySectionState extends State<PrivacySection> {
             onChanged: (on) => setCodeCardsEnabled(on),
             title: title(context.l.cardsForLinksToCode),
             subtitle: detail(context.l.issuesPullRequestsCommitsAndLines),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: linkChecksEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setLinkChecksEnabled(on),
+            title: title(context.l.checkLinkedAccounts),
+            subtitle: detail(context.l.checkLinkedAccountsDetail),
           ),
         ),
         ValueListenableBuilder(

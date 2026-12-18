@@ -199,4 +199,4 @@ void main() {
 }
 
 UserCard _card(UserStatus status) =>
-    UserCard(playing: const [], userId: '@me:x', themeColors: const [], status: status);
+    UserCard(links: const [], playing: const [], userId: '@me:x', themeColors: const [], status: status);

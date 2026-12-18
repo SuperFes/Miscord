@@ -308,7 +308,7 @@ void main() {
     expect(opened, [Uri.parse('https://twitch.tv/someone')]);
 
     // Beside their name in a list, while it counts.
-    UserCard card(PlayingNow p) => UserCard(userId: '@kai:x', themeColors: const [], playing: [p]);
+    UserCard card(PlayingNow p) => UserCard(links: const [], userId: '@kai:x', themeColors: const [], playing: [p]);
     Widget mark(PlayingNow p) => _app(
       ProfileScope(
         store: ProfileStore.fixed([card(p)]),

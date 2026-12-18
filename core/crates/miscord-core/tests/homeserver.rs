@@ -956,6 +956,16 @@ async fn profile_card_fields_round_trip() {
     let gold = NameColor { on_dark: Some("#FFD866".into()), on_light: Some("#8a6100".into()) };
     session.edit_profile(ProfileEdit::NameColor(Some(gold))).await.unwrap();
     session.edit_profile(ProfileEdit::Nameplate(Some("tide".into()))).await.unwrap();
+    {
+        use miscord_core::linked_accounts::{Kind, Link};
+        let typed = vec![
+            Link { kind: Kind::Steam, url: "76561197960287930".into() },
+            Link { kind: Kind::Mastodon, url: "@kai@mastodon.social".into() },
+        ];
+        session.edit_profile(ProfileEdit::Links(typed)).await.unwrap();
+        let wrong = vec![Link { kind: Kind::Github, url: "https://gitlab.com/kai".into() }];
+        assert!(session.edit_profile(ProfileEdit::Links(wrong)).await.is_err());
+    }
     const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/avatar0.png");
     session.set_profile_image(ProfileImage::Banner, Some((PNG.to_vec(), "banner.png".into()))).await.unwrap();
     session.set_profile_image(ProfileImage::Avatar, Some((PNG.to_vec(), "me.png".into()))).await.unwrap();
@@ -975,6 +985,9 @@ async fn profile_card_fields_round_trip() {
     assert!(card.avatar_url.is_some());
     assert_eq!(card.name_color.and_then(|n| n.on_dark).as_deref(), Some("#ffd866"));
     assert_eq!(card.nameplate.as_deref(), Some("tide"));
+    // Linked accounts, tidied and in their order.
+    let links: Vec<_> = card.links.iter().map(|l| l.url.as_str()).collect();
+    assert_eq!(links, ["https://steamcommunity.com/profiles/76561197960287930", "https://mastodon.social/@kai"]);
 
     // Under the proposals' keys, where other clients look.
     let raw = me.account().fetch_user_profile().await.unwrap();
@@ -992,7 +1005,10 @@ async fn profile_card_fields_round_trip() {
     session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
     session.edit_profile(ProfileEdit::NameColor(None)).await.unwrap();
     session.edit_profile(ProfileEdit::Nameplate(None)).await.unwrap();
+    session.edit_profile(ProfileEdit::Links(Vec::new())).await.unwrap();
+    session.edit_profile(ProfileEdit::Links(Vec::new())).await.unwrap();
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
+    assert!(card.links.is_empty());
     assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
     assert_eq!((card.name_color, card.nameplate), (None, None));
 

@@ -46,6 +46,7 @@ class _ChatPreviewState extends State<ChatPreview> {
 
   final _profiles = ProfileStore.fixed([
     UserCard(
+      links: const [],
       playing: [],
       userId: _robin,
       displayName: 'Robin',
@@ -56,7 +57,7 @@ class _ChatPreviewState extends State<ChatPreview> {
         tag: ServerTag(text: 'GG', badge: 'game', colors: ['#5865f2', '#eb459e']),
       ),
     ),
-    UserCard(playing: [], userId: _ash, displayName: 'Ash', pronouns: 'she/her', themeColors: []),
+    UserCard(links: const [], playing: [], userId: _ash, displayName: 'Ash', pronouns: 'she/her', themeColors: []),
   ]);
 
   final _tags = UserTagStore(

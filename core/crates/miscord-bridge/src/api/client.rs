@@ -2383,3 +2383,21 @@ impl From<miscord_core::transcripts::Transcript> for Transcript {
         Self { text: t.text, language: t.language }
     }
 }
+
+/// A linked account from what was typed (a name, a handle or its page's
+/// address), as it would be kept; an error says what's wrong with it.
+#[frb(sync)]
+pub fn tidy_linked_account(kind: crate::api::types::LinkedAccountKind, typed: String) -> anyhow::Result<crate::api::types::LinkedAccount> {
+    Ok(miscord_core::linked_accounts::tidy(kind.into(), &typed)?.into())
+}
+
+/// Asks a linked account's site, from this device, whether it says it's
+/// `user_id`'s.
+pub async fn check_linked_account(
+    account: crate::api::types::LinkedAccount,
+    user_id: String,
+) -> crate::api::types::LinkCheck {
+    on_runtime(async move { miscord_core::linked_accounts::check(&account.into(), &user_id).await })
+        .await
+        .into()
+}

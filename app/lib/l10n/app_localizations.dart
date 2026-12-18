@@ -17937,6 +17937,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The transcript model isn\'t on this device yet.'**
   String get coreTranscriptModelMissing;
+
+  /// Heading for accounts on other sites (Steam, Twitch…) on the profile card and in the profile editor, in capitals like the others there; Discord's word. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECTIONS'**
+  String get connections;
+
+  /// Hint beside the heading in the profile editor. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Steam, Twitch, GitHub and more'**
+  String get connectionsHint;
+
+  /// Tooltip on a ✓ connection. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This {site} account says it\'s this Matrix account'**
+  String linkedAccountLinksBack(String site);
+
+  /// Hint for typing a Steam account. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name or address'**
+  String get linkedAccountHintSteam;
+
+  /// Hint for typing a Twitch or GitHub account. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or address'**
+  String get linkedAccountHintName;
+
+  /// Error adding the same account twice. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'That one\'s already on your profile.'**
+  String get linkedAccountAlready;
+
+  /// Tooltip on removing a connection. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeLinkedAccount;
+
+  /// Tooltip on adding a connection. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addLinkedAccount;
+
+  /// Explanation under the editor. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can say any account is theirs, so cards show a ✓ only where the account says so back: put your Matrix ID in your GitHub, Mastodon, Bluesky or Steam profile, or a rel=\"me\" link to it on your website. Twitch and YouTube can\'t be checked.'**
+  String get linkedAccountsHowToCheck;
+
+  /// Privacy setting title. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Check connections'**
+  String get checkLinkedAccounts;
+
+  /// Privacy setting explanation. In lib/src/connections.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A ✓ on a profile\'s GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.'**
+  String get checkLinkedAccountsDetail;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

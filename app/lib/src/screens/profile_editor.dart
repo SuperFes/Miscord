@@ -23,6 +23,7 @@ import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
 import '../l10n.dart';
+import '../connections.dart';
 
 export '../widgets/status_dialog.dart' show statusLasts, statusClears, statusExpiry;
 
@@ -97,6 +98,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   final _name = TextEditingController();
   final _pronouns = TextEditingController();
+  List<LinkedAccount> _links = const [];
   final _bio = TextEditingController();
   final _statusText = TextEditingController();
   final _accentText = TextEditingController();
@@ -175,6 +177,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _avatar = null;
     _banner = null;
     _shareZone = card?.timeZone != null;
+    _links = card?.links ?? const [];
   }
 
   String? _value(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -204,6 +207,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
         if (status != saved.status) ProfileEdit.status(status),
         if (_shareZone != (saved.timeZone != null)) ProfileEdit.shareTimeZone(_shareZone),
+        if (!listEquals(_links, saved.links)) ProfileEdit.links(_links),
       ],
     ];
   }
@@ -278,6 +282,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     final saved = _saved;
     final status = _status;
     final card = UserCard(
+      links: _links,
       playing: const [],
       userId: _me,
       displayName: _value(_name),
@@ -596,6 +601,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
           maxLength: bioMax,
           decoration: field(context.l.tellPeopleALittleAboutYourself),
         ),
+        label(context.l.connections, hint: context.l.connectionsHint),
+        LinkedAccountsEditor(links: _links, enabled: extras, onChanged: (links) => setState(() => _links = links)),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _shareZone,

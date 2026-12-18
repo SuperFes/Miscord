@@ -159,6 +159,8 @@ pub struct UserCard {
     /// They show it server by server: in a server, only what their event
     /// there says counts ([`crate::activity_servers`]).
     pub activity_by_server: bool,
+    /// Their accounts elsewhere ([`crate::linked_accounts`]).
+    pub links: Vec<crate::linked_accounts::Link>,
 }
 
 fn text(value: Option<&Value>) -> Option<String> {
@@ -573,6 +575,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         activity: crate::activity::from_profile(&get, now_ms()),
         activity_until: crate::activity::profile_until(&get, now_ms()),
         activity_by_server: crate::activity_servers::by_server(&get),
+        links: crate::linked_accounts::from_value(get(crate::linked_accounts::FIELD).as_ref()),
     }
 }
 
@@ -640,6 +643,8 @@ pub enum ProfileEdit {
     /// Shows this device's time zone on our profile (`m.tz`), kept up to
     /// date as we travel ([`follow_time_zone`]), or stops showing it.
     ShareTimeZone(bool),
+    /// Our accounts elsewhere, in order; each tidied as it's kept.
+    Links(Vec<crate::linked_accounts::Link>),
 }
 
 /// This device's time zone, by its IANA name, when it says.
@@ -761,6 +766,7 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 .map_err(|e| Error::Profile(e.to_string()))?;
             set_field(client, &STATUS, value).await
         }
+        ProfileEdit::Links(links) => set(client, crate::linked_accounts::FIELD, crate::linked_accounts::to_value(&links)?).await,
         ProfileEdit::ShareTimeZone(false) => set(client, TIME_ZONE, None).await,
         ProfileEdit::ShareTimeZone(true) => {
             let zone = device_time_zone().ok_or_else(|| Error::Profile("this device doesn't say its time zone".into()))?;

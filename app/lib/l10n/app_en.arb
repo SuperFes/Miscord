@@ -14929,5 +14929,54 @@
   "coreTranscriptModelMissing": "The transcript model isn't on this device yet.",
   "@coreTranscriptModelMissing": {
     "description": "A message from the core: transcripts (core/crates/miscord-core/src/transcripts.rs)."
+  },
+  "connections": "CONNECTIONS",
+  "@connections": {
+    "description": "Heading for accounts on other sites (Steam, Twitch…) on the profile card and in the profile editor, in capitals like the others there; Discord's word. In lib/src/connections.dart."
+  },
+  "connectionsHint": "Steam, Twitch, GitHub and more",
+  "@connectionsHint": {
+    "description": "Hint beside the heading in the profile editor. In lib/src/connections.dart."
+  },
+  "linkedAccountLinksBack": "This {site} account says it's this Matrix account",
+  "@linkedAccountLinksBack": {
+    "description": "Tooltip on a ✓ connection. In lib/src/connections.dart.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedAccountHintSteam": "Profile name or address",
+  "@linkedAccountHintSteam": {
+    "description": "Hint for typing a Steam account. In lib/src/connections.dart."
+  },
+  "linkedAccountHintName": "Name or address",
+  "@linkedAccountHintName": {
+    "description": "Hint for typing a Twitch or GitHub account. In lib/src/connections.dart."
+  },
+  "linkedAccountAlready": "That one's already on your profile.",
+  "@linkedAccountAlready": {
+    "description": "Error adding the same account twice. In lib/src/connections.dart."
+  },
+  "removeLinkedAccount": "Remove",
+  "@removeLinkedAccount": {
+    "description": "Tooltip on removing a connection. In lib/src/connections.dart."
+  },
+  "addLinkedAccount": "Add",
+  "@addLinkedAccount": {
+    "description": "Tooltip on adding a connection. In lib/src/connections.dart."
+  },
+  "linkedAccountsHowToCheck": "Anyone can say any account is theirs, so cards show a ✓ only where the account says so back: put your Matrix ID in your GitHub, Mastodon, Bluesky or Steam profile, or a rel=\"me\" link to it on your website. Twitch and YouTube can't be checked.",
+  "@linkedAccountsHowToCheck": {
+    "description": "Explanation under the editor. In lib/src/connections.dart."
+  },
+  "checkLinkedAccounts": "Check connections",
+  "@checkLinkedAccounts": {
+    "description": "Privacy setting title. In lib/src/connections.dart."
+  },
+  "checkLinkedAccountsDetail": "A ✓ on a profile's GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.",
+  "@checkLinkedAccountsDetail": {
+    "description": "Privacy setting explanation. In lib/src/connections.dart."
   }
 }

@@ -692,6 +692,7 @@ const havenTag = ServerTag(text: 'NERD', badge: 'code', colors: ['#5865f2', '#eb
 /// Profile cards: Mira has everything set, everyone else just a name.
 UserCard sampleCard(String userId) => switch (userId) {
   '@mira:example.org' => UserCard(
+    links: const [],
     // A minute and a bit into a four-minute track.
     playing: [
       PlayingNow(
@@ -722,6 +723,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes,
   ),
   '@jonas:example.org' => const UserCard(
+    links: [],
     playing: [],
     userId: '@jonas:example.org',
     displayName: 'Jonas',
@@ -735,6 +737,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(
+    links: [],
     playing: [],
     userId: me,
     displayName: 'Sam',
@@ -746,6 +749,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     status: UserStatus(emoji: '🔍', text: 'reviewing'),
   ),
   '@theo:example.org' => const UserCard(
+    links: [],
     playing: [],
     userId: '@theo:example.org',
     displayName: 'Theo',
@@ -754,6 +758,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     nameColor: NameColor(onDark: '#ffd866', onLight: '#8a6100'),
   ),
   '@kai:example.org' => const UserCard(
+    links: [],
     playing: [],
     userId: '@kai:example.org',
     displayName: 'Kai',
@@ -761,13 +766,14 @@ UserCard sampleCard(String userId) => switch (userId) {
     themeColors: [],
   ),
   '@lena:example.org' => const UserCard(
+    links: [],
     playing: [],
     userId: '@lena:example.org',
     displayName: 'Lena',
     avatarUrl: 'mxc://example.org/avatar3',
     themeColors: [],
   ),
-  _ => UserCard(playing: const [], userId: userId, themeColors: const []),
+  _ => UserCard(links: const [], playing: const [], userId: userId, themeColors: const []),
 };
 
 class FakeThreadList implements ThreadList {

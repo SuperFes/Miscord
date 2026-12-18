@@ -686,6 +686,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkPreview dco_decode_box_autoadd_link_preview(dynamic raw);
 
   @protected
+  LinkedAccount dco_decode_box_autoadd_linked_account(dynamic raw);
+
+  @protected
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
 
   @protected
@@ -1142,10 +1145,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LfgRoster dco_decode_lfg_roster(dynamic raw);
 
   @protected
+  LinkCheck dco_decode_link_check(dynamic raw);
+
+  @protected
   LinkPreview dco_decode_link_preview(dynamic raw);
 
   @protected
   LinkStep dco_decode_link_step(dynamic raw);
+
+  @protected
+  LinkedAccount dco_decode_linked_account(dynamic raw);
+
+  @protected
+  LinkedAccountKind dco_decode_linked_account_kind(dynamic raw);
 
   @protected
   LinkedRoom dco_decode_linked_room(dynamic raw);
@@ -1302,6 +1314,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<LinkPreview> dco_decode_list_link_preview(dynamic raw);
+
+  @protected
+  List<LinkedAccount> dco_decode_list_linked_account(dynamic raw);
 
   @protected
   List<Member> dco_decode_list_member(dynamic raw);
@@ -2805,6 +2820,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkPreview sse_decode_box_autoadd_link_preview(SseDeserializer deserializer);
 
   @protected
+  LinkedAccount sse_decode_box_autoadd_linked_account(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
 
   @protected
@@ -3305,10 +3325,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LfgRoster sse_decode_lfg_roster(SseDeserializer deserializer);
 
   @protected
+  LinkCheck sse_decode_link_check(SseDeserializer deserializer);
+
+  @protected
   LinkPreview sse_decode_link_preview(SseDeserializer deserializer);
 
   @protected
   LinkStep sse_decode_link_step(SseDeserializer deserializer);
+
+  @protected
+  LinkedAccount sse_decode_linked_account(SseDeserializer deserializer);
+
+  @protected
+  LinkedAccountKind sse_decode_linked_account_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   LinkedRoom sse_decode_linked_room(SseDeserializer deserializer);
@@ -3503,6 +3534,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<LinkPreview> sse_decode_list_link_preview(SseDeserializer deserializer);
+
+  @protected
+  List<LinkedAccount> sse_decode_list_linked_account(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<Member> sse_decode_list_member(SseDeserializer deserializer);
@@ -5287,6 +5323,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_linked_account(
+    LinkedAccount self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_member_role(
     MemberRole self,
     SseSerializer serializer,
@@ -5935,10 +5977,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_lfg_roster(LfgRoster self, SseSerializer serializer);
 
   @protected
+  void sse_encode_link_check(LinkCheck self, SseSerializer serializer);
+
+  @protected
   void sse_encode_link_preview(LinkPreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_link_step(LinkStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_linked_account(LinkedAccount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_linked_account_kind(
+    LinkedAccountKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_linked_room(LinkedRoom self, SseSerializer serializer);
@@ -6207,6 +6261,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_link_preview(
     List<LinkPreview> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_linked_account(
+    List<LinkedAccount> self,
     SseSerializer serializer,
   );
 

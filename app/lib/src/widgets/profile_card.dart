@@ -29,6 +29,7 @@ import 'roles.dart';
 import 'server_tags.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../connections.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
 /// beside what was clicked.
@@ -580,6 +581,8 @@ class ProfileCardView extends StatelessWidget {
           child: section(playingHeading(p), PlayingNowView(playing: p)),
         ),
       if (bio != null) section(context.l.aboutMe, SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
+      if (card?.links case final links? when links.isNotEmpty)
+        section(context.l.connections, LinkedAccountsView(userId: userId, links: links)),
       if (rolesShown)
         section(
           'ROLES',

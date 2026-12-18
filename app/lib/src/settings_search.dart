@@ -114,6 +114,7 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.privacy, (l) => l.searchGifsOn),
   SettingsEntry(SettingsPlace.privacy, (l) => l.linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.cardsForLinksToCode, section: _linkPreviews),
+  SettingsEntry(SettingsPlace.privacy, (l) => l.checkLinkedAccounts, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.playLinkedVideosAndSongs, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.playVideosInPostsByThemselves, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.blueskyPosts, section: _linkPreviews),

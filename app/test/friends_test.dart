@@ -186,8 +186,8 @@ void main() {
     );
     const track = PlayingNow(game: false, live: false, name: 'Oxygène', artist: 'Jarre');
     final cards = {
-      '@mira:x': const UserCard(playing: [track], userId: '@mira:x', themeColors: []),
-      '@ash:x': const UserCard(playing: [], userId: '@ash:x', themeColors: []),
+      '@mira:x': const UserCard(links: [], playing: [track], userId: '@mira:x', themeColors: []),
+      '@ash:x': const UserCard(links: [], playing: [], userId: '@ash:x', themeColors: []),
     };
 
     test('who plays, listens or is in a call', () {
@@ -208,7 +208,7 @@ void main() {
             friends: friends,
             card: (u) async {
               asked.add(u);
-              return cards[u] ?? UserCard(playing: const [], userId: u, themeColors: const []);
+              return cards[u] ?? UserCard(links: const [], playing: const [], userId: u, themeColors: const []);
             },
             roomName: (_) => null,
           ),

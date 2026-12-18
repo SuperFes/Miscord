@@ -21,8 +21,14 @@ Future<void> _card(WidgetTester tester, {String? label}) async {
           child: Center(
             child: ProfileCard(
               user: (userId: id, name: 'Kai', avatarUrl: null, role: null),
-              load: () async =>
-                  UserCard(userId: id, displayName: 'Kai', label: label, themeColors: const [], playing: const []),
+              load: () async => UserCard(
+                links: const [],
+                userId: id,
+                displayName: 'Kai',
+                label: label,
+                themeColors: const [],
+                playing: const [],
+              ),
             ),
           ),
         ),

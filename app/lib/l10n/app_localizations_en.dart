@@ -11241,4 +11241,41 @@ class LEn extends L {
   @override
   String get coreTranscriptModelMissing =>
       'The transcript model isn\'t on this device yet.';
+
+  @override
+  String get connections => 'CONNECTIONS';
+
+  @override
+  String get connectionsHint => 'Steam, Twitch, GitHub and more';
+
+  @override
+  String linkedAccountLinksBack(String site) {
+    return 'This $site account says it\'s this Matrix account';
+  }
+
+  @override
+  String get linkedAccountHintSteam => 'Profile name or address';
+
+  @override
+  String get linkedAccountHintName => 'Name or address';
+
+  @override
+  String get linkedAccountAlready => 'That one\'s already on your profile.';
+
+  @override
+  String get removeLinkedAccount => 'Remove';
+
+  @override
+  String get addLinkedAccount => 'Add';
+
+  @override
+  String get linkedAccountsHowToCheck =>
+      'Anyone can say any account is theirs, so cards show a ✓ only where the account says so back: put your Matrix ID in your GitHub, Mastodon, Bluesky or Steam profile, or a rel=\"me\" link to it on your website. Twitch and YouTube can\'t be checked.';
+
+  @override
+  String get checkLinkedAccounts => 'Check connections';
+
+  @override
+  String get checkLinkedAccountsDetail =>
+      'A ✓ on a profile\'s GitHub, Mastodon, Bluesky, Steam or website when it links back. Opening a card that has them asks those sites from this device.';
 }
