@@ -58,6 +58,8 @@ class ActivityChoices {
     this.profile = true,
     this.servers = const {},
     this.newServers = false,
+    this.live = false,
+    this.liveLink,
   });
 
   final bool enabled;
@@ -90,6 +92,12 @@ class ActivityChoices {
   /// Whether servers not in [servers] (joined later) are shown.
   final bool newServers;
 
+  /// The Live mark while OBS streams on this computer.
+  final bool live;
+
+  /// Where the stream's watched, shown with it.
+  final String? liveLink;
+
   /// Whether it's shown in the server [spaceId].
   bool shownIn(String spaceId) => !byServer || (servers[spaceId] ?? newServers);
 
@@ -120,6 +128,11 @@ class ActivityChoices {
         byServer: flag('by_server', false),
         profile: flag('profile', true),
         newServers: flag('new_servers', false),
+        live: flag('live', false),
+        liveLink: switch (d['live_link']) {
+          final String link when link.trim().isNotEmpty => link.trim(),
+          _ => null,
+        },
         servers: {
           if (d['servers'] is Map)
             for (final e in (d['servers'] as Map).entries)
@@ -153,6 +166,8 @@ class ActivityChoices {
     'profile': profile,
     'servers': servers,
     'new_servers': newServers,
+    'live': live,
+    'live_link': ?liveLink,
   });
 
   ActivityChoices copyWith({
@@ -168,6 +183,8 @@ class ActivityChoices {
     bool? profile,
     Map<String, bool>? servers,
     bool? newServers,
+    bool? live,
+    String? Function()? liveLink,
   }) => ActivityChoices(
     enabled: enabled ?? this.enabled,
     music: music ?? this.music,
@@ -181,6 +198,8 @@ class ActivityChoices {
     profile: profile ?? this.profile,
     servers: servers ?? this.servers,
     newServers: newServers ?? this.newServers,
+    live: live ?? this.live,
+    liveLink: liveLink == null ? this.liveLink : liveLink(),
   );
 
   @override
@@ -207,8 +226,25 @@ Future<List<ActivityServer>> activityServers(MiscordClient client) async {
   ];
 }
 
+/// What the Live mark's settings ask of OBS on this computer.
+typedef ObsControls = ({
+  ObsStatus Function() status,
+  bool Function() hasPassword,
+  void Function(String? password) setPassword,
+});
+
+/// [client]'s OBS controls.
+ObsControls obsControls(MiscordClient client) => (
+  status: client.obsStatus,
+  hasPassword: client.hasObsPassword,
+  setPassword: (password) => client.setObsPassword(password: password),
+);
+
 class ActivitySettings extends StatefulWidget {
-  const ActivitySettings({super.key, required this.account, this.programs, this.servers});
+  const ActivitySettings({super.key, required this.account, this.programs, this.servers, this.obs});
+
+  /// OBS on this computer, for the Live mark; computers only.
+  final ObsControls? obs;
 
   final AccountSettings account;
 
@@ -227,7 +263,13 @@ class _ActivitySettingsState extends State<ActivitySettings> {
   ActivityChoices _choices = const ActivityChoices();
   late final StreamSubscription<String> _sub;
   final _adding = TextEditingController();
+  final _link = TextEditingController();
+  final _password = TextEditingController();
   List<ActivityServer> _servers = const [];
+
+  /// How OBS answers, looked at again every few seconds while it shows.
+  ObsStatus? _obs;
+  Timer? _obsTimer;
 
   @override
   void initState() {
@@ -239,14 +281,43 @@ class _ActivitySettingsState extends State<ActivitySettings> {
     }
     _sub = widget.account.watch().listen((json) {
       final choices = ActivityChoices.of(json);
+      if (choices.liveLink != _choices.liveLink) _link.text = choices.liveLink ?? '';
       if (mounted && choices != _choices) setState(() => _choices = choices);
     }, onError: (Object e) => debugPrint('activity settings: $e'));
+    if (widget.obs case final obs?) {
+      _obs = obs.status();
+      _obsTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        final now = obs.status();
+        if (mounted && now != _obs) setState(() => _obs = now);
+      });
+    }
+  }
+
+  void _saveLink() {
+    final link = _link.text.trim();
+    if (link == (_choices.liveLink ?? '')) return;
+    _set(_choices.copyWith(liveLink: () => link.isEmpty ? null : link));
+  }
+
+  void _savePassword() {
+    final obs = widget.obs!;
+    final password = _password.text;
+    _password.clear();
+    try {
+      obs.setPassword(password.isEmpty ? null : password);
+    } catch (e) {
+      debugPrint('obs password: $e');
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
     _sub.cancel();
+    _obsTimer?.cancel();
     _adding.dispose();
+    _link.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -324,6 +395,88 @@ class _ActivitySettingsState extends State<ActivitySettings> {
             title: title(context.l.hearGamesWhileDiscordIsOpen),
             subtitle: detail(context.l.miscordKeepsListeningWhenDiscordOr),
           ),
+        if (widget.obs case final obs?) ...[
+          toggle(
+            context.l.liveWhileObsStreams,
+            context.l.liveWhileObsStreamsExplained,
+            _choices.live,
+            (v) => _choices.copyWith(live: v),
+          ),
+          if (on && _choices.live)
+            Padding(
+              padding: const EdgeInsets.only(left: 32, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        switch (_obs) {
+                          ObsStatus.live => Icons.sensors_rounded,
+                          ObsStatus.connected => Icons.check_circle_outline_rounded,
+                          _ => Icons.error_outline_rounded,
+                        },
+                        size: 16,
+                        color: switch (_obs) {
+                          ObsStatus.live => c.mention,
+                          ObsStatus.connected => c.online,
+                          _ => c.textMuted,
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: detail(switch (_obs) {
+                          ObsStatus.live => context.l.obsLive,
+                          ObsStatus.connected => context.l.obsConnected,
+                          ObsStatus.needsPassword => context.l.obsNeedsPassword,
+                          ObsStatus.wrongPassword => context.l.obsWrongPassword,
+                          ObsStatus.notFound || ObsStatus.off || null => context.l.obsNotFound,
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('live-link'),
+                    controller: _link,
+                    style: TextStyle(color: c.text),
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      labelText: context.l.whereYourStreamIsWatched,
+                      hintText: 'https://twitch.tv/…',
+                      hintStyle: TextStyle(color: c.textFaint),
+                    ),
+                    onSubmitted: (_) => _saveLink(),
+                    onTapOutside: (_) => _saveLink(),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('obs-password'),
+                          controller: _password,
+                          obscureText: true,
+                          style: TextStyle(color: c.text),
+                          decoration: InputDecoration(
+                            labelText: context.l.obsPassword,
+                            helperText: obs.hasPassword() ? context.l.obsPasswordSet : context.l.obsPasswordKeptHere,
+                          ),
+                          onSubmitted: (_) => _savePassword(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        key: const ValueKey('obs-password-save'),
+                        onPressed: _savePassword,
+                        child: Text(context.l.save),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
         toggle(
           context.l.onYourMessagesToo,
           context.l.eachMessageYouSendKeepsWhat,

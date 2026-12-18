@@ -14692,5 +14692,69 @@
   "coreThisGroupIsOver": "This group is over.",
   "@coreThisGroupIsOver": {
     "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
+  },
+  "liveWhileObsStreams": "Live while OBS streams",
+  "@liveWhileObsStreams": {
+    "description": "Activity settings: the switch for the Live mark. In lib/src/widgets/activity_settings.dart."
+  },
+  "liveWhileObsStreamsExplained": "A red LIVE by your name while OBS on this computer is streaming. Turn on its WebSocket server in OBS: Tools → WebSocket Server Settings.",
+  "@liveWhileObsStreamsExplained": {
+    "description": "Under the switch. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsLive": "OBS is streaming: you're shown as live",
+  "@obsLive": {
+    "description": "OBS status line. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsConnected": "Connected to OBS; not streaming",
+  "@obsConnected": {
+    "description": "OBS status line. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsNeedsPassword": "OBS's WebSocket server has a password: enter it below",
+  "@obsNeedsPassword": {
+    "description": "OBS status line. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsWrongPassword": "OBS refused the password",
+  "@obsWrongPassword": {
+    "description": "OBS status line. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsNotFound": "OBS isn't answering: is it open, with its WebSocket server on (port 4455)?",
+  "@obsNotFound": {
+    "description": "OBS status line. In lib/src/widgets/activity_settings.dart."
+  },
+  "whereYourStreamIsWatched": "Where your stream is watched (optional)",
+  "@whereYourStreamIsWatched": {
+    "description": "Label of the stream link field. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsPassword": "OBS WebSocket password",
+  "@obsPassword": {
+    "description": "Label of the password field. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsPasswordSet": "Set, and kept on this computer only",
+  "@obsPasswordSet": {
+    "description": "Helper text once a password is kept. In lib/src/widgets/activity_settings.dart."
+  },
+  "obsPasswordKeptHere": "Kept on this computer only, never in your account",
+  "@obsPasswordKeptHere": {
+    "description": "Helper text before a password is set. In lib/src/widgets/activity_settings.dart."
+  },
+  "liveNow": "Live",
+  "@liveNow": {
+    "description": "A line saying someone is streaming. In lib/src/widgets/playing_now.dart."
+  },
+  "liveHeading": "LIVE",
+  "@liveHeading": {
+    "description": "Heading over it on a profile card. In lib/src/widgets/playing_now.dart."
+  },
+  "liveMark": "LIVE",
+  "@liveMark": {
+    "description": "The small red mark beside a name in the member list. In lib/src/widgets/playing_now.dart."
+  },
+  "streamingNow": "Streaming now",
+  "@streamingNow": {
+    "description": "Tooltip of the LIVE mark. In lib/src/widgets/playing_now.dart."
+  },
+  "watchStream": "Watch",
+  "@watchStream": {
+    "description": "Button opening their stream. In lib/src/widgets/playing_now.dart."
   }
 }

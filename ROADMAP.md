@@ -596,8 +596,11 @@ without them):
       not in the workflow settings every member can read, and shows them
       only as "set". A post when a chosen channel goes live. The user won't
       use it themselves but wants it there for others
-- [ ] **A keyless "Live" mark** by a member's name, from OBS streaming
-      on their own computer, as games already show (agreed 2026-12-18)
+- [x] **A keyless "Live" mark** by a member's name, from OBS streaming
+      on their own computer, as games already show (agreed 2026-12-18):
+      obs-websocket 5 on 127.0.0.1:4455, its password kept on the device
+      alone; published as a `com.miscord.live` entry beside MSC4544's.
+      Not yet tried against a real OBS (a stand-in server in the tests)
 - [ ] **Voice message transcripts** (section 7), on the device in the
       Rust core first (the user, 2026-12-18: Rust is fine if the models
       are ultralight and never on the main thread): a small quantized

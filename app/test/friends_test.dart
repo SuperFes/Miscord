@@ -184,7 +184,7 @@ void main() {
         ],
       ),
     );
-    const track = PlayingNow(game: false, name: 'Oxygène', artist: 'Jarre');
+    const track = PlayingNow(game: false, live: false, name: 'Oxygène', artist: 'Jarre');
     final cards = {
       '@mira:x': const UserCard(playing: [track], userId: '@mira:x', themeColors: []),
       '@ash:x': const UserCard(playing: [], userId: '@ash:x', themeColors: []),
@@ -231,21 +231,26 @@ void main() {
         Column(
           children: [
             PlayingActions(
-              playing: const PlayingNow(game: true, name: 'Lethal Company', join: '4242'),
+              playing: const PlayingNow(game: true, live: false, name: 'Lethal Company', join: '4242'),
               onJoin: () => joined++,
               open: opened.add,
             ),
             PlayingActions(
-              playing: const PlayingNow(game: true, name: 'Celeste'),
+              playing: const PlayingNow(game: true, live: false, name: 'Celeste'),
               onJoin: () => joined++,
               open: opened.add,
             ),
             PlayingActions(
-              playing: const PlayingNow(game: false, name: 'Song', link: 'https://open.spotify.com/track/1'),
+              playing: const PlayingNow(
+                game: false,
+                live: false,
+                name: 'Song',
+                link: 'https://open.spotify.com/track/1',
+              ),
               open: opened.add,
             ),
             PlayingActions(
-              playing: const PlayingNow(game: false, name: 'Oxygène', artist: 'Jarre'),
+              playing: const PlayingNow(game: false, live: false, name: 'Oxygène', artist: 'Jarre'),
               open: opened.add,
             ),
           ],

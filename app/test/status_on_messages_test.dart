@@ -79,8 +79,8 @@ void main() {
         MessageTile(
           event: _message(
             playing: const [
-              PlayingNow(game: true, name: 'HOG'),
-              PlayingNow(game: false, name: 'Song', artist: 'Artist'),
+              PlayingNow(game: true, live: false, name: 'HOG'),
+              PlayingNow(game: false, live: false, name: 'Song', artist: 'Artist'),
             ],
           ),
           grouped: false,
@@ -96,7 +96,7 @@ void main() {
       _app(
         MessageTile(
           event: _message(
-            playing: const [PlayingNow(game: false, name: 'Song', artist: 'Artist')],
+            playing: const [PlayingNow(game: false, live: false, name: 'Song', artist: 'Artist')],
           ),
           grouped: false,
           actions: actions,

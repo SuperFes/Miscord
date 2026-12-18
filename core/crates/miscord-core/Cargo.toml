@@ -56,6 +56,8 @@ base64 = "0.22"
 # The code a new device shows for signing in from one already signed in.
 qrcode = { version = "0.15", default-features = false }
 jiff = "1"
+# OBS's WebSocket server, on this computer, for the Live mark (plain ws://, no TLS).
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
 # Spelling against the Hunspell dictionaries that are installed.
 spellbook = "0.4"
 # Markdown into HTML for what's sent, as ruma does it, with Discord's

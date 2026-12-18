@@ -6321,6 +6321,23 @@ impl Session {
         self.activity.set_here(kind, seen);
     }
 
+    /// How talking to OBS goes, for the Live mark.
+    pub fn obs_state(&self) -> crate::activity_obs::ObsState {
+        self.activity.obs_state()
+    }
+
+    /// Whether this device has OBS's password.
+    pub fn has_obs_password(&self) -> bool {
+        crate::activity_obs::password(&self.activity.data_dir()).is_some()
+    }
+
+    /// Keeps OBS's password on this device alone (None forgets it).
+    pub fn set_obs_password(&self, password: Option<&str>) -> Result<()> {
+        self.activity
+            .set_obs_password(password)
+            .map_err(|e| Error::Invalid(format!("Couldn't keep the password: {e}")))
+    }
+
     /// What a program on this computer says we're playing, through our
     /// API; see [`crate::activity::ActivityHub::set_told`].
     pub fn set_told_playing(&self, activity: Option<crate::activity::Activity>) {

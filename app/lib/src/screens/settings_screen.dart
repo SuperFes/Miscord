@@ -200,6 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             account: ClientAccountSettings(client, activitySettingsKind),
             programs: Platform.isLinux || Platform.isWindows ? runningPrograms : null,
             servers: () => activityServers(client),
+            obs: Platform.isLinux || Platform.isWindows ? obsControls(client) : null,
           ),
           // Phones don't see what other apps play, but can show what a
           // scrobbler says.

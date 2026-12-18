@@ -81,8 +81,15 @@ class ProfileStore extends ChangeNotifier {
   /// stale). Profiles that can't be fetched count as having no flair.
   UserCard? of(String userId) {
     final known = _cards[userId];
-    if (known == null || DateTime.now().difference(known.at) > fresh) _want(userId);
+    if (known == null || DateTime.now().difference(known.at) > fresh || _activityRanOut(known.card)) _want(userId);
     return known?.card;
+  }
+
+  /// Whether what [card] says they're playing has run out since: it's
+  /// renewed every minute or so while it's on, so asked again to see.
+  bool _activityRanOut(UserCard? card) {
+    final until = card?.playing.firstOrNull?.until;
+    return until != null && until.toInt() < DateTime.now().millisecondsSinceEpoch;
   }
 
   /// Takes a card we already have, such as our own after editing it.
@@ -142,8 +149,10 @@ class ProfileStore extends ChangeNotifier {
   }
 }
 
-/// Whether two cards draw the same: only the flair matters to lists.
+/// Whether two cards draw the same: only the flair (and the Live mark)
+/// matters to lists.
 bool _sameFlair(UserCard? a, UserCard? b) =>
+    isLive(a) == isLive(b) &&
     a?.avatarDecoration == b?.avatarDecoration &&
     a?.nameplate == b?.nameplate &&
     a?.serverTag?.serverId == b?.serverTag?.serverId &&
@@ -187,4 +196,10 @@ class ProfileScope extends InheritedNotifier<ProfileStore> {
 
   /// The store, without rebuilding the caller.
   static ProfileStore? read(BuildContext context) => context.getInheritedWidgetOfExactType<ProfileScope>()?.notifier;
+}
+
+/// Whether [card] says they're streaming now: the Live mark.
+bool isLive(UserCard? card, {DateTime? now}) {
+  final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+  return card?.playing.any((p) => p.live && (p.until == null || p.until!.toInt() > at)) ?? false;
 }

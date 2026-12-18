@@ -838,6 +838,33 @@ impl MiscordClient {
         });
     }
 
+    /// How talking to OBS goes, for the Live mark's settings.
+    #[frb(sync)]
+    pub fn obs_status(&self) -> ObsStatus {
+        use miscord_core::activity_obs::ObsState as S;
+        match self.session.obs_state() {
+            S::Off => ObsStatus::Off,
+            S::NotFound => ObsStatus::NotFound,
+            S::NeedsPassword => ObsStatus::NeedsPassword,
+            S::WrongPassword => ObsStatus::WrongPassword,
+            S::Connected { live: false } => ObsStatus::Connected,
+            S::Connected { live: true } => ObsStatus::Live,
+        }
+    }
+
+    /// Whether this device has OBS's WebSocket password.
+    #[frb(sync)]
+    pub fn has_obs_password(&self) -> bool {
+        self.session.has_obs_password()
+    }
+
+    /// Keeps OBS's WebSocket password on this device alone, never in the
+    /// account; empty or None forgets it.
+    #[frb(sync)]
+    pub fn set_obs_password(&self, password: Option<String>) -> anyhow::Result<()> {
+        Ok(self.session.set_obs_password(password.as_deref())?)
+    }
+
     /// What a program on this computer says we're playing, through our API:
     /// shown as a game while no game's seen here (and games are shared);
     /// `None` takes it off.
@@ -2276,4 +2303,21 @@ fn bridge_step(process: String, step_id: String) -> miscord_core::chat_bridges::
         instructions: String::new(),
         ask: miscord_core::chat_bridges::Ask::Unsupported { kind: String::new() },
     }
+}
+
+/// How talking to OBS on this computer goes, for the Live mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ObsStatus {
+    /// The Live mark isn't on.
+    Off,
+    /// Nothing answers: OBS isn't running, or its WebSocket server is off.
+    NotFound,
+    /// Its server has a password, and none is set here.
+    NeedsPassword,
+    /// The password here was refused.
+    WrongPassword,
+    /// Talking to it; not streaming.
+    Connected,
+    /// Streaming.
+    Live,
 }

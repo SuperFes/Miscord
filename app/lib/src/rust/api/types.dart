@@ -2058,6 +2058,9 @@ class PersonTags {
 class PlayingNow {
   final bool game;
 
+  /// Streaming: the Live mark. Neither this nor [`Self::game`] is music.
+  final bool live;
+
   /// The game, or the track.
   final String name;
   final String? artist;
@@ -2085,6 +2088,7 @@ class PlayingNow {
 
   const PlayingNow({
     required this.game,
+    required this.live,
     required this.name,
     this.artist,
     this.album,
@@ -2101,6 +2105,7 @@ class PlayingNow {
   @override
   int get hashCode =>
       game.hashCode ^
+      live.hashCode ^
       name.hashCode ^
       artist.hashCode ^
       album.hashCode ^
@@ -2119,6 +2124,7 @@ class PlayingNow {
       other is PlayingNow &&
           runtimeType == other.runtimeType &&
           game == other.game &&
+          live == other.live &&
           name == other.name &&
           artist == other.artist &&
           album == other.album &&

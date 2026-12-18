@@ -33,7 +33,7 @@ import 'verification.dart';
 import 'workflows.dart';
 
 // These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Reads a Discord person's link to a server; None when `link` isn't one.
 Future<DiscordJoinInfo?> discordJoinInfo({required String link}) =>
@@ -666,6 +666,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// What moving to another account goes through, in order.
   List<HandoverStep> handoverSteps();
 
+  /// Whether this device has OBS's WebSocket password.
+  bool hasObsPassword();
+
   /// `view` stops showing its video.
   void hideVideo({required BigInt view});
 
@@ -872,6 +875,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// What DMs and group rooms notify for by default, and keywords.
   Future<NotifyDefaults> notifyDefaults();
+
+  /// How talking to OBS goes, for the Live mark's settings.
+  ObsStatus obsStatus();
 
   /// Fetch older mentions from the server; false once there are no more.
   Future<bool> olderMentions();
@@ -1442,6 +1448,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String roomId,
     required NotifyLevel level,
   });
+
+  /// Keeps OBS's WebSocket password on this device alone, never in the
+  /// account; empty or None forgets it.
+  void setObsPassword({String? password});
 
   /// Goes away, or comes back with `None`.
   Future<void> setOutOfOffice({OutOfOffice? away});
@@ -2241,4 +2251,25 @@ class DiscordTokenCheck {
           bot == other.bot &&
           missing == other.missing &&
           inviteUrl == other.inviteUrl;
+}
+
+/// How talking to OBS on this computer goes, for the Live mark.
+enum ObsStatus {
+  /// The Live mark isn't on.
+  off,
+
+  /// Nothing answers: OBS isn't running, or its WebSocket server is off.
+  notFound,
+
+  /// Its server has a password, and none is set here.
+  needsPassword,
+
+  /// The password here was refused.
+  wrongPassword,
+
+  /// Talking to it; not streaming.
+  connected,
+
+  /// Streaming.
+  live,
 }

@@ -12,6 +12,7 @@ import '../themes.dart' show legible;
 import 'avatar.dart';
 import 'decorations.dart';
 import 'nameplates.dart';
+import 'playing_now.dart' show LiveMark;
 import 'server_tags.dart';
 import '../user_tags.dart' show UserTagChips;
 import 'notify_menu.dart' show showContextMenu;
@@ -592,6 +593,7 @@ class _MemberRowState extends State<_MemberRow> {
                       const SizedBox(width: 6),
                       Flexible(child: MemberLabel(label: label, size: 10)),
                     ],
+                    LiveMark(userId: m.userId),
                     if (m.timedOutUntil != null) ...[
                       const SizedBox(width: 6),
                       Tooltip(

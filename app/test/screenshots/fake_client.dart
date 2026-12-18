@@ -696,6 +696,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     playing: [
       PlayingNow(
         game: false,
+        live: false,
         name: 'Oxygène, Pt. 4',
         artist: 'Jean-Michel Jarre',
         album: 'Oxygène',

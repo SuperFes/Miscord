@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/appearance_sync.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/profiles.dart';
+import 'package:miscord/src/rust/api/client.dart' show ObsStatus;
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/activity_settings.dart';
@@ -224,6 +226,7 @@ void main() {
     BigInt ms(DateTime t) => BigInt.from(t.millisecondsSinceEpoch);
     final song = PlayingNow(
       game: false,
+      live: false,
       name: 'Song',
       artist: 'Artist',
       app: 'Spotify',
@@ -238,13 +241,18 @@ void main() {
     // Without a cover, what kind it is.
     expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
 
-    final game = PlayingNow(game: true, name: 'HOG', since: ms(now.subtract(const Duration(hours: 2, minutes: 5))));
+    final game = PlayingNow(
+      game: true,
+      live: false,
+      name: 'HOG',
+      since: ms(now.subtract(const Duration(hours: 2, minutes: 5))),
+    );
     expect(playingLine(game), 'Playing HOG');
     await tester.pumpWidget(_app(PlayingNowView(playing: game)));
     expect(find.text('for 2 hours'), findsOneWidget);
 
     // The game's art is asked for at the size it shows.
-    final pictured = PlayingNow(game: true, name: 'HOG', picture: 'mxc://example.org/art');
+    final pictured = PlayingNow(game: true, live: false, name: 'HOG', picture: 'mxc://example.org/art');
     await tester.pumpWidget(_app(PlayingNowView(playing: pictured)));
     final art = tester.widget<MxcImage>(find.byType(MxcImage));
     expect(art.mxc, 'mxc://example.org/art');
@@ -269,5 +277,91 @@ void main() {
     now = now.add(const Duration(days: 1));
     await tester.pump(const Duration(days: 1));
     expect(find.text('Playing HOG'), findsOneWidget);
+  });
+
+  testWidgets('streaming shows as Live, with a button to watch', (tester) async {
+    final now = DateTime(2026, 12, 18, 20);
+    clock = () => now;
+    addTearDown(() => clock = DateTime.now);
+    BigInt ms(DateTime t) => BigInt.from(t.millisecondsSinceEpoch);
+    final live = PlayingNow(
+      game: false,
+      live: true,
+      name: 'Live',
+      app: 'OBS',
+      since: ms(now.subtract(const Duration(minutes: 30))),
+      link: 'https://twitch.tv/someone',
+      until: ms(now.add(const Duration(minutes: 2))),
+    );
+    expect(playingLine(live), 'Live');
+    expect(playingHeading(live), 'LIVE');
+    await tester.pumpWidget(_app(PlayingNowView(playing: live)));
+    expect(find.text('for 30 minutes'), findsOneWidget);
+    expect(find.text('OBS'), findsOneWidget);
+    expect(find.byIcon(Icons.sensors_rounded), findsOneWidget);
+
+    final opened = <Uri>[];
+    await tester.pumpWidget(_app(PlayingActions(playing: live, open: opened.add)));
+    expect(find.text('Listen along'), findsNothing);
+    expect(find.text('Find it'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('watch-stream')));
+    expect(opened, [Uri.parse('https://twitch.tv/someone')]);
+
+    // Beside their name in a list, while it counts.
+    UserCard card(PlayingNow p) => UserCard(userId: '@kai:x', themeColors: const [], playing: [p]);
+    Widget mark(PlayingNow p) => _app(
+      ProfileScope(
+        store: ProfileStore.fixed([card(p)]),
+        child: const LiveMark(userId: '@kai:x'),
+      ),
+    );
+    await tester.pumpWidget(mark(live));
+    expect(find.text('LIVE'), findsOneWidget);
+    final game = PlayingNow(game: true, live: false, name: 'HOG');
+    await tester.pumpWidget(mark(game));
+    expect(find.text('LIVE'), findsNothing);
+    clock = () => now.add(const Duration(minutes: 3));
+    await tester.pumpWidget(mark(live));
+    expect(find.text('LIVE'), findsNothing, reason: 'past when it counts');
+  });
+
+  testWidgets('the Live mark is set up on a computer: its link, OBS\'s password kept here, how OBS answers', (
+    tester,
+  ) async {
+    final account = _Account();
+    var status = ObsStatus.notFound;
+    String? password;
+    final obs = (status: () => status, hasPassword: () => password != null, setPassword: (String? p) => password = p);
+    await tester.pumpWidget(_app(ActivitySettings(account: account, obs: obs)));
+    account.incoming.add('{"enabled": true}');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('live-link')), findsNothing, reason: 'only once it\'s on');
+    await tester.tap(find.text('Live while OBS streams'));
+    await tester.pump();
+    expect(account.saved.last['live'], isTrue);
+    account.incoming.add(jsonEncode(account.saved.last));
+    await tester.pump();
+    expect(find.textContaining("OBS isn't answering"), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('live-link')), ' https://twitch.tv/me ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(account.saved.last['live_link'], 'https://twitch.tv/me');
+
+    status = ObsStatus.needsPassword;
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.textContaining('has a password'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('obs-password')), 'hunter2');
+    await tester.ensureVisible(find.byKey(const ValueKey('obs-password-save')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('obs-password-save')));
+    await tester.pump();
+    expect(password, 'hunter2');
+    expect(account.saved.every((s) => !jsonEncode(s).contains('hunter2')), isTrue, reason: 'never in the account');
+    expect(find.text('Set, and kept on this computer only'), findsOneWidget);
+
+    status = ObsStatus.live;
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.textContaining("you're shown as live"), findsOneWidget);
   });
 }

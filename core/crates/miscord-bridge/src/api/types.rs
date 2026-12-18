@@ -897,6 +897,8 @@ pub struct UserCard {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayingNow {
     pub game: bool,
+    /// Streaming: the Live mark. Neither this nor [`Self::game`] is music.
+    pub live: bool,
     /// The game, or the track.
     pub name: String,
     pub artist: Option<String>,
@@ -921,6 +923,7 @@ impl From<miscord_core::activity::Activity> for PlayingNow {
     fn from(a: miscord_core::activity::Activity) -> Self {
         Self {
             game: a.kind == miscord_core::activity::Kind::Game,
+            live: a.kind == miscord_core::activity::Kind::Live,
             name: a.name,
             artist: a.artist,
             album: a.album,

@@ -11061,4 +11061,57 @@ class LEn extends L {
 
   @override
   String get coreThisGroupIsOver => 'This group is over.';
+
+  @override
+  String get liveWhileObsStreams => 'Live while OBS streams';
+
+  @override
+  String get liveWhileObsStreamsExplained =>
+      'A red LIVE by your name while OBS on this computer is streaming. Turn on its WebSocket server in OBS: Tools → WebSocket Server Settings.';
+
+  @override
+  String get obsLive => 'OBS is streaming: you\'re shown as live';
+
+  @override
+  String get obsConnected => 'Connected to OBS; not streaming';
+
+  @override
+  String get obsNeedsPassword =>
+      'OBS\'s WebSocket server has a password: enter it below';
+
+  @override
+  String get obsWrongPassword => 'OBS refused the password';
+
+  @override
+  String get obsNotFound =>
+      'OBS isn\'t answering: is it open, with its WebSocket server on (port 4455)?';
+
+  @override
+  String get whereYourStreamIsWatched =>
+      'Where your stream is watched (optional)';
+
+  @override
+  String get obsPassword => 'OBS WebSocket password';
+
+  @override
+  String get obsPasswordSet => 'Set, and kept on this computer only';
+
+  @override
+  String get obsPasswordKeptHere =>
+      'Kept on this computer only, never in your account';
+
+  @override
+  String get liveNow => 'Live';
+
+  @override
+  String get liveHeading => 'LIVE';
+
+  @override
+  String get liveMark => 'LIVE';
+
+  @override
+  String get streamingNow => 'Streaming now';
+
+  @override
+  String get watchStream => 'Watch';
 }

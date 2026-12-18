@@ -1553,6 +1553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NotifyLevel dco_decode_notify_level(dynamic raw);
 
   @protected
+  ObsStatus dco_decode_obs_status(dynamic raw);
+
+  @protected
   Map<String, int>? dco_decode_opt_Map_String_u_32_None(dynamic raw);
 
   @protected
@@ -3777,6 +3780,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
+
+  @protected
+  ObsStatus sse_decode_obs_status(SseDeserializer deserializer);
 
   @protected
   Map<String, int>? sse_decode_opt_Map_String_u_32_None(
@@ -6586,6 +6592,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_obs_status(ObsStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_Map_String_u_32_None(

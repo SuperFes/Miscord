@@ -137,7 +137,7 @@ class _ChatPreviewState extends State<ChatPreview> {
           'Ash',
           context.l.countMeInIllBringSnacks,
           1,
-          playing: [PlayingNow(game: false, name: words.snackAttack, artist: context.l.theCrunch)],
+          playing: [PlayingNow(game: false, live: false, name: words.snackAttack, artist: context.l.theCrunch)],
         ),
         false,
       ),

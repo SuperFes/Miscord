@@ -17632,6 +17632,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This group is over.'**
   String get coreThisGroupIsOver;
+
+  /// Activity settings: the switch for the Live mark. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Live while OBS streams'**
+  String get liveWhileObsStreams;
+
+  /// Under the switch. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A red LIVE by your name while OBS on this computer is streaming. Turn on its WebSocket server in OBS: Tools → WebSocket Server Settings.'**
+  String get liveWhileObsStreamsExplained;
+
+  /// OBS status line. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS is streaming: you\'re shown as live'**
+  String get obsLive;
+
+  /// OBS status line. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to OBS; not streaming'**
+  String get obsConnected;
+
+  /// OBS status line. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS\'s WebSocket server has a password: enter it below'**
+  String get obsNeedsPassword;
+
+  /// OBS status line. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS refused the password'**
+  String get obsWrongPassword;
+
+  /// OBS status line. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS isn\'t answering: is it open, with its WebSocket server on (port 4455)?'**
+  String get obsNotFound;
+
+  /// Label of the stream link field. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your stream is watched (optional)'**
+  String get whereYourStreamIsWatched;
+
+  /// Label of the password field. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS WebSocket password'**
+  String get obsPassword;
+
+  /// Helper text once a password is kept. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set, and kept on this computer only'**
+  String get obsPasswordSet;
+
+  /// Helper text before a password is set. In lib/src/widgets/activity_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this computer only, never in your account'**
+  String get obsPasswordKeptHere;
+
+  /// A line saying someone is streaming. In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get liveNow;
+
+  /// Heading over it on a profile card. In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get liveHeading;
+
+  /// The small red mark beside a name in the member list. In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get liveMark;
+
+  /// Tooltip of the LIVE mark. In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming now'**
+  String get streamingNow;
+
+  /// Button opening their stream. In lib/src/widgets/playing_now.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get watchStream;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

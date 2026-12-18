@@ -66,6 +66,8 @@ fn ms(d: Duration) -> u64 {
 pub enum Kind {
     Game,
     Music,
+    /// Streaming, as OBS says ([`crate::activity_obs`]): the Live mark.
+    Live,
 }
 
 /// Something being played.
@@ -94,7 +96,7 @@ pub struct Activity {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
     /// The track on the web, to listen along: only a music site's page
-    /// ([`listen_link`]).
+    /// ([`listen_link`]); or where a stream is watched ([`stream_link`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
     /// The game's Discord application, when it can be joined; friends ask
@@ -158,7 +160,9 @@ pub struct Record {
 pub struct Shown {
     pub game: Option<Activity>,
     pub music: Option<Activity>,
-    /// The device that publishes it: the game's, or else the music's.
+    pub live: Option<Activity>,
+    /// The device that publishes it: the game's, or else the music's, or
+    /// else the stream's.
     pub publisher: Option<String>,
     /// When it stops counting, unless renewed: the soonest of the records
     /// it came from.
@@ -167,7 +171,7 @@ pub struct Shown {
 
 impl Shown {
     pub fn is_empty(&self) -> bool {
-        self.game.is_none() && self.music.is_none()
+        self.game.is_none() && self.music.is_none() && self.live.is_none()
     }
 }
 
@@ -194,11 +198,13 @@ pub fn merge(records: &[(String, Record)], now: u64) -> Shown {
     }
     let game = best.get(&Kind::Game);
     let music = best.get(&Kind::Music);
+    let live = best.get(&Kind::Live);
     Shown {
         game: game.map(|g| g.2.clone()),
         music: music.map(|m| m.2.clone()),
-        publisher: game.or(music).map(|w| w.1.to_owned()),
-        until: game.iter().chain(music.iter()).map(|w| w.3).min().unwrap_or(0),
+        live: live.map(|l| l.2.clone()),
+        publisher: game.or(music).or(live).map(|w| w.1.to_owned()),
+        until: game.iter().chain(music.iter()).chain(live.iter()).map(|w| w.3).min().unwrap_or(0),
     }
 }
 
@@ -224,7 +230,9 @@ fn entry_id(a: &Activity) -> String {
     )
 }
 
-/// MSC4544's entries for `shown`, the game first.
+/// MSC4544's entries for `shown`, the game first. Streaming has no entry
+/// of its own in the proposal: ours is [`LIVE_TYPE`], which other apps
+/// leave alone.
 pub fn to_rpc(shown: &Shown) -> Vec<Value> {
     let kind = |k: &str| format!("{RPC_FIELD}.{k}");
     let put = |entry: &mut serde_json::Map<String, Value>, key: &str, value: &Option<String>| {
@@ -264,7 +272,37 @@ pub fn to_rpc(shown: &Shown) -> Vec<Value> {
         }
         entries.push(Value::Object(e));
     }
+    if let Some(live) = &shown.live {
+        let mut e = serde_json::Map::new();
+        e.insert("id".into(), entry_id(live).into());
+        e.insert("type".into(), LIVE_TYPE.into());
+        e.insert("expiry".into(), shown.until.into());
+        e.insert("name".into(), live.name.clone().into());
+        put(&mut e, "app", &live.app);
+        if let Some(since) = live.since {
+            e.insert("since".into(), since.into());
+        }
+        put(&mut e, LINK_FIELD, &live.link);
+        entries.push(Value::Object(e));
+    }
     entries
+}
+
+/// The entry saying we're streaming.
+pub const LIVE_TYPE: &str = "com.miscord.live";
+
+/// `url` as a stream's link, shown to others to watch: https, without a
+/// login or a port, at most 300 characters, or None.
+pub fn stream_link(url: &str) -> Option<String> {
+    let url = url.trim();
+    let parsed = matrix_sdk::reqwest::Url::parse(url).ok()?;
+    let fine = parsed.scheme() == "https"
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+        && parsed.port().is_none()
+        && parsed.host_str().is_some()
+        && url.len() <= 300;
+    fine.then(|| parsed.to_string())
 }
 
 /// On a game's entry: its Discord application, when it can be joined.
@@ -345,6 +383,22 @@ fn from_rpc(e: &Value, now: u64) -> Option<Activity> {
         return None;
     }
     let kind = text("type")?;
+    if kind == LIVE_TYPE {
+        return Activity {
+            kind: Kind::Live,
+            name: text("name")?,
+            artist: None,
+            album: None,
+            app: text("app"),
+            details: None,
+            since: number(e.get("since")),
+            ends: None,
+            picture: None,
+            link: text(LINK_FIELD).as_deref().and_then(stream_link),
+            join: None,
+        }
+        .tidy();
+    }
     let kind = kind.strip_prefix(RPC_STABLE).or_else(|| kind.strip_prefix(RPC_FIELD))?;
     let activity = match kind {
         ".activity" => Activity {
@@ -475,6 +529,12 @@ pub struct Settings {
     /// Whether servers not chosen either way (joined later) are shown.
     #[serde(default)]
     pub new_servers: bool,
+    /// Live while OBS streams on this computer ([`crate::activity_obs`]).
+    #[serde(default)]
+    pub live: bool,
+    /// Where the stream's watched, shown with the Live mark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live_link: Option<String>,
 }
 
 /// A game added by hand: the program that's it, and what to call it.
@@ -504,6 +564,8 @@ impl Default for Settings {
             profile: true,
             servers: BTreeMap::new(),
             new_servers: false,
+            live: false,
+            live_link: None,
         }
     }
 }
@@ -519,6 +581,7 @@ impl Settings {
         let kind = match a.kind {
             Kind::Game => self.games,
             Kind::Music => self.music,
+            Kind::Live => self.live,
         };
         let hidden = |name: &Option<String>| {
             name.as_deref()
@@ -558,7 +621,13 @@ impl Settings {
             && match kind {
                 Kind::Game => self.games,
                 Kind::Music => self.music,
+                Kind::Live => self.live,
             }
+    }
+
+    /// The stream's link as set, if it's one.
+    pub fn live_link(&self) -> Option<String> {
+        self.live_link.as_deref().and_then(stream_link)
     }
 }
 
@@ -653,6 +722,12 @@ pub struct ActivityHub {
     heard: Mutex<Option<Seen>>,
     /// What a program here said we're playing, through our API.
     told: Mutex<Option<Seen>>,
+    /// Where this device keeps its files: OBS's password among them.
+    data_dir: std::path::PathBuf,
+    /// How talking to OBS goes, for the settings.
+    obs: Mutex<crate::activity_obs::ObsState>,
+    /// Told when the settings or OBS's password change.
+    changed: Notify,
 }
 
 impl ActivityHub {
@@ -665,6 +740,7 @@ impl ActivityHub {
     pub fn new(data_dir: &std::path::Path) -> Self {
         Self {
             art: crate::activity_art::ArtCache::new(data_dir),
+            data_dir: data_dir.to_owned(),
             ..Self::default()
         }
     }
@@ -689,6 +765,44 @@ impl ActivityHub {
         if changed {
             self.wake.notify_one();
         }
+    }
+
+    /// What this device's own sources see of `kind`.
+    #[cfg(test)]
+    pub(crate) fn here_of(&self, kind: Kind) -> Option<Seen> {
+        self.here.lock().unwrap().get(&kind).cloned()
+    }
+
+    /// Where this device keeps its files.
+    pub fn data_dir(&self) -> std::path::PathBuf {
+        self.data_dir.clone()
+    }
+
+    /// The stream's link, as the settings have it.
+    pub fn live_link(&self) -> Option<String> {
+        self.settings.lock().unwrap().live_link()
+    }
+
+    /// How talking to OBS goes.
+    pub fn obs_state(&self) -> crate::activity_obs::ObsState {
+        *self.obs.lock().unwrap()
+    }
+
+    pub(crate) fn set_obs_state(&self, state: crate::activity_obs::ObsState) {
+        *self.obs.lock().unwrap() = state;
+    }
+
+    /// Keeps OBS's password on this device (None forgets it), and tries
+    /// OBS again with it.
+    pub fn set_obs_password(&self, password: Option<&str>) -> std::io::Result<()> {
+        crate::activity_obs::set_password(&self.data_dir, password)?;
+        self.changed.notify_waiters();
+        Ok(())
+    }
+
+    /// Waits until the settings or OBS's password change, or `most`.
+    pub(crate) async fn wait_for_change(&self, most: Duration) {
+        let _ = tokio::time::timeout(most, self.changed.notified()).await;
     }
 
     /// Whether anything of `kind` is shared or scrobbled, so a source
@@ -829,7 +943,10 @@ impl ActivityHub {
             .await
             .and_then(|v| serde_json::from_value::<Settings>(v).ok())
             .unwrap_or_default();
-        *self.settings.lock().unwrap() = settings.clone();
+        let was = std::mem::replace(&mut *self.settings.lock().unwrap(), settings.clone());
+        if was != settings {
+            self.changed.notify_waiters();
+        }
         let mut run = self.run.lock().await;
         let mut seen: Vec<Seen> = {
             let here = self.here.lock().unwrap();
@@ -1031,12 +1148,14 @@ pub async fn watch_sources(hub: std::sync::Arc<ActivityHub>) {
     let reports = hub.rpc.clone();
     #[cfg(target_os = "linux")]
     tokio::join!(
+        crate::activity_obs::watch(hub.clone()),
         crate::activity_mpris::watch(hub.clone()),
         crate::activity_rpc::listen(hub.clone(), reports.clone()),
         crate::activity_games::watch(hub, reports)
     );
     #[cfg(windows)]
     tokio::join!(
+        crate::activity_obs::watch(hub.clone()),
         crate::activity_smtc::watch(hub.clone()),
         crate::activity_rpc::listen(hub.clone(), reports.clone()),
         crate::activity_games::watch(hub, reports)
@@ -1181,6 +1300,7 @@ mod tests {
     #[test]
     fn what_we_publish_reads_back() {
         let shown = Shown {
+            live: None,
             game: Some(game("HOG", 50)),
             music: Some(music("Song", 100)),
             publisher: Some("A".into()),
@@ -1207,6 +1327,40 @@ mod tests {
     }
 
     #[test]
+    fn live_publishes_and_reads_back_with_its_link_checked() {
+        let live = crate::activity_obs::seen(1_000, stream_link("https://twitch.tv/someone")).activity;
+        let seen = Seen {
+            activity: live,
+            playing: true,
+            heard: false,
+            art: None,
+        };
+        let record = Record {
+            updated: 1_000,
+            until: 9_000,
+            seen: vec![seen],
+        };
+        let shown = merge(&[("DESK".into(), record)], 2_000);
+        assert_eq!(shown.publisher.as_deref(), Some("DESK"));
+        let entries = to_rpc(&shown);
+        assert_eq!(entries[0]["type"], LIVE_TYPE);
+        let back = from_profile(|k| (k == RPC_FIELD).then(|| Value::Array(entries.clone())), 2_000);
+        assert_eq!(back.len(), 1);
+        assert_eq!((back[0].kind, back[0].name.as_str()), (Kind::Live, "Live"));
+        assert_eq!(back[0].link.as_deref(), Some("https://twitch.tv/someone"));
+        assert_eq!(back[0].since, Some(1_000));
+        // Past its expiry, gone.
+        assert!(from_profile(|k| (k == RPC_FIELD).then(|| Value::Array(entries.clone())), 9_000).is_empty());
+
+        assert_eq!(stream_link("http://twitch.tv/x"), None);
+        assert_eq!(stream_link("https://me:pw@twitch.tv/x"), None);
+        assert_eq!(stream_link("https://twitch.tv:8443/x"), None);
+        assert_eq!(stream_link("javascript:alert(1)"), None);
+        let other = json!([{"type": LIVE_TYPE, "name": "Live", "com.miscord.link": "http://evil.example"}]);
+        assert_eq!(from_profile(|k| (k == RPC_FIELD).then(|| other.clone()), 0)[0].link, None);
+    }
+
+    #[test]
     fn what_others_publish_is_read_carefully() {
         let field = json!([
             { "type": "m.rpc.music", "track": "  ", "expiry": 5000 },
@@ -1228,6 +1382,7 @@ mod tests {
         g.picture = Some("mxc://s/art".into());
         g.details = Some("Chapter 3".into());
         let shown = Shown {
+            live: None,
             game: Some(g),
             music: Some(music("Song", 2000)),
             publisher: Some("A".into()),

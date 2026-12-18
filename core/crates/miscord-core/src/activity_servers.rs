@@ -212,6 +212,7 @@ mod tests {
 
     fn game(name: &str) -> Shown {
         Shown {
+            live: None,
             game: Some(Activity {
                 kind: Kind::Game,
                 name: name.into(),

@@ -9,19 +9,25 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../clock.dart';
 import '../media.dart';
+import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../l10n.dart';
 
-/// "Playing HOG", "Listening to Song by Artist", for a line of its own.
-String playingLine(PlayingNow p) => p.game
+/// "Playing HOG", "Listening to Song by Artist", "Live", for a line of its
+/// own.
+String playingLine(PlayingNow p) => p.live
+    ? words.liveNow
+    : p.game
     ? words.playing(p.name)
     : p.artist == null
     ? words.listeningTo(p.name)
     : 'Listening to ${p.name} by ${p.artist}';
 
 /// The heading over it on a profile card.
-String playingHeading(PlayingNow p) => p.game
+String playingHeading(PlayingNow p) => p.live
+    ? words.liveHeading
+    : p.game
     ? 'PLAYING'
     : switch (p.app) {
         final app? => words.listeningOn(app.toUpperCase()),
@@ -85,7 +91,7 @@ class _PlayingNowViewState extends State<PlayingNowView> {
     final since = at(p.since), ends = at(p.ends);
     final muted = TextStyle(color: c.textMuted, fontSize: 13);
     final under = [
-      if (p.game) ...[?p.details] else ...[?p.artist, ?p.album],
+      if (p.live) ...[?p.app] else if (p.game) ...[?p.details] else ...[?p.artist, ?p.album],
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +106,14 @@ class _PlayingNowViewState extends State<PlayingNowView> {
               size: _art,
               placeholder: ColoredBox(
                 color: c.elevated,
-                child: Icon(p.game ? Icons.sports_esports_rounded : Icons.music_note_rounded, color: c.textMuted),
+                child: Icon(
+                  p.live
+                      ? Icons.sensors_rounded
+                      : p.game
+                      ? Icons.sports_esports_rounded
+                      : Icons.music_note_rounded,
+                  color: p.live ? c.mention : c.textMuted,
+                ),
               ),
             ),
           ),
@@ -117,8 +130,8 @@ class _PlayingNowViewState extends State<PlayingNowView> {
                 style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600),
               ),
               for (final line in under) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
-              if (p.game && since != null) Text(_forHowLong(now.difference(since)), style: muted),
-              if (!p.game && since != null && ends != null && ends.isAfter(since)) ...[
+              if ((p.game || p.live) && since != null) Text(_forHowLong(now.difference(since)), style: muted),
+              if (!p.game && !p.live && since != null && ends != null && ends.isAfter(since)) ...[
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(2),
@@ -174,14 +187,22 @@ class PlayingActions extends StatelessWidget {
     final buttons = <Widget>[
       if (p.game && p.join != null && onJoin != null)
         FilledButton.tonal(style: small, onPressed: onJoin, child: Text(context.l.join)),
-      if (!p.game && p.link != null)
+      if (p.live && p.link != null)
+        OutlinedButton.icon(
+          key: const ValueKey('watch-stream'),
+          style: small,
+          onPressed: () => open(Uri.parse(p.link!)),
+          icon: const Icon(Icons.live_tv_rounded, size: 16),
+          label: Text(context.l.watchStream),
+        ),
+      if (!p.game && !p.live && p.link != null)
         OutlinedButton.icon(
           style: small,
           onPressed: () => open(Uri.parse(p.link!)),
           icon: const Icon(Icons.headphones_rounded, size: 16),
           label: Text(context.l.listenAlong),
         ),
-      if (!p.game && p.link == null)
+      if (!p.game && !p.live && p.link == null)
         MenuAnchor(
           menuChildren: [
             for (final (site, url) in [
@@ -202,6 +223,34 @@ class PlayingActions extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
+    );
+  }
+}
+
+/// A small red LIVE beside someone's name while they stream, as their
+/// profile says; nothing otherwise.
+class LiveMark extends StatelessWidget {
+  const LiveMark({super.key, required this.userId, this.size = 10});
+
+  final String userId;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isLive(ProfileScope.maybeOf(context)?.of(userId), now: clock())) return const SizedBox.shrink();
+    final c = context.colors;
+    return Tooltip(
+      message: context.l.streamingNow,
+      child: Container(
+        key: ValueKey('live-$userId'),
+        margin: const EdgeInsets.only(left: 6),
+        padding: EdgeInsets.symmetric(horizontal: size * 0.5, vertical: size * 0.1),
+        decoration: ShapeDecoration(color: c.mention, shape: const StadiumBorder()),
+        child: Text(
+          words.liveMark,
+          style: TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+        ),
+      ),
     );
   }
 }
