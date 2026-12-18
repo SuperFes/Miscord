@@ -2468,6 +2468,13 @@ Element Call's in the same rooms, encryption included.
         with password reset and email change as now
   - [ ] Part of the server in a box (`WEBSITE=true`), served by Caddy on
         the bare domain, so anyone running a box gets the same sign-up page
+  - [ ] Open sign-up without an invite code (`SIGNUP=open`): the box's
+        sign-up page takes anyone, behind its proof-of-work, honeypot and
+        per-address limits plus the email confirmation above, and makes each
+        account with a token of its own; MAS's own registration page stays
+        closed, so there's no way in without those. Today
+        `REGISTRATION=open` opens MAS's page with none of them. Waits on
+        mail hosting for the box (asked 2026-12-18)
 
 ## 7. What other apps have
 
