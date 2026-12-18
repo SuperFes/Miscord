@@ -580,7 +580,26 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.40, the outside world, brought in
+## Next: 0.41
+
+Carried over from 0.40 on 2026-12-18 (the user chose to release 0.40
+without them):
+
+- [ ] **Looking for group**: a post with a game, slots and a time; "Join
+      (2/5)", full when full, a ping for everyone in it when it's time,
+      gone by itself after
+- [ ] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
+      alert" workflow where a server admin pastes their own Twitch client
+      ID and secret and/or YouTube key once (none ship with Miscord or the
+      box, and nobody else's are used). The bot keeps the keys privately,
+      not in the workflow settings every member can read, and shows them
+      only as "set". A post when a chosen channel goes live. The user won't
+      use it themselves but wants it there for others
+- [ ] A keyless "Live" mark by a member's name, from OBS streaming on
+      their own computer, as games already show (an idea, not yet agreed)
+- [ ] Whatever trying 0.38–0.40 on real devices turns up
+
+## 0.40, the outside world, brought in (tagged 2026-12-18)
 
 Picked on 2026-12-18, 0.39's release day (the user: "Looks like a fine
 list"). What happens outside Miscord, posted where people talk:
@@ -598,12 +617,7 @@ list"). What happens outside Miscord, posted where people talk:
 - [x] **Game server status**: the Workflows bot asks Minecraft and
       Steam (A2S) servers, a pinned card kept up to date: up or down,
       players, map, a copy-connect button
-- [ ] **Twitch/YouTube live alerts**: a post when a chosen channel goes
-      live; members who stream show "Live" by their name
-- [ ] **Looking for group**: a post with a game, slots and a time; "Join
-      (2/5)", full when full, a ping for everyone in it when it's time,
-      gone by itself after
-- [ ] Whatever trying 0.38 and 0.39 on real devices turns up
+- [x] Android closing itself when a newcomer asked for many rooms' history at once (20133ce)
 
 ## 0.39, servers people live in (tagged 2026-12-18)
 
