@@ -614,7 +614,13 @@ without them):
       its own length (a third of the time, about 170 MB at most instead of
       300). Kept in the store by the file. Not yet tried on a phone. The
       box's Whisper isn't needed for now
+- [ ] **Linked accounts on profiles** (section 7, added 2026-12-18): Steam,
+      Twitch, GitHub, Mastodon, a website on the profile card, in Matrix
+      1.16's profile fields, with a ✓ when the other side links back
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
+
+Next time (0.42, the user, 2026-12-18): **disappearing and view-once
+media** (section 7).
 
 ## 0.40, the outside world, brought in (tagged 2026-12-18)
 
