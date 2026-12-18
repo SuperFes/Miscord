@@ -635,7 +635,13 @@ class ChannelBackgrounds {
           server == other.server;
 }
 
-enum ChannelKind { text, voice }
+enum ChannelKind {
+  text,
+  voice,
+
+  /// A channel of posts, each a thread.
+  forum,
+}
 
 /// What a channel changes about a role: permissions it allows and denies
 /// there, over the role's own.

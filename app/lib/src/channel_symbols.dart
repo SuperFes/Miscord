@@ -48,4 +48,9 @@ ChannelSymbol? channelSymbol(String? name) {
 
 /// What a channel is shown with: its symbol, or its kind's own.
 IconData channelGlyph(ChannelKind kind, String? symbol) =>
-    channelSymbol(symbol)?.icon ?? (kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded);
+    channelSymbol(symbol)?.icon ??
+    switch (kind) {
+      ChannelKind.voice => Icons.volume_up_rounded,
+      ChannelKind.forum => Icons.forum_outlined,
+      ChannelKind.text => Icons.tag_rounded,
+    };

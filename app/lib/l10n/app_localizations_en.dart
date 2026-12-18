@@ -10400,4 +10400,73 @@ class LEn extends L {
   @override
   String get coreThatPeerTubeVideoHasNoFile =>
       'That PeerTube video has no file to play.';
+
+  @override
+  String get forum => 'Forum';
+
+  @override
+  String get postsEachWithATitleTagsAnd =>
+      'Posts, each with a title, tags and its own thread';
+
+  @override
+  String couldntLoadThePosts(Object errorText) {
+    return 'Couldn\'t load the posts: $errorText';
+  }
+
+  @override
+  String get noPostsYet => 'No posts yet';
+
+  @override
+  String get noPostsWithTheseTags => 'No posts with these tags';
+
+  @override
+  String get startTheFirstWithNewPost => 'Start the first with New post.';
+
+  @override
+  String get newPost => 'New post';
+
+  @override
+  String get sortPosts => 'Sort posts';
+
+  @override
+  String get latestActivity => 'Latest activity';
+
+  @override
+  String get newestPosts => 'Newest posts';
+
+  @override
+  String get editTags => 'Edit tags';
+
+  @override
+  String newPostIn(String forum) {
+    return 'New post in $forum';
+  }
+
+  @override
+  String get postTitle => 'Title';
+
+  @override
+  String get postMessage => 'Message';
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get forumTags => 'Forum tags';
+
+  @override
+  String get forumTagsExplained =>
+      'Posts can have up to five of these, and the forum can be filtered by them. Renaming one keeps it on its posts.';
+
+  @override
+  String get tagName => 'Tag name';
+
+  @override
+  String get coreATagNeedsAName => 'A tag needs a name.';
+
+  @override
+  String get coreAPostNeedsATitle => 'A post needs a title.';
+
+  @override
+  String get coreThisChannelIsntAForum => 'This channel isn\'t a forum.';
 }

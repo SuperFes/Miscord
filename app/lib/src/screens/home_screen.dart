@@ -139,6 +139,7 @@ class _OpenRoom {
     required this.name,
     required this.kind,
     this.voice = false,
+    this.forum = false,
     this.topic,
     this.serverId,
     this.direct = false,
@@ -190,6 +191,9 @@ class _OpenRoom {
   /// Every server's events.
   final bool upcoming;
   final bool voice;
+
+  /// A forum channel: its board, not its messages.
+  final bool forum;
   final String? topic;
   final String? serverId;
   final bool direct;
@@ -2588,6 +2592,7 @@ class _HomeScreenState extends State<HomeScreen> {
             name: ch.name ?? 'channel',
             kind: s.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
             voice: ch.kind == ChannelKind.voice,
+            forum: ch.kind == ChannelKind.forum,
             topic: ch.topic,
             serverId: s.spaceId,
           );
@@ -2700,6 +2705,7 @@ class _HomeScreenState extends State<HomeScreen> {
         name: ch.name ?? 'channel',
         kind: _server?.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
         voice: ch.kind == ChannelKind.voice,
+        forum: ch.kind == ChannelKind.forum,
         topic: ch.topic,
         serverId: _serverId,
       ),
@@ -2783,7 +2789,7 @@ class _HomeScreenState extends State<HomeScreen> {
       serverId: server?.name ?? context.l.theServer,
       for (final c in server?.categories ?? const <Category>[]) c.spaceId: c.name ?? 'A category',
       for (final ch in [...?server?.channels, ...?server?.categories.expand((c) => c.channels)])
-        ch.roomId: ch.kind == ChannelKind.text ? '#${ch.name ?? 'channel'}' : ch.name ?? 'a channel',
+        ch.roomId: ch.kind != ChannelKind.voice ? '#${ch.name ?? 'channel'}' : ch.name ?? 'a channel',
     };
     Navigator.of(context).push(
       mediaRoute<void>(
@@ -2876,7 +2882,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onAuditLog: () => _auditLog(server.spaceId),
       welcomeChoices: [
         for (final ch in server.channels.followedBy(server.categories.expand((c) => c.channels)))
-          if (ch.kind == ChannelKind.text) (ch.roomId, ch.name ?? 'channel'),
+          if (ch.kind != ChannelKind.voice) (ch.roomId, ch.name ?? 'channel'),
       ],
     ),
     editChannel: (server, category, channel) => _settingsPage(
@@ -2889,7 +2895,7 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.client,
         server,
         roomId: channel.roomId,
-        name: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+        name: channel.kind != ChannelKind.voice ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
       ),
       places: _places(server, category, channel),
       listing: ChannelListing(
@@ -2926,7 +2932,7 @@ class _HomeScreenState extends State<HomeScreen> {
     canMakeCallLinks: () => _canMakeCallLinks,
     leaveChannel: (server, channel) => _leaveRoom(
       channel.roomId,
-      channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+      channel.kind != ChannelKind.voice ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
       listed: !channel.private,
     ),
     serverProfile: (server) async {
@@ -2952,7 +2958,7 @@ class _HomeScreenState extends State<HomeScreen> {
       create: (name, private) => widget.client.createCategory(serverId: server.spaceId, name: name, private: private),
     ),
     deleteChannel: (server, category, channel) async {
-      final name = channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel';
+      final name = channel.kind != ChannelKind.voice ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel';
       final sure = await confirmDanger(
         context,
         title: context.l.deleteChannel,
@@ -3728,6 +3734,7 @@ class _Conversation extends StatelessWidget {
       topic: room.topic,
       serverId: room.serverId,
       voice: room.voice,
+      forum: room.forum,
       kind: room.kind,
       resolveRoom: resolveRoom,
       channels: channels,

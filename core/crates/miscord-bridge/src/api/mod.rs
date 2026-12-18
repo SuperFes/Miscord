@@ -8,6 +8,7 @@ pub mod auth;
 pub mod away;
 pub mod call_ink;
 pub mod call_watch;
+pub mod forum;
 pub mod calls;
 pub mod camera;
 pub mod client;

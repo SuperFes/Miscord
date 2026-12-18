@@ -586,9 +586,15 @@ Picked on 2026-12-17, 0.38's release day (the user: "your list looks like
 a good set of features"; no hurry). Servers with more to them than a
 stream of messages, from section 7's Servers list.
 
-- [ ] **Forum channels**: a channel of posts, each a thread with a title
-      and the channel's tags, sorted by activity; a gallery look for
-      media channels. Plain threads in other apps
+- [x] **Forum channels**: a channel of posts, each a thread with a title
+      and the channel's tags, sorted by activity or newest, filtered by
+      tag; the tags in its `com.miscord.forum` state, the post's own in
+      `com.miscord.forum_post`, its body starting with the title so other
+      apps read it as a thread like any other. Made a forum from Create
+      channel; marked on the server's link too, as sliding sync brings
+      none of our state
+  - [ ] Later: a gallery look for media forums; pictures in a new post;
+        turning a channel that's already there into a forum
 - [ ] **Checklists**: a message whose items anyone (or only the sender)
       can tick, as Telegram's, with relations like poll answers
 - [ ] **A label of your own in a server**: free text beside your name

@@ -2136,6 +2136,97 @@ async fn presence_is_followed_and_chosen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_forums_posts_are_threads_with_their_titles_and_tags() {
+    use miscord_core::forum::{Forum, Tag};
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "forumkeeper").await;
+    let friend = register(&hs, "forumguest").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    // Invite-only, so its channels are encrypted.
+    let hub = session.create_server("Help Hub", None, Access::Invite, false).await.unwrap();
+    let forum = session.create_channel(&hub, None, "help-desk", ChannelKind::Forum, false).await.unwrap();
+    session
+        .set_forum(
+            &forum,
+            &Forum {
+                tags: vec![
+                    Tag { id: String::new(), name: "Bug report".into(), emoji: Some("🐛".into()) },
+                    Tag { id: String::new(), name: "Idea".into(), emoji: None },
+                ],
+            },
+        )
+        .await
+        .unwrap();
+
+    session.invite_to_server(&hub, &[friend.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == hub)).await;
+    guest.accept_invite(&hub).await.unwrap();
+    wait_for(&guest, "the forum, as a forum", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().any(|c| c.room_id == forum && c.joined && c.forum))
+    })
+    .await;
+    let tags = guest.forum(&forum).await.unwrap().expect("it's a forum");
+    assert_eq!(tags.tags.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["bug-report", "idea"]);
+
+    let post = guest
+        .forum_post(&forum, "Calls drop at midnight", "Every night at **12**.\n\nOnly on Wi-Fi.", &["bug-report".into()])
+        .await
+        .unwrap();
+
+    // The owner sees it as a post, with what it says of itself.
+    let posts = session.forum_posts(&forum).await.unwrap();
+    let mut list = Box::pin(posts.subscribe().await);
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        posts.paginate().await.unwrap();
+        let shown = tokio::time::timeout_at(deadline, futures_util::StreamExt::next(&mut list))
+            .await
+            .expect("timed out waiting for the post")
+            .unwrap();
+        if let [p] = shown.as_slice()
+            && p.root.event_id == post
+            && p.tags == ["bug-report"]
+        {
+            assert_eq!(p.title, "Calls drop at midnight");
+            assert_eq!(p.excerpt, "Every night at 12. Only on Wi-Fi.");
+            break;
+        }
+    }
+
+    // A newer post goes above it; a reply to the older brings it back up.
+    let idea = guest.forum_post(&forum, "Pink theme", "", &["idea".into()]).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let shown = tokio::time::timeout_at(deadline, futures_util::StreamExt::next(&mut list))
+            .await
+            .expect("timed out waiting for the newer post on top")
+            .unwrap();
+        if shown.iter().map(|p| p.root.event_id.as_str()).collect::<Vec<_>>() == [idea.as_str(), post.as_str()] {
+            break;
+        }
+    }
+    let thread = session.timeline(&forum, miscord_core::timeline::TimelineKind::ServerChannel, Some(&post)).await.unwrap();
+    thread.send(&"Same here".into(), None).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let shown = tokio::time::timeout_at(deadline, futures_util::StreamExt::next(&mut list))
+            .await
+            .expect("timed out waiting for the answered post back on top")
+            .unwrap();
+        if shown.len() == 2 && shown[0].root.event_id == post && shown[0].replies == 1 && shown[1].root.event_id == idea {
+            break;
+        }
+    }
+
+    // Only those who may may change the tags.
+    assert!(guest.set_forum(&forum, &Forum::default()).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn servers_are_made_arranged_and_shared() {
     use miscord_core::servers::{Access, ChannelKind};
     let hs = homeserver_or_skip!();

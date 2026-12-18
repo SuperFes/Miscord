@@ -9,6 +9,9 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'A tag needs a name.': _coreATagNeedsAName,
+  'A post needs a title.': _coreAPostNeedsATitle,
+  "This channel isn't a forum.": _coreThisChannelIsntAForum,
   "That isn't a link.": _coreThatIsntALink,
   "Only http and https links can be watched.": _coreOnlyHttpLinksCanBeWatched,
   "That PeerTube server's answer wasn't a video.": _coreThatPeerTubeAnswerWasntAVideo,
@@ -183,3 +186,6 @@ String _coreThatIsntALink(L l) => l.coreThatIsntALink;
 String _coreOnlyHttpLinksCanBeWatched(L l) => l.coreOnlyHttpLinksCanBeWatched;
 String _coreThatPeerTubeAnswerWasntAVideo(L l) => l.coreThatPeerTubeAnswerWasntAVideo;
 String _coreThatPeerTubeVideoHasNoFile(L l) => l.coreThatPeerTubeVideoHasNoFile;
+String _coreATagNeedsAName(L l) => l.coreATagNeedsAName;
+String _coreAPostNeedsATitle(L l) => l.coreAPostNeedsATitle;
+String _coreThisChannelIsntAForum(L l) => l.coreThisChannelIsntAForum;

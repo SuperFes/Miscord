@@ -36,6 +36,8 @@ pub(crate) const VOICE_ROOM_TYPE: &str = "org.matrix.msc3417.call";
 pub enum ChannelKind {
     Text,
     Voice,
+    /// A text channel of posts, each a thread; see [`crate::forum`].
+    Forum,
 }
 
 /// Who can join a new server.
@@ -263,13 +265,20 @@ pub async fn create_channel(
                 .cast_unchecked(),
         );
     }
+    if kind == ChannelKind::Forum {
+        request.initial_state.push(crate::forum::initial_state(&crate::forum::Forum::default())?);
+    }
     if encrypted {
         request.initial_state.push(
             InitialStateEvent::with_empty_state_key(RoomEncryptionEventContent::with_recommended_defaults())
                 .to_raw_any(),
         );
     }
-    add_child(client, parent, client.create_room(request).await?).await
+    let room = client.create_room(request).await?;
+    if kind == ChannelKind::Forum {
+        return add_forum_child(client, parent, room).await;
+    }
+    add_child(client, parent, room).await
 }
 
 /// A new category in `server`, private when `private`.
@@ -356,12 +365,23 @@ async fn link(parent: &Room, child: &RoomId, via: Vec<OwnedServerName>) -> Resul
     Ok(())
 }
 
+/// A new forum's link, marked as one ([`FORUM_FIELD`]).
+async fn add_forum_child(client: &Client, parent: &Room, child: Room) -> Result<Room> {
+    let content = serde_json::json!({ "via": [own_server(client)?], "suggested": true, FORUM_FIELD: true });
+    parent.send_state_event_raw("m.space.child", child.room_id().as_str(), content).await?;
+    Ok(child)
+}
+
 /// Where a child link keeps the symbol its channel is shown with.
 pub const SYMBOL_FIELD: &str = "com.miscord.symbol";
 
 /// Where a child link marks its channel for adults. The spec has no such
 /// mark; Miscord's own, on the link so it's known before joining.
 pub const NSFW_FIELD: &str = "com.miscord.nsfw";
+
+/// Where a child link marks its channel a forum, so it's listed as one
+/// before its own state's synced (sliding sync doesn't bring ours).
+pub const FORUM_FIELD: &str = "com.miscord.forum";
 
 /// `name` as a symbol's name: a short word of lowercase letters, digits
 /// and `_`. Which ones are drawn is up to the app; others show as `#`.
@@ -387,6 +407,9 @@ fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>
     }
     if link.nsfw {
         content[NSFW_FIELD] = true.into();
+    }
+    if link.forum {
+        content[FORUM_FIELD] = true.into();
     }
     content
 }

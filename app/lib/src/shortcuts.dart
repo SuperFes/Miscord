@@ -39,7 +39,7 @@ NavPlace _place(String id, bool joined, Unread unread, NotifyLevel notify) =>
 /// channels (which would connect), as Discord does.
 List<NavPlace> serverPlaces(Server server) => [
   for (final ch in [...server.channels, ...server.categories.expand((c) => c.channels)])
-    if (ch.joined && ch.kind == ChannelKind.text) _place(ch.roomId, ch.joined, ch.unread, ch.notify),
+    if (ch.joined && ch.kind != ChannelKind.voice) _place(ch.roomId, ch.joined, ch.unread, ch.notify),
 ];
 
 /// Home's DMs and rooms, as its list shows them.

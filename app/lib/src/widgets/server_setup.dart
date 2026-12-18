@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../channel_symbols.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -520,7 +521,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final text = _kind == ChannelKind.text;
+    final text = _kind != ChannelKind.voice;
     return SetupDialog(
       busy: _working,
       title: context.l.createChannel,
@@ -540,7 +541,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
               children: [
                 OptionTile(
                   value: ChannelKind.text,
-                  selected: text,
+                  selected: _kind == ChannelKind.text,
                   icon: Icons.tag_rounded,
                   title: context.l.text,
                   subtitle: context.l.sendMessagesImagesGifsEmojiOpinions,
@@ -548,10 +549,18 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                 const SizedBox(height: 8),
                 OptionTile(
                   value: ChannelKind.voice,
-                  selected: !text,
+                  selected: _kind == ChannelKind.voice,
                   icon: Icons.volume_up_rounded,
                   title: context.l.voice,
                   subtitle: context.l.hangOutTogetherByVoiceVideo,
+                ),
+                const SizedBox(height: 8),
+                OptionTile(
+                  value: ChannelKind.forum,
+                  selected: _kind == ChannelKind.forum,
+                  icon: Icons.forum_outlined,
+                  title: context.l.forum,
+                  subtitle: context.l.postsEachWithATitleTagsAnd,
                 ),
               ],
             ),
@@ -568,7 +577,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             decoration: InputDecoration(
               counterText: '',
               hintText: text ? 'new-channel' : context.l.newChannel,
-              prefixIcon: Icon(text ? Icons.tag_rounded : Icons.volume_up_rounded, size: 18, color: c.textMuted),
+              prefixIcon: Icon(channelGlyph(_kind, null), size: 18, color: c.textMuted),
             ),
           ),
           const SizedBox(height: 16),
@@ -743,7 +752,7 @@ Future<void> showChannelInviteDialog(BuildContext context, MiscordClient client,
         client: client,
         server: server,
         roomId: channel.roomId,
-        roomName: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+        roomName: channel.kind != ChannelKind.voice ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
         channel: true,
       ),
     );

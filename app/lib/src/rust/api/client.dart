@@ -11,6 +11,7 @@ import 'away.dart';
 import 'call_ink.dart';
 import 'call_watch.dart';
 import 'calls.dart';
+import 'forum.dart';
 import 'history.dart';
 import 'identity.dart';
 
@@ -576,6 +577,18 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// once the app syncs in this process.
   Stream<String> followRings();
 
+  /// Posts in a forum: a title, a message (Markdown) and some of its
+  /// tags. Returns the post's ID, its thread's root.
+  Future<String> forumPost({
+    required String roomId,
+    required String title,
+    required String text,
+    required List<String> tags,
+  });
+
+  /// A forum's tags; `None` if the channel's no forum.
+  Future<List<ForumTag>?> forumTags({required String roomId});
+
   /// Forwards a message from `room_id` into each room of `to`, after
   /// `comment` where given. Returns the rooms it couldn't go to, as
   /// "room ID: why".
@@ -801,6 +814,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Fetch older mentions from the server; false once there are no more.
   Future<bool> olderMentions();
+
+  /// A forum's posts. Keep the handle while they're on screen.
+  Future<ForumPostList> openForumPosts({required String roomId});
 
   /// A room's pinned messages, oldest first, kept up to date as they're
   /// pinned and unpinned.
@@ -1281,6 +1297,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sets the sound everyone hears as we join a call: one of ours by id,
   /// one of Miscord's by name, or none.
   Future<void> setEntranceSound({String? entrance});
+
+  /// Saves a forum's tags (or makes a channel a forum).
+  Future<void> setForumTags({
+    required String roomId,
+    required List<ForumTag> tags,
+  });
 
   /// Keeps who may invite us: anyone, nobody, or `users` and `servers`
   /// (globs allowed) for [`InviteMode::Chosen`](crate::api::types::InviteMode::Chosen).

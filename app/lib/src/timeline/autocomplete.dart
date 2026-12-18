@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../channel_symbols.dart';
 import '../profiles.dart';
 import '../emoji.dart';
 import '../rust/api/timeline_types.dart';
@@ -316,11 +317,7 @@ class _SuggestionRow extends StatelessWidget {
         member.userId,
       ),
       ChannelSuggestion(:final channel) => (
-        Icon(
-          channel.kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded,
-          size: 20,
-          color: c.textFaint,
-        ),
+        Icon(channelGlyph(channel.kind, null), size: 20, color: c.textFaint),
         Text(channel.name ?? channel.roomId, maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
         channel.topic?.replaceAll('\n', ' ') ?? '',
       ),

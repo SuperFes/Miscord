@@ -11,6 +11,8 @@ use miscord_core::snapshot;
 pub enum ChannelKind {
     Text,
     Voice,
+    /// A channel of posts, each a thread.
+    Forum,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -571,7 +573,11 @@ impl From<spaces::Channel> for Channel {
             name: c.name,
             topic: c.topic,
             // A space can only reach the channel list as an unknown placeholder.
-            kind: if c.kind == spaces::RoomKind::Voice { ChannelKind::Voice } else { ChannelKind::Text },
+            kind: match (c.kind, c.forum) {
+                (spaces::RoomKind::Voice, _) => ChannelKind::Voice,
+                (_, true) => ChannelKind::Forum,
+                _ => ChannelKind::Text,
+            },
             joined: c.joined,
             suggested: c.suggested,
             via: c.via,
@@ -1615,6 +1621,7 @@ impl From<ChannelKind> for miscord_core::servers::ChannelKind {
         match k {
             ChannelKind::Text => Self::Text,
             ChannelKind::Voice => Self::Voice,
+            ChannelKind::Forum => Self::Forum,
         }
     }
 }

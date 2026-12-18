@@ -16570,6 +16570,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That PeerTube video has no file to play.'**
   String get coreThatPeerTubeVideoHasNoFile;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forum'**
+  String get forum;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts, each with a title, tags and its own thread'**
+  String get postsEachWithATitleTagsAnd;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the posts: {errorText}'**
+  String couldntLoadThePosts(Object errorText);
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet'**
+  String get noPostsYet;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts with these tags'**
+  String get noPostsWithTheseTags;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the first with New post.'**
+  String get startTheFirstWithNewPost;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New post'**
+  String get newPost;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort posts'**
+  String get sortPosts;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest activity'**
+  String get latestActivity;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest posts'**
+  String get newestPosts;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get editTags;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New post in {forum}'**
+  String newPostIn(String forum);
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get postTitle;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get postMessage;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forum tags'**
+  String get forumTags;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts can have up to five of these, and the forum can be filtered by them. Renaming one keeps it on its posts.'**
+  String get forumTagsExplained;
+
+  /// In lib/src/timeline/forum.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag name'**
+  String get tagName;
+
+  /// A message from the core: forum channels (core/crates/miscord-core/src/forum.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A tag needs a name.'**
+  String get coreATagNeedsAName;
+
+  /// A message from the core: forum channels (core/crates/miscord-core/src/forum.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A post needs a title.'**
+  String get coreAPostNeedsATitle;
+
+  /// A message from the core: forum channels (core/crates/miscord-core/src/forum.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'This channel isn\'t a forum.'**
+  String get coreThisChannelIsntAForum;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

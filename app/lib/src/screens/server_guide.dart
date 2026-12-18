@@ -428,7 +428,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
 
   List<Channel> get _textChannels => [
     for (final ch in widget.server.channels.followedBy(widget.server.categories.expand((c) => c.channels)))
-      if (ch.kind == ChannelKind.text) ch,
+      if (ch.kind != ChannelKind.voice) ch,
   ];
 
   @override

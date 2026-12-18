@@ -142,6 +142,13 @@ fn nsfw_of(event: &str) -> bool {
             .is_ok_and(|e| e["content"][crate::servers::NSFW_FIELD].as_bool() == Some(true))
 }
 
+/// Whether a child link marks its channel a forum (`com.miscord.forum`).
+fn forum_of(event: &str) -> bool {
+    event.contains(crate::servers::FORUM_FIELD)
+        && serde_json::from_str::<serde_json::Value>(event)
+            .is_ok_and(|e| e["content"][crate::servers::FORUM_FIELD].as_bool() == Some(true))
+}
+
 /// Whether only those with a role may post in `room`, as in an
 /// announcement channel, whose @everyone may not.
 async fn announcement(room: &Room) -> bool {
@@ -169,6 +176,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     origin_server_ts: ev.origin_server_ts.0.into(),
                     symbol: symbol_of(raw.json().get()),
                     nsfw: nsfw_of(raw.json().get()),
+                    forum: forum_of(raw.json().get()),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -239,6 +247,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         banner_url: look.banner_url,
         accent_color: look.accent_color,
         announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
+        forum: joined && kind == RoomKind::Text && !is_direct && crate::forum::stored(room).await,
         space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
         successor: room.successor_room().map(|s| s.room_id.to_string()),
     }
@@ -490,10 +499,11 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 .children_state
                 .iter()
                 .filter_map(|raw| {
-                    Some((raw.deserialize().ok()?, symbol_of(raw.json().get()), nsfw_of(raw.json().get())))
+                    let json = raw.json().get();
+                    Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), forum_of(json)))
                 })
-                .filter(|(ev, _, _)| !ev.content.via.is_empty())
-                .map(|(ev, symbol, nsfw)| ChildLink {
+                .filter(|(ev, _, _, _)| !ev.content.via.is_empty())
+                .map(|(ev, symbol, nsfw, forum)| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
@@ -501,6 +511,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                     origin_server_ts: ev.origin_server_ts.0.into(),
                     symbol,
                     nsfw,
+                    forum,
                 })
                 .collect();
             rooms.push(RoomSnapshot {
@@ -525,6 +536,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 banner_url: None,
                 accent_color: None,
                 announcement: false,
+                forum: false,
                 space_order: None,
                 successor: None,
             });

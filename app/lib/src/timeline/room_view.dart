@@ -37,6 +37,8 @@ import 'threads.dart';
 import 'effects.dart';
 import 'room_activity.dart';
 import 'timeline_controller.dart';
+import '../rust/api/forum.dart' show ForumTag;
+import 'forum.dart';
 import 'uploads.dart';
 import '../errors.dart';
 import '../channel_backgrounds.dart';
@@ -53,6 +55,7 @@ class RoomView extends StatefulWidget {
     required this.roomId,
     required this.name,
     required this.voice,
+    this.forum = false,
     required this.kind,
     required this.resolveRoom,
     this.topic,
@@ -85,6 +88,10 @@ class RoomView extends StatefulWidget {
   final String name;
   final String? topic;
   final bool voice;
+
+  /// A forum, as the channel list knows it: its board shows at once, and
+  /// the room's own state says from then on.
+  final bool forum;
   final TimelineKind kind;
 
   /// The server this room belongs to, whose roles name the member groups.
@@ -243,6 +250,9 @@ class _RoomViewState extends State<RoomView> {
   /// What we may post here; everything until we hear otherwise.
   Posting _posting = const Posting(canPost: true, slowMode: 0, exempt: true, canConnect: true);
   bool _canDeleteOthers = false;
+
+  /// A forum's tags; `null` where it's no forum.
+  late List<ForumTag>? _forumTags = widget.forum ? const [] : null;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
@@ -293,6 +303,7 @@ class _RoomViewState extends State<RoomView> {
       _open();
     } else {
       if (old.packsVersion != widget.packsVersion) _loadPacks(widget.roomId);
+      if (old.forum != widget.forum) _loadForum(widget.roomId);
       if (old.membersVersion != widget.membersVersion) _loadMembers(widget.roomId);
     }
     if (moved || old.openThread != widget.openThread) _showRequestedThread();
@@ -375,6 +386,7 @@ class _RoomViewState extends State<RoomView> {
       );
     }
     _watchPins(roomId);
+    _loadForum(roomId);
     _loadMembers(roomId);
     _loadPacks(roomId);
     unawaited(_loadUpgrade(roomId));
@@ -468,6 +480,31 @@ class _RoomViewState extends State<RoomView> {
       }
     });
   }
+
+  Future<void> _loadForum(String roomId) async {
+    if (widget._activity || widget.direct || widget.voice) {
+      setState(() => _forumTags = null);
+      return;
+    }
+    // Until the room says: as the channel list has it.
+    setState(() => _forumTags = widget.forum ? const [] : null);
+    try {
+      final tags = await widget.client.forumTags(roomId: roomId);
+      if (mounted && widget.roomId == roomId) setState(() => _forumTags = tags);
+    } catch (e) {
+      debugPrint('forum $roomId: $e');
+    }
+  }
+
+  void _editForumTags() => showForumTagsDialog(
+    context,
+    tags: _forumTags ?? const [],
+    save: (tags) async {
+      final roomId = widget.roomId;
+      await widget.client.setForumTags(roomId: roomId, tags: tags);
+      await _loadForum(roomId);
+    },
+  );
 
   Future<void> _watchPins(String roomId) async {
     _pinsSub?.cancel();
@@ -1078,7 +1115,9 @@ class _RoomViewState extends State<RoomView> {
                   icon: widget._activity
                       ? Icons.notifications_none_rounded
                       : channelSymbol(_symbol)?.icon ??
-                            (widget.voice
+                            (_forumTags != null
+                                ? Icons.forum_outlined
+                                : widget.voice
                                 ? Icons.volume_up_rounded
                                 : widget.selfNote
                                 ? Icons.edit_note_rounded
@@ -1154,6 +1193,20 @@ class _RoomViewState extends State<RoomView> {
                                             onAgree: _agreeAdults,
                                             onBack: widget.onBack,
                                           ),
+                                  (_, _) when _forumTags != null => ForumBoard(
+                                    key: ValueKey(('forum', widget.roomId)),
+                                    backend: RustForumBackend(widget.client),
+                                    posts: () => widget.client.openForumPosts(roomId: widget.roomId),
+                                    roomId: widget.roomId,
+                                    roomName: widget.name,
+                                    tags: _forumTags!,
+                                    canPost: _posting.canPost,
+                                    onEditTags: _canPin ? _editForumTags : null,
+                                    memberOf: _memberOf,
+                                    reads: _threadReads,
+                                    onError: _toast,
+                                    onOpen: (rootId, title) => _openThread(rootId, title),
+                                  ),
                                   (null, _) => const Center(child: CircularProgressIndicator()),
                                   (final TimelineController controller, _) => ChannelBackdrop(
                                     roomId: widget.roomId,
@@ -1240,7 +1293,7 @@ class _RoomViewState extends State<RoomView> {
                                   joined: _upgrade!.successorJoined,
                                   go: _goToNewVersion,
                                 ),
-                              if (controller != null && !widget._activity && !_gated) ...[
+                              if (controller != null && !widget._activity && !_gated && _forumTags == null) ...[
                                 IdentityWarnings(
                                   key: ValueKey('identity-${widget.roomId}'),
                                   client: widget.client,

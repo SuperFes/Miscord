@@ -13802,5 +13802,99 @@
   "coreThatPeerTubeVideoHasNoFile": "That PeerTube video has no file to play.",
   "@coreThatPeerTubeVideoHasNoFile": {
     "description": "A message from the core: watching together in a call (core/crates/miscord-core/src/call_watch.rs)."
+  },
+  "forum": "Forum",
+  "@forum": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "postsEachWithATitleTagsAnd": "Posts, each with a title, tags and its own thread",
+  "@postsEachWithATitleTagsAnd": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "couldntLoadThePosts": "Couldn't load the posts: {errorText}",
+  "@couldntLoadThePosts": {
+    "description": "In lib/src/timeline/forum.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "noPostsYet": "No posts yet",
+  "@noPostsYet": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "noPostsWithTheseTags": "No posts with these tags",
+  "@noPostsWithTheseTags": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "startTheFirstWithNewPost": "Start the first with New post.",
+  "@startTheFirstWithNewPost": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "newPost": "New post",
+  "@newPost": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "sortPosts": "Sort posts",
+  "@sortPosts": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "latestActivity": "Latest activity",
+  "@latestActivity": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "newestPosts": "Newest posts",
+  "@newestPosts": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "editTags": "Edit tags",
+  "@editTags": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "newPostIn": "New post in {forum}",
+  "@newPostIn": {
+    "description": "In lib/src/timeline/forum.dart.",
+    "placeholders": {
+      "forum": {
+        "type": "String"
+      }
+    }
+  },
+  "postTitle": "Title",
+  "@postTitle": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "postMessage": "Message",
+  "@postMessage": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "tags": "Tags",
+  "@tags": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "forumTags": "Forum tags",
+  "@forumTags": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "forumTagsExplained": "Posts can have up to five of these, and the forum can be filtered by them. Renaming one keeps it on its posts.",
+  "@forumTagsExplained": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "tagName": "Tag name",
+  "@tagName": {
+    "description": "In lib/src/timeline/forum.dart."
+  },
+  "coreATagNeedsAName": "A tag needs a name.",
+  "@coreATagNeedsAName": {
+    "description": "A message from the core: forum channels (core/crates/miscord-core/src/forum.rs)."
+  },
+  "coreAPostNeedsATitle": "A post needs a title.",
+  "@coreAPostNeedsATitle": {
+    "description": "A message from the core: forum channels (core/crates/miscord-core/src/forum.rs)."
+  },
+  "coreThisChannelIsntAForum": "This channel isn't a forum.",
+  "@coreThisChannelIsntAForum": {
+    "description": "A message from the core: forum channels (core/crates/miscord-core/src/forum.rs)."
   }
 }

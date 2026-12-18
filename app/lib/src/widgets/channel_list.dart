@@ -409,10 +409,10 @@ class _ChannelListState extends State<ChannelList> {
           onMarkRead: () => notify.markRead(ch.roomId),
           onMarkUnread: notify.markUnread == null ? null : () => notify.markUnread!(ch.roomId),
           onLevel: (level) => notify.setLevel(ch.roomId, level),
-          onLinkPreviews: notify.linkPreviews == null || ch.kind != ChannelKind.text
+          onLinkPreviews: notify.linkPreviews == null || ch.kind == ChannelKind.voice
               ? null
               : () => notify.linkPreviews!(ch.roomId, '#${ch.name ?? ch.roomId}'),
-          onBackground: notify.background == null || ch.kind != ChannelKind.text
+          onBackground: notify.background == null || ch.kind == ChannelKind.voice
               ? null
               : () => notify.background!(ch.roomId, '#${ch.name ?? ch.roomId}'),
           cadence: notify.ownCadence(ch.roomId),
@@ -483,7 +483,7 @@ class _ChannelListState extends State<ChannelList> {
             () => actions.addMembers!(
               s,
               ch.roomId,
-              ch.kind == ChannelKind.text ? '#${ch.name}' : ch.name ?? 'the channel',
+              ch.kind != ChannelKind.voice ? '#${ch.name}' : ch.name ?? 'the channel',
             ),
           ),
         menuItem(

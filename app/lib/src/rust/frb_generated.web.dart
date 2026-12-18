@@ -17,6 +17,7 @@ import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
 import 'api/desktop.dart';
+import 'api/forum.dart';
 import 'api/history.dart';
 import 'api/identity.dart';
 import 'api/net.dart';
@@ -56,6 +57,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_ExportProgressPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_ForumPostListPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_MessageSearchPtr => wire
@@ -109,6 +114,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ExportProgress
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    dynamic raw,
+  );
+
+  @protected
+  ForumPostList
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     dynamic raw,
   );
 
@@ -181,6 +192,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ExportProgress
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    dynamic raw,
+  );
+
+  @protected
+  ForumPostList
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     dynamic raw,
   );
 
@@ -262,6 +279,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ExportProgress
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    dynamic raw,
+  );
+
+  @protected
+  ForumPostList
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     dynamic raw,
   );
 
@@ -355,6 +378,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<List<ForumPost>> dco_decode_StreamSink_list_forum_post_Sse(
     dynamic raw,
   );
 
@@ -955,6 +983,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  ForumPost dco_decode_forum_post(dynamic raw);
+
+  @protected
+  ForumTag dco_decode_forum_tag(dynamic raw);
+
+  @protected
   Forwarded dco_decode_forwarded(dynamic raw);
 
   @protected
@@ -1148,6 +1182,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExportedRoom> dco_decode_list_exported_room(dynamic raw);
+
+  @protected
+  List<ForumPost> dco_decode_list_forum_post(dynamic raw);
+
+  @protected
+  List<ForumTag> dco_decode_list_forum_tag(dynamic raw);
 
   @protected
   List<FoundPack> dco_decode_list_found_pack(dynamic raw);
@@ -1619,6 +1659,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
+  List<ForumTag>? dco_decode_opt_list_forum_tag(dynamic raw);
+
+  @protected
   List<LinkPreview>? dco_decode_opt_list_link_preview(dynamic raw);
 
   @protected
@@ -2051,6 +2094,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ForumPostList
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MessageSearch
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
@@ -2119,6 +2168,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ExportProgress
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ForumPostList
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     SseDeserializer deserializer,
   );
 
@@ -2206,6 +2261,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ExportProgress
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ForumPostList
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     SseDeserializer deserializer,
   );
 
@@ -2307,6 +2368,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<List<ForumPost>> sse_decode_StreamSink_list_forum_post_Sse(
     SseDeserializer deserializer,
   );
 
@@ -2987,6 +3053,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  ForumPost sse_decode_forum_post(SseDeserializer deserializer);
+
+  @protected
+  ForumTag sse_decode_forum_tag(SseDeserializer deserializer);
+
+  @protected
   Forwarded sse_decode_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -3204,6 +3276,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExportedRoom> sse_decode_list_exported_room(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ForumPost> sse_decode_list_forum_post(SseDeserializer deserializer);
+
+  @protected
+  List<ForumTag> sse_decode_list_forum_tag(SseDeserializer deserializer);
 
   @protected
   List<FoundPack> sse_decode_list_found_pack(SseDeserializer deserializer);
@@ -3795,6 +3873,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
+  List<ForumTag>? sse_decode_opt_list_forum_tag(SseDeserializer deserializer);
+
+  @protected
   List<LinkPreview>? sse_decode_opt_list_link_preview(
     SseDeserializer deserializer,
   );
@@ -4243,6 +4324,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    ForumPostList self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
@@ -4322,6 +4410,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
     ExportProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    ForumPostList self,
     SseSerializer serializer,
   );
 
@@ -4424,6 +4519,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
     ExportProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    ForumPostList self,
     SseSerializer serializer,
   );
 
@@ -4543,6 +4645,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_list_String_Sse(
     RustStreamSink<List<String>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_list_forum_post_Sse(
+    RustStreamSink<List<ForumPost>> self,
     SseSerializer serializer,
   );
 
@@ -5446,6 +5554,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_forum_post(ForumPost self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_forum_tag(ForumTag self, SseSerializer serializer);
+
+  @protected
   void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
@@ -5723,6 +5837,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<ExportedRoom> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_forum_post(
+    List<ForumPost> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_forum_tag(List<ForumTag> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_found_pack(
@@ -6516,6 +6639,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_forum_tag(
+    List<ForumTag>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_list_link_preview(
     List<LinkPreview>? self,
     SseSerializer serializer,
@@ -7031,6 +7160,22 @@ class RustLibWire implements BaseWire {
       );
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     int ptr,
   ) => wasmModule
@@ -7214,6 +7359,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerExportProgress(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerForumPostList(
     int ptr,
   );
 

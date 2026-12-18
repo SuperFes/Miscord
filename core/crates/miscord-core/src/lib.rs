@@ -129,6 +129,7 @@ pub mod spelling;
 pub mod super_reactions;
 pub mod thread_follows;
 mod tokens;
+pub mod forum;
 pub mod threads;
 pub mod timeline;
 pub mod unreads;

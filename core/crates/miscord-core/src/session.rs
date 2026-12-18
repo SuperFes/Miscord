@@ -5471,6 +5471,26 @@ impl Session {
         Ok(crate::threads::ThreadList::new(room))
     }
 
+    /// A forum's posts; see [`crate::forum`]. Keep it while they're shown.
+    pub async fn forum_posts(&self, room_id: &str) -> Result<crate::forum::ForumPosts> {
+        crate::forum::ForumPosts::new(&self.joined_room(room_id)?).await
+    }
+
+    /// A channel's forum, its tags; `None` if it's no forum.
+    pub async fn forum(&self, room_id: &str) -> Result<Option<crate::forum::Forum>> {
+        Ok(crate::forum::forum(&self.joined_room(room_id)?).await)
+    }
+
+    /// Changes a forum's tags, or makes a channel a forum.
+    pub async fn set_forum(&self, room_id: &str, forum: &crate::forum::Forum) -> Result<()> {
+        crate::forum::set_forum(&self.joined_room(room_id)?, forum).await
+    }
+
+    /// Posts in a forum; returns the post's ID, its thread's root.
+    pub async fn forum_post(&self, room_id: &str, title: &str, text: &str, tags: &[String]) -> Result<String> {
+        crate::forum::post(&self.joined_room(room_id)?, title, text, tags).await
+    }
+
     /// Whether we follow the thread from `root` in a joined room; see
     /// [`crate::thread_follows`].
     pub async fn thread_following(&self, room_id: &str, root: &str) -> Result<bool> {
