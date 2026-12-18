@@ -70,4 +70,24 @@ void main() {
       reason: 'no collector, nothing sent',
     );
   });
+  test('the same log line over and over is kept once, with how often', () {
+    const e = 'ERROR matrix_sdk::http_client: Error while sending request: 404';
+    expect(
+      collapseRepeats([
+        '2026-12-18T18:49:58.1Z WARN first',
+        '2026-12-18T18:49:58.2Z $e',
+        '2026-12-18T18:49:58.3Z $e',
+        '2026-12-18T18:49:58.4Z $e',
+        '2026-12-18T18:49:59.0Z WARN between',
+        '2026-12-18T18:50:00.0Z $e',
+      ]),
+      [
+        '2026-12-18T18:49:58.1Z WARN first',
+        '2026-12-18T18:49:58.4Z $e (occurs 3 times)',
+        '2026-12-18T18:49:59.0Z WARN between',
+        '2026-12-18T18:50:00.0Z $e',
+      ],
+    );
+    expect(collapseRepeats([]), isEmpty);
+  });
 }

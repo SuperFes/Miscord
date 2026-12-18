@@ -178,7 +178,7 @@ class ProblemReports extends ChangeNotifier {
       final path = _logPath();
       if (path == null) return '';
       final all = await File(path).readAsLines();
-      final kept = all.where((l) => l.contains(' WARN ') || l.contains(' ERROR ')).toList();
+      final kept = collapseRepeats(all.where((l) => l.contains(' WARN ') || l.contains(' ERROR ')).toList());
       return scrub(kept.skip(max(0, kept.length - lines)).join('\n'));
     } catch (_) {
       return '';
@@ -199,6 +199,30 @@ class ProblemReports extends ChangeNotifier {
 
 /// The app's.
 final problemReports = ProblemReports();
+
+/// [lines] with each run of the same line, its time aside, kept once with
+/// how often it came, so one error said over and over doesn't fill the
+/// report: the run's last line, as the latest time.
+List<String> collapseRepeats(List<String> lines) {
+  // A log line starts with its time; what follows is what was said.
+  String said(String line) {
+    final space = line.indexOf(' ');
+    return space < 0 ? line : line.substring(space + 1);
+  }
+
+  final out = <String>[];
+  var i = 0;
+  while (i < lines.length) {
+    var end = i + 1;
+    while (end < lines.length && said(lines[end]) == said(lines[i])) {
+      end++;
+    }
+    final count = end - i;
+    out.add(count == 1 ? lines[i] : '${lines[end - 1]} (occurs $count times)');
+    i = end;
+  }
+  return out;
+}
 
 /// The stack's first frames, which say where; the rest is the framework.
 String _frames(StackTrace? stack) {
