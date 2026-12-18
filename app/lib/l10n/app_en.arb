@@ -3990,6 +3990,11 @@
   "@needsTheConnectPermission": {
     "description": "In lib/src/widgets/voice_widgets.dart."
   },
+  "peopleInVoice": "{count, plural, =1{1 person in voice} other{{count} people in voice}}",
+  "@peopleInVoice": {
+    "description": "Under a server's name on the server list, when people are in its calls",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "joinVoice": "Join voice",
   "@joinVoice": {
     "description": "In lib/src/widgets/voice_widgets.dart."

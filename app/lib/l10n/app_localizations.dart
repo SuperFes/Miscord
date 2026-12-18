@@ -5157,6 +5157,12 @@ abstract class L {
   /// **'Needs the Connect permission'**
   String get needsTheConnectPermission;
 
+  /// Under a server's name on the server list, when people are in its calls
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person in voice} other{{count} people in voice}}'**
+  String peopleInVoice(int count);
+
   /// In lib/src/widgets/voice_widgets.dart.
   ///
   /// In en, this message translates to:

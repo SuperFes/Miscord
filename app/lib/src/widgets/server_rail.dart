@@ -5,6 +5,7 @@ import '../media.dart';
 import '../rust/api/types.dart';
 import '../server_folders.dart';
 import '../theme.dart';
+import '../voice.dart';
 import 'pressable.dart';
 import 'avatar.dart' show userColor;
 import 'dm_actions.dart';
@@ -384,15 +385,20 @@ class _ServerRailState extends State<ServerRail> {
     ),
   );
 
-  Widget _serverIcon(Server s) => RailIcon(
-    tooltip: s.name ?? s.spaceId,
-    selected: widget.selected == s.spaceId,
-    unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
-    mentions: railBadge(s),
-    onTap: _arranging ? () {} : () => widget.onSelect(s.spaceId),
-    onMenu: _arranging ? null : (at) => _menu(context, s, at),
-    child: _picture(s),
-  );
+  Widget _serverIcon(Server s) {
+    final voice = VoiceScope.maybeOf(context);
+    return RailIcon(
+      tooltip: s.name ?? s.spaceId,
+      selected: widget.selected == s.spaceId,
+      unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
+      mentions: railBadge(s),
+      inCall: peopleInCalls(s, voice?.calls ?? const {}),
+      ours: voice?.roomId != null && serverRooms(s).contains(voice!.roomId),
+      onTap: _arranging ? () {} : () => widget.onSelect(s.spaceId),
+      onMenu: _arranging ? null : (at) => _menu(context, s, at),
+      child: _picture(s),
+    );
+  }
 
   /// One of the rail's top-level items, servers and folders.
   Widget _item(RailItem item) {
@@ -412,12 +418,18 @@ class _ServerRailState extends State<ServerRail> {
         final color = _folderColor(folder);
         final unread = servers.any((s) => s.unread.hasUnread || s.unread.notifications > BigInt.zero);
         final mentions = servers.fold(0, (n, s) => n + railBadge(s));
+        final voice = VoiceScope.maybeOf(context);
+        final calls = voice?.calls ?? const <String, List<String>>{};
+        final inCall = servers.fold(0, (n, s) => n + peopleInCalls(s, calls));
+        final ours = voice?.roomId != null && servers.any((s) => serverRooms(s).contains(voice!.roomId));
         final head = RailIcon(
           key: ValueKey('folder:${folder.id}'),
           tooltip: folder.name ?? _folderNames(item),
           selected: !open && servers.any((s) => s.spaceId == widget.selected),
           unread: !open && unread,
           mentions: open ? 0 : mentions,
+          inCall: open ? 0 : inCall,
+          ours: !open && ours,
           onTap: _arranging ? () {} : () => setFolderOpen(folder.id, !open),
           onMenu: _arranging ? null : (at) => _folderMenu(context, item, at),
           child: open
@@ -658,12 +670,19 @@ class RailIcon extends StatefulWidget {
     this.mentions = 0,
     this.accentIdle = false,
     this.onMenu,
+    this.inCall = 0,
+    this.ours = false,
   });
 
   final String tooltip;
   final bool selected;
   final bool unread;
   final int mentions;
+
+  /// How many people are in the server's calls, shown as a speaker badge
+  /// as Discord does; [ours] when one of them is the call we're in.
+  final int inCall;
+  final bool ours;
 
   /// Draw the icon in the accent colour while idle (the "+" button).
   final bool accentIdle;
@@ -744,6 +763,16 @@ class _RailIconState extends State<RailIcon> {
                 ),
               ),
             ),
+            if (widget.inCall > 0)
+              Positioned(
+                key: const ValueKey('rail-in-call'),
+                right: 10,
+                top: -2,
+                child: Tooltip(
+                  message: context.l.peopleInVoice(widget.inCall),
+                  child: InCallBadge(ours: widget.ours, border: c.rail),
+                ),
+              ),
             if (widget.mentions > 0)
               Positioned(
                 right: 10,
@@ -756,6 +785,42 @@ class _RailIconState extends State<RailIcon> {
     );
   }
 }
+
+/// The green speaker on a server whose calls have people in them; filled
+/// when we're in one of them.
+class InCallBadge extends StatelessWidget {
+  const InCallBadge({super.key, required this.ours, this.border});
+
+  final bool ours;
+  final Color? border;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ours ? c.online : c.rail,
+        shape: BoxShape.circle,
+        border: Border.all(color: ours ? (border ?? c.rail) : c.online, width: ours ? 3 : 2),
+      ),
+      child: Icon(Icons.volume_up_rounded, size: 12, color: ours ? Colors.white : c.online),
+    );
+  }
+}
+
+/// Every room of [s]: its channels and those in its categories.
+Iterable<String> serverRooms(Server s) => [
+  for (final ch in s.channels) ch.roomId,
+  for (final cat in s.categories)
+    for (final ch in cat.channels) ch.roomId,
+];
+
+/// How many people are in [s]'s calls, by [calls] from [Voice.calls].
+int peopleInCalls(Server s, Map<String, List<String>> calls) =>
+    {for (final room in serverRooms(s)) ...?calls[room]}.length;
 
 /// Red mention-count badge.
 class MentionBadge extends StatelessWidget {

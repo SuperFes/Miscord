@@ -2973,6 +2973,17 @@ class LEn extends L {
   String get needsTheConnectPermission => 'Needs the Connect permission';
 
   @override
+  String peopleInVoice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people in voice',
+      one: '1 person in voice',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get joinVoice => 'Join voice';
 
   @override
