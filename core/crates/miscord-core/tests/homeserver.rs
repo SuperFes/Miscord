@@ -2135,6 +2135,41 @@ async fn presence_is_followed_and_chosen() {
     assert!(matches!(seen_by_friend().await, Activity::Busy | Activity::Online));
 }
 
+/// Following needs a channel the Workflows bot can read, and the bot: this
+/// homeserver offers none, so a readable channel is refused for that.
+#[tokio::test(flavor = "multi_thread")]
+async fn following_a_channel_is_refused_where_the_bot_cant_repost() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "follower").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    // Open to anyone with its link: its channels aren't encrypted unless asked.
+    let theirs = session.create_server("Their Place", None, Access::Link, false).await.unwrap();
+    let private = session.create_channel(&theirs, None, "staff", ChannelKind::Text, true).await.unwrap();
+    let sealed = session.create_channel(&theirs, None, "news", ChannelKind::Text, false).await.unwrap();
+    let open = session.create_channel(&theirs, None, "updates", ChannelKind::Text, false).await.unwrap();
+    let mine = session.create_server("My Place", None, Access::Invite, false).await.unwrap();
+    let into = session.create_channel(&mine, None, "feed", ChannelKind::Text, false).await.unwrap();
+    let room = |id: &str| session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap();
+    room(&sealed).enable_encryption().await.unwrap();
+
+    // Only those invited may join a private channel, or a channel of a
+    // server only for those invited: the bot can't get in.
+    let err = session.follow_channel(&mine, &into, &private, &theirs, "Their Place #staff").await.unwrap_err().to_string();
+    assert!(err.contains("Only invited people"), "{err}");
+    let closed = session.create_server("Closed", None, Access::Invite, false).await.unwrap();
+    let inner = session.create_channel(&closed, None, "news", ChannelKind::Text, false).await.unwrap();
+    let err = session.follow_channel(&mine, &into, &inner, &closed, "Closed #news").await.unwrap_err().to_string();
+    assert!(err.contains("Only invited people"), "{err}");
+    // The bot can't read an encrypted one.
+    let err = session.follow_channel(&mine, &into, &sealed, &theirs, "Their Place #news").await.unwrap_err().to_string();
+    assert!(err.contains("encrypted"), "{err}");
+    // This homeserver offers no Workflows bot to repost with.
+    let err = session.follow_channel(&mine, &into, &open, &theirs, "Their Place #updates").await.unwrap_err().to_string();
+    assert!(err.contains("no Workflows bot"), "{err}");
+    assert!(session.server_workflows(&mine).await.unwrap().is_empty(), "nothing kept");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn server_insights_count_joins_leaves_and_talk() {
     use miscord_core::servers::{Access, ChannelKind};

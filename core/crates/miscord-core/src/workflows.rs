@@ -58,6 +58,18 @@ pub enum When {
         title: String,
         fields: Vec<FormField>,
     },
+    /// Each message in another server's channel `room`, reposted, as
+    /// Discord's "Follow": the bot joins it through `via`, and through its
+    /// `server` first if only members may join; `source` names it.
+    Follow {
+        room: String,
+        #[serde(default)]
+        server: String,
+        #[serde(default)]
+        via: Vec<String>,
+        #[serde(default)]
+        source: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +139,7 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 When::Join => "Welcome",
                 When::Schedule { .. } => "Scheduled post",
                 When::Form { .. } => "Form",
+                When::Follow { .. } => "Following",
             }
             .to_owned();
         }
@@ -134,7 +147,8 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
         if room.is_empty() {
             return Err(Error::Invalid("Pick a channel for each workflow to post in.".into()));
         }
-        if text.trim().is_empty() {
+        // A follow's reposts say where they're from by themselves.
+        if text.trim().is_empty() && !matches!(w.when, When::Follow { .. }) {
             return Err(Error::Invalid("Write what each workflow posts.".into()));
         }
         match &mut w.when {
@@ -165,6 +179,11 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 }
             }
             When::Join => {}
+            When::Follow { room, .. } => {
+                if room.is_empty() {
+                    return Err(Error::Invalid("Pick a channel to follow.".into()));
+                }
+            }
         }
     }
     Ok(workflows)
@@ -181,6 +200,24 @@ pub async fn set(server: &Room, workflows: Vec<Workflow>) -> Result<Value> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_follow_needs_a_channel_but_no_text() {
+        let follow = |room: &str| Workflow {
+            id: String::new(),
+            name: String::new(),
+            enabled: true,
+            when: When::Follow { room: room.into(), server: "!gn".into(), via: vec!["other.org".into()], source: "GN".into() },
+            then: Then::Post { room: "!updates".into(), text: String::new() },
+        };
+        let tidied = tidy(vec![follow("!news")]).unwrap();
+        assert_eq!(tidied[0].name, "Following");
+        assert_eq!(
+            serde_json::to_value(&tidied[0].when).unwrap(),
+            json!({"type": "follow", "room": "!news", "server": "!gn", "via": ["other.org"], "source": "GN"})
+        );
+        assert!(tidy(vec![follow("")]).is_err());
+    }
 
     #[test]
     fn read_as_the_bot_reads_them() {

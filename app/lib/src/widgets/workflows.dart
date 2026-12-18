@@ -28,6 +28,7 @@ String workflowSummary(BuildContext context, Workflow w, String Function(String 
     WorkflowWhen_Schedule(:final weekly, :final weekday, :final time) =>
       weekly ? context.l.workflowEveryWeek(weekdayName(context, weekday), time) : context.l.workflowEveryDay(time),
     WorkflowWhen_Form(:final room) => context.l.workflowFormIn(channel(room)),
+    WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
   };
   return '$when · ${context.l.workflowPostsIn(channel(w.postRoom))}';
 }
@@ -339,6 +340,7 @@ IconData _icon(WorkflowWhen when) => switch (when) {
   WorkflowWhen_Join() => Icons.waving_hand_outlined,
   WorkflowWhen_Schedule() => Icons.schedule_rounded,
   WorkflowWhen_Form() => Icons.assignment_outlined,
+  WorkflowWhen_Follow() => Icons.campaign_outlined,
 };
 
 Workflow _with(Workflow w, {bool? enabled}) => Workflow(
@@ -434,6 +436,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
   void _done() {
     final when = switch (_when) {
       WorkflowWhen_Join() => const WorkflowWhen.join(),
+      final WorkflowWhen_Follow follow => follow,
       WorkflowWhen_Schedule(:final tz) => WorkflowWhen.schedule(
         weekly: _weekly,
         weekday: _weekday,
@@ -515,6 +518,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
       WorkflowWhen_Join() => context.l.workflowWhenJoin,
       WorkflowWhen_Schedule() => context.l.workflowWhenSchedule,
       WorkflowWhen_Form() => context.l.workflowWhenForm,
+      WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
@@ -536,6 +540,9 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
               gap,
               ...switch (_when) {
                 WorkflowWhen_Join() => const <Widget>[],
+                WorkflowWhen_Follow(:final source) => [
+                  Text(context.l.workflowFollowExplained(source), style: TextStyle(color: c.textMuted)),
+                ],
                 WorkflowWhen_Schedule(:final tz) => [
                   Row(
                     children: [
@@ -654,20 +661,21 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
                 ],
               },
               _channelPicker(context.l.workflowPostIn, _postRoom, (v) => _postRoom = v),
-              gap,
-              TextField(
-                controller: _text,
-                minLines: 2,
-                maxLines: 5,
-                decoration: _box(
-                  context.l.workflowPostText,
-                  helper: switch (_when) {
-                    WorkflowWhen_Join() => context.l.workflowPostHintJoin('{user}'),
-                    WorkflowWhen_Form() => context.l.workflowPostHintForm('{user}', '{answers}'),
-                    WorkflowWhen_Schedule() => null,
-                  },
+              if (_when is! WorkflowWhen_Follow) gap,
+              if (_when is! WorkflowWhen_Follow)
+                TextField(
+                  controller: _text,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: _box(
+                    context.l.workflowPostText,
+                    helper: switch (_when) {
+                      WorkflowWhen_Join() => context.l.workflowPostHintJoin('{user}'),
+                      WorkflowWhen_Form() => context.l.workflowPostHintForm('{user}', '{answers}'),
+                      WorkflowWhen_Schedule() || WorkflowWhen_Follow() => null,
+                    },
+                  ),
                 ),
-              ),
             ],
           ),
         ),

@@ -22,6 +22,7 @@ from workflows import (  # noqa: E402
     latest_slot,
     on_event,
     parse,
+    repost,
     tick,
 )
 
@@ -50,6 +51,13 @@ APPLY = {
     "then": {"type": "post", "room": "!mods:example.org", "text": "{user} applied:\n{answers}"},
 }
 
+FOLLOW = {
+    "id": "w4", "name": "Following", "enabled": True,
+    "when": {"type": "follow", "room": "!news:other.org", "server": "!gn:other.org", "via": ["other.org"],
+             "source": "Game Night #news"},
+    "then": {"type": "post", "room": "!updates:example.org", "text": ""},
+}
+
 
 class FakeHomeserver(Homeserver):
     def __init__(self, workflows):
@@ -57,6 +65,8 @@ class FakeHomeserver(Homeserver):
         self.content = {"workflows": workflows}
         self.sent: list[tuple[str, dict]] = []
         self.saved = 0
+        self.calls: list[tuple[str, str]] = []
+        self.refused: set[str] = set()
 
     async def server_workflows(self, room):
         return parse(self.content) if room == SERVER else []
@@ -72,6 +82,11 @@ class FakeHomeserver(Homeserver):
         self.saved += 1
 
     async def call(self, method, path, body=None, ok_missing=False):
+        self.calls.append((method, path))
+        if path in self.refused:
+            # Refused once: in the server, the bot may join.
+            self.refused.discard(path)
+            raise RuntimeError(f"{method} {path}: 403")
         return {}
 
 
@@ -86,6 +101,7 @@ class Parsing(unittest.TestCase):
             {"id": "y", "when": {"type": "dance"}, "then": {"type": "post", "room": "!r"}},
             {"id": "z", "when": {"type": "schedule", "time": "25:00"}, "then": {"type": "post", "room": "!r"}},
             {"id": "f", "when": {"type": "form", "room": "!r", "fields": []}, "then": {"type": "post", "room": "!r"}},
+            {"id": "g", "when": {"type": "follow"}, "then": {"type": "post", "room": "!r"}},
             "nonsense",
         ]
         self.assertEqual([w["id"] for w in parse({"workflows": [WELCOME, STANDUP, APPLY, *broken]})], ["w1", "w2", "w3"])
@@ -199,6 +215,44 @@ class Running(unittest.TestCase):
                                   "content": {"membership": "join"}}))
         asyncio.run(tick(hs, at(2026, 12, 14)))
         self.assertEqual(hs.sent, [])
+
+    def test_a_followed_channel_is_joined_and_its_messages_reposted(self):
+        hs = FakeHomeserver([FOLLOW])
+        # Only the server's members may join the channel: through the server.
+        hs.refused.add("/join/%21news%3Aother.org?server_name=other.org")
+        asyncio.run(tick(hs, at(2026, 12, 14)))
+        self.assertEqual(
+            [p for _, p in hs.calls],
+            [
+                "/join/%21news%3Aother.org?server_name=other.org",
+                "/join/%21gn%3Aother.org?server_name=other.org",
+                "/join/%21news%3Aother.org?server_name=other.org",
+            ],
+        )
+        news = {
+            "type": "m.room.message", "room_id": "!news:other.org", "sender": "@host:other.org",
+            "event_id": "$n1", "origin_server_ts": 5,
+            "content": {"msgtype": "m.text", "body": "Tournament on Friday!",
+                        "m.mentions": {"user_ids": ["@all:other.org"]}},
+        }
+        asyncio.run(on_event(hs, news))
+        room, posted = hs.sent[0]
+        self.assertEqual(room, "!updates:example.org")
+        self.assertEqual(posted["body"], "📣 Game Night #news\nTournament on Friday!")
+        self.assertIn("<b>📣 Game Night #news</b>", posted["formatted_body"])
+        self.assertEqual(posted["org.matrix.msc2723.forward_info"]["event_id"], "$n1")
+        self.assertEqual(posted["m.mentions"], {}, "nobody here is pinged by it")
+        # Edits and what isn't a message aren't reposted.
+        edit = news | {"content": news["content"] | {"m.relates_to": {"rel_type": "m.replace", "event_id": "$n1"}}}
+        asyncio.run(on_event(hs, edit))
+        asyncio.run(on_event(hs, news | {"type": "m.reaction", "content": {}}))
+        self.assertEqual(len(hs.sent), 1)
+
+    def test_a_picture_goes_as_it_is(self):
+        picture = {"type": "m.room.message", "room_id": "!n", "sender": "@h", "event_id": "$p",
+                   "content": {"msgtype": "m.image", "body": "poster.png", "url": "mxc://other.org/p"}}
+        out = repost(picture, "Game Night #news")
+        self.assertEqual((out["body"], out["url"]), ("poster.png", "mxc://other.org/p"))
 
 
 if __name__ == "__main__":

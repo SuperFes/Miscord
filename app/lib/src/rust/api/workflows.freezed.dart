@@ -56,13 +56,14 @@ extension WorkflowWhenPatterns on WorkflowWhen {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkflowWhen_Join value)?  join,TResult Function( WorkflowWhen_Schedule value)?  schedule,TResult Function( WorkflowWhen_Form value)?  form,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkflowWhen_Join value)?  join,TResult Function( WorkflowWhen_Schedule value)?  schedule,TResult Function( WorkflowWhen_Form value)?  form,TResult Function( WorkflowWhen_Follow value)?  follow,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join(_that);case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that);case WorkflowWhen_Form() when form != null:
-return form(_that);case _:
+return form(_that);case WorkflowWhen_Follow() when follow != null:
+return follow(_that);case _:
   return orElse();
 
 }
@@ -80,13 +81,14 @@ return form(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkflowWhen_Join value)  join,required TResult Function( WorkflowWhen_Schedule value)  schedule,required TResult Function( WorkflowWhen_Form value)  form,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkflowWhen_Join value)  join,required TResult Function( WorkflowWhen_Schedule value)  schedule,required TResult Function( WorkflowWhen_Form value)  form,required TResult Function( WorkflowWhen_Follow value)  follow,}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join():
 return join(_that);case WorkflowWhen_Schedule():
 return schedule(_that);case WorkflowWhen_Form():
-return form(_that);}
+return form(_that);case WorkflowWhen_Follow():
+return follow(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -100,13 +102,14 @@ return form(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkflowWhen_Join value)?  join,TResult? Function( WorkflowWhen_Schedule value)?  schedule,TResult? Function( WorkflowWhen_Form value)?  form,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkflowWhen_Join value)?  join,TResult? Function( WorkflowWhen_Schedule value)?  schedule,TResult? Function( WorkflowWhen_Form value)?  form,TResult? Function( WorkflowWhen_Follow value)?  follow,}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join(_that);case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that);case WorkflowWhen_Form() when form != null:
-return form(_that);case _:
+return form(_that);case WorkflowWhen_Follow() when follow != null:
+return follow(_that);case _:
   return null;
 
 }
@@ -123,12 +126,13 @@ return form(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  join,TResult Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  join,TResult Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult Function( String room,  String server,  List<String> via,  String source)?  follow,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join();case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form() when form != null:
-return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case _:
+return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow() when follow != null:
+return follow(_that.room,_that.server,_that.via,_that.source);case _:
   return orElse();
 
 }
@@ -146,12 +150,13 @@ return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  join,required TResult Function( bool weekly,  int weekday,  String time,  String tz)  schedule,required TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)  form,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  join,required TResult Function( bool weekly,  int weekday,  String time,  String tz)  schedule,required TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)  form,required TResult Function( String room,  String server,  List<String> via,  String source)  follow,}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join():
 return join();case WorkflowWhen_Schedule():
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form():
-return form(_that.room,_that.text,_that.button,_that.title,_that.fields);}
+return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow():
+return follow(_that.room,_that.server,_that.via,_that.source);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +170,13 @@ return form(_that.room,_that.text,_that.button,_that.title,_that.fields);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  join,TResult? Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult? Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  join,TResult? Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult? Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult? Function( String room,  String server,  List<String> via,  String source)?  follow,}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join();case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form() when form != null:
-return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case _:
+return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow() when follow != null:
+return follow(_that.room,_that.server,_that.via,_that.source);case _:
   return null;
 
 }
@@ -360,6 +366,86 @@ as String,button: null == button ? _self.button : button // ignore: cast_nullabl
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
 as List<WorkflowField>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WorkflowWhen_Follow extends WorkflowWhen {
+  const WorkflowWhen_Follow({required this.room, required this.server, required  List<String> via, required this.source}): _via = via,super._();
+  
+
+ final  String room;
+ final  String server;
+ final  List<String> _via;
+ List<String> get via {
+  if (_via is EqualUnmodifiableListView) return _via;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_via);
+}
+
+ final  String source;
+
+/// Create a copy of WorkflowWhen
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WorkflowWhen_FollowCopyWith<WorkflowWhen_Follow> get copyWith => _$WorkflowWhen_FollowCopyWithImpl<WorkflowWhen_Follow>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkflowWhen_Follow&&(identical(other.room, room) || other.room == room)&&(identical(other.server, server) || other.server == server)&&const DeepCollectionEquality().equals(other.via, _via)&&(identical(other.source, source) || other.source == source));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,room,server,const DeepCollectionEquality().hash(_via),source);
+}
+
+@override
+String toString() {
+    return 'WorkflowWhen.follow(room: $room, server: $server, via: $via, source: $source)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WorkflowWhen_FollowCopyWith<$Res> implements $WorkflowWhenCopyWith<$Res> {
+  factory $WorkflowWhen_FollowCopyWith(WorkflowWhen_Follow value, $Res Function(WorkflowWhen_Follow) _then) = _$WorkflowWhen_FollowCopyWithImpl;
+@useResult
+$Res call({
+ String room, String server, List<String> via, String source
+});
+
+
+
+
+}
+/// @nodoc
+class _$WorkflowWhen_FollowCopyWithImpl<$Res>
+    implements $WorkflowWhen_FollowCopyWith<$Res> {
+  _$WorkflowWhen_FollowCopyWithImpl(this._self, this._then);
+
+  final WorkflowWhen_Follow _self;
+  final $Res Function(WorkflowWhen_Follow) _then;
+
+/// Create a copy of WorkflowWhen
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? room = null,Object? server = null,Object? via = null,Object? source = null,}) {
+  return _then(WorkflowWhen_Follow(
+room: null == room ? _self.room : room // ignore: cast_nullable_to_non_nullable
+as String,server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
+as String,via: null == via ? _self._via : via // ignore: cast_nullable_to_non_nullable
+as List<String>,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

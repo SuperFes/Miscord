@@ -609,8 +609,11 @@ stream of messages, from section 7's Servers list.
       busy channels and hours, from Synapse's admin API; counts only
       (counted on the device from the history it can read instead: a
       server's owner is rarely the homeserver's admin)
-- [ ] **Follow an announcement channel** into a channel of your own
+- [x] **Follow an announcement channel** into a channel of your own
       server: a bot reposts each announcement, with where it's from
+      (the Workflows bot, as a follow workflow; unencrypted channels it
+      can join). Later: follow a channel of a server on another
+      homeserver by its link, without being in it; show who follows
 - [ ] Whatever trying 0.38 on real devices turns up: watch together,
       Android picture-in-picture, the Windows items, KDE's title bar
 
@@ -2578,9 +2581,9 @@ the same thing. Within each group, the most wanted first.
       Discord, Instagram); invite spam is Matrix's worst
   - [ ] MSC4155's invite filtering where the homeserver has it, which the
         box can turn on (its fields are still moving)
-- [ ] **Follow an announcement channel** into a channel of your own
+- [x] **Follow an announcement channel** into a channel of your own
       server, as on Discord [B]: a bot reposts each announcement, with
-      where it's from
+      where it's from (0.39, the Workflows bot)
 - [x] **Voice channel status** [C] (0.37): a line under a voice channel saying
       what it's for right now ("ranked grind", "watching Dune"), set by
       whoever's in it; in its state

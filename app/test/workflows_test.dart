@@ -137,4 +137,43 @@ void main() {
     );
     expect(summary, 'Every Monday at 09:00 · Posts in #team');
   });
+
+  testWidgets('a follow says what it follows, and its editor keeps it with no text to write', (tester) async {
+    const follow = Workflow(
+      id: 'w4',
+      name: 'Following Game Night #news',
+      enabled: true,
+      when: WorkflowWhen.follow(room: '!news', server: '!gn', via: ['other.org'], source: 'Game Night #news'),
+      postRoom: '!lobby',
+      postText: '',
+    );
+    late String summary;
+    Workflow? edited;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) {
+            summary = workflowSummary(context, follow, (id) => '#lobby');
+            return TextButton(
+              onPressed: () async => edited = await showDialog<Workflow>(
+                context: context,
+                builder: (_) => const WorkflowEditor(workflow: follow, channels: channels),
+              ),
+              child: const Text('open'),
+            );
+          },
+        ),
+      ),
+    );
+    expect(summary, 'Following Game Night #news · Posts in #lobby');
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Each new message in Game Night #news'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget, reason: 'its name only: reposts say where they come from');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(edited?.when, follow.when);
+    expect(edited?.postRoom, '!lobby');
+  });
 }

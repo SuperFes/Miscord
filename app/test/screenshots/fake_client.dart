@@ -50,6 +50,7 @@ Channel _ch(
   unread: unread ?? _none,
   notify: notify,
   private: private,
+  announcement: false,
   nsfw: nsfw,
 );
 

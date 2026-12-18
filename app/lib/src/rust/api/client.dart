@@ -585,6 +585,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Who approved Miscord on Last.fm, once they have; none until then.
   Future<String?> finishLastfm();
 
+  /// Follows another server's announcement channel into `post_room` of
+  /// our server: its Workflows bot reposts each message.
+  Future<void> followChannel({
+    required String serverId,
+    required String postRoom,
+    required String sourceRoom,
+    required String sourceServer,
+    required String sourceName,
+  });
+
   /// After [Self::background_check] found calls ringing us, syncs on while
   /// they ring, giving each room whose ring stopped (hung up, answered or
   /// declined on another device, or rung out); ends once none rings, or

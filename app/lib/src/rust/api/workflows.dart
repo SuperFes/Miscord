@@ -112,4 +112,13 @@ sealed class WorkflowWhen with _$WorkflowWhen {
     required String title,
     required List<WorkflowField> fields,
   }) = WorkflowWhen_Form;
+
+  /// Another server's channel `room`, each message reposted; `source`
+  /// names it.
+  const factory WorkflowWhen.follow({
+    required String room,
+    required String server,
+    required List<String> via,
+    required String source,
+  }) = WorkflowWhen_Follow;
 }

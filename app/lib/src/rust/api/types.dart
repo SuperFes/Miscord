@@ -530,6 +530,9 @@ class Channel {
   /// announcement channel's megaphone.
   final String? ownSymbol;
 
+  /// Only those with a role may post: other servers can follow it.
+  final bool announcement;
+
   /// For adults: behind an "18 or over" the first time, pictures blurred.
   final bool nsfw;
 
@@ -550,6 +553,7 @@ class Channel {
     this.avatarUrl,
     this.symbol,
     this.ownSymbol,
+    required this.announcement,
     required this.nsfw,
     this.movedTo,
   });
@@ -569,6 +573,7 @@ class Channel {
       avatarUrl.hashCode ^
       symbol.hashCode ^
       ownSymbol.hashCode ^
+      announcement.hashCode ^
       nsfw.hashCode ^
       movedTo.hashCode;
 
@@ -590,6 +595,7 @@ class Channel {
           avatarUrl == other.avatarUrl &&
           symbol == other.symbol &&
           ownSymbol == other.ownSymbol &&
+          announcement == other.announcement &&
           nsfw == other.nsfw &&
           movedTo == other.movedTo;
 }

@@ -26,6 +26,7 @@ Channel _channel(String id, String name) => Channel(
   unread: _unread,
   notify: NotifyLevel.all,
   private: false,
+  announcement: false,
   nsfw: false,
 );
 

@@ -64,6 +64,7 @@ import '../widgets/panel_sizes.dart';
 import '../widgets/discord_moving.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/follow_channel.dart';
 import '../themes.dart' show serverColor;
 import '../widgets/avatar.dart' show displayName, parseHexColor, userColor;
 import '../widgets/channel_list.dart';
@@ -2682,6 +2683,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onOpenMessage: _openMessage,
                   onOpenServer: _openServer,
                   onAuditLog: _auditLog,
+                  onFollow: _followFor(room),
                   onOpenNewVersion: _openWhenListed,
                   onOpenEarlierVersion: _openEarlierVersion,
                   followed: _followed,
@@ -2786,6 +2788,46 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// A server's audit log.
+  /// Following [room] into a server of ours, when it's an announcement
+  /// channel of a server; null otherwise.
+  VoidCallback? _followFor(_OpenRoom? room) {
+    if (room == null || room.serverId == null) return null;
+    Server? source;
+    Channel? channel;
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId != room.serverId) continue;
+      source = s;
+      channel = [
+        ...s.channels,
+        ...s.categories.expand((c) => c.channels),
+      ].where((c) => c.roomId == room.roomId).firstOrNull;
+    }
+    if (source == null || channel == null || !channel.announcement) return null;
+    final from = source;
+    final name = '${from.name ?? context.l.theServer} #${channel.name ?? 'channel'}';
+    return () async {
+      final servers = [
+        for (final s in _list?.servers ?? const <Server>[])
+          if (s.canManage && s.spaceId != from.spaceId && followTargets(s).isNotEmpty) s,
+      ];
+      final followed = await showDialog<bool>(
+        context: context,
+        builder: (_) => FollowChannelDialog(
+          source: name,
+          servers: servers,
+          onFollow: (serverId, roomId) => widget.client.followChannel(
+            serverId: serverId,
+            postRoom: roomId,
+            sourceRoom: room.roomId,
+            sourceServer: from.spaceId,
+            sourceName: name,
+          ),
+        ),
+      );
+      if (followed == true && mounted) _toast(context.l.followingChannelDone(name));
+    };
+  }
+
   void _auditLog(String serverId) {
     Server? server;
     for (final s in _list?.servers ?? const <Server>[]) {
@@ -3364,6 +3406,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onOpenMessage: _openMessage,
                                       onOpenServer: _openServer,
                                       onAuditLog: _auditLog,
+                                      onFollow: _followFor(_room),
                                       onOpenNewVersion: _openWhenListed,
                                       onOpenEarlierVersion: _openEarlierVersion,
                                       onBack: back,
@@ -3685,6 +3728,7 @@ class _Conversation extends StatelessWidget {
     this.onOpenMessage,
     this.onOpenServer,
     this.onAuditLog,
+    this.onFollow,
     this.onOpenNewVersion,
     this.onOpenEarlierVersion,
     this.packsVersion = 0,
@@ -3700,6 +3744,7 @@ class _Conversation extends StatelessWidget {
   final ValueNotifier<ShownThread?>? shownThread;
   final ValueChanged<String>? onOpenServer;
   final ValueChanged<String>? onAuditLog;
+  final VoidCallback? onFollow;
   final ValueChanged<String>? onOpenNewVersion;
   final ValueChanged<String>? onOpenEarlierVersion;
   final _OpenRoom? room;
@@ -3763,6 +3808,7 @@ class _Conversation extends StatelessWidget {
       onOpenMessage: onOpenMessage,
       onOpenServer: onOpenServer,
       onAuditLog: onAuditLog,
+      onFollow: onFollow,
       onOpenNewVersion: onOpenNewVersion,
       onOpenEarlierVersion: onOpenEarlierVersion,
     );

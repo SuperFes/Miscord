@@ -10720,4 +10720,59 @@ class LEn extends L {
     );
     return '$_temp0 from $_temp1';
   }
+
+  @override
+  String workflowFollowing(String source) {
+    return 'Following $source';
+  }
+
+  @override
+  String workflowFollowExplained(String source) {
+    return 'Each new message in $source is posted here too, marked with where it\'s from.';
+  }
+
+  @override
+  String get follow => 'Follow';
+
+  @override
+  String get followChannel => 'Follow this channel in your server';
+
+  @override
+  String followChannelTitle(String source) {
+    return 'Follow $source';
+  }
+
+  @override
+  String get followChannelExplained =>
+      'Each new announcement here is posted in a channel of your server too, saying where it\'s from. Your server\'s Workflows bot posts them; it reads this channel, so it can\'t be encrypted.';
+
+  @override
+  String get followChannelNoServers =>
+      'You don\'t run a server to follow it in.';
+
+  @override
+  String get followChannelServer => 'Server';
+
+  @override
+  String get followChannelPostIn => 'Post in';
+
+  @override
+  String followingChannelDone(String source) {
+    return 'Following $source. Change or stop it in the server\'s Workflows.';
+  }
+
+  @override
+  String get corePickAChannelToFollow => 'Pick a channel to follow.';
+
+  @override
+  String get coreThisChannelIsEncryptedSoIt =>
+      'This channel is encrypted, so it can\'t be followed.';
+
+  @override
+  String get coreYourHomeserverHasNoWorkflowsBot =>
+      'Your homeserver has no Workflows bot to repost with.';
+
+  @override
+  String get coreOnlyInvitedPeopleCanJoinThis =>
+      'Only invited people can join this channel, so it can\'t be followed.';
 }

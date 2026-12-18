@@ -3051,6 +3051,62 @@ impl Session {
         Ok(())
     }
 
+    /// Follows the announcement channel `source_room` (of the server
+    /// `source_server`) into `post_room` of our server `server_id`, as
+    /// Discord's "Follow": a workflow for its Workflows bot, which joins
+    /// the channel and reposts each message. The bot is brought into our
+    /// server for it. Refused for a channel the bot can't read.
+    pub async fn follow_channel(
+        &self,
+        server_id: &str,
+        post_room: &str,
+        source_room: &str,
+        source_server: &str,
+        source_name: &str,
+    ) -> Result<()> {
+        let source = self.joined_room(source_room)?;
+        // The bot joins it by itself: open to anyone, or to the server's
+        // members with the server open to anyone.
+        use matrix_sdk::ruma::events::room::join_rules::JoinRule;
+        let server_open = self
+            .joined_room(source_server)
+            .is_ok_and(|s| matches!(s.join_rule(), Some(JoinRule::Public)));
+        let reachable = match source.join_rule() {
+            Some(JoinRule::Public) => true,
+            Some(JoinRule::Restricted(_) | JoinRule::KnockRestricted(_)) => server_open,
+            _ => false,
+        };
+        if !reachable {
+            return Err(Error::Invalid(
+                "Only invited people can join this channel, so it can't be followed.".into(),
+            ));
+        }
+        if source.latest_encryption_state().await.map(|s| s.is_encrypted()).unwrap_or(false) {
+            return Err(Error::Invalid("This channel is encrypted, so it can't be followed.".into()));
+        }
+        let bot = crate::bots::offered(&self.client)
+            .await
+            .into_iter()
+            .find(|b| b.user_id.starts_with("@workflows:"))
+            .ok_or_else(|| Error::Invalid("Your homeserver has no Workflows bot to repost with.".into()))?;
+        let via: Vec<String> = source.route().await.map(|v| v.into_iter().map(|s| s.to_string()).collect()).unwrap_or_default();
+        self.add_bot(server_id, &bot.user_id, &[server_id.to_owned(), post_room.to_owned()]).await?;
+        let mut workflows = self.server_workflows(server_id).await?;
+        workflows.push(crate::workflows::Workflow {
+            id: String::new(),
+            name: format!("Following {source_name}"),
+            enabled: true,
+            when: crate::workflows::When::Follow {
+                room: source_room.to_owned(),
+                server: source_server.to_owned(),
+                via,
+                source: source_name.to_owned(),
+            },
+            then: crate::workflows::Then::Post { room: post_room.to_owned(), text: String::new() },
+        });
+        self.set_server_workflows(server_id, workflows).await
+    }
+
     /// Keeps a server's AutoMod rules.
     pub async fn set_server_automod(&self, server_id: &str, config: crate::automod::AutoMod) -> Result<()> {
         let server = self.joined_room(server_id)?;

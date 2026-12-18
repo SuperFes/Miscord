@@ -41,6 +41,14 @@ pub enum WorkflowWhen {
         title: String,
         fields: Vec<WorkflowField>,
     },
+    /// Another server's channel `room`, each message reposted; `source`
+    /// names it.
+    Follow {
+        room: String,
+        server: String,
+        via: Vec<String>,
+        source: String,
+    },
 }
 
 /// A field of a workflow's form.
@@ -93,6 +101,7 @@ impl From<core::Workflow> for Workflow {
                         })
                         .collect(),
                 },
+                core::When::Follow { room, server, via, source } => WorkflowWhen::Follow { room, server, via, source },
             },
             post_room: room,
             post_text: text,
@@ -144,6 +153,7 @@ impl From<Workflow> for core::Workflow {
                         })
                         .collect(),
                 },
+                WorkflowWhen::Follow { room, server, via, source } => core::When::Follow { room, server, via, source },
             },
             then: core::Then::Post {
                 room: w.post_room,
@@ -154,6 +164,23 @@ impl From<Workflow> for core::Workflow {
 }
 
 impl MiscordClient {
+    /// Follows another server's announcement channel into `post_room` of
+    /// our server: its Workflows bot reposts each message.
+    pub async fn follow_channel(
+        &self,
+        server_id: String,
+        post_room: String,
+        source_room: String,
+        source_server: String,
+        source_name: String,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move {
+            session.follow_channel(&server_id, &post_room, &source_room, &source_server, &source_name).await
+        })
+        .await?)
+    }
+
     /// A server's workflows, for its settings.
     pub async fn server_workflows(&self, server_id: String) -> anyhow::Result<Vec<Workflow>> {
         let session = self.session();

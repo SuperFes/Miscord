@@ -14234,5 +14234,81 @@
         "type": "int"
       }
     }
+  },
+  "workflowFollowing": "Following {source}",
+  "@workflowFollowing": {
+    "description": "A workflow that reposts another server's channel. In lib/src/widgets/workflows.dart.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowFollowExplained": "Each new message in {source} is posted here too, marked with where it's from.",
+  "@workflowFollowExplained": {
+    "description": "In lib/src/widgets/workflows.dart.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "follow": "Follow",
+  "@follow": {
+    "description": "Button that follows another server's announcement channel. In lib/src/widgets/follow_channel.dart."
+  },
+  "followChannel": "Follow this channel in your server",
+  "@followChannel": {
+    "description": "Tooltip of the header button on an announcement channel."
+  },
+  "followChannelTitle": "Follow {source}",
+  "@followChannelTitle": {
+    "description": "In lib/src/widgets/follow_channel.dart.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "followChannelExplained": "Each new announcement here is posted in a channel of your server too, saying where it's from. Your server's Workflows bot posts them; it reads this channel, so it can't be encrypted.",
+  "@followChannelExplained": {
+    "description": "In lib/src/widgets/follow_channel.dart."
+  },
+  "followChannelNoServers": "You don't run a server to follow it in.",
+  "@followChannelNoServers": {
+    "description": "In lib/src/widgets/follow_channel.dart."
+  },
+  "followChannelServer": "Server",
+  "@followChannelServer": {
+    "description": "In lib/src/widgets/follow_channel.dart."
+  },
+  "followChannelPostIn": "Post in",
+  "@followChannelPostIn": {
+    "description": "In lib/src/widgets/follow_channel.dart."
+  },
+  "followingChannelDone": "Following {source}. Change or stop it in the server's Workflows.",
+  "@followingChannelDone": {
+    "description": "Toast after following.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "corePickAChannelToFollow": "Pick a channel to follow.",
+  "@corePickAChannelToFollow": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreThisChannelIsEncryptedSoIt": "This channel is encrypted, so it can't be followed.",
+  "@coreThisChannelIsEncryptedSoIt": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreYourHomeserverHasNoWorkflowsBot": "Your homeserver has no Workflows bot to repost with.",
+  "@coreYourHomeserverHasNoWorkflowsBot": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreOnlyInvitedPeopleCanJoinThis": "Only invited people can join this channel, so it can't be followed.",
+  "@coreOnlyInvitedPeopleCanJoinThis": {
+    "description": "An error from the core, shown as it is"
   }
 }

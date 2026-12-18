@@ -31,6 +31,7 @@ class _AdultClient extends FakeClient {
               unread: _none,
               notify: NotifyLevel.all,
               private: false,
+              announcement: false,
               nsfw: true,
             ),
           ],

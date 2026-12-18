@@ -21,6 +21,19 @@ as `com.miscord.workflows`:
        "then": {"type": "post", "room": "!mods:x", "text": "{user} applied:\\n{answers}"}}
     ]}
 
+Following another server's announcement channel, as Discord's "Follow":
+
+      {"id": "w4", "name": "Following Game Night", "enabled": true,
+       "when": {"type": "follow", "room": "!news:other", "server": "!gn:other",
+                "via": ["other"], "source": "Game Night #news"},
+       "then": {"type": "post", "room": "!updates:x", "text": ""}}
+
+The bot joins the followed channel (through its server first, if the channel
+only lets the server's members in) and reposts each new message, marked as
+forwarded (MSC2723) from there, with a line saying where it's from for apps
+that don't show the mark. The channel can't be encrypted: the bot can't read
+it.
+
 `weekday` is 0 for Monday to 6 for Sunday, `every` is `day` or `week`, `tz` an
 IANA zone (UTC without it). In the text, `{user}` is who joined or answered,
 and `{answers}` a form's answers, a line each.
@@ -83,13 +96,15 @@ def parse(content: dict | None) -> list[dict]:
         if not isinstance(wf, dict) or not isinstance(wf.get("id"), str):
             continue
         when, then = wf.get("when") or {}, wf.get("then") or {}
-        if when.get("type") not in ("join", "schedule", "form"):
+        if when.get("type") not in ("join", "schedule", "form", "follow"):
             continue
         if then.get("type") != "post" or not isinstance(then.get("room"), str):
             continue
         if when["type"] == "form" and (not isinstance(when.get("room"), str) or not form_fields(when)):
             continue
         if when["type"] == "schedule" and parse_time(when.get("time")) is None:
+            continue
+        if when["type"] == "follow" and not isinstance(when.get("room"), str):
             continue
         found.append(wf)
     return found
@@ -219,6 +234,37 @@ def fill(text: str, user: str | None = None, answers: list[tuple[str, str]] | No
     }
 
 
+FORWARD_INFO = "org.matrix.msc2723.forward_info"
+# What a repost leaves behind: it's its own message here.
+NOT_REPOSTED = ("m.relates_to", "m.new_content", "m.mentions", FORWARD_INFO, "m.forwarded")
+
+
+def repost(event: dict, source: str) -> dict | None:
+    """A followed channel's message as it's posted here: marked forwarded
+    from there, and for apps that don't show that, a line naming `source`.
+    `None` for what isn't a new message (an edit, a reaction)."""
+    content = event.get("content") or {}
+    if event.get("type") != "m.room.message" or not isinstance(content.get("msgtype"), str):
+        return None
+    if (content.get("m.relates_to") or {}).get("rel_type") == "m.replace":
+        return None
+    out = {k: v for k, v in content.items() if k not in NOT_REPOSTED}
+    out[FORWARD_INFO] = {
+        "event_id": event.get("event_id"),
+        "room_id": event.get("room_id"),
+        "sender": event.get("sender"),
+        "origin_server_ts": event.get("origin_server_ts"),
+    }
+    out["m.mentions"] = {}
+    if content["msgtype"] in ("m.text", "m.notice", "m.emote") and source:
+        out["body"] = f"📣 {source}\n{content.get('body', '')}"
+        rich = content.get("formatted_body") if content.get("format") == "org.matrix.custom.html" else None
+        rich = rich if isinstance(rich, str) else html.escape(content.get("body", "")).replace("\n", "<br>")
+        out["format"] = "org.matrix.custom.html"
+        out["formatted_body"] = f"<p><b>📣 {html.escape(source)}</b></p>{rich}"
+    return out
+
+
 def joined_now(event: dict) -> bool:
     """A member event that's someone coming in, not a profile change."""
     if event.get("content", {}).get("membership") != "join":
@@ -235,6 +281,8 @@ class Homeserver:
         self.http = http
         self.workflows: dict[str, tuple[float, list[dict]]] = {}
         self.kept: dict = {"runs": {}, "forms": {}}
+        # Followed channels: which servers' workflows repost from each.
+        self.follows: dict[str, list[tuple[str, dict]]] = {}
 
     async def call(self, method: str, path: str, body: dict | None = None, ok_missing: bool = False):
         sep = "&" if "?" in path else "?"
@@ -334,6 +382,15 @@ async def on_event(hs: Homeserver, event: dict):
         return
     if kind != "m.room.message" or sender == BOT:
         return
+    for server, wf in hs.follows.get(room, []):
+        content = repost(event, wf["when"].get("source") or "")
+        if content is None:
+            continue
+        try:
+            await hs.send(wf["then"]["room"], content)
+            log.info("reposted from %s for %s", room, server)
+        except RuntimeError as e:
+            log.warning("follow %s couldn't post in %s: %s", wf["id"], wf["then"]["room"], e)
     content = event.get("content") or {}
     if not any(isinstance(content.get(k), dict) for k in USED):
         return
@@ -351,13 +408,22 @@ async def on_event(hs: Homeserver, event: dict):
 
 
 async def tick(hs: Homeserver, now: datetime):
-    """Runs the schedules that are due, and posts forms new or changed."""
+    """Runs the schedules that are due, posts forms new or changed, and
+    joins channels newly followed."""
     changed = False
-    for server in await hs.rooms():
+    joined = await hs.rooms()
+    follows: dict[str, list[tuple[str, dict]]] = {}
+    for server in joined:
         for wf in await hs.server_workflows(server):
             if not wf.get("enabled", True):
                 continue
             k, when = key(server, wf), wf["when"]
+            if when["type"] == "follow":
+                follows.setdefault(when["room"], []).append((server, wf))
+                if when["room"] not in joined:
+                    await follow(hs, when)
+                    joined.append(when["room"])
+                continue
             if when["type"] == "schedule":
                 last = hs.kept["runs"].get(k)
                 if last is None:
@@ -379,8 +445,30 @@ async def tick(hs: Homeserver, now: datetime):
                     continue
                 hs.kept["forms"][k] = {"room": when["room"], "event": event_id, "hash": form_hash(wf)}
                 changed = True
+    hs.follows = follows
     if changed:
         await hs.save_kept()
+
+
+async def follow(hs: Homeserver, when: dict):
+    """Joins a followed channel, through its server first if it only lets
+    the server's members in."""
+    via = "&".join(f"server_name={q(v)}" for v in when.get("via") or [] if isinstance(v, str))
+    path = f"/join/{q(when['room'])}" + (f"?{via}" if via else "")
+    try:
+        await hs.call("POST", path, {})
+        log.info("following %s", when["room"])
+        return
+    except RuntimeError as e:
+        if not isinstance(when.get("server"), str):
+            log.warning("couldn't follow %s: %s", when["room"], e)
+            return
+    try:
+        await hs.call("POST", f"/join/{q(when['server'])}" + (f"?{via}" if via else ""), {})
+        await hs.call("POST", path, {})
+        log.info("following %s, through %s", when["room"], when["server"])
+    except RuntimeError as e:
+        log.warning("couldn't follow %s: %s", when["room"], e)
 
 
 async def ticking(hs: Homeserver):

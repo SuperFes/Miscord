@@ -81,6 +81,7 @@ class RoomView extends StatefulWidget {
     this.onOpenMessage,
     this.onOpenServer,
     this.onAuditLog,
+    this.onFollow,
     this.onOpenNewVersion,
     this.onOpenEarlierVersion,
   });
@@ -156,6 +157,10 @@ class RoomView extends StatefulWidget {
 
   /// Opens a server's audit log, from its activity feed.
   final ValueChanged<String>? onAuditLog;
+
+  /// Follows this announcement channel into a server of ours; null where
+  /// it isn't one.
+  final VoidCallback? onFollow;
 
   /// Opens the version an upgraded room carries on in, once joined.
   final ValueChanged<String>? onOpenNewVersion;
@@ -1150,6 +1155,13 @@ class _RoomViewState extends State<RoomView> {
                   actions: [
                     if ((widget.direct || widget.group) && !widget.selfNote)
                       DmCallButton(roomId: widget.roomId, name: widget.name),
+                    if (widget.onFollow != null && !widget._activity)
+                      IconButton(
+                        key: const ValueKey('follow-channel'),
+                        tooltip: context.l.followChannel,
+                        icon: Icon(Icons.campaign_outlined, color: c.textMuted),
+                        onPressed: widget.onFollow,
+                      ),
                     if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
                     if (column) const CatchUpButton(),
                     if (widget._activity && widget.onAuditLog != null && widget.serverId != null)

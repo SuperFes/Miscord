@@ -17074,6 +17074,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{messages, plural, =1{1 message} other{{messages} messages}} from {people, plural, =1{1 person} other{{people} people}}'**
   String nMessagesFromNPeople(int messages, int people);
+
+  /// A workflow that reposts another server's channel. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {source}'**
+  String workflowFollowing(String source);
+
+  /// In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new message in {source} is posted here too, marked with where it\'s from.'**
+  String workflowFollowExplained(String source);
+
+  /// Button that follows another server's announcement channel. In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get follow;
+
+  /// Tooltip of the header button on an announcement channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow this channel in your server'**
+  String get followChannel;
+
+  /// In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow {source}'**
+  String followChannelTitle(String source);
+
+  /// In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new announcement here is posted in a channel of your server too, saying where it\'s from. Your server\'s Workflows bot posts them; it reads this channel, so it can\'t be encrypted.'**
+  String get followChannelExplained;
+
+  /// In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t run a server to follow it in.'**
+  String get followChannelNoServers;
+
+  /// In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get followChannelServer;
+
+  /// In lib/src/widgets/follow_channel.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Post in'**
+  String get followChannelPostIn;
+
+  /// Toast after following.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {source}. Change or stop it in the server\'s Workflows.'**
+  String followingChannelDone(String source);
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel to follow.'**
+  String get corePickAChannelToFollow;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'This channel is encrypted, so it can\'t be followed.'**
+  String get coreThisChannelIsEncryptedSoIt;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver has no Workflows bot to repost with.'**
+  String get coreYourHomeserverHasNoWorkflowsBot;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Only invited people can join this channel, so it can\'t be followed.'**
+  String get coreOnlyInvitedPeopleCanJoinThis;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

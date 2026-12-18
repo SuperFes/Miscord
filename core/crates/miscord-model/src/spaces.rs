@@ -192,6 +192,8 @@ pub struct Channel {
     /// A docs channel: its pages are shown, not messages.
     #[serde(default)]
     pub docs: bool,
+    /// Only those with a role may post: other servers can follow it.
+    pub announcement: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -355,6 +357,7 @@ impl<'a> Index<'a> {
                 nsfw: link.nsfw,
                 forum: room.forum || link.forum,
                 docs: link.docs,
+                announcement: room.announcement,
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -374,6 +377,7 @@ impl<'a> Index<'a> {
                 nsfw: link.nsfw,
                 forum: link.forum,
                 docs: link.docs,
+                announcement: false,
             },
         }
     }
@@ -1024,6 +1028,10 @@ mod tests {
         assert_eq!(symbol("!news").as_deref(), Some(ANNOUNCEMENT));
         let news = servers[0].all_channels().find(|c| c.room_id == "!news").unwrap();
         assert_eq!(news.own_symbol, None, "the megaphone is its role's, not its own");
+        assert!(news.announcement, "others may follow it");
+        let shouty = servers[0].all_channels().find(|c| c.room_id == "!shouty").unwrap();
+        assert!(shouty.announcement, "whatever its symbol");
+        assert!(!servers[0].all_channels().find(|c| c.room_id == "!chat").unwrap().announcement);
         assert_eq!(symbol("!shouty").as_deref(), Some("music"), "its own wins");
         assert_eq!(symbol("!chat"), None);
         assert_eq!(symbol("!unknown").as_deref(), Some("rules"), "known only by its link");

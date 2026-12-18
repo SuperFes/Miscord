@@ -46,6 +46,7 @@ Channel _channel(String id, {NotifyLevel notify = NotifyLevel.all, Unread? unrea
   unread: unread ?? _none,
   notify: notify,
   private: false,
+  announcement: false,
   nsfw: false,
 );
 

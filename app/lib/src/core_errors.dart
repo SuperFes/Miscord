@@ -38,6 +38,10 @@ const Map<String, String Function(L)> coreErrors = {
   'A form can have 5 fields at most.': _coreAFormCanHave5Fields,
   'A form needs a field to fill in.': _coreAFormNeedsAFieldTo,
   'Pick a channel for each form.': _corePickAChannelForEachForm,
+  "Pick a channel to follow.": _corePickAChannelToFollow,
+  "This channel is encrypted, so it can't be followed.": _coreThisChannelIsEncryptedSoIt,
+  "Your homeserver has no Workflows bot to repost with.": _coreYourHomeserverHasNoWorkflowsBot,
+  "Only invited people can join this channel, so it can't be followed.": _coreOnlyInvitedPeopleCanJoinThis,
   'A schedule\'s time is hours and minutes, 09:30.': _coreASchedulesTimeIsHoursAnd,
   'Write what each workflow posts.': _coreWriteWhatEachWorkflowPosts,
   'Pick a channel for each workflow to post in.': _corePickAChannelForEachWorkflow,
@@ -203,3 +207,7 @@ String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisCheck
 String _coreAPageNeedsATitle(L l) => l.coreAPageNeedsATitle;
 String _coreThatPageIsTooLong(L l) => l.coreThatPageIsTooLong;
 String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPages;
+String _corePickAChannelToFollow(L l) => l.corePickAChannelToFollow;
+String _coreThisChannelIsEncryptedSoIt(L l) => l.coreThisChannelIsEncryptedSoIt;
+String _coreYourHomeserverHasNoWorkflowsBot(L l) => l.coreYourHomeserverHasNoWorkflowsBot;
+String _coreOnlyInvitedPeopleCanJoinThis(L l) => l.coreOnlyInvitedPeopleCanJoinThis;
