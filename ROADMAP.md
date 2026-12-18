@@ -595,8 +595,12 @@ without them):
       not in the workflow settings every member can read, and shows them
       only as "set". A post when a chosen channel goes live. The user won't
       use it themselves but wants it there for others
-- [ ] A keyless "Live" mark by a member's name, from OBS streaming on
-      their own computer, as games already show (an idea, not yet agreed)
+- [ ] **A keyless "Live" mark** by a member's name, from OBS streaming
+      on their own computer, as games already show (agreed 2026-12-18)
+- [ ] **Translate a message** (section 7), the box's LibreTranslate first,
+      turned on by its admin; Bergamot on the device after
+- [ ] **Voice message transcripts** (section 7), Whisper on the box first,
+      turned on by its admin; whisper.cpp on the device after
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
 
 ## 0.40, the outside world, brought in (tagged 2026-12-18)
