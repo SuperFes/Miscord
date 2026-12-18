@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
     BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
@@ -50,6 +50,12 @@ case "$PROFILE_LOOKUP" in rooms | anyone) ;; *) echo "PROFILE_LOOKUP must be roo
 case "$LINK_PREVIEWS" in true | false) ;; *) echo "LINK_PREVIEWS must be true or false" >&2; exit 1 ;; esac
 case "$POLL_NOTIFICATIONS" in true | false) ;; *) echo "POLL_NOTIFICATIONS must be true or false" >&2; exit 1 ;; esac
 case "$DISAPPEARING_MESSAGES" in true | false) ;; *) echo "DISAPPEARING_MESSAGES must be true or false" >&2; exit 1 ;; esac
+printf '%s' "$MAX_UPLOAD" | grep -Eqx '[1-9][0-9]{0,5}[KMG]' || { echo "MAX_UPLOAD must be a size such as 100M or 2G" >&2; exit 1; }
+for var in LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP; do
+    eval "value=\$$var"
+    [ -z "$value" ] || printf '%s' "$value" | grep -Eqx '[1-9][0-9]{0,4}[dwy]' ||
+        { echo "$var must be empty (kept for good) or a time such as 90d, 8w or 1y" >&2; exit 1; }
+done
 # Chat apps bridged in, each person signing in to their own from Miscord.
 BRIDGES=$(printf '%s' "$BRIDGES" | tr -d ' ' | tr 'A-Z' 'a-z')
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
@@ -207,7 +213,13 @@ matrix_authentication_service:
 # inside the box) is one: allow the box's own network.
 ip_range_whitelist: ["$BOX_SUBNET"]
 
-max_upload_size: 100M
+max_upload_size: $MAX_UPLOAD
+# How long media is kept: what's uploaded here, and other servers' that's
+# been fetched for people here (fetched again if it's asked for later).
+# Unset keeps it for good.
+media_retention:
+  local_media_lifetime: ${LOCAL_MEDIA_KEEP:-null}
+  remote_media_lifetime: ${REMOTE_MEDIA_KEEP:-null}
 # Disappearing messages: one that says when it goes (MSC2228's field) is
 # taken off the server then, even with its sender away. Only where the
 # server can read when: not in encrypted channels, where the sender's app

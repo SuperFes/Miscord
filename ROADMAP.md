@@ -597,7 +597,7 @@ Picked with the user on 2026-12-18:
       Connection of a kind (a Twitch that links back → Streamer)
 - [x] **Live members to the top of the member list** while they stream
       (the rest of section 7's live entry)
-- [ ] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
+- [x] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
       now), with how long media is kept
 - [x] **What notifies, picked on purpose** (with the user, 2026-12-18):
       push rules Miscord sets on each account, so no box admin is needed,
