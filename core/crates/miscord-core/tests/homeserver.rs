@@ -599,6 +599,161 @@ async fn reactions_to_our_messages_notify_when_chosen() {
     assert_eq!(until("third").await, ["third"]);
 }
 
+/// What notifies, as picked: a bot's notice and a sticker as a message
+/// does, and an edit only when it mentions us anew. The rules follow the
+/// default level, and are set once.
+#[tokio::test(flavor = "multi_thread")]
+async fn notices_stickers_and_edits_that_mention_us_notify() {
+    use matrix_sdk::room::edit::EditedContent;
+    use matrix_sdk::ruma::api::client::push::get_pushrules_all;
+    use matrix_sdk::ruma::events::Mentions;
+    use matrix_sdk::ruma::events::room::ImageInfo;
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContentWithoutRelation;
+    use matrix_sdk::ruma::events::sticker::StickerEventContent;
+    use miscord_model::spaces::NotifyLevel;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "notified").await;
+    let friend = register(&hs, "poster").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "what notifies", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let theirs = friend.get_room(&shared).unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let rules = async || owner.send(get_pushrules_all::v3::Request::new()).await.unwrap().global;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while rules().await.underride.get(miscord_core::notify_rules::STICKER_DIRECT).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "the rules were never set");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    assert!(!rules().await.override_.get(".m.rule.suppress_notices").unwrap().enabled);
+
+    let mut notifications = session.notifications();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    theirs.send(RoomMessageEventContent::notice_plain("a feed's new post")).await.unwrap();
+    let sticker = StickerEventContent::new("wave".to_owned(), ImageInfo::new(), "mxc://localhost/wave".into());
+    theirs.send(sticker).await.unwrap();
+    let hello = theirs.send(RoomMessageEventContent::text_plain("hello")).await.unwrap().response.event_id;
+    let edit = async |text: &str, mentions: Mentions| {
+        let content = RoomMessageEventContentWithoutRelation::text_plain(text).add_mentions(mentions);
+        let edit = theirs.make_edit_event(&hello, EditedContent::RoomMessage(content)).await.unwrap();
+        theirs.send(edit).await.unwrap();
+    };
+    edit("hello you", Mentions::with_user_ids([me.clone()])).await;
+    // No one new.
+    edit("hello there", Mentions::new()).await;
+    theirs.send(RoomMessageEventContent::text_plain("end")).await.unwrap();
+    let mut bodies = Vec::new();
+    while bodies.last().is_none_or(|b| b != "end") {
+        let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+        bodies.push(n.body.clone());
+    }
+    assert_eq!(bodies, ["a feed's new post", "Sent a sticker", "hello", "hello you", "end"]);
+
+    // Stickers follow the default level for DMs.
+    session.set_default_notify_level(true, NotifyLevel::Mentions).await.unwrap();
+    let direct = rules().await.underride.get(miscord_core::notify_rules::STICKER_DIRECT).unwrap().actions.clone();
+    assert!(direct.is_empty());
+    session.set_default_notify_level(true, NotifyLevel::All).await.unwrap();
+    assert!(!rules().await.underride.get(miscord_core::notify_rules::STICKER_DIRECT).unwrap().actions.is_empty());
+
+    // Set once: a rule turned back on (another app's setting) stays so.
+    let on = matrix_sdk::ruma::api::client::push::set_pushrule_enabled::v3::Request::new(
+        matrix_sdk::ruma::api::client::push::RuleKind::Override,
+        ".m.rule.suppress_notices".to_owned(),
+        true,
+    );
+    owner.send(on).await.unwrap();
+    miscord_core::notify_rules::ensure(&owner).await.unwrap();
+    assert!(rules().await.override_.get(".m.rule.suppress_notices").unwrap().enabled);
+}
+
+/// Answers to what we posted notify us: a group of ours joined, a
+/// checklist of ours ticked, a poll we voted in ended; not a leave, an
+/// untick, or a poll we didn't vote in. A poll's end doesn't notify
+/// otherwise.
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_to_our_posts_notify_us() {
+    use miscord_core::{checklists, lfg, polls};
+    use serde_json::json;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "poster").await;
+    let friend = register(&hs, "answerer").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "answers", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let theirs = friend.get_room(&shared).unwrap();
+    let mine = owner.get_room(&shared).unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let mut notifications = session.notifications();
+    let mut until = async |last: &str| {
+        let mut bodies = Vec::new();
+        while bodies.last().is_none_or(|b: &String| b != last) {
+            let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+            bodies.push(n.body.clone());
+        }
+        bodies
+    };
+    let group = lfg::content("Helldivers 2", 4, None, None).unwrap();
+    let group = mine.send_raw("m.room.message", group).await.unwrap().response.event_id;
+    let list = checklists::content("Game night", &["Snacks".into(), "Dice".into()], true).unwrap();
+    let list_id = mine.send_raw("m.room.message", list).await.unwrap().response.event_id;
+    let poll = |q: &str| {
+        json!({
+            polls::START: {"question": {"org.matrix.msc1767.text": q}, "kind": "org.matrix.msc3381.poll.disclosed",
+                           "max_selections": 1, "answers": [{"id": "y", "org.matrix.msc1767.text": "Yes"}]},
+            "org.matrix.msc1767.text": q,
+        })
+    };
+    let voted = theirs.send_raw(polls::START, poll("Pizza?")).await.unwrap().response.event_id;
+    let not_voted = theirs.send_raw(polls::START, poll("Tacos?")).await.unwrap().response.event_id;
+    let response = json!({"m.relates_to": {"rel_type": "m.reference", "event_id": voted},
+                          "org.matrix.msc3381.poll.response": {"answers": ["y"]}});
+    mine.send_raw("org.matrix.msc3381.poll.response", response).await.unwrap();
+    // Items' IDs, as the checklist has them.
+    let items: Vec<String> = {
+        let raw = mine.load_or_fetch_event(&list_id, None).await.unwrap();
+        let json: serde_json::Value = serde_json::from_str(raw.raw().json().get()).unwrap();
+        checklists::of(&json["content"]).unwrap().items.into_iter().map(|i| i.id).collect()
+    };
+    // What came before (the polls started) out of the way.
+    theirs.send(RoomMessageEventContent::text_plain("ready")).await.unwrap();
+    until("ready").await;
+    theirs.send_raw(lfg::JOIN, lfg::join_content(group.as_str(), true)).await.unwrap();
+    theirs.send_raw(lfg::JOIN, lfg::join_content(group.as_str(), false)).await.unwrap();
+    theirs
+        .send_raw(checklists::TICK, checklists::tick_content(list_id.as_str(), &items[..1], true))
+        .await
+        .unwrap();
+    theirs
+        .send_raw(checklists::TICK, checklists::tick_content(list_id.as_str(), &items[..1], false))
+        .await
+        .unwrap();
+    let end = |poll: &matrix_sdk::ruma::OwnedEventId| {
+        json!({"m.relates_to": {"rel_type": "m.reference", "event_id": poll},
+               "org.matrix.msc3381.poll.end": {}, "org.matrix.msc1767.text": "Ended"})
+    };
+    theirs.send_raw(polls::END, end(&not_voted)).await.unwrap();
+    theirs.send_raw(polls::END, end(&voted)).await.unwrap();
+    theirs.send(RoomMessageEventContent::text_plain("end")).await.unwrap();
+    assert_eq!(
+        until("end").await,
+        [
+            "Joined your group for Helldivers 2 (2 of 4)",
+            "Ticked Snacks on: Game night",
+            "Ended the poll you voted in: Pizza?",
+            "end"
+        ]
+    );
+}
+
 /// Replies in a thread we don't follow notify only when they mention us;
 /// in one we follow, all of them do, even in a channel set to mentions
 /// only. Replying or being mentioned in a thread follows it. Kept by the server's thread

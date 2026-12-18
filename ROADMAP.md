@@ -598,16 +598,16 @@ Picked with the user on 2026-12-18:
       (the rest of section 7's live entry)
 - [ ] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
       now), with how long media is kept
-- [ ] **What notifies, picked on purpose** (with the user, 2026-12-18):
+- [x] **What notifies, picked on purpose** (with the user, 2026-12-18):
       push rules Miscord sets on each account, so no box admin is needed,
       and notifications made on the device as reaction ones are
   - [x] Polls starting (the box's `POLL_NOTIFICATIONS`, on by default)
-  - [ ] Stickers notify as messages do, encrypted or not
-  - [ ] Bot notices (feeds, webhooks, live alerts, followed
+  - [x] Stickers notify as messages do, encrypted or not
+  - [x] Bot notices (feeds, webhooks, live alerts, followed
         announcements) follow the channel's level instead of never
-  - [ ] An edit that newly mentions you notifies
-  - [ ] A poll ending, to those who voted in it
-  - [ ] Someone joining your looking-for-group or checklist, to whoever
+  - [x] An edit that newly mentions you notifies
+  - [x] A poll ending, to those who voted in it
+  - [x] Someone joining your looking-for-group or checklist, to whoever
         posted it
   - Kept as they are: messages and what's sent as one (checklists, LFG,
     forum posts), mentions and keywords always, calls ring, reminders,

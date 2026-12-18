@@ -1950,12 +1950,15 @@ impl RoomTimeline {
             Ok(()) => Ok(()),
             // Not in the timeline any more, though it's shown, as just after
             // the connection came back: the room sends the edit instead.
+            // Made from the message itself, so only people it didn't
+            // mention before are mentioned (and notified) by the edit.
             Err(matrix_sdk_ui::timeline::Error::EventNotInTimeline(_)) if let ItemId::Event(id) = item => {
-                use matrix_sdk::ruma::events::room::message::ReplacementMetadata;
-                let (_, mentions) = draft.message();
-                let replacement = message(draft)
-                    .make_replacement(ReplacementMetadata::new(OwnedEventId::try_from(id.as_str())?, Some(mentions)));
-                self.timeline.room().send(replacement).await?;
+                let room = self.timeline.room();
+                let replacement = room
+                    .make_edit_event(&OwnedEventId::try_from(id.as_str())?, EditedContent::RoomMessage(message(draft)))
+                    .await
+                    .map_err(|e| Error::Timeline(e.to_string()))?;
+                room.send(replacement).await?;
                 Ok(())
             }
             Err(e) => Err(Error::Timeline(e.to_string())),

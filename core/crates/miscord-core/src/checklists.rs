@@ -150,7 +150,7 @@ pub fn standing(list: &Checklist, sender: &str, events: &[Value]) -> Vec<Tick> {
 
 /// The checklist `event_id` is, with its sender: its latest edit's, if it's
 /// been edited.
-async fn load(room: &Room, event_id: &OwnedEventId) -> Result<(Checklist, String)> {
+pub(crate) async fn load(room: &Room, event_id: &OwnedEventId) -> Result<(Checklist, String)> {
     use matrix_sdk::ruma::events::relation::RelationType;
     let (event, edits) = room
         .load_or_fetch_event_with_relations(event_id, Some(vec![RelationType::Replacement]), None)

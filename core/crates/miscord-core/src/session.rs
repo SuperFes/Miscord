@@ -1732,7 +1732,7 @@ impl Session {
     }
 
     pub async fn set_default_notify_level(&self, direct: bool, level: NotifyLevel) -> Result<()> {
-        crate::notifications::set_default_level(self.notification_settings().await, direct, level).await?;
+        crate::notifications::set_default_level(&self.client, self.notification_settings().await, direct, level).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -1914,6 +1914,32 @@ impl Session {
                         .await
                         {
                             deliver(&state, &client, n, live).await;
+                        }
+                    });
+                }
+            },
+        );
+
+        // Answers to what we posted (a group joined, a checklist ticked, a
+        // poll we voted in ended); push rules can't pick them out either.
+        let state = self.notify.clone();
+        self.client.add_event_handler(
+            move |raw: matrix_sdk::ruma::serde::Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>,
+                  room: matrix_sdk::Room| {
+                let state = state.clone();
+                async move {
+                    let live = state.live.load(Ordering::SeqCst);
+                    let kind = raw.get_field::<String>("type").ok().flatten().unwrap_or_default();
+                    let id = raw.get_field::<String>("event_id").ok().flatten().unwrap_or_default();
+                    if !live || !crate::responses::may_be(&kind) || !state.first_time(&id) {
+                        return;
+                    }
+                    let Ok(event) = serde_json::from_str::<serde_json::Value>(raw.json().get()) else { return };
+                    let describing = Describing::new(&state);
+                    tokio::spawn(async move {
+                        let _describing = describing;
+                        if let Some(n) = crate::responses::describe(&room, &event).await {
+                            deliver(&state, &room.client(), n, live).await;
                         }
                     });
                 }
@@ -2421,6 +2447,9 @@ impl Session {
                     warn!("couldn't refresh the server tag we wear: {e}");
                 }
                 crate::discord_bridge::catch_up(&client).await;
+                if let Err(e) = crate::notify_rules::ensure(&client).await {
+                    warn!("couldn't set what notifies: {e}");
+                }
             });
         }
         if self.search_sweep.swap(true, Ordering::SeqCst) {

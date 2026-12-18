@@ -288,7 +288,12 @@ pub async fn defaults(settings: &NotificationSettings) -> NotifyDefaults {
 /// (Synapse doesn't, which matrix-sdk's own setter fails on). A default
 /// can't be mute (push rules have no such default), so mute means mentions
 /// only.
-pub async fn set_default_level(settings: &NotificationSettings, direct: bool, new: NotifyLevel) -> Result<()> {
+pub async fn set_default_level(
+    client: &Client,
+    settings: &NotificationSettings,
+    direct: bool,
+    new: NotifyLevel,
+) -> Result<()> {
     use matrix_sdk::ruma::push::{Action, PredefinedUnderrideRuleId as Rule, SoundTweakValue, Tweak};
     let actions = match new {
         NotifyLevel::All => vec![Action::Notify, Action::SetTweak(Tweak::Sound(SoundTweakValue::Default))],
@@ -304,9 +309,10 @@ pub async fn set_default_level(settings: &NotificationSettings, direct: bool, ne
             .await
             .map_err(|e| Error::Notifications(e.to_string()))?;
     }
-    if let Err(e) = settings.set_underride_push_rule_actions(poll, actions).await {
+    if let Err(e) = settings.set_underride_push_rule_actions(poll, actions.clone()).await {
         debug!("no poll push rule to follow the default: {e}");
     }
+    crate::notify_rules::follow_default(client, direct, actions).await;
     Ok(())
 }
 
@@ -741,7 +747,11 @@ pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
         return None;
     };
     Some(match event {
-        AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => message_body(&ev.content.msgtype),
+        // An edit (that mentions us anew): what it says now, not its "* " fallback.
+        AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => match &ev.content.relates_to {
+            Some(Relation::Replacement(r)) => message_body(&r.new_content.msgtype),
+            _ => message_body(&ev.content.msgtype),
+        },
         AnySyncMessageLikeEvent::Sticker(SyncMessageLikeEvent::Original(_)) => Body::Plain("Sent a sticker".to_owned()),
         // Its key never came: at least who it's from, and where.
         AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => {
