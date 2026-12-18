@@ -580,7 +580,7 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.39, servers people live in
+## 0.39, servers people live in (tagged 2026-12-18)
 
 Picked on 2026-12-17, 0.38's release day (the user: "your list looks like
 a good set of features"; no hurry). Servers with more to them than a
