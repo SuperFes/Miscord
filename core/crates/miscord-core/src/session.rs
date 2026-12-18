@@ -6369,6 +6369,7 @@ impl Session {
         let extras = crate::profiles::ServerProfile::extras_of(&content);
         card.bio = extras.bio.or(card.bio);
         card.banner_url = extras.banner_url.or(card.banner_url);
+        card.label = extras.label;
         Ok(card)
     }
 

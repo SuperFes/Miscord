@@ -128,6 +128,9 @@ pub struct UserCard {
     pub avatar_url: Option<String>,
     pub pronouns: Option<String>,
     pub bio: Option<String>,
+    /// Their own few words beside their name in the server the card's
+    /// for ("GM"), not a role; `None` outside a server.
+    pub label: Option<String>,
     pub banner_url: Option<String>,
     /// `#rrggbb`.
     pub accent_color: Option<String>,
@@ -554,6 +557,8 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         avatar_url: mxc(get("avatar_url").as_ref()),
         pronouns: pronouns(PRONOUNS.read(&get)),
         bio: bio(BIO.read(&get)),
+        // Only a server has one: [`crate::session::Session::user_card_in`].
+        label: None,
         banner_url: mxc(BANNER.read(&get).as_ref()),
         accent_color: get(ACCENT).as_ref().and_then(Value::as_str).and_then(color),
         theme_colors: theme(get(THEME).as_ref()),

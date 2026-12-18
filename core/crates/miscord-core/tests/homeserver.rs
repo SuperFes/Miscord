@@ -3332,6 +3332,8 @@ async fn server_profiles_stay_in_their_server() {
     assert_eq!((card.bio.as_deref(), card.banner_url.as_deref()), (Some("Here for the raids"), Some(banner.as_str())));
     assert_eq!(card.display_name.as_deref(), Some("Plain"), "the card keeps the profile's own name");
     assert_eq!(session.user_card(&my_id).await.unwrap().bio, None, "outside the server, the profile's bio");
+    assert_eq!(card.label.as_deref(), Some("Raid leader"), "the card shows the server's label");
+    assert_eq!(session.user_card(&my_id).await.unwrap().label, None, "and none outside it");
 
     // A channel made, and so joined, afterwards gets the nickname too.
     let later = session.create_channel(&server, None, "later", ChannelKind::Text, false).await.unwrap();

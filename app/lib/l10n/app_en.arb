@@ -14310,5 +14310,9 @@
   "coreOnlyInvitedPeopleCanJoinThis": "Only invited people can join this channel, so it can't be followed.",
   "@coreOnlyInvitedPeopleCanJoinThis": {
     "description": "An error from the core, shown as it is"
+  },
+  "labelInThisServer": "Their own label in this server, not a role",
+  "@labelInThisServer": {
+    "description": "Tooltip of the label beside a name on a profile card. In lib/src/widgets/profile_card.dart."
   }
 }

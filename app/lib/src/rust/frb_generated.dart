@@ -28650,26 +28650,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return UserCard(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
       avatarUrl: dco_decode_opt_String(arr[2]),
       pronouns: dco_decode_opt_String(arr[3]),
       bio: dco_decode_opt_String(arr[4]),
-      bannerUrl: dco_decode_opt_String(arr[5]),
-      accentColor: dco_decode_opt_String(arr[6]),
-      themeColors: dco_decode_list_String(arr[7]),
-      avatarDecoration: dco_decode_opt_String(arr[8]),
-      nameplate: dco_decode_opt_String(arr[9]),
-      profileEffect: dco_decode_opt_String(arr[10]),
-      serverTag: dco_decode_opt_box_autoadd_worn_tag(arr[11]),
-      nameColor: dco_decode_opt_box_autoadd_name_color(arr[12]),
-      status: dco_decode_opt_box_autoadd_user_status(arr[13]),
-      timeZone: dco_decode_opt_String(arr[14]),
-      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[15]),
-      playing: dco_decode_list_playing_now(arr[16]),
+      label: dco_decode_opt_String(arr[5]),
+      bannerUrl: dco_decode_opt_String(arr[6]),
+      accentColor: dco_decode_opt_String(arr[7]),
+      themeColors: dco_decode_list_String(arr[8]),
+      avatarDecoration: dco_decode_opt_String(arr[9]),
+      nameplate: dco_decode_opt_String(arr[10]),
+      profileEffect: dco_decode_opt_String(arr[11]),
+      serverTag: dco_decode_opt_box_autoadd_worn_tag(arr[12]),
+      nameColor: dco_decode_opt_box_autoadd_name_color(arr[13]),
+      status: dco_decode_opt_box_autoadd_user_status(arr[14]),
+      timeZone: dco_decode_opt_String(arr[15]),
+      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[16]),
+      playing: dco_decode_list_playing_now(arr[17]),
     );
   }
 
@@ -36571,6 +36572,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_pronouns = sse_decode_opt_String(deserializer);
     var var_bio = sse_decode_opt_String(deserializer);
+    var var_label = sse_decode_opt_String(deserializer);
     var var_bannerUrl = sse_decode_opt_String(deserializer);
     var var_accentColor = sse_decode_opt_String(deserializer);
     var var_themeColors = sse_decode_list_String(deserializer);
@@ -36589,6 +36591,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       avatarUrl: var_avatarUrl,
       pronouns: var_pronouns,
       bio: var_bio,
+      label: var_label,
       bannerUrl: var_bannerUrl,
       accentColor: var_accentColor,
       themeColors: var_themeColors,
@@ -43821,6 +43824,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.avatarUrl, serializer);
     sse_encode_opt_String(self.pronouns, serializer);
     sse_encode_opt_String(self.bio, serializer);
+    sse_encode_opt_String(self.label, serializer);
     sse_encode_opt_String(self.bannerUrl, serializer);
     sse_encode_opt_String(self.accentColor, serializer);
     sse_encode_list_String(self.themeColors, serializer);

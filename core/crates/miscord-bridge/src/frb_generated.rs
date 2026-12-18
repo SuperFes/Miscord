@@ -37360,6 +37360,7 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_avatarUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_pronouns = <Option<String>>::sse_decode(deserializer);
         let mut var_bio = <Option<String>>::sse_decode(deserializer);
+        let mut var_label = <Option<String>>::sse_decode(deserializer);
         let mut var_bannerUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_accentColor = <Option<String>>::sse_decode(deserializer);
         let mut var_themeColors = <Vec<String>>::sse_decode(deserializer);
@@ -37378,6 +37379,7 @@ impl SseDecode for crate::api::types::UserCard {
             avatar_url: var_avatarUrl,
             pronouns: var_pronouns,
             bio: var_bio,
+            label: var_label,
             banner_url: var_bannerUrl,
             accent_color: var_accentColor,
             theme_colors: var_themeColors,
@@ -46546,6 +46548,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.avatar_url.into_into_dart().into_dart(),
             self.pronouns.into_into_dart().into_dart(),
             self.bio.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
             self.banner_url.into_into_dart().into_dart(),
             self.accent_color.into_into_dart().into_dart(),
             self.theme_colors.into_into_dart().into_dart(),
@@ -53133,6 +53136,7 @@ impl SseEncode for crate::api::types::UserCard {
         <Option<String>>::sse_encode(self.avatar_url, serializer);
         <Option<String>>::sse_encode(self.pronouns, serializer);
         <Option<String>>::sse_encode(self.bio, serializer);
+        <Option<String>>::sse_encode(self.label, serializer);
         <Option<String>>::sse_encode(self.banner_url, serializer);
         <Option<String>>::sse_encode(self.accent_color, serializer);
         <Vec<String>>::sse_encode(self.theme_colors, serializer);

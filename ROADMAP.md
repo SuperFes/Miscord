@@ -600,7 +600,8 @@ stream of messages, from section 7's Servers list.
   - [ ] Later: adding items to a sent checklist; who ticked what, by
         name; the task tracker collecting them
 - [x] **A label of your own in a server**: free text beside your name
-      there, not a role; in your member event
+      there, not a role; in your member event; in the member list, on
+      messages and on the profile card there
 - [x] **Docs channel**: pages in Markdown kept in the room, editable by a
       role, for rules, guides and FAQs; others see links
   - [ ] Later: pages end-to-end encrypted (as messages, or encrypted

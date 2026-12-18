@@ -716,6 +716,16 @@ class ProfileCardView extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 ServerTagChip(tag: worn.tag, size: 12, tooltip: context.l.serverTag),
                               ],
+                              // Their own words in this server, as beside their name there.
+                              if (card?.label case final label? when label.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Tooltip(
+                                    message: context.l.labelInThisServer,
+                                    child: MemberLabel(key: const ValueKey('card-label'), label: label, size: 12),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 2),

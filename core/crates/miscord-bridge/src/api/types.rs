@@ -869,6 +869,8 @@ pub struct UserCard {
     pub avatar_url: Option<String>,
     pub pronouns: Option<String>,
     pub bio: Option<String>,
+    /// Their own few words beside their name in this server ("GM").
+    pub label: Option<String>,
     pub banner_url: Option<String>,
     /// `#rrggbb`.
     pub accent_color: Option<String>,
@@ -950,6 +952,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             avatar_url: c.avatar_url,
             pronouns: c.pronouns,
             bio: c.bio,
+            label: c.label,
             banner_url: c.banner_url,
             accent_color: c.accent_color,
             theme_colors: c.theme_colors,

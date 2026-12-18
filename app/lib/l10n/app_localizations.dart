@@ -17158,6 +17158,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Only invited people can join this channel, so it can\'t be followed.'**
   String get coreOnlyInvitedPeopleCanJoinThis;
+
+  /// Tooltip of the label beside a name on a profile card. In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their own label in this server, not a role'**
+  String get labelInThisServer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

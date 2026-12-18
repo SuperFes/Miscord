@@ -3823,6 +3823,9 @@ class UserCard {
   final String? avatarUrl;
   final String? pronouns;
   final String? bio;
+
+  /// Their own few words beside their name in this server ("GM").
+  final String? label;
   final String? bannerUrl;
 
   /// `#rrggbb`.
@@ -3858,6 +3861,7 @@ class UserCard {
     this.avatarUrl,
     this.pronouns,
     this.bio,
+    this.label,
     this.bannerUrl,
     this.accentColor,
     required this.themeColors,
@@ -3879,6 +3883,7 @@ class UserCard {
       avatarUrl.hashCode ^
       pronouns.hashCode ^
       bio.hashCode ^
+      label.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode ^
       themeColors.hashCode ^
@@ -3902,6 +3907,7 @@ class UserCard {
           avatarUrl == other.avatarUrl &&
           pronouns == other.pronouns &&
           bio == other.bio &&
+          label == other.label &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor &&
           themeColors == other.themeColors &&

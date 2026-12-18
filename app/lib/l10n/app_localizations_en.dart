@@ -10775,4 +10775,7 @@ class LEn extends L {
   @override
   String get coreOnlyInvitedPeopleCanJoinThis =>
       'Only invited people can join this channel, so it can\'t be followed.';
+
+  @override
+  String get labelInThisServer => 'Their own label in this server, not a role';
 }
