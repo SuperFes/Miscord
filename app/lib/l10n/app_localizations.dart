@@ -17488,6 +17488,150 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Their own label in this server, not a role'**
   String get labelInThisServer;
+
+  /// The composer's + menu, and the dialog's title. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for group'**
+  String get lookingForGroup;
+
+  /// Label over the game field. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'GAME'**
+  String get lfgGame;
+
+  /// Hint in the game field. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you playing?'**
+  String get lfgGameHint;
+
+  /// Label over how many players. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAYERS'**
+  String get lfgPlayers;
+
+  /// How many players the group wants. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} players, you included'**
+  String lfgPlayersIncludingYou(int count);
+
+  /// Label over when it starts. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'WHEN'**
+  String get lfgWhen;
+
+  /// Choice: the group has no start time. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No set time'**
+  String get lfgWhenever;
+
+  /// Button to choose when it starts. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time…'**
+  String get lfgPickATime;
+
+  /// Label over the note field. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTE'**
+  String get lfgNote;
+
+  /// Hint in the note field. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything people should know (optional)'**
+  String get lfgNoteHint;
+
+  /// When posting fails. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t post it: {error}'**
+  String couldntPostTheGroup(String error);
+
+  /// How many are in, on the card. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total}'**
+  String lfgNOfM(int count, int total);
+
+  /// On the card when every seat is taken. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get lfgFull;
+
+  /// On the card once the group is over. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get lfgOver;
+
+  /// Button on the card. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get lfgJoin;
+
+  /// Button on the card. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get lfgLeave;
+
+  /// Button on a full group. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waitlist'**
+  String get lfgJoinWaitlist;
+
+  /// Who joined once it was full. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: {names}'**
+  String lfgWaiting(String names);
+
+  /// On the card, for whoever posted it. In lib/src/timeline/lfg.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You posted this, so you\'re in'**
+  String get lfgYouPosted;
+
+  /// A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'Say which game.'**
+  String get coreSayWhichGame;
+
+  /// A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That time isn\'t one.'**
+  String get coreThatTimeIsntOne;
+
+  /// A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That message isn\'t looking for a group.'**
+  String get coreThatMessageIsntLookingForAGroup;
+
+  /// A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'You posted this group, so you\'re in it.'**
+  String get coreYouPostedThisGroupSoYoureInIt;
+
+  /// A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'This group is over.'**
+  String get coreThisGroupIsOver;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

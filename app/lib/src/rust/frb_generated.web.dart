@@ -23,6 +23,7 @@ import 'api/forum.dart';
 import 'api/history.dart';
 import 'api/identity.dart';
 import 'api/insights.dart';
+import 'api/lfg.dart';
 import 'api/net.dart';
 import 'api/pictures.dart';
 import 'api/scheduled.dart';
@@ -679,6 +680,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LastMessage dco_decode_box_autoadd_last_message(dynamic raw);
 
   @protected
+  LfgGroup dco_decode_box_autoadd_lfg_group(dynamic raw);
+
+  @protected
   LinkPreview dco_decode_box_autoadd_link_preview(dynamic raw);
 
   @protected
@@ -1127,6 +1131,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LastMessage dco_decode_last_message(dynamic raw);
+
+  @protected
+  LfgGroup dco_decode_lfg_group(dynamic raw);
+
+  @protected
+  LfgRoster dco_decode_lfg_roster(dynamic raw);
 
   @protected
   LinkPreview dco_decode_link_preview(dynamic raw);
@@ -2774,6 +2784,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LastMessage sse_decode_box_autoadd_last_message(SseDeserializer deserializer);
 
   @protected
+  LfgGroup sse_decode_box_autoadd_lfg_group(SseDeserializer deserializer);
+
+  @protected
   LinkPreview sse_decode_box_autoadd_link_preview(SseDeserializer deserializer);
 
   @protected
@@ -3266,6 +3279,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LastMessage sse_decode_last_message(SseDeserializer deserializer);
+
+  @protected
+  LfgGroup sse_decode_lfg_group(SseDeserializer deserializer);
+
+  @protected
+  LfgRoster sse_decode_lfg_roster(SseDeserializer deserializer);
 
   @protected
   LinkPreview sse_decode_link_preview(SseDeserializer deserializer);
@@ -5224,6 +5243,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_lfg_group(
+    LfgGroup self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_link_preview(
     LinkPreview self,
     SseSerializer serializer,
@@ -5864,6 +5889,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_last_message(LastMessage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lfg_group(LfgGroup self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lfg_roster(LfgRoster self, SseSerializer serializer);
 
   @protected
   void sse_encode_link_preview(LinkPreview self, SseSerializer serializer);

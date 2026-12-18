@@ -63,6 +63,7 @@ String contentSpeech(EntryContent content) => switch (content) {
   EntryContent_GameServer(:final field0) =>
     'game server ${field0.name}, ${field0.up ? '${field0.players} of ${field0.max} playing' : 'not answering'}',
   EntryContent_Checklist(:final field0) => 'checklist: ${field0.title}, ${field0.items.map((i) => i.text).join(', ')}',
+  EntryContent_Lfg(:final field0) => 'looking for group: ${field0.game}, ${field0.slots} players',
   EntryContent_VerificationRequest() => 'asked to verify',
   EntryContent_Redacted() => 'message deleted',
   EntryContent_UnableToDecrypt() => 'encrypted message that can\'t be read yet',

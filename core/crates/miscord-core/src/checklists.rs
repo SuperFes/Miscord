@@ -171,15 +171,15 @@ async fn load(room: &Room, event_id: &OwnedEventId) -> Result<(Checklist, String
     Ok((list, sender))
 }
 
-/// The ticks on `event_id`, asked of the homeserver: the timeline doesn't
-/// gather them.
-async fn ticks_of(room: &Room, event_id: &OwnedEventId) -> Result<Vec<Value>> {
+/// What references `event_id` (a checklist's ticks, a group's joins),
+/// asked of the homeserver: the timeline doesn't gather them.
+pub(crate) async fn references(room: &Room, event_id: &OwnedEventId) -> Result<Vec<Value>> {
     use matrix_sdk::room::{IncludeRelations, RelationsOptions};
     use matrix_sdk::ruma::UInt;
     use matrix_sdk::ruma::events::relation::RelationType;
     let mut events = Vec::new();
     let mut from = None;
-    // A thousand ticks at most.
+    // A thousand at most.
     for _ in 0..10 {
         let options = RelationsOptions {
             from: from.take(),
@@ -205,7 +205,7 @@ async fn ticks_of(room: &Room, event_id: &OwnedEventId) -> Result<Vec<Value>> {
 pub async fn ticks(room: &Room, event_id: &str) -> Result<Vec<Tick>> {
     let event_id = OwnedEventId::try_from(event_id)?;
     let (list, sender) = load(room, &event_id).await?;
-    Ok(standing(&list, &sender, &ticks_of(room, &event_id).await?))
+    Ok(standing(&list, &sender, &references(room, &event_id).await?))
 }
 
 /// Ticks (`done`) or unticks `items` of the checklist `event_id`, if we may.
@@ -221,15 +221,17 @@ pub async fn tick(room: &Room, event_id: &str, items: &[String], done: bool) -> 
     Ok(())
 }
 
-/// The room and checklist a raw sync event ticks, if it's a tick, or may
-/// be: a reference still encrypted shows what it refers to, not its type.
+/// The room and message a raw sync event changes, if it's a checklist's
+/// tick or a group's join, or may be: a reference still encrypted shows
+/// what it refers to, not its type.
 pub fn ticked(room_id: &str, json: &str) -> Option<(String, String)> {
-    if !json.contains(TICK) && !(json.contains("m.room.encrypted") && json.contains("m.reference")) {
+    let ours = json.contains(TICK) || json.contains(crate::lfg::JOIN);
+    if !ours && !(json.contains("m.room.encrypted") && json.contains("m.reference")) {
         return None;
     }
     let event: Value = serde_json::from_str(json).ok()?;
     let maybe = event["type"] == "m.room.encrypted" && event["content"]["m.relates_to"]["rel_type"] == "m.reference";
-    if event["type"] != TICK && !maybe {
+    if event["type"] != TICK && event["type"] != crate::lfg::JOIN && !maybe {
         return None;
     }
     let target = event["content"]["m.relates_to"]["event_id"].as_str()?;

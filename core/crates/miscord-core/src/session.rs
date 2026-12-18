@@ -1296,6 +1296,40 @@ impl Session {
         Ok(room.send_raw("m.room.message", &content).await?.response.event_id.to_string())
     }
 
+    /// Who's in the group `event_id` looks for, and who's waiting. Changes
+    /// come through [`Session::checklists_ticked`], as ticks do.
+    pub async fn lfg_roster(&self, room_id: &str, event_id: &str) -> Result<crate::lfg::Roster> {
+        crate::lfg::roster_of(&self.joined_room(room_id)?, event_id).await
+    }
+
+    /// Joins (`join`) or leaves the group `event_id` looks for.
+    pub async fn join_lfg(&self, room_id: &str, event_id: &str, join: bool) -> Result<()> {
+        crate::lfg::join(&self.joined_room(room_id)?, event_id, join).await
+    }
+
+    /// Posts looking for a group, in `thread` if given.
+    pub async fn send_lfg(
+        &self,
+        room_id: &str,
+        thread: Option<&str>,
+        game: &str,
+        slots: u32,
+        at_ms: Option<u64>,
+        note: Option<&str>,
+    ) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        let mut content = crate::lfg::content(game, slots, at_ms, note)?;
+        if let Some(root) = thread {
+            content["m.relates_to"] = serde_json::json!({
+                "rel_type": "m.thread",
+                "event_id": root,
+                "is_falling_back": true,
+                "m.in_reply_to": {"event_id": root},
+            });
+        }
+        Ok(room.send_raw("m.room.message", &content).await?.response.event_id.to_string())
+    }
+
     /// Miscord's settings of type `kind` (`com.miscord.*`) in our account
     /// data, as JSON, as last synced; and every change from now on, from
     /// any of our devices.

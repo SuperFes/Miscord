@@ -7994,6 +7994,113 @@ async fn checklists_are_ticked_by_who_may() {
     }
 }
 
+/// Looking for group: posted with a game and slots, joined in order, the
+/// one who joins a full group waiting and moving up as someone leaves;
+/// encrypted, and heard as people join.
+#[tokio::test(flavor = "multi_thread")]
+async fn groups_fill_in_the_order_people_join() {
+    use miscord_core::lfg::Group;
+    use miscord_core::timeline::{EntryContent, ItemId, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let poster = register(&hs, "lfgposter").await;
+    let first = register(&hs, "lfgfirst").await;
+    let second = register(&hs, "lfgsecond").await;
+    let (a, b) = (first.user_id().unwrap().to_owned(), second.user_id().unwrap().to_owned());
+    let shared = create_room(&poster, "lfg", false, &[a.clone(), b.clone()]).await;
+    poster.get_room(&shared).unwrap().enable_encryption().await.unwrap();
+    first.join_room_by_id(&shared).await.unwrap();
+    second.join_room_by_id(&shared).await.unwrap();
+
+    let posting = start(&hs, &localpart(&poster), &scratch_dir(), false).await;
+    let firsts = start(&hs, &localpart(&first), &scratch_dir(), false).await;
+    let seconds = start(&hs, &localpart(&second), &scratch_dir(), false).await;
+    let all = [&posting, &firsts, &seconds];
+    for s in all {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    }
+    // Everyone knows everyone's new device first, or the keys miss it.
+    for from in all {
+        for to in all {
+            let (user, device) = (to.client().user_id().unwrap().to_owned(), to.client().device_id().unwrap().to_owned());
+            let deadline = tokio::time::Instant::now() + WAIT;
+            while from.client().encryption().get_device(&user, &device).await.ok().flatten().is_none() {
+                assert!(tokio::time::Instant::now() < deadline, "timed out waiting for a device");
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        }
+    }
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 3_600_000;
+    let post = posting
+        .send_lfg(shared.as_str(), None, " Helldivers 2 ", 2, Some(at), Some("Bring mics"))
+        .await
+        .unwrap();
+
+    let group_of = |entries: &[TimelineEntry]| -> Option<Group> {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.id == ItemId::Event(post.clone()) => match &ev.content {
+                EntryContent::Lfg(g) => Some(g.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    let theirs = firsts.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&theirs, "the post", |e| group_of(e).is_some()).await;
+    let group = group_of(&theirs.subscribe().await.0).unwrap();
+    assert_eq!(
+        group,
+        Group {
+            game: "Helldivers 2".into(),
+            slots: 2,
+            at_ms: Some(at),
+            note: Some("Bring mics".into()),
+        }
+    );
+
+    // Whoever posted is in already.
+    assert!(posting.join_lfg(shared.as_str(), &post, true).await.is_err());
+
+    let roster_is = |players: Vec<String>, waiting: Vec<String>| {
+        let shared = shared.clone();
+        let post = post.clone();
+        let posting = &posting;
+        async move {
+            let deadline = tokio::time::Instant::now() + WAIT;
+            loop {
+                let roster = posting.lfg_roster(shared.as_str(), &post).await.unwrap();
+                if roster.players == players && roster.waiting == waiting {
+                    break;
+                }
+                assert!(tokio::time::Instant::now() < deadline, "timed out waiting for {players:?} {waiting:?}: {roster:?}");
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        }
+    };
+    let p = poster.user_id().unwrap().to_string();
+    let mut heard = posting.checklists_ticked();
+    firsts.join_lfg(shared.as_str(), &post, true).await.unwrap();
+    let joined = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok((room, id)) = heard.recv().await
+                && room == shared.as_str()
+                && id == post
+            {
+                break;
+            }
+        }
+    })
+    .await;
+    assert!(joined.is_ok(), "the join wasn't heard");
+    roster_is(vec![p.clone(), a.to_string()], vec![]).await;
+
+    // Full: the second waits, and moves up when the first leaves.
+    seconds.join_lfg(shared.as_str(), &post, true).await.unwrap();
+    roster_is(vec![p.clone(), a.to_string()], vec![b.to_string()]).await;
+    firsts.join_lfg(shared.as_str(), &post, false).await.unwrap();
+    roster_is(vec![p.clone(), b.to_string()], vec![]).await;
+}
+
 /// Polls are Matrix's own: votes counted, ours known, changed and taken
 /// back; ended by its maker, or by itself on time through a delayed end.
 #[tokio::test(flavor = "multi_thread")]

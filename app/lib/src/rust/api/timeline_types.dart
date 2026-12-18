@@ -5,6 +5,7 @@
 
 import '../frb_generated.dart';
 import 'checklists.dart';
+import 'lfg.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -230,6 +231,9 @@ sealed class EntryContent with _$EntryContent {
   }) = EntryContent_EventAnnouncement;
   const factory EntryContent.checklist(Checklist field0) =
       EntryContent_Checklist;
+
+  /// Looking for group; who's in is asked separately (`lfg_roster`).
+  const factory EntryContent.lfg(LfgGroup field0) = EntryContent_Lfg;
 
   /// A game server's status card, kept up to date by the Workflows bot.
   const factory EntryContent.gameServer(GameServerStatus field0) =

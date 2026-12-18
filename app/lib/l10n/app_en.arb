@@ -3993,98 +3993,230 @@
   "peopleInVoice": "{count, plural, =1{1 person in voice} other{{count} people in voice}}",
   "@peopleInVoice": {
     "description": "Under a server's name on the server list, when people are in its calls",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "webhooksAndFeeds": "Webhooks and feeds",
-  "@webhooksAndFeeds": {"description": "Channel settings, webhooks and feeds"},
+  "@webhooksAndFeeds": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhooksAndFeedsExplained": "Post what other services send, and new entries of feeds",
-  "@webhooksAndFeedsExplained": {"description": "Channel settings, webhooks and feeds"},
+  "@webhooksAndFeedsExplained": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhooks": "Webhooks",
-  "@webhooks": {"description": "Channel settings, webhooks and feeds"},
+  "@webhooks": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhooksExplained": "Anything that can send a web request (CI, monitoring, a game server, a script) posts in this channel through a webhook's URL. Keep it secret: whoever has it can post here.",
-  "@webhooksExplained": {"description": "Channel settings, webhooks and feeds"},
+  "@webhooksExplained": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "newWebhook": "New webhook",
-  "@newWebhook": {"description": "Channel settings, webhooks and feeds"},
+  "@newWebhook": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhookName": "Name, shown on what it posts",
-  "@webhookName": {"description": "Channel settings, webhooks and feeds"},
+  "@webhookName": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "noWebhooksYet": "No webhooks yet.",
-  "@noWebhooksYet": {"description": "Channel settings, webhooks and feeds"},
+  "@noWebhooksYet": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhookUrlCopied": "Webhook URL copied",
-  "@webhookUrlCopied": {"description": "Channel settings, webhooks and feeds"},
+  "@webhookUrlCopied": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "copyWebhookUrl": "Copy URL",
-  "@copyWebhookUrl": {"description": "Channel settings, webhooks and feeds"},
+  "@copyWebhookUrl": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "renameWebhook": "Rename webhook",
-  "@renameWebhook": {"description": "Channel settings, webhooks and feeds"},
+  "@renameWebhook": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhookUrlSecret": "Its URL is secret: copy it into the service that posts",
-  "@webhookUrlSecret": {"description": "Channel settings, webhooks and feeds"},
+  "@webhookUrlSecret": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhookUrlHidden": "Only those who can change the channel see its URL",
-  "@webhookUrlHidden": {"description": "Channel settings, webhooks and feeds"},
+  "@webhookUrlHidden": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feeds": "Feeds",
-  "@feeds": {"description": "Channel settings, webhooks and feeds"},
+  "@feeds": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feedsExplained": "New entries of an RSS or Atom feed (a blog, a repo's releases, a status page) are posted in this channel, checked every ten minutes.",
-  "@feedsExplained": {"description": "Channel settings, webhooks and feeds"},
+  "@feedsExplained": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "followAFeed": "Follow a feed",
-  "@followAFeed": {"description": "Channel settings, webhooks and feeds"},
+  "@followAFeed": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "noFeedsYet": "No feeds yet.",
-  "@noFeedsYet": {"description": "Channel settings, webhooks and feeds"},
+  "@noFeedsYet": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "renameFeed": "Rename feed",
-  "@renameFeed": {"description": "Channel settings, webhooks and feeds"},
+  "@renameFeed": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feedLabel": "Label",
-  "@feedLabel": {"description": "Channel settings, webhooks and feeds"},
+  "@feedLabel": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feedLabelOptional": "Label (optional)",
-  "@feedLabelOptional": {"description": "Channel settings, webhooks and feeds"},
+  "@feedLabelOptional": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feedUrl": "Feed address",
-  "@feedUrl": {"description": "Channel settings, webhooks and feeds"},
+  "@feedUrl": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "feedUrlExplained": "The address of an RSS or Atom feed. A GitHub repo's releases are at https://github.com/OWNER/REPO/releases.atom.",
-  "@feedUrlExplained": {"description": "Channel settings, webhooks and feeds"},
+  "@feedUrlExplained": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "stopFollowing": "Stop following",
-  "@stopFollowing": {"description": "Channel settings, webhooks and feeds"},
+  "@stopFollowing": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "deleteWebhookBody": "Its URL stops working, so whatever posts with it can't any more. Messages it posted stay.",
-  "@deleteWebhookBody": {"description": "Channel settings, webhooks and feeds"},
+  "@deleteWebhookBody": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "stopFollowingFeedBody": "Its new entries won't be posted here any more. Those already posted stay.",
-  "@stopFollowingFeedBody": {"description": "Channel settings, webhooks and feeds"},
+  "@stopFollowingFeedBody": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "noHookshot": "Your homeserver doesn't run hookshot, which keeps webhooks and feeds. A Miscord server in a box has it with HOOKSHOT=true.",
-  "@noHookshot": {"description": "Channel settings, webhooks and feeds"},
+  "@noHookshot": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "webhookMadeExplained": "Paste this URL into the service that should post here. It's shown to you and others who can change the channel; anyone who has it can post.",
-  "@webhookMadeExplained": {"description": "Channel settings, webhooks and feeds"},
+  "@webhookMadeExplained": {
+    "description": "Channel settings, webhooks and feeds"
+  },
   "followingFeed": "Following {name}",
-  "@followingFeed": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "@followingFeed": {
+    "description": "Channel settings, webhooks and feeds",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteWebhookTitle": "Delete {name}?",
-  "@deleteWebhookTitle": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "@deleteWebhookTitle": {
+    "description": "Channel settings, webhooks and feeds",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "stopFollowingFeedTitle": "Stop following {name}?",
-  "@stopFollowingFeedTitle": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "@stopFollowingFeedTitle": {
+    "description": "Channel settings, webhooks and feeds",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "webhookMade": "{name} is ready",
-  "@webhookMade": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "@webhookMade": {
+    "description": "Channel settings, webhooks and feeds",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "workflowWhenGameServer": "Game server status",
-  "@workflowWhenGameServer": {"description": "Game server status workflows and cards"},
+  "@workflowWhenGameServer": {
+    "description": "Game server status workflows and cards"
+  },
   "workflowGameServerExplained": "A card in the channel below shows whether your game server is up, who's playing and on which map, kept up to date every minute and pinned where the bot may. Only servers on the internet can be asked.",
-  "@workflowGameServerExplained": {"description": "Game server status workflows and cards"},
+  "@workflowGameServerExplained": {
+    "description": "Game server status workflows and cards"
+  },
   "gameMinecraft": "Minecraft",
-  "@gameMinecraft": {"description": "Game server status workflows and cards"},
+  "@gameMinecraft": {
+    "description": "Game server status workflows and cards"
+  },
   "gameSteam": "Steam (A2S)",
-  "@gameSteam": {"description": "Game server status workflows and cards"},
+  "@gameSteam": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerAddress": "Server address",
-  "@gameServerAddress": {"description": "Game server status workflows and cards"},
+  "@gameServerAddress": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerAddressHintMinecraft": "Its host, and :port if it isn't 25565. Java edition.",
-  "@gameServerAddressHintMinecraft": {"description": "Game server status workflows and cards"},
+  "@gameServerAddressHintMinecraft": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerAddressHintSteam": "Its host and query port (27015 if left out). Valve's games and most others on Steam answer.",
-  "@gameServerAddressHintSteam": {"description": "Game server status workflows and cards"},
+  "@gameServerAddressHintSteam": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerName": "Name on the card (optional)",
-  "@gameServerName": {"description": "Game server status workflows and cards"},
+  "@gameServerName": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerUp": "Up",
-  "@gameServerUp": {"description": "Game server status workflows and cards"},
+  "@gameServerUp": {
+    "description": "Game server status workflows and cards"
+  },
   "gameServerDown": "Not answering",
-  "@gameServerDown": {"description": "Game server status workflows and cards"},
+  "@gameServerDown": {
+    "description": "Game server status workflows and cards"
+  },
   "copyServerAddress": "Copy address",
-  "@copyServerAddress": {"description": "Game server status workflows and cards"},
+  "@copyServerAddress": {
+    "description": "Game server status workflows and cards"
+  },
   "serverAddressCopied": "Address copied",
-  "@serverAddressCopied": {"description": "Game server status workflows and cards"},
+  "@serverAddressCopied": {
+    "description": "Game server status workflows and cards"
+  },
   "workflowGameServer": "Status of {name}",
-  "@workflowGameServer": {"description": "Game server status workflows and cards", "placeholders": {"name": {"type": "String"}}},
+  "@workflowGameServer": {
+    "description": "Game server status workflows and cards",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "gameServerPlayers": "{players} of {max} playing",
-  "@gameServerPlayers": {"description": "Game server status workflows and cards", "placeholders": {"players": {"type": "String"}, "max": {"type": "String"}}},
+  "@gameServerPlayers": {
+    "description": "Game server status workflows and cards",
+    "placeholders": {
+      "players": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "gameServerSince": "since {time}",
-  "@gameServerSince": {"description": "Game server status workflows and cards", "placeholders": {"time": {"type": "String"}}},
+  "@gameServerSince": {
+    "description": "Game server status workflows and cards",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "joinVoice": "Join voice",
   "@joinVoice": {
     "description": "In lib/src/widgets/voice_widgets.dart."
@@ -14441,5 +14573,124 @@
   "labelInThisServer": "Their own label in this server, not a role",
   "@labelInThisServer": {
     "description": "Tooltip of the label beside a name on a profile card. In lib/src/widgets/profile_card.dart."
+  },
+  "lookingForGroup": "Looking for group",
+  "@lookingForGroup": {
+    "description": "The composer's + menu, and the dialog's title. In lib/src/timeline/lfg.dart."
+  },
+  "lfgGame": "GAME",
+  "@lfgGame": {
+    "description": "Label over the game field. In lib/src/timeline/lfg.dart."
+  },
+  "lfgGameHint": "What are you playing?",
+  "@lfgGameHint": {
+    "description": "Hint in the game field. In lib/src/timeline/lfg.dart."
+  },
+  "lfgPlayers": "PLAYERS",
+  "@lfgPlayers": {
+    "description": "Label over how many players. In lib/src/timeline/lfg.dart."
+  },
+  "lfgPlayersIncludingYou": "{count} players, you included",
+  "@lfgPlayersIncludingYou": {
+    "description": "How many players the group wants. In lib/src/timeline/lfg.dart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfgWhen": "WHEN",
+  "@lfgWhen": {
+    "description": "Label over when it starts. In lib/src/timeline/lfg.dart."
+  },
+  "lfgWhenever": "No set time",
+  "@lfgWhenever": {
+    "description": "Choice: the group has no start time. In lib/src/timeline/lfg.dart."
+  },
+  "lfgPickATime": "Pick a time…",
+  "@lfgPickATime": {
+    "description": "Button to choose when it starts. In lib/src/timeline/lfg.dart."
+  },
+  "lfgNote": "NOTE",
+  "@lfgNote": {
+    "description": "Label over the note field. In lib/src/timeline/lfg.dart."
+  },
+  "lfgNoteHint": "Anything people should know (optional)",
+  "@lfgNoteHint": {
+    "description": "Hint in the note field. In lib/src/timeline/lfg.dart."
+  },
+  "couldntPostTheGroup": "Couldn't post it: {error}",
+  "@couldntPostTheGroup": {
+    "description": "When posting fails. In lib/src/timeline/lfg.dart.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lfgNOfM": "{count} of {total}",
+  "@lfgNOfM": {
+    "description": "How many are in, on the card. In lib/src/timeline/lfg.dart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "lfgFull": "Full",
+  "@lfgFull": {
+    "description": "On the card when every seat is taken. In lib/src/timeline/lfg.dart."
+  },
+  "lfgOver": "Over",
+  "@lfgOver": {
+    "description": "On the card once the group is over. In lib/src/timeline/lfg.dart."
+  },
+  "lfgJoin": "Join",
+  "@lfgJoin": {
+    "description": "Button on the card. In lib/src/timeline/lfg.dart."
+  },
+  "lfgLeave": "Leave",
+  "@lfgLeave": {
+    "description": "Button on the card. In lib/src/timeline/lfg.dart."
+  },
+  "lfgJoinWaitlist": "Join the waitlist",
+  "@lfgJoinWaitlist": {
+    "description": "Button on a full group. In lib/src/timeline/lfg.dart."
+  },
+  "lfgWaiting": "Waiting: {names}",
+  "@lfgWaiting": {
+    "description": "Who joined once it was full. In lib/src/timeline/lfg.dart.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "lfgYouPosted": "You posted this, so you're in",
+  "@lfgYouPosted": {
+    "description": "On the card, for whoever posted it. In lib/src/timeline/lfg.dart."
+  },
+  "coreSayWhichGame": "Say which game.",
+  "@coreSayWhichGame": {
+    "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
+  },
+  "coreThatTimeIsntOne": "That time isn't one.",
+  "@coreThatTimeIsntOne": {
+    "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
+  },
+  "coreThatMessageIsntLookingForAGroup": "That message isn't looking for a group.",
+  "@coreThatMessageIsntLookingForAGroup": {
+    "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
+  },
+  "coreYouPostedThisGroupSoYoureInIt": "You posted this group, so you're in it.",
+  "@coreYouPostedThisGroupSoYoureInIt": {
+    "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
+  },
+  "coreThisGroupIsOver": "This group is over.",
+  "@coreThisGroupIsOver": {
+    "description": "A message from the core: looking for group (core/crates/miscord-core/src/lfg.rs)."
   }
 }

@@ -17,6 +17,7 @@ import 'forum.dart';
 import 'history.dart';
 import 'identity.dart';
 import 'insights.dart';
+import 'lfg.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -724,6 +725,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool video,
   });
 
+  /// Joins (`join`) or leaves a group.
+  Future<void> joinLfg({
+    required String roomId,
+    required String eventId,
+    required bool join,
+  });
+
   /// Joins the room `room_id` was upgraded to; returns its ID.
   Future<String> joinNewVersion({required String roomId});
 
@@ -768,6 +776,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Leaves a server and all its channels.
   Future<void> leaveServer({required String serverId});
+
+  /// Who's in a group and who's waiting.
+  Future<LfgRoster> lfgRoster({
+    required String roomId,
+    required String eventId,
+  });
 
   /// Lifts a server's lockdown, putting back who could join and invite.
   Future<void> liftLockdown({required String serverId});
@@ -1199,6 +1213,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sends everyone on Discord who hasn't moved their own link by DM:
   /// how many it's sending.
   Future<int> sendDiscordLinks({required String space});
+
+  /// Posts looking for a group, in `thread` if given; returns its event ID.
+  Future<String> sendLfg({
+    required String roomId,
+    String? thread,
+    required String game,
+    required int slots,
+    BigInt? atMs,
+    String? note,
+  });
 
   /// Sends a poll in a room (in `thread` where given): `max_selections`
   /// answers each, results shown as votes come in when `disclosed`,

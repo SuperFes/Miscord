@@ -29,6 +29,7 @@ import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
 import 'checklists.dart' show showCreateChecklist;
+import 'lfg.dart' show showCreateLfg;
 import 'polls.dart' show showCreatePoll;
 import 'send_later.dart';
 import 'timeline_controller.dart';
@@ -678,6 +679,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         leadingIcon: Icon(Icons.checklist_rounded, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
         child: Text(context.l.createAChecklist),
+      ),
+      MenuItemButton(
+        onPressed: () => showCreateLfg(context, client: later.client, roomId: later.roomId, thread: later.thread),
+        leadingIcon: Icon(Icons.sports_esports_outlined, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: Text(context.l.lookingForGroup),
       ),
     ]);
   }

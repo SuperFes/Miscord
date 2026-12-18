@@ -16,6 +16,11 @@ const Map<String, String Function(L)> coreErrors = {
   'A checklist needs an item.': _coreAChecklistNeedsAnItem,
   "That message isn't a checklist.": _coreThatMessageIsntAChecklist,
   'Only who sent this checklist can tick it.': _coreOnlyWhoSentThisChecklistCanTickIt,
+  'Say which game.': _coreSayWhichGame,
+  "That time isn't one.": _coreThatTimeIsntOne,
+  "That message isn't looking for a group.": _coreThatMessageIsntLookingForAGroup,
+  "You posted this group, so you're in it.": _coreYouPostedThisGroupSoYoureInIt,
+  'This group is over.': _coreThisGroupIsOver,
   'A tag needs a name.': _coreATagNeedsAName,
   'A post needs a title.': _coreAPostNeedsATitle,
   "This channel isn't a forum.": _coreThisChannelIsntAForum,
@@ -212,6 +217,11 @@ String _coreAChecklistNeedsATitle(L l) => l.coreAChecklistNeedsATitle;
 String _coreAChecklistNeedsAnItem(L l) => l.coreAChecklistNeedsAnItem;
 String _coreThatMessageIsntAChecklist(L l) => l.coreThatMessageIsntAChecklist;
 String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisChecklistCanTickIt;
+String _coreSayWhichGame(L l) => l.coreSayWhichGame;
+String _coreThatTimeIsntOne(L l) => l.coreThatTimeIsntOne;
+String _coreThatMessageIsntLookingForAGroup(L l) => l.coreThatMessageIsntLookingForAGroup;
+String _coreYouPostedThisGroupSoYoureInIt(L l) => l.coreYouPostedThisGroupSoYoureInIt;
+String _coreThisGroupIsOver(L l) => l.coreThisGroupIsOver;
 String _coreAPageNeedsATitle(L l) => l.coreAPageNeedsATitle;
 String _coreThatPageIsTooLong(L l) => l.coreThatPageIsTooLong;
 String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPages;

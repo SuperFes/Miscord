@@ -21,6 +21,7 @@ import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'emotes.dart';
 import 'message_speech.dart';
 import 'checklists.dart' show checklistActions;
+import 'lfg.dart' show lfgActions;
 import 'message_tile.dart';
 import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
@@ -784,6 +785,10 @@ class _MessageListState extends State<MessageList> {
     checklists: switch (_c.later) {
       null => null,
       final later => checklistActions(later.client, later.roomId),
+    },
+    lfg: switch (_c.later) {
+      null => null,
+      final later => lfgActions(later.client, later.roomId),
     },
     onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
     onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),

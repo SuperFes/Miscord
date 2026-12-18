@@ -10979,4 +10979,86 @@ class LEn extends L {
 
   @override
   String get labelInThisServer => 'Their own label in this server, not a role';
+
+  @override
+  String get lookingForGroup => 'Looking for group';
+
+  @override
+  String get lfgGame => 'GAME';
+
+  @override
+  String get lfgGameHint => 'What are you playing?';
+
+  @override
+  String get lfgPlayers => 'PLAYERS';
+
+  @override
+  String lfgPlayersIncludingYou(int count) {
+    return '$count players, you included';
+  }
+
+  @override
+  String get lfgWhen => 'WHEN';
+
+  @override
+  String get lfgWhenever => 'No set time';
+
+  @override
+  String get lfgPickATime => 'Pick a time…';
+
+  @override
+  String get lfgNote => 'NOTE';
+
+  @override
+  String get lfgNoteHint => 'Anything people should know (optional)';
+
+  @override
+  String couldntPostTheGroup(String error) {
+    return 'Couldn\'t post it: $error';
+  }
+
+  @override
+  String lfgNOfM(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get lfgFull => 'Full';
+
+  @override
+  String get lfgOver => 'Over';
+
+  @override
+  String get lfgJoin => 'Join';
+
+  @override
+  String get lfgLeave => 'Leave';
+
+  @override
+  String get lfgJoinWaitlist => 'Join the waitlist';
+
+  @override
+  String lfgWaiting(String names) {
+    return 'Waiting: $names';
+  }
+
+  @override
+  String get lfgYouPosted => 'You posted this, so you\'re in';
+
+  @override
+  String get coreSayWhichGame => 'Say which game.';
+
+  @override
+  String get coreThatTimeIsntOne => 'That time isn\'t one.';
+
+  @override
+  String get coreThatMessageIsntLookingForAGroup =>
+      'That message isn\'t looking for a group.';
+
+  @override
+  String get coreYouPostedThisGroupSoYoureInIt =>
+      'You posted this group, so you\'re in it.';
+
+  @override
+  String get coreThisGroupIsOver => 'This group is over.';
 }

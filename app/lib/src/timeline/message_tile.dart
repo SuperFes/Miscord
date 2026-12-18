@@ -47,6 +47,7 @@ import 'location_card.dart';
 import 'pins.dart';
 import 'bot_prompts.dart';
 import 'checklists.dart' show ChecklistActions, ChecklistCard;
+import 'lfg.dart' show LfgActions, LfgCard;
 import 'polls.dart' show AnonymousPollActions, AnonymousPollCard, PollCard;
 import 'thread_reads.dart';
 import 'threads.dart';
@@ -99,6 +100,7 @@ class MessageActions {
     this.onAnswerPrompt,
     this.anonymousPolls,
     this.checklists,
+    this.lfg,
     this.onError,
     this.messageLink,
     this.eventCard,
@@ -135,6 +137,9 @@ class MessageActions {
   /// Ticks checklists and asks where they stand; without it, they're
   /// shown unticked.
   final ChecklistActions? checklists;
+
+  /// Joins groups and asks who's in; without it, they're only shown.
+  final LfgActions? lfg;
 
   /// Says something went wrong.
   final ValueChanged<String>? onError;
@@ -1737,6 +1742,19 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_Checklist(field0: final list):
         return ChecklistCard(list: list, eventId: '', mine: event.isOwn, sender: name);
+      case EntryContent_Lfg(field0: final group):
+        return LfgCard(
+          group: group,
+          eventId: switch (event.id) {
+            ItemId_Event(:final field0) => field0,
+            _ => '',
+          },
+          postedMs: event.timestampMs.toInt(),
+          mine: event.isOwn,
+          nameOf: (id) => displayName(id, actions.memberOf?.call(id)?.name),
+          actions: actions.lfg,
+          onError: actions.onError,
+        );
       case EntryContent_GameServer(field0: final status):
         return GameServerCard(status: status);
       case EntryContent_Redacted():

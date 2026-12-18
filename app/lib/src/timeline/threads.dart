@@ -44,6 +44,7 @@ String threadTitle(EventEntry root) {
     EntryContent_Gif(:final field0) => field0.title.isEmpty ? (field0.sticker ? words.sticker3 : 'GIF') : field0.title,
     EntryContent_Poll(:final field0) => field0.question,
     EntryContent_Checklist(:final field0) => field0.title,
+    EntryContent_Lfg(:final field0) => '${words.lookingForGroup}: ${field0.game}',
     EntryContent_EventAnnouncement(:final body) => body.split('\n').first,
     EntryContent_VerificationRequest() => words.askedToVerify2,
     _ => '',

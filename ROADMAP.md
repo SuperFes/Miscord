@@ -585,9 +585,10 @@ Home's Unreads (0.21) grown into a place to catch up.
 Carried over from 0.40 on 2026-12-18 (the user chose to release 0.40
 without them):
 
-- [ ] **Looking for group**: a post with a game, slots and a time; "Join
-      (2/5)", full when full, a ping for everyone in it when it's time,
-      gone by itself after
+- [x] **Looking for group**: a post with a game, slots and a time; "Join
+      (2/5)", full when full (then a waitlist, moving up as people leave),
+      a reminder for everyone in it when it's time (saved messages'),
+      shown as over after (`com.miscord.lfg`, joins `com.miscord.lfg.join`)
 - [ ] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
       alert" workflow where a server admin pastes their own Twitch client
       ID and secret and/or YouTube key once (none ship with Miscord or the

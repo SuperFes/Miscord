@@ -142,6 +142,8 @@ pub enum EntryContent {
     /// `body` being what other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
     Checklist(crate::api::checklists::Checklist),
+    /// Looking for group; who's in is asked separately (`lfg_roster`).
+    Lfg(crate::api::lfg::LfgGroup),
     /// A game server's status card, kept up to date by the Workflows bot.
     GameServer(GameServerStatus),
     /// The sender asks `to` to verify with them by comparing emoji; the
@@ -575,6 +577,7 @@ impl From<core::EntryContent> for EntryContent {
             C::Gif(gif) => Self::Gif(gif.into()),
             C::EventAnnouncement { server_id, event, body } => Self::EventAnnouncement { server_id, event, body },
             C::Checklist(list) => Self::Checklist(list.into()),
+            C::Lfg(group) => Self::Lfg(group.into()),
             C::GameServer(s) => Self::GameServer(GameServerStatus {
                 game: s.game,
                 address: s.address,
