@@ -70,6 +70,39 @@ pub enum When {
         #[serde(default)]
         source: String,
     },
+    /// A game server's status, kept up to date in a card the bot posts
+    /// (and pins, where it may) in the workflow's channel: up or down,
+    /// players, map. `game` is `minecraft` (Java edition's status ping)
+    /// or `source` (Steam's A2S, which Valve's games and most others on
+    /// Steam answer); `address` is `host` or `host:port`, `name` what the
+    /// card calls it.
+    #[serde(rename = "gameserver")]
+    GameServer {
+        game: String,
+        address: String,
+        #[serde(default)]
+        name: String,
+    },
+}
+
+/// The games whose servers the bot can ask.
+pub const GAMES: [&str; 2] = ["minecraft", "source"];
+
+/// `host` or `host:port`, as typed: trimmed, without a scheme; `None` if
+/// it isn't one.
+pub fn server_address(address: &str) -> Option<String> {
+    let address = address.trim();
+    let address = address.strip_prefix("minecraft://").or_else(|| address.strip_prefix("steam://connect/")).unwrap_or(address);
+    let address = address.trim_end_matches('/');
+    let (host, port) = match address.rsplit_once(':') {
+        Some((host, port)) if !host.contains(':') || host.ends_with(']') => (host, Some(port)),
+        _ => (address, None),
+    };
+    let host_ok = !host.is_empty()
+        && host.len() <= 253
+        && host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '[' | ']' | ':'));
+    let port_ok = port.is_none_or(|p| p.parse::<u16>().is_ok_and(|p| p > 0));
+    (host_ok && port_ok).then(|| address.to_owned())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +173,7 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 When::Schedule { .. } => "Scheduled post",
                 When::Form { .. } => "Form",
                 When::Follow { .. } => "Following",
+                When::GameServer { .. } => "Game server",
             }
             .to_owned();
         }
@@ -147,8 +181,9 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
         if room.is_empty() {
             return Err(Error::Invalid("Pick a channel for each workflow to post in.".into()));
         }
-        // A follow's reposts say where they're from by themselves.
-        if text.trim().is_empty() && !matches!(w.when, When::Follow { .. }) {
+        // A follow's reposts say where they're from by themselves, and a
+        // game server's card says what it is.
+        if text.trim().is_empty() && !matches!(w.when, When::Follow { .. } | When::GameServer { .. }) {
             return Err(Error::Invalid("Write what each workflow posts.".into()));
         }
         match &mut w.when {
@@ -183,6 +218,15 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 if room.is_empty() {
                     return Err(Error::Invalid("Pick a channel to follow.".into()));
                 }
+            }
+            When::GameServer { game, address, name } => {
+                if !GAMES.contains(&game.as_str()) {
+                    return Err(Error::Invalid("Pick which game the server is for.".into()));
+                }
+                *address = server_address(address).ok_or_else(|| {
+                    Error::Invalid("A game server's address is its host, and its port if it isn't the usual one.".into())
+                })?;
+                *name = name.trim().to_owned();
             }
         }
     }
@@ -295,5 +339,32 @@ mod tests {
             ..welcome
         };
         assert!(tidy(vec![empty_form]).is_err(), "a field needs a label");
+    }
+
+    #[test]
+    fn a_game_server_needs_a_game_and_an_address() {
+        let server = |game: &str, address: &str| Workflow {
+            id: String::new(),
+            name: String::new(),
+            enabled: true,
+            when: When::GameServer { game: game.into(), address: address.into(), name: " Survival ".into() },
+            then: Then::Post { room: "!status".into(), text: String::new() },
+        };
+        let tidied = tidy(vec![server("minecraft", " mc.example.org ")]).unwrap();
+        assert_eq!(tidied[0].name, "Game server");
+        assert_eq!(
+            tidied[0].when,
+            When::GameServer { game: "minecraft".into(), address: "mc.example.org".into(), name: "Survival".into() },
+            "no text needed, the address and name tidied"
+        );
+        assert!(tidy(vec![server("source", "203.0.113.5:27015")]).is_ok());
+        assert!(tidy(vec![server("doom", "x.org")]).is_err(), "a game we can't ask");
+        assert!(tidy(vec![server("minecraft", "")]).is_err());
+        assert!(tidy(vec![server("minecraft", "x.org:99999")]).is_err(), "no such port");
+        assert!(tidy(vec![server("minecraft", "x.org/admin?y")]).is_err());
+        assert_eq!(server_address("steam://connect/203.0.113.5:27015").as_deref(), Some("203.0.113.5:27015"));
+        assert_eq!(server_address("[2001:db8::1]:25565").as_deref(), Some("[2001:db8::1]:25565"));
+        let json = serde_json::to_value(&tidied[0].when).unwrap();
+        assert_eq!(json["type"], "gameserver");
     }
 }

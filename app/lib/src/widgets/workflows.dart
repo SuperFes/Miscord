@@ -29,6 +29,7 @@ String workflowSummary(BuildContext context, Workflow w, String Function(String 
       weekly ? context.l.workflowEveryWeek(weekdayName(context, weekday), time) : context.l.workflowEveryDay(time),
     WorkflowWhen_Form(:final room) => context.l.workflowFormIn(channel(room)),
     WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
+    WorkflowWhen_GameServer(:final name, :final address) => context.l.workflowGameServer(name.isEmpty ? address : name),
   };
   return '$when · ${context.l.workflowPostsIn(channel(w.postRoom))}';
 }
@@ -157,6 +158,7 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
                 title: '',
                 fields: const [WorkflowField(id: '', label: '', paragraph: false, required_: true)],
               ),
+              WorkflowWhen_GameServer() => const WorkflowWhen.gameServer(game: 'minecraft', address: '', name: ''),
               _ => const WorkflowWhen.join(),
             },
             postRoom: first,
@@ -284,6 +286,10 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
                                       const WorkflowWhen.form(room: '', text: '', button: '', title: '', fields: []),
                                       context.l.workflowWhenForm,
                                     ),
+                                    (
+                                      const WorkflowWhen.gameServer(game: '', address: '', name: ''),
+                                      context.l.workflowWhenGameServer,
+                                    ),
                                   ])
                                     PopupMenuItem(
                                       value: kind,
@@ -341,6 +347,7 @@ IconData _icon(WorkflowWhen when) => switch (when) {
   WorkflowWhen_Schedule() => Icons.schedule_rounded,
   WorkflowWhen_Form() => Icons.assignment_outlined,
   WorkflowWhen_Follow() => Icons.campaign_outlined,
+  WorkflowWhen_GameServer() => Icons.sports_esports_outlined,
 };
 
 Workflow _with(Workflow w, {bool? enabled}) => Workflow(
@@ -425,9 +432,27 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
     _ => [],
   };
 
+  // A game server's.
+  late String _game = switch (_when) {
+    WorkflowWhen_GameServer(:final game) when game.isNotEmpty => game,
+    _ => 'minecraft',
+  };
+  late final _address = TextEditingController(
+    text: switch (_when) {
+      WorkflowWhen_GameServer(:final address) => address,
+      _ => '',
+    },
+  );
+  late final _serverName = TextEditingController(
+    text: switch (_when) {
+      WorkflowWhen_GameServer(:final name) => name,
+      _ => '',
+    },
+  );
+
   @override
   void dispose() {
-    for (final c in [_name, _text, _formText, _button, _title, ..._fields.map((f) => f.label)]) {
+    for (final c in [_name, _text, _formText, _button, _title, _address, _serverName, ..._fields.map((f) => f.label)]) {
       c.dispose();
     }
     super.dispose();
@@ -437,6 +462,11 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
     final when = switch (_when) {
       WorkflowWhen_Join() => const WorkflowWhen.join(),
       final WorkflowWhen_Follow follow => follow,
+      WorkflowWhen_GameServer() => WorkflowWhen.gameServer(
+        game: _game,
+        address: _address.text.trim(),
+        name: _serverName.text.trim(),
+      ),
       WorkflowWhen_Schedule(:final tz) => WorkflowWhen.schedule(
         weekly: _weekly,
         weekday: _weekday,
@@ -519,6 +549,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
       WorkflowWhen_Schedule() => context.l.workflowWhenSchedule,
       WorkflowWhen_Form() => context.l.workflowWhenForm,
       WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
+      WorkflowWhen_GameServer() => context.l.workflowWhenGameServer,
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
@@ -542,6 +573,38 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
                 WorkflowWhen_Join() => const <Widget>[],
                 WorkflowWhen_Follow(:final source) => [
                   Text(context.l.workflowFollowExplained(source), style: TextStyle(color: c.textMuted)),
+                ],
+                WorkflowWhen_GameServer() => [
+                  Text(context.l.workflowGameServerExplained, style: TextStyle(color: c.textMuted)),
+                  gap,
+                  SegmentedButton<String>(
+                    key: const ValueKey('game-kind'),
+                    segments: [
+                      ButtonSegment(value: 'minecraft', label: Text(context.l.gameMinecraft)),
+                      ButtonSegment(value: 'source', label: Text(context.l.gameSteam)),
+                    ],
+                    selected: {_game},
+                    onSelectionChanged: (s) => setState(() => _game = s.first),
+                  ),
+                  gap,
+                  TextField(
+                    key: const ValueKey('game-address'),
+                    controller: _address,
+                    keyboardType: TextInputType.url,
+                    decoration: _box(
+                      context.l.gameServerAddress,
+                      helper: _game == 'minecraft'
+                          ? context.l.gameServerAddressHintMinecraft
+                          : context.l.gameServerAddressHintSteam,
+                    ),
+                  ),
+                  gap,
+                  TextField(
+                    key: const ValueKey('game-name'),
+                    controller: _serverName,
+                    decoration: _box(context.l.gameServerName),
+                  ),
+                  gap,
                 ],
                 WorkflowWhen_Schedule(:final tz) => [
                   Row(
@@ -662,7 +725,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
               },
               _channelPicker(context.l.workflowPostIn, _postRoom, (v) => _postRoom = v),
               if (_when is! WorkflowWhen_Follow) gap,
-              if (_when is! WorkflowWhen_Follow)
+              if (_when is! WorkflowWhen_Follow && _when is! WorkflowWhen_GameServer)
                 TextField(
                   controller: _text,
                   minLines: 2,
@@ -672,7 +735,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
                     helper: switch (_when) {
                       WorkflowWhen_Join() => context.l.workflowPostHintJoin('{user}'),
                       WorkflowWhen_Form() => context.l.workflowPostHintForm('{user}', '{answers}'),
-                      WorkflowWhen_Schedule() || WorkflowWhen_Follow() => null,
+                      WorkflowWhen_Schedule() || WorkflowWhen_Follow() || WorkflowWhen_GameServer() => null,
                     },
                   ),
                 ),

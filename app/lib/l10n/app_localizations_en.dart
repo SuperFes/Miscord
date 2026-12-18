@@ -3092,6 +3092,60 @@ class LEn extends L {
   }
 
   @override
+  String get workflowWhenGameServer => 'Game server status';
+
+  @override
+  String get workflowGameServerExplained =>
+      'A card in the channel below shows whether your game server is up, who\'s playing and on which map, kept up to date every minute and pinned where the bot may. Only servers on the internet can be asked.';
+
+  @override
+  String get gameMinecraft => 'Minecraft';
+
+  @override
+  String get gameSteam => 'Steam (A2S)';
+
+  @override
+  String get gameServerAddress => 'Server address';
+
+  @override
+  String get gameServerAddressHintMinecraft =>
+      'Its host, and :port if it isn\'t 25565. Java edition.';
+
+  @override
+  String get gameServerAddressHintSteam =>
+      'Its host and query port (27015 if left out). Valve\'s games and most others on Steam answer.';
+
+  @override
+  String get gameServerName => 'Name on the card (optional)';
+
+  @override
+  String get gameServerUp => 'Up';
+
+  @override
+  String get gameServerDown => 'Not answering';
+
+  @override
+  String get copyServerAddress => 'Copy address';
+
+  @override
+  String get serverAddressCopied => 'Address copied';
+
+  @override
+  String workflowGameServer(String name) {
+    return 'Status of $name';
+  }
+
+  @override
+  String gameServerPlayers(String players, String max) {
+    return '$players of $max playing';
+  }
+
+  @override
+  String gameServerSince(String time) {
+    return 'since $time';
+  }
+
+  @override
   String get joinVoice => 'Join voice';
 
   @override
@@ -10907,6 +10961,13 @@ class LEn extends L {
 
   @override
   String get coreFeedNeedsHttps => 'A feed\'s address starts with https://.';
+
+  @override
+  String get coreGameServerPickGame => 'Pick which game the server is for.';
+
+  @override
+  String get coreGameServerAddress =>
+      'A game server\'s address is its host, and its port if it isn\'t the usual one.';
 
   @override
   String get coreYourHomeserverHasNoWorkflowsBot =>

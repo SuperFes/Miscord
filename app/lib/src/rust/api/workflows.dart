@@ -121,4 +121,13 @@ sealed class WorkflowWhen with _$WorkflowWhen {
     required List<String> via,
     required String source,
   }) = WorkflowWhen_Follow;
+
+  /// A game server's status, kept in a card in the workflow's channel:
+  /// `game` is `minecraft` or `source` (Steam's A2S), `address` its host
+  /// and port, `name` what the card calls it.
+  const factory WorkflowWhen.gameServer({
+    required String game,
+    required String address,
+    required String name,
+  }) = WorkflowWhen_GameServer;
 }

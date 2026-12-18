@@ -142,6 +142,8 @@ pub enum EntryContent {
     /// `body` being what other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
     Checklist(crate::api::checklists::Checklist),
+    /// A game server's status card, kept up to date by the Workflows bot.
+    GameServer(GameServerStatus),
     /// The sender asks `to` to verify with them by comparing emoji; the
     /// message's event ID is the request's flow.
     VerificationRequest { to: String },
@@ -573,6 +575,18 @@ impl From<core::EntryContent> for EntryContent {
             C::Gif(gif) => Self::Gif(gif.into()),
             C::EventAnnouncement { server_id, event, body } => Self::EventAnnouncement { server_id, event, body },
             C::Checklist(list) => Self::Checklist(list.into()),
+            C::GameServer(s) => Self::GameServer(GameServerStatus {
+                game: s.game,
+                address: s.address,
+                name: s.name,
+                up: s.up,
+                players: s.players,
+                max: s.max,
+                map: s.map,
+                motd: s.motd,
+                version: s.version,
+                since_ms: s.since_ms,
+            }),
             C::VerificationRequest { to } => Self::VerificationRequest { to },
             C::Poll(p) => Self::Poll(Poll {
                 question: p.question,
@@ -992,4 +1006,21 @@ impl From<UploadOptions> for miscord_core::timeline::UploadOptions {
             alt_text: o.alt_text,
         }
     }
+}
+
+/// A game server's status, as its card shows it.
+#[derive(Debug, Clone)]
+pub struct GameServerStatus {
+    /// `minecraft` or `source` (Steam's A2S).
+    pub game: String,
+    pub address: String,
+    pub name: String,
+    pub up: bool,
+    pub players: u32,
+    pub max: u32,
+    pub map: String,
+    pub motd: String,
+    pub version: String,
+    /// When it last changed, in ms.
+    pub since_ms: u64,
 }

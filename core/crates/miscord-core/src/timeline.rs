@@ -140,6 +140,8 @@ pub enum EntryContent {
     /// A [checklist](crate::checklists); where its items stand is asked
     /// separately, as the timeline doesn't gather ticks.
     Checklist(crate::checklists::Checklist),
+    /// A game server's status card, kept up to date by the Workflows bot.
+    GameServer(crate::game_servers::GameServerStatus),
     /// The sender asks `to` to verify with them by comparing emoji; the
     /// message's event ID is the request's flow.
     VerificationRequest { to: String },
@@ -644,6 +646,19 @@ fn checklist(event: &EventTimelineItem) -> Option<crate::checklists::Checklist> 
     crate::checklists::of(if edit { &json["content"]["m.new_content"] } else { &json["content"] })
 }
 
+/// The game server status card a message is, as last edited.
+fn game_server(event: &EventTimelineItem) -> Option<crate::game_servers::GameServerStatus> {
+    let (raw, edit) = match event.latest_edit_json() {
+        Some(raw) => (raw, true),
+        None => (event.original_json()?, false),
+    };
+    if !raw.json().get().contains(crate::game_servers::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::game_servers::of(if edit { &json["content"]["m.new_content"] } else { &json["content"] })
+}
+
 /// The server event a message announces, unless it's been edited into
 /// something else.
 fn event_announcement(event: &EventTimelineItem) -> Option<EntryContent> {
@@ -737,6 +752,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
             _ => match (anonymous_poll(event), event_announcement(event)) {
                 (Some(poll), _) => EntryContent::Poll(poll),
                 (None, _) if let Some(list) = checklist(event) => EntryContent::Checklist(list),
+                (None, _) if let Some(status) = game_server(event) => EntryContent::GameServer(status),
                 (None, Some(announcement)) => announcement,
                 (None, None) => gif(event).map_or_else(
                     || with_alt(content(event.content(), event.contains_only_emojis(), &who), event),
@@ -884,6 +900,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
         EntryContent::Checklist(list) => list.title,
+        EntryContent::GameServer(status) => status.name,
         EntryContent::Location(place) => crate::location::summary(&place),
         EntryContent::EventAnnouncement { body, .. } => body.lines().next().unwrap_or_default().to_owned(),
         EntryContent::VerificationRequest { .. } => "Asked to verify".into(),

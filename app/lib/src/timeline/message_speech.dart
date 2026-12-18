@@ -60,6 +60,8 @@ String contentSpeech(EntryContent content) => switch (content) {
     if (field0.description case final d? when d.trim().isNotEmpty) d.trim(),
   ].join(': '),
   EntryContent_EventAnnouncement(:final body) => 'event: $body',
+  EntryContent_GameServer(:final field0) =>
+    'game server ${field0.name}, ${field0.up ? '${field0.players} of ${field0.max} playing' : 'not answering'}',
   EntryContent_Checklist(:final field0) => 'checklist: ${field0.title}, ${field0.items.map((i) => i.text).join(', ')}',
   EntryContent_VerificationRequest() => 'asked to verify',
   EntryContent_Redacted() => 'message deleted',

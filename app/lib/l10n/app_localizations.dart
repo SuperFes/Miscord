@@ -5343,6 +5343,96 @@ abstract class L {
   /// **'{name} is ready'**
   String webhookMade(String name);
 
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Game server status'**
+  String get workflowWhenGameServer;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'A card in the channel below shows whether your game server is up, who\'s playing and on which map, kept up to date every minute and pinned where the bot may. Only servers on the internet can be asked.'**
+  String get workflowGameServerExplained;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft'**
+  String get gameMinecraft;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Steam (A2S)'**
+  String get gameSteam;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get gameServerAddress;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Its host, and :port if it isn\'t 25565. Java edition.'**
+  String get gameServerAddressHintMinecraft;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Its host and query port (27015 if left out). Valve\'s games and most others on Steam answer.'**
+  String get gameServerAddressHintSteam;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Name on the card (optional)'**
+  String get gameServerName;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get gameServerUp;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Not answering'**
+  String get gameServerDown;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get copyServerAddress;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get serverAddressCopied;
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'Status of {name}'**
+  String workflowGameServer(String name);
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'{players} of {max} playing'**
+  String gameServerPlayers(String players, String max);
+
+  /// Game server status workflows and cards
+  ///
+  /// In en, this message translates to:
+  /// **'since {time}'**
+  String gameServerSince(String time);
+
   /// In lib/src/widgets/voice_widgets.dart.
   ///
   /// In en, this message translates to:
@@ -17368,6 +17458,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A feed\'s address starts with https://.'**
   String get coreFeedNeedsHttps;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Pick which game the server is for.'**
+  String get coreGameServerPickGame;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A game server\'s address is its host, and its port if it isn\'t the usual one.'**
+  String get coreGameServerAddress;
 
   /// An error from the core, shown as it is
   ///

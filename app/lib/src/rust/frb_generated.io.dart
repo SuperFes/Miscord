@@ -647,6 +647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameInfo dco_decode_box_autoadd_game_info(dynamic raw);
 
   @protected
+  GameServerStatus dco_decode_box_autoadd_game_server_status(dynamic raw);
+
+  @protected
   GateStatus dco_decode_box_autoadd_gate_status(dynamic raw);
 
   @protected
@@ -1032,6 +1035,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GameInfo dco_decode_game_info(dynamic raw);
+
+  @protected
+  GameServerStatus dco_decode_game_server_status(dynamic raw);
 
   @protected
   GateStatus dco_decode_gate_status(dynamic raw);
@@ -2732,6 +2738,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GameInfo sse_decode_box_autoadd_game_info(SseDeserializer deserializer);
 
   @protected
+  GameServerStatus sse_decode_box_autoadd_game_server_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   GateStatus sse_decode_box_autoadd_gate_status(SseDeserializer deserializer);
 
   @protected
@@ -3161,6 +3172,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GameInfo sse_decode_game_info(SseDeserializer deserializer);
+
+  @protected
+  GameServerStatus sse_decode_game_server_status(SseDeserializer deserializer);
 
   @protected
   GateStatus sse_decode_gate_status(SseDeserializer deserializer);
@@ -5160,6 +5174,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_game_server_status(
+    GameServerStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_gate_status(
     GateStatus self,
     SseSerializer serializer,
@@ -5740,6 +5760,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_game_info(GameInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_game_server_status(
+    GameServerStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_gate_status(GateStatus self, SseSerializer serializer);

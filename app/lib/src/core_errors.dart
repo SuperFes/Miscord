@@ -41,6 +41,8 @@ const Map<String, String Function(L)> coreErrors = {
   "Pick a channel to follow.": _corePickAChannelToFollow,
   "This channel is encrypted, so it can't be followed.": _coreThisChannelIsEncryptedSoIt,
   "Your homeserver has no Workflows bot to repost with.": _coreYourHomeserverHasNoWorkflowsBot,
+  "Pick which game the server is for.": _coreGameServerPickGame,
+  "A game server's address is its host, and its port if it isn't the usual one.": _coreGameServerAddress,
   "Your homeserver has no hookshot for webhooks and feeds.": _coreNoHookshot,
   "Hookshot didn't join the channel.": _coreHookshotDidntJoin,
   "Hookshot isn't in this channel.": _coreHookshotNotInChannel,
@@ -216,6 +218,8 @@ String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPa
 String _corePickAChannelToFollow(L l) => l.corePickAChannelToFollow;
 String _coreThisChannelIsEncryptedSoIt(L l) => l.coreThisChannelIsEncryptedSoIt;
 String _coreYourHomeserverHasNoWorkflowsBot(L l) => l.coreYourHomeserverHasNoWorkflowsBot;
+String _coreGameServerPickGame(L l) => l.coreGameServerPickGame;
+String _coreGameServerAddress(L l) => l.coreGameServerAddress;
 String _coreNoHookshot(L l) => l.coreNoHookshot;
 String _coreHookshotDidntJoin(L l) => l.coreHookshotDidntJoin;
 String _coreHookshotNotInChannel(L l) => l.coreHookshotNotInChannel;

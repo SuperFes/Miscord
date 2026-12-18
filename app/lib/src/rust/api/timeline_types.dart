@@ -13,7 +13,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class BotPrompt {
   final String id;
@@ -230,6 +230,10 @@ sealed class EntryContent with _$EntryContent {
   }) = EntryContent_EventAnnouncement;
   const factory EntryContent.checklist(Checklist field0) =
       EntryContent_Checklist;
+
+  /// A game server's status card, kept up to date by the Workflows bot.
+  const factory EntryContent.gameServer(GameServerStatus field0) =
+      EntryContent_GameServer;
 
   /// The sender asks `to` to verify with them by comparing emoji; the
   /// message's event ID is the request's flow.
@@ -487,6 +491,65 @@ class FoundPack {
           canEdit == other.canEdit &&
           everywhere == other.everywhere &&
           joined == other.joined;
+}
+
+/// A game server's status, as its card shows it.
+class GameServerStatus {
+  /// `minecraft` or `source` (Steam's A2S).
+  final String game;
+  final String address;
+  final String name;
+  final bool up;
+  final int players;
+  final int max;
+  final String map;
+  final String motd;
+  final String version;
+
+  /// When it last changed, in ms.
+  final BigInt sinceMs;
+
+  const GameServerStatus({
+    required this.game,
+    required this.address,
+    required this.name,
+    required this.up,
+    required this.players,
+    required this.max,
+    required this.map,
+    required this.motd,
+    required this.version,
+    required this.sinceMs,
+  });
+
+  @override
+  int get hashCode =>
+      game.hashCode ^
+      address.hashCode ^
+      name.hashCode ^
+      up.hashCode ^
+      players.hashCode ^
+      max.hashCode ^
+      map.hashCode ^
+      motd.hashCode ^
+      version.hashCode ^
+      sinceMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GameServerStatus &&
+          runtimeType == other.runtimeType &&
+          game == other.game &&
+          address == other.address &&
+          name == other.name &&
+          up == other.up &&
+          players == other.players &&
+          max == other.max &&
+          map == other.map &&
+          motd == other.motd &&
+          version == other.version &&
+          sinceMs == other.sinceMs;
 }
 
 /// An image pack usable in a room; see `miscord_core::emotes`.

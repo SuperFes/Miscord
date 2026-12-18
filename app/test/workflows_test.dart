@@ -176,4 +176,47 @@ void main() {
     expect(edited?.when, follow.when);
     expect(edited?.postRoom, '!lobby');
   });
+
+  testWidgets("a game server's editor asks the game, address and name, and no text", (tester) async {
+    const fresh = Workflow(
+      id: '',
+      name: '',
+      enabled: true,
+      when: WorkflowWhen.gameServer(game: 'minecraft', address: '', name: ''),
+      postRoom: '!lobby',
+      postText: '',
+    );
+    Workflow? edited;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => edited = await showDialog<Workflow>(
+              context: context,
+              builder: (_) => const WorkflowEditor(workflow: fresh, channels: channels),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Game server status'), findsOneWidget);
+    expect(find.text('Workflow text'), findsNothing);
+    await tester.tap(find.text('Steam (A2S)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('27015 if left out'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('game-address')), ' 203.0.113.5:27016 ');
+    await tester.enterText(find.byKey(const ValueKey('game-name')), 'Friday CS');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(
+      edited?.when,
+      const WorkflowWhen.gameServer(game: 'source', address: '203.0.113.5:27016', name: 'Friday CS'),
+    );
+    final summary = workflowSummary(tester.element(find.text('open')), edited!, (id) => '#lobby');
+    expect(summary, 'Status of Friday CS · Posts in #lobby');
+  });
 }

@@ -4055,6 +4055,36 @@
   "@stopFollowingFeedTitle": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
   "webhookMade": "{name} is ready",
   "@webhookMade": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "workflowWhenGameServer": "Game server status",
+  "@workflowWhenGameServer": {"description": "Game server status workflows and cards"},
+  "workflowGameServerExplained": "A card in the channel below shows whether your game server is up, who's playing and on which map, kept up to date every minute and pinned where the bot may. Only servers on the internet can be asked.",
+  "@workflowGameServerExplained": {"description": "Game server status workflows and cards"},
+  "gameMinecraft": "Minecraft",
+  "@gameMinecraft": {"description": "Game server status workflows and cards"},
+  "gameSteam": "Steam (A2S)",
+  "@gameSteam": {"description": "Game server status workflows and cards"},
+  "gameServerAddress": "Server address",
+  "@gameServerAddress": {"description": "Game server status workflows and cards"},
+  "gameServerAddressHintMinecraft": "Its host, and :port if it isn't 25565. Java edition.",
+  "@gameServerAddressHintMinecraft": {"description": "Game server status workflows and cards"},
+  "gameServerAddressHintSteam": "Its host and query port (27015 if left out). Valve's games and most others on Steam answer.",
+  "@gameServerAddressHintSteam": {"description": "Game server status workflows and cards"},
+  "gameServerName": "Name on the card (optional)",
+  "@gameServerName": {"description": "Game server status workflows and cards"},
+  "gameServerUp": "Up",
+  "@gameServerUp": {"description": "Game server status workflows and cards"},
+  "gameServerDown": "Not answering",
+  "@gameServerDown": {"description": "Game server status workflows and cards"},
+  "copyServerAddress": "Copy address",
+  "@copyServerAddress": {"description": "Game server status workflows and cards"},
+  "serverAddressCopied": "Address copied",
+  "@serverAddressCopied": {"description": "Game server status workflows and cards"},
+  "workflowGameServer": "Status of {name}",
+  "@workflowGameServer": {"description": "Game server status workflows and cards", "placeholders": {"name": {"type": "String"}}},
+  "gameServerPlayers": "{players} of {max} playing",
+  "@gameServerPlayers": {"description": "Game server status workflows and cards", "placeholders": {"players": {"type": "String"}, "max": {"type": "String"}}},
+  "gameServerSince": "since {time}",
+  "@gameServerSince": {"description": "Game server status workflows and cards", "placeholders": {"time": {"type": "String"}}},
   "joinVoice": "Join voice",
   "@joinVoice": {
     "description": "In lib/src/widgets/voice_widgets.dart."
@@ -14390,6 +14420,14 @@
   },
   "coreFeedNeedsHttps": "A feed's address starts with https://.",
   "@coreFeedNeedsHttps": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreGameServerPickGame": "Pick which game the server is for.",
+  "@coreGameServerPickGame": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreGameServerAddress": "A game server's address is its host, and its port if it isn't the usual one.",
+  "@coreGameServerAddress": {
     "description": "An error from the core, shown as it is"
   },
   "coreYourHomeserverHasNoWorkflowsBot": "Your homeserver has no Workflows bot to repost with.",

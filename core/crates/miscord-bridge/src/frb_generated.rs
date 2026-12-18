@@ -32078,22 +32078,27 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 return crate::api::timeline_types::EntryContent::Checklist(var_field0);
             }
             8 => {
+                let mut var_field0 =
+                    <crate::api::timeline_types::GameServerStatus>::sse_decode(deserializer);
+                return crate::api::timeline_types::EntryContent::GameServer(var_field0);
+            }
+            9 => {
                 let mut var_to = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::VerificationRequest {
                     to: var_to,
                 };
             }
-            9 => {
+            10 => {
                 return crate::api::timeline_types::EntryContent::Redacted;
             }
-            10 => {
+            11 => {
                 let mut var_reason =
                     <crate::api::timeline_types::Undecryptable>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::UnableToDecrypt {
                     reason: var_reason,
                 };
             }
-            11 => {
+            12 => {
                 let mut var_text = <String>::sse_decode(deserializer);
                 let mut var_room = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Notice {
@@ -32101,10 +32106,10 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     room: var_room,
                 };
             }
-            12 => {
+            13 => {
                 return crate::api::timeline_types::EntryContent::Joined;
             }
-            13 => {
+            14 => {
                 let mut var_description = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Unsupported {
                     description: var_description,
@@ -32546,6 +32551,34 @@ impl SseDecode for crate::api::types::GameInfo {
             genres: var_genres,
             developers: var_developers,
             metacritic: var_metacritic,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::GameServerStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_game = <String>::sse_decode(deserializer);
+        let mut var_address = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_up = <bool>::sse_decode(deserializer);
+        let mut var_players = <u32>::sse_decode(deserializer);
+        let mut var_max = <u32>::sse_decode(deserializer);
+        let mut var_map = <String>::sse_decode(deserializer);
+        let mut var_motd = <String>::sse_decode(deserializer);
+        let mut var_version = <String>::sse_decode(deserializer);
+        let mut var_sinceMs = <u64>::sse_decode(deserializer);
+        return crate::api::timeline_types::GameServerStatus {
+            game: var_game,
+            address: var_address,
+            name: var_name,
+            up: var_up,
+            players: var_players,
+            max: var_max,
+            map: var_map,
+            motd: var_motd,
+            version: var_version,
+            since_ms: var_sinceMs,
         };
     }
 }
@@ -38150,6 +38183,16 @@ impl SseDecode for crate::api::workflows::WorkflowWhen {
                     source: var_source,
                 };
             }
+            4 => {
+                let mut var_game = <String>::sse_decode(deserializer);
+                let mut var_address = <String>::sse_decode(deserializer);
+                let mut var_name = <String>::sse_decode(deserializer);
+                return crate::api::workflows::WorkflowWhen::GameServer {
+                    game: var_game,
+                    address: var_address,
+                    name: var_name,
+                };
+            }
             _ => {
                 unimplemented!("");
             }
@@ -42868,22 +42911,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
             crate::api::timeline_types::EntryContent::Checklist(field0) => {
                 [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
-                [8.into_dart(), to.into_into_dart().into_dart()].into_dart()
+            crate::api::timeline_types::EntryContent::GameServer(field0) => {
+                [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::Redacted => [9.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
+                [9.into_dart(), to.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::timeline_types::EntryContent::Redacted => [10.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                [10.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+                [11.into_dart(), reason.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => [
-                11.into_dart(),
+                12.into_dart(),
                 text.into_into_dart().into_dart(),
                 room.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::timeline_types::EntryContent::Joined => [12.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Joined => [13.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                [13.into_dart(), description.into_into_dart().into_dart()].into_dart()
+                [14.into_dart(), description.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -43382,6 +43428,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GameInfo>
     for crate::api::types::GameInfo
 {
     fn into_into_dart(self) -> crate::api::types::GameInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::GameServerStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.game.into_into_dart().into_dart(),
+            self.address.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.up.into_into_dart().into_dart(),
+            self.players.into_into_dart().into_dart(),
+            self.max.into_into_dart().into_dart(),
+            self.map.into_into_dart().into_dart(),
+            self.motd.into_into_dart().into_dart(),
+            self.version.into_into_dart().into_dart(),
+            self.since_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::GameServerStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::GameServerStatus>
+    for crate::api::timeline_types::GameServerStatus
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::GameServerStatus {
         self
     }
 }
@@ -47481,6 +47556,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::workflows::WorkflowWhen {
                 source.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::workflows::WorkflowWhen::GameServer {
+                game,
+                address,
+                name,
+            } => [
+                4.into_dart(),
+                game.into_into_dart().into_dart(),
+                address.into_into_dart().into_dart(),
+                name.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -49275,27 +49361,31 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <i32>::sse_encode(7, serializer);
                 <crate::api::checklists::Checklist>::sse_encode(field0, serializer);
             }
-            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
+            crate::api::timeline_types::EntryContent::GameServer(field0) => {
                 <i32>::sse_encode(8, serializer);
+                <crate::api::timeline_types::GameServerStatus>::sse_encode(field0, serializer);
+            }
+            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
+                <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(to, serializer);
             }
             crate::api::timeline_types::EntryContent::Redacted => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
             }
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                <i32>::sse_encode(10, serializer);
+                <i32>::sse_encode(11, serializer);
                 <crate::api::timeline_types::Undecryptable>::sse_encode(reason, serializer);
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => {
-                <i32>::sse_encode(11, serializer);
+                <i32>::sse_encode(12, serializer);
                 <String>::sse_encode(text, serializer);
                 <Option<String>>::sse_encode(room, serializer);
             }
             crate::api::timeline_types::EntryContent::Joined => {
-                <i32>::sse_encode(12, serializer);
+                <i32>::sse_encode(13, serializer);
             }
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                <i32>::sse_encode(13, serializer);
+                <i32>::sse_encode(14, serializer);
                 <String>::sse_encode(description, serializer);
             }
             _ => {
@@ -49599,6 +49689,22 @@ impl SseEncode for crate::api::types::GameInfo {
         <Vec<String>>::sse_encode(self.genres, serializer);
         <Vec<String>>::sse_encode(self.developers, serializer);
         <Option<u32>>::sse_encode(self.metacritic, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::GameServerStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.game, serializer);
+        <String>::sse_encode(self.address, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.up, serializer);
+        <u32>::sse_encode(self.players, serializer);
+        <u32>::sse_encode(self.max, serializer);
+        <String>::sse_encode(self.map, serializer);
+        <String>::sse_encode(self.motd, serializer);
+        <String>::sse_encode(self.version, serializer);
+        <u64>::sse_encode(self.since_ms, serializer);
     }
 }
 
@@ -53911,6 +54017,16 @@ impl SseEncode for crate::api::workflows::WorkflowWhen {
                 <String>::sse_encode(server, serializer);
                 <Vec<String>>::sse_encode(via, serializer);
                 <String>::sse_encode(source, serializer);
+            }
+            crate::api::workflows::WorkflowWhen::GameServer {
+                game,
+                address,
+                name,
+            } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(game, serializer);
+                <String>::sse_encode(address, serializer);
+                <String>::sse_encode(name, serializer);
             }
             _ => {
                 unimplemented!("");

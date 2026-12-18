@@ -595,7 +595,7 @@ list"). What happens outside Miscord, posted where people talk:
       releases or a status page (hookshot's feeds), set up from the
       channel's settings. Entries come as hookshot posts them; as cards
       later
-- [ ] **Game server status**: the Workflows bot asks Minecraft and
+- [x] **Game server status**: the Workflows bot asks Minecraft and
       Steam (A2S) servers, a pinned card kept up to date: up or down,
       players, map, a copy-connect button
 - [ ] **Twitch/YouTube live alerts**: a post when a chosen channel goes

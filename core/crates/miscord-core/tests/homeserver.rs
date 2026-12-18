@@ -7426,6 +7426,45 @@ async fn bots_are_added_raised_and_removed() {
     assert!(!miscord_core::bots::in_or_invited(&room, &bot_id).await, "out");
 }
 
+/// A game server's status card, as the Workflows bot posts it: drawn as a
+/// card from its content, and as its latest edit says when it changes.
+#[tokio::test(flavor = "multi_thread")]
+async fn game_server_cards_show_and_follow_their_edits() {
+    use miscord_core::servers::{Access, ChannelKind};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "gamer").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("Craft", None, Access::Invite, false).await.unwrap();
+    let status = session.create_channel(&server_id, None, "status", ChannelKind::Text, false).await.unwrap();
+    let room = session.client().get_room(&OwnedRoomId::try_from(status.as_str()).unwrap()).unwrap();
+    let card = |up: bool, players: u32| {
+        serde_json::json!({
+            "msgtype": "m.notice", "body": "🟢 Survival", "m.mentions": {},
+            "com.miscord.game_server": {"game": "minecraft", "address": "mc.example.org", "name": "Survival",
+                "up": up, "players": players, "max": 20, "since": 1000},
+        })
+    };
+    let sent = room.send_raw("m.room.message", card(true, 3)).await.unwrap();
+    let timeline = session.timeline(&status, TimelineKind::ServerChannel, None).await.unwrap();
+    let shows = |up: bool, players: u32| {
+        move |entries: &[TimelineEntry]| {
+            entries.iter().any(|e| match e {
+                TimelineEntry::Event(e) => matches!(&e.content,
+                    EntryContent::GameServer(s) if s.name == "Survival" && s.up == up && s.players == players),
+                _ => false,
+            })
+        }
+    };
+    wait_for_entries(&timeline, "the card", shows(true, 3)).await;
+    let mut edit = card(false, 0);
+    edit["body"] = "* 🔴 Survival".into();
+    edit["m.new_content"] = card(false, 0);
+    edit["m.relates_to"] = serde_json::json!({"rel_type": "m.replace", "event_id": sent.response.event_id});
+    room.send_raw("m.room.message", edit).await.unwrap();
+    wait_for_entries(&timeline, "the card, down", shows(false, 0)).await;
+}
+
 /// A channel's webhooks through hookshot's widget API (the test
 /// homeserver runs it on localhost:9002): made with a URL that posts in
 /// the channel, renamed, listed without its URL for someone who can't

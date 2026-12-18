@@ -24052,6 +24052,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GameServerStatus dco_decode_box_autoadd_game_server_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_game_server_status(raw);
+  }
+
+  @protected
   GateStatus dco_decode_box_autoadd_gate_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_gate_status(raw);
@@ -25275,21 +25281,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 7:
         return EntryContent_Checklist(dco_decode_box_autoadd_checklist(raw[1]));
       case 8:
-        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
+        return EntryContent_GameServer(
+          dco_decode_box_autoadd_game_server_status(raw[1]),
+        );
       case 9:
-        return EntryContent_Redacted();
+        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
       case 10:
+        return EntryContent_Redacted();
+      case 11:
         return EntryContent_UnableToDecrypt(
           reason: dco_decode_undecryptable(raw[1]),
         );
-      case 11:
+      case 12:
         return EntryContent_Notice(
           text: dco_decode_String(raw[1]),
           room: dco_decode_opt_String(raw[2]),
         );
-      case 12:
-        return EntryContent_Joined();
       case 13:
+        return EntryContent_Joined();
+      case 14:
         return EntryContent_Unsupported(description: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -25597,6 +25607,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       genres: dco_decode_list_String(arr[12]),
       developers: dco_decode_list_String(arr[13]),
       metacritic: dco_decode_opt_box_autoadd_u_32(arr[14]),
+    );
+  }
+
+  @protected
+  GameServerStatus dco_decode_game_server_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return GameServerStatus(
+      game: dco_decode_String(arr[0]),
+      address: dco_decode_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      up: dco_decode_bool(arr[3]),
+      players: dco_decode_u_32(arr[4]),
+      max: dco_decode_u_32(arr[5]),
+      map: dco_decode_String(arr[6]),
+      motd: dco_decode_String(arr[7]),
+      version: dco_decode_String(arr[8]),
+      sinceMs: dco_decode_u_64(arr[9]),
     );
   }
 
@@ -29257,6 +29287,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           via: dco_decode_list_String(raw[3]),
           source: dco_decode_String(raw[4]),
         );
+      case 4:
+        return WorkflowWhen_GameServer(
+          game: dco_decode_String(raw[1]),
+          address: dco_decode_String(raw[2]),
+          name: dco_decode_String(raw[3]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -30523,6 +30559,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GameInfo sse_decode_box_autoadd_game_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_game_info(deserializer));
+  }
+
+  @protected
+  GameServerStatus sse_decode_box_autoadd_game_server_status(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_game_server_status(deserializer));
   }
 
   @protected
@@ -31903,20 +31947,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_field0 = sse_decode_box_autoadd_checklist(deserializer);
         return EntryContent_Checklist(var_field0);
       case 8:
+        var var_field0 = sse_decode_box_autoadd_game_server_status(
+          deserializer,
+        );
+        return EntryContent_GameServer(var_field0);
+      case 9:
         var var_to = sse_decode_String(deserializer);
         return EntryContent_VerificationRequest(to: var_to);
-      case 9:
-        return EntryContent_Redacted();
       case 10:
+        return EntryContent_Redacted();
+      case 11:
         var var_reason = sse_decode_undecryptable(deserializer);
         return EntryContent_UnableToDecrypt(reason: var_reason);
-      case 11:
+      case 12:
         var var_text = sse_decode_String(deserializer);
         var var_room = sse_decode_opt_String(deserializer);
         return EntryContent_Notice(text: var_text, room: var_room);
-      case 12:
-        return EntryContent_Joined();
       case 13:
+        return EntryContent_Joined();
+      case 14:
         var var_description = sse_decode_String(deserializer);
         return EntryContent_Unsupported(description: var_description);
       default:
@@ -32292,6 +32341,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       genres: var_genres,
       developers: var_developers,
       metacritic: var_metacritic,
+    );
+  }
+
+  @protected
+  GameServerStatus sse_decode_game_server_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_game = sse_decode_String(deserializer);
+    var var_address = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_up = sse_decode_bool(deserializer);
+    var var_players = sse_decode_u_32(deserializer);
+    var var_max = sse_decode_u_32(deserializer);
+    var var_map = sse_decode_String(deserializer);
+    var var_motd = sse_decode_String(deserializer);
+    var var_version = sse_decode_String(deserializer);
+    var var_sinceMs = sse_decode_u_64(deserializer);
+    return GameServerStatus(
+      game: var_game,
+      address: var_address,
+      name: var_name,
+      up: var_up,
+      players: var_players,
+      max: var_max,
+      map: var_map,
+      motd: var_motd,
+      version: var_version,
+      sinceMs: var_sinceMs,
     );
   }
 
@@ -37265,6 +37341,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           via: var_via,
           source: var_source,
         );
+      case 4:
+        var var_game = sse_decode_String(deserializer);
+        var var_address = sse_decode_String(deserializer);
+        var var_name = sse_decode_String(deserializer);
+        return WorkflowWhen_GameServer(
+          game: var_game,
+          address: var_address,
+          name: var_name,
+        );
       default:
         throw UnimplementedError('');
     }
@@ -38884,6 +38969,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_game_server_status(
+    GameServerStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_game_server_status(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_gate_status(
     GateStatus self,
     SseSerializer serializer,
@@ -40088,22 +40182,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case EntryContent_Checklist(field0: final field0):
         sse_encode_i_32(7, serializer);
         sse_encode_box_autoadd_checklist(field0, serializer);
-      case EntryContent_VerificationRequest(to: final to):
+      case EntryContent_GameServer(field0: final field0):
         sse_encode_i_32(8, serializer);
+        sse_encode_box_autoadd_game_server_status(field0, serializer);
+      case EntryContent_VerificationRequest(to: final to):
+        sse_encode_i_32(9, serializer);
         sse_encode_String(to, serializer);
       case EntryContent_Redacted():
-        sse_encode_i_32(9, serializer);
-      case EntryContent_UnableToDecrypt(reason: final reason):
         sse_encode_i_32(10, serializer);
+      case EntryContent_UnableToDecrypt(reason: final reason):
+        sse_encode_i_32(11, serializer);
         sse_encode_undecryptable(reason, serializer);
       case EntryContent_Notice(text: final text, room: final room):
-        sse_encode_i_32(11, serializer);
+        sse_encode_i_32(12, serializer);
         sse_encode_String(text, serializer);
         sse_encode_opt_String(room, serializer);
       case EntryContent_Joined():
-        sse_encode_i_32(12, serializer);
-      case EntryContent_Unsupported(description: final description):
         sse_encode_i_32(13, serializer);
+      case EntryContent_Unsupported(description: final description):
+        sse_encode_i_32(14, serializer);
         sse_encode_String(description, serializer);
     }
   }
@@ -40351,6 +40448,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.genres, serializer);
     sse_encode_list_String(self.developers, serializer);
     sse_encode_opt_box_autoadd_u_32(self.metacritic, serializer);
+  }
+
+  @protected
+  void sse_encode_game_server_status(
+    GameServerStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.game, serializer);
+    sse_encode_String(self.address, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.up, serializer);
+    sse_encode_u_32(self.players, serializer);
+    sse_encode_u_32(self.max, serializer);
+    sse_encode_String(self.map, serializer);
+    sse_encode_String(self.motd, serializer);
+    sse_encode_String(self.version, serializer);
+    sse_encode_u_64(self.sinceMs, serializer);
   }
 
   @protected
@@ -44456,6 +44571,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(server, serializer);
         sse_encode_list_String(via, serializer);
         sse_encode_String(source, serializer);
+      case WorkflowWhen_GameServer(
+        game: final game,
+        address: final address,
+        name: final name,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(game, serializer);
+        sse_encode_String(address, serializer);
+        sse_encode_String(name, serializer);
     }
   }
 

@@ -45,7 +45,7 @@ write_bots() {
             sep=,
         fi
         if grep -q '^WORKFLOWS=true' .env; then
-            printf '%s{"user_id":"@workflows:%s","name":"Workflows","description":"Runs the server'"'"'s workflows from its settings: a post when someone joins, a post on a schedule, a form whose answers go to a channel.","usage":"Add it to every channel from the server'"'"'s Workflows settings, then make them there. Forms need a channel that isn'"'"'t encrypted.","level":0}' "$sep" "$D"
+            printf '%s{"user_id":"@workflows:%s","name":"Workflows","description":"Runs the server'"'"'s workflows from its settings: a post when someone joins, a post on a schedule, a form whose answers go to a channel, a game server's status kept in a card, another server's announcements followed.","usage":"Add it to every channel from the server'"'"'s Workflows settings, then make them there. Forms need a channel that isn'"'"'t encrypted.","level":0}' "$sep" "$D"
             sep=,
         fi
         if [ -f data/bots.tsv ]; then

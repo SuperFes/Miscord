@@ -49,6 +49,14 @@ pub enum WorkflowWhen {
         via: Vec<String>,
         source: String,
     },
+    /// A game server's status, kept in a card in the workflow's channel:
+    /// `game` is `minecraft` or `source` (Steam's A2S), `address` its host
+    /// and port, `name` what the card calls it.
+    GameServer {
+        game: String,
+        address: String,
+        name: String,
+    },
 }
 
 /// A field of a workflow's form.
@@ -102,6 +110,7 @@ impl From<core::Workflow> for Workflow {
                         .collect(),
                 },
                 core::When::Follow { room, server, via, source } => WorkflowWhen::Follow { room, server, via, source },
+                core::When::GameServer { game, address, name } => WorkflowWhen::GameServer { game, address, name },
             },
             post_room: room,
             post_text: text,
@@ -154,6 +163,7 @@ impl From<Workflow> for core::Workflow {
                         .collect(),
                 },
                 WorkflowWhen::Follow { room, server, via, source } => core::When::Follow { room, server, via, source },
+                WorkflowWhen::GameServer { game, address, name } => core::When::GameServer { game, address, name },
             },
             then: core::Then::Post {
                 room: w.post_room,

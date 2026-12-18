@@ -21,6 +21,7 @@ import '../emoji.dart' show emojiForGlyph;
 import '../recent_emoji.dart';
 import '../theme.dart';
 import '../themes.dart' show legible;
+import '../widgets/game_server_card.dart';
 import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
 import '../widgets/scroll_through.dart';
@@ -1736,6 +1737,8 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_Checklist(field0: final list):
         return ChecklistCard(list: list, eventId: '', mine: event.isOwn, sender: name);
+      case EntryContent_GameServer(field0: final status):
+        return GameServerCard(status: status);
       case EntryContent_Redacted():
         return Text(context.l.messageDeleted, style: faint);
       case EntryContent_UnableToDecrypt(:final reason):

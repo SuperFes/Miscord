@@ -21,6 +21,16 @@ as `com.miscord.workflows`:
        "then": {"type": "post", "room": "!mods:x", "text": "{user} applied:\\n{answers}"}}
     ]}
 
+A game server's status, a card kept up to date (and pinned, where the bot
+may) in the channel it posts in, asked once a minute: Minecraft (Java
+edition's status ping) or `source`, Steam's A2S that Valve's games and most
+others on Steam answer. Only public addresses are asked; see gameservers.py.
+
+      {"id": "w5", "name": "Survival", "enabled": true,
+       "when": {"type": "gameserver", "game": "minecraft",
+                "address": "mc.example.org:25565", "name": "Survival"},
+       "then": {"type": "post", "room": "!status:x", "text": ""}}
+
 Following another server's announcement channel, as Discord's "Follow":
 
       {"id": "w4", "name": "Following Game Night", "enabled": true,
@@ -63,6 +73,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import aiohttp
 from aiohttp import web
 
+import gameservers
+
 DOMAIN = os.environ["MISCORD_DOMAIN"]
 SYNAPSE = os.environ.get("SYNAPSE_URL", "http://synapse:8008")
 AS_TOKEN = os.environ["WORKFLOWS_AS_TOKEN"]
@@ -82,6 +94,8 @@ TICK = float(os.environ.get("WORKFLOWS_TICK", "30"))
 CACHE_SECONDS = 120
 # A schedule that was due longer ago than this (the box was down) is let go.
 LATE = 6 * 3600
+# How often a game server is asked how it is, in seconds.
+GAME_EVERY = float(os.environ.get("WORKFLOWS_GAME_EVERY", "60"))
 
 log = logging.getLogger("workflows")
 
@@ -96,7 +110,7 @@ def parse(content: dict | None) -> list[dict]:
         if not isinstance(wf, dict) or not isinstance(wf.get("id"), str):
             continue
         when, then = wf.get("when") or {}, wf.get("then") or {}
-        if when.get("type") not in ("join", "schedule", "form", "follow"):
+        if when.get("type") not in ("join", "schedule", "form", "follow", "gameserver"):
             continue
         if then.get("type") != "post" or not isinstance(then.get("room"), str):
             continue
@@ -105,6 +119,10 @@ def parse(content: dict | None) -> list[dict]:
         if when["type"] == "schedule" and parse_time(when.get("time")) is None:
             continue
         if when["type"] == "follow" and not isinstance(when.get("room"), str):
+            continue
+        if when["type"] == "gameserver" and not (
+            when.get("game") in gameservers.DEFAULT_PORTS and isinstance(when.get("address"), str)
+        ):
             continue
         found.append(wf)
     return found
@@ -280,7 +298,10 @@ class Homeserver:
     def __init__(self, http: aiohttp.ClientSession):
         self.http = http
         self.workflows: dict[str, tuple[float, list[dict]]] = {}
-        self.kept: dict = {"runs": {}, "forms": {}}
+        self.kept: dict = {"runs": {}, "forms": {}, "games": {}}
+        # When each game server was last asked (not kept: asked again on
+        # starting).
+        self.asked: dict[str, float] = {}
         # Followed channels: which servers' workflows repost from each.
         self.follows: dict[str, list[tuple[str, dict]]] = {}
 
@@ -320,6 +341,28 @@ class Homeserver:
         sent = await self.call("PUT", f"/rooms/{q(room)}/send/m.room.message/{txn}", content)
         return sent.get("event_id", "")
 
+    async def edit(self, room: str, event_id: str, content: dict):
+        new = {k: v for k, v in content.items() if k != "m.mentions"}
+        await self.send(
+            room,
+            {
+                **content,
+                "body": f"* {content['body']}",
+                "m.new_content": new,
+                "m.relates_to": {"rel_type": "m.replace", "event_id": event_id},
+            },
+        )
+
+    async def pin(self, room: str, event_id: str, instead_of: str | None = None):
+        """Pins a card, unpinning the one it takes the place of; fine if the
+        bot may not."""
+        try:
+            state = await self.call("GET", f"/rooms/{q(room)}/state/m.room.pinned_events/", ok_missing=True) or {}
+            pinned = [e for e in state.get("pinned") or [] if isinstance(e, str) and e != instead_of]
+            await self.call("PUT", f"/rooms/{q(room)}/state/m.room.pinned_events/", {"pinned": [event_id, *pinned]})
+        except RuntimeError as e:
+            log.info("couldn't pin in %s: %s", room, e)
+
     async def load_kept(self):
         try:
             kept = await self.call("GET", f"/user/{q(BOT)}/account_data/{q(KEPT)}", ok_missing=True)
@@ -327,7 +370,11 @@ class Homeserver:
             log.warning("couldn't read what was kept: %s", e)
             kept = None
         if kept:
-            self.kept = {"runs": kept.get("runs") or {}, "forms": kept.get("forms") or {}}
+            self.kept = {
+                "runs": kept.get("runs") or {},
+                "forms": kept.get("forms") or {},
+                "games": kept.get("games") or {},
+            }
 
     async def save_kept(self):
         try:
@@ -434,6 +481,8 @@ async def tick(hs: Homeserver, now: datetime):
                     hs.kept["runs"][k] = now.timestamp()
                     changed = True
                     await run(hs, wf)
+            elif when["type"] == "gameserver":
+                changed = await game_server(hs, k, wf, now) or changed
             elif when["type"] == "form":
                 posted = hs.kept["forms"].get(k) or {}
                 if posted.get("hash") == form_hash(wf):
@@ -448,6 +497,44 @@ async def tick(hs: Homeserver, now: datetime):
     hs.follows = follows
     if changed:
         await hs.save_kept()
+
+
+def game_hash(wf: dict) -> str:
+    when = wf["when"]
+    what = [when.get("game"), when.get("address"), when.get("name"), wf["then"].get("room")]
+    return hashlib.sha256(json.dumps(what).encode()).hexdigest()[:16]
+
+
+async def game_server(hs: Homeserver, k: str, wf: dict, now: datetime) -> bool:
+    """Asks a game server how it is, once a minute, and posts its card (or
+    edits it when what it shows changed); whether anything kept changed."""
+    if time.monotonic() - hs.asked.get(k, float("-inf")) < GAME_EVERY:
+        return False
+    hs.asked[k] = time.monotonic()
+    when, room = wf["when"], wf["then"]["room"]
+    game, address, name = when.get("game", ""), when.get("address", ""), when.get("name", "")
+    try:
+        status = await gameservers.ask(game, address)
+    except gameservers.Refused as e:
+        log.warning("won't ask %s's game server %s: %s", wf["id"], address, e)
+        return False
+    posted = hs.kept["games"].get(k)
+    fresh = posted is None or posted.get("hash") != game_hash(wf)
+    if not fresh and not gameservers.changed(posted.get("status"), status):
+        return False
+    content = gameservers.card(name, game, address, status, now.timestamp())
+    try:
+        if fresh:
+            event_id = await hs.send(room, content)
+            await hs.pin(room, event_id, instead_of=(posted or {}).get("event") if posted and posted.get("room") == room else None)
+        else:
+            event_id = posted["event"]
+            await hs.edit(room, event_id, content)
+    except RuntimeError as e:
+        log.warning("couldn't post %s's game server card in %s: %s", wf["id"], room, e)
+        return False
+    hs.kept["games"][k] = {"room": room, "event": event_id, "hash": game_hash(wf), "status": status}
+    return True
 
 
 async def follow(hs: Homeserver, when: dict):
