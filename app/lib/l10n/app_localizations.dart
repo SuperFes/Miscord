@@ -17728,6 +17728,137 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Watch'**
   String get watchStream;
+
+  /// A kind of workflow: a post when a stream goes live. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Live alert'**
+  String get workflowWhenLive;
+
+  /// A live alert in the workflow list. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When {who} goes live on {platform}'**
+  String workflowLive(String who, String platform);
+
+  /// In the editor. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A post each time the channel goes live, once a stream. It needs keys of your own for Twitch or YouTube, given to the Workflows bot under Live alert keys.'**
+  String get workflowLiveExplained;
+
+  /// The streamer's channel field. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get liveChannel;
+
+  /// Helper under it for Twitch. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their Twitch name, or their channel\'s address'**
+  String get liveChannelHintTwitch;
+
+  /// Helper under it for YouTube. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their @handle or channel ID (UC…), or their channel\'s address'**
+  String get liveChannelHintYoutube;
+
+  /// The name field. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What to call them (optional)'**
+  String get liveName;
+
+  /// Helper under the post text for a live alert. The placeholders are shown as written. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty for \"🔴 Name is live: title\" and the link. {name}, {title}, {game} and {url} are filled in.'**
+  String workflowPostHintLive(
+    String name,
+    String title,
+    String game,
+    String url,
+  );
+
+  /// Button and dialog title. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Live alert keys'**
+  String get liveAlertKeys;
+
+  /// In the keys dialog. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Live alerts need keys of your own: a Twitch application\'s client ID and secret (dev.twitch.tv/console), and a YouTube Data API key (console.cloud.google.com). They\'re sent to this server\'s Workflows bot alone and kept there, not in the server, so members can\'t read them, and they\'re never shown again here.'**
+  String get liveAlertKeysExplained;
+
+  /// A platform's keys are with the bot. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get keysSet;
+
+  /// No keys yet. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get keysNotSet;
+
+  /// Button: the bot forgets the keys. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get forgetKeys;
+
+  /// Twitch field. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get twitchClientId;
+
+  /// Twitch field. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get twitchClientSecret;
+
+  /// YouTube field. In lib/src/widgets/workflows.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get youtubeApiKey;
+
+  /// A message from the core: workflows (core/crates/miscord-core/src/workflows.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Twitch or YouTube.'**
+  String get corePickTwitchOrYoutube;
+
+  /// A message from the core: workflows (core/crates/miscord-core/src/workflows.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.'**
+  String get coreLiveChannel;
+
+  /// A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'This server\'s box has no Workflows bot to give keys to.'**
+  String get coreNoWorkflowsBotForKeys;
+
+  /// A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'The Workflows bot isn\'t at a safe address.'**
+  String get coreWorkflowsBotUnsafe;
+
+  /// A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'Only those who can change the server\'s workflows can give it keys.'**
+  String get coreOnlyAdminsGiveKeys;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

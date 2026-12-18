@@ -3067,6 +3067,17 @@ impl Session {
         Ok((automod.unwrap_or_default(), self.join_gate(&server).await))
     }
 
+    /// Which live-alert keys the Workflows bot has for a server, changing
+    /// them first; see [`crate::workflow_keys`].
+    pub async fn workflow_keys(
+        &self,
+        server_id: &str,
+        change: &crate::workflow_keys::KeysChange,
+    ) -> Result<crate::workflow_keys::KeysSet> {
+        self.joined_room(server_id)?;
+        crate::workflow_keys::ask(&self.client, server_id, change).await
+    }
+
     /// A server's workflows, for its settings.
     pub async fn server_workflows(&self, server_id: &str) -> Result<Vec<crate::workflows::Workflow>> {
         let server = self.joined_room(server_id)?;

@@ -56,7 +56,7 @@ extension WorkflowWhenPatterns on WorkflowWhen {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkflowWhen_Join value)?  join,TResult Function( WorkflowWhen_Schedule value)?  schedule,TResult Function( WorkflowWhen_Form value)?  form,TResult Function( WorkflowWhen_Follow value)?  follow,TResult Function( WorkflowWhen_GameServer value)?  gameServer,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WorkflowWhen_Join value)?  join,TResult Function( WorkflowWhen_Schedule value)?  schedule,TResult Function( WorkflowWhen_Form value)?  form,TResult Function( WorkflowWhen_Follow value)?  follow,TResult Function( WorkflowWhen_GameServer value)?  gameServer,TResult Function( WorkflowWhen_Live value)?  live,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
@@ -64,7 +64,8 @@ return join(_that);case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that);case WorkflowWhen_Form() when form != null:
 return form(_that);case WorkflowWhen_Follow() when follow != null:
 return follow(_that);case WorkflowWhen_GameServer() when gameServer != null:
-return gameServer(_that);case _:
+return gameServer(_that);case WorkflowWhen_Live() when live != null:
+return live(_that);case _:
   return orElse();
 
 }
@@ -82,7 +83,7 @@ return gameServer(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkflowWhen_Join value)  join,required TResult Function( WorkflowWhen_Schedule value)  schedule,required TResult Function( WorkflowWhen_Form value)  form,required TResult Function( WorkflowWhen_Follow value)  follow,required TResult Function( WorkflowWhen_GameServer value)  gameServer,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WorkflowWhen_Join value)  join,required TResult Function( WorkflowWhen_Schedule value)  schedule,required TResult Function( WorkflowWhen_Form value)  form,required TResult Function( WorkflowWhen_Follow value)  follow,required TResult Function( WorkflowWhen_GameServer value)  gameServer,required TResult Function( WorkflowWhen_Live value)  live,}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join():
@@ -90,7 +91,8 @@ return join(_that);case WorkflowWhen_Schedule():
 return schedule(_that);case WorkflowWhen_Form():
 return form(_that);case WorkflowWhen_Follow():
 return follow(_that);case WorkflowWhen_GameServer():
-return gameServer(_that);}
+return gameServer(_that);case WorkflowWhen_Live():
+return live(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -104,7 +106,7 @@ return gameServer(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkflowWhen_Join value)?  join,TResult? Function( WorkflowWhen_Schedule value)?  schedule,TResult? Function( WorkflowWhen_Form value)?  form,TResult? Function( WorkflowWhen_Follow value)?  follow,TResult? Function( WorkflowWhen_GameServer value)?  gameServer,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WorkflowWhen_Join value)?  join,TResult? Function( WorkflowWhen_Schedule value)?  schedule,TResult? Function( WorkflowWhen_Form value)?  form,TResult? Function( WorkflowWhen_Follow value)?  follow,TResult? Function( WorkflowWhen_GameServer value)?  gameServer,TResult? Function( WorkflowWhen_Live value)?  live,}){
 final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
@@ -112,7 +114,8 @@ return join(_that);case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that);case WorkflowWhen_Form() when form != null:
 return form(_that);case WorkflowWhen_Follow() when follow != null:
 return follow(_that);case WorkflowWhen_GameServer() when gameServer != null:
-return gameServer(_that);case _:
+return gameServer(_that);case WorkflowWhen_Live() when live != null:
+return live(_that);case _:
   return null;
 
 }
@@ -129,14 +132,15 @@ return gameServer(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  join,TResult Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult Function( String room,  String server,  List<String> via,  String source)?  follow,TResult Function( String game,  String address,  String name)?  gameServer,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  join,TResult Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult Function( String room,  String server,  List<String> via,  String source)?  follow,TResult Function( String game,  String address,  String name)?  gameServer,TResult Function( String platform,  String channel,  String name)?  live,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join();case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form() when form != null:
 return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow() when follow != null:
 return follow(_that.room,_that.server,_that.via,_that.source);case WorkflowWhen_GameServer() when gameServer != null:
-return gameServer(_that.game,_that.address,_that.name);case _:
+return gameServer(_that.game,_that.address,_that.name);case WorkflowWhen_Live() when live != null:
+return live(_that.platform,_that.channel,_that.name);case _:
   return orElse();
 
 }
@@ -154,14 +158,15 @@ return gameServer(_that.game,_that.address,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  join,required TResult Function( bool weekly,  int weekday,  String time,  String tz)  schedule,required TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)  form,required TResult Function( String room,  String server,  List<String> via,  String source)  follow,required TResult Function( String game,  String address,  String name)  gameServer,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  join,required TResult Function( bool weekly,  int weekday,  String time,  String tz)  schedule,required TResult Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)  form,required TResult Function( String room,  String server,  List<String> via,  String source)  follow,required TResult Function( String game,  String address,  String name)  gameServer,required TResult Function( String platform,  String channel,  String name)  live,}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join():
 return join();case WorkflowWhen_Schedule():
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form():
 return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow():
 return follow(_that.room,_that.server,_that.via,_that.source);case WorkflowWhen_GameServer():
-return gameServer(_that.game,_that.address,_that.name);}
+return gameServer(_that.game,_that.address,_that.name);case WorkflowWhen_Live():
+return live(_that.platform,_that.channel,_that.name);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,14 +180,15 @@ return gameServer(_that.game,_that.address,_that.name);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  join,TResult? Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult? Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult? Function( String room,  String server,  List<String> via,  String source)?  follow,TResult? Function( String game,  String address,  String name)?  gameServer,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  join,TResult? Function( bool weekly,  int weekday,  String time,  String tz)?  schedule,TResult? Function( String room,  String text,  String button,  String title,  List<WorkflowField> fields)?  form,TResult? Function( String room,  String server,  List<String> via,  String source)?  follow,TResult? Function( String game,  String address,  String name)?  gameServer,TResult? Function( String platform,  String channel,  String name)?  live,}) {final _that = this;
 switch (_that) {
 case WorkflowWhen_Join() when join != null:
 return join();case WorkflowWhen_Schedule() when schedule != null:
 return schedule(_that.weekly,_that.weekday,_that.time,_that.tz);case WorkflowWhen_Form() when form != null:
 return form(_that.room,_that.text,_that.button,_that.title,_that.fields);case WorkflowWhen_Follow() when follow != null:
 return follow(_that.room,_that.server,_that.via,_that.source);case WorkflowWhen_GameServer() when gameServer != null:
-return gameServer(_that.game,_that.address,_that.name);case _:
+return gameServer(_that.game,_that.address,_that.name);case WorkflowWhen_Live() when live != null:
+return live(_that.platform,_that.channel,_that.name);case _:
   return null;
 
 }
@@ -522,6 +528,78 @@ class _$WorkflowWhen_GameServerCopyWithImpl<$Res>
   return _then(WorkflowWhen_GameServer(
 game: null == game ? _self.game : game // ignore: cast_nullable_to_non_nullable
 as String,address: null == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WorkflowWhen_Live extends WorkflowWhen {
+  const WorkflowWhen_Live({required this.platform, required this.channel, required this.name}): super._();
+  
+
+ final  String platform;
+ final  String channel;
+ final  String name;
+
+/// Create a copy of WorkflowWhen
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WorkflowWhen_LiveCopyWith<WorkflowWhen_Live> get copyWith => _$WorkflowWhen_LiveCopyWithImpl<WorkflowWhen_Live>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkflowWhen_Live&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.name, name) || other.name == name));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,platform,channel,name);
+}
+
+@override
+String toString() {
+    return 'WorkflowWhen.live(platform: $platform, channel: $channel, name: $name)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WorkflowWhen_LiveCopyWith<$Res> implements $WorkflowWhenCopyWith<$Res> {
+  factory $WorkflowWhen_LiveCopyWith(WorkflowWhen_Live value, $Res Function(WorkflowWhen_Live) _then) = _$WorkflowWhen_LiveCopyWithImpl;
+@useResult
+$Res call({
+ String platform, String channel, String name
+});
+
+
+
+
+}
+/// @nodoc
+class _$WorkflowWhen_LiveCopyWithImpl<$Res>
+    implements $WorkflowWhen_LiveCopyWith<$Res> {
+  _$WorkflowWhen_LiveCopyWithImpl(this._self, this._then);
+
+  final WorkflowWhen_Live _self;
+  final $Res Function(WorkflowWhen_Live) _then;
+
+/// Create a copy of WorkflowWhen
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? platform = null,Object? channel = null,Object? name = null,}) {
+  return _then(WorkflowWhen_Live(
+platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,
   ));

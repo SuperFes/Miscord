@@ -38,6 +38,13 @@ Following another server's announcement channel, as Discord's "Follow":
                 "via": ["other"], "source": "Game Night #news"},
        "then": {"type": "post", "room": "!updates:x", "text": ""}}
 
+A post when a Twitch or YouTube channel goes live, once a stream, with the
+keys its admins gave the bot (see livealerts.py; they're never in here):
+
+      {"id": "w6", "name": "Kai's streams", "enabled": true,
+       "when": {"type": "live", "platform": "twitch", "channel": "kai"},
+       "then": {"type": "post", "room": "!streams:x", "text": "🔴 {name} is live: {title}\n{url}"}}
+
 The bot joins the followed channel (through its server first, if the channel
 only lets the server's members in) and reposts each new message, marked as
 forwarded (MSC2723) from there, with a line saying where it's from for apps
@@ -74,6 +81,7 @@ import aiohttp
 from aiohttp import web
 
 import gameservers
+import livealerts
 
 DOMAIN = os.environ["MISCORD_DOMAIN"]
 SYNAPSE = os.environ.get("SYNAPSE_URL", "http://synapse:8008")
@@ -110,7 +118,7 @@ def parse(content: dict | None) -> list[dict]:
         if not isinstance(wf, dict) or not isinstance(wf.get("id"), str):
             continue
         when, then = wf.get("when") or {}, wf.get("then") or {}
-        if when.get("type") not in ("join", "schedule", "form", "follow", "gameserver"):
+        if when.get("type") not in ("join", "schedule", "form", "follow", "gameserver", "live"):
             continue
         if then.get("type") != "post" or not isinstance(then.get("room"), str):
             continue
@@ -122,6 +130,12 @@ def parse(content: dict | None) -> list[dict]:
             continue
         if when["type"] == "gameserver" and not (
             when.get("game") in gameservers.DEFAULT_PORTS and isinstance(when.get("address"), str)
+        ):
+            continue
+        if when["type"] == "live" and not (
+            when.get("platform") in livealerts.PLATFORMS
+            and isinstance(when.get("channel"), str)
+            and livealerts.channel_of(when["platform"], when["channel"])
         ):
             continue
         found.append(wf)
@@ -298,7 +312,12 @@ class Homeserver:
     def __init__(self, http: aiohttp.ClientSession):
         self.http = http
         self.workflows: dict[str, tuple[float, list[dict]]] = {}
-        self.kept: dict = {"runs": {}, "forms": {}, "games": {}}
+        self.kept: dict = {"runs": {}, "forms": {}, "games": {}, "lives": {}}
+        # The keys each server's admins gave, by server: kept apart from
+        # the rest, and never logged.
+        self.keys: dict[str, dict] = {}
+        self.twitch = livealerts.Twitch(http)
+        self.youtube = livealerts.YouTube(http)
         # When each game server was last asked (not kept: asked again on
         # starting).
         self.asked: dict[str, float] = {}
@@ -374,7 +393,17 @@ class Homeserver:
                 "runs": kept.get("runs") or {},
                 "forms": kept.get("forms") or {},
                 "games": kept.get("games") or {},
+                "lives": kept.get("lives") or {},
             }
+        try:
+            keys = await self.call("GET", f"/user/{q(BOT)}/account_data/{q(livealerts.KEYS)}", ok_missing=True)
+        except RuntimeError as e:
+            log.warning("couldn't read the keys given: %s", e)
+            keys = None
+        self.keys = {k: v for k, v in (keys or {}).items() if isinstance(v, dict)}
+
+    async def save_keys(self):
+        await self.call("PUT", f"/user/{q(BOT)}/account_data/{q(livealerts.KEYS)}", self.keys)
 
     async def save_kept(self):
         try:
@@ -483,6 +512,8 @@ async def tick(hs: Homeserver, now: datetime):
                     await run(hs, wf)
             elif when["type"] == "gameserver":
                 changed = await game_server(hs, k, wf, now) or changed
+            elif when["type"] == "live":
+                changed = await live_alert(hs, k, server, wf) or changed
             elif when["type"] == "form":
                 posted = hs.kept["forms"].get(k) or {}
                 if posted.get("hash") == form_hash(wf):
@@ -534,6 +565,46 @@ async def game_server(hs: Homeserver, k: str, wf: dict, now: datetime) -> bool:
         log.warning("couldn't post %s's game server card in %s: %s", wf["id"], room, e)
         return False
     hs.kept["games"][k] = {"room": room, "event": event_id, "hash": game_hash(wf), "status": status}
+    return True
+
+
+async def live_alert(hs: Homeserver, k: str, server: str, wf: dict) -> bool:
+    """Asks whether a channel's live, as often as its platform allows, and
+    posts once a stream; whether anything kept changed."""
+    when = wf["when"]
+    platform = when["platform"]
+    if time.monotonic() - hs.asked.get(k, float("-inf")) < livealerts.EVERY[platform]:
+        return False
+    hs.asked[k] = time.monotonic()
+    keys = hs.keys.get(server, {}).get(platform)
+    if not keys:
+        log.info("%s has no %s keys for %s", server, platform, wf["id"])
+        return False
+    channel = livealerts.channel_of(platform, when["channel"])
+    try:
+        if platform == "twitch":
+            live = (await hs.twitch.live(keys, [channel])).get(channel)
+        else:
+            live = await hs.youtube.live(keys, channel)
+    except (livealerts.Refused, aiohttp.ClientError, KeyError, ValueError) as e:
+        log.warning("couldn't ask %s about %s for %s: %s", platform, channel, wf["id"], e)
+        return False
+    was = hs.kept["lives"].get(k)
+    if live is None:
+        if was is None:
+            return False
+        hs.kept["lives"].pop(k, None)
+        return True
+    if was and was.get("stream") == live["id"]:
+        return False
+    if when.get("name"):
+        live = {**live, "name": when["name"]}
+    try:
+        await hs.send(wf["then"]["room"], fill(livealerts.message(wf["then"].get("text") or "", live)))
+    except RuntimeError as e:
+        log.warning("couldn't post %s's live alert: %s", wf["id"], e)
+        return False
+    hs.kept["lives"][k] = {"stream": live["id"]}
     return True
 
 
@@ -589,6 +660,77 @@ async def empty(request: web.Request) -> web.Response:
     return web.json_response({"errcode": "M_NOT_FOUND"}, status=404)
 
 
+class Refused(Exception):
+    def __init__(self, status: int, errcode: str, error: str):
+        self.status, self.errcode, self.error = status, errcode, error
+
+
+async def admin_of(hs: Homeserver, body: dict) -> str:
+    """The server whose keys these are, if who's asking may change its
+    workflows: proved with an OpenID token, a member of it, with the level
+    to change them."""
+    server, token = body.get("server"), body.get("openid_token") or {}
+    if not isinstance(server, str) or not server.startswith("!") or not isinstance(token, dict):
+        raise Refused(400, "M_BAD_JSON", "server and openid_token are needed")
+    # This server's users only: the keys are this box's to keep.
+    if token.get("matrix_server_name") != DOMAIN or not isinstance(token.get("access_token"), str):
+        raise Refused(403, "M_FORBIDDEN", "Only this server's users can give the bot keys")
+    query = urllib.parse.urlencode({"access_token": token["access_token"]})
+    async with hs.http.get(f"{SYNAPSE}/_matrix/federation/v1/openid/userinfo?{query}") as r:
+        if r.status != 200:
+            raise Refused(401, "M_UNKNOWN_TOKEN", "The OpenID token wasn't accepted")
+        user = (await r.json()).get("sub", "")
+    if not user.endswith(f":{DOMAIN}"):
+        raise Refused(403, "M_FORBIDDEN", "Only this server's users can give the bot keys")
+    try:
+        member = await hs.call("GET", f"/rooms/{q(server)}/state/m.room.member/{q(user)}", ok_missing=True) or {}
+        levels = await hs.call("GET", f"/rooms/{q(server)}/state/m.room.power_levels/", ok_missing=True) or {}
+    except RuntimeError as e:
+        raise Refused(403, "M_FORBIDDEN", "The bot isn't in that server") from e
+    users = levels.get("users") or {}
+    mine = users.get(user, levels.get("users_default", 0))
+    needed = (levels.get("events") or {}).get(WORKFLOWS, levels.get("state_default", 50))
+    if member.get("membership") != "join" or not isinstance(mine, int) or mine < needed:
+        raise Refused(403, "M_FORBIDDEN", "Only those who can change the server's workflows can give it keys")
+    return server
+
+
+async def keys(request: web.Request) -> web.Response:
+    """POST /workflows/keys {"server", "openid_token", "twitch"?, "youtube"?,
+    "clear"?: ["twitch"]}: keeps or forgets an admin's keys; says which are
+    set, never what they are. Without keys or clear, only says."""
+    hs: Homeserver = request.app["hs"]
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            raise ValueError
+    except ValueError:
+        return web.json_response({"errcode": "M_NOT_JSON"}, status=400)
+    try:
+        server = await admin_of(hs, body)
+    except Refused as e:
+        return web.json_response({"errcode": e.errcode, "error": e.error}, status=e.status)
+    given = livealerts.tidy_keys(body)
+    clear = [p for p in body.get("clear") or [] if p in livealerts.PLATFORMS]
+    if given or clear:
+        mine = {**hs.keys.get(server, {}), **given}
+        for p in clear:
+            mine.pop(p, None)
+        before = hs.keys.get(server)
+        hs.keys[server] = mine
+        try:
+            await hs.save_keys()
+        except RuntimeError as e:
+            if before is None:
+                hs.keys.pop(server, None)
+            else:
+                hs.keys[server] = before
+            log.warning("couldn't keep %s's keys: %s", server, e)
+            return web.json_response({"errcode": "M_UNKNOWN", "error": "Couldn't keep the keys"}, status=502)
+        log.info("%s's keys: %s", server, livealerts.which_set(mine))
+    return web.json_response(livealerts.which_set(hs.keys.get(server)))
+
+
 async def health(_: web.Request) -> web.Response:
     return web.Response(text="ok")
 
@@ -620,6 +762,7 @@ def make_app() -> web.Application:
         app.router.add_get(f"{prefix}/users/{{user}}", empty)
         app.router.add_get(f"{prefix}/rooms/{{alias}}", empty)
     app.router.add_get("/health", health)
+    app.router.add_post("/workflows/keys", keys)
     return app
 
 

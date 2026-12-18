@@ -30,9 +30,15 @@ String workflowSummary(BuildContext context, Workflow w, String Function(String 
     WorkflowWhen_Form(:final room) => context.l.workflowFormIn(channel(room)),
     WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
     WorkflowWhen_GameServer(:final name, :final address) => context.l.workflowGameServer(name.isEmpty ? address : name),
+    WorkflowWhen_Live(:final platform, :final channel, :final name) => context.l.workflowLive(
+      name.isEmpty ? channel : name,
+      _platformName(platform),
+    ),
   };
   return '$when · ${context.l.workflowPostsIn(channel(w.postRoom))}';
 }
+
+String _platformName(String platform) => platform == 'youtube' ? 'YouTube' : 'Twitch';
 
 /// A server's workflows, for its admins, as Discord's: a welcome when
 /// someone joins, posts on a schedule, a form whose answers go to a
@@ -47,6 +53,7 @@ class WorkflowsDialog extends StatefulWidget {
     this.save,
     this.bots,
     this.addBot,
+    this.keys,
   });
 
   final MiscordClient client;
@@ -60,6 +67,10 @@ class WorkflowsDialog extends StatefulWidget {
   final Future<void> Function(List<Workflow>)? save;
   final Future<List<ServerBot>> Function()? bots;
   final Future<void> Function(String userId)? addBot;
+
+  /// Gives the bot live-alert keys (or forgets them) and says which are
+  /// set: the client's [MiscordClient.workflowKeys] but for tests.
+  final WorkflowKeysAsk? keys;
 
   @override
   State<WorkflowsDialog> createState() => _WorkflowsDialogState();
@@ -134,6 +145,22 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
     if (mounted) setState(() => _saving = false);
   }
 
+  Future<void> _keys() => showDialog<void>(
+    context: context,
+    builder: (_) => WorkflowKeysDialog(
+      ask:
+          widget.keys ??
+          (twitchId, twitchSecret, youtube, forgetTwitch, forgetYoutube) => widget.client.workflowKeys(
+            serverId: widget.serverId,
+            twitchClientId: twitchId,
+            twitchClientSecret: twitchSecret,
+            youtubeKey: youtube,
+            forgetTwitch: forgetTwitch,
+            forgetYoutube: forgetYoutube,
+          ),
+    ),
+  );
+
   String _channel(String roomId) =>
       widget.channels.where((c) => c.$1 == roomId).map((c) => '#${c.$2}').firstOrNull ?? roomId;
 
@@ -159,6 +186,7 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
                 fields: const [WorkflowField(id: '', label: '', paragraph: false, required_: true)],
               ),
               WorkflowWhen_GameServer() => const WorkflowWhen.gameServer(game: 'minecraft', address: '', name: ''),
+              WorkflowWhen_Live() => const WorkflowWhen.live(platform: 'twitch', channel: '', name: ''),
               _ => const WorkflowWhen.join(),
             },
             postRoom: first,
@@ -290,6 +318,10 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
                                       const WorkflowWhen.gameServer(game: '', address: '', name: ''),
                                       context.l.workflowWhenGameServer,
                                     ),
+                                    (
+                                      const WorkflowWhen.live(platform: '', channel: '', name: ''),
+                                      context.l.workflowWhenLive,
+                                    ),
                                   ])
                                     PopupMenuItem(
                                       value: kind,
@@ -312,6 +344,16 @@ class _WorkflowsDialogState extends State<WorkflowsDialog> {
                                 ),
                               ),
                             ),
+                            if (_workflows.any((w) => w.when is WorkflowWhen_Live))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: OutlinedButton.icon(
+                                  key: const ValueKey('live-keys'),
+                                  onPressed: _keys,
+                                  icon: const Icon(Icons.key_rounded, size: 18),
+                                  label: Text(context.l.liveAlertKeys),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -348,6 +390,7 @@ IconData _icon(WorkflowWhen when) => switch (when) {
   WorkflowWhen_Form() => Icons.assignment_outlined,
   WorkflowWhen_Follow() => Icons.campaign_outlined,
   WorkflowWhen_GameServer() => Icons.sports_esports_outlined,
+  WorkflowWhen_Live() => Icons.sensors_rounded,
 };
 
 Workflow _with(Workflow w, {bool? enabled}) => Workflow(
@@ -450,9 +493,38 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
     },
   );
 
+  // A live alert's.
+  late String _platform = switch (_when) {
+    WorkflowWhen_Live(:final platform) when platform.isNotEmpty => platform,
+    _ => 'twitch',
+  };
+  late final _liveChannel = TextEditingController(
+    text: switch (_when) {
+      WorkflowWhen_Live(:final channel) => channel,
+      _ => '',
+    },
+  );
+  late final _liveName = TextEditingController(
+    text: switch (_when) {
+      WorkflowWhen_Live(:final name) => name,
+      _ => '',
+    },
+  );
+
   @override
   void dispose() {
-    for (final c in [_name, _text, _formText, _button, _title, _address, _serverName, ..._fields.map((f) => f.label)]) {
+    for (final c in [
+      _name,
+      _text,
+      _formText,
+      _button,
+      _title,
+      _address,
+      _serverName,
+      _liveChannel,
+      _liveName,
+      ..._fields.map((f) => f.label),
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -466,6 +538,11 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
         game: _game,
         address: _address.text.trim(),
         name: _serverName.text.trim(),
+      ),
+      WorkflowWhen_Live() => WorkflowWhen.live(
+        platform: _platform,
+        channel: _liveChannel.text.trim(),
+        name: _liveName.text.trim(),
       ),
       WorkflowWhen_Schedule(:final tz) => WorkflowWhen.schedule(
         weekly: _weekly,
@@ -550,6 +627,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
       WorkflowWhen_Form() => context.l.workflowWhenForm,
       WorkflowWhen_Follow(:final source) => context.l.workflowFollowing(source),
       WorkflowWhen_GameServer() => context.l.workflowWhenGameServer,
+      WorkflowWhen_Live() => context.l.workflowWhenLive,
     };
     return AlertDialog(
       backgroundColor: c.sidebar,
@@ -603,6 +681,38 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
                     key: const ValueKey('game-name'),
                     controller: _serverName,
                     decoration: _box(context.l.gameServerName),
+                  ),
+                  gap,
+                ],
+                WorkflowWhen_Live() => [
+                  Text(context.l.workflowLiveExplained, style: TextStyle(color: c.textMuted)),
+                  gap,
+                  SegmentedButton<String>(
+                    key: const ValueKey('live-platform'),
+                    segments: const [
+                      ButtonSegment(value: 'twitch', label: Text('Twitch')),
+                      ButtonSegment(value: 'youtube', label: Text('YouTube')),
+                    ],
+                    selected: {_platform},
+                    onSelectionChanged: (s) => setState(() => _platform = s.first),
+                  ),
+                  gap,
+                  TextField(
+                    key: const ValueKey('live-channel'),
+                    controller: _liveChannel,
+                    keyboardType: TextInputType.url,
+                    decoration: _box(
+                      context.l.liveChannel,
+                      helper: _platform == 'youtube'
+                          ? context.l.liveChannelHintYoutube
+                          : context.l.liveChannelHintTwitch,
+                    ),
+                  ),
+                  gap,
+                  TextField(
+                    key: const ValueKey('live-name'),
+                    controller: _liveName,
+                    decoration: _box(context.l.liveName),
                   ),
                   gap,
                 ],
@@ -735,6 +845,7 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
                     helper: switch (_when) {
                       WorkflowWhen_Join() => context.l.workflowPostHintJoin('{user}'),
                       WorkflowWhen_Form() => context.l.workflowPostHintForm('{user}', '{answers}'),
+                      WorkflowWhen_Live() => context.l.workflowPostHintLive('{name}', '{title}', '{game}', '{url}'),
                       WorkflowWhen_Schedule() || WorkflowWhen_Follow() || WorkflowWhen_GameServer() => null,
                     },
                   ),
@@ -749,6 +860,173 @@ class _WorkflowEditorState extends State<WorkflowEditor> {
           style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
           onPressed: _done,
           child: Text(context.l.done),
+        ),
+      ],
+    );
+  }
+}
+
+/// Gives the bot keys (each only if given), forgets them, or with nothing
+/// only asks; says which are set.
+typedef WorkflowKeysAsk = Future<WorkflowKeys> Function(
+  String? twitchClientId,
+  String? twitchClientSecret,
+  String? youtubeKey,
+  bool forgetTwitch,
+  bool forgetYoutube,
+);
+
+/// The keys a server's admin gives its Workflows bot for live alerts:
+/// their own, sent to the bot alone and kept there, never shown again.
+class WorkflowKeysDialog extends StatefulWidget {
+  const WorkflowKeysDialog({super.key, required this.ask});
+
+  final WorkflowKeysAsk ask;
+
+  @override
+  State<WorkflowKeysDialog> createState() => _WorkflowKeysDialogState();
+}
+
+class _WorkflowKeysDialogState extends State<WorkflowKeysDialog> {
+  final _twitchId = TextEditingController();
+  final _twitchSecret = TextEditingController();
+  final _youtube = TextEditingController();
+  WorkflowKeys? _set;
+  bool _busy = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _send();
+  }
+
+  @override
+  void dispose() {
+    _twitchId.dispose();
+    _twitchSecret.dispose();
+    _youtube.dispose();
+    super.dispose();
+  }
+
+  String? _given(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  Future<void> _send({bool forgetTwitch = false, bool forgetYoutube = false}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final set = await widget.ask(
+        _given(_twitchId),
+        _given(_twitchSecret),
+        _given(_youtube),
+        forgetTwitch,
+        forgetYoutube,
+      );
+      if (!mounted) return;
+      setState(() {
+        _set = set;
+        _busy = false;
+      });
+      // Sent: not kept here.
+      for (final c in [_twitchId, _twitchSecret, _youtube]) {
+        c.clear();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = errorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const gap = SizedBox(height: 10);
+    InputDecoration box(String label) => InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: c.panel,
+      isDense: true,
+      border: const OutlineInputBorder(),
+    );
+    Widget state(bool? set, VoidCallback forget) => Row(
+      children: [
+        Icon(
+          set == true ? Icons.check_circle_outline_rounded : Icons.radio_button_unchecked_rounded,
+          size: 16,
+          color: set == true ? c.online : c.textFaint,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            set == true ? context.l.keysSet : context.l.keysNotSet,
+            style: TextStyle(color: c.textMuted, fontSize: 12.5),
+          ),
+        ),
+        if (set == true) TextButton(onPressed: _busy ? null : forget, child: Text(context.l.forgetKeys)),
+      ],
+    );
+    return AlertDialog(
+      backgroundColor: c.sidebar,
+      title: Text(context.l.liveAlertKeys),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.l.liveAlertKeysExplained, style: TextStyle(color: c.textMuted)),
+              const SizedBox(height: 14),
+              Text(
+                'Twitch',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+              ),
+              state(_set?.twitch, () => _send(forgetTwitch: true)),
+              TextField(
+                key: const ValueKey('twitch-id'),
+                controller: _twitchId,
+                decoration: box(context.l.twitchClientId),
+              ),
+              gap,
+              TextField(
+                key: const ValueKey('twitch-secret'),
+                controller: _twitchSecret,
+                obscureText: true,
+                decoration: box(context.l.twitchClientSecret),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'YouTube',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+              ),
+              state(_set?.youtube, () => _send(forgetYoutube: true)),
+              TextField(
+                key: const ValueKey('youtube-key'),
+                controller: _youtube,
+                obscureText: true,
+                decoration: box(context.l.youtubeApiKey),
+              ),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.close)),
+        FilledButton(
+          key: const ValueKey('keys-save'),
+          onPressed: _busy ? null : () => _send(),
+          child: Text(context.l.save),
         ),
       ],
     );

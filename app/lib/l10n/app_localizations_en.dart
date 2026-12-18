@@ -11114,4 +11114,84 @@ class LEn extends L {
 
   @override
   String get watchStream => 'Watch';
+
+  @override
+  String get workflowWhenLive => 'Live alert';
+
+  @override
+  String workflowLive(String who, String platform) {
+    return 'When $who goes live on $platform';
+  }
+
+  @override
+  String get workflowLiveExplained =>
+      'A post each time the channel goes live, once a stream. It needs keys of your own for Twitch or YouTube, given to the Workflows bot under Live alert keys.';
+
+  @override
+  String get liveChannel => 'Channel';
+
+  @override
+  String get liveChannelHintTwitch =>
+      'Their Twitch name, or their channel\'s address';
+
+  @override
+  String get liveChannelHintYoutube =>
+      'Their @handle or channel ID (UC…), or their channel\'s address';
+
+  @override
+  String get liveName => 'What to call them (optional)';
+
+  @override
+  String workflowPostHintLive(
+    String name,
+    String title,
+    String game,
+    String url,
+  ) {
+    return 'Empty for \"🔴 Name is live: title\" and the link. $name, $title, $game and $url are filled in.';
+  }
+
+  @override
+  String get liveAlertKeys => 'Live alert keys';
+
+  @override
+  String get liveAlertKeysExplained =>
+      'Live alerts need keys of your own: a Twitch application\'s client ID and secret (dev.twitch.tv/console), and a YouTube Data API key (console.cloud.google.com). They\'re sent to this server\'s Workflows bot alone and kept there, not in the server, so members can\'t read them, and they\'re never shown again here.';
+
+  @override
+  String get keysSet => 'Set';
+
+  @override
+  String get keysNotSet => 'Not set';
+
+  @override
+  String get forgetKeys => 'Forget';
+
+  @override
+  String get twitchClientId => 'Client ID';
+
+  @override
+  String get twitchClientSecret => 'Client secret';
+
+  @override
+  String get youtubeApiKey => 'API key';
+
+  @override
+  String get corePickTwitchOrYoutube => 'Pick Twitch or YouTube.';
+
+  @override
+  String get coreLiveChannel =>
+      'A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.';
+
+  @override
+  String get coreNoWorkflowsBotForKeys =>
+      'This server\'s box has no Workflows bot to give keys to.';
+
+  @override
+  String get coreWorkflowsBotUnsafe =>
+      'The Workflows bot isn\'t at a safe address.';
+
+  @override
+  String get coreOnlyAdminsGiveKeys =>
+      'Only those who can change the server\'s workflows can give it keys.';
 }

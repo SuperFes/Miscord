@@ -57,6 +57,23 @@ pub enum WorkflowWhen {
         address: String,
         name: String,
     },
+    /// A post each time a Twitch or YouTube channel goes live, with keys
+    /// given to the bot ([`MiscordClient::workflow_keys`]): `platform` is
+    /// `twitch` or `youtube`, `channel` its name, handle, ID or address,
+    /// `name` what the post calls them.
+    Live {
+        platform: String,
+        channel: String,
+        name: String,
+    },
+}
+
+/// Which live-alert keys the Workflows bot has for a server: only whether,
+/// never what.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkflowKeys {
+    pub twitch: bool,
+    pub youtube: bool,
 }
 
 /// A field of a workflow's form.
@@ -111,6 +128,7 @@ impl From<core::Workflow> for Workflow {
                 },
                 core::When::Follow { room, server, via, source } => WorkflowWhen::Follow { room, server, via, source },
                 core::When::GameServer { game, address, name } => WorkflowWhen::GameServer { game, address, name },
+                core::When::Live { platform, channel, name } => WorkflowWhen::Live { platform, channel, name },
             },
             post_room: room,
             post_text: text,
@@ -164,6 +182,7 @@ impl From<Workflow> for core::Workflow {
                 },
                 WorkflowWhen::Follow { room, server, via, source } => core::When::Follow { room, server, via, source },
                 WorkflowWhen::GameServer { game, address, name } => core::When::GameServer { game, address, name },
+                WorkflowWhen::Live { platform, channel, name } => core::When::Live { platform, channel, name },
             },
             then: core::Then::Post {
                 room: w.post_room,
@@ -189,6 +208,30 @@ impl MiscordClient {
             session.follow_channel(&server_id, &post_room, &source_room, &source_server, &source_name).await
         })
         .await?)
+    }
+
+    /// Gives the server's Workflows bot an admin's own keys for live
+    /// alerts, or forgets them: Twitch's application client ID and secret,
+    /// a YouTube Data API key (each only if given). Says which are set.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn workflow_keys(
+        &self,
+        server_id: String,
+        twitch_client_id: Option<String>,
+        twitch_client_secret: Option<String>,
+        youtube_key: Option<String>,
+        forget_twitch: bool,
+        forget_youtube: bool,
+    ) -> anyhow::Result<WorkflowKeys> {
+        let session = self.session();
+        let change = miscord_core::workflow_keys::KeysChange {
+            twitch: twitch_client_id.zip(twitch_client_secret).filter(|(i, s)| !i.trim().is_empty() && !s.trim().is_empty()),
+            youtube: youtube_key.filter(|k| !k.trim().is_empty()),
+            forget_twitch,
+            forget_youtube,
+        };
+        let set = on_runtime(async move { session.workflow_keys(&server_id, &change).await }).await?;
+        Ok(WorkflowKeys { twitch: set.twitch, youtube: set.youtube })
     }
 
     /// A server's workflows, for its settings.

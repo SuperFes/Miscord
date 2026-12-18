@@ -83,6 +83,54 @@ pub enum When {
         #[serde(default)]
         name: String,
     },
+    /// A post each time a Twitch or YouTube channel goes live, with keys
+    /// the server's admins gave the bot ([`crate::workflow_keys`]): never
+    /// in here. `platform` is `twitch` or `youtube`; `channel` a Twitch
+    /// login, or a YouTube `@handle` or `UC…` ID; `name` what the post
+    /// calls them, theirs if empty.
+    Live {
+        platform: String,
+        channel: String,
+        #[serde(default)]
+        name: String,
+    },
+}
+
+/// Where live alerts can come from.
+pub const PLATFORMS: [&str; 2] = ["twitch", "youtube"];
+
+/// A channel as the bot asks for it (see box/workflows/livealerts.py): a
+/// Twitch login, or a YouTube `@handle` or channel ID, also taken from the
+/// channel's address; `None` if it isn't one.
+pub fn live_channel(platform: &str, channel: &str) -> Option<String> {
+    let mut channel = channel.trim().to_owned();
+    if let Some((_, rest)) = channel.split_once("://") {
+        let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+        let parts: Vec<&str> = path.split(['/', '?', '#']).filter(|p| !p.is_empty()).collect();
+        let host = host.to_ascii_lowercase();
+        channel = match platform {
+            "twitch" if matches!(host.as_str(), "twitch.tv" | "www.twitch.tv" | "m.twitch.tv") => parts.first()?.to_string(),
+            "youtube" if matches!(host.as_str(), "youtube.com" | "www.youtube.com" | "m.youtube.com") => {
+                if parts.first() == Some(&"channel") { parts.get(1)?.to_string() } else { parts.first()?.to_string() }
+            }
+            _ => return None,
+        };
+    }
+    match platform {
+        "twitch" => {
+            let login = channel.to_ascii_lowercase();
+            (!login.is_empty() && login.len() <= 25 && login.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+                .then_some(login)
+        }
+        "youtube" => {
+            let handle = channel.starts_with('@') && channel.len() > 1 && channel.len() <= 100 && !channel.contains(' ');
+            let id = channel.starts_with("UC")
+                && channel.len() == 24
+                && channel.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            (handle || id).then_some(channel)
+        }
+        _ => None,
+    }
 }
 
 /// The games whose servers the bot can ask.
@@ -174,6 +222,7 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 When::Form { .. } => "Form",
                 When::Follow { .. } => "Following",
                 When::GameServer { .. } => "Game server",
+                When::Live { .. } => "Live alert",
             }
             .to_owned();
         }
@@ -181,9 +230,10 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
         if room.is_empty() {
             return Err(Error::Invalid("Pick a channel for each workflow to post in.".into()));
         }
-        // A follow's reposts say where they're from by themselves, and a
-        // game server's card says what it is.
-        if text.trim().is_empty() && !matches!(w.when, When::Follow { .. } | When::GameServer { .. }) {
+        // A follow's reposts say where they're from by themselves, a game
+        // server's card says what it is, and a live alert has words of its
+        // own unless it's given some.
+        if text.trim().is_empty() && !matches!(w.when, When::Follow { .. } | When::GameServer { .. } | When::Live { .. }) {
             return Err(Error::Invalid("Write what each workflow posts.".into()));
         }
         match &mut w.when {
@@ -228,6 +278,17 @@ pub fn tidy(mut workflows: Vec<Workflow>) -> Result<Vec<Workflow>> {
                 })?;
                 *name = name.trim().to_owned();
             }
+            When::Live { platform, channel, name } => {
+                if !PLATFORMS.contains(&platform.as_str()) {
+                    return Err(Error::Invalid("Pick Twitch or YouTube.".into()));
+                }
+                *channel = live_channel(platform, channel).ok_or_else(|| {
+                    Error::Invalid(
+                        "A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.".into(),
+                    )
+                })?;
+                *name = name.trim().to_owned();
+            }
         }
     }
     Ok(workflows)
@@ -244,6 +305,33 @@ pub async fn set(server: &Room, workflows: Vec<Workflow>) -> Result<Value> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_live_alert_takes_a_channel_as_the_bot_does() {
+        assert_eq!(live_channel("twitch", "https://www.twitch.tv/Kai_Plays/videos").as_deref(), Some("kai_plays"));
+        assert_eq!(live_channel("twitch", " Kai ").as_deref(), Some("kai"));
+        assert_eq!(live_channel("twitch", "no spaces"), None);
+        assert_eq!(live_channel("twitch", "https://evil.example/kai"), None);
+        assert_eq!(live_channel("youtube", "https://www.youtube.com/@sam").as_deref(), Some("@sam"));
+        let id = format!("UC{}", "a".repeat(22));
+        assert_eq!(live_channel("youtube", &format!("https://youtube.com/channel/{id}")), Some(id));
+        assert_eq!(live_channel("youtube", "sam"), None);
+        let live = |platform: &str, channel: &str| Workflow {
+            id: String::new(),
+            name: String::new(),
+            enabled: true,
+            when: When::Live { platform: platform.into(), channel: channel.into(), name: " Kai ".into() },
+            then: Then::Post { room: "!streams".into(), text: String::new() },
+        };
+        let tidied = tidy(vec![live("twitch", "https://twitch.tv/Kai")]).unwrap();
+        assert_eq!(tidied[0].name, "Live alert");
+        assert_eq!(
+            serde_json::to_value(&tidied[0].when).unwrap(),
+            json!({"type": "live", "platform": "twitch", "channel": "kai", "name": "Kai"})
+        );
+        assert!(tidy(vec![live("kick", "kai")]).is_err());
+        assert!(tidy(vec![live("youtube", "sam")]).is_err());
+    }
 
     #[test]
     fn a_follow_needs_a_channel_but_no_text() {

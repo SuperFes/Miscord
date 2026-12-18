@@ -106,6 +106,7 @@ pub mod pictures;
 pub mod pins;
 pub mod polls;
 pub mod prompts;
+pub mod workflow_keys;
 pub mod workflows;
 pub mod presence;
 pub mod privacy;

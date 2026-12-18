@@ -2154,6 +2154,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WorkflowField dco_decode_workflow_field(dynamic raw);
 
   @protected
+  WorkflowKeys dco_decode_workflow_keys(dynamic raw);
+
+  @protected
   WorkflowWhen dco_decode_workflow_when(dynamic raw);
 
   @protected
@@ -4461,6 +4464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WorkflowField sse_decode_workflow_field(SseDeserializer deserializer);
+
+  @protected
+  WorkflowKeys sse_decode_workflow_keys(SseDeserializer deserializer);
 
   @protected
   WorkflowWhen sse_decode_workflow_when(SseDeserializer deserializer);
@@ -7391,6 +7397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_workflow_field(WorkflowField self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_keys(WorkflowKeys self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_when(WorkflowWhen self, SseSerializer serializer);

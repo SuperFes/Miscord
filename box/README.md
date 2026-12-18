@@ -313,6 +313,17 @@ the whole server.
 It reads a form's answers as replies, so forms need a channel that isn't
 encrypted; posting works in any channel.
 
+Live alerts post when a Twitch or YouTube channel goes live, once a stream.
+They need keys of the server admin's own, which neither Miscord nor the box
+comes with: a Twitch application's client ID and secret
+(dev.twitch.tv/console) and a YouTube Data API key (console.cloud.google.com).
+An admin gives them in the Workflows settings, under Live alert keys; Miscord
+sends them to the bot alone at `https://matrix.MISCORD_DOMAIN/workflows/keys`
+with an OpenID token, the bot checks that person may change the server's
+workflows, and keeps them in its own account data, not in the server, where
+members could read them. Twitch is asked once a minute; YouTube every five
+minutes, at two or three of the key's 10,000 daily units a channel.
+
 ## Call links
 
 On unless `CALL_LINKS=false` in `.env`. In Miscord, a voice channel's menu

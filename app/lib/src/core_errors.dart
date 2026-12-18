@@ -21,6 +21,11 @@ const Map<String, String Function(L)> coreErrors = {
   "That message isn't looking for a group.": _coreThatMessageIsntLookingForAGroup,
   "You posted this group, so you're in it.": _coreYouPostedThisGroupSoYoureInIt,
   'This group is over.': _coreThisGroupIsOver,
+  'Pick Twitch or YouTube.': _corePickTwitchOrYoutube,
+  'A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.': _coreLiveChannel,
+  "This server's box has no Workflows bot to give keys to.": _coreNoWorkflowsBotForKeys,
+  "The Workflows bot isn't at a safe address.": _coreWorkflowsBotUnsafe,
+  "Only those who can change the server's workflows can give it keys.": _coreOnlyAdminsGiveKeys,
   'A tag needs a name.': _coreATagNeedsAName,
   'A post needs a title.': _coreAPostNeedsATitle,
   "This channel isn't a forum.": _coreThisChannelIsntAForum,
@@ -222,6 +227,11 @@ String _coreThatTimeIsntOne(L l) => l.coreThatTimeIsntOne;
 String _coreThatMessageIsntLookingForAGroup(L l) => l.coreThatMessageIsntLookingForAGroup;
 String _coreYouPostedThisGroupSoYoureInIt(L l) => l.coreYouPostedThisGroupSoYoureInIt;
 String _coreThisGroupIsOver(L l) => l.coreThisGroupIsOver;
+String _corePickTwitchOrYoutube(L l) => l.corePickTwitchOrYoutube;
+String _coreLiveChannel(L l) => l.coreLiveChannel;
+String _coreNoWorkflowsBotForKeys(L l) => l.coreNoWorkflowsBotForKeys;
+String _coreWorkflowsBotUnsafe(L l) => l.coreWorkflowsBotUnsafe;
+String _coreOnlyAdminsGiveKeys(L l) => l.coreOnlyAdminsGiveKeys;
 String _coreAPageNeedsATitle(L l) => l.coreAPageNeedsATitle;
 String _coreThatPageIsTooLong(L l) => l.coreThatPageIsTooLong;
 String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPages;

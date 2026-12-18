@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'workflows.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// This device's time zone, by its IANA name, for a new schedule.
 String deviceTimeZone() =>
@@ -88,6 +88,26 @@ class WorkflowField {
           required_ == other.required_;
 }
 
+/// Which live-alert keys the Workflows bot has for a server: only whether,
+/// never what.
+class WorkflowKeys {
+  final bool twitch;
+  final bool youtube;
+
+  const WorkflowKeys({required this.twitch, required this.youtube});
+
+  @override
+  int get hashCode => twitch.hashCode ^ youtube.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowKeys &&
+          runtimeType == other.runtimeType &&
+          twitch == other.twitch &&
+          youtube == other.youtube;
+}
+
 @freezed
 sealed class WorkflowWhen with _$WorkflowWhen {
   const WorkflowWhen._();
@@ -130,4 +150,14 @@ sealed class WorkflowWhen with _$WorkflowWhen {
     required String address,
     required String name,
   }) = WorkflowWhen_GameServer;
+
+  /// A post each time a Twitch or YouTube channel goes live, with keys
+  /// given to the bot ([`MiscordClient::workflow_keys`]): `platform` is
+  /// `twitch` or `youtube`, `channel` its name, handle, ID or address,
+  /// `name` what the post calls them.
+  const factory WorkflowWhen.live({
+    required String platform,
+    required String channel,
+    required String name,
+  }) = WorkflowWhen_Live;
 }

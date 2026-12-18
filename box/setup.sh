@@ -677,6 +677,15 @@ if [ "$POLLS" = true ]; then
 		reverse_proxy polls:8080
 	}'
 fi
+WORKFLOWS_ROUTE=
+if [ "$WORKFLOWS" = true ]; then
+    WORKFLOWS_ROUTE='
+	# Workflows: the keys admins give the bot for live alerts (only this;
+	# the rest is the homeserver talking to it inside).
+	handle /workflows/* {
+		reverse_proxy workflows:8080
+	}'
+fi
 HOOKSHOT_ROUTE=
 if [ "$HOOKSHOT" = true ]; then
     HOOKSHOT_ROUTE='
@@ -724,6 +733,9 @@ CALLLINKS_WELL_KNOWN=
 # Anonymous polls: Miscord finds where votes are counted here.
 POLLS_WELL_KNOWN=
 [ "$POLLS" = false ] || POLLS_WELL_KNOWN=$(printf ',"com.miscord.polls":{"url":"https://matrix.%s%s/polls"}' "$D" "$PORT")
+# Workflows: Miscord finds where admins give the bot keys here.
+WORKFLOWS_WELL_KNOWN=
+[ "$WORKFLOWS" = false ] || WORKFLOWS_WELL_KNOWN=$(printf ',"com.miscord.workflows":{"url":"https://matrix.%s%s/workflows"}' "$D" "$PORT")
 # Calendar feeds: Miscord finds where they're made here.
 CALENDAR_WELL_KNOWN=
 [ "$CALENDAR" = false ] || CALENDAR_WELL_KNOWN=$(printf ',"com.miscord.calendar":{"url":"https://matrix.%s%s/calendar"}' "$D" "$PORT")
@@ -747,7 +759,7 @@ fi
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN")
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN$WORKFLOWS_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -833,7 +845,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}$HOOKSHOT_ROUTE$POLLS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE$BRIDGES_ROUTE
+	}$HOOKSHOT_ROUTE$POLLS_ROUTE$WORKFLOWS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE$BRIDGES_ROUTE
 	handle {
 		respond 404
 	}

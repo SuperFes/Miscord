@@ -589,13 +589,16 @@ without them):
       (2/5)", full when full (then a waitlist, moving up as people leave),
       a reminder for everyone in it when it's time (saved messages'),
       shown as over after (`com.miscord.lfg`, joins `com.miscord.lfg.join`)
-- [ ] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
+- [x] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
       alert" workflow where a server admin pastes their own Twitch client
       ID and secret and/or YouTube key once (none ship with Miscord or the
       box, and nobody else's are used). The bot keeps the keys privately,
       not in the workflow settings every member can read, and shows them
       only as "set". A post when a chosen channel goes live. The user won't
-      use it themselves but wants it there for others
+      use it themselves but wants it there for others. Done: keys through
+      `/workflows/keys` (OpenID, the workflows' level), kept in the bot's
+      account data; Twitch's Helix streams a minute, YouTube's uploads
+      every five. Not yet tried with real keys (stand-ins in the tests)
 - [x] **A keyless "Live" mark** by a member's name, from OBS streaming
       on their own computer, as games already show (agreed 2026-12-18):
       obs-websocket 5 on 127.0.0.1:4455, its password kept on the device

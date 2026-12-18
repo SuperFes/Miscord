@@ -219,4 +219,82 @@ void main() {
     final summary = workflowSummary(tester.element(find.text('open')), edited!, (id) => '#lobby');
     expect(summary, 'Status of Friday CS · Posts in #lobby');
   });
+
+  testWidgets("a live alert's editor asks the platform, channel and name", (tester) async {
+    const fresh = Workflow(
+      id: '',
+      name: '',
+      enabled: true,
+      when: WorkflowWhen.live(platform: 'twitch', channel: '', name: ''),
+      postRoom: '!lobby',
+      postText: '',
+    );
+    Workflow? edited;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => edited = await showDialog<Workflow>(
+              context: context,
+              builder: (_) => const WorkflowEditor(workflow: fresh, channels: channels),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Live alert'), findsOneWidget);
+    expect(find.textContaining('{title}'), findsOneWidget, reason: 'what the text may say');
+    await tester.tap(find.text('YouTube'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('@handle'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('live-channel')), ' @sam ');
+    await tester.enterText(find.byKey(const ValueKey('live-name')), 'Sam');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(edited?.when, const WorkflowWhen.live(platform: 'youtube', channel: '@sam', name: 'Sam'));
+    final summary = workflowSummary(tester.element(find.text('open')), edited!, (id) => '#lobby');
+    expect(summary, 'When Sam goes live on YouTube · Posts in #lobby');
+  });
+
+  testWidgets('live alert keys go to the bot, are never shown again, and can be forgotten', (tester) async {
+    final asked = <(String?, String?, String?, bool, bool)>[];
+    var set = const WorkflowKeys(twitch: false, youtube: false);
+    Future<WorkflowKeys> ask(String? id, String? secret, String? youtube, bool forgetTwitch, bool forgetYoutube) async {
+      asked.add((id, secret, youtube, forgetTwitch, forgetYoutube));
+      set = WorkflowKeys(
+        twitch: !forgetTwitch && (set.twitch || (id != null && secret != null)),
+        youtube: !forgetYoutube && (set.youtube || youtube != null),
+      );
+      return set;
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(body: WorkflowKeysDialog(ask: ask)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Asked only which are set, on opening.
+    expect(asked, [(null, null, null, false, false)]);
+    expect(find.text('Not set'), findsNWidgets(2));
+
+    await tester.enterText(find.byKey(const ValueKey('twitch-id')), ' cid ');
+    await tester.enterText(find.byKey(const ValueKey('twitch-secret')), 's3cret');
+    await tester.tap(find.byKey(const ValueKey('keys-save')));
+    await tester.pumpAndSettle();
+    expect(asked.last, ('cid', 's3cret', null, false, false));
+    expect(find.text('Set'), findsOneWidget);
+    // Not kept on screen once sent.
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('twitch-secret'))).controller!.text, isEmpty);
+
+    await tester.tap(find.text('Forget'));
+    await tester.pumpAndSettle();
+    expect(asked.last, (null, null, null, true, false));
+    expect(find.text('Not set'), findsNWidgets(2));
+  });
 }

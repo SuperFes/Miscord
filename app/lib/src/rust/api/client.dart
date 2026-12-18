@@ -1966,6 +1966,18 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The tags of the servers we're in that have one, to pick one to wear.
   Future<List<WearableTag>> wearableTags();
+
+  /// Gives the server's Workflows bot an admin's own keys for live
+  /// alerts, or forgets them: Twitch's application client ID and secret,
+  /// a YouTube Data API key (each only if given). Says which are set.
+  Future<WorkflowKeys> workflowKeys({
+    required String serverId,
+    String? twitchClientId,
+    String? twitchClientSecret,
+    String? youtubeKey,
+    required bool forgetTwitch,
+    required bool forgetYoutube,
+  });
 }
 
 /// What a background check found: messages to notify, and calls ringing us.

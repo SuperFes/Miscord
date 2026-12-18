@@ -14756,5 +14756,111 @@
   "watchStream": "Watch",
   "@watchStream": {
     "description": "Button opening their stream. In lib/src/widgets/playing_now.dart."
+  },
+  "workflowWhenLive": "Live alert",
+  "@workflowWhenLive": {
+    "description": "A kind of workflow: a post when a stream goes live. In lib/src/widgets/workflows.dart."
+  },
+  "workflowLive": "When {who} goes live on {platform}",
+  "@workflowLive": {
+    "description": "A live alert in the workflow list. In lib/src/widgets/workflows.dart.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowLiveExplained": "A post each time the channel goes live, once a stream. It needs keys of your own for Twitch or YouTube, given to the Workflows bot under Live alert keys.",
+  "@workflowLiveExplained": {
+    "description": "In the editor. In lib/src/widgets/workflows.dart."
+  },
+  "liveChannel": "Channel",
+  "@liveChannel": {
+    "description": "The streamer's channel field. In lib/src/widgets/workflows.dart."
+  },
+  "liveChannelHintTwitch": "Their Twitch name, or their channel's address",
+  "@liveChannelHintTwitch": {
+    "description": "Helper under it for Twitch. In lib/src/widgets/workflows.dart."
+  },
+  "liveChannelHintYoutube": "Their @handle or channel ID (UC…), or their channel's address",
+  "@liveChannelHintYoutube": {
+    "description": "Helper under it for YouTube. In lib/src/widgets/workflows.dart."
+  },
+  "liveName": "What to call them (optional)",
+  "@liveName": {
+    "description": "The name field. In lib/src/widgets/workflows.dart."
+  },
+  "workflowPostHintLive": "Empty for \"🔴 Name is live: title\" and the link. {name}, {title}, {game} and {url} are filled in.",
+  "@workflowPostHintLive": {
+    "description": "Helper under the post text for a live alert. The placeholders are shown as written. In lib/src/widgets/workflows.dart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "game": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAlertKeys": "Live alert keys",
+  "@liveAlertKeys": {
+    "description": "Button and dialog title. In lib/src/widgets/workflows.dart."
+  },
+  "liveAlertKeysExplained": "Live alerts need keys of your own: a Twitch application's client ID and secret (dev.twitch.tv/console), and a YouTube Data API key (console.cloud.google.com). They're sent to this server's Workflows bot alone and kept there, not in the server, so members can't read them, and they're never shown again here.",
+  "@liveAlertKeysExplained": {
+    "description": "In the keys dialog. In lib/src/widgets/workflows.dart."
+  },
+  "keysSet": "Set",
+  "@keysSet": {
+    "description": "A platform's keys are with the bot. In lib/src/widgets/workflows.dart."
+  },
+  "keysNotSet": "Not set",
+  "@keysNotSet": {
+    "description": "No keys yet. In lib/src/widgets/workflows.dart."
+  },
+  "forgetKeys": "Forget",
+  "@forgetKeys": {
+    "description": "Button: the bot forgets the keys. In lib/src/widgets/workflows.dart."
+  },
+  "twitchClientId": "Client ID",
+  "@twitchClientId": {
+    "description": "Twitch field. In lib/src/widgets/workflows.dart."
+  },
+  "twitchClientSecret": "Client secret",
+  "@twitchClientSecret": {
+    "description": "Twitch field. In lib/src/widgets/workflows.dart."
+  },
+  "youtubeApiKey": "API key",
+  "@youtubeApiKey": {
+    "description": "YouTube field. In lib/src/widgets/workflows.dart."
+  },
+  "corePickTwitchOrYoutube": "Pick Twitch or YouTube.",
+  "@corePickTwitchOrYoutube": {
+    "description": "A message from the core: workflows (core/crates/miscord-core/src/workflows.rs)."
+  },
+  "coreLiveChannel": "A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.",
+  "@coreLiveChannel": {
+    "description": "A message from the core: workflows (core/crates/miscord-core/src/workflows.rs)."
+  },
+  "coreNoWorkflowsBotForKeys": "This server's box has no Workflows bot to give keys to.",
+  "@coreNoWorkflowsBotForKeys": {
+    "description": "A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs)."
+  },
+  "coreWorkflowsBotUnsafe": "The Workflows bot isn't at a safe address.",
+  "@coreWorkflowsBotUnsafe": {
+    "description": "A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs)."
+  },
+  "coreOnlyAdminsGiveKeys": "Only those who can change the server's workflows can give it keys.",
+  "@coreOnlyAdminsGiveKeys": {
+    "description": "A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs)."
   }
 }
