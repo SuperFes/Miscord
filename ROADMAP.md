@@ -580,7 +580,7 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.41
+## 0.41, game night and its streams (tagged 2026-12-18)
 
 Carried over from 0.40 on 2026-12-18 (the user chose to release 0.40
 without them):
