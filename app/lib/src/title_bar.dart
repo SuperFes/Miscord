@@ -26,7 +26,10 @@ abstract final class TitleBar {
       final scheme = kdeColorScheme(context.colors);
       if (scheme == _scheme) return;
       _scheme = scheme;
-      unawaited(_sendKde(scheme));
+      // One at a time: the theme can change twice as the app starts (its
+      // first frame, then the saved theme), and two at once each cleared
+      // away the other's file, leaving KWin a scheme that isn't there.
+      _kdeSending = _kdeSending.then((_) => _sendKde(scheme));
       return;
     }
     if (!Platform.isWindows) return;
@@ -60,6 +63,7 @@ abstract final class TitleBar {
   }();
 
   static String? _scheme;
+  static Future<void> _kdeSending = Future.value();
 
   /// A KDE colour scheme with the title bar as Windows' is: the rail's
   /// colour, the theme's words on it, muted while the window's not active,
@@ -115,6 +119,8 @@ DecorationHover=$accent
   /// Written under a name of its own each time, as KWin keeps a scheme it's
   /// read; the ones before are cleared away.
   static Future<void> _sendKde(String scheme) async {
+    // A newer one's on its way.
+    if (scheme != _scheme) return;
     try {
       final dir = Directory('${(await Dirs.data()).path}/title-bar');
       await dir.create(recursive: true);

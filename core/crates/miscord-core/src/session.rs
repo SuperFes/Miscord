@@ -923,7 +923,7 @@ impl Session {
         let client = Self::build_client(homeserver, data_dir, store_passphrase, true).await?;
         client
             .matrix_auth()
-            .login_username(username, password)
+            .login_username(login_name(username), password)
             .initial_device_display_name(&crate::devices::new_device_name())
             .await?;
         let session = Self::new(client, data_dir);
@@ -6630,9 +6630,31 @@ fn lifted(room_state: &crate::room_state::RoomState, server: &matrix_sdk::Room) 
     );
 }
 
+
+/// A username as the homeserver keeps it, for signing in there: its own
+/// part, lowercase, so "Alice" (a phone's keyboard starting it with a
+/// capital) and "@Alice:example.org" are both "alice". Synapse takes either
+/// and lowercases them itself; MAS, which signs in for servers that use it,
+/// looks the name up as it's given and found neither.
+fn login_name(input: &str) -> String {
+    let name = input.trim();
+    let name = match name.strip_prefix('@').and_then(|rest| rest.split_once(':')) {
+        Some((local, _server)) => local,
+        None => name,
+    };
+    name.to_lowercase()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usernames_are_signed_in_lowercase() {
+        assert_eq!(login_name(" Alice "), "alice");
+        assert_eq!(login_name("@Alice:example.org"), "alice", "the server's the one signed in at");
+        assert_eq!(login_name("alice"), "alice");
+    }
 
     #[test]
     fn caches_move_out_of_the_store_and_the_rest_stays() {

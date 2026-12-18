@@ -190,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final client = await widget.store.login(_options?.homeserver ?? _server, _username.text.trim(), _password.text);
       widget.onLoggedIn(client);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -279,7 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final client = await widget.store.register(options.homeserver, _username.text.trim(), _password.text);
       widget.onLoggedIn(client);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

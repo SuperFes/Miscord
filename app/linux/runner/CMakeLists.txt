@@ -36,9 +36,12 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 # MISCORD_TOPLEVEL_ICON also brings Wayland to kde_title_bar.cc.
 find_program(WAYLAND_SCANNER wayland-scanner)
 pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
-pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
-set(TOPLEVEL_ICON_XML "${WAYLAND_PROTOCOLS_DIR}/staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml")
-set(XDG_SHELL_XML "${WAYLAND_PROTOCOLS_DIR}/stable/xdg-shell/xdg-shell.xml")
+# The protocols are kept here (protocols/, MIT, from wayland-protocols
+# 1.50): the AppImage is built on Ubuntu 22.04, whose wayland-protocols
+# is older than xdg-toplevel-icon, which left both this and KDE's title
+# bar colours out of it.
+set(TOPLEVEL_ICON_XML "${CMAKE_CURRENT_SOURCE_DIR}/protocols/xdg-toplevel-icon-v1.xml")
+set(XDG_SHELL_XML "${CMAKE_CURRENT_SOURCE_DIR}/protocols/xdg-shell.xml")
 if(WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${TOPLEVEL_ICON_XML}" AND EXISTS "${XDG_SHELL_XML}")
   enable_language(C)
   set(PROTOCOL_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")

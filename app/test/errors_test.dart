@@ -26,6 +26,16 @@ void main() {
     );
   });
 
+  test('a refused sign-in says so plainly, without the backtrace', () {
+    const raw =
+        'the server returned an error: [403 / M_FORBIDDEN] Invalid username/password\n\n'
+        'Stack backtrace:\n   0: <unknown>\n  17: _ZL15__pthread_startPv\n  18: __start_thread';
+    final shown = errorText(AnyhowException(raw));
+    expect(shown, isNot(contains('backtrace')));
+    expect(shown, isNot(contains('M_FORBIDDEN')));
+    expect(shown, contains('username'));
+  });
+
   test('Matrix error codes put plainly', () {
     String of(String code, [String said = '', int status = 400]) =>
         errorText(AnyhowException('the server returned an error: [$status / $code] $said'));
