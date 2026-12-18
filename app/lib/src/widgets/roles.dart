@@ -228,6 +228,32 @@ class RoleBadge extends StatelessWidget {
   }
 }
 
+/// The label a member put on themselves in a server ("GM"): plain beside
+/// a role's coloured pill, as it's only their own word.
+class MemberLabel extends StatelessWidget {
+  const MemberLabel({super.key, required this.label, this.size = 11});
+
+  final String label;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(5, 1, 5, 1),
+      decoration: ShapeDecoration(
+        shape: context.shapes.control(6).copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: c.textMuted, fontSize: size, fontWeight: FontWeight.w500, height: 1.3),
+      ),
+    );
+  }
+}
+
 /// The right-hand column: a channel's members grouped by role, with a
 /// search over them once there are enough to need one.
 class MemberList extends StatefulWidget {
@@ -562,6 +588,10 @@ class _MemberRowState extends State<_MemberRow> {
                         ),
                       ),
                     ),
+                    if (m.label case final label?) ...[
+                      const SizedBox(width: 6),
+                      Flexible(child: MemberLabel(label: label, size: 10)),
+                    ],
                     if (m.timedOutUntil != null) ...[
                       const SizedBox(width: 6),
                       Tooltip(

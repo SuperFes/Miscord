@@ -13987,5 +13987,21 @@
   "coreOnlyWhoSentThisChecklistCanTickIt": "Only who sent this checklist can tick it.",
   "@coreOnlyWhoSentThisChecklistCanTickIt": {
     "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
+  },
+  "theirLabelInTheServer": "Their label in the server",
+  "@theirLabelInTheServer": {
+    "description": "A message header piece: the label someone put on themselves in a server. In lib/src/message_header.dart."
+  },
+  "aFewWordsBesideYourName": "A few words beside your name here, like “GM” or “EU”",
+  "@aFewWordsBesideYourName": {
+    "description": "Hint in the server profile's label field. In lib/src/widgets/server_profile.dart."
+  },
+  "yourLabel": "Label",
+  "@yourLabel": {
+    "description": "Over the server profile's label field. In lib/src/widgets/server_profile.dart."
+  },
+  "aFewWordsTheyPutBesideTheir": "A few words they put beside their name in the server",
+  "@aFewWordsTheyPutBesideTheir": {
+    "description": "About the message header's label piece. In lib/src/screens/message_header_screen.dart."
   }
 }

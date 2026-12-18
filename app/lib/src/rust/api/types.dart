@@ -1566,6 +1566,9 @@ class Member {
   /// The name colour they picked for this server.
   final NameColor? nameColor;
 
+  /// The label they put on themselves in this server ("GM").
+  final String? label;
+
   /// We may kick them from the server, or ban them.
   final bool canKick;
   final bool canBan;
@@ -1582,6 +1585,7 @@ class Member {
     this.avatarUrl,
     this.role,
     this.nameColor,
+    this.label,
     this.canKick = false,
     this.canBan = false,
     this.canTimeout = false,
@@ -1595,6 +1599,7 @@ class Member {
       avatarUrl.hashCode ^
       role.hashCode ^
       nameColor.hashCode ^
+      label.hashCode ^
       canKick.hashCode ^
       canBan.hashCode ^
       canTimeout.hashCode ^
@@ -1610,6 +1615,7 @@ class Member {
           avatarUrl == other.avatarUrl &&
           role == other.role &&
           nameColor == other.nameColor &&
+          label == other.label &&
           canKick == other.canKick &&
           canBan == other.canBan &&
           canTimeout == other.canTimeout &&
@@ -3310,14 +3316,27 @@ class ServerProfile {
   /// `mxc://`.
   final String? bannerUrl;
 
-  const ServerProfile({this.name, this.avatarUrl, this.bio, this.bannerUrl});
+  /// A few words beside our name there ("GM"), not a role.
+  final String? label;
+
+  const ServerProfile({
+    this.name,
+    this.avatarUrl,
+    this.bio,
+    this.bannerUrl,
+    this.label,
+  });
 
   static Future<ServerProfile> default_() =>
       RustLib.instance.api.crateApiTypesServerProfileDefault();
 
   @override
   int get hashCode =>
-      name.hashCode ^ avatarUrl.hashCode ^ bio.hashCode ^ bannerUrl.hashCode;
+      name.hashCode ^
+      avatarUrl.hashCode ^
+      bio.hashCode ^
+      bannerUrl.hashCode ^
+      label.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3327,7 +3346,8 @@ class ServerProfile {
           name == other.name &&
           avatarUrl == other.avatarUrl &&
           bio == other.bio &&
-          bannerUrl == other.bannerUrl;
+          bannerUrl == other.bannerUrl &&
+          label == other.label;
 }
 
 /// One of a server's roles.

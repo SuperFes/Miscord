@@ -60,4 +60,20 @@ void main() {
     );
     expect(find.byType(TextField), findsNothing);
   });
+
+  testWidgets("a member's own label shows beside their name", (tester) async {
+    await tester.pumpWidget(
+      _list([
+        MemberGroup(
+          name: 'Members',
+          members: [
+            Member(userId: '@gm:x', name: 'Rowan', label: 'GM', canKick: false, canBan: false),
+            _m('Kai'),
+          ],
+        ),
+      ]),
+    );
+    expect(find.widgetWithText(MemberLabel, 'GM'), findsOneWidget);
+    expect(find.byType(MemberLabel), findsOneWidget, reason: 'only who has one');
+  });
 }

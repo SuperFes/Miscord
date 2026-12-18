@@ -273,10 +273,16 @@ pub struct ServerProfile {
     pub bio: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub banner_url: Option<String>,
+    /// A few words beside our name there ("GM", "EU"), not a role.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 /// The longest nickname, as Discord allows.
 pub const NICKNAME_MAX: usize = 32;
+
+/// The longest label: a few words, as Telegram's member tags.
+pub const LABEL_MAX: usize = 24;
 
 impl ServerProfile {
     /// Tidied: blanks dropped, a long name or bio cut short, and anything
@@ -292,6 +298,7 @@ impl ServerProfile {
             avatar_url: picture(self.avatar_url)?,
             bio: trimmed(self.bio).map(|b| b.chars().take(BIO_MAX).collect()),
             banner_url: picture(self.banner_url)?,
+            label: trimmed(self.label).map(|l| l.chars().take(LABEL_MAX).collect()),
         })
     }
 
@@ -305,6 +312,7 @@ impl ServerProfile {
         Self {
             bio: text(extras.and_then(|e| e.get("bio"))),
             banner_url: mxc(extras.and_then(|e| e.get("banner_url"))),
+            label: text(extras.and_then(|e| e.get("label"))).map(|l| l.chars().take(LABEL_MAX).collect()),
             ..Self::default()
         }
     }
@@ -323,6 +331,7 @@ impl ServerProfile {
         let mut extras = serde_json::Map::new();
         extras.extend(self.bio.clone().map(|b| ("bio".to_owned(), Value::String(b))));
         extras.extend(self.banner_url.clone().map(|b| ("banner_url".to_owned(), Value::String(b))));
+        extras.extend(self.label.clone().map(|l| ("label".to_owned(), Value::String(l))));
         if extras.is_empty() {
             content.remove(SERVER_PROFILE);
         } else {
@@ -857,12 +866,20 @@ mod tests {
         let global = (Some("Sam".to_owned()), Some("mxc://x/sam".to_owned()));
         let mut content = json!({"membership": "join", "displayname": "Sam", "avatar_url": "mxc://x/sam"});
         let mut map = content.as_object().unwrap().clone();
-        let p = ServerProfile { name: Some("Captain".into()), bio: Some("Here for raids".into()), ..Default::default() };
+        let p = ServerProfile {
+            name: Some("Captain".into()),
+            bio: Some("Here for raids".into()),
+            label: Some("GM".into()),
+            ..Default::default()
+        };
         p.put(&mut map, &global);
         content = Value::Object(map.clone());
         assert_eq!(content["displayname"], "Captain");
         assert_eq!(content["avatar_url"], "mxc://x/sam");
         assert_eq!(ServerProfile::extras_of(&content).bio.as_deref(), Some("Here for raids"));
+        assert_eq!(ServerProfile::extras_of(&content).label.as_deref(), Some("GM"));
+        let long = ServerProfile { label: Some(format!(" {} ", "l".repeat(40))), ..Default::default() };
+        assert_eq!(long.checked().unwrap().label.map(|l| l.len()), Some(LABEL_MAX));
 
         // Emptied, it goes back to the profile's name and drops the extras.
         ServerProfile::default().put(&mut map, &global);

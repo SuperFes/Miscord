@@ -47,6 +47,9 @@ pub struct Member {
     pub role: Option<MemberRole>,
     /// The name colour they picked for this server, from their membership.
     pub name_color: Option<NameColor>,
+    /// The label they put on themselves in this server ("GM").
+    #[serde(default)]
+    pub label: Option<String>,
     /// We may kick them from the server, or ban them.
     #[serde(default)]
     pub can_kick: bool,
@@ -131,6 +134,7 @@ mod tests {
             avatar_url: None,
             role,
             name_color: None,
+            label: None,
             can_kick: false,
             can_ban: false,
             can_timeout: false,

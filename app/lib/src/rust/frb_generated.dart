@@ -26058,18 +26058,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Member dco_decode_member(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return Member(
       userId: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       avatarUrl: dco_decode_opt_String(arr[2]),
       role: dco_decode_opt_box_autoadd_member_role(arr[3]),
       nameColor: dco_decode_opt_box_autoadd_name_color(arr[4]),
-      canKick: dco_decode_bool(arr[5]),
-      canBan: dco_decode_bool(arr[6]),
-      canTimeout: dco_decode_bool(arr[7]),
-      timedOutUntil: dco_decode_opt_box_autoadd_u_64(arr[8]),
+      label: dco_decode_opt_String(arr[5]),
+      canKick: dco_decode_bool(arr[6]),
+      canBan: dco_decode_bool(arr[7]),
+      canTimeout: dco_decode_bool(arr[8]),
+      timedOutUntil: dco_decode_opt_box_autoadd_u_64(arr[9]),
     );
   }
 
@@ -27711,13 +27712,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerProfile dco_decode_server_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ServerProfile(
       name: dco_decode_opt_String(arr[0]),
       avatarUrl: dco_decode_opt_String(arr[1]),
       bio: dco_decode_opt_String(arr[2]),
       bannerUrl: dco_decode_opt_String(arr[3]),
+      label: dco_decode_opt_String(arr[4]),
     );
   }
 
@@ -33389,6 +33391,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_role = sse_decode_opt_box_autoadd_member_role(deserializer);
     var var_nameColor = sse_decode_opt_box_autoadd_name_color(deserializer);
+    var var_label = sse_decode_opt_String(deserializer);
     var var_canKick = sse_decode_bool(deserializer);
     var var_canBan = sse_decode_bool(deserializer);
     var var_canTimeout = sse_decode_bool(deserializer);
@@ -33399,6 +33402,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       avatarUrl: var_avatarUrl,
       role: var_role,
       nameColor: var_nameColor,
+      label: var_label,
       canKick: var_canKick,
       canBan: var_canBan,
       canTimeout: var_canTimeout,
@@ -35536,11 +35540,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_bio = sse_decode_opt_String(deserializer);
     var var_bannerUrl = sse_decode_opt_String(deserializer);
+    var var_label = sse_decode_opt_String(deserializer);
     return ServerProfile(
       name: var_name,
       avatarUrl: var_avatarUrl,
       bio: var_bio,
       bannerUrl: var_bannerUrl,
+      label: var_label,
     );
   }
 
@@ -41065,6 +41071,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.avatarUrl, serializer);
     sse_encode_opt_box_autoadd_member_role(self.role, serializer);
     sse_encode_opt_box_autoadd_name_color(self.nameColor, serializer);
+    sse_encode_opt_String(self.label, serializer);
     sse_encode_bool(self.canKick, serializer);
     sse_encode_bool(self.canBan, serializer);
     sse_encode_bool(self.canTimeout, serializer);
@@ -42807,6 +42814,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.avatarUrl, serializer);
     sse_encode_opt_String(self.bio, serializer);
     sse_encode_opt_String(self.bannerUrl, serializer);
+    sse_encode_opt_String(self.label, serializer);
   }
 
   @protected

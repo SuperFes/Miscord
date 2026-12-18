@@ -3147,6 +3147,7 @@ async fn server_profiles_stay_in_their_server() {
         name: Some(" Captain ".into()),
         bio: Some("Here for the raids".into()),
         banner_url: Some(banner.clone()),
+        label: Some("  Raid leader ".into()),
         ..Default::default()
     };
     session.set_server_profile(&server, profile).await.unwrap();
@@ -3165,6 +3166,16 @@ async fn server_profiles_stay_in_their_server() {
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
     assert_eq!(shown.as_deref(), Some("Captain"), "the channel's member list shows the nickname");
+    let label = session
+        .member_groups(&channel, Some(&server))
+        .await
+        .unwrap()
+        .into_iter()
+        .flat_map(|g| g.members)
+        .find(|m| m.user_id == my_id)
+        .and_then(|m| m.label);
+    assert_eq!(label.as_deref(), Some("Raid leader"), "and the label, tidied");
+    assert_eq!(session.server_profile(&server).await.label.as_deref(), Some("Raid leader"));
     let mut card = session.user_card_in(&my_id, &server).await.unwrap();
     for _ in 0..50 {
         if card.bio.as_deref() == Some("Here for the raids") {

@@ -599,7 +599,7 @@ stream of messages, from section 7's Servers list.
       can tick, as Telegram's, with relations like poll answers
   - [ ] Later: adding items to a sent checklist; who ticked what, by
         name; the task tracker collecting them
-- [ ] **A label of your own in a server**: free text beside your name
+- [x] **A label of your own in a server**: free text beside your name
       there, not a role; in your member event
 - [ ] **Docs channel**: pages in Markdown kept in the room, editable by a
       role, for rules, guides and FAQs; others see links
@@ -2580,9 +2580,12 @@ the same thing. Within each group, the most wanted first.
 - [x] **Voice channel status** [C] (0.37): a line under a voice channel saying
       what it's for right now ("ranked grind", "watching Dune"), set by
       whoever's in it; in its state
-- [ ] **A label of your own in a server** [C]: free text beside your name
+- [x] **A label of your own in a server** [C]: free text beside your name
       there ("DM for builds", "EU"), not a role; Telegram, WhatsApp and
-      Signal all added member tags in 2026. In your member event
+      Signal all added member tags in 2026. In your member event (0.39:
+      `label` in the server profile's `com.miscord.server_profile`, 24
+      characters, in the server's and each channel's membership; shown
+      in the member list and as a message header piece)
 - [ ] **Docs channel** [C]: pages in Markdown, kept in the room, editable
       by a role, for rules, guides and FAQs (Slack canvases, Guilded's
       docs); others see links. Live co-editing later

@@ -1030,6 +1030,10 @@ class _MessageTileState extends State<MessageTile> {
         _ => null,
       },
       HeaderPiece.role => role == null ? null : RoleBadge(role: role),
+      HeaderPiece.memberLabel => switch (member?.label) {
+        final label? => MemberLabel(label: label),
+        null => null,
+      },
       HeaderPiece.tags =>
         UserTagChips.shownFor(context, e.sender).isEmpty
             ? null

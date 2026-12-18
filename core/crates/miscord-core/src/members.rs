@@ -27,14 +27,14 @@ pub async fn member_groups(
     let joined = room.members(RoomMemberships::JOIN).await?;
     // A colour in the channel, else the one in the server, which is there
     // before a newly joined channel has caught up.
-    let mut colors = match server_id
+    let mut looks = match server_id
         .and_then(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id).ok())
         .and_then(|id| client.get_room(&id))
     {
-        Some(space) if space.room_id() != room.room_id() => name_colors(&space).await,
+        Some(space) if space.room_id() != room.room_id() => member_looks(&space).await,
         _ => HashMap::new(),
     };
-    colors.extend(name_colors(&room).await);
+    looks.extend(member_looks(&room).await);
     // Kicks and bans go through the server, by its power levels.
     let me = room.own_user_id().to_owned();
     let levels = match server_id
@@ -67,7 +67,8 @@ pub async fn member_groups(
                 name: m.name().to_owned(),
                 avatar_url: m.avatar_url().map(|u| u.to_string()),
                 role: member_role(roles, m.user_id().as_str(), power, creator),
-                name_color: colors.get(m.user_id().as_str()).cloned(),
+                name_color: looks.get(m.user_id().as_str()).and_then(|l| l.0.clone()),
+                label: looks.get(m.user_id().as_str()).and_then(|l| l.1.clone()),
                 can_kick: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_kick_user(&me, m.user_id())),
                 can_ban: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_ban_user(&me, m.user_id())),
                 can_timeout: may_time_out
@@ -79,9 +80,10 @@ pub async fn member_groups(
     Ok(group_members(members))
 }
 
-/// The name colours members picked for this room (MSC4522), from their
-/// member events, by user ID.
-async fn name_colors(room: &matrix_sdk::Room) -> HashMap<String, NameColor> {
+/// The name colours members picked for this room (MSC4522) and the labels
+/// they put on themselves, from their member events, by user ID; only
+/// those with either.
+async fn member_looks(room: &matrix_sdk::Room) -> HashMap<String, (Option<NameColor>, Option<String>)> {
     let Ok(events) = room.get_state_events(StateEventType::RoomMember).await else {
         return HashMap::new();
     };
@@ -94,7 +96,10 @@ async fn name_colors(room: &matrix_sdk::Room) -> HashMap<String, NameColor> {
             };
             let event: serde_json::Value = serde_json::from_str(&json).ok()?;
             let user = event.get("state_key")?.as_str()?.to_owned();
-            Some((user, crate::profiles::member_name_color(event.get("content")?)?))
+            let content = event.get("content")?;
+            let color = crate::profiles::member_name_color(content);
+            let label = crate::profiles::ServerProfile::extras_of(content).label;
+            (color.is_some() || label.is_some()).then_some((user, (color, label)))
         })
         .collect()
 }

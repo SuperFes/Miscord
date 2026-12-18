@@ -10530,4 +10530,18 @@ class LEn extends L {
   @override
   String get coreOnlyWhoSentThisChecklistCanTickIt =>
       'Only who sent this checklist can tick it.';
+
+  @override
+  String get theirLabelInTheServer => 'Their label in the server';
+
+  @override
+  String get aFewWordsBesideYourName =>
+      'A few words beside your name here, like “GM” or “EU”';
+
+  @override
+  String get yourLabel => 'Label';
+
+  @override
+  String get aFewWordsTheyPutBesideTheir =>
+      'A few words they put beside their name in the server';
 }

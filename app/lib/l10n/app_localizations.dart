@@ -16798,6 +16798,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Only who sent this checklist can tick it.'**
   String get coreOnlyWhoSentThisChecklistCanTickIt;
+
+  /// A message header piece: the label someone put on themselves in a server. In lib/src/message_header.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their label in the server'**
+  String get theirLabelInTheServer;
+
+  /// Hint in the server profile's label field. In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words beside your name here, like “GM” or “EU”'**
+  String get aFewWordsBesideYourName;
+
+  /// Over the server profile's label field. In lib/src/widgets/server_profile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get yourLabel;
+
+  /// About the message header's label piece. In lib/src/screens/message_header_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words they put beside their name in the server'**
+  String get aFewWordsTheyPutBesideTheir;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

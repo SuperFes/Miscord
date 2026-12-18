@@ -584,14 +584,20 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.enterText(find.byType(TextField).at(1), 'Raids on Thursdays');
+    await tester.enterText(find.byKey(const ValueKey('server-profile-label')), ' Raid leader ');
+    await tester.enterText(find.byType(TextField).at(2), 'Raids on Thursdays');
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(
       client.serverProfiles['!haven'],
-      const ServerProfile(name: 'Captain Sam', avatarUrl: 'mxc://fake/me.png', bio: 'Raids on Thursdays'),
+      const ServerProfile(
+        name: 'Captain Sam',
+        avatarUrl: 'mxc://fake/me.png',
+        bio: 'Raids on Thursdays',
+        label: 'Raid leader',
+      ),
     );
     expect(client.saved, isEmpty);
   });

@@ -33691,6 +33691,7 @@ impl SseDecode for crate::api::types::Member {
         let mut var_avatarUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_role = <Option<crate::api::types::MemberRole>>::sse_decode(deserializer);
         let mut var_nameColor = <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
+        let mut var_label = <Option<String>>::sse_decode(deserializer);
         let mut var_canKick = <bool>::sse_decode(deserializer);
         let mut var_canBan = <bool>::sse_decode(deserializer);
         let mut var_canTimeout = <bool>::sse_decode(deserializer);
@@ -33701,6 +33702,7 @@ impl SseDecode for crate::api::types::Member {
             avatar_url: var_avatarUrl,
             role: var_role,
             name_color: var_nameColor,
+            label: var_label,
             can_kick: var_canKick,
             can_ban: var_canBan,
             can_timeout: var_canTimeout,
@@ -36112,11 +36114,13 @@ impl SseDecode for crate::api::types::ServerProfile {
         let mut var_avatarUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_bio = <Option<String>>::sse_decode(deserializer);
         let mut var_bannerUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_label = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::ServerProfile {
             name: var_name,
             avatar_url: var_avatarUrl,
             bio: var_bio,
             banner_url: var_bannerUrl,
+            label: var_label,
         };
     }
 }
@@ -42959,6 +42963,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Member {
             self.avatar_url.into_into_dart().into_dart(),
             self.role.into_into_dart().into_dart(),
             self.name_color.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
             self.can_kick.into_into_dart().into_dart(),
             self.can_ban.into_into_dart().into_dart(),
             self.can_timeout.into_into_dart().into_dart(),
@@ -45031,6 +45036,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ServerProfile {
             self.avatar_url.into_into_dart().into_dart(),
             self.bio.into_into_dart().into_dart(),
             self.banner_url.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -49949,6 +49955,7 @@ impl SseEncode for crate::api::types::Member {
         <Option<String>>::sse_encode(self.avatar_url, serializer);
         <Option<crate::api::types::MemberRole>>::sse_encode(self.role, serializer);
         <Option<crate::api::types::NameColor>>::sse_encode(self.name_color, serializer);
+        <Option<String>>::sse_encode(self.label, serializer);
         <bool>::sse_encode(self.can_kick, serializer);
         <bool>::sse_encode(self.can_ban, serializer);
         <bool>::sse_encode(self.can_timeout, serializer);
@@ -51805,6 +51812,7 @@ impl SseEncode for crate::api::types::ServerProfile {
         <Option<String>>::sse_encode(self.avatar_url, serializer);
         <Option<String>>::sse_encode(self.bio, serializer);
         <Option<String>>::sse_encode(self.banner_url, serializer);
+        <Option<String>>::sse_encode(self.label, serializer);
     }
 }
 

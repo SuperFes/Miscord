@@ -974,17 +974,19 @@ pub struct ServerProfile {
     pub bio: Option<String>,
     /// `mxc://`.
     pub banner_url: Option<String>,
+    /// A few words beside our name there ("GM"), not a role.
+    pub label: Option<String>,
 }
 
 impl From<miscord_core::profiles::ServerProfile> for ServerProfile {
     fn from(p: miscord_core::profiles::ServerProfile) -> Self {
-        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url }
+        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url, label: p.label }
     }
 }
 
 impl From<ServerProfile> for miscord_core::profiles::ServerProfile {
     fn from(p: ServerProfile) -> Self {
-        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url }
+        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url, label: p.label }
     }
 }
 
@@ -1691,6 +1693,8 @@ pub struct Member {
     pub role: Option<MemberRole>,
     /// The name colour they picked for this server.
     pub name_color: Option<NameColor>,
+    /// The label they put on themselves in this server ("GM").
+    pub label: Option<String>,
     /// We may kick them from the server, or ban them.
     #[frb(default = false)]
     pub can_kick: bool,
@@ -1724,6 +1728,7 @@ impl From<members::MemberGroup> for MemberGroup {
                     avatar_url: m.avatar_url,
                     role: m.role.map(|r| MemberRole { name: r.name, color: r.color, rank: r.rank }),
                     name_color: m.name_color.map(Into::into),
+                    label: m.label,
                     can_kick: m.can_kick,
                     can_ban: m.can_ban,
                     can_timeout: m.can_timeout,

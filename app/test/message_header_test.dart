@@ -59,7 +59,7 @@ void main() {
   group('a layout', () {
     test('comes back as it was saved', () {
       final layout = HeaderLayout.cozy
-          .moved(5, 0)
+          .moved(HeaderLayout.cozy.pieces.indexOf(HeaderPiece.time), 0)
           .withShown(HeaderPiece.role, false)
           .withShown(HeaderPiece.pronouns, true)
           .withStamp(StampStyle.relative);
@@ -122,7 +122,7 @@ void main() {
 
   testWidgets('the header shows the pieces chosen, in their order', (tester) async {
     final layout = HeaderLayout.cozy
-        .moved(5, 0) // the time first
+        .moved(HeaderLayout.cozy.pieces.indexOf(HeaderPiece.time), 0) // the time first
         .withShown(HeaderPiece.role, false)
         .withShown(HeaderPiece.pronouns, true)
         .withStamp(StampStyle.time);
@@ -195,6 +195,13 @@ void main() {
     expect(layout.pieces.indexOf(HeaderPiece.localTime), layout.pieces.indexOf(HeaderPiece.time) + 1);
     expect(layout.shows(HeaderPiece.localTime), isFalse);
     expect(SenderClock.offsetLabel(345), 'UTC+5:45');
+    // The label came later still: shown, after the role.
+    expect(layout.pieces.indexOf(HeaderPiece.memberLabel), layout.pieces.indexOf(HeaderPiece.role) + 1);
+    expect(layout.shows(HeaderPiece.memberLabel), isTrue);
+    expect(
+      HeaderLayout.decode('{"pieces":["time","name"]}', HeaderLayout.compact).shows(HeaderPiece.memberLabel),
+      isFalse,
+    );
     expect(SenderClock.offsetLabel(-360), 'UTC−6');
   });
 

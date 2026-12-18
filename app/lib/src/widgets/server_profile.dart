@@ -56,6 +56,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
   ServerProfile _savedProfile = const ServerProfile();
   final _nickname = TextEditingController();
   final _bio = TextEditingController();
+  final _label = TextEditingController();
   _Picture? _avatar;
   _Picture? _banner;
   NameColor? _saved;
@@ -71,7 +72,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_nickname, _bio]) {
+    for (final c in [_nickname, _bio, _label]) {
       c.addListener(() => setState(() {}));
     }
     _load();
@@ -81,6 +82,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
   void dispose() {
     _nickname.dispose();
     _bio.dispose();
+    _label.dispose();
     super.dispose();
   }
 
@@ -97,6 +99,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
           _savedProfile = profile;
           _nickname.text = profile.name ?? '';
           _bio.text = profile.bio ?? '';
+          _label.text = profile.label ?? '';
           _saved = _color = color;
           _tag = tag;
           _wear = tag.wearing;
@@ -131,6 +134,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
           avatarUrl: await picture(_avatar, _savedProfile.avatarUrl),
           bio: _value(_bio),
           bannerUrl: await picture(_banner, _savedProfile.bannerUrl),
+          label: _value(_label),
         );
         await widget.client.setServerProfile(spaceId: id, profile: profile);
       }
@@ -159,7 +163,8 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       _avatar != null ||
       _banner != null ||
       _value(_nickname) != _savedProfile.name ||
-      _value(_bio) != _savedProfile.bio;
+      _value(_bio) != _savedProfile.bio ||
+      _value(_label) != _savedProfile.label;
 
   /// The picture shown for [picture]: a new one, the server's, or none to
   /// fall back to the profile's.
@@ -283,6 +288,15 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
               hintText: displayName(_me, widget.profiles?.of(_me)?.displayName),
               counterText: '',
             ),
+          ),
+          const SizedBox(height: 16),
+          FieldLabel(context.l.yourLabel),
+          TextField(
+            key: const ValueKey('server-profile-label'),
+            controller: _label,
+            enabled: !_loading && !_working,
+            maxLength: 24,
+            decoration: InputDecoration(hintText: context.l.aFewWordsBesideYourName, counterText: ''),
           ),
           const SizedBox(height: 16),
           FieldLabel('Avatar'),
