@@ -16948,6 +16948,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You can\'t edit this channel\'s pages.'**
   String get coreYouCantEditThisChannelsPages;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Server insights'**
+  String get serverInsights;
+
+  /// Under Server insights in server settings. In lib/src/screens/room_settings.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins, leaves and talk over the last 30 days'**
+  String get whatsHappeningHereOver30Days;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again'**
+  String get countAgain;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t count them: {errorText}'**
+  String couldntCountThem(Object errorText);
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the last 30 days…'**
+  String get readingTheLast30Days;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 30 days, counted from the history this device can read. Counts only: what anyone said isn\'t looked at.'**
+  String get theLast30DaysCountsOnly;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Some channels have more history than was read, so their counts are low.'**
+  String get someChannelsHaveMoreHistory;
+
+  /// How many different people wrote. In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Talked this week'**
+  String get talkedThisWeek;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Talked in 30 days'**
+  String get talkedIn30Days;
+
+  /// People who joined the server. In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get insightsJoined;
+
+  /// People who left the server. In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get insightsLeft;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages each day'**
+  String get messagesEachDay;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}} on {day}'**
+  String nMessagesOn(int count, String day);
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins and leaves'**
+  String get joinsAndLeaves;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{joined} joined, {left} left on {day}'**
+  String joinedLeftOn(int joined, int left, String day);
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest hours'**
+  String get busiestHours;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest around {time}, your time'**
+  String busiestAroundX(String time);
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}} around {time}'**
+  String nMessagesAround(int count, String time);
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest channels'**
+  String get busiestChannels;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has talked in the last 30 days.'**
+  String get nobodyHasTalkedYet;
+
+  /// In lib/src/screens/insights_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{messages, plural, =1{1 message} other{{messages} messages}} from {people, plural, =1{1 person} other{{people} people}}'**
+  String nMessagesFromNPeople(int messages, int people);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

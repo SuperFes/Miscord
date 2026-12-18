@@ -3640,6 +3640,16 @@ impl Session {
         Ok(crate::audit::log(&rooms).await)
     }
 
+    /// A server's insights over the last 30 days, from its membership and
+    /// the channels we're in; hours in a time zone `offset_minutes` east of
+    /// UTC. See [`crate::insights`].
+    pub async fn server_insights(&self, server_id: &str, offset_minutes: i32) -> Result<crate::insights::Insights> {
+        let server = self.joined_room(server_id)?;
+        let channels = self.server_rooms(server_id);
+        let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
+        Ok(crate::insights::gather(&server, &channels, now, offset_minutes).await)
+    }
+
     /// Who's banned from a server.
     pub async fn bans(&self, server_id: &str) -> Result<Vec<crate::moderation::Ban>> {
         crate::moderation::bans(&self.joined_room(server_id)?).await

@@ -14105,5 +14105,134 @@
   "coreYouCantEditThisChannelsPages": "You can't edit this channel's pages.",
   "@coreYouCantEditThisChannelsPages": {
     "description": "A message from the core: docs channels (core/crates/miscord-core/src/docs.rs)."
+  },
+  "serverInsights": "Server insights",
+  "@serverInsights": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "whatsHappeningHereOver30Days": "Joins, leaves and talk over the last 30 days",
+  "@whatsHappeningHereOver30Days": {
+    "description": "Under Server insights in server settings. In lib/src/screens/room_settings.dart."
+  },
+  "countAgain": "Count again",
+  "@countAgain": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "couldntCountThem": "Couldn't count them: {errorText}",
+  "@couldntCountThem": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "readingTheLast30Days": "Reading the last 30 days…",
+  "@readingTheLast30Days": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "theLast30DaysCountsOnly": "The last 30 days, counted from the history this device can read. Counts only: what anyone said isn't looked at.",
+  "@theLast30DaysCountsOnly": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "someChannelsHaveMoreHistory": "Some channels have more history than was read, so their counts are low.",
+  "@someChannelsHaveMoreHistory": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "talkedThisWeek": "Talked this week",
+  "@talkedThisWeek": {
+    "description": "How many different people wrote. In lib/src/screens/insights_screen.dart."
+  },
+  "talkedIn30Days": "Talked in 30 days",
+  "@talkedIn30Days": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "insightsJoined": "Joined",
+  "@insightsJoined": {
+    "description": "People who joined the server. In lib/src/screens/insights_screen.dart."
+  },
+  "insightsLeft": "Left",
+  "@insightsLeft": {
+    "description": "People who left the server. In lib/src/screens/insights_screen.dart."
+  },
+  "messagesEachDay": "Messages each day",
+  "@messagesEachDay": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "nMessagesOn": "{count, plural, =1{1 message} other{{count} messages}} on {day}",
+  "@nMessagesOn": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "joinsAndLeaves": "Joins and leaves",
+  "@joinsAndLeaves": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "joinedLeftOn": "{joined} joined, {left} left on {day}",
+  "@joinedLeftOn": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "joined": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "busiestHours": "Busiest hours",
+  "@busiestHours": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "busiestAroundX": "Busiest around {time}, your time",
+  "@busiestAroundX": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nMessagesAround": "{count, plural, =1{1 message} other{{count} messages}} around {time}",
+  "@nMessagesAround": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "busiestChannels": "Busiest channels",
+  "@busiestChannels": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "nobodyHasTalkedYet": "Nobody has talked in the last 30 days.",
+  "@nobodyHasTalkedYet": {
+    "description": "In lib/src/screens/insights_screen.dart."
+  },
+  "nMessagesFromNPeople": "{messages, plural, =1{1 message} other{{messages} messages}} from {people, plural, =1{1 person} other{{people} people}}",
+  "@nMessagesFromNPeople": {
+    "description": "In lib/src/screens/insights_screen.dart.",
+    "placeholders": {
+      "messages": {
+        "type": "int"
+      },
+      "people": {
+        "type": "int"
+      }
+    }
   }
 }

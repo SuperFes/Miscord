@@ -10618,4 +10618,106 @@ class LEn extends L {
   @override
   String get coreYouCantEditThisChannelsPages =>
       'You can\'t edit this channel\'s pages.';
+
+  @override
+  String get serverInsights => 'Server insights';
+
+  @override
+  String get whatsHappeningHereOver30Days =>
+      'Joins, leaves and talk over the last 30 days';
+
+  @override
+  String get countAgain => 'Count again';
+
+  @override
+  String couldntCountThem(Object errorText) {
+    return 'Couldn\'t count them: $errorText';
+  }
+
+  @override
+  String get readingTheLast30Days => 'Reading the last 30 days…';
+
+  @override
+  String get theLast30DaysCountsOnly =>
+      'The last 30 days, counted from the history this device can read. Counts only: what anyone said isn\'t looked at.';
+
+  @override
+  String get someChannelsHaveMoreHistory =>
+      'Some channels have more history than was read, so their counts are low.';
+
+  @override
+  String get talkedThisWeek => 'Talked this week';
+
+  @override
+  String get talkedIn30Days => 'Talked in 30 days';
+
+  @override
+  String get insightsJoined => 'Joined';
+
+  @override
+  String get insightsLeft => 'Left';
+
+  @override
+  String get messagesEachDay => 'Messages each day';
+
+  @override
+  String nMessagesOn(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+    );
+    return '$_temp0 on $day';
+  }
+
+  @override
+  String get joinsAndLeaves => 'Joins and leaves';
+
+  @override
+  String joinedLeftOn(int joined, int left, String day) {
+    return '$joined joined, $left left on $day';
+  }
+
+  @override
+  String get busiestHours => 'Busiest hours';
+
+  @override
+  String busiestAroundX(String time) {
+    return 'Busiest around $time, your time';
+  }
+
+  @override
+  String nMessagesAround(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+    );
+    return '$_temp0 around $time';
+  }
+
+  @override
+  String get busiestChannels => 'Busiest channels';
+
+  @override
+  String get nobodyHasTalkedYet => 'Nobody has talked in the last 30 days.';
+
+  @override
+  String nMessagesFromNPeople(int messages, int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      messages,
+      locale: localeName,
+      other: '$messages messages',
+      one: '1 message',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    return '$_temp0 from $_temp1';
+  }
 }

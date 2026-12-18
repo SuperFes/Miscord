@@ -605,8 +605,10 @@ stream of messages, from section 7's Servers list.
       role, for rules, guides and FAQs; others see links
   - [ ] Later: pages end-to-end encrypted (as messages, or encrypted
         state once there's an MSC); a page's history; links to a page
-- [ ] **Server insights**: for admins, joins and leaves, who's active,
+- [x] **Server insights**: for admins, joins and leaves, who's active,
       busy channels and hours, from Synapse's admin API; counts only
+      (counted on the device from the history it can read instead: a
+      server's owner is rarely the homeserver's admin)
 - [ ] **Follow an announcement channel** into a channel of your own
       server: a bot reposts each announcement, with where it's from
 - [ ] Whatever trying 0.38 on real devices turns up: watch together,
@@ -2594,9 +2596,11 @@ the same thing. Within each group, the most wanted first.
       `com.miscord.doc_page` state event keyed by its ID, written by whoever
       may send state, moderators by default; the channel marked on the
       server's link with `com.miscord.docs`)
-- [ ] **Server insights** [B]: for admins, joins and leaves, who's
+- [x] **Server insights** [B]: for admins, joins and leaves, who's
       active, busy channels and hours (Discord's Server Insights), from
-      Synapse's admin API; counts only
+      Synapse's admin API; counts only (0.39: counted on the device over
+      30 days from the server's membership and its channels' history,
+      who and when only, up to 3,000 events a room)
 - [ ] Small games in voice channels, as widgets everyone in the call
       plays together (Discord's Activities): our own, chess and a drawing
       game first

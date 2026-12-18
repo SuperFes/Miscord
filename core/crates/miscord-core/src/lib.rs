@@ -132,6 +132,7 @@ mod tokens;
 pub mod checklists;
 pub mod docs;
 pub mod forum;
+pub mod insights;
 pub mod threads;
 pub mod timeline;
 pub mod unreads;

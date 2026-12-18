@@ -11,6 +11,7 @@ pub mod call_watch;
 pub mod checklists;
 pub mod docs;
 pub mod forum;
+pub mod insights;
 pub mod calls;
 pub mod camera;
 pub mod client;

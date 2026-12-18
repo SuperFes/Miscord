@@ -19,6 +19,7 @@ import 'api/docs.dart';
 import 'api/forum.dart';
 import 'api/history.dart';
 import 'api/identity.dart';
+import 'api/insights.dart';
 import 'api/net.dart';
 import 'api/pictures.dart';
 import 'api/scheduled.dart';
@@ -853,6 +854,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Channel dco_decode_channel(dynamic raw);
 
   @protected
+  ChannelActivity dco_decode_channel_activity(dynamic raw);
+
+  @protected
   ChannelBackground dco_decode_channel_background(dynamic raw);
 
   @protected
@@ -1168,6 +1172,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> dco_decode_list_channel(dynamic raw);
 
   @protected
+  List<ChannelActivity> dco_decode_list_channel_activity(dynamic raw);
+
+  @protected
   List<ChannelOverride> dco_decode_list_channel_override(dynamic raw);
 
   @protected
@@ -1341,6 +1348,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
   Uint64List dco_decode_list_prim_u_64_strict(dynamic raw);
@@ -1920,6 +1930,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerGuide dco_decode_server_guide(dynamic raw);
+
+  @protected
+  ServerInsights dco_decode_server_insights(dynamic raw);
 
   @protected
   ServerList dco_decode_server_list(dynamic raw);
@@ -2947,6 +2960,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Channel sse_decode_channel(SseDeserializer deserializer);
 
   @protected
+  ChannelActivity sse_decode_channel_activity(SseDeserializer deserializer);
+
+  @protected
   ChannelBackground sse_decode_channel_background(SseDeserializer deserializer);
 
   @protected
@@ -3278,6 +3294,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> sse_decode_list_channel(SseDeserializer deserializer);
 
   @protected
+  List<ChannelActivity> sse_decode_list_channel_activity(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChannelOverride> sse_decode_list_channel_override(
     SseDeserializer deserializer,
   );
@@ -3495,6 +3516,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint64List sse_decode_list_prim_u_64_strict(SseDeserializer deserializer);
@@ -4180,6 +4204,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerGuide sse_decode_server_guide(SseDeserializer deserializer);
+
+  @protected
+  ServerInsights sse_decode_server_insights(SseDeserializer deserializer);
 
   @protected
   ServerList sse_decode_server_list(SseDeserializer deserializer);
@@ -5448,6 +5475,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_channel(Channel self, SseSerializer serializer);
 
   @protected
+  void sse_encode_channel_activity(
+    ChannelActivity self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_channel_background(
     ChannelBackground self,
     SseSerializer serializer,
@@ -5859,6 +5892,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_channel(List<Channel> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_channel_activity(
+    List<ChannelActivity> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_channel_override(
     List<ChannelOverride> self,
     SseSerializer serializer,
@@ -6170,6 +6209,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_16_strict(
     Uint16List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
     SseSerializer serializer,
   );
 
@@ -7026,6 +7071,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_guide(ServerGuide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_insights(
+    ServerInsights self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_server_list(ServerList self, SseSerializer serializer);

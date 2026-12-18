@@ -16,6 +16,7 @@ import 'docs.dart';
 import 'forum.dart';
 import 'history.dart';
 import 'identity.dart';
+import 'insights.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -1202,6 +1203,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<ServerEvents> serverEvents({
     required String serverId,
     required bool all,
+  });
+
+  /// A server's insights over the last 30 days, hours in a time zone
+  /// `offset_minutes` east of UTC.
+  Future<ServerInsights> serverInsights({
+    required String serverId,
+    required int offsetMinutes,
   });
 
   /// A link anyone can join the server with; none when it's invite-only.

@@ -2136,6 +2136,59 @@ async fn presence_is_followed_and_chosen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn server_insights_count_joins_leaves_and_talk() {
+    use miscord_core::servers::{Access, ChannelKind};
+    use miscord_core::timeline::TimelineKind;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "counter").await;
+    let friend = register(&hs, "passerby").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    let hub = session.create_server("Busy Place", None, Access::Invite, false).await.unwrap();
+    let general = session.create_channel(&hub, None, "general", ChannelKind::Text, false).await.unwrap();
+    let quiet = session.create_channel(&hub, None, "quiet", ChannelKind::Text, false).await.unwrap();
+    session.invite_to_server(&hub, &[friend.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == hub)).await;
+    guest.accept_invite(&hub).await.unwrap();
+    wait_for(&guest, "the channels", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() >= 2)
+    })
+    .await;
+    wait_for(&session, "the channels", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() >= 2)
+    })
+    .await;
+
+    let mine = session.timeline(&general, TimelineKind::ServerChannel, None).await.unwrap();
+    let theirs = guest.timeline(&general, TimelineKind::ServerChannel, None).await.unwrap();
+    for text in ["hello", "anyone here?"] {
+        mine.send(&text.into(), None).await.unwrap();
+    }
+    theirs.send(&"hi!".into(), None).await.unwrap();
+    session.timeline(&quiet, TimelineKind::ServerChannel, None).await.unwrap().send(&"echo".into(), None).await.unwrap();
+    guest.leave_server(&hub).await.unwrap();
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let i = session.server_insights(&hub, 0).await.unwrap();
+        let busiest: Vec<_> = i.channels.iter().map(|c| (c.room_id.as_str(), c.messages, c.talkers)).collect();
+        if i.messages.iter().sum::<u32>() == 4 && i.leaves.iter().sum::<u32>() == 1 {
+            assert_eq!(busiest, [(general.as_str(), 3, 2), (quiet.as_str(), 1, 1)]);
+            // The owner and the guest joined; the guest left.
+            assert_eq!(i.joins.iter().sum::<u32>(), 2);
+            assert_eq!((i.talkers_week, i.talkers_month, i.members), (2, 2, 1));
+            assert_eq!(i.by_hour.iter().sum::<u32>(), 4);
+            assert!(!i.partial);
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the counts: {i:?}");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_docs_channels_pages_are_written_by_moderators_and_read_by_all() {
     use miscord_core::servers::{Access, ChannelKind};
     let hs = homeserver_or_skip!();

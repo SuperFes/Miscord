@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+
+import 'insights_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../channel_symbols.dart';
@@ -1429,6 +1432,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: onAuditLog,
+          ),
+          gap(),
+          ListTile(
+            key: const ValueKey('server-insights'),
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.insights_rounded, color: c.textMuted),
+            title: Text(context.l.serverInsights, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.whatsHappeningHereOver30Days, style: TextStyle(color: c.textMuted, fontSize: 12)),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => InsightsScreen(
+                  serverName: _saved?.name ?? '',
+                  load: (offset) => widget.client.serverInsights(serverId: widget.roomId, offsetMinutes: offset),
+                ),
+              ),
+            ),
           ),
         ],
         if (widget.onEmoji case final onEmoji?) ...[

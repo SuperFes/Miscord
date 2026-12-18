@@ -51,6 +51,8 @@ import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
 import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/insights.dart';
+import 'package:miscord/src/screens/insights_screen.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/pack_browser.dart';
@@ -2732,6 +2734,57 @@ void main() {
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
+
+  testWidgets('server insights', (tester) async {
+    tester.view.physicalSize = const Size(720, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final previous = clock;
+    clock = () => DateTime(2026, 12, 17, 15);
+    addTearDown(() => clock = previous);
+    // A month of a small gaming server: busier at weekends and evenings.
+    final messages = [for (var d = 0; d < 30; d++) 20 + (d * 7) % 23 + ((d + 3) % 7 < 2 ? 40 : 0)];
+    final hours = [for (var h = 0; h < 24; h++) h < 8 ? h ~/ 2 : (h < 17 ? 8 + h : 60 - (h - 21).abs() * 9)];
+    final insights = ServerInsights(
+      joins: Uint32List.fromList([
+        for (var d = 0; d < 30; d++)
+          d % 5 == 0
+              ? 3
+              : d % 3 == 0
+              ? 1
+              : 0,
+      ]),
+      leaves: Uint32List.fromList([
+        for (var d = 0; d < 30; d++)
+          d % 9 == 4
+              ? 2
+              : d % 11 == 0
+              ? 1
+              : 0,
+      ]),
+      messages: Uint32List.fromList(messages),
+      byHour: Uint32List.fromList(hours),
+      channels: const [
+        ChannelActivity(roomId: '!g', name: 'general', messages: 812, talkers: 23),
+        ChannelActivity(roomId: '!l', name: 'looking-for-group', messages: 344, talkers: 17),
+        ChannelActivity(roomId: '!c', name: 'clips', messages: 120, talkers: 9),
+        ChannelActivity(roomId: '!m', name: 'memes', messages: 61, talkers: 11),
+      ],
+      members: 48,
+      talkersWeek: 19,
+      talkersMonth: 31,
+      partial: false,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: InsightsScreen(serverName: 'Game Night', load: (_) async => insights),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/server_insights.png'));
+  });
 
   testWidgets('dragging a channel into place', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
