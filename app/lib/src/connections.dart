@@ -42,6 +42,16 @@ String linkedAccountSite(LinkedAccountKind kind) => switch (kind) {
   LinkedAccountKind.website => 'Website',
 };
 
+/// The kinds a role can be linked to: those whose site can be asked
+/// whether the account says it's theirs (not Twitch or YouTube).
+const linkedRoleKinds = [
+  LinkedAccountKind.github,
+  LinkedAccountKind.steam,
+  LinkedAccountKind.mastodon,
+  LinkedAccountKind.bluesky,
+  LinkedAccountKind.website,
+];
+
 IconData linkedAccountIcon(LinkedAccountKind kind) => switch (kind) {
   LinkedAccountKind.steam => Icons.sports_esports_rounded,
   LinkedAccountKind.twitch => Icons.live_tv_rounded,

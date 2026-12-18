@@ -4545,6 +4545,36 @@ abstract class L {
   /// **'Nothing planned yet'**
   String get nothingPlannedYet;
 
+  /// Heading in a role's settings
+  ///
+  /// In en, this message translates to:
+  /// **'Linked role'**
+  String get linkedRole;
+
+  /// Under the Linked role heading
+  ///
+  /// In en, this message translates to:
+  /// **'Give this role to whoever has a Connection of a kind on their profile that names their Matrix ID back, and take it when it stops. Your Miscord checks every few hours while it\'s open, asking each site as a profile\'s ✓ does; it gives and takes the role by itself, so it can\'t also be handed out by hand.'**
+  String get linkedRoleAbout;
+
+  /// Linked role choice: given by hand
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get linkedRoleNone;
+
+  /// Linked role choice
+  ///
+  /// In en, this message translates to:
+  /// **'A {site} that links back'**
+  String linkedRoleFor(String site);
+
+  /// Error from the core
+  ///
+  /// In en, this message translates to:
+  /// **'A role can\'t be linked to that kind of account.'**
+  String get coreNotALinkableKind;
+
   /// The member list's group at the top for members streaming now
   ///
   /// In en, this message translates to:

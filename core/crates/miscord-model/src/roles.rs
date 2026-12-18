@@ -101,6 +101,11 @@ pub struct Role {
     /// it would refuse to read.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub manage_events: bool,
+    /// A linked role: given to whoever has a Connection of this kind
+    /// (`github`, `steam`…) that names their Matrix ID back, and taken when
+    /// it stops; a keyholder's Miscord sees to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked: Option<String>,
 }
 
 /// Content of the `com.miscord.roles` state event.
@@ -190,6 +195,7 @@ impl RolesConfig {
             room: None,
             mentionable: false,
             manage_events: false,
+            linked: None,
         });
         roles.insert(0, everyone);
         roles
@@ -444,7 +450,7 @@ mod tests {
     use super::*;
 
     fn role(id: &str, position: u32, permissions: Permissions) -> Role {
-        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false, manage_events: false }
+        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false, manage_events: false, linked: None }
     }
 
     fn community() -> RolesConfig {

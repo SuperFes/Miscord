@@ -1556,6 +1556,19 @@ impl MiscordClient {
         Ok(OverrideWarning::from_warnings(warnings))
     }
 
+    /// Links a role to a kind of Connection, or unlinks it with `None`.
+    pub async fn set_role_linked(&self, server_id: String, role_id: String, linked: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_role_linked(&server_id, &role_id, linked.as_deref()).await }).await?)
+    }
+
+    /// Gives and takes linked roles in the servers whose roles we may change,
+    /// asking the members' sites; how many were given or taken.
+    pub async fn apply_linked_roles(&self) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.apply_linked_roles().await }).await?)
+    }
+
     /// Lets anyone `@mention` a role, or only those who may mention everyone.
     pub async fn set_role_mentionable(&self, server_id: String, role_id: String, mentionable: bool) -> anyhow::Result<()> {
         let session = self.session.clone();

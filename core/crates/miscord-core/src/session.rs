@@ -3432,6 +3432,82 @@ impl Session {
         Ok(())
     }
 
+    /// Links a role to a kind of Connection (`github`, `steam`…), or
+    /// unlinks it with `None`: see [`crate::linked_roles`].
+    pub async fn set_role_linked(&self, server_id: &str, role_id: &str, linked: Option<&str>) -> Result<()> {
+        if let Some(kind) = linked
+            && crate::linked_roles::kind(kind).is_none()
+        {
+            return Err(Error::Invalid("A role can't be linked to that kind of account.".into()));
+        }
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let role = config
+            .roles
+            .iter_mut()
+            .find(|r| r.id == role_id && r.id != crate::model::roles::EVERYONE)
+            .ok_or_else(|| Error::Invalid(format!("no role {role_id}")))?;
+        role.linked = linked.map(str::to_owned);
+        crate::roles::save(&server, &config).await?;
+        self.roles.set(server_id, config);
+        Ok(())
+    }
+
+    /// Gives each linked role to the members whose Connection of its kind
+    /// links back, and takes it from those whose doesn't, in every server
+    /// whose roles we may change. Returns how many were given or taken.
+    pub async fn apply_linked_roles(&self) -> Result<u32> {
+        /// Members asked about in a server, at most, each time.
+        const MEMBERS_MAX: usize = 1000;
+        let servers: Vec<String> = self.servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
+        let mut asked = crate::linked_roles::Asked::default();
+        let mut cards: HashMap<String, Option<crate::profiles::UserCard>> = HashMap::new();
+        let mut changed = 0;
+        for server_id in servers {
+            let Ok((config, true)) = self.server_roles(&server_id).await else { continue };
+            let linked: Vec<(String, crate::linked_accounts::Kind)> = config
+                .roles
+                .iter()
+                .filter_map(|r| Some((r.id.clone(), crate::linked_roles::kind(r.linked.as_deref()?)?)))
+                .collect();
+            if linked.is_empty() {
+                continue;
+            }
+            let server = self.joined_room(&server_id)?;
+            let members = server.members(matrix_sdk::RoomMemberships::JOIN).await?;
+            for (role_id, kind) in linked {
+                let mut verdicts = Vec::new();
+                for member in members.iter().take(MEMBERS_MAX) {
+                    let user = member.user_id().to_string();
+                    if !cards.contains_key(&user) {
+                        let card = crate::profiles::fetch(&self.client, member.user_id()).await.ok();
+                        cards.insert(user.clone(), card);
+                    }
+                    // A profile that couldn't be had says nothing either way.
+                    let Some(Some(card)) = cards.get(&user) else {
+                        verdicts.push((user, None));
+                        continue;
+                    };
+                    let mut checks = Vec::new();
+                    for link in card.links.iter().filter(|l| l.kind == kind) {
+                        checks.push(asked.check(link, &user).await);
+                    }
+                    verdicts.push((user, crate::linked_roles::verdict(&checks)));
+                }
+                let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+                let (give, take) = crate::linked_roles::changes(&config, &role_id, &verdicts);
+                if !give.is_empty() {
+                    self.set_role_members(&server_id, &role_id, &give, true).await?;
+                }
+                if !take.is_empty() {
+                    self.set_role_members(&server_id, &role_id, &take, false).await?;
+                }
+                changed += (give.len() + take.len()) as u32;
+            }
+        }
+        Ok(changed)
+    }
+
     /// Saves a server's roles and writes them into the power levels of its
     /// categories, the channels we're in and its role rooms.
     async fn store_roles(&self, server_id: &str, config: &crate::model::roles::RolesConfig) -> Result<()> {
@@ -3503,6 +3579,7 @@ impl Session {
                     room: None,
                     mentionable: false,
                     manage_events,
+                    linked: None,
                 });
                 EVERYONE.to_owned()
             }
@@ -3522,6 +3599,7 @@ impl Session {
                     room: Some(id.clone()),
                     mentionable: false,
                     manage_events,
+                    linked: None,
                 });
                 id
             }

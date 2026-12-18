@@ -3534,6 +3534,16 @@
   "@nothingPlannedYet": {
     "description": "In lib/src/widgets/server_events.dart."
   },
+  "linkedRole": "Linked role",
+  "@linkedRole": {"description": "Heading in a role's settings"},
+  "linkedRoleAbout": "Give this role to whoever has a Connection of a kind on their profile that names their Matrix ID back, and take it when it stops. Your Miscord checks every few hours while it's open, asking each site as a profile's ✓ does; it gives and takes the role by itself, so it can't also be handed out by hand.",
+  "@linkedRoleAbout": {"description": "Under the Linked role heading"},
+  "linkedRoleNone": "Not linked",
+  "@linkedRoleNone": {"description": "Linked role choice: given by hand"},
+  "linkedRoleFor": "A {site} that links back",
+  "@linkedRoleFor": {"description": "Linked role choice", "placeholders": {"site": {"type": "String"}}},
+  "coreNotALinkableKind": "A role can't be linked to that kind of account.",
+  "@coreNotALinkableKind": {"description": "Error from the core"},
   "membersLive": "Live",
   "@membersLive": {
     "description": "The member list's group at the top for members streaming now"

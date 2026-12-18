@@ -1572,6 +1572,9 @@ pub struct ServerRole {
     pub everyone: bool,
     /// Anyone may `@mention` it.
     pub mentionable: bool,
+    /// The kind of Connection it's given for (`github`, `steam`…), when it's
+    /// a linked role.
+    pub linked: Option<String>,
 }
 
 /// A server's roles, most senior first and `@everyone` last.
@@ -1592,6 +1595,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             members: config.holders(&r.id),
             everyone: false,
             mentionable: r.mentionable,
+            linked: r.linked.clone(),
         };
         let role = |r: &roles::Role| {
             let mut out = role(r);
@@ -1610,6 +1614,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             members: Vec::new(),
             everyone: true,
             mentionable: false,
+            linked: None,
         });
         Self { roles: list, can_manage }
     }

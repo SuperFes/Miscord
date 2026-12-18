@@ -11891,3 +11891,38 @@ async fn how_live_a_screen_is() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// A linked role is set by those who may change roles, only to a kind a
+/// site can be asked about, and the sweep takes it from someone with no
+/// such Connection (no site is asked for them).
+#[tokio::test(flavor = "multi_thread")]
+async fn linked_roles_are_taken_without_a_connection() {
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "linkhost").await;
+    let friend = register(&hs, "linkguest").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let guest_id = friend.user_id().unwrap().to_string();
+    let server_id = session.create_server("Devs", None, Access::Invite, false).await.unwrap();
+    session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    guest.accept_invite(&server_id).await.unwrap();
+
+    let dev = session.save_role(&server_id, None, "Developer", None, Permissions::everyone_default(), false).await.unwrap();
+    assert!(session.set_role_linked(&server_id, &dev, Some("twitch")).await.is_err(), "Twitch can't be asked");
+    assert!(guest.set_role_linked(&server_id, &dev, Some("github")).await.is_err(), "not theirs to change");
+    session.set_role_linked(&server_id, &dev, Some("github")).await.unwrap();
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert_eq!(config.role(&dev).unwrap().linked.as_deref(), Some("github"));
+
+    session.set_role_members(&server_id, &dev, std::slice::from_ref(&guest_id), true).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    // The guest can't sweep a server whose roles they can't change.
+    assert_eq!(guest.apply_linked_roles().await.unwrap(), 0);
+    assert_eq!(session.apply_linked_roles().await.unwrap(), 1, "taken from the guest, who has no GitHub");
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert!(!config.has_role(&guest_id, &dev));
+    assert_eq!(session.apply_linked_roles().await.unwrap(), 0, "nothing left to do");
+}

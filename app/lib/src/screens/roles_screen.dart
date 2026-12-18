@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../connections.dart' show linkedAccountIcon, linkedAccountSite, linkedRoleKinds;
 import '../media.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -355,6 +356,7 @@ class _RoleEditorState extends State<RoleEditor> {
   final _colorText = TextEditingController();
   String? _color;
   bool _mentionable = false;
+  String? _linked;
   late Set<Permission> _permissions;
   bool _saving = false;
 
@@ -396,6 +398,7 @@ class _RoleEditorState extends State<RoleEditor> {
     _color = _saved.color;
     _colorText.text = _color ?? '';
     _mentionable = _saved.mentionable;
+    _linked = _saved.linked;
     _permissions = _saved.permissions.toSet();
   }
 
@@ -407,6 +410,7 @@ class _RoleEditorState extends State<RoleEditor> {
       (!_everyone && _nameValue.isNotEmpty && _nameValue != _saved.name) ||
       (!_everyone && _color != _saved.color) ||
       (!_everyone && _mentionable != _saved.mentionable) ||
+      (!_everyone && _linked != _saved.linked) ||
       !_samePermissions;
   bool get _samePermissions =>
       _permissions.length == _saved.permissions.length && _permissions.containsAll(_saved.permissions);
@@ -429,6 +433,9 @@ class _RoleEditorState extends State<RoleEditor> {
       if (!_everyone && _mentionable != _saved.mentionable) {
         await widget.client.setRoleMentionable(serverId: widget.serverId, roleId: _saved.id, mentionable: _mentionable);
       }
+      if (!_everyone && _linked != _saved.linked) {
+        await widget.client.setRoleLinked(serverId: widget.serverId, roleId: _saved.id, linked: _linked);
+      }
       if (!mounted) return;
       setState(() {
         _saved = ServerRole(
@@ -439,6 +446,7 @@ class _RoleEditorState extends State<RoleEditor> {
           members: _saved.members,
           everyone: _everyone,
           mentionable: _mentionable,
+          linked: _everyone ? null : _linked,
         );
         _reset();
       });
@@ -471,6 +479,7 @@ class _RoleEditorState extends State<RoleEditor> {
     members: members,
     everyone: r.everyone,
     mentionable: r.mentionable,
+    linked: r.linked,
   );
 
   Future<void> _addMembers() async {
@@ -558,6 +567,30 @@ class _RoleEditorState extends State<RoleEditor> {
                         subtitle: context.l.mentioningItNotifiesEveryoneWhoHas,
                         value: _mentionable,
                         onChanged: edit ? (on) => setState(() => _mentionable = on) : null,
+                      ),
+                      const SizedBox(height: 20),
+                      FieldLabel(context.l.linkedRole),
+                      Text(context.l.linkedRoleAbout, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                      const SizedBox(height: 8),
+                      DropdownButton<String?>(
+                        key: const ValueKey('role-linked'),
+                        value: _linked,
+                        onChanged: edit ? (kind) => setState(() => _linked = kind) : null,
+                        items: [
+                          DropdownMenuItem(value: null, child: Text(context.l.linkedRoleNone)),
+                          for (final kind in linkedRoleKinds)
+                            DropdownMenuItem(
+                              value: kind.name,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(linkedAccountIcon(kind), size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(context.l.linkedRoleFor(linkedAccountSite(kind))),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 28),
                     ],

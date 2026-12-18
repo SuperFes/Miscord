@@ -3473,6 +3473,10 @@ class ServerRole {
   /// Anyone may `@mention` it.
   final bool mentionable;
 
+  /// The kind of Connection it's given for (`github`, `steam`…), when it's
+  /// a linked role.
+  final String? linked;
+
   const ServerRole({
     required this.id,
     required this.name,
@@ -3481,6 +3485,7 @@ class ServerRole {
     required this.members,
     required this.everyone,
     required this.mentionable,
+    this.linked,
   });
 
   @override
@@ -3491,7 +3496,8 @@ class ServerRole {
       permissions.hashCode ^
       members.hashCode ^
       everyone.hashCode ^
-      mentionable.hashCode;
+      mentionable.hashCode ^
+      linked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3504,7 +3510,8 @@ class ServerRole {
           permissions == other.permissions &&
           members == other.members &&
           everyone == other.everyone &&
-          mentionable == other.mentionable;
+          mentionable == other.mentionable &&
+          linked == other.linked;
 }
 
 /// A server's roles, most senior first and `@everyone` last.

@@ -677,6 +677,7 @@ mod tests {
             room: Some(room.into()),
             mentionable: false,
             manage_events: false,
+            linked: None,
         }
     }
 

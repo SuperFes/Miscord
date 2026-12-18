@@ -28,6 +28,7 @@ const Map<String, String Function(L)> coreErrors = {
   "The Workflows bot isn't at a safe address.": _coreWorkflowsBotUnsafe,
   "Only those who can change the server's workflows can give it keys.": _coreOnlyAdminsGiveKeys,
   "That isn't one of the timers.": _coreNotATimer,
+  "A role can't be linked to that kind of account.": _coreNotALinkableKind,
   'A tag needs a name.': _coreATagNeedsAName,
   'A post needs a title.': _coreAPostNeedsATitle,
   "This channel isn't a forum.": _coreThisChannelIsntAForum,
@@ -236,6 +237,7 @@ String _coreNoWorkflowsBotForKeys(L l) => l.coreNoWorkflowsBotForKeys;
 String _coreWorkflowsBotUnsafe(L l) => l.coreWorkflowsBotUnsafe;
 String _coreOnlyAdminsGiveKeys(L l) => l.coreOnlyAdminsGiveKeys;
 String _coreNotATimer(L l) => l.coreNotATimer;
+String _coreNotALinkableKind(L l) => l.coreNotALinkableKind;
 String _coreAPageNeedsATitle(L l) => l.coreAPageNeedsATitle;
 String _coreThatPageIsTooLong(L l) => l.coreThatPageIsTooLong;
 String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPages;

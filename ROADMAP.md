@@ -593,7 +593,7 @@ Picked with the user on 2026-12-18:
       each site's official embed, a Settings → Privacy switch per site
       (the device asks the site). The players were already there (0.22 on);
       0.42 adds the switch per site
-- [ ] **Linked roles**: a server gives a role to whoever has a ✓
+- [x] **Linked roles**: a server gives a role to whoever has a ✓
       Connection of a kind (a Twitch that links back → Streamer)
 - [x] **Live members to the top of the member list** while they stream
       (the rest of section 7's live entry)

@@ -256,6 +256,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool accept,
   });
 
+  /// Gives and takes linked roles in the servers whose roles we may change,
+  /// asking the members' sites; how many were given or taken.
+  Future<int> applyLinkedRoles();
+
   /// Drags a channel or category within its server: into `category` (the
   /// server itself when `None`), just before `before`, or last.
   Future<void> arrange({
@@ -1562,6 +1566,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String pushkey,
     required String gatewayUrl,
     required String deviceName,
+  });
+
+  /// Links a role to a kind of Connection, or unlinks it with `None`.
+  Future<void> setRoleLinked({
+    required String serverId,
+    required String roleId,
+    String? linked,
   });
 
   /// Gives people a role, or takes it away.

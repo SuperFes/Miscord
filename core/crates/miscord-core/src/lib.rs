@@ -137,6 +137,7 @@ mod tokens;
 pub mod checklists;
 pub mod lfg;
 pub mod linked_accounts;
+pub mod linked_roles;
 pub mod game_servers;
 pub mod disappearing;
 pub mod docs;

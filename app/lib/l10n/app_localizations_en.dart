@@ -2625,6 +2625,25 @@ class LEn extends L {
   String get nothingPlannedYet => 'Nothing planned yet';
 
   @override
+  String get linkedRole => 'Linked role';
+
+  @override
+  String get linkedRoleAbout =>
+      'Give this role to whoever has a Connection of a kind on their profile that names their Matrix ID back, and take it when it stops. Your Miscord checks every few hours while it\'s open, asking each site as a profile\'s ✓ does; it gives and takes the role by itself, so it can\'t also be handed out by hand.';
+
+  @override
+  String get linkedRoleNone => 'Not linked';
+
+  @override
+  String linkedRoleFor(String site) {
+    return 'A $site that links back';
+  }
+
+  @override
+  String get coreNotALinkableKind =>
+      'A role can\'t be linked to that kind of account.';
+
+  @override
   String get membersLive => 'Live';
 
   @override

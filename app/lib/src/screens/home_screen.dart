@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../connections.dart' show linkChecksEnabled;
 import '../disappearing.dart';
 import '../blocking.dart';
 import '../vip.dart';
@@ -563,6 +564,9 @@ class _HomeScreenState extends State<HomeScreen> {
     RoomWindows.instance.opener = _openInWindow;
     _meetings.start();
     _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
+    // Linked roles: a few minutes in (once the servers are known), then every few hours.
+    _linkedRolesSoon = Timer(const Duration(minutes: 3), _applyLinkedRoles);
+    _linkedRolesTick = Timer.periodic(const Duration(hours: 4), (_) => _applyLinkedRoles());
     EmojiGlyph.warmUp();
     loadSkinTone();
     // Future.sync: a client that can't say (throwing at once) just can't.
@@ -1241,6 +1245,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Checks the open server's Events row each minute.
   Timer? _upcomingTick;
+  Timer? _linkedRolesSoon;
+  Timer? _linkedRolesTick;
+
+  /// Gives and takes the linked roles of servers whose roles we may change,
+  /// unless checking Connections is turned off (it asks their sites).
+  Future<void> _applyLinkedRoles() async {
+    if (!linkChecksEnabled.value) return;
+    try {
+      final changed = await widget.client.applyLinkedRoles();
+      if (changed > 0) debugPrint('linked roles: $changed given or taken');
+    } catch (e) {
+      debugPrint('linked roles: $e');
+    }
+  }
 
   /// What the open server's Events row last showed.
   ({int count, bool live})? _upcomingShown;
@@ -1625,6 +1643,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (RoomWindows.instance.opener == _openInWindow) RoomWindows.instance.opener = null;
     _meetings.stop();
     _upcomingTick?.cancel();
+    _linkedRolesSoon?.cancel();
+    _linkedRolesTick?.cancel();
     _folders?.dispose();
     _chatFolders?.dispose();
     _homeFocus.dispose();
