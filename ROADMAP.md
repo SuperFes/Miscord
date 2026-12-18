@@ -580,6 +580,30 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
+## Next: 0.40, the outside world, brought in
+
+Picked on 2026-12-18, 0.39's release day (the user: "Looks like a fine
+list"). What happens outside Miscord, posted where people talk:
+
+- [x] A green speaker on a server in the list while someone's in its
+      calls (a tester's ask) (1468b33)
+- [x] Pause notifications → Pick a time… opening its picker (daa4a67)
+- [ ] **Webhooks**: "Create webhook" in a channel's settings, as on
+      Discord, through the box's hookshot; the URL shown to whoever made
+      it, the channel's webhooks listed, renamed, removed
+- [ ] **Feed channels**: a channel follows an RSS/Atom feed, a repo's
+      releases or a status page (hookshot's feeds), set up from the
+      channel's settings, entries as cards
+- [ ] **Game server status**: the Workflows bot asks Minecraft and
+      Steam (A2S) servers, a pinned card kept up to date: up or down,
+      players, map, a copy-connect button
+- [ ] **Twitch/YouTube live alerts**: a post when a chosen channel goes
+      live; members who stream show "Live" by their name
+- [ ] **Looking for group**: a post with a game, slots and a time; "Join
+      (2/5)", full when full, a ping for everyone in it when it's time,
+      gone by itself after
+- [ ] Whatever trying 0.38 and 0.39 on real devices turns up
+
 ## 0.39, servers people live in (tagged 2026-12-18)
 
 Picked on 2026-12-17, 0.38's release day (the user: "your list looks like
