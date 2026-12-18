@@ -580,6 +580,30 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
+## Next: 0.42, media and moments
+
+Picked with the user on 2026-12-18:
+
+- [ ] **Disappearing and view-once media** (section 7): a timer per
+      channel after which messages go, or a picture or video that opens
+      once, in MSC2228's and MSC4425's fields; said plainly that another
+      app may keep a copy
+- [ ] **Media that plays in place** (section 7): YouTube, Twitch clips,
+      Spotify, SoundCloud and Vimeo links play in the message through
+      each site's official embed, a Settings → Privacy switch per site
+      (the device asks the site)
+- [ ] **Linked roles**: a server gives a role to whoever has a ✓
+      Connection of a kind (a Twitch that links back → Streamer)
+- [ ] **Live members to the top of the member list** while they stream
+      (the rest of section 7's live entry)
+- [ ] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
+      now), with how long media is kept
+- [ ] Whatever trying 0.38–0.41 on real devices turns up
+
+Held back: live location (map tiles: hosted, or every viewer sent to a
+tile server), repo channels (a release of their own), channels in their
+own windows on Windows and X11 (needs a real Windows).
+
 ## 0.41, game night and its streams (tagged 2026-12-18)
 
 Carried over from 0.40 on 2026-12-18 (the user chose to release 0.40
@@ -624,8 +648,6 @@ without them):
       never get one
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
 
-Next time (0.42, the user, 2026-12-18): **disappearing and view-once
-media** (section 7).
 
 ## 0.40, the outside world, brought in (tagged 2026-12-18)
 
