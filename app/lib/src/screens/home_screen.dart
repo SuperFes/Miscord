@@ -140,6 +140,7 @@ class _OpenRoom {
     required this.kind,
     this.voice = false,
     this.forum = false,
+    this.docs = false,
     this.topic,
     this.serverId,
     this.direct = false,
@@ -194,6 +195,9 @@ class _OpenRoom {
 
   /// A forum channel: its board, not its messages.
   final bool forum;
+
+  /// A docs channel: its pages, not its messages.
+  final bool docs;
   final String? topic;
   final String? serverId;
   final bool direct;
@@ -2593,6 +2597,7 @@ class _HomeScreenState extends State<HomeScreen> {
             kind: s.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
             voice: ch.kind == ChannelKind.voice,
             forum: ch.kind == ChannelKind.forum,
+            docs: ch.kind == ChannelKind.docs,
             topic: ch.topic,
             serverId: s.spaceId,
           );
@@ -2706,6 +2711,7 @@ class _HomeScreenState extends State<HomeScreen> {
         kind: _server?.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
         voice: ch.kind == ChannelKind.voice,
         forum: ch.kind == ChannelKind.forum,
+        docs: ch.kind == ChannelKind.docs,
         topic: ch.topic,
         serverId: _serverId,
       ),
@@ -3735,6 +3741,7 @@ class _Conversation extends StatelessWidget {
       serverId: room.serverId,
       voice: room.voice,
       forum: room.forum,
+      docs: room.docs,
       kind: room.kind,
       resolveRoom: resolveRoom,
       channels: channels,

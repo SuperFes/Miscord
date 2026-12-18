@@ -52,5 +52,6 @@ IconData channelGlyph(ChannelKind kind, String? symbol) =>
     switch (kind) {
       ChannelKind.voice => Icons.volume_up_rounded,
       ChannelKind.forum => Icons.forum_outlined,
+      ChannelKind.docs => Icons.description_outlined,
       ChannelKind.text => Icons.tag_rounded,
     };

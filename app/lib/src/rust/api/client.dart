@@ -12,6 +12,7 @@ import 'call_ink.dart';
 import 'call_watch.dart';
 import 'calls.dart';
 import 'checklists.dart';
+import 'docs.dart';
 import 'forum.dart';
 import 'history.dart';
 import 'identity.dart';
@@ -492,6 +493,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String channelId,
   });
 
+  Future<void> deleteDocPage({required String roomId, required String id});
+
   Future<void> deleteRole({required String serverId, required String roleId});
 
   /// Deletes a server we own: everyone we outrank is taken out of it and
@@ -535,6 +538,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stops telling us about `device_id`.
   void dismissNewSession({required String deviceId});
+
+  /// A docs channel's pages, in their order.
+  Future<List<DocPage>> docPages({required String roomId});
 
   /// Downloads a whole attachment, decrypted, to `path`, reporting how far
   /// it's got; the stream ends once it's written, or with the error.
@@ -782,6 +788,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Flag a room unread by hand, on every device, till it's read again.
   Future<void> markUnread({required String roomId});
 
+  /// Whether we may write a docs channel's pages.
+  Future<bool> mayEditDocs({required String roomId});
+
   /// Whether we may show what we're playing in the server.
   Future<bool> mayShowActivityIn({required String serverId});
 
@@ -991,6 +1000,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Bring a closed DM back to the list, on opening it.
   Future<void> reopenDm({required String roomId});
 
+  /// Puts a docs channel's pages in this order.
+  Future<void> reorderDocPages({
+    required String roomId,
+    required List<String> ids,
+  });
+
   /// Puts a server's roles in order, most senior first.
   Future<void> reorderRoles({
     required String serverId,
@@ -1056,6 +1071,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> saveAttachment({
     required String sourceJson,
     required String path,
+  });
+
+  /// Saves a page, `id` `None` for a new one; returns its ID.
+  Future<String> saveDocPage({
+    required String roomId,
+    String? id,
+    required String title,
+    required String body,
   });
 
   /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
@@ -1787,6 +1810,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Checklists as they're ticked, to ask [`Self::checklist_ticks`] again.
   Stream<ChecklistTicked> watchChecklistsTicked();
+
+  /// Docs channels as their pages change, by room ID, to ask
+  /// [`Self::doc_pages`] again.
+  Stream<String> watchDocsChanged();
 
   /// Stream the new accounts asking back into our direct messages: now,
   /// then every change.

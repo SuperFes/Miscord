@@ -14003,5 +14003,107 @@
   "aFewWordsTheyPutBesideTheir": "A few words they put beside their name in the server",
   "@aFewWordsTheyPutBesideTheir": {
     "description": "About the message header's label piece. In lib/src/screens/message_header_screen.dart."
+  },
+  "docs": "Docs",
+  "@docs": {
+    "description": "A kind of channel, in Create channel. In lib/src/widgets/server_setup.dart."
+  },
+  "pagesInMarkdownForRulesGuides": "Pages in Markdown for rules, guides and FAQs",
+  "@pagesInMarkdownForRulesGuides": {
+    "description": "About docs channels, in Create channel. In lib/src/widgets/server_setup.dart."
+  },
+  "couldntSaveThePage": "Couldn't save the page: {errorText}",
+  "@couldntSaveThePage": {
+    "description": "In lib/src/timeline/docs.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "deletePage": "Delete “{title}”?",
+  "@deletePage": {
+    "description": "In lib/src/timeline/docs.dart.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "everyoneHereLosesThisPage": "Everyone here loses this page. It can't be brought back.",
+  "@everyoneHereLosesThisPage": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "deletePageAction": "Delete",
+  "@deletePageAction": {
+    "description": "The button that deletes a page. In lib/src/timeline/docs.dart."
+  },
+  "couldntLoadThePages": "Couldn't load the pages.",
+  "@couldntLoadThePages": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "pages": "Pages",
+  "@pages": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "newPage": "New page",
+  "@newPage": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "noPagesYet": "No pages yet.",
+  "@noPagesYet": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "noPagesYetWriteTheFirst": "No pages yet. Write the first with +.",
+  "@noPagesYetWriteTheFirst": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "deletePage2": "Delete page",
+  "@deletePage2": {
+    "description": "In a page's menu. In lib/src/timeline/docs.dart."
+  },
+  "editedByXAgo": "Edited by {name} · {when}",
+  "@editedByXAgo": {
+    "description": "Under a page's title; {when} is how long ago. In lib/src/timeline/docs.dart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "pageTitle": "Page title",
+  "@pageTitle": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "write": "Write",
+  "@write": {
+    "description": "The editor's writing tab. In lib/src/timeline/docs.dart."
+  },
+  "previewTab": "Preview",
+  "@previewTab": {
+    "description": "The editor's preview tab. In lib/src/timeline/docs.dart."
+  },
+  "writeInMarkdown": "Write in Markdown: # headings, **bold**, - lists, [links](https://…)",
+  "@writeInMarkdown": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "pagesArentEndToEndEncrypted": "Pages aren't end-to-end encrypted, like a channel's name and topic.",
+  "@pagesArentEndToEndEncrypted": {
+    "description": "In lib/src/timeline/docs.dart."
+  },
+  "coreAPageNeedsATitle": "A page needs a title.",
+  "@coreAPageNeedsATitle": {
+    "description": "A message from the core: docs channels (core/crates/miscord-core/src/docs.rs)."
+  },
+  "coreThatPageIsTooLong": "That page is too long.",
+  "@coreThatPageIsTooLong": {
+    "description": "A message from the core: docs channels (core/crates/miscord-core/src/docs.rs)."
+  },
+  "coreYouCantEditThisChannelsPages": "You can't edit this channel's pages.",
+  "@coreYouCantEditThisChannelsPages": {
+    "description": "A message from the core: docs channels (core/crates/miscord-core/src/docs.rs)."
   }
 }

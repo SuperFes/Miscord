@@ -9,6 +9,7 @@ pub mod away;
 pub mod call_ink;
 pub mod call_watch;
 pub mod checklists;
+pub mod docs;
 pub mod forum;
 pub mod calls;
 pub mod camera;

@@ -2136,6 +2136,63 @@ async fn presence_is_followed_and_chosen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_docs_channels_pages_are_written_by_moderators_and_read_by_all() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "librarian").await;
+    let friend = register(&hs, "reader").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    let hub = session.create_server("Guild Hall", None, Access::Invite, false).await.unwrap();
+    let docs = session.create_channel(&hub, None, "handbook", ChannelKind::Docs, false).await.unwrap();
+    assert!(session.may_edit_docs(&docs).await.unwrap());
+    let rules = session.save_doc_page(&docs, None, "Server rules", "1. Be kind").await.unwrap();
+    let faq = session.save_doc_page(&docs, None, "FAQ", "**Q:** When?").await.unwrap();
+    assert_eq!((rules.as_str(), faq.as_str()), ("server-rules", "faq"));
+
+    session.invite_to_server(&hub, &[friend.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == hub)).await;
+    guest.accept_invite(&hub).await.unwrap();
+    wait_for(&guest, "the docs channel, as one", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().any(|c| c.room_id == docs && c.joined && c.docs))
+    })
+    .await;
+    let pages = guest.doc_pages(&docs).await.unwrap();
+    assert_eq!(
+        pages.iter().map(|p| (p.title.as_str(), p.body.as_str())).collect::<Vec<_>>(),
+        [("Server rules", "1. Be kind"), ("FAQ", "**Q:** When?")]
+    );
+    assert_eq!(pages[0].edited_by, owner.user_id().unwrap().as_str());
+
+    // Readers read.
+    assert!(!guest.may_edit_docs(&docs).await.unwrap());
+    assert!(guest.save_doc_page(&docs, Some(&rules), "Rules", "anything goes").await.is_err());
+
+    // Changes reach them as they happen.
+    let mut changed = guest.docs_changed();
+    session.save_doc_page(&docs, Some(&rules), "Server rules", "1. Be kind\n2. No spam").await.unwrap();
+    session.reorder_doc_pages(&docs, &[faq.clone(), rules.clone()]).await.unwrap();
+    session.delete_doc_page(&docs, &faq).await.unwrap();
+    let heard = tokio::time::timeout(WAIT, async {
+        while changed.recv().await.ok().as_deref() != Some(docs.as_str()) {}
+    })
+    .await;
+    assert!(heard.is_ok(), "the change wasn't heard");
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let pages = guest.doc_pages(&docs).await.unwrap();
+        if pages.len() == 1 {
+            assert_eq!((pages[0].id.as_str(), pages[0].body.as_str()), (rules.as_str(), "1. Be kind\n2. No spam"));
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the FAQ to go: {pages:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_forums_posts_are_threads_with_their_titles_and_tags() {
     use miscord_core::forum::{Forum, Tag};
     use miscord_core::servers::{Access, ChannelKind};

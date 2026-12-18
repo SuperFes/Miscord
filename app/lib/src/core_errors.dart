@@ -9,6 +9,9 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'A page needs a title.': _coreAPageNeedsATitle,
+  'That page is too long.': _coreThatPageIsTooLong,
+  "You can't edit this channel's pages.": _coreYouCantEditThisChannelsPages,
   'A checklist needs a title.': _coreAChecklistNeedsATitle,
   'A checklist needs an item.': _coreAChecklistNeedsAnItem,
   "That message isn't a checklist.": _coreThatMessageIsntAChecklist,
@@ -197,3 +200,6 @@ String _coreAChecklistNeedsATitle(L l) => l.coreAChecklistNeedsATitle;
 String _coreAChecklistNeedsAnItem(L l) => l.coreAChecklistNeedsAnItem;
 String _coreThatMessageIsntAChecklist(L l) => l.coreThatMessageIsntAChecklist;
 String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisChecklistCanTickIt;
+String _coreAPageNeedsATitle(L l) => l.coreAPageNeedsATitle;
+String _coreThatPageIsTooLong(L l) => l.coreThatPageIsTooLong;
+String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPages;

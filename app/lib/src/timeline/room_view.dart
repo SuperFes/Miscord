@@ -38,6 +38,7 @@ import 'effects.dart';
 import 'room_activity.dart';
 import 'timeline_controller.dart';
 import '../rust/api/forum.dart' show ForumTag;
+import 'docs.dart';
 import 'forum.dart';
 import 'uploads.dart';
 import '../errors.dart';
@@ -56,6 +57,7 @@ class RoomView extends StatefulWidget {
     required this.name,
     required this.voice,
     this.forum = false,
+    this.docs = false,
     required this.kind,
     required this.resolveRoom,
     this.topic,
@@ -92,6 +94,9 @@ class RoomView extends StatefulWidget {
   /// A forum, as the channel list knows it: its board shows at once, and
   /// the room's own state says from then on.
   final bool forum;
+
+  /// A docs channel: its pages, not its messages.
+  final bool docs;
   final TimelineKind kind;
 
   /// The server this room belongs to, whose roles name the member groups.
@@ -1115,7 +1120,9 @@ class _RoomViewState extends State<RoomView> {
                   icon: widget._activity
                       ? Icons.notifications_none_rounded
                       : channelSymbol(_symbol)?.icon ??
-                            (_forumTags != null
+                            (widget.docs
+                                ? Icons.description_outlined
+                                : _forumTags != null
                                 ? Icons.forum_outlined
                                 : widget.voice
                                 ? Icons.volume_up_rounded
@@ -1193,6 +1200,13 @@ class _RoomViewState extends State<RoomView> {
                                             onAgree: _agreeAdults,
                                             onBack: widget.onBack,
                                           ),
+                                  (_, _) when widget.docs => DocsView(
+                                    key: ValueKey(('docs', widget.roomId)),
+                                    backend: RustDocsBackend(widget.client),
+                                    roomId: widget.roomId,
+                                    nameOf: (id) => _memberOf(id)?.name ?? id,
+                                    onError: _toast,
+                                  ),
                                   (_, _) when _forumTags != null => ForumBoard(
                                     key: ValueKey(('forum', widget.roomId)),
                                     backend: RustForumBackend(widget.client),
@@ -1293,7 +1307,11 @@ class _RoomViewState extends State<RoomView> {
                                   joined: _upgrade!.successorJoined,
                                   go: _goToNewVersion,
                                 ),
-                              if (controller != null && !widget._activity && !_gated && _forumTags == null) ...[
+                              if (controller != null &&
+                                  !widget._activity &&
+                                  !_gated &&
+                                  _forumTags == null &&
+                                  !widget.docs) ...[
                                 IdentityWarnings(
                                   key: ValueKey('identity-${widget.roomId}'),
                                   client: widget.client,

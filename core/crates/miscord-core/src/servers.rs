@@ -38,6 +38,8 @@ pub enum ChannelKind {
     Voice,
     /// A text channel of posts, each a thread; see [`crate::forum`].
     Forum,
+    /// A channel of pages; see [`crate::docs`].
+    Docs,
 }
 
 /// Who can join a new server.
@@ -275,10 +277,11 @@ pub async fn create_channel(
         );
     }
     let room = client.create_room(request).await?;
-    if kind == ChannelKind::Forum {
-        return add_forum_child(client, parent, room).await;
+    match kind {
+        ChannelKind::Forum => add_marked_child(client, parent, room, FORUM_FIELD).await,
+        ChannelKind::Docs => add_marked_child(client, parent, room, DOCS_FIELD).await,
+        _ => add_child(client, parent, room).await,
     }
-    add_child(client, parent, room).await
 }
 
 /// A new category in `server`, private when `private`.
@@ -365,9 +368,11 @@ async fn link(parent: &Room, child: &RoomId, via: Vec<OwnedServerName>) -> Resul
     Ok(())
 }
 
-/// A new forum's link, marked as one ([`FORUM_FIELD`]).
-async fn add_forum_child(client: &Client, parent: &Room, child: Room) -> Result<Room> {
-    let content = serde_json::json!({ "via": [own_server(client)?], "suggested": true, FORUM_FIELD: true });
+/// A new forum's or docs channel's link, marked as one by `field`
+/// ([`FORUM_FIELD`], [`DOCS_FIELD`]).
+async fn add_marked_child(client: &Client, parent: &Room, child: Room, field: &str) -> Result<Room> {
+    let mut content = serde_json::json!({ "via": [own_server(client)?], "suggested": true });
+    content[field] = true.into();
     parent.send_state_event_raw("m.space.child", child.room_id().as_str(), content).await?;
     Ok(child)
 }
@@ -382,6 +387,9 @@ pub const NSFW_FIELD: &str = "com.miscord.nsfw";
 /// Where a child link marks its channel a forum, so it's listed as one
 /// before its own state's synced (sliding sync doesn't bring ours).
 pub const FORUM_FIELD: &str = "com.miscord.forum";
+
+/// Where a child link marks its channel a docs channel ([`crate::docs`]).
+pub const DOCS_FIELD: &str = "com.miscord.docs";
 
 /// `name` as a symbol's name: a short word of lowercase letters, digits
 /// and `_`. Which ones are drawn is up to the app; others show as `#`.
@@ -410,6 +418,9 @@ fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>
     }
     if link.forum {
         content[FORUM_FIELD] = true.into();
+    }
+    if link.docs {
+        content[DOCS_FIELD] = true.into();
     }
     content
 }

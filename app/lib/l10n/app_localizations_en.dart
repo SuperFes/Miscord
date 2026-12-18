@@ -10544,4 +10544,78 @@ class LEn extends L {
   @override
   String get aFewWordsTheyPutBesideTheir =>
       'A few words they put beside their name in the server';
+
+  @override
+  String get docs => 'Docs';
+
+  @override
+  String get pagesInMarkdownForRulesGuides =>
+      'Pages in Markdown for rules, guides and FAQs';
+
+  @override
+  String couldntSaveThePage(Object errorText) {
+    return 'Couldn\'t save the page: $errorText';
+  }
+
+  @override
+  String deletePage(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String get everyoneHereLosesThisPage =>
+      'Everyone here loses this page. It can\'t be brought back.';
+
+  @override
+  String get deletePageAction => 'Delete';
+
+  @override
+  String get couldntLoadThePages => 'Couldn\'t load the pages.';
+
+  @override
+  String get pages => 'Pages';
+
+  @override
+  String get newPage => 'New page';
+
+  @override
+  String get noPagesYet => 'No pages yet.';
+
+  @override
+  String get noPagesYetWriteTheFirst => 'No pages yet. Write the first with +.';
+
+  @override
+  String get deletePage2 => 'Delete page';
+
+  @override
+  String editedByXAgo(String name, String when) {
+    return 'Edited by $name · $when';
+  }
+
+  @override
+  String get pageTitle => 'Page title';
+
+  @override
+  String get write => 'Write';
+
+  @override
+  String get previewTab => 'Preview';
+
+  @override
+  String get writeInMarkdown =>
+      'Write in Markdown: # headings, **bold**, - lists, [links](https://…)';
+
+  @override
+  String get pagesArentEndToEndEncrypted =>
+      'Pages aren\'t end-to-end encrypted, like a channel\'s name and topic.';
+
+  @override
+  String get coreAPageNeedsATitle => 'A page needs a title.';
+
+  @override
+  String get coreThatPageIsTooLong => 'That page is too long.';
+
+  @override
+  String get coreYouCantEditThisChannelsPages =>
+      'You can\'t edit this channel\'s pages.';
 }

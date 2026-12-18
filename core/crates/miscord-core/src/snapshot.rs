@@ -142,6 +142,12 @@ fn nsfw_of(event: &str) -> bool {
             .is_ok_and(|e| e["content"][crate::servers::NSFW_FIELD].as_bool() == Some(true))
 }
 
+/// Whether a child link's content has `field: true`.
+fn marked(event: &str, field: &str) -> bool {
+    event.contains(field)
+        && serde_json::from_str::<serde_json::Value>(event).is_ok_and(|e| e["content"][field].as_bool() == Some(true))
+}
+
 /// Whether a child link marks its channel a forum (`com.miscord.forum`).
 fn forum_of(event: &str) -> bool {
     event.contains(crate::servers::FORUM_FIELD)
@@ -177,6 +183,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     symbol: symbol_of(raw.json().get()),
                     nsfw: nsfw_of(raw.json().get()),
                     forum: forum_of(raw.json().get()),
+                    docs: marked(raw.json().get(), crate::servers::DOCS_FIELD),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -500,10 +507,11 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 .iter()
                 .filter_map(|raw| {
                     let json = raw.json().get();
-                    Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), forum_of(json)))
+                    let marks = (forum_of(json), marked(json, crate::servers::DOCS_FIELD));
+                    Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), marks))
                 })
                 .filter(|(ev, _, _, _)| !ev.content.via.is_empty())
-                .map(|(ev, symbol, nsfw, forum)| ChildLink {
+                .map(|(ev, symbol, nsfw, (forum, docs))| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
@@ -512,6 +520,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                     symbol,
                     nsfw,
                     forum,
+                    docs,
                 })
                 .collect();
             rooms.push(RoomSnapshot {

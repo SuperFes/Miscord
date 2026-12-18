@@ -419,6 +419,8 @@ pub struct Session {
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
     /// Checklists ticked, as `(room ID, checklist's event ID)`.
     checklist_ticks: broadcast::Sender<(String, String)>,
+    /// Docs channels whose pages changed, by room ID.
+    docs_changed: broadcast::Sender<String>,
     /// Miscord's own settings in account data as they change, from any of
     /// our devices: (type, content as JSON).
     settings_changes: broadcast::Sender<(String, String)>,
@@ -856,6 +858,7 @@ impl Session {
             }),
             super_reactions: broadcast::Sender::new(64),
             checklist_ticks: broadcast::Sender::new(64),
+            docs_changed: broadcast::Sender::new(64),
             settings_changes: broadcast::Sender::new(16),
             calls: watch::Sender::default(),
             voice_statuses: watch::Sender::default(),
@@ -1223,6 +1226,35 @@ impl Session {
 
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
         self.super_reactions.subscribe()
+    }
+
+    /// Docs channels as their pages change, by room ID.
+    pub fn docs_changed(&self) -> broadcast::Receiver<String> {
+        self.docs_changed.subscribe()
+    }
+
+    /// A docs channel's pages, in their order.
+    pub async fn doc_pages(&self, room_id: &str) -> Result<Vec<crate::docs::Page>> {
+        crate::docs::pages(&self.joined_room(room_id)?).await
+    }
+
+    /// Whether we may write a docs channel's pages.
+    pub async fn may_edit_docs(&self, room_id: &str) -> Result<bool> {
+        Ok(crate::docs::may_edit(&self.joined_room(room_id)?).await)
+    }
+
+    /// Saves a page, `id` `None` for a new one; returns its ID.
+    pub async fn save_doc_page(&self, room_id: &str, id: Option<&str>, title: &str, body: &str) -> Result<String> {
+        crate::docs::save(&self.joined_room(room_id)?, id, title, body).await
+    }
+
+    pub async fn delete_doc_page(&self, room_id: &str, id: &str) -> Result<()> {
+        crate::docs::delete(&self.joined_room(room_id)?, id).await
+    }
+
+    /// Puts a docs channel's pages in this order.
+    pub async fn reorder_doc_pages(&self, room_id: &str, ids: &[String]) -> Result<()> {
+        crate::docs::reorder(&self.joined_room(room_id)?, ids).await
     }
 
     /// Checklists as they're ticked, `(room ID, event ID)`, to ask
@@ -2227,11 +2259,12 @@ impl Session {
         use matrix_sdk::ruma::serde::Raw;
         let (looks, roles, supers) = (self.looks.clone(), self.roles.clone(), self.super_reactions.clone());
         let ticks = self.checklist_ticks.clone();
+        let docs = self.docs_changed.clone();
         let profiles = self.profile_cache.clone();
         let room_state = self.room_state.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
             let (looks, roles, supers, profiles) = (looks.clone(), roles.clone(), supers.clone(), profiles.clone());
-            let ticks = ticks.clone();
+            let (ticks, docs) = (ticks.clone(), docs.clone());
             let room_state = room_state.clone();
             async move {
                 room_state.handle_event(room.room_id().as_str(), event.json().get());
@@ -2242,6 +2275,9 @@ impl Session {
                 }
                 if let Some(ticked) = crate::checklists::ticked(room.room_id().as_str(), event.json().get()) {
                     let _ = ticks.send(ticked);
+                }
+                if let Some(changed) = crate::docs::changed(room.room_id().as_str(), event.json().get()) {
+                    let _ = docs.send(changed);
                 }
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());

@@ -641,6 +641,9 @@ enum ChannelKind {
 
   /// A channel of posts, each a thread.
   forum,
+
+  /// A channel of pages.
+  docs,
 }
 
 /// What a channel changes about a role: permissions it allows and denies

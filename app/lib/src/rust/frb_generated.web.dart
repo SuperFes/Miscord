@@ -18,6 +18,7 @@ import 'api/camera.dart';
 import 'api/checklists.dart';
 import 'api/client.dart';
 import 'api/desktop.dart';
+import 'api/docs.dart';
 import 'api/forum.dart';
 import 'api/history.dart';
 import 'api/identity.dart';
@@ -944,6 +945,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscoverPage dco_decode_discover_page(dynamic raw);
 
   @protected
+  DocPage dco_decode_doc_page(dynamic raw);
+
+  @protected
   DownloadProgress dco_decode_download_progress(dynamic raw);
 
   @protected
@@ -1191,6 +1195,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordMover> dco_decode_list_discord_mover(dynamic raw);
+
+  @protected
+  List<DocPage> dco_decode_list_doc_page(dynamic raw);
 
   @protected
   List<DraftMention> dco_decode_list_draft_mention(dynamic raw);
@@ -3038,6 +3045,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscoverPage sse_decode_discover_page(SseDeserializer deserializer);
 
   @protected
+  DocPage sse_decode_doc_page(SseDeserializer deserializer);
+
+  @protected
   DownloadProgress sse_decode_download_progress(SseDeserializer deserializer);
 
   @protected
@@ -3307,6 +3317,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DiscordMover> sse_decode_list_discord_mover(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<DocPage> sse_decode_list_doc_page(SseDeserializer deserializer);
 
   @protected
   List<DraftMention> sse_decode_list_draft_mention(
@@ -5560,6 +5573,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_discover_page(DiscoverPage self, SseSerializer serializer);
 
   @protected
+  void sse_encode_doc_page(DocPage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_progress(
     DownloadProgress self,
     SseSerializer serializer,
@@ -5897,6 +5913,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<DiscordMover> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_doc_page(List<DocPage> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_draft_mention(

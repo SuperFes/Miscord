@@ -601,8 +601,10 @@ stream of messages, from section 7's Servers list.
         name; the task tracker collecting them
 - [x] **A label of your own in a server**: free text beside your name
       there, not a role; in your member event
-- [ ] **Docs channel**: pages in Markdown kept in the room, editable by a
+- [x] **Docs channel**: pages in Markdown kept in the room, editable by a
       role, for rules, guides and FAQs; others see links
+  - [ ] Later: pages end-to-end encrypted (as messages, or encrypted
+        state once there's an MSC); a page's history; links to a page
 - [ ] **Server insights**: for admins, joins and leaves, who's active,
       busy channels and hours, from Synapse's admin API; counts only
 - [ ] **Follow an announcement channel** into a channel of your own
@@ -2586,9 +2588,12 @@ the same thing. Within each group, the most wanted first.
       `label` in the server profile's `com.miscord.server_profile`, 24
       characters, in the server's and each channel's membership; shown
       in the member list and as a message header piece)
-- [ ] **Docs channel** [C]: pages in Markdown, kept in the room, editable
+- [x] **Docs channel** [C]: pages in Markdown, kept in the room, editable
       by a role, for rules, guides and FAQs (Slack canvases, Guilded's
-      docs); others see links. Live co-editing later
+      docs); others see links. Live co-editing later (0.39: each page a
+      `com.miscord.doc_page` state event keyed by its ID, written by whoever
+      may send state, moderators by default; the channel marked on the
+      server's link with `com.miscord.docs`)
 - [ ] **Server insights** [B]: for admins, joins and leaves, who's
       active, busy channels and hours (Discord's Server Insights), from
       Synapse's admin API; counts only

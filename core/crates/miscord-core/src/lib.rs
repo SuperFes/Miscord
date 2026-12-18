@@ -130,6 +130,7 @@ pub mod super_reactions;
 pub mod thread_follows;
 mod tokens;
 pub mod checklists;
+pub mod docs;
 pub mod forum;
 pub mod threads;
 pub mod timeline;

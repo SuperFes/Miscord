@@ -16822,6 +16822,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A few words they put beside their name in the server'**
   String get aFewWordsTheyPutBesideTheir;
+
+  /// A kind of channel, in Create channel. In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Docs'**
+  String get docs;
+
+  /// About docs channels, in Create channel. In lib/src/widgets/server_setup.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages in Markdown for rules, guides and FAQs'**
+  String get pagesInMarkdownForRulesGuides;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the page: {errorText}'**
+  String couldntSaveThePage(Object errorText);
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deletePage(String title);
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone here loses this page. It can\'t be brought back.'**
+  String get everyoneHereLosesThisPage;
+
+  /// The button that deletes a page. In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deletePageAction;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the pages.'**
+  String get couldntLoadThePages;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pages;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New page'**
+  String get newPage;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages yet.'**
+  String get noPagesYet;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages yet. Write the first with +.'**
+  String get noPagesYetWriteTheFirst;
+
+  /// In a page's menu. In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete page'**
+  String get deletePage2;
+
+  /// Under a page's title; {when} is how long ago. In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited by {name} · {when}'**
+  String editedByXAgo(String name, String when);
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title'**
+  String get pageTitle;
+
+  /// The editor's writing tab. In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get write;
+
+  /// The editor's preview tab. In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get previewTab;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in Markdown: # headings, **bold**, - lists, [links](https://…)'**
+  String get writeInMarkdown;
+
+  /// In lib/src/timeline/docs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages aren\'t end-to-end encrypted, like a channel\'s name and topic.'**
+  String get pagesArentEndToEndEncrypted;
+
+  /// A message from the core: docs channels (core/crates/miscord-core/src/docs.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A page needs a title.'**
+  String get coreAPageNeedsATitle;
+
+  /// A message from the core: docs channels (core/crates/miscord-core/src/docs.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That page is too long.'**
+  String get coreThatPageIsTooLong;
+
+  /// A message from the core: docs channels (core/crates/miscord-core/src/docs.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t edit this channel\'s pages.'**
+  String get coreYouCantEditThisChannelsPages;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -83,6 +83,9 @@ pub const ANNOUNCEMENT: &str = "announcement";
 /// The symbol forum channels have unless they're given another.
 pub const FORUM: &str = "forum";
 
+/// The symbol docs channels have unless they're given another.
+pub const DOCS: &str = "docs";
+
 /// One `m.space.child` link.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChildLink {
@@ -102,6 +105,9 @@ pub struct ChildLink {
     /// A forum (`com.miscord.forum`), known from the link before joining.
     #[serde(default)]
     pub forum: bool,
+    /// A docs channel (`com.miscord.docs`): pages, not messages.
+    #[serde(default)]
+    pub docs: bool,
 }
 
 /// Everything the tree builder needs to know about one room.
@@ -183,6 +189,9 @@ pub struct Channel {
     /// A forum: its posts are threads, shown as a board.
     #[serde(default)]
     pub forum: bool,
+    /// A docs channel: its pages are shown, not messages.
+    #[serde(default)]
+    pub docs: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -338,12 +347,14 @@ impl<'a> Index<'a> {
                 symbol: link
                     .symbol
                     .clone()
+                    .or_else(|| link.docs.then(|| DOCS.to_owned()))
                     .or_else(|| room.forum.then(|| FORUM.to_owned()))
                     .or_else(|| room.announcement.then(|| ANNOUNCEMENT.to_owned())),
                 own_symbol: link.symbol.clone(),
                 moved_to: room.successor.clone(),
                 nsfw: link.nsfw,
                 forum: room.forum || link.forum,
+                docs: link.docs,
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -362,6 +373,7 @@ impl<'a> Index<'a> {
                 moved_to: None,
                 nsfw: link.nsfw,
                 forum: link.forum,
+                docs: link.docs,
             },
         }
     }

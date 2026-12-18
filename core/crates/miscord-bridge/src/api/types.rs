@@ -13,6 +13,8 @@ pub enum ChannelKind {
     Voice,
     /// A channel of posts, each a thread.
     Forum,
+    /// A channel of pages.
+    Docs,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -573,9 +575,10 @@ impl From<spaces::Channel> for Channel {
             name: c.name,
             topic: c.topic,
             // A space can only reach the channel list as an unknown placeholder.
-            kind: match (c.kind, c.forum) {
-                (spaces::RoomKind::Voice, _) => ChannelKind::Voice,
-                (_, true) => ChannelKind::Forum,
+            kind: match (c.kind, c.forum, c.docs) {
+                (spaces::RoomKind::Voice, _, _) => ChannelKind::Voice,
+                (_, _, true) => ChannelKind::Docs,
+                (_, true, _) => ChannelKind::Forum,
                 _ => ChannelKind::Text,
             },
             joined: c.joined,
@@ -1624,6 +1627,7 @@ impl From<ChannelKind> for miscord_core::servers::ChannelKind {
             ChannelKind::Text => Self::Text,
             ChannelKind::Voice => Self::Voice,
             ChannelKind::Forum => Self::Forum,
+            ChannelKind::Docs => Self::Docs,
         }
     }
 }
