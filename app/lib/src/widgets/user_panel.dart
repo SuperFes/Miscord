@@ -225,7 +225,7 @@ class UserPanel extends StatelessWidget {
                   status == null ? context.l.setACustomStatus : context.l.editCustomStatus,
                   () => onSet(context),
                 ),
-              if (onPause case final onPause?) _PauseMenu(pausedUntil: pausedUntil, onPause: onPause),
+              if (onPause case final onPause?) _PauseMenu(pausedUntil: pausedUntil, onPause: onPause, host: context),
               if (onEditProfile case final onEdit?) item(Icons.badge_outlined, context.l.editProfile, onEdit),
               if (onSwitchAccount case final onSwitch?)
                 item(Icons.switch_account_rounded, context.l.switchAccounts, onSwitch),
@@ -365,10 +365,14 @@ class _SwipeUpState extends State<_SwipeUp> {
 /// Pausing notifications for a while, or resuming them while they're
 /// paused.
 class _PauseMenu extends StatelessWidget {
-  const _PauseMenu({required this.pausedUntil, required this.onPause});
+  const _PauseMenu({required this.pausedUntil, required this.onPause, required this.host});
 
   final DateTime? pausedUntil;
   final ValueChanged<DateTime?> onPause;
+
+  /// The panel's context, for the picker: the menu's own goes away as it
+  /// closes on the tap, and a picker opened from it never showed.
+  final BuildContext host;
 
   @override
   Widget build(BuildContext context) {
@@ -408,7 +412,8 @@ class _PauseMenu extends StatelessWidget {
         for (final (:label, :at) in pauseChoices(clock()))
           choice(label, () => onPause(at), detail: label.startsWith('Until') ? formatSendAt(context, at) : null),
         choice(context.l.pickATime, () async {
-          final at = await pickDayAndTime(context, initial: until);
+          if (!host.mounted) return;
+          final at = await pickDayAndTime(host, initial: until);
           if (at != null) onPause(at);
         }, icon: Icons.calendar_month_rounded),
       ],

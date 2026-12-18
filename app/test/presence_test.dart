@@ -104,6 +104,24 @@ void main() {
     expect(_pausedDot(), findsNothing);
   });
 
+  testWidgets('pausing until a picked time opens the date picker, then the time', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('User settings'));
+    await _settle(tester);
+    await tester.tap(find.text('Pause notifications'));
+    await _settle(tester);
+    await tester.tap(find.text('Pick a time…'));
+    await _settle(tester);
+    expect(find.byType(DatePickerDialog), findsOneWidget, reason: 'the menu closing took the picker with it');
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    expect(client.pausedUntil, isNotNull);
+  });
+
   testWidgets('a pause from another device is picked up on coming back, and ends on its own', (tester) async {
     final client = FakeClient();
     await _open(tester, client);
