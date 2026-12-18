@@ -597,10 +597,15 @@ without them):
       use it themselves but wants it there for others
 - [ ] **A keyless "Live" mark** by a member's name, from OBS streaming
       on their own computer, as games already show (agreed 2026-12-18)
-- [ ] **Translate a message** (section 7), the box's LibreTranslate first,
-      turned on by its admin; Bergamot on the device after
-- [ ] **Voice message transcripts** (section 7), Whisper on the box first,
-      turned on by its admin; whisper.cpp on the device after
+- [ ] **Voice message transcripts** (section 7), on the device in the
+      Rust core first (the user, 2026-12-18: Rust is fine if the models
+      are ultralight and never on the main thread): a small quantized
+      Whisper (candle, to be checked), fetched once when turned on, run on
+      a worker thread; the box's Whisper as the fallback
+- [ ] **Translate a message** (section 7): on the device in Rust if a
+      light enough model runs there (Bergamot-sized, tens of MB a
+      language pair; to be checked), else the box's LibreTranslate,
+      turned on by its admin
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
 
 ## 0.40, the outside world, brought in (tagged 2026-12-18)
