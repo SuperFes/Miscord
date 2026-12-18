@@ -90,4 +90,28 @@ void main() {
     );
     expect(collapseRepeats([]), isEmpty);
   });
+  test("the log is what led up to it, not what came after, from the rolled-over one too", () async {
+    final reports = ProblemReports(logPath: () => '${dir.path}/miscord.log');
+    File('${dir.path}/miscord.log.1').writeAsStringSync('2026-12-18T06:12:00.000Z WARN before rolling over\n');
+    File('${dir.path}/miscord.log').writeAsStringSync(
+      [
+        '2026-12-18T06:12:59.000Z ERROR just before',
+        '  and its next line',
+        '2026-12-18T06:13:01.500Z WARN as it happened',
+        '2026-12-18T18:49:58.000Z ERROR hours later',
+        '  and its next line',
+      ].join('\n'),
+    );
+    final crash = DateTime.utc(2026, 12, 18, 6, 13, 1).millisecondsSinceEpoch;
+    expect(
+      await reports.logTail(until: crash),
+      [
+        '2026-12-18T06:12:00.000Z WARN before rolling over',
+        '2026-12-18T06:12:59.000Z ERROR just before',
+        '2026-12-18T06:13:01.500Z WARN as it happened',
+      ].join('\n'),
+    );
+    expect(await reports.logTail(), contains('hours later'));
+    expect(logUpTo(['x', '2026-12-18T18:49:58.000Z ERROR later', 'y'], crash), ['x']);
+  });
 }

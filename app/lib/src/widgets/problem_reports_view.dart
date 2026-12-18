@@ -22,10 +22,13 @@ Future<void> offerProblemReports({ProblemReports? reports}) async {
   if (pending.isEmpty) return;
   if (problemsDsn.isNotEmpty && await ProblemReports.sendsAutomatically()) {
     final version = (await AppVersion.current()).report;
-    final log = await kept.logTail();
     for (final report in pending) {
       if (await sendToCollector(
-        reportText(report, version: version, log: log),
+        reportText(
+          report,
+          version: version,
+          log: await kept.logTail(until: report.at),
+        ),
         version: version,
       )) {
         await kept.discard(report.id);
@@ -49,7 +52,7 @@ Future<void> offerProblemReports({ProblemReports? reports}) async {
 Future<void> showProblemReport(BuildContext context, ProblemReport report, {ProblemReports? reports}) async {
   final kept = reports ?? problemReports;
   final version = (await AppVersion.current()).report;
-  final log = await kept.logTail();
+  final log = await kept.logTail(until: report.at);
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,

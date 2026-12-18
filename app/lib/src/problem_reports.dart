@@ -172,13 +172,21 @@ class ProblemReports extends ChangeNotifier {
     }
   }
 
-  /// The log's last warnings and errors, scrubbed: what led up to it.
-  Future<String> logTail({int lines = 40}) async {
+  /// The log's last warnings and errors up to [until] (milliseconds; now
+  /// when not given), scrubbed: what led up to it, not what came after, as
+  /// a report may be sent hours later. The log goes on across runs, and the
+  /// one before it rolled over (`.1`) is read first.
+  Future<String> logTail({int lines = 40, int? until}) async {
     try {
       final path = _logPath();
       if (path == null) return '';
-      final all = await File(path).readAsLines();
-      final kept = collapseRepeats(all.where((l) => l.contains(' WARN ') || l.contains(' ERROR ')).toList());
+      final all = [
+        for (final file in [File('$path.1'), File(path)])
+          if (await file.exists()) ...await file.readAsLines(),
+      ];
+      final kept = collapseRepeats(
+        logUpTo(all, until).where((l) => l.contains(' WARN ') || l.contains(' ERROR ')).toList(),
+      );
       return scrub(kept.skip(max(0, kept.length - lines)).join('\n'));
     } catch (_) {
       return '';
@@ -199,6 +207,24 @@ class ProblemReports extends ChangeNotifier {
 
 /// The app's.
 final problemReports = ProblemReports();
+
+/// The log [lines] written by [until] (milliseconds), and a moment after,
+/// as the log can say it a little later than the report; all of them
+/// without [until]. A line without a time of its own goes with the one
+/// before it.
+List<String> logUpTo(List<String> lines, int? until) {
+  if (until == null) return lines;
+  final last = until + 2000;
+  final out = <String>[];
+  var inTime = true;
+  for (final line in lines) {
+    final space = line.indexOf(' ');
+    final at = DateTime.tryParse(space < 0 ? line : line.substring(0, space));
+    if (at != null) inTime = at.millisecondsSinceEpoch <= last;
+    if (inTime) out.add(line);
+  }
+  return out;
+}
 
 /// [lines] with each run of the same line, its time aside, kept once with
 /// how often it came, so one error said over and over doesn't fill the
