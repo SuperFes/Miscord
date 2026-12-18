@@ -4545,6 +4545,12 @@ abstract class L {
   /// **'Nothing planned yet'**
   String get nothingPlannedYet;
 
+  /// The member list's group at the top for members streaming now
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get membersLive;
+
   /// In lib/src/widgets/server_events.dart.
   ///
   /// In en, this message translates to:

@@ -2625,6 +2625,9 @@ class LEn extends L {
   String get nothingPlannedYet => 'Nothing planned yet';
 
   @override
+  String get membersLive => 'Live';
+
+  @override
   String get live => 'LIVE';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/roles.dart';
@@ -75,5 +76,20 @@ void main() {
     );
     expect(find.widgetWithText(MemberLabel, 'GM'), findsOneWidget);
     expect(find.byType(MemberLabel), findsOneWidget, reason: 'only who has one');
+  });
+
+  test('whoever is streaming moves to a Live group at the top', () {
+    final groups = [
+      MemberGroup(name: 'Moderators', color: '#ff0000', members: [_m('Lena'), _m('Kai')]),
+      MemberGroup(name: 'Members', members: [_m('Ana')]),
+    ];
+    bool live(String id) => id == '@kai:example.org' || id == '@ana:example.org';
+    final split = liveFirst(groups, live, 'Live');
+    expect([for (final g in split) g.name], ['Live', 'Moderators']);
+    expect([for (final m in split.first.members) m.name], ['Kai', 'Ana']);
+    expect(split[1].color, '#ff0000');
+    expect([for (final m in split[1].members) m.name], ['Lena']);
+    // No one streaming, nothing moves.
+    expect(identical(liveFirst(groups, (_) => false, 'Live'), groups), isTrue);
   });
 }

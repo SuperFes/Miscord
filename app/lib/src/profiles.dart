@@ -203,3 +203,16 @@ bool isLive(UserCard? card, {DateTime? now}) {
   final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
   return card?.playing.any((p) => p.live && (p.until == null || p.until!.toInt() > at)) ?? false;
 }
+
+/// [groups] with whoever's streaming now ([live]) moved out of their group
+/// into one of their own at the top, called [name]. Groups left empty go.
+List<MemberGroup> liveFirst(List<MemberGroup> groups, bool Function(String userId) live, String name) {
+  final streaming = [for (final g in groups) ...g.members.where((m) => live(m.userId))];
+  if (streaming.isEmpty) return groups;
+  return [
+    MemberGroup(name: name, members: streaming),
+    for (final g in groups)
+      if (g.members.where((m) => !live(m.userId)).toList() case final rest when rest.isNotEmpty)
+        MemberGroup(name: g.name, color: g.color, members: rest),
+  ];
+}

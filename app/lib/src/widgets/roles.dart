@@ -320,8 +320,18 @@ class _MemberListState extends State<MemberList> {
     final presence = PresenceScope.maybeOf(context);
     final MemberList(:fill, :onMessage, :onShowProfile, :me, :roles, :onSetRole, :onRemove, :onTimeout) = widget;
     final managing = roles != null && roles.canManage && onSetRole != null && roles.roles.any((r) => !r.everyone);
-    final all = switch (widget.groups) {
+    final profiles = ProfileScope.maybeOf(context);
+    final now = DateTime.now();
+    final split = switch (widget.groups) {
       final groups? when presence != null => splitByPresence(groups, presence),
+      final groups => groups,
+    };
+    final all = switch (split) {
+      final groups? when profiles != null => liveFirst(
+        groups,
+        (id) => isLive(profiles.of(id), now: now),
+        context.l.membersLive,
+      ),
       final groups => groups,
     };
     final searchable = all != null && all.fold(0, (n, g) => n + g.members.length) >= MemberList.searchFrom;

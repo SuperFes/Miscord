@@ -3534,6 +3534,10 @@
   "@nothingPlannedYet": {
     "description": "In lib/src/widgets/server_events.dart."
   },
+  "membersLive": "Live",
+  "@membersLive": {
+    "description": "The member list's group at the top for members streaming now"
+  },
   "live": "LIVE",
   "@live": {
     "description": "In lib/src/widgets/server_events.dart."

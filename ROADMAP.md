@@ -595,7 +595,7 @@ Picked with the user on 2026-12-18:
       0.42 adds the switch per site
 - [ ] **Linked roles**: a server gives a role to whoever has a ✓
       Connection of a kind (a Twitch that links back → Streamer)
-- [ ] **Live members to the top of the member list** while they stream
+- [x] **Live members to the top of the member list** while they stream
       (the rest of section 7's live entry)
 - [ ] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
       now), with how long media is kept
