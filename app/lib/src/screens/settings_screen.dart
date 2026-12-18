@@ -69,6 +69,9 @@ import '../timeline/post_cards.dart'
         setEmbedCardsEnabled,
         embedPlayers,
         setEmbedPlayers,
+        embedSites,
+        embedSitesOff,
+        setEmbedSite,
         setStreamableEnabled,
         setXPostsEnabled,
         setXViaFxTwitter,
@@ -2106,6 +2109,35 @@ class _PrivacySectionState extends State<PrivacySection> {
             onChanged: (on) => setEmbedCardsEnabled(on),
             title: title(context.l.youtubeVimeoTiktokTwitchMedalSpotify),
             subtitle: detail(context.l.linksShowTheVideoOrSongs),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: embedCardsEnabled,
+          builder: (context, cardsOn, _) => ValueListenableBuilder(
+            valueListenable: embedSitesOff,
+            builder: (context, off, _) => Padding(
+              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  detail(context.l.embedSitesEach),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final (site, name) in embedSites)
+                        FilterChip(
+                          key: ValueKey('embed-site-${site.name}'),
+                          label: Text(name),
+                          selected: !off.contains(site),
+                          onSelected: cardsOn ? (on) => setEmbedSite(site, on) : null,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         FutureBuilder<bool>(

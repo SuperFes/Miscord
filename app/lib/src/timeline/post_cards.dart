@@ -30,6 +30,23 @@ final embedCardsEnabled = ValueNotifier(true);
 /// where this device can (web_player.dart), rather than opening the site.
 final embedPlayers = ValueNotifier(true);
 
+/// The sites among those whose cards and players are turned off one by one,
+/// while [embedCardsEnabled] leaves the rest on.
+final embedSitesOff = ValueNotifier<Set<PostNetwork>>(const {});
+
+/// The sites [embedCardsEnabled] covers, in the order Settings lists them,
+/// with their names (theirs, so not translated).
+const embedSites = [
+  (PostNetwork.youTube, 'YouTube'),
+  (PostNetwork.vimeo, 'Vimeo'),
+  (PostNetwork.tikTok, 'TikTok'),
+  (PostNetwork.twitch, 'Twitch'),
+  (PostNetwork.medal, 'Medal'),
+  (PostNetwork.spotify, 'Spotify'),
+  (PostNetwork.soundCloud, 'SoundCloud'),
+  (PostNetwork.bandcamp, 'Bandcamp'),
+];
+
 /// Whether links to X (Twitter) posts get cards; and whether FxTwitter, a
 /// third party, is asked first, for their pictures, video and counts. X's
 /// own oEmbed, asked otherwise (or when FxTwitter can't answer), only has
@@ -80,6 +97,7 @@ const _xKey = 'x_posts_enabled';
 const _fxTwitterKey = 'x_via_fxtwitter';
 const _autoplayKey = 'card_videos_autoplay';
 const _embedPlayersKey = 'embed_players';
+const _embedSitesOffKey = 'embed_sites_off';
 const _instagramKey = 'instagram_posts_enabled';
 const _tumblrKey = 'tumblr_posts_enabled';
 const _artKey = 'art_cards_enabled';
@@ -98,6 +116,11 @@ Future<void> loadPostCardSettings() async {
     xViaFxTwitter.value = prefs.getBool(_fxTwitterKey) ?? true;
     cardVideosAutoplay.value = prefs.getBool(_autoplayKey) ?? true;
     embedPlayers.value = prefs.getBool(_embedPlayersKey) ?? true;
+    final off = prefs.getStringList(_embedSitesOffKey) ?? const [];
+    embedSitesOff.value = {
+      for (final (site, _) in embedSites)
+        if (off.contains(site.name)) site,
+    };
     instagramPostsEnabled.value = prefs.getBool(_instagramKey) ?? true;
     tumblrPostsEnabled.value = prefs.getBool(_tumblrKey) ?? true;
     artCardsEnabled.value = prefs.getBool(_artKey) ?? true;
@@ -131,6 +154,14 @@ Future<void> setEmbedCardsEnabled(bool on) async {
   embedCardsEnabled.value = on;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_embedKey, on);
+}
+
+Future<void> setEmbedSite(PostNetwork site, bool on) async {
+  final off = {...embedSitesOff.value};
+  on ? off.remove(site) : off.add(site);
+  embedSitesOff.value = off;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setStringList(_embedSitesOffKey, [for (final s in off) s.name]);
 }
 
 Future<void> setEmbedPlayers(bool on) async {
@@ -338,32 +369,35 @@ PostNetwork? postLinkNetwork(String url) {
 }
 
 /// Whether [url] is a link to a post whose network's cards are turned on.
-bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
-  PostNetwork.bluesky => blueskyPostsEnabled.value,
-  PostNetwork.fediverse ||
-  PostNetwork.peerTube ||
-  PostNetwork.lemmy ||
-  PostNetwork.misskey => fediversePostsEnabled.value,
-  PostNetwork.streamable => streamableEnabled.value,
-  // Only with the user's own key; without one, the ordinary preview.
-  PostNetwork.reddit => redditClientId.value != null,
-  PostNetwork.imgur => imgurClientId.value != null,
-  PostNetwork.youTube ||
-  PostNetwork.vimeo ||
-  PostNetwork.tikTok ||
-  PostNetwork.spotify ||
-  PostNetwork.soundCloud ||
-  PostNetwork.medal ||
-  PostNetwork.twitch ||
-  PostNetwork.bandcamp => embedCardsEnabled.value,
-  PostNetwork.x => xPostsEnabled.value,
-  PostNetwork.instagram => instagramPostsEnabled.value,
-  PostNetwork.tumblr => tumblrPostsEnabled.value,
-  PostNetwork.pinterest || PostNetwork.deviantArt || PostNetwork.pixiv => artCardsEnabled.value,
-  PostNetwork.steam || PostNetwork.gameStore => storeCardsEnabled.value,
-  PostNetwork.appStore => appCardsEnabled.value,
-  null => false,
-};
+bool wantsPostCard(String url) {
+  final network = postLinkNetwork(url);
+  return switch (network) {
+    PostNetwork.bluesky => blueskyPostsEnabled.value,
+    PostNetwork.fediverse ||
+    PostNetwork.peerTube ||
+    PostNetwork.lemmy ||
+    PostNetwork.misskey => fediversePostsEnabled.value,
+    PostNetwork.streamable => streamableEnabled.value,
+    // Only with the user's own key; without one, the ordinary preview.
+    PostNetwork.reddit => redditClientId.value != null,
+    PostNetwork.imgur => imgurClientId.value != null,
+    PostNetwork.youTube ||
+    PostNetwork.vimeo ||
+    PostNetwork.tikTok ||
+    PostNetwork.spotify ||
+    PostNetwork.soundCloud ||
+    PostNetwork.medal ||
+    PostNetwork.twitch ||
+    PostNetwork.bandcamp => embedCardsEnabled.value && !embedSitesOff.value.contains(network),
+    PostNetwork.x => xPostsEnabled.value,
+    PostNetwork.instagram => instagramPostsEnabled.value,
+    PostNetwork.tumblr => tumblrPostsEnabled.value,
+    PostNetwork.pinterest || PostNetwork.deviantArt || PostNetwork.pixiv => artCardsEnabled.value,
+    PostNetwork.steam || PostNetwork.gameStore => storeCardsEnabled.value,
+    PostNetwork.appStore => appCardsEnabled.value,
+    null => false,
+  };
+}
 
 /// Cards for a message's links to posts, under it. A link whose post can't
 /// be had shows [fallback] instead, its ordinary preview, when given.

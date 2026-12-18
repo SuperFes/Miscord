@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
@@ -266,6 +267,25 @@ void main() {
     final shown = actions.previewsOf(event);
     expect(shown.posts, isEmpty);
     expect(shown.urls, [youtube]);
+  });
+
+  test('one site can be switched off and the others keep their cards', () async {
+    SharedPreferences.setMockInitialValues({});
+    const youtube = 'https://youtu.be/dQw4w9WgXcQ';
+    const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
+    addTearDown(() => embedSitesOff.value = const {});
+    await setEmbedSite(PostNetwork.youTube, false);
+    expect(wantsPostCard(youtube), isFalse);
+    expect(wantsPostCard(spotify), isTrue);
+
+    // Kept across runs, and on again when turned back on.
+    embedSitesOff.value = const {};
+    await loadPostCardSettings();
+    expect(embedSitesOff.value, {PostNetwork.youTube});
+    await setEmbedSite(PostNetwork.youTube, true);
+    expect(wantsPostCard(youtube), isTrue);
+    await loadPostCardSettings();
+    expect(embedSitesOff.value, isEmpty);
   });
 
   test('X posts get text cards unless switched off', () {

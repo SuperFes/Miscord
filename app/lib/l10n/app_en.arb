@@ -6319,6 +6319,10 @@
   "@youtubeVimeoTiktokTwitchMedalSpotify": {
     "description": "In lib/src/screens/settings_screen.dart."
   },
+  "embedSitesEach": "Each site can be turned off by itself: its links then get an ordinary preview, and nothing is asked of it.",
+  "@embedSitesEach": {
+    "description": "Above a row of chips, one per site (YouTube, Vimeo…), in Settings → Privacy"
+  },
   "linksShowTheVideoOrSongs": "Links show the video or song's picture, title and who made it; play opens it on the site. Miscord asks the site about each link itself, so it sees your device's address and the link.",
   "@linksShowTheVideoOrSongs": {
     "description": "In lib/src/screens/settings_screen.dart."

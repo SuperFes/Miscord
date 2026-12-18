@@ -7997,6 +7997,12 @@ abstract class L {
   /// **'YouTube, Vimeo, TikTok, Twitch, Medal, Spotify, SoundCloud and Bandcamp'**
   String get youtubeVimeoTiktokTwitchMedalSpotify;
 
+  /// Above a row of chips, one per site (YouTube, Vimeo…), in Settings → Privacy
+  ///
+  /// In en, this message translates to:
+  /// **'Each site can be turned off by itself: its links then get an ordinary preview, and nothing is asked of it.'**
+  String get embedSitesEach;
+
   /// In lib/src/screens/settings_screen.dart.
   ///
   /// In en, this message translates to:

@@ -4672,6 +4672,10 @@ class LEn extends L {
       'YouTube, Vimeo, TikTok, Twitch, Medal, Spotify, SoundCloud and Bandcamp';
 
   @override
+  String get embedSitesEach =>
+      'Each site can be turned off by itself: its links then get an ordinary preview, and nothing is asked of it.';
+
+  @override
   String get linksShowTheVideoOrSongs =>
       'Links show the video or song\'s picture, title and who made it; play opens it on the site. Miscord asks the site about each link itself, so it sees your device\'s address and the link.';
 

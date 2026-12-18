@@ -588,10 +588,11 @@ Picked with the user on 2026-12-18:
       channel after which messages go, or a picture or video that opens
       once, in MSC2228's and MSC4425's fields; said plainly that another
       app may keep a copy
-- [ ] **Media that plays in place** (section 7): YouTube, Twitch clips,
+- [x] **Media that plays in place** (section 7): YouTube, Twitch clips,
       Spotify, SoundCloud and Vimeo links play in the message through
       each site's official embed, a Settings → Privacy switch per site
-      (the device asks the site)
+      (the device asks the site). The players were already there (0.22 on);
+      0.42 adds the switch per site
 - [ ] **Linked roles**: a server gives a role to whoever has a ✓
       Connection of a kind (a Twitch that links back → Streamer)
 - [ ] **Live members to the top of the member list** while they stream
@@ -1376,7 +1377,7 @@ What's missing before Miscord can replace another client for everyday chat.
           (webview_windows), the page served to it as `https://miscord.me/`
           from a folder of ours, so it has an address and YouTube a
           referrer; cookies cleared before each play
-    - [ ] Bandcamp, Twitch clips and VODs (its player wants a parent
+    - [x] Bandcamp, Twitch clips and VODs (its player wants a parent
           domain: miscord.me, as the page's base, may do)
   - [x] Twitter/X: a card with the post's text, author and time, from
         X's own oEmbed (publish.x.com); its API costs money

@@ -121,6 +121,7 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.privacy, (l) => l.fediversePostsMastodonLemmyMisskeyPixelfed, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.streamableVideos, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.youtubeVimeoTiktokTwitchMedalSpotify, section: _linkPreviews),
+  SettingsEntry(SettingsPlace.privacy, (l) => l.embedSitesEach, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.xTwitterPosts, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.instagramPosts, section: _linkPreviews),
   SettingsEntry(SettingsPlace.privacy, (l) => l.tumblrPosts, section: _linkPreviews),
