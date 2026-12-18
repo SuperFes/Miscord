@@ -205,8 +205,33 @@ matrix_authentication_service:
 ip_range_whitelist: ["$BOX_SUBNET"]
 
 max_upload_size: 100M
-# Miscord makes its own link cards on the device.
-url_preview_enabled: false
+# Link cards: Synapse fetches a linked page for its title, description and
+# picture, so the site sees the server, not the reader. Never addresses
+# inside the box or on its network, so a link can't make the server probe
+# them. Miscord doesn't ask in encrypted channels unless the reader chose to.
+url_preview_enabled: true
+url_preview_ip_range_blacklist:
+  - "127.0.0.0/8"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
+  - "100.64.0.0/10"
+  - "192.0.0.0/24"
+  - "169.254.0.0/16"
+  - "192.88.99.0/24"
+  - "198.18.0.0/15"
+  - "192.0.2.0/24"
+  - "198.51.100.0/24"
+  - "203.0.113.0/24"
+  - "224.0.0.0/4"
+  - "0.0.0.0/8"
+  - "::1/128"
+  - "fe80::/10"
+  - "fc00::/7"
+  - "2001:db8::/32"
+  - "ff00::/8"
+  - "fec0::/10"
+url_preview_accept_language: ["en;q=0.9", "*;q=0.5"]
 # Anyone may list a server in the directory, and find anyone on the
 # homeserver to message (a fresh account shares no rooms with anyone yet).
 room_list_publication_rules: [{action: allow}]
