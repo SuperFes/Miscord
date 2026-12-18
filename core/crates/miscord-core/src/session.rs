@@ -3776,6 +3776,59 @@ impl Session {
         crate::bots::each(&rooms, |room| crate::bots::add(room, &user, bot.level)).await
     }
 
+    /// A channel's webhooks and feeds: `None` when our homeserver has no
+    /// hookshot to keep them; none listed while hookshot isn't in it.
+    pub async fn channel_hooks(&self, room_id: &str) -> Result<Option<Vec<crate::hookshot::Hook>>> {
+        let Some(hookshot) = crate::hookshot::find(&self.client).await else { return Ok(None) };
+        let room = self.joined_room(room_id)?;
+        if !in_or_invited(&room, &crate::bots::user(&hookshot.bot)?).await {
+            return Ok(Some(Vec::new()));
+        }
+        crate::hookshot::list(&self.client, &hookshot, room_id).await.map(Some)
+    }
+
+    /// Hookshot, in the channel: added there first if it isn't.
+    async fn hookshot_in(&self, server_id: &str, room_id: &str) -> Result<crate::hookshot::Hookshot> {
+        let hookshot = crate::hookshot::find(&self.client)
+            .await
+            .ok_or_else(|| Error::Invalid("Your homeserver has no hookshot for webhooks and feeds.".into()))?;
+        let room = self.joined_room(room_id)?;
+        if !in_or_invited(&room, &crate::bots::user(&hookshot.bot)?).await {
+            self.add_bot(server_id, &hookshot.bot, &[room_id.to_owned()]).await?;
+        }
+        Ok(hookshot)
+    }
+
+    /// Makes a webhook in a channel of `server_id`; its secret URL comes
+    /// with it.
+    pub async fn create_webhook(&self, server_id: &str, room_id: &str, name: &str) -> Result<crate::hookshot::Hook> {
+        crate::hookshot::webhook_name(name)?;
+        let hookshot = self.hookshot_in(server_id, room_id).await?;
+        crate::hookshot::create_webhook(&self.client, &hookshot, room_id, name).await
+    }
+
+    /// Has a channel of `server_id` follow a feed.
+    pub async fn create_feed(&self, server_id: &str, room_id: &str, url: &str, label: &str) -> Result<crate::hookshot::Hook> {
+        let hookshot = self.hookshot_in(server_id, room_id).await?;
+        crate::hookshot::create_feed(&self.client, &hookshot, room_id, url, label).await
+    }
+
+    /// Renames a channel's webhook, or relabels its feed.
+    pub async fn rename_hook(&self, room_id: &str, hook: &crate::hookshot::Hook, name: &str) -> Result<crate::hookshot::Hook> {
+        let hookshot = crate::hookshot::find(&self.client)
+            .await
+            .ok_or_else(|| Error::Invalid("Your homeserver has no hookshot for webhooks and feeds.".into()))?;
+        crate::hookshot::rename(&self.client, &hookshot, room_id, hook, name).await
+    }
+
+    /// Removes a channel's webhook or feed.
+    pub async fn remove_hook(&self, room_id: &str, id: &str) -> Result<()> {
+        let hookshot = crate::hookshot::find(&self.client)
+            .await
+            .ok_or_else(|| Error::Invalid("Your homeserver has no hookshot for webhooks and feeds.".into()))?;
+        crate::hookshot::remove(&self.client, &hookshot, room_id, id).await
+    }
+
     /// Takes a bot out of channels of `server_id`, and back down there.
     pub async fn remove_bot(&self, server_id: &str, user_id: &str, channels: &[String]) -> Result<()> {
         let user = crate::bots::user(user_id)?;

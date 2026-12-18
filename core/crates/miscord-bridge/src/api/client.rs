@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, UserTag, UserTagsView, KeptCard,
+use crate::api::types::{Hook, ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -1656,6 +1656,39 @@ impl MiscordClient {
         let session = self.session.clone();
         let bots = on_runtime(async move { session.server_bots(&server_id).await }).await?;
         Ok(bots.into_iter().map(Into::into).collect())
+    }
+
+    /// A channel's webhooks and feeds; `None` when our homeserver has no
+    /// hookshot to keep them.
+    pub async fn channel_hooks(&self, room_id: String) -> anyhow::Result<Option<Vec<Hook>>> {
+        let session = self.session.clone();
+        let hooks = on_runtime(async move { session.channel_hooks(&room_id).await }).await?;
+        Ok(hooks.map(|h| h.into_iter().map(Into::into).collect()))
+    }
+
+    /// Makes a webhook in a channel of a server (hookshot added there
+    /// first if it isn't); its secret URL comes with it.
+    pub async fn create_webhook(&self, server_id: String, room_id: String, name: String) -> anyhow::Result<Hook> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.create_webhook(&server_id, &room_id, &name).await }).await?.into())
+    }
+
+    /// Has a channel of a server follow an RSS or Atom feed.
+    pub async fn create_feed(&self, server_id: String, room_id: String, url: String, label: String) -> anyhow::Result<Hook> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.create_feed(&server_id, &room_id, &url, &label).await }).await?.into())
+    }
+
+    /// Renames a channel's webhook, or relabels its feed.
+    pub async fn rename_hook(&self, room_id: String, hook: Hook, name: String) -> anyhow::Result<Hook> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.rename_hook(&room_id, &hook.into(), &name).await }).await?.into())
+    }
+
+    /// Removes a channel's webhook (its URL stops working) or feed.
+    pub async fn remove_hook(&self, room_id: String, id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.remove_hook(&room_id, &id).await }).await?)
     }
 
     /// Adds an offered bot to channels of a server: raised to the level it

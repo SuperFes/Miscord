@@ -2014,6 +2014,58 @@ impl From<miscord_core::moderation::Ban> for Ban {
     }
 }
 
+
+/// What a channel's hook is: a webhook (anything that POSTs posts in the
+/// channel) or a feed it follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HookKind {
+    Webhook,
+    Feed,
+}
+
+/// A channel's webhook or feed, kept by the homeserver's hookshot.
+#[derive(Debug, Clone)]
+pub struct Hook {
+    pub id: String,
+    pub kind: HookKind,
+    /// A webhook's name, or a feed's label (its URL when it has none).
+    pub name: String,
+    /// A webhook's secret URL, for those who may change it; a feed's URL.
+    pub url: Option<String>,
+    /// Whether we may rename or remove it.
+    pub can_edit: bool,
+}
+
+impl From<miscord_core::hookshot::Hook> for Hook {
+    fn from(h: miscord_core::hookshot::Hook) -> Self {
+        Hook {
+            id: h.id,
+            kind: match h.kind {
+                miscord_core::hookshot::HookKind::Webhook => HookKind::Webhook,
+                miscord_core::hookshot::HookKind::Feed => HookKind::Feed,
+            },
+            name: h.name,
+            url: h.url,
+            can_edit: h.can_edit,
+        }
+    }
+}
+
+impl From<Hook> for miscord_core::hookshot::Hook {
+    fn from(h: Hook) -> Self {
+        miscord_core::hookshot::Hook {
+            id: h.id,
+            kind: match h.kind {
+                HookKind::Webhook => miscord_core::hookshot::HookKind::Webhook,
+                HookKind::Feed => miscord_core::hookshot::HookKind::Feed,
+            },
+            name: h.name,
+            url: h.url,
+            can_edit: h.can_edit,
+        }
+    }
+}
+
 /// A bot the homeserver offers for adding to a server, and the server's
 /// channels it's in or invited to.
 #[derive(Debug, Clone)]

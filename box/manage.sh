@@ -37,7 +37,7 @@ write_bots() {
         printf '{"bots":['
         sep=
         if grep -q '^HOOKSHOT=true' .env; then
-            printf '{"user_id":"@hookshot:%s","name":"Hookshot","description":"Posts what other services send it, by webhook (CI, monitoring, anything that can POST), and new entries of RSS and Atom feeds.","usage":"Webhook: send `!hookshot webhook NAME` in the channel, and Hookshot sends you its secret URL privately.\\nFeed: `!hookshot feed URL NAME`, checked every ten minutes.","level":50}' "$D"
+            printf '{"user_id":"@hookshot:%s","name":"Hookshot","description":"Posts what other services send it, by webhook (CI, monitoring, anything that can POST), and new entries of RSS and Atom feeds.","usage":"In Miscord: a channel'"'"'s settings, Webhooks and Feeds. Elsewhere, webhook: send `!hookshot webhook NAME` in the channel, and Hookshot sends you its secret URL privately; feed: `!hookshot feed URL NAME`, checked every ten minutes.","level":50,"api":"/hookshot/widgetapi"}' "$D"
             sep=,
         fi
         if grep -q '^AUTOMOD=true' .env; then

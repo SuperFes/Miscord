@@ -41,6 +41,12 @@ const Map<String, String Function(L)> coreErrors = {
   "Pick a channel to follow.": _corePickAChannelToFollow,
   "This channel is encrypted, so it can't be followed.": _coreThisChannelIsEncryptedSoIt,
   "Your homeserver has no Workflows bot to repost with.": _coreYourHomeserverHasNoWorkflowsBot,
+  "Your homeserver has no hookshot for webhooks and feeds.": _coreNoHookshot,
+  "Hookshot didn't join the channel.": _coreHookshotDidntJoin,
+  "Hookshot isn't in this channel.": _coreHookshotNotInChannel,
+  "A webhook's name needs at least 3 characters.": _coreWebhookNameTooShort,
+  "A webhook's name can be at most 64 characters.": _coreWebhookNameTooLong,
+  "A feed's address starts with https://.": _coreFeedNeedsHttps,
   "Only invited people can join this channel, so it can't be followed.": _coreOnlyInvitedPeopleCanJoinThis,
   'A schedule\'s time is hours and minutes, 09:30.': _coreASchedulesTimeIsHoursAnd,
   'Write what each workflow posts.': _coreWriteWhatEachWorkflowPosts,
@@ -210,4 +216,10 @@ String _coreYouCantEditThisChannelsPages(L l) => l.coreYouCantEditThisChannelsPa
 String _corePickAChannelToFollow(L l) => l.corePickAChannelToFollow;
 String _coreThisChannelIsEncryptedSoIt(L l) => l.coreThisChannelIsEncryptedSoIt;
 String _coreYourHomeserverHasNoWorkflowsBot(L l) => l.coreYourHomeserverHasNoWorkflowsBot;
+String _coreNoHookshot(L l) => l.coreNoHookshot;
+String _coreHookshotDidntJoin(L l) => l.coreHookshotDidntJoin;
+String _coreHookshotNotInChannel(L l) => l.coreHookshotNotInChannel;
+String _coreWebhookNameTooShort(L l) => l.coreWebhookNameTooShort;
+String _coreWebhookNameTooLong(L l) => l.coreWebhookNameTooLong;
+String _coreFeedNeedsHttps(L l) => l.coreFeedNeedsHttps;
 String _coreOnlyInvitedPeopleCanJoinThis(L l) => l.coreOnlyInvitedPeopleCanJoinThis;

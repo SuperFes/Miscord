@@ -3995,6 +3995,66 @@
     "description": "Under a server's name on the server list, when people are in its calls",
     "placeholders": {"count": {"type": "int"}}
   },
+  "webhooksAndFeeds": "Webhooks and feeds",
+  "@webhooksAndFeeds": {"description": "Channel settings, webhooks and feeds"},
+  "webhooksAndFeedsExplained": "Post what other services send, and new entries of feeds",
+  "@webhooksAndFeedsExplained": {"description": "Channel settings, webhooks and feeds"},
+  "webhooks": "Webhooks",
+  "@webhooks": {"description": "Channel settings, webhooks and feeds"},
+  "webhooksExplained": "Anything that can send a web request (CI, monitoring, a game server, a script) posts in this channel through a webhook's URL. Keep it secret: whoever has it can post here.",
+  "@webhooksExplained": {"description": "Channel settings, webhooks and feeds"},
+  "newWebhook": "New webhook",
+  "@newWebhook": {"description": "Channel settings, webhooks and feeds"},
+  "webhookName": "Name, shown on what it posts",
+  "@webhookName": {"description": "Channel settings, webhooks and feeds"},
+  "noWebhooksYet": "No webhooks yet.",
+  "@noWebhooksYet": {"description": "Channel settings, webhooks and feeds"},
+  "webhookUrlCopied": "Webhook URL copied",
+  "@webhookUrlCopied": {"description": "Channel settings, webhooks and feeds"},
+  "copyWebhookUrl": "Copy URL",
+  "@copyWebhookUrl": {"description": "Channel settings, webhooks and feeds"},
+  "renameWebhook": "Rename webhook",
+  "@renameWebhook": {"description": "Channel settings, webhooks and feeds"},
+  "webhookUrlSecret": "Its URL is secret: copy it into the service that posts",
+  "@webhookUrlSecret": {"description": "Channel settings, webhooks and feeds"},
+  "webhookUrlHidden": "Only those who can change the channel see its URL",
+  "@webhookUrlHidden": {"description": "Channel settings, webhooks and feeds"},
+  "feeds": "Feeds",
+  "@feeds": {"description": "Channel settings, webhooks and feeds"},
+  "feedsExplained": "New entries of an RSS or Atom feed (a blog, a repo's releases, a status page) are posted in this channel, checked every ten minutes.",
+  "@feedsExplained": {"description": "Channel settings, webhooks and feeds"},
+  "followAFeed": "Follow a feed",
+  "@followAFeed": {"description": "Channel settings, webhooks and feeds"},
+  "noFeedsYet": "No feeds yet.",
+  "@noFeedsYet": {"description": "Channel settings, webhooks and feeds"},
+  "renameFeed": "Rename feed",
+  "@renameFeed": {"description": "Channel settings, webhooks and feeds"},
+  "feedLabel": "Label",
+  "@feedLabel": {"description": "Channel settings, webhooks and feeds"},
+  "feedLabelOptional": "Label (optional)",
+  "@feedLabelOptional": {"description": "Channel settings, webhooks and feeds"},
+  "feedUrl": "Feed address",
+  "@feedUrl": {"description": "Channel settings, webhooks and feeds"},
+  "feedUrlExplained": "The address of an RSS or Atom feed. A GitHub repo's releases are at https://github.com/OWNER/REPO/releases.atom.",
+  "@feedUrlExplained": {"description": "Channel settings, webhooks and feeds"},
+  "stopFollowing": "Stop following",
+  "@stopFollowing": {"description": "Channel settings, webhooks and feeds"},
+  "deleteWebhookBody": "Its URL stops working, so whatever posts with it can't any more. Messages it posted stay.",
+  "@deleteWebhookBody": {"description": "Channel settings, webhooks and feeds"},
+  "stopFollowingFeedBody": "Its new entries won't be posted here any more. Those already posted stay.",
+  "@stopFollowingFeedBody": {"description": "Channel settings, webhooks and feeds"},
+  "noHookshot": "Your homeserver doesn't run hookshot, which keeps webhooks and feeds. A Miscord server in a box has it with HOOKSHOT=true.",
+  "@noHookshot": {"description": "Channel settings, webhooks and feeds"},
+  "webhookMadeExplained": "Paste this URL into the service that should post here. It's shown to you and others who can change the channel; anyone who has it can post.",
+  "@webhookMadeExplained": {"description": "Channel settings, webhooks and feeds"},
+  "followingFeed": "Following {name}",
+  "@followingFeed": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "deleteWebhookTitle": "Delete {name}?",
+  "@deleteWebhookTitle": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "stopFollowingFeedTitle": "Stop following {name}?",
+  "@stopFollowingFeedTitle": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
+  "webhookMade": "{name} is ready",
+  "@webhookMade": {"description": "Channel settings, webhooks and feeds", "placeholders": {"name": {"type": "String"}}},
   "joinVoice": "Join voice",
   "@joinVoice": {
     "description": "In lib/src/widgets/voice_widgets.dart."
@@ -14306,6 +14366,30 @@
   },
   "coreThisChannelIsEncryptedSoIt": "This channel is encrypted, so it can't be followed.",
   "@coreThisChannelIsEncryptedSoIt": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreNoHookshot": "Your homeserver has no hookshot for webhooks and feeds.",
+  "@coreNoHookshot": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreHookshotDidntJoin": "Hookshot didn't join the channel.",
+  "@coreHookshotDidntJoin": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreHookshotNotInChannel": "Hookshot isn't in this channel.",
+  "@coreHookshotNotInChannel": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreWebhookNameTooShort": "A webhook's name needs at least 3 characters.",
+  "@coreWebhookNameTooShort": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreWebhookNameTooLong": "A webhook's name can be at most 64 characters.",
+  "@coreWebhookNameTooLong": {
+    "description": "An error from the core, shown as it is"
+  },
+  "coreFeedNeedsHttps": "A feed's address starts with https://.",
+  "@coreFeedNeedsHttps": {
     "description": "An error from the core, shown as it is"
   },
   "coreYourHomeserverHasNoWorkflowsBot": "Your homeserver has no Workflows bot to repost with.",

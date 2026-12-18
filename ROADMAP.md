@@ -588,12 +588,13 @@ list"). What happens outside Miscord, posted where people talk:
 - [x] A green speaker on a server in the list while someone's in its
       calls (a tester's ask) (1468b33)
 - [x] Pause notifications → Pick a time… opening its picker (daa4a67)
-- [ ] **Webhooks**: "Create webhook" in a channel's settings, as on
+- [x] **Webhooks**: "Create webhook" in a channel's settings, as on
       Discord, through the box's hookshot; the URL shown to whoever made
       it, the channel's webhooks listed, renamed, removed
-- [ ] **Feed channels**: a channel follows an RSS/Atom feed, a repo's
+- [x] **Feed channels**: a channel follows an RSS/Atom feed, a repo's
       releases or a status page (hookshot's feeds), set up from the
-      channel's settings, entries as cards
+      channel's settings. Entries come as hookshot posts them; as cards
+      later
 - [ ] **Game server status**: the Workflows bot asks Minecraft and
       Steam (A2S) servers, a pinned card kept up to date: up or down,
       players, map, a copy-connect button

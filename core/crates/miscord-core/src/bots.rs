@@ -34,6 +34,10 @@ pub struct Bot {
     pub level: i64,
     /// Its avatar, from its profile.
     pub avatar_url: Option<String>,
+    /// Where its API for apps is, if it has one: hookshot's widget API,
+    /// for managing a channel's webhooks and feeds. A whole URL, or a path
+    /// on the homeserver.
+    pub api: Option<String>,
 }
 
 /// An offered bot, and the channels of a server it's in or invited to.
@@ -63,6 +67,7 @@ pub fn parse(json: &Value) -> Vec<Bot> {
                 usage: text("usage"),
                 level: b["level"].as_i64().unwrap_or(0).clamp(0, MAX_LEVEL),
                 avatar_url: None,
+                api: Some(text("api")).filter(|a| !a.is_empty()),
             })
         })
         .collect()

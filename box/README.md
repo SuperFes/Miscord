@@ -82,10 +82,12 @@ invites go through as usual.
 ## Webhooks and feeds (hookshot)
 
 Set `HOOKSHOT=true` in `.env`, run `./setup.sh`, then
-`docker compose up -d --force-recreate`. In Miscord, a server's settings list
-it under Bots: adding it to channels gives it the moderator rights it needs
-and invites it. Elsewhere, invite `@hookshot` to a room and give it
-moderator rights. Then:
+`docker compose up -d --force-recreate`. In Miscord, a channel's settings
+have Webhooks and Feeds: making one there adds hookshot to the channel (with
+the moderator rights it needs) and shows a webhook's secret URL to whoever
+may change it. Miscord uses hookshot's widget API for this, at
+`https://matrix.DOMAIN/hookshot/widgetapi`. Elsewhere, invite `@hookshot` to
+a room and give it moderator rights. Then:
 
 - `!hookshot webhook builds` makes a webhook; hookshot sends you its secret
   URL privately. Anything POSTed to it (`{"text": "..."}`, or any JSON) is

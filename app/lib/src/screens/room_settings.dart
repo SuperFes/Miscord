@@ -10,6 +10,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../rust/api/upgrades.dart';
 import '../theme.dart';
+import '../widgets/channel_hooks.dart';
 import '../widgets/activity_settings.dart' show ServerActivitySwitch;
 import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/workflows.dart' show WorkflowsDialog;
@@ -1035,6 +1036,30 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeBackground),
+        if (widget.serverId case final serverId?) ...[
+          gap(),
+          ListTile(
+            key: const ValueKey('channel-hooks'),
+            tileColor: c.sidebar,
+            leading: Icon(Icons.webhook_rounded, color: c.textMuted),
+            title: Text(
+              context.l.webhooksAndFeeds,
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(context.l.webhooksAndFeedsExplained, style: TextStyle(color: c.textMuted, fontSize: 12)),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ChannelHooksPage(
+                  client: widget.client,
+                  serverId: serverId,
+                  roomId: widget.roomId,
+                  channelName: '#${saved.name ?? 'channel'}',
+                ),
+              ),
+            ),
+          ),
+        ],
         gap(),
         FieldLabel(context.l.slowMode),
         DropdownButtonFormField<int>(

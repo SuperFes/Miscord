@@ -931,7 +931,14 @@ logging:
 listeners:
   - port: 9000
     bindAddress: 0.0.0.0
-    resources: [webhooks]
+    resources: [webhooks, widgets]
+# Its widget API, which Miscord manages a channel's webhooks and feeds with
+# (at $HOMESERVER/hookshot/widgetapi). People sign in to it with an OpenID
+# token, checked with Synapse here directly rather than over the internet.
+widgets:
+  publicUrl: "$HOMESERVER/hookshot/widgetapi/v1/static/"
+  openIdOverrides:
+    "$D": "http://synapse:8008"
 bot:
   displayname: Hookshot
 permissions:

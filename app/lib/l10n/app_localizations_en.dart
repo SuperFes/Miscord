@@ -2984,6 +2984,114 @@ class LEn extends L {
   }
 
   @override
+  String get webhooksAndFeeds => 'Webhooks and feeds';
+
+  @override
+  String get webhooksAndFeedsExplained =>
+      'Post what other services send, and new entries of feeds';
+
+  @override
+  String get webhooks => 'Webhooks';
+
+  @override
+  String get webhooksExplained =>
+      'Anything that can send a web request (CI, monitoring, a game server, a script) posts in this channel through a webhook\'s URL. Keep it secret: whoever has it can post here.';
+
+  @override
+  String get newWebhook => 'New webhook';
+
+  @override
+  String get webhookName => 'Name, shown on what it posts';
+
+  @override
+  String get noWebhooksYet => 'No webhooks yet.';
+
+  @override
+  String get webhookUrlCopied => 'Webhook URL copied';
+
+  @override
+  String get copyWebhookUrl => 'Copy URL';
+
+  @override
+  String get renameWebhook => 'Rename webhook';
+
+  @override
+  String get webhookUrlSecret =>
+      'Its URL is secret: copy it into the service that posts';
+
+  @override
+  String get webhookUrlHidden =>
+      'Only those who can change the channel see its URL';
+
+  @override
+  String get feeds => 'Feeds';
+
+  @override
+  String get feedsExplained =>
+      'New entries of an RSS or Atom feed (a blog, a repo\'s releases, a status page) are posted in this channel, checked every ten minutes.';
+
+  @override
+  String get followAFeed => 'Follow a feed';
+
+  @override
+  String get noFeedsYet => 'No feeds yet.';
+
+  @override
+  String get renameFeed => 'Rename feed';
+
+  @override
+  String get feedLabel => 'Label';
+
+  @override
+  String get feedLabelOptional => 'Label (optional)';
+
+  @override
+  String get feedUrl => 'Feed address';
+
+  @override
+  String get feedUrlExplained =>
+      'The address of an RSS or Atom feed. A GitHub repo\'s releases are at https://github.com/OWNER/REPO/releases.atom.';
+
+  @override
+  String get stopFollowing => 'Stop following';
+
+  @override
+  String get deleteWebhookBody =>
+      'Its URL stops working, so whatever posts with it can\'t any more. Messages it posted stay.';
+
+  @override
+  String get stopFollowingFeedBody =>
+      'Its new entries won\'t be posted here any more. Those already posted stay.';
+
+  @override
+  String get noHookshot =>
+      'Your homeserver doesn\'t run hookshot, which keeps webhooks and feeds. A Miscord server in a box has it with HOOKSHOT=true.';
+
+  @override
+  String get webhookMadeExplained =>
+      'Paste this URL into the service that should post here. It\'s shown to you and others who can change the channel; anyone who has it can post.';
+
+  @override
+  String followingFeed(String name) {
+    return 'Following $name';
+  }
+
+  @override
+  String deleteWebhookTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String stopFollowingFeedTitle(String name) {
+    return 'Stop following $name?';
+  }
+
+  @override
+  String webhookMade(String name) {
+    return '$name is ready';
+  }
+
+  @override
   String get joinVoice => 'Join voice';
 
   @override
@@ -10778,6 +10886,27 @@ class LEn extends L {
   @override
   String get coreThisChannelIsEncryptedSoIt =>
       'This channel is encrypted, so it can\'t be followed.';
+
+  @override
+  String get coreNoHookshot =>
+      'Your homeserver has no hookshot for webhooks and feeds.';
+
+  @override
+  String get coreHookshotDidntJoin => 'Hookshot didn\'t join the channel.';
+
+  @override
+  String get coreHookshotNotInChannel => 'Hookshot isn\'t in this channel.';
+
+  @override
+  String get coreWebhookNameTooShort =>
+      'A webhook\'s name needs at least 3 characters.';
+
+  @override
+  String get coreWebhookNameTooLong =>
+      'A webhook\'s name can be at most 64 characters.';
+
+  @override
+  String get coreFeedNeedsHttps => 'A feed\'s address starts with https://.';
 
   @override
   String get coreYourHomeserverHasNoWorkflowsBot =>

@@ -653,6 +653,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Going dco_decode_box_autoadd_going(dynamic raw);
 
   @protected
+  Hook dco_decode_box_autoadd_hook(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -1058,6 +1061,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HistoryChoice dco_decode_history_choice(dynamic raw);
 
   @protected
+  Hook dco_decode_hook(dynamic raw);
+
+  @protected
+  HookKind dco_decode_hook_kind(dynamic raw);
+
+  @protected
   int dco_decode_i_16(dynamic raw);
 
   @protected
@@ -1248,6 +1257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryChoice> dco_decode_list_history_choice(dynamic raw);
+
+  @protected
+  List<Hook> dco_decode_list_hook(dynamic raw);
 
   @protected
   List<IdentityWarning> dco_decode_list_identity_warning(dynamic raw);
@@ -1702,6 +1714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ForumTag>? dco_decode_opt_list_forum_tag(dynamic raw);
+
+  @protected
+  List<Hook>? dco_decode_opt_list_hook(dynamic raw);
 
   @protected
   List<LinkPreview>? dco_decode_opt_list_link_preview(dynamic raw);
@@ -2723,6 +2738,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Going sse_decode_box_autoadd_going(SseDeserializer deserializer);
 
   @protected
+  Hook sse_decode_box_autoadd_hook(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -3172,6 +3190,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HistoryChoice sse_decode_history_choice(SseDeserializer deserializer);
 
   @protected
+  Hook sse_decode_hook(SseDeserializer deserializer);
+
+  @protected
+  HookKind sse_decode_hook_kind(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_16(SseDeserializer deserializer);
 
   @protected
@@ -3398,6 +3422,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HistoryChoice> sse_decode_list_history_choice(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<Hook> sse_decode_list_hook(SseDeserializer deserializer);
 
   @protected
   List<IdentityWarning> sse_decode_list_identity_warning(
@@ -3966,6 +3993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ForumTag>? sse_decode_opt_list_forum_tag(SseDeserializer deserializer);
+
+  @protected
+  List<Hook>? sse_decode_opt_list_hook(SseDeserializer deserializer);
 
   @protected
   List<LinkPreview>? sse_decode_opt_list_link_preview(
@@ -5139,6 +5169,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_going(Going self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_hook(Hook self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -5736,6 +5769,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_history_choice(HistoryChoice self, SseSerializer serializer);
 
   @protected
+  void sse_encode_hook(Hook self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hook_kind(HookKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_16(int self, SseSerializer serializer);
 
   @protected
@@ -6034,6 +6073,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<HistoryChoice> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_hook(List<Hook> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_identity_warning(
@@ -6801,6 +6843,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<ForumTag>? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_list_hook(List<Hook>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_link_preview(

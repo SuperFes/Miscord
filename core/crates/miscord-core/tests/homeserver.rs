@@ -7426,6 +7426,68 @@ async fn bots_are_added_raised_and_removed() {
     assert!(!miscord_core::bots::in_or_invited(&room, &bot_id).await, "out");
 }
 
+/// A channel's webhooks through hookshot's widget API (the test
+/// homeserver runs it on localhost:9002): made with a URL that posts in
+/// the channel, renamed, listed without its URL for someone who can't
+/// change it, and removed, its URL then refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn webhooks_are_made_used_renamed_and_removed() {
+    use matrix_sdk::config::SyncSettings;
+    use miscord_core::hookshot::{self, HookKind, Hookshot};
+
+    let hs = homeserver_or_skip!();
+    let hookshot = Hookshot { bot: "@hookshot:localhost".into(), api: "http://localhost:9002/widgetapi".into() };
+    let owner = register(&hs, "hookowner").await;
+    let guest = register(&hs, "hookguest").await;
+    let channel = create_room(&owner, "builds", false, &[guest.user_id().unwrap().to_owned()]).await;
+    guest.join_room_by_id(&channel).await.unwrap();
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    let room = owner.get_room(&channel).unwrap();
+    let bot = OwnedUserId::try_from(hookshot.bot.as_str()).unwrap();
+    miscord_core::bots::add(&room, &bot, 50).await.unwrap();
+
+    let id = channel.as_str();
+    assert!(hookshot::create_webhook(&owner, &hookshot, id, "ci").await.is_err(), "too short a name");
+    let hook = hookshot::create_webhook(&owner, &hookshot, id, "CI builds").await.unwrap();
+    assert_eq!(hook.kind, HookKind::Webhook);
+    let url = hook.url.clone().expect("its URL, for whoever made it");
+
+    let posted = matrix_sdk::reqwest::Client::new()
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .body(r#"{"text":"Build 42 passed"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert!(posted.status().is_success());
+    let mut seen = false;
+    for _ in 0..20 {
+        owner.sync_once(SyncSettings::default()).await.unwrap();
+        let messages = room.messages(matrix_sdk::room::MessagesOptions::backward()).await.unwrap();
+        seen = messages.chunk.iter().any(|e| e.raw().json().get().contains("Build 42 passed"));
+        if seen {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    assert!(seen, "the webhook posted in the channel");
+
+    let renamed = hookshot::rename(&owner, &hookshot, id, &hook, "Nightly builds").await.unwrap();
+    assert_eq!(renamed.name, "Nightly builds");
+    let theirs = hookshot::list(&guest, &hookshot, id).await.unwrap();
+    assert_eq!(theirs.len(), 1);
+    assert_eq!(theirs[0].name, "Nightly builds");
+    assert_eq!(theirs[0].url, None, "no URL for someone who can't change it");
+    assert!(!theirs[0].can_edit);
+    assert!(hookshot::remove(&guest, &hookshot, id, &hook.id).await.is_err(), "nor may they remove it");
+    assert!(hookshot::create_feed(&owner, &hookshot, id, "ftp://x.test/feed", "").await.is_err());
+
+    hookshot::remove(&owner, &hookshot, id, &hook.id).await.unwrap();
+    assert!(hookshot::list(&owner, &hookshot, id).await.unwrap().is_empty());
+    let after = matrix_sdk::reqwest::Client::new().post(&url).body("{}").send().await.unwrap();
+    assert!(!after.status().is_success(), "its URL no longer works");
+}
+
 /// A message from someone else marks its channel and server unread, even
 /// in a channel that only notifies on mentions, where the server counts
 /// nothing and only our own count of unread messages shows it.

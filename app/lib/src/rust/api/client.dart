@@ -372,6 +372,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A channel's or DM's backgrounds: our own, and the server's.
   Future<ChannelBackgrounds> channelBackgrounds({required String roomId});
 
+  /// A channel's webhooks and feeds; `None` when our homeserver has no
+  /// hookshot to keep them.
+  Future<List<Hook>?> channelHooks({required String roomId});
+
   /// The server's link, landing in one of its channels in Miscord; none
   /// when the server is invite-only.
   Future<String?> channelInviteLink({
@@ -454,6 +458,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool private,
   });
 
+  /// Has a channel of a server follow an RSS or Atom feed.
+  Future<Hook> createFeed({
+    required String serverId,
+    required String roomId,
+    required String url,
+    required String label,
+  });
+
   /// Creates a server, with Discord's starter channels when `starter` is
   /// set; `icon` is image bytes and their file name. Returns its ID once
   /// it's in the server list.
@@ -463,6 +475,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String iconName,
     required ServerAccess access,
     required ServerTemplate template,
+  });
+
+  /// Makes a webhook in a channel of a server (hookshot added there
+  /// first if it isn't); its secret URL comes with it.
+  Future<Hook> createWebhook({
+    required String serverId,
+    required String roomId,
+    required String name,
   });
 
   /// Says no to the call ringing in `room_id`; the caller is told.
@@ -982,6 +1002,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Remove a friend, decline their request or cancel ours.
   Future<void> removeFriend({required String userId});
 
+  /// Removes a channel's webhook (its URL stops working) or feed.
+  Future<void> removeHook({required String roomId, required String id});
+
   /// Takes a sound of ours away.
   Future<void> removeOwnSound({required String id});
 
@@ -997,6 +1020,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> removeStreamKey({required String roomId});
 
   Future<void> renameDevice({required String deviceId, required String name});
+
+  /// Renames a channel's webhook, or relabels its feed.
+  Future<Hook> renameHook({
+    required String roomId,
+    required Hook hook,
+    required String name,
+  });
 
   /// Gives a pack's image a new shortcode.
   Future<void> renamePackImage({

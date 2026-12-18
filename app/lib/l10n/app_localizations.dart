@@ -5163,6 +5163,186 @@ abstract class L {
   /// **'{count, plural, =1{1 person in voice} other{{count} people in voice}}'**
   String peopleInVoice(int count);
 
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Webhooks and feeds'**
+  String get webhooksAndFeeds;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Post what other services send, and new entries of feeds'**
+  String get webhooksAndFeedsExplained;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Webhooks'**
+  String get webhooks;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Anything that can send a web request (CI, monitoring, a game server, a script) posts in this channel through a webhook\'s URL. Keep it secret: whoever has it can post here.'**
+  String get webhooksExplained;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'New webhook'**
+  String get newWebhook;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Name, shown on what it posts'**
+  String get webhookName;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'No webhooks yet.'**
+  String get noWebhooksYet;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook URL copied'**
+  String get webhookUrlCopied;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Copy URL'**
+  String get copyWebhookUrl;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Rename webhook'**
+  String get renameWebhook;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Its URL is secret: copy it into the service that posts'**
+  String get webhookUrlSecret;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Only those who can change the channel see its URL'**
+  String get webhookUrlHidden;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Feeds'**
+  String get feeds;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'New entries of an RSS or Atom feed (a blog, a repo\'s releases, a status page) are posted in this channel, checked every ten minutes.'**
+  String get feedsExplained;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Follow a feed'**
+  String get followAFeed;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'No feeds yet.'**
+  String get noFeedsYet;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Rename feed'**
+  String get renameFeed;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get feedLabel;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get feedLabelOptional;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Feed address'**
+  String get feedUrl;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'The address of an RSS or Atom feed. A GitHub repo\'s releases are at https://github.com/OWNER/REPO/releases.atom.'**
+  String get feedUrlExplained;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following'**
+  String get stopFollowing;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Its URL stops working, so whatever posts with it can\'t any more. Messages it posted stay.'**
+  String get deleteWebhookBody;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Its new entries won\'t be posted here any more. Those already posted stay.'**
+  String get stopFollowingFeedBody;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver doesn\'t run hookshot, which keeps webhooks and feeds. A Miscord server in a box has it with HOOKSHOT=true.'**
+  String get noHookshot;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Paste this URL into the service that should post here. It\'s shown to you and others who can change the channel; anyone who has it can post.'**
+  String get webhookMadeExplained;
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Following {name}'**
+  String followingFeed(String name);
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteWebhookTitle(String name);
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following {name}?'**
+  String stopFollowingFeedTitle(String name);
+
+  /// Channel settings, webhooks and feeds
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready'**
+  String webhookMade(String name);
+
   /// In lib/src/widgets/voice_widgets.dart.
   ///
   /// In en, this message translates to:
@@ -17152,6 +17332,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This channel is encrypted, so it can\'t be followed.'**
   String get coreThisChannelIsEncryptedSoIt;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Your homeserver has no hookshot for webhooks and feeds.'**
+  String get coreNoHookshot;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Hookshot didn\'t join the channel.'**
+  String get coreHookshotDidntJoin;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'Hookshot isn\'t in this channel.'**
+  String get coreHookshotNotInChannel;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A webhook\'s name needs at least 3 characters.'**
+  String get coreWebhookNameTooShort;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A webhook\'s name can be at most 64 characters.'**
+  String get coreWebhookNameTooLong;
+
+  /// An error from the core, shown as it is
+  ///
+  /// In en, this message translates to:
+  /// **'A feed\'s address starts with https://.'**
+  String get coreFeedNeedsHttps;
 
   /// An error from the core, shown as it is
   ///
