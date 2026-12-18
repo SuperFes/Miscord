@@ -33,7 +33,7 @@ import 'verification.dart';
 import 'workflows.dart';
 
 // These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Reads a Discord person's link to a server; None when `link` isn't one.
 Future<DiscordJoinInfo?> discordJoinInfo({required String link}) =>
@@ -599,6 +599,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? identityKey,
   });
 
+  /// Fetches the transcript model, its progress as a download's; `done`
+  /// once it's here and checked.
+  Stream<DownloadProgress> fetchTranscriptModel();
+
   /// Finishes the reset with the password, or once it's approved in the
   /// browser (waiting up to two minutes).
   Future<void> finishIdentityReset({String? password});
@@ -621,6 +625,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// declined on another device, or rung out); ends once none rings, or
   /// once the app syncs in this process.
   Stream<String> followRings();
+
+  /// Deletes the transcript model from this device.
+  Future<void> forgetTranscriptModel();
 
   /// Posts in a forum: a title, a message (Markdown) and some of its
   /// tags. Returns the post's ID, its thread's root.
@@ -668,6 +675,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Whether this device has OBS's WebSocket password.
   bool hasObsPassword();
+
+  /// Whether the voice message transcript model is on this device.
+  bool haveTranscriptModel();
 
   /// `view` stops showing its video.
   void hideVideo({required BigInt view});
@@ -1796,6 +1806,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// whoever was followed before.
   Future<void> trackPresence({required List<String> userIds});
 
+  /// What a voice message says, made on this device (the model must be
+  /// here) and kept.
+  Future<Transcript> transcribeVoice({required String sourceJson});
+
+  /// The transcript model's size, to say before fetching it.
+  BigInt transcriptModelBytes();
+
   /// Lifts someone's ban from a server and its channels.
   Future<void> unbanMember({required String serverId, required String userId});
 
@@ -1858,6 +1875,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The account's VIPs, who and where always gets through.
   Future<VipSettings> vipSettings();
+
+  /// The transcript kept for a voice message, if one was made here.
+  Future<Transcript?> voiceTranscript({required String sourceJson});
 
   /// Waits on a sign-in step that showed something (a code to scan), for
   /// the next.
@@ -2284,4 +2304,24 @@ enum ObsStatus {
 
   /// Streaming.
   live,
+}
+
+/// What a voice message says, and the language it was heard in
+/// (Whisper's code: `en`, `de`, …).
+class Transcript {
+  final String text;
+  final String language;
+
+  const Transcript({required this.text, required this.language});
+
+  @override
+  int get hashCode => text.hashCode ^ language.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Transcript &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          language == other.language;
 }

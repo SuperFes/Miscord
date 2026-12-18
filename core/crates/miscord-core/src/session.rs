@@ -6402,6 +6402,55 @@ impl Session {
         crate::media::save_with_progress(&self.client, source_json, path, progress).await
     }
 
+    /// Whether the transcript model is on this device; see [`crate::transcripts`].
+    pub fn have_transcript_model(&self) -> bool {
+        crate::transcripts::have_model(&self.data_dir)
+    }
+
+    /// Fetches the transcript model, telling `progress` the bytes so far of
+    /// the whole.
+    pub async fn fetch_transcript_model(&self, progress: impl Fn(u64, u64) + Send + Sync) -> Result<()> {
+        crate::transcripts::fetch_model(&self.data_dir, progress).await
+    }
+
+    /// Deletes the transcript model from this device.
+    pub fn forget_transcript_model(&self) -> Result<()> {
+        crate::transcripts::forget_model(&self.data_dir)
+    }
+
+    /// Where a voice message's transcript is kept: in the store, encrypted
+    /// as the rest of it, by the file's address, as the same file is the
+    /// same words wherever it's sent.
+    fn transcript_key(source_json: &str) -> Result<Vec<u8>> {
+        let uri = match serde_json::from_str(source_json)? {
+            matrix_sdk::ruma::events::room::MediaSource::Plain(uri) => uri,
+            matrix_sdk::ruma::events::room::MediaSource::Encrypted(file) => file.url,
+        };
+        Ok(format!("com.miscord.transcript:{uri}").into_bytes())
+    }
+
+    /// The transcript kept for a voice message, when one was made here.
+    pub async fn voice_transcript(&self, source_json: &str) -> Result<Option<crate::transcripts::Transcript>> {
+        let key = Self::transcript_key(source_json)?;
+        let kept = self.client.state_store().get_custom_value(&key).await.map_err(|e| Error::Media(e.to_string()))?;
+        Ok(kept.and_then(|bytes| serde_json::from_slice(&bytes).ok()))
+    }
+
+    /// What a voice message says, made on this device and kept; the one kept
+    /// when there is one.
+    pub async fn transcribe_voice(&self, source_json: &str) -> Result<crate::transcripts::Transcript> {
+        if let Some(kept) = self.voice_transcript(source_json).await? {
+            return Ok(kept);
+        }
+        let ogg = crate::media::attachment(&self.client, source_json, None).await?;
+        let transcript = crate::transcripts::transcribe(&self.data_dir, ogg).await?;
+        let key = Self::transcript_key(source_json)?;
+        if let Err(e) = self.client.state_store().set_custom_value(&key, serde_json::to_vec(&transcript)?).await {
+            tracing::warn!("couldn't keep a transcript: {e}");
+        }
+        Ok(transcript)
+    }
+
     pub async fn save_attachment(&self, source_json: &str, path: &std::path::Path) -> Result<()> {
         crate::media::save(&self.client, source_json, path).await
     }

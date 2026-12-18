@@ -17859,6 +17859,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Only those who can change the server\'s workflows can give it keys.'**
   String get coreOnlyAdminsGiveKeys;
+
+  /// Button under a voice message, and the label of the text it makes. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get transcript;
+
+  /// While a transcript is being made. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get transcriptListening;
+
+  /// A transcript that found no speech. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No words heard'**
+  String get transcriptNothingHeard;
+
+  /// Dialog title. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts on this device'**
+  String get transcriptModelTitle;
+
+  /// Asking before the model download. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts are made on this device, so voice messages are never sent anywhere to be heard, encrypted ones included. That needs a speech model of {size}, fetched once from Hugging Face and kept for every account here. Fetch it now?'**
+  String transcriptModelAsk(String size);
+
+  /// Button: download the model. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch it'**
+  String get transcriptModelFetch;
+
+  /// While it downloads. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching the speech model…'**
+  String get transcriptModelFetching;
+
+  /// Settings heading. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message transcripts'**
+  String get voiceTranscripts;
+
+  /// Settings explanation. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript under a voice message writes out what it says, made on this device by a small speech model (OpenAI\'s Whisper): nothing is sent anywhere to be heard. Transcripts are kept with your other messages here.'**
+  String get voiceTranscriptsAbout;
+
+  /// Status. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The speech model is on this device ({size}).'**
+  String transcriptModelHere(String size);
+
+  /// Status. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The speech model isn\'t here yet ({size}); it\'s fetched the first time you ask for a transcript.'**
+  String transcriptModelNotHere(String size);
+
+  /// Button: delete the model. In lib/src/timeline/transcripts.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteModel;
+
+  /// A message from the core: transcripts (core/crates/miscord-core/src/transcripts.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'The transcript model isn\'t on this device yet.'**
+  String get coreTranscriptModelMissing;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

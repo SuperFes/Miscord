@@ -24,6 +24,7 @@ import 'voice_record.dart' show Waveform;
 import '../errors.dart';
 import '../voice.dart' show VoiceScope;
 import '../l10n.dart';
+import 'transcripts.dart';
 
 /// "0:07", "4:32", "1:02:09".
 String formatDuration(Duration d) {
@@ -963,7 +964,18 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.voice) return _voice(context);
+    if (widget.voice) {
+      final source = widget.sourceJson;
+      if (source == null) return _voice(context);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _voice(context),
+          VoiceTranscript(sourceJson: source),
+        ],
+      );
+    }
     final c = context.colors;
     final player = this.player;
     return _Card(

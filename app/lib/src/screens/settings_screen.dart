@@ -106,6 +106,7 @@ import '../widgets/fit_segments.dart';
 import '../widgets/identity_warnings.dart' show VerifiedSessionsOnlyTile;
 import '../widgets/invite_rules.dart';
 import '../window_title.dart';
+import '../timeline/transcripts.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -344,6 +345,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (Platform.isAndroid) ...[const SizedBox(height: 32), const DownloadSection()],
           const SizedBox(height: 32),
           const SpellingSection(),
+          const SizedBox(height: 32),
+          TranscriptSection(source: ClientTranscripts(widget.client)),
         ]),
       ),
       SettingsPlace.troubleshooting: SettingsPlaceInfo(

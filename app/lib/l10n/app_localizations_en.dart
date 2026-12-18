@@ -11194,4 +11194,51 @@ class LEn extends L {
   @override
   String get coreOnlyAdminsGiveKeys =>
       'Only those who can change the server\'s workflows can give it keys.';
+
+  @override
+  String get transcript => 'Transcript';
+
+  @override
+  String get transcriptListening => 'Listening…';
+
+  @override
+  String get transcriptNothingHeard => 'No words heard';
+
+  @override
+  String get transcriptModelTitle => 'Transcripts on this device';
+
+  @override
+  String transcriptModelAsk(String size) {
+    return 'Transcripts are made on this device, so voice messages are never sent anywhere to be heard, encrypted ones included. That needs a speech model of $size, fetched once from Hugging Face and kept for every account here. Fetch it now?';
+  }
+
+  @override
+  String get transcriptModelFetch => 'Fetch it';
+
+  @override
+  String get transcriptModelFetching => 'Fetching the speech model…';
+
+  @override
+  String get voiceTranscripts => 'Voice message transcripts';
+
+  @override
+  String get voiceTranscriptsAbout =>
+      'Transcript under a voice message writes out what it says, made on this device by a small speech model (OpenAI\'s Whisper): nothing is sent anywhere to be heard. Transcripts are kept with your other messages here.';
+
+  @override
+  String transcriptModelHere(String size) {
+    return 'The speech model is on this device ($size).';
+  }
+
+  @override
+  String transcriptModelNotHere(String size) {
+    return 'The speech model isn\'t here yet ($size); it\'s fetched the first time you ask for a transcript.';
+  }
+
+  @override
+  String get deleteModel => 'Delete';
+
+  @override
+  String get coreTranscriptModelMissing =>
+      'The transcript model isn\'t on this device yet.';
 }

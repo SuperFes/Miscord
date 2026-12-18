@@ -780,6 +780,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TimelineEntry dco_decode_box_autoadd_timeline_entry(dynamic raw);
 
   @protected
+  Transcript dco_decode_box_autoadd_transcript(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -1711,6 +1714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThreadSummary? dco_decode_opt_box_autoadd_thread_summary(dynamic raw);
 
   @protected
+  Transcript? dco_decode_opt_box_autoadd_transcript(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -2060,6 +2066,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TimelineKind dco_decode_timeline_kind(dynamic raw);
+
+  @protected
+  Transcript dco_decode_transcript(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -2916,6 +2925,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TimelineEntry sse_decode_box_autoadd_timeline_entry(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Transcript sse_decode_box_autoadd_transcript(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -4007,6 +4019,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Transcript? sse_decode_opt_box_autoadd_transcript(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -4372,6 +4389,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TimelineKind sse_decode_timeline_kind(SseDeserializer deserializer);
+
+  @protected
+  Transcript sse_decode_transcript(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -5447,6 +5467,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_timeline_entry(
     TimelineEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transcript(
+    Transcript self,
     SseSerializer serializer,
   );
 
@@ -6878,6 +6904,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_transcript(
+    Transcript? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -7299,6 +7331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_timeline_kind(TimelineKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transcript(Transcript self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

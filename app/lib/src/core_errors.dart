@@ -22,6 +22,7 @@ const Map<String, String Function(L)> coreErrors = {
   "You posted this group, so you're in it.": _coreYouPostedThisGroupSoYoureInIt,
   'This group is over.': _coreThisGroupIsOver,
   'Pick Twitch or YouTube.': _corePickTwitchOrYoutube,
+  "The transcript model isn't on this device yet.": _coreTranscriptModelMissing,
   'A channel is its Twitch name, or its YouTube @handle or channel ID, or its address.': _coreLiveChannel,
   "This server's box has no Workflows bot to give keys to.": _coreNoWorkflowsBotForKeys,
   "The Workflows bot isn't at a safe address.": _coreWorkflowsBotUnsafe,
@@ -228,6 +229,7 @@ String _coreThatMessageIsntLookingForAGroup(L l) => l.coreThatMessageIsntLooking
 String _coreYouPostedThisGroupSoYoureInIt(L l) => l.coreYouPostedThisGroupSoYoureInIt;
 String _coreThisGroupIsOver(L l) => l.coreThisGroupIsOver;
 String _corePickTwitchOrYoutube(L l) => l.corePickTwitchOrYoutube;
+String _coreTranscriptModelMissing(L l) => l.coreTranscriptModelMissing;
 String _coreLiveChannel(L l) => l.coreLiveChannel;
 String _coreNoWorkflowsBotForKeys(L l) => l.coreNoWorkflowsBotForKeys;
 String _coreWorkflowsBotUnsafe(L l) => l.coreWorkflowsBotUnsafe;

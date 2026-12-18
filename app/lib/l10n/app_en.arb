@@ -14862,5 +14862,72 @@
   "coreOnlyAdminsGiveKeys": "Only those who can change the server's workflows can give it keys.",
   "@coreOnlyAdminsGiveKeys": {
     "description": "A message from the core: workflow keys (core/crates/miscord-core/src/workflow_keys.rs)."
+  },
+  "transcript": "Transcript",
+  "@transcript": {
+    "description": "Button under a voice message, and the label of the text it makes. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptListening": "Listening…",
+  "@transcriptListening": {
+    "description": "While a transcript is being made. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptNothingHeard": "No words heard",
+  "@transcriptNothingHeard": {
+    "description": "A transcript that found no speech. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptModelTitle": "Transcripts on this device",
+  "@transcriptModelTitle": {
+    "description": "Dialog title. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptModelAsk": "Transcripts are made on this device, so voice messages are never sent anywhere to be heard, encrypted ones included. That needs a speech model of {size}, fetched once from Hugging Face and kept for every account here. Fetch it now?",
+  "@transcriptModelAsk": {
+    "description": "Asking before the model download. In lib/src/timeline/transcripts.dart.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "transcriptModelFetch": "Fetch it",
+  "@transcriptModelFetch": {
+    "description": "Button: download the model. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptModelFetching": "Fetching the speech model…",
+  "@transcriptModelFetching": {
+    "description": "While it downloads. In lib/src/timeline/transcripts.dart."
+  },
+  "voiceTranscripts": "Voice message transcripts",
+  "@voiceTranscripts": {
+    "description": "Settings heading. In lib/src/timeline/transcripts.dart."
+  },
+  "voiceTranscriptsAbout": "Transcript under a voice message writes out what it says, made on this device by a small speech model (OpenAI's Whisper): nothing is sent anywhere to be heard. Transcripts are kept with your other messages here.",
+  "@voiceTranscriptsAbout": {
+    "description": "Settings explanation. In lib/src/timeline/transcripts.dart."
+  },
+  "transcriptModelHere": "The speech model is on this device ({size}).",
+  "@transcriptModelHere": {
+    "description": "Status. In lib/src/timeline/transcripts.dart.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "transcriptModelNotHere": "The speech model isn't here yet ({size}); it's fetched the first time you ask for a transcript.",
+  "@transcriptModelNotHere": {
+    "description": "Status. In lib/src/timeline/transcripts.dart.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteModel": "Delete",
+  "@deleteModel": {
+    "description": "Button: delete the model. In lib/src/timeline/transcripts.dart."
+  },
+  "coreTranscriptModelMissing": "The transcript model isn't on this device yet.",
+  "@coreTranscriptModelMissing": {
+    "description": "A message from the core: transcripts (core/crates/miscord-core/src/transcripts.rs)."
   }
 }

@@ -1148,6 +1148,55 @@ impl MiscordClient {
         });
     }
 
+    /// Whether the voice message transcript model is on this device.
+    #[frb(sync)]
+    pub fn have_transcript_model(&self) -> bool {
+        self.session.have_transcript_model()
+    }
+
+    /// The transcript model's size, to say before fetching it.
+    #[frb(sync)]
+    pub fn transcript_model_bytes(&self) -> u64 {
+        miscord_core::transcripts::MODEL_BYTES
+    }
+
+    /// Fetches the transcript model, its progress as a download's; `done`
+    /// once it's here and checked.
+    pub fn fetch_transcript_model(&self, sink: StreamSink<DownloadProgress>) {
+        let session = self.session.clone();
+        RUNTIME.spawn(async move {
+            let report = |received, total| {
+                let _ = sink.add(DownloadProgress { received, total: Some(total), done: false });
+            };
+            match session.fetch_transcript_model(report).await {
+                Ok(()) => {
+                    let _ = sink.add(DownloadProgress { received: 0, total: None, done: true });
+                }
+                Err(e) => {
+                    let _ = sink.add_error(anyhow::anyhow!(e));
+                }
+            }
+        });
+    }
+
+    /// Deletes the transcript model from this device.
+    pub fn forget_transcript_model(&self) -> anyhow::Result<()> {
+        Ok(self.session.forget_transcript_model()?)
+    }
+
+    /// The transcript kept for a voice message, if one was made here.
+    pub async fn voice_transcript(&self, source_json: String) -> anyhow::Result<Option<Transcript>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.voice_transcript(&source_json).await }).await?.map(Transcript::from))
+    }
+
+    /// What a voice message says, made on this device (the model must be
+    /// here) and kept.
+    pub async fn transcribe_voice(&self, source_json: String) -> anyhow::Result<Transcript> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.transcribe_voice(&source_json).await }).await?.into())
+    }
+
     /// Downloads a whole attachment, decrypted, to `path`. Parent folders
     /// are created; an existing file is replaced.
     pub async fn save_attachment(&self, source_json: String, path: String) -> anyhow::Result<()> {
@@ -2320,4 +2369,17 @@ pub enum ObsStatus {
     Connected,
     /// Streaming.
     Live,
+}
+
+/// What a voice message says, and the language it was heard in
+/// (Whisper's code: `en`, `de`, …).
+pub struct Transcript {
+    pub text: String,
+    pub language: String,
+}
+
+impl From<miscord_core::transcripts::Transcript> for Transcript {
+    fn from(t: miscord_core::transcripts::Transcript) -> Self {
+        Self { text: t.text, language: t.language }
+    }
 }

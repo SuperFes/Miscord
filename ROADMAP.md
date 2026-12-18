@@ -604,11 +604,16 @@ without them):
       obs-websocket 5 on 127.0.0.1:4455, its password kept on the device
       alone; published as a `com.miscord.live` entry beside MSC4544's.
       Not yet tried against a real OBS (a stand-in server in the tests)
-- [ ] **Voice message transcripts** (section 7), on the device in the
+- [x] **Voice message transcripts** (section 7), on the device in the
       Rust core first (the user, 2026-12-18: Rust is fine if the models
-      are ultralight and never on the main thread): a small quantized
-      Whisper (candle, to be checked), fetched once when turned on, run on
-      a worker thread; the box's Whisper as the fallback
+      are ultralight and never on the main thread). Done: Whisper tiny,
+      8-bit, for candle (42 MB model, 44 MB with its vocabulary), fetched
+      on first use from Hugging Face at a pinned revision, checked against
+      its checksums; libopus decodes the Ogg Opus straight to 16 kHz; two
+      threads of its own, one at a time; each 30-second window encoded at
+      its own length (a third of the time, about 170 MB at most instead of
+      300). Kept in the store by the file. Not yet tried on a phone. The
+      box's Whisper isn't needed for now
 - [ ] **Translate a message** (section 7): on the device in Rust if a
       light enough model runs there (Bergamot-sized, tens of MB a
       language pair; to be checked), else the box's LibreTranslate,
@@ -2589,7 +2594,7 @@ the same thing. Within each group, the most wanted first.
       language; on the device with Firefox's Bergamot models (nothing
       leaves it), or the box's LibreTranslate if its admin turns it on.
       Optionally, translate a whole channel as it comes in
-- [ ] **Voice message transcripts** [B/C]: a "Transcript" under voice
+- [x] **Voice message transcripts** [B/C]: a "Transcript" under voice
       messages, by Whisper on the box (opt-in by its admin, unencrypted
       rooms) or on the device (whisper.cpp, small model, desktops and
       newer phones). Needs voice messages first (section 1)
