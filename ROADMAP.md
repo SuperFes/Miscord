@@ -614,10 +614,6 @@ without them):
       its own length (a third of the time, about 170 MB at most instead of
       300). Kept in the store by the file. Not yet tried on a phone. The
       box's Whisper isn't needed for now
-- [ ] **Translate a message** (section 7): on the device in Rust if a
-      light enough model runs there (Bergamot-sized, tens of MB a
-      language pair; to be checked), else the box's LibreTranslate,
-      turned on by its admin
 - [ ] Whatever trying 0.38–0.40 on real devices turns up
 
 ## 0.40, the outside world, brought in (tagged 2026-12-18)
@@ -2593,7 +2589,14 @@ the same thing. Within each group, the most wanted first.
 - [ ] **Translate a message** [C/B]: from the message menu, into your
       language; on the device with Firefox's Bergamot models (nothing
       leaves it), or the box's LibreTranslate if its admin turns it on.
-      Optionally, translate a whole channel as it comes in
+      Optionally, translate a whole channel as it comes in.
+      Shelved 2026-12-18 to think over the approach (the user). Found:
+      Opus-MT runs in candle but is ~300 MB a direction (not ultralight);
+      Firefox's tiny models are ~17 MB a direction (MPL, 84 directions,
+      X↔English, pivoting through English) but need Bergamot's engine in
+      Rust (Marian's binary format with intgemm 8-bit weights, a 6-layer
+      encoder, a 2-layer SSRU decoder, sentencepiece); the box's
+      LibreTranslate is quickest but sends the text to the box
 - [x] **Voice message transcripts** [B/C]: a "Transcript" under voice
       messages, by Whisper on the box (opt-in by its admin, unencrypted
       rooms) or on the device (whisper.cpp, small model, desktops and
