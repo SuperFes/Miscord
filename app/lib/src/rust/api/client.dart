@@ -11,6 +11,7 @@ import 'away.dart';
 import 'call_ink.dart';
 import 'call_watch.dart';
 import 'calls.dart';
+import 'checklists.dart';
 import 'forum.dart';
 import 'history.dart';
 import 'identity.dart';
@@ -389,6 +390,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Checks a Discord bot token with Discord, without giving it to the
   /// bridge.
   Future<DiscordTokenCheck> checkDiscordBot({required String token});
+
+  /// Where a checklist's items stand; those never ticked aren't in it.
+  Future<List<ChecklistTick>> checklistTicks({
+    required String roomId,
+    required String eventId,
+  });
 
   /// Claims a Discord person's link (its code) for us, making their
   /// Discord self ours, and joins the server.
@@ -1116,6 +1123,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? to,
   });
 
+  /// Sends a checklist, in `thread` if given; returns its event ID.
+  Future<String> sendChecklist({
+    required String roomId,
+    String? thread,
+    required String title,
+    required List<String> items,
+    required bool anyone,
+  });
+
   /// Sends everyone on Discord who hasn't moved their own link by DM:
   /// how many it's sending.
   Future<int> sendDiscordLinks({required String space});
@@ -1654,6 +1670,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool animated,
   });
 
+  /// Ticks (`done`) or unticks items of a checklist.
+  Future<void> tickChecklist({
+    required String roomId,
+    required String eventId,
+    required List<String> items,
+    required bool done,
+  });
+
   /// Times someone out of a server for `minutes`: they can read but not
   /// post, react or join a call. 0 lifts it.
   Future<void> timeoutMember({
@@ -1760,6 +1784,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();
+
+  /// Checklists as they're ticked, to ask [`Self::checklist_ticks`] again.
+  Stream<ChecklistTicked> watchChecklistsTicked();
 
   /// Stream the new accounts asking back into our direct messages: now,
   /// then every change.

@@ -210,7 +210,7 @@ pub struct PostMeta {
 }
 
 /// `\`s before what Markdown would take for formatting in a title.
-fn escape(title: &str) -> String {
+pub(crate) fn escape(title: &str) -> String {
     let mut out = String::new();
     for c in title.chars() {
         if "\\`*_{}[]<>()#+-.!|~".contains(c) {

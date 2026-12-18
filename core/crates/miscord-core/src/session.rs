@@ -417,6 +417,8 @@ pub struct Session {
     profile_cache: Arc<crate::profile_cache::ProfileCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
+    /// Checklists ticked, as `(room ID, checklist's event ID)`.
+    checklist_ticks: broadcast::Sender<(String, String)>,
     /// Miscord's own settings in account data as they change, from any of
     /// our devices: (type, content as JSON).
     settings_changes: broadcast::Sender<(String, String)>,
@@ -853,6 +855,7 @@ impl Session {
                 decided: Mutex::new(VecDeque::new()),
             }),
             super_reactions: broadcast::Sender::new(64),
+            checklist_ticks: broadcast::Sender::new(64),
             settings_changes: broadcast::Sender::new(16),
             calls: watch::Sender::default(),
             voice_statuses: watch::Sender::default(),
@@ -1220,6 +1223,45 @@ impl Session {
 
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
         self.super_reactions.subscribe()
+    }
+
+    /// Checklists as they're ticked, `(room ID, event ID)`, to ask
+    /// [`Session::checklist_ticks`] again.
+    pub fn checklists_ticked(&self) -> broadcast::Receiver<(String, String)> {
+        self.checklist_ticks.subscribe()
+    }
+
+    /// Where the checklist `event_id`'s items stand.
+    pub async fn checklist_ticks(&self, room_id: &str, event_id: &str) -> Result<Vec<crate::checklists::Tick>> {
+        crate::checklists::ticks(&self.joined_room(room_id)?, event_id).await
+    }
+
+    /// Ticks (`done`) or unticks `items` of a checklist.
+    pub async fn tick_checklist(&self, room_id: &str, event_id: &str, items: &[String], done: bool) -> Result<()> {
+        crate::checklists::tick(&self.joined_room(room_id)?, event_id, items, done).await
+    }
+
+    /// Sends a checklist, in `thread` if given; anyone may tick it when
+    /// `anyone`, otherwise only we may.
+    pub async fn send_checklist(
+        &self,
+        room_id: &str,
+        thread: Option<&str>,
+        title: &str,
+        items: &[String],
+        anyone: bool,
+    ) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        let mut content = crate::checklists::content(title, items, anyone)?;
+        if let Some(root) = thread {
+            content["m.relates_to"] = serde_json::json!({
+                "rel_type": "m.thread",
+                "event_id": root,
+                "is_falling_back": true,
+                "m.in_reply_to": {"event_id": root},
+            });
+        }
+        Ok(room.send_raw("m.room.message", &content).await?.response.event_id.to_string())
     }
 
     /// Miscord's settings of type `kind` (`com.miscord.*`) in our account
@@ -2184,10 +2226,12 @@ impl Session {
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
         use matrix_sdk::ruma::serde::Raw;
         let (looks, roles, supers) = (self.looks.clone(), self.roles.clone(), self.super_reactions.clone());
+        let ticks = self.checklist_ticks.clone();
         let profiles = self.profile_cache.clone();
         let room_state = self.room_state.clone();
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
             let (looks, roles, supers, profiles) = (looks.clone(), roles.clone(), supers.clone(), profiles.clone());
+            let ticks = ticks.clone();
             let room_state = room_state.clone();
             async move {
                 room_state.handle_event(room.room_id().as_str(), event.json().get());
@@ -2195,6 +2239,9 @@ impl Session {
                 let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
                 if let Some(reaction) = crate::super_reactions::parse(room.room_id().as_str(), event.json().get(), now) {
                     let _ = supers.send(reaction);
+                }
+                if let Some(ticked) = crate::checklists::ticked(room.room_id().as_str(), event.json().get()) {
+                    let _ = ticks.send(ticked);
                 }
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());

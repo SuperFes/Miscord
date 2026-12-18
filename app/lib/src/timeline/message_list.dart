@@ -20,6 +20,7 @@ import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'emotes.dart';
 import 'message_speech.dart';
+import 'checklists.dart' show checklistActions;
 import 'message_tile.dart';
 import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
@@ -779,6 +780,10 @@ class _MessageListState extends State<MessageList> {
         end: (eventId, counter) =>
             later.client.endAnonymousPoll(roomId: later.roomId, eventId: eventId, counter: counter),
       ),
+    },
+    checklists: switch (_c.later) {
+      null => null,
+      final later => checklistActions(later.client, later.roomId),
     },
     onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
     onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),

@@ -141,6 +141,7 @@ pub enum EntryContent {
     /// A message announcing one of a server's events: shown as its card,
     /// `body` being what other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
+    Checklist(crate::api::checklists::Checklist),
     /// The sender asks `to` to verify with them by comparing emoji; the
     /// message's event ID is the request's flow.
     VerificationRequest { to: String },
@@ -571,6 +572,7 @@ impl From<core::EntryContent> for EntryContent {
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),
             C::EventAnnouncement { server_id, event, body } => Self::EventAnnouncement { server_id, event, body },
+            C::Checklist(list) => Self::Checklist(list.into()),
             C::VerificationRequest { to } => Self::VerificationRequest { to },
             C::Poll(p) => Self::Poll(Poll {
                 question: p.question,

@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'checklists.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -227,6 +228,8 @@ sealed class EntryContent with _$EntryContent {
     required String event,
     required String body,
   }) = EntryContent_EventAnnouncement;
+  const factory EntryContent.checklist(Checklist field0) =
+      EntryContent_Checklist;
 
   /// The sender asks `to` to verify with them by comparing emoji; the
   /// message's event ID is the request's flow.

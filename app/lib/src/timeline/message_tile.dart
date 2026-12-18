@@ -45,6 +45,7 @@ import 'receipts.dart';
 import 'location_card.dart';
 import 'pins.dart';
 import 'bot_prompts.dart';
+import 'checklists.dart' show ChecklistActions, ChecklistCard;
 import 'polls.dart' show AnonymousPollActions, AnonymousPollCard, PollCard;
 import 'thread_reads.dart';
 import 'threads.dart';
@@ -96,6 +97,7 @@ class MessageActions {
     this.onEndPoll,
     this.onAnswerPrompt,
     this.anonymousPolls,
+    this.checklists,
     this.onError,
     this.messageLink,
     this.eventCard,
@@ -128,6 +130,10 @@ class MessageActions {
 
   /// Asks anonymous polls' counters; without it, they can't be voted in.
   final AnonymousPollActions? anonymousPolls;
+
+  /// Ticks checklists and asks where they stand; without it, they're
+  /// shown unticked.
+  final ChecklistActions? checklists;
 
   /// Says something went wrong.
   final ValueChanged<String>? onError;
@@ -1715,6 +1721,17 @@ class _Content extends StatelessWidget {
             _ => null,
           },
         );
+      case EntryContent_Checklist(field0: final list) when event.id is ItemId_Event:
+        return ChecklistCard(
+          list: list,
+          eventId: (event.id as ItemId_Event).field0,
+          mine: event.isOwn,
+          sender: name,
+          actions: actions.checklists,
+          onError: actions.onError,
+        );
+      case EntryContent_Checklist(field0: final list):
+        return ChecklistCard(list: list, eventId: '', mine: event.isOwn, sender: name);
       case EntryContent_Redacted():
         return Text(context.l.messageDeleted, style: faint);
       case EntryContent_UnableToDecrypt(:final reason):

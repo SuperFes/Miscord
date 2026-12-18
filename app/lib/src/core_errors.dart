@@ -9,6 +9,10 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  'A checklist needs a title.': _coreAChecklistNeedsATitle,
+  'A checklist needs an item.': _coreAChecklistNeedsAnItem,
+  "That message isn't a checklist.": _coreThatMessageIsntAChecklist,
+  'Only who sent this checklist can tick it.': _coreOnlyWhoSentThisChecklistCanTickIt,
   'A tag needs a name.': _coreATagNeedsAName,
   'A post needs a title.': _coreAPostNeedsATitle,
   "This channel isn't a forum.": _coreThisChannelIsntAForum,
@@ -189,3 +193,7 @@ String _coreThatPeerTubeVideoHasNoFile(L l) => l.coreThatPeerTubeVideoHasNoFile;
 String _coreATagNeedsAName(L l) => l.coreATagNeedsAName;
 String _coreAPostNeedsATitle(L l) => l.coreAPostNeedsATitle;
 String _coreThisChannelIsntAForum(L l) => l.coreThisChannelIsntAForum;
+String _coreAChecklistNeedsATitle(L l) => l.coreAChecklistNeedsATitle;
+String _coreAChecklistNeedsAnItem(L l) => l.coreAChecklistNeedsAnItem;
+String _coreThatMessageIsntAChecklist(L l) => l.coreThatMessageIsntAChecklist;
+String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisChecklistCanTickIt;

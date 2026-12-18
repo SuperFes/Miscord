@@ -12,6 +12,7 @@ import 'api/call_ink.dart';
 import 'api/call_watch.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
+import 'api/checklists.dart';
 import 'api/client.dart';
 import 'api/desktop.dart';
 import 'api/forum.dart';
@@ -359,6 +360,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<CallState> dco_decode_StreamSink_call_state_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<ChecklistTicked> dco_decode_StreamSink_checklist_ticked_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<DesktopCommand> dco_decode_StreamSink_desktop_command_Sse(
     dynamic raw,
   );
@@ -580,6 +586,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelBackground dco_decode_box_autoadd_channel_background(dynamic raw);
+
+  @protected
+  Checklist dco_decode_box_autoadd_checklist(dynamic raw);
 
   @protected
   CodeCard dco_decode_box_autoadd_code_card(dynamic raw);
@@ -859,6 +868,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChatBridge dco_decode_chat_bridge(dynamic raw);
+
+  @protected
+  Checklist dco_decode_checklist(dynamic raw);
+
+  @protected
+  ChecklistItem dco_decode_checklist_item(dynamic raw);
+
+  @protected
+  ChecklistTick dco_decode_checklist_tick(dynamic raw);
+
+  @protected
+  ChecklistTicked dco_decode_checklist_ticked(dynamic raw);
 
   @protected
   CodeCard dco_decode_code_card(dynamic raw);
@@ -1144,6 +1165,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelOverride> dco_decode_list_channel_override(dynamic raw);
+
+  @protected
+  List<ChecklistItem> dco_decode_list_checklist_item(dynamic raw);
+
+  @protected
+  List<ChecklistTick> dco_decode_list_checklist_tick(dynamic raw);
 
   @protected
   List<CodeLabel> dco_decode_list_code_label(dynamic raw);
@@ -2345,6 +2372,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ChecklistTicked> sse_decode_StreamSink_checklist_ticked_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<DesktopCommand> sse_decode_StreamSink_desktop_command_Sse(
     SseDeserializer deserializer,
   );
@@ -2594,6 +2626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelBackground sse_decode_box_autoadd_channel_background(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Checklist sse_decode_box_autoadd_checklist(SseDeserializer deserializer);
 
   @protected
   CodeCard sse_decode_box_autoadd_code_card(SseDeserializer deserializer);
@@ -2925,6 +2960,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChatBridge sse_decode_chat_bridge(SseDeserializer deserializer);
 
   @protected
+  Checklist sse_decode_checklist(SseDeserializer deserializer);
+
+  @protected
+  ChecklistItem sse_decode_checklist_item(SseDeserializer deserializer);
+
+  @protected
+  ChecklistTick sse_decode_checklist_tick(SseDeserializer deserializer);
+
+  @protected
+  ChecklistTicked sse_decode_checklist_ticked(SseDeserializer deserializer);
+
+  @protected
   CodeCard sse_decode_code_card(SseDeserializer deserializer);
 
   @protected
@@ -3222,6 +3269,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelOverride> sse_decode_list_channel_override(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ChecklistItem> sse_decode_list_checklist_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ChecklistTick> sse_decode_list_checklist_tick(
     SseDeserializer deserializer,
   );
 
@@ -4617,6 +4674,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_checklist_ticked_Sse(
+    RustStreamSink<ChecklistTicked> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_desktop_command_Sse(
     RustStreamSink<DesktopCommand> self,
     SseSerializer serializer,
@@ -4918,6 +4981,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_channel_background(
     ChannelBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_checklist(
+    Checklist self,
     SseSerializer serializer,
   );
 
@@ -5396,6 +5465,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_chat_bridge(ChatBridge self, SseSerializer serializer);
 
   @protected
+  void sse_encode_checklist(Checklist self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_checklist_item(ChecklistItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_checklist_tick(ChecklistTick self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_checklist_ticked(
+    ChecklistTicked self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_code_card(CodeCard self, SseSerializer serializer);
 
   @protected
@@ -5761,6 +5845,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_channel_override(
     List<ChannelOverride> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_checklist_item(
+    List<ChecklistItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_checklist_tick(
+    List<ChecklistTick> self,
     SseSerializer serializer,
   );
 

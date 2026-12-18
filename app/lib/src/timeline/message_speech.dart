@@ -60,6 +60,7 @@ String contentSpeech(EntryContent content) => switch (content) {
     if (field0.description case final d? when d.trim().isNotEmpty) d.trim(),
   ].join(': '),
   EntryContent_EventAnnouncement(:final body) => 'event: $body',
+  EntryContent_Checklist(:final field0) => 'checklist: ${field0.title}, ${field0.items.map((i) => i.text).join(', ')}',
   EntryContent_VerificationRequest() => 'asked to verify',
   EntryContent_Redacted() => 'message deleted',
   EntryContent_UnableToDecrypt() => 'encrypted message that can\'t be read yet',

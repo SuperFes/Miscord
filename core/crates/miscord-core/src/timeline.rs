@@ -137,6 +137,9 @@ pub enum EntryContent {
     /// A message announcing one of a server's events, drawn as its card;
     /// `body` is the text other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
+    /// A [checklist](crate::checklists); where its items stand is asked
+    /// separately, as the timeline doesn't gather ticks.
+    Checklist(crate::checklists::Checklist),
     /// The sender asks `to` to verify with them by comparing emoji; the
     /// message's event ID is the request's flow.
     VerificationRequest { to: String },
@@ -628,6 +631,19 @@ fn anonymous_poll(event: &EventTimelineItem) -> Option<crate::polls::Poll> {
     crate::polls::anonymous_of(&json["content"])
 }
 
+/// The checklist a message is, as last edited.
+fn checklist(event: &EventTimelineItem) -> Option<crate::checklists::Checklist> {
+    let (raw, edit) = match event.latest_edit_json() {
+        Some(raw) => (raw, true),
+        None => (event.original_json()?, false),
+    };
+    if !raw.json().get().contains(crate::checklists::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::checklists::of(if edit { &json["content"]["m.new_content"] } else { &json["content"] })
+}
+
 /// The server event a message announces, unless it's been edited into
 /// something else.
 fn event_announcement(event: &EventTimelineItem) -> Option<EntryContent> {
@@ -713,13 +729,14 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         sender_avatar,
         timestamp_ms: event.timestamp().0.into(),
         is_own: event.is_own(),
-        editable: event.is_editable() && anonymous_poll(event).is_none(),
+        editable: event.is_editable() && anonymous_poll(event).is_none() && checklist(event).is_none(),
         can_reply: event.can_be_replied_to(),
         highlighted: event.is_highlighted(),
         content: match msg_like.map(|m| &m.kind) {
             Some(MsgLikeKind::Poll(p)) => EntryContent::Poll(crate::polls::of(p, me, poll_content(event).as_ref())),
             _ => match (anonymous_poll(event), event_announcement(event)) {
                 (Some(poll), _) => EntryContent::Poll(poll),
+                (None, _) if let Some(list) = checklist(event) => EntryContent::Checklist(list),
                 (None, Some(announcement)) => announcement,
                 (None, None) => gif(event).map_or_else(
                     || with_alt(content(event.content(), event.contains_only_emojis(), &who), event),
@@ -866,6 +883,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
+        EntryContent::Checklist(list) => list.title,
         EntryContent::Location(place) => crate::location::summary(&place),
         EntryContent::EventAnnouncement { body, .. } => body.lines().next().unwrap_or_default().to_owned(),
         EntryContent::VerificationRequest { .. } => "Asked to verify".into(),

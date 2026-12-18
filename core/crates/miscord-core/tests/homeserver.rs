@@ -7650,6 +7650,91 @@ async fn messages_forward_with_their_origin() {
     assert_eq!(again, mark);
 }
 
+/// Checklists are messages; ticks reference them, encrypted like the rest,
+/// and only the sender's count unless anyone may tick.
+#[tokio::test(flavor = "multi_thread")]
+async fn checklists_are_ticked_by_who_may() {
+    use miscord_core::checklists::Checklist;
+    use miscord_core::timeline::{EntryContent, ItemId, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let maker = register(&hs, "lister").await;
+    let ticker = register(&hs, "ticker").await;
+    let them = ticker.user_id().unwrap().to_owned();
+    let shared = create_room(&maker, "lists", false, std::slice::from_ref(&them)).await;
+    maker.get_room(&shared).unwrap().enable_encryption().await.unwrap();
+    ticker.join_room_by_id(&shared).await.unwrap();
+
+    let making = start(&hs, &localpart(&maker), &scratch_dir(), false).await;
+    let ticking = start(&hs, &localpart(&ticker), &scratch_dir(), false).await;
+    for s in [&making, &ticking] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    }
+    // Each knows the other's new device first, or the keys miss it.
+    for (from, to) in [(&making, &ticking), (&ticking, &making)] {
+        let (user, device) = (to.client().user_id().unwrap().to_owned(), to.client().device_id().unwrap().to_owned());
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while from.client().encryption().get_device(&user, &device).await.ok().flatten().is_none() {
+            assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the other's device");
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    }
+    let items = ["Snacks".to_owned(), "Dice".to_owned()];
+    let mine = making.send_checklist(shared.as_str(), None, "Game night", &items, false).await.unwrap();
+    let ours = making.send_checklist(shared.as_str(), None, "Chores", &items, true).await.unwrap();
+
+    let list_of = |entries: &[TimelineEntry], id: &str| -> Option<Checklist> {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.id == ItemId::Event(id.to_owned()) => match &ev.content {
+                EntryContent::Checklist(c) => Some(c.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    let theirs = ticking.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&theirs, "both checklists", |e| list_of(e, &mine).is_some() && list_of(e, &ours).is_some()).await;
+    let list = list_of(&theirs.subscribe().await.0, &mine).unwrap();
+    assert_eq!((list.title.as_str(), list.items.len(), list.anyone), ("Game night", 2, false));
+
+    // Only the maker ticks theirs.
+    assert!(ticking.tick_checklist(shared.as_str(), &mine, &["1".into()], true).await.is_err());
+    let mut ticked = ticking.checklists_ticked();
+    making.tick_checklist(shared.as_str(), &mine, &["1".into()], true).await.unwrap();
+    let heard = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok((room, id)) = ticked.recv().await
+                && room == shared.as_str()
+                && id == mine
+            {
+                break;
+            }
+        }
+    })
+    .await;
+    assert!(heard.is_ok(), "the tick wasn't heard");
+    let ticks = ticking.checklist_ticks(shared.as_str(), &mine).await.unwrap();
+    assert_eq!(
+        ticks.iter().map(|t| (t.item.as_str(), t.done, t.by.as_str())).collect::<Vec<_>>(),
+        [("1", true, maker.user_id().unwrap().as_str())]
+    );
+
+    // Anyone ticks the other, and unticks.
+    ticking.tick_checklist(shared.as_str(), &ours, &["1".into(), "2".into()], true).await.unwrap();
+    ticking.tick_checklist(shared.as_str(), &ours, &["2".into()], false).await.unwrap();
+    // Read once the maker can decrypt them.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let ticks = making.checklist_ticks(shared.as_str(), &ours).await.unwrap();
+        if ticks.iter().map(|t| (t.item.as_str(), t.done)).collect::<Vec<_>>() == [("1", true), ("2", false)] {
+            assert!(ticks.iter().all(|t| t.by == them.as_str()));
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for their ticks: {ticks:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+}
+
 /// Polls are Matrix's own: votes counted, ours known, changed and taken
 /// back; ended by its maker, or by itself on time through a delayed end.
 #[tokio::test(flavor = "multi_thread")]

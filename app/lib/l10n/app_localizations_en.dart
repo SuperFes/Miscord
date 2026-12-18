@@ -10469,4 +10469,65 @@ class LEn extends L {
 
   @override
   String get coreThisChannelIsntAForum => 'This channel isn\'t a forum.';
+
+  @override
+  String get createAChecklist => 'Create a checklist';
+
+  @override
+  String get checklistTitle => 'TITLE';
+
+  @override
+  String get whatsItFor => 'What\'s it for?';
+
+  @override
+  String get checklistItems => 'ITEMS';
+
+  @override
+  String itemN(int n) {
+    return 'Item $n';
+  }
+
+  @override
+  String get addAnItem => 'Add an item';
+
+  @override
+  String get anyoneCanTickItems => 'Anyone can tick items';
+
+  @override
+  String get everyoneHereCanTickThem => 'Everyone here can tick them off.';
+
+  @override
+  String get onlyYouCanTickThem => 'Only you can tick them off.';
+
+  @override
+  String couldntSendTheChecklist(Object errorText) {
+    return 'Couldn\'t send the checklist: $errorText';
+  }
+
+  @override
+  String nOfMDone(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get anyoneCanTick => 'Anyone can tick';
+
+  @override
+  String onlyXCanTick(String name) {
+    return 'Only $name can tick';
+  }
+
+  @override
+  String get coreAChecklistNeedsATitle => 'A checklist needs a title.';
+
+  @override
+  String get coreAChecklistNeedsAnItem => 'A checklist needs an item.';
+
+  @override
+  String get coreThatMessageIsntAChecklist =>
+      'That message isn\'t a checklist.';
+
+  @override
+  String get coreOnlyWhoSentThisChecklistCanTickIt =>
+      'Only who sent this checklist can tick it.';
 }

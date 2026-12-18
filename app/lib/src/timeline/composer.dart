@@ -28,6 +28,7 @@ import 'autocomplete.dart';
 import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
+import 'checklists.dart' show showCreateChecklist;
 import 'polls.dart' show showCreatePoll;
 import 'send_later.dart';
 import 'timeline_controller.dart';
@@ -658,7 +659,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       return;
     }
     final box = button.findRenderObject() as RenderBox?;
-    final at = box == null ? Offset.zero : box.localToGlobal(Offset(0, -96));
+    final at = box == null ? Offset.zero : box.localToGlobal(Offset(0, -136));
     showContextMenu(context, at, [
       MenuItemButton(
         onPressed: _pick,
@@ -671,6 +672,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         leadingIcon: Icon(Icons.poll_outlined, size: 18, color: context.colors.textMuted),
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
         child: Text(context.l.createAPoll),
+      ),
+      MenuItemButton(
+        onPressed: () => showCreateChecklist(context, client: later.client, roomId: later.roomId, thread: later.thread),
+        leadingIcon: Icon(Icons.checklist_rounded, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: Text(context.l.createAChecklist),
       ),
     ]);
   }

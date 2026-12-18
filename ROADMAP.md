@@ -595,8 +595,10 @@ stream of messages, from section 7's Servers list.
       none of our state
   - [ ] Later: a gallery look for media forums; pictures in a new post;
         turning a channel that's already there into a forum
-- [ ] **Checklists**: a message whose items anyone (or only the sender)
+- [x] **Checklists**: a message whose items anyone (or only the sender)
       can tick, as Telegram's, with relations like poll answers
+  - [ ] Later: adding items to a sent checklist; who ticked what, by
+        name; the task tracker collecting them
 - [ ] **A label of your own in a server**: free text beside your name
       there, not a role; in your member event
 - [ ] **Docs channel**: pages in Markdown kept in the room, editable by a
@@ -2526,9 +2528,11 @@ the same thing. Within each group, the most wanted first.
       you run (the most used Discord bot feature there is); from there, the
       whole pack. Encrypted stickers stay where they are: a pack can only
       point at a picture anyone may fetch
-- [ ] **Checklists** [C]: a message whose items anyone (or only the
+- [x] **Checklists** [C]: a message whose items anyone (or only the
       sender) can tick, as Telegram's, with relations like poll answers;
-      the task tracker (section 2) can collect them
+      the task tracker (section 2) can collect them (0.39: the message's
+      `com.miscord.checklist`, its body a Markdown task list for other
+      apps; ticks are `com.miscord.checklist.tick` references)
 - [x] **Message effects** [C]: `/confetti`, `/fireworks`, `/hearts`,
       `/snowfall`, `/rainfall` and `/spaceinvaders` over the chat as the
       message comes in, sent in Element's message types and set off by the

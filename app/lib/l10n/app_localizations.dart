@@ -16696,6 +16696,108 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This channel isn\'t a forum.'**
   String get coreThisChannelIsntAForum;
+
+  /// The composer's + menu, and the dialog's title. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a checklist'**
+  String get createAChecklist;
+
+  /// Label over a new checklist's title field. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'TITLE'**
+  String get checklistTitle;
+
+  /// Hint in a new checklist's title field. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s it for?'**
+  String get whatsItFor;
+
+  /// Label over a new checklist's items. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'ITEMS'**
+  String get checklistItems;
+
+  /// Hint in a new checklist's item field. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {n}'**
+  String itemN(int n);
+
+  /// In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get addAnItem;
+
+  /// Switch in the new checklist dialog. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can tick items'**
+  String get anyoneCanTickItems;
+
+  /// In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone here can tick them off.'**
+  String get everyoneHereCanTickThem;
+
+  /// In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can tick them off.'**
+  String get onlyYouCanTickThem;
+
+  /// In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the checklist: {errorText}'**
+  String couldntSendTheChecklist(Object errorText);
+
+  /// Under a checklist's title. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String nOfMDone(int done, int total);
+
+  /// Under a checklist's title. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can tick'**
+  String get anyoneCanTick;
+
+  /// Under a checklist's title: who sent it. In lib/src/timeline/checklists.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {name} can tick'**
+  String onlyXCanTick(String name);
+
+  /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A checklist needs a title.'**
+  String get coreAChecklistNeedsATitle;
+
+  /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'A checklist needs an item.'**
+  String get coreAChecklistNeedsAnItem;
+
+  /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That message isn\'t a checklist.'**
+  String get coreThatMessageIsntAChecklist;
+
+  /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'Only who sent this checklist can tick it.'**
+  String get coreOnlyWhoSentThisChecklistCanTickIt;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

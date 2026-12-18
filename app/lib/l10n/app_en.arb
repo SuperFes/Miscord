@@ -13896,5 +13896,96 @@
   "coreThisChannelIsntAForum": "This channel isn't a forum.",
   "@coreThisChannelIsntAForum": {
     "description": "A message from the core: forum channels (core/crates/miscord-core/src/forum.rs)."
+  },
+  "createAChecklist": "Create a checklist",
+  "@createAChecklist": {
+    "description": "The composer's + menu, and the dialog's title. In lib/src/timeline/checklists.dart."
+  },
+  "checklistTitle": "TITLE",
+  "@checklistTitle": {
+    "description": "Label over a new checklist's title field. In lib/src/timeline/checklists.dart."
+  },
+  "whatsItFor": "What's it for?",
+  "@whatsItFor": {
+    "description": "Hint in a new checklist's title field. In lib/src/timeline/checklists.dart."
+  },
+  "checklistItems": "ITEMS",
+  "@checklistItems": {
+    "description": "Label over a new checklist's items. In lib/src/timeline/checklists.dart."
+  },
+  "itemN": "Item {n}",
+  "@itemN": {
+    "description": "Hint in a new checklist's item field. In lib/src/timeline/checklists.dart.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "addAnItem": "Add an item",
+  "@addAnItem": {
+    "description": "In lib/src/timeline/checklists.dart."
+  },
+  "anyoneCanTickItems": "Anyone can tick items",
+  "@anyoneCanTickItems": {
+    "description": "Switch in the new checklist dialog. In lib/src/timeline/checklists.dart."
+  },
+  "everyoneHereCanTickThem": "Everyone here can tick them off.",
+  "@everyoneHereCanTickThem": {
+    "description": "In lib/src/timeline/checklists.dart."
+  },
+  "onlyYouCanTickThem": "Only you can tick them off.",
+  "@onlyYouCanTickThem": {
+    "description": "In lib/src/timeline/checklists.dart."
+  },
+  "couldntSendTheChecklist": "Couldn't send the checklist: {errorText}",
+  "@couldntSendTheChecklist": {
+    "description": "In lib/src/timeline/checklists.dart.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
+  },
+  "nOfMDone": "{done} of {total} done",
+  "@nOfMDone": {
+    "description": "Under a checklist's title. In lib/src/timeline/checklists.dart.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "anyoneCanTick": "Anyone can tick",
+  "@anyoneCanTick": {
+    "description": "Under a checklist's title. In lib/src/timeline/checklists.dart."
+  },
+  "onlyXCanTick": "Only {name} can tick",
+  "@onlyXCanTick": {
+    "description": "Under a checklist's title: who sent it. In lib/src/timeline/checklists.dart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreAChecklistNeedsATitle": "A checklist needs a title.",
+  "@coreAChecklistNeedsATitle": {
+    "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
+  },
+  "coreAChecklistNeedsAnItem": "A checklist needs an item.",
+  "@coreAChecklistNeedsAnItem": {
+    "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
+  },
+  "coreThatMessageIsntAChecklist": "That message isn't a checklist.",
+  "@coreThatMessageIsntAChecklist": {
+    "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
+  },
+  "coreOnlyWhoSentThisChecklistCanTickIt": "Only who sent this checklist can tick it.",
+  "@coreOnlyWhoSentThisChecklistCanTickIt": {
+    "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
   }
 }
