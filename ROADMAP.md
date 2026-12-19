@@ -590,7 +590,13 @@ Picked with the user on 2026-12-19:
       are asked for in a box each, sent as a message saying what was
       pressed or as a hidden `command_invocation`; emoji, rows, a warning
       colour, ones not to press, who may; only the latest edit's count
-- [ ] **A bot command's arguments as chips**, each in its own labelled box
+- [x] **A bot command's arguments as chips**, each in its own labelled box:
+      picking a bot's command from `/` opens a box per argument above the
+      message box (a number box, yes or no, a menu of choices, its
+      default), sent whole, spaces and all, with the arguments typed out
+  - [ ] Later: MSC4391's command descriptions
+        (`org.matrix.msc4391.command_description`) offered by `/` too, as
+        MSC4604's buttons use its commands
 - [ ] **Checklists, finished**: adding items to a sent checklist; who
       ticked what, by name
 - [ ] **Events, finished**: moving one time of a repeating event and

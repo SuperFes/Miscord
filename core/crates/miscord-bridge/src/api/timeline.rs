@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, EditVersion, PollTally, PromptAnswer, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, EditVersion, PollTally, PromptAnswer, PromptFieldValue, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackFileRead, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -417,6 +417,24 @@ impl RoomTimeline {
         let inner = self.inner.clone();
         let draft = draft.into();
         Ok(on_runtime(async move { inner.send(&draft, reply_to.as_deref()).await }).await?)
+    }
+
+    /// Sends `bot`'s command `name`, its arguments as written in a box
+    /// each (`id` the argument's name), optionally replying to `reply_to`.
+    pub async fn send_bot_command(
+        &self,
+        bot: String,
+        name: String,
+        written: Vec<PromptFieldValue>,
+        silent: bool,
+        reply_to: Option<String>,
+    ) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        let written: Vec<(String, String)> = written.into_iter().map(|f| (f.id, f.value)).collect();
+        Ok(on_runtime(async move {
+            inner.send_bot_command(&bot, &name, &written, silent, reply_to.as_deref()).await
+        })
+        .await?)
     }
 
     /// Votes in a poll: the answers picked, none to take our vote back.

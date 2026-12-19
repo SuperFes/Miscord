@@ -25,6 +25,8 @@ import '../widgets/gif_picker.dart';
 import '../widgets/automod.dart' show showRulesToAgree;
 import '../widgets/notify_menu.dart' show showContextMenu;
 import 'autocomplete.dart';
+import 'command_form.dart';
+import '../rust/api/bot_commands.dart' show BotCommandInfo;
 import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
@@ -160,6 +162,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   /// The room's bots' commands, for `/`: asked for as `/` comes up.
   List<CommandSuggestion> _botCommands = const [];
+
+  /// A bot's command picked from `/`, its arguments being written in a box
+  /// each above the text, with what's in them and what's wrong.
+  BotCommandInfo? _command;
+  Map<String, String> _commandValues = const {};
+  Map<String, String>? _commandErrors;
   bool _askingBots = false;
 
   /// The full-screen writer's field, while it's open: suggestions follow
@@ -399,6 +407,15 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         insert = emoji.inTone(emojiSkinTone.value);
       case CustomEmojiSuggestion(:final image):
         insert = ':${image.shortcode}:';
+      case CommandSuggestion(:final bot?) when bot.arguments.isNotEmpty:
+        // Its arguments in boxes of their own, rather than typed after it.
+        _replace(trigger.start, _text.selection.baseOffset, '');
+        setState(() {
+          _command = bot;
+          _commandValues = const {};
+          _commandErrors = null;
+        });
+        return;
       case CommandSuggestion(:final name):
         insert = '/$name';
     }
@@ -457,7 +474,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   }
 
   bool get _canSend =>
-      (_text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty) &&
+      (_text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty || _command != null) &&
       (_c.editing != null || _slowWait == 0);
 
   /// A voice message being recorded, in the box's place.
@@ -615,7 +632,31 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     });
   }
 
+  void _closeCommand() {
+    setState(() => _command = null);
+    (_fullFocus ?? _focus).requestFocus();
+  }
+
+  Future<void> _sendCommand(BotCommandInfo command, {bool silent = false}) async {
+    final errors = commandArgumentErrors(context.l, command.arguments, _commandValues);
+    if (errors.isNotEmpty) return setState(() => _commandErrors = errors);
+    final written = _commandValues;
+    setState(() => _command = null);
+    try {
+      await _c.submitBotCommand(command, written, silent: silent);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _command = command;
+          _commandErrors = null;
+        });
+      }
+      widget.onError(errorText(e));
+    }
+  }
+
   Future<void> _send({bool silent = false}) async {
+    if (_command case final command? when _c.editing == null) return _sendCommand(command, silent: silent);
     final text = _text.text;
     if (!_canSend) return;
     final edit = _c.editing != null;
@@ -1602,6 +1643,67 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           _touch ? context.l.editingMessage : context.l.editingMessageEscapeToCancelEnter,
           style: TextStyle(color: c.textMuted),
         ),
+      );
+    }
+
+    if (_command case final command? when editing == null) {
+      banner = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?banner,
+          Container(
+            key: const ValueKey('bot-command'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
+            decoration: ShapeDecoration(
+              color: c.elevated,
+              shape: context.shapes.corners(
+                banner == null ? const BorderRadius.vertical(top: Radius.circular(11)) : BorderRadius.zero,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '/${command.name}',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        command.description.isEmpty
+                            ? (widget.memberOf?.call(command.bot)?.name ?? command.bot)
+                            : command.description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textMuted, fontSize: 13),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.l.close,
+                      onPressed: _closeCommand,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+                    ),
+                  ],
+                ),
+                CallbackShortcuts(
+                  bindings: {const SingleActivator(LogicalKeyboardKey.escape): _closeCommand},
+                  child: CommandArgumentsForm(
+                    key: ObjectKey(command),
+                    arguments: command.arguments,
+                    inline: true,
+                    errors: _commandErrors,
+                    onChanged: (values) => setState(() => _commandValues = values),
+                    onSubmit: _send,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     }
 

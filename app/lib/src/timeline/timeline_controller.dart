@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../clock.dart';
 import '../upload_settings.dart';
+import '../rust/api/bot_commands.dart' show BotCommandInfo;
 import '../rust/api/client.dart';
 import '../rust/api/scheduled.dart';
 import '../rust/api/timeline.dart';
@@ -360,6 +361,26 @@ class TimelineController extends ChangeNotifier {
     final edit = editing != null;
     await _submit(text.trim(), mentions, silent: silent);
     if (!edit) onSent?.call();
+  }
+
+  /// Sends a bot's [command] with what was [written] in each of its
+  /// arguments' boxes, by name, replying where we were.
+  Future<void> submitBotCommand(BotCommandInfo command, Map<String, String> written, {bool silent = false}) async {
+    composing(false);
+    final replyingTo = this.replyingTo;
+    this.replyingTo = null;
+    notifyListeners();
+    await timeline.sendBotCommand(
+      bot: command.bot,
+      name: command.name,
+      written: [for (final e in written.entries) PromptFieldValue(id: e.key, value: e.value)],
+      silent: silent,
+      replyTo: switch (replyingTo?.id) {
+        ItemId_Event(:final field0) => field0,
+        _ => null,
+      },
+    );
+    onSent?.call();
   }
 
   /// [text] as a draft to send, with the custom emoji and roles it may use.

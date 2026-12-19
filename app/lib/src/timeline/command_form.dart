@@ -10,7 +10,18 @@ import '../theme.dart';
 /// number, yes or no for a switch, a menu for choices. The values come back
 /// by name, as typed; the core checks and types them as it sends.
 class CommandArgumentsForm extends StatefulWidget {
-  const CommandArgumentsForm({super.key, required this.arguments, required this.onChanged, this.onSubmit, this.errors});
+  const CommandArgumentsForm({
+    super.key,
+    required this.arguments,
+    required this.onChanged,
+    this.onSubmit,
+    this.errors,
+    this.inline = false,
+  });
+
+  /// Side by side, as chips in the message box, rather than one above
+  /// another.
+  final bool inline;
 
   final List<BotArgument> arguments;
 
@@ -94,82 +105,22 @@ class _CommandArgumentsFormState extends State<CommandArgumentsForm> {
     final c = context.colors;
     final l = context.l;
     final last = widget.arguments.isEmpty ? null : widget.arguments.last.name;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final a in widget.arguments)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Builder(
-              builder: (context) {
-                final label = a.optional ? a.name : '${a.name} *';
-                final error = widget.errors?[a.name];
-                final helper = a.description.isEmpty ? null : a.description;
-                if (a.kind == 'boolean') {
-                  return InputDecorator(
-                    key: ValueKey('command-argument-${a.name}'),
-                    decoration: InputDecoration(
-                      labelText: label,
-                      helperText: helper,
-                      errorText: error,
-                      filled: true,
-                      fillColor: c.panel,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      emptySelectionAllowed: a.optional,
-                      segments: [
-                        ButtonSegment(value: 'yes', label: Text(l.yes)),
-                        ButtonSegment(value: 'no', label: Text(l.no)),
-                      ],
-                      selected: {if (_picked[a.name]!.isNotEmpty) _picked[a.name]!},
-                      onSelectionChanged: (s) {
-                        setState(() => _picked[a.name] = s.isEmpty ? '' : s.first);
-                        widget.onChanged(_values);
-                      },
-                    ),
-                  );
-                }
-                if (!_text.containsKey(a.name)) {
-                  return DropdownButtonFormField<String>(
-                    key: ValueKey('command-argument-${a.name}'),
-                    initialValue: a.choices.contains(_picked[a.name]) ? _picked[a.name] : null,
-                    decoration: InputDecoration(
-                      labelText: label,
-                      helperText: helper,
-                      errorText: error,
-                      filled: true,
-                      fillColor: c.panel,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    items: [
-                      if (a.optional) DropdownMenuItem(value: '', child: Text(l.commandArgumentNone)),
-                      for (final choice in a.choices) DropdownMenuItem(value: choice, child: Text(choice)),
-                    ],
-                    onChanged: (v) {
-                      setState(() => _picked[a.name] = v ?? '');
-                      widget.onChanged(_values);
-                    },
-                  );
-                }
-                final number = a.kind == 'integer' && !a.variadic;
-                return TextField(
+    Widget box(Widget child) => widget.inline
+        ? SizedBox(width: 200, child: child)
+        : Padding(padding: const EdgeInsets.only(bottom: 10), child: child);
+    final boxes = [
+      for (final a in widget.arguments)
+        box(
+          Builder(
+            builder: (context) {
+              final label = a.optional ? a.name : '${a.name} *';
+              final error = widget.errors?[a.name];
+              final helper = a.description.isEmpty ? null : a.description;
+              if (a.kind == 'boolean') {
+                return InputDecorator(
                   key: ValueKey('command-argument-${a.name}'),
-                  controller: _text[a.name],
-                  autofocus: a == widget.arguments.first,
-                  keyboardType: number ? const TextInputType.numberWithOptions(signed: true) : null,
-                  inputFormatters: number ? [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))] : null,
-                  textInputAction: a.name == last ? TextInputAction.done : TextInputAction.next,
-                  onChanged: (_) => widget.onChanged(_values),
-                  onSubmitted: a.name == last ? (_) => widget.onSubmit?.call() : null,
-                  style: TextStyle(color: c.text, fontSize: 14),
                   decoration: InputDecoration(
                     labelText: label,
-                    hintText: _hint(context, a),
                     helperText: helper,
                     errorText: error,
                     filled: true,
@@ -177,12 +128,72 @@ class _CommandArgumentsFormState extends State<CommandArgumentsForm> {
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    emptySelectionAllowed: a.optional,
+                    segments: [
+                      ButtonSegment(value: 'yes', label: Text(l.yes)),
+                      ButtonSegment(value: 'no', label: Text(l.no)),
+                    ],
+                    selected: {if (_picked[a.name]!.isNotEmpty) _picked[a.name]!},
+                    onSelectionChanged: (s) {
+                      setState(() => _picked[a.name] = s.isEmpty ? '' : s.first);
+                      widget.onChanged(_values);
+                    },
+                  ),
                 );
-              },
-            ),
+              }
+              if (!_text.containsKey(a.name)) {
+                return DropdownButtonFormField<String>(
+                  key: ValueKey('command-argument-${a.name}'),
+                  initialValue: a.choices.contains(_picked[a.name]) ? _picked[a.name] : null,
+                  decoration: InputDecoration(
+                    labelText: label,
+                    helperText: helper,
+                    errorText: error,
+                    filled: true,
+                    fillColor: c.panel,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: [
+                    if (a.optional) DropdownMenuItem(value: '', child: Text(l.commandArgumentNone)),
+                    for (final choice in a.choices) DropdownMenuItem(value: choice, child: Text(choice)),
+                  ],
+                  onChanged: (v) {
+                    setState(() => _picked[a.name] = v ?? '');
+                    widget.onChanged(_values);
+                  },
+                );
+              }
+              final number = a.kind == 'integer' && !a.variadic;
+              return TextField(
+                key: ValueKey('command-argument-${a.name}'),
+                controller: _text[a.name],
+                autofocus: a == widget.arguments.first,
+                keyboardType: number ? const TextInputType.numberWithOptions(signed: true) : null,
+                inputFormatters: number ? [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))] : null,
+                textInputAction: a.name == last ? TextInputAction.done : TextInputAction.next,
+                onChanged: (_) => widget.onChanged(_values),
+                onSubmitted: a.name == last ? (_) => widget.onSubmit?.call() : null,
+                style: TextStyle(color: c.text, fontSize: 14),
+                decoration: InputDecoration(
+                  labelText: label,
+                  hintText: _hint(context, a),
+                  helperText: helper,
+                  errorText: error,
+                  filled: true,
+                  fillColor: c.panel,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              );
+            },
           ),
-      ],
-    );
+        ),
+    ];
+    if (widget.inline) return Wrap(spacing: 8, runSpacing: 8, children: boxes);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: boxes);
   }
 }
 

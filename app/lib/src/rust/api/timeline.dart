@@ -74,6 +74,16 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Send what was written, optionally replying to `reply_to` (an event ID).
   Future<void> send({required Draft draft, String? replyTo});
 
+  /// Sends `bot`'s command `name`, its arguments as written in a box
+  /// each (`id` the argument's name), optionally replying to `reply_to`.
+  Future<void> sendBotCommand({
+    required String bot,
+    required String name,
+    required List<PromptFieldValue> written,
+    required bool silent,
+    String? replyTo,
+  });
+
   /// Send in-memory data, such as a pasted image, as `filename`.
   Future<void> sendBytes({
     required List<int> data,

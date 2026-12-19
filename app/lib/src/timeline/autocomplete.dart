@@ -87,10 +87,13 @@ class RoomMentionSuggestion extends Suggestion {
 
 /// A command the message can start with, carried out as it's sent.
 class CommandSuggestion extends Suggestion {
-  const CommandSuggestion(this.name, this.usage, this.description);
+  const CommandSuggestion(this.name, this.usage, this.description, {this.bot});
   final String name;
   final String usage;
   final String description;
+
+  /// A bot's command, rather than one of ours.
+  final BotCommandInfo? bot;
 }
 
 /// What `/` suggests for the commands of the bots in a room (MSC4332),
@@ -109,7 +112,7 @@ List<CommandSuggestion> botSuggestions(List<BotCommandInfo> found, {String Funct
         final local = c.bot.startsWith('@') ? c.bot.substring(1).split(':').first : c.bot;
         final name = shared ? '${c.name}@$local' : c.name;
         final usage = shared ? '/$name${c.usage.substring(1 + c.name.length)}' : c.usage;
-        return CommandSuggestion(name, usage, c.description.isEmpty ? bot : '${c.description} · $bot');
+        return CommandSuggestion(name, usage, c.description.isEmpty ? bot : '${c.description} · $bot', bot: c);
       }(),
   ];
 }

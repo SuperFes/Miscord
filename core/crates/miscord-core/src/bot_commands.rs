@@ -370,6 +370,15 @@ fn fill(command: &BotCommand, input: &str) -> Result<Invocation> {
     if words.peek().is_some() {
         return Err(Error::Invalid("That's more than the command takes.".into()));
     }
+    Ok(Invocation {
+        body: body_of(command, &filled),
+        bot,
+        block: json!({"syntax": command.syntax, "arguments": values}),
+    })
+}
+
+/// The command's text: its syntax with each argument as `filled` has it.
+fn body_of(command: &BotCommand, filled: &HashMap<&str, String>) -> String {
     let mut body = command.sigil.clone();
     let mut rest = command.syntax.as_str();
     while let Some(open) = rest.find('{') {
@@ -384,9 +393,33 @@ fn fill(command: &BotCommand, input: &str) -> Result<Invocation> {
         rest = &rest[open + close + 1..];
     }
     body.push_str(rest);
+    body
+}
+
+/// `bot`'s command `name`, from what was written in each argument's box
+/// (by name), as it'll be sent.
+pub fn written(commands: &[BotCommand], bot: &str, name: &str, written: &[(String, String)]) -> Result<Invocation> {
+    let command = commands
+        .iter()
+        .find(|c| c.bot == bot && c.name() == name)
+        .ok_or_else(|| Error::Invalid("That bot's commands aren't right.".into()))?;
+    let bot_id =
+        UserId::parse(command.bot.as_str()).map_err(|_| Error::Invalid("That bot's commands aren't right.".into()))?;
+    let values = typed(&command.arguments, written)?;
+    let filled: HashMap<&str, String> = command
+        .arguments
+        .iter()
+        .filter_map(|a| {
+            let text = match values.get(&a.name)? {
+                Value::Array(items) => items.iter().filter_map(plain).collect::<Vec<_>>().join(" "),
+                value => plain(value)?,
+            };
+            Some((a.name.as_str(), text))
+        })
+        .collect();
     Ok(Invocation {
-        body,
-        bot,
+        body: body_of(command, &filled),
+        bot: bot_id,
         block: json!({"syntax": command.syntax, "arguments": values}),
     })
 }
@@ -729,5 +762,30 @@ mod tests {
         assert_eq!(known(room).iter().map(|c| c.name()).collect::<Vec<_>>(), ["roll"]);
         handle_event(room, r#"{"type": "m.room.topic", "state_key": "", "content": {}}"#);
         assert_eq!(known(room).len(), 1);
+    }
+
+    #[test]
+    fn a_command_written_a_box_each_keeps_spaces_where_they_are() {
+        let content = json!({"commands": [{
+            "syntax": "remind {text} {minutes} {who...}",
+            "arguments": [{"type": "string"}, {"type": "integer"}, {"type": "user_id", "variadic": true}]
+        }]});
+        let commands = parse("@bot:x", &content);
+        let w = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect()
+        };
+        let call = written(
+            &commands,
+            "@bot:x",
+            "remind",
+            &w(&[("text", "feed the cat"), ("minutes", "10"), ("who...", "@a:x @b:x")]),
+        )
+        .unwrap();
+        assert_eq!(call.body, "!remind feed the cat 10 @a:x @b:x");
+        assert_eq!(call.block["arguments"]["text"], "feed the cat");
+        assert_eq!(call.block["arguments"]["minutes"], 10);
+        assert_eq!(call.block["arguments"]["who..."], json!(["@a:x", "@b:x"]));
+        assert!(written(&commands, "@bot:x", "remind", &w(&[("text", "x"), ("minutes", "soon")])).is_err());
+        assert!(written(&commands, "@other:x", "remind", &[]).is_err(), "another bot's");
     }
 }

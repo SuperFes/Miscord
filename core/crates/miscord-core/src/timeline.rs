@@ -1732,6 +1732,26 @@ impl RoomTimeline {
         result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string())).inspect(|_| self.replied())
     }
 
+    /// Sends `bot`'s command `name` with what was written in each of its
+    /// arguments' boxes, by name (MSC4332): its text, the bot mentioned,
+    /// and the arguments typed out.
+    pub async fn send_bot_command(
+        &self,
+        bot: &str,
+        name: &str,
+        written: &[(String, String)],
+        silent: bool,
+        reply_to: Option<&str>,
+    ) -> Result<()> {
+        let room_id = self.timeline.room().room_id().to_string();
+        let call = crate::bot_commands::written(&crate::bot_commands::known(&room_id), bot, name, written)?;
+        let content = RoomMessageEventContentWithoutRelation::text_plain(call.body)
+            .add_mentions(matrix_sdk::ruma::events::Mentions::with_user_ids([call.bot]));
+        let mut extra = self.extras(silent, None).await;
+        extra.insert(crate::bot_commands::BLOCK.to_owned(), call.block);
+        self.send_with_extra(content, reply_to, extra).await
+    }
+
     /// Our own fields for a message: [`crate::compose::SILENT`] when
     /// `silent`, our status and what we're playing where we put them on
     /// messages, our local time while we show our time zone, and the

@@ -1056,6 +1056,19 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<void> send({required Draft draft, String? replyTo}) async => drafts.add(draft);
 
+  /// Bots' commands sent from their boxes: the bot, the command, what was
+  /// written by argument, and what it replied to.
+  final botCommands = <(String, String, Map<String, String>, String?)>[];
+
+  @override
+  Future<void> sendBotCommand({
+    required String bot,
+    required String name,
+    required List<PromptFieldValue> written,
+    required bool silent,
+    String? replyTo,
+  }) async => botCommands.add((bot, name, {for (final f in written) f.id: f.value}, replyTo));
+
   /// Voice messages sent, with what they replied to.
   final voices = <(VoiceClip, String?)>[];
 
