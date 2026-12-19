@@ -600,7 +600,7 @@ Picked with the user on 2026-12-19:
 - [x] **Checklists, finished**: its sender adds items to its end (an
       edit, new IDs so ticks stay with their items); who ticked each, by
       name, where anyone may tick
-- [ ] **Events, finished**: moving one time of a repeating event and
+- [x] **Events, finished**: moving one time of a repeating event and
       answering for that time only; a cover image; one feed of every
       server's events, or only those you're going to
 - [ ] **Forums, finished**: a gallery look for media forums; pictures in a

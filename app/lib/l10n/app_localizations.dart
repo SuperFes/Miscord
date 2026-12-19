@@ -18579,6 +18579,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remove the cover'**
   String get removeTheCover;
+
+  /// Menu item: subscribe a calendar app to the events of every server
+  ///
+  /// In en, this message translates to:
+  /// **'Every server\'s events'**
+  String get everyServersEvents;
+
+  /// Menu item: subscribe a calendar app to only the events you said you're going to or interested in
+  ///
+  /// In en, this message translates to:
+  /// **'Just what I\'m going to'**
+  String get justWhatImGoingTo;
+
+  /// Explains a calendar feed of every server's events
+  ///
+  /// In en, this message translates to:
+  /// **'Your calendar app shows the events of every server you\'re in, ones you join later too, and keeps them up to date: new ones, changes and cancellations show up there by themselves, within a few hours.'**
+  String get feedOfEveryServer;
+
+  /// Explains a calendar feed of the events you're going to
+  ///
+  /// In en, this message translates to:
+  /// **'Your calendar app shows the events you\'ve said you\'re going to or interested in, from every server you\'re in, and keeps them up to date within a few hours.'**
+  String get feedOfWhatYoureGoingTo;
+
+  /// Said after stopping a calendar feed of many servers' events
+  ///
+  /// In en, this message translates to:
+  /// **'The feed is stopped. Calendars subscribed to it stop getting your events.'**
+  String get feedStoppedYourEvents;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

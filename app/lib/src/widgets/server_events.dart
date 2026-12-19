@@ -1813,11 +1813,36 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
   bool _month = false;
   DateTime? _day;
 
+  /// Whether our homeserver makes calendar feeds to subscribe to.
+  bool _feeds = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    widget.client.canSubscribeCalendar().then((can) {
+      if (mounted) setState(() => _feeds = can);
+    }, onError: (_) {});
   }
+
+  /// A feed of every server's events, or of what we're going to.
+  Widget _feedButton() => PopupMenuButton<String>(
+    key: const ValueKey('calendar-feed'),
+    tooltip: context.l.subscribeInYourCalendar,
+    icon: const Icon(Icons.event_available_rounded),
+    onSelected: (scope) => showCalendarFeed(context, widget.client, serverId: scope),
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        key: const ValueKey('feed-every-server'),
+        value: everyServerFeed,
+        child: Text(context.l.everyServersEvents),
+      ),
+      PopupMenuItem(key: const ValueKey('feed-going'), value: goingFeed, child: Text(context.l.justWhatImGoingTo)),
+    ],
+  );
+
+  Future<List<EventRsvp>> _rsvps(ServerEvent e) =>
+      widget.client.serverEventRsvps(serverId: e.serverId, id: e.id, atMs: e.repeat == null ? null : e.startMs);
 
   Future<void> _load() async {
     final found = await Future.wait([
@@ -1831,8 +1856,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
     setState(() => _events = [...found.expand((e) => e)]..sort((a, b) => a.startMs.compareTo(b.startMs)));
     for (final e in _events!) {
       unawaited(
-        widget.client
-            .serverEventRsvps(serverId: e.serverId, id: e.id)
+        _rsvps(e)
             .then((r) {
               if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
             })
@@ -1841,9 +1865,9 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
     }
   }
 
-  Future<void> _answer(ServerEvent e, Going? going) async {
+  Future<void> _answer(ServerEvent e, Going? going, {bool once = false}) async {
     try {
-      await widget.client.rsvpServerEvent(serverId: e.serverId, id: e.id, going: going);
+      await widget.client.rsvpServerEvent(serverId: e.serverId, id: e.id, going: going, atMs: once ? e.startMs : null);
     } catch (err) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
@@ -1853,7 +1877,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
     }
     // It went; counting everyone's answers again is by the way.
     try {
-      final r = await widget.client.serverEventRsvps(serverId: e.serverId, id: e.id);
+      final r = await _rsvps(e);
       if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
     } catch (_) {}
   }
@@ -1919,6 +1943,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
               _ => null,
             },
             onGoing: (going) => _answer(e, going),
+            onGoingOnce: e.repeat == null ? null : (going) => _answer(e, going, once: true),
           ),
         ),
       );
@@ -1932,7 +1957,10 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
             icon: eventsIcon,
             subtitle: context.l.eventsInAllYourServers,
             onBack: widget.onBack,
-            actions: [_ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m))],
+            actions: [
+              _ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m)),
+              if (_feeds) _feedButton(),
+            ],
           ),
           Expanded(
             child: switch (events) {

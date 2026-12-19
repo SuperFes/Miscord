@@ -7,6 +7,8 @@ import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/event_repeat.dart';
 import 'package:miscord/src/widgets/server_events.dart';
+import 'package:miscord/src/widgets/calendar_feed.dart' show everyServerFeed, goingFeed;
+import 'package:miscord/src/l10n.dart';
 import 'package:miscord/src/widgets/server_setup.dart' show pickPicture;
 
 import 'screenshots/fake_client.dart';
@@ -458,6 +460,33 @@ void main() {
     expect(find.textContaining('The feed is stopped'), findsOneWidget);
     expect(client.calendarFeedsAsked, [('!haven', false), ('!haven', true)]);
     expect(client.calendarFeedsStopped, ['!haven']);
+  });
+
+  testWidgets('every server\'s events, or just what you\'re going to, in one calendar feed', (tester) async {
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        localizationsDelegates: L.localizationsDelegates,
+        home: Scaffold(
+          body: UpcomingEventsView(client: client, servers: const [], me: '@me:example.org'),
+        ),
+      ),
+    );
+    await _settle(tester);
+    for (final (key, scope, says) in [
+      ('feed-every-server', everyServerFeed, 'every server you\'re in'),
+      ('feed-going', goingFeed, 'going to or interested in'),
+    ]) {
+      await tester.tap(find.byKey(const ValueKey('calendar-feed')));
+      await _settle(tester);
+      await tester.tap(find.byKey(ValueKey(key)));
+      await _settle(tester);
+      expect(find.textContaining(says), findsOneWidget);
+      expect(client.calendarFeedsAsked.last, (scope, false));
+      await tester.tap(find.text('Done'));
+      await _settle(tester);
+    }
   });
 
   testWidgets('without a calendar service, there\'s nothing to subscribe to', (tester) async {

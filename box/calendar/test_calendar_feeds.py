@@ -17,7 +17,14 @@ NOW = dt.datetime(2026, 12, 10, 12, tzinfo=dt.timezone.utc)
 
 
 def event(key: str, **content) -> dict:
-    return {"type": cal.EVENT_TYPE, "state_key": key, "content": content}
+    return {"type": cal.EVENT_TYPE, "state_key": key, "event_id": f"${key}", "content": content}
+
+
+def answer(user: str, target: str, ts: int, status: str, once: str | None = None) -> dict:
+    path = (f"recurrenceOverrides/{once}/participants~1{user}~1participationStatus" if once
+            else f"participants/{user}/participationStatus")
+    return {"sender": user, "origin_server_ts": ts, "type": cal.PATCH_TYPE,
+            "content": {"m.relates_to": {"rel_type": cal.PATCH_TYPE, "event_id": target}, cal.PATCH_TYPE: {path: status}}}
 
 
 STATE = [
@@ -47,6 +54,30 @@ STATE = [
 
 def unfold(ics: str) -> list[str]:
     return ics.replace("\r\n ", "").split("\r\n")
+
+
+class Many(unittest.TestCase):
+    def test_going_to_is_by_the_latest_word_on_any_time(self):
+        me, them = "@me:example.org", "@them:example.org"
+        answers = [
+            answer(me, "$a", 2, "declined"), answer(me, "$a", 1, "accepted"),   # no longer
+            answer(me, "$b", 1, "tentative"),                                   # interested
+            answer(me, "$c", 1, "accepted", once="2027-01-02T19:00:00"),        # one time
+            answer(them, "$d", 1, "accepted"),                                  # someone else
+            answer(me, "$e", 1, "declined"),
+        ]
+        self.assertEqual(cal.going_to(me, answers), {"$b", "$c"})
+
+    def test_servers_in_one_calendar_each_by_name_only_what_is_asked(self):
+        other = [{"type": "m.room.name", "state_key": "", "content": {"name": "Book Club"}},
+                 event("reading", title="Reading", start="2026-12-22T19:00:00")]
+        ics = unfold(cal.combined("Miscord events", [(ROOM, STATE, {"$stream"}), ("!books:example.org", other, None)],
+                                  {}, NOW))
+        self.assertIn("X-WR-CALNAME:Miscord events", ics)
+        self.assertIn("SUMMARY:Stream", ics)
+        self.assertNotIn(r"SUMMARY:Board games\; bring snacks\, please", ics)
+        self.assertIn("SUMMARY:Reading", ics)
+        self.assertIn("DESCRIPTION:In Book Club on Miscord", ics)
 
 
 class ICalendar(unittest.TestCase):
@@ -119,6 +150,15 @@ class FakeHomeserver:
     async def room_name(self, room_id):
         return "Hacking Hangout"
 
+    async def joined(self, user):
+        return [ROOM, "!dm:example.org"] if user in self._members else []
+
+    async def is_space(self, room_id):
+        return room_id == ROOM
+
+    async def answers(self, room_id, user):
+        return [answer(user, "$stream", 1, "accepted")]
+
 
 class FakeRequest:
     def __init__(self, app, secret=None, body=None):
@@ -170,6 +210,18 @@ class Feeds(IsolatedAsyncioTestCase):
         self.assertEqual((await cal.feed(FakeRequest(self.app, secret=secret))).status, 404)
         self.assertIsNone(self.app["db"].execute("SELECT secret FROM feeds").fetchone(), "ended with them leaving")
         self.assertEqual((await cal.feed(FakeRequest(self.app, secret="nope" * 5))).status, 404)
+
+
+    async def test_every_server_or_only_what_they_are_going_to(self):
+        for scope, board_games in ((cal.EVERY, True), (cal.GOING, False)):
+            status, _ = await self.ask(openid_token="ana", server_id=scope)
+            self.assertEqual(status, 200)
+            secret = self.app["db"].execute("SELECT secret FROM feeds WHERE room_id=?", (scope,)).fetchone()[0]
+            served = await cal.feed(FakeRequest(self.app, secret=secret))
+            self.assertEqual(served.status, 200)
+            self.assertIn(b"SUMMARY:Stream", served.body)
+            self.assertEqual(b"SUMMARY:Board games" in served.body, board_games, scope)
+            self.assertIn(b"In Nerd Haven on Miscord", served.body)
 
 
 if __name__ == "__main__":

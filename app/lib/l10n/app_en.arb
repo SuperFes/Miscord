@@ -15281,5 +15281,25 @@
   "removeTheCover": "Remove the cover",
   "@removeTheCover": {
     "description": "Tooltip: take the event's cover picture off"
+  },
+  "everyServersEvents": "Every server's events",
+  "@everyServersEvents": {
+    "description": "Menu item: subscribe a calendar app to the events of every server"
+  },
+  "justWhatImGoingTo": "Just what I'm going to",
+  "@justWhatImGoingTo": {
+    "description": "Menu item: subscribe a calendar app to only the events you said you're going to or interested in"
+  },
+  "feedOfEveryServer": "Your calendar app shows the events of every server you're in, ones you join later too, and keeps them up to date: new ones, changes and cancellations show up there by themselves, within a few hours.",
+  "@feedOfEveryServer": {
+    "description": "Explains a calendar feed of every server's events"
+  },
+  "feedOfWhatYoureGoingTo": "Your calendar app shows the events you've said you're going to or interested in, from every server you're in, and keeps them up to date within a few hours.",
+  "@feedOfWhatYoureGoingTo": {
+    "description": "Explains a calendar feed of the events you're going to"
+  },
+  "feedStoppedYourEvents": "The feed is stopped. Calendars subscribed to it stop getting your events.",
+  "@feedStoppedYourEvents": {
+    "description": "Said after stopping a calendar feed of many servers' events"
   }
 }

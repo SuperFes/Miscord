@@ -8,6 +8,10 @@ import '../rust/api/server_events.dart';
 import '../theme.dart';
 import '../l10n.dart';
 
+/// What stands for the server in a feed of every server's events, and of
+/// only those we're going to or interested in.
+const everyServerFeed = '*all', goingFeed = '*going';
+
 /// Offers a server's events as a feed for the person's calendar app: a
 /// private link their homeserver's calendar service makes, which Google
 /// Calendar, Apple Calendar, Outlook and the rest subscribe to.
@@ -103,12 +107,13 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _stopped
-                  ? context.l.theFeedIsStoppedCalendarsSubscribed(name)
-                  : context.l.yourCalendarAppShowsSEvents(name),
-              style: TextStyle(color: c.textMuted, height: 1.4),
-            ),
+            Text(switch ((widget.serverId, _stopped)) {
+              (everyServerFeed || goingFeed, true) => context.l.feedStoppedYourEvents,
+              (everyServerFeed, false) => context.l.feedOfEveryServer,
+              (goingFeed, false) => context.l.feedOfWhatYoureGoingTo,
+              (_, true) => context.l.theFeedIsStoppedCalendarsSubscribed(name),
+              _ => context.l.yourCalendarAppShowsSEvents(name),
+            }, style: TextStyle(color: c.textMuted, height: 1.4)),
             const SizedBox(height: 16),
             if (_busy && feed == null)
               const Center(

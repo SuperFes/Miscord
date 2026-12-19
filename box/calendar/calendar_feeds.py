@@ -13,12 +13,17 @@ space, read through Synapse's admin API with a short-lived token MAS issues
 this service (a personal session of its own account, `miscord-calendar`),
 so it reads any space this homeserver is in without joining it.
 
+A feed can also be every server someone's in ("server_id": "*all"), or of
+those only the events they've said they're going to or interested in
+("*going"), read from their MSC4569 answers.
+
     POST /calendar/feed   {"server_id", "openid_token", "reset"?}  -> {"url", "webcal"}
     POST /calendar/revoke {"server_id", "openid_token"}            -> {}
     GET  /calendar/f/<secret>.ics                                  -> text/calendar
 """
 
 import base64
+import json
 import datetime as dt
 import logging
 import os
@@ -43,6 +48,12 @@ DB = os.environ.get("CALENDAR_DB", "/data/calendar.db")
 PORT = int(os.environ.get("CALENDAR_PORT", "8080"))
 
 EVENT_TYPE = "de.connect2x.msc4569.jscalendar.event"
+PATCH_TYPE = "de.connect2x.msc4569.jscalendar.patch"
+# Feeds of more than one server, by what stands for the server.
+EVERY = "*all"
+GOING = "*going"
+# Pages of someone's answers read per server, a hundred each.
+ANSWER_PAGES = 10
 MISCORD = "com.miscord.event"
 ACCOUNT = "miscord-calendar"
 # How long a feed's events and its server's members are kept between fetches.
@@ -216,6 +227,39 @@ class Homeserver:
 
     async def _state(self, path: str) -> list[dict]:
         return (await self.get(path)).get("state", [])
+
+    async def joined(self, user: str) -> list[str]:
+        """The rooms someone's in."""
+        path = f"/_synapse/admin/v1/users/{urllib.parse.quote(user)}/joined_rooms"
+        return await self.cached("joined", user, lambda: self._joined(path))
+
+    async def _joined(self, path: str) -> list[str]:
+        return [r for r in (await self.get(path)).get("joined_rooms", []) if isinstance(r, str)]
+
+    async def is_space(self, room_id: str) -> bool:
+        path = f"/_synapse/admin/v1/rooms/{urllib.parse.quote(room_id)}"
+        return await self.cached("space", room_id, lambda: self._is_space(path))
+
+    async def _is_space(self, path: str) -> bool:
+        return (await self.get(path)).get("room_type") == "m.space"
+
+    async def answers(self, room_id: str, user: str) -> list[dict]:
+        """Someone's MSC4569 answers in a server, newest first."""
+        return await self.cached("answers", f"{room_id} {user}", lambda: self._answers(room_id, user))
+
+    async def _answers(self, room_id: str, user: str) -> list[dict]:
+        found, start = [], None
+        query = {"dir": "b", "limit": "100", "filter": json.dumps({"types": [PATCH_TYPE], "senders": [user]})}
+        for _ in range(ANSWER_PAGES):
+            if start:
+                query["from"] = start
+            page = await self.get(f"/_synapse/admin/v1/rooms/{urllib.parse.quote(room_id)}/messages?"
+                                  + urllib.parse.urlencode(query))
+            found += [e for e in page.get("chunk", []) if isinstance(e, dict)]
+            start = page.get("end")
+            if not start or not page.get("chunk"):
+                break
+        return found
 
     async def room_name(self, room_id: str) -> str | None:
         try:
@@ -445,20 +489,49 @@ def vevent(state_key: str, content: dict, room_id: str, server_name: str | None,
     return lines
 
 
+def going_to(user: str, answers: list[dict]) -> set[str]:
+    """The event IDs someone has said they're going to or interested in, at
+    least one time of, by their latest word on each (as Miscord tallies)."""
+    whole = f"participants/{user}/participationStatus"
+    once = f"/participants~1{user}~1participationStatus"
+    latest: dict[tuple[str, str], tuple[int, str]] = {}
+    for e in answers:
+        content = e.get("content") or {}
+        relates = content.get("m.relates_to") or {}
+        target, ts, patch = relates.get("event_id"), e.get("origin_server_ts"), content.get(PATCH_TYPE)
+        if e.get("sender") != user or not isinstance(target, str) or not isinstance(ts, int) or not isinstance(patch, dict):
+            continue
+        for path, status in patch.items():
+            if isinstance(status, str) and (path == whole or path.endswith(once)):
+                if (target, path) not in latest or latest[(target, path)][0] < ts:
+                    latest[(target, path)] = (ts, status)
+    return {target for (target, _), (_, status) in latest.items() if status in ("accepted", "tentative")}
+
+
 def calendar(room_id: str, state: list[dict], channels: dict, now: dt.datetime) -> str:
-    server_name = name_of(state)
+    return combined(f"{name_of(state) or 'Server'} events", [(room_id, state, None)], channels, now)
+
+
+def combined(title: str, servers: list[tuple[str, list[dict], set[str] | None]], channels: dict, now: dt.datetime) -> str:
+    """Servers' events in one calendar; for each, only the events whose IDs
+    are given, if any are."""
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Miscord//Calendar feed//EN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        f"X-WR-CALNAME:{text(server_name or 'Server')} events",
+        f"X-WR-CALNAME:{text(title)}",
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
         "X-PUBLISHED-TTL:PT1H",
     ]
-    for e in state:
-        if e.get("type") == EVENT_TYPE and isinstance(e.get("state_key"), str) and isinstance(e.get("content"), dict):
+    for room_id, state, only in servers:
+        server_name = name_of(state)
+        for e in state:
+            if e.get("type") != EVENT_TYPE or not isinstance(e.get("state_key"), str) or not isinstance(e.get("content"), dict):
+                continue
+            if only is not None and e.get("event_id") not in only:
+                continue
             lines += vevent(e["state_key"], e["content"], room_id, server_name, channels, now)
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold(line) for line in lines) + "\r\n"
@@ -481,10 +554,10 @@ async def asked(request: web.Request) -> tuple[str, str, dict]:
     if not isinstance(body, dict):
         raise Refused(400, "M_NOT_JSON", "The body isn't JSON")
     room_id = body.get("server_id")
-    if not isinstance(room_id, str) or not room_id.startswith("!"):
+    if room_id not in (EVERY, GOING) and (not isinstance(room_id, str) or not room_id.startswith("!")):
         raise Refused(400, "M_BAD_JSON", "server_id is needed")
     user = await user_of(request.app["http"], body.get("openid_token"))
-    if user not in await request.app["homeserver"].members(room_id):
+    if room_id not in (EVERY, GOING) and user not in await request.app["homeserver"].members(room_id):
         raise Refused(403, "M_FORBIDDEN", "You're not in that server")
     return user, room_id, body
 
@@ -526,6 +599,8 @@ async def feed(request: web.Request) -> web.Response:
         return web.Response(status=404, text="No such calendar")
     user, room_id = row
     homeserver: Homeserver = request.app["homeserver"]
+    if room_id in (EVERY, GOING):
+        return await many(request, secret, user, room_id == GOING)
     try:
         if user not in await homeserver.members(room_id):
             # Gone from the server: the feed goes too.
@@ -536,19 +611,51 @@ async def feed(request: web.Request) -> web.Response:
     except Refused as e:
         return web.Response(status=e.status if e.status == 404 else 503, text=e.error)
     channels = {}
-    for e in state:
-        channel = ((e.get("content") or {}).get(MISCORD) or {}).get("channel") if e.get("type") == EVENT_TYPE else None
-        if isinstance(channel, str) and channel not in channels:
-            channels[channel] = await homeserver.room_name(channel)
+    await channel_names(homeserver, state, channels)
     with db:
         db.execute("UPDATE feeds SET fetched_at=? WHERE secret=?", (int(time.time()), secret))
-    body = calendar(room_id, state, channels, dt.datetime.now(dt.timezone.utc))
+    return ics(calendar(room_id, state, channels, dt.datetime.now(dt.timezone.utc)))
+
+
+def ics(body: str) -> web.Response:
     return web.Response(
         body=body.encode(),
         content_type="text/calendar",
         charset="utf-8",
         headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"},
     )
+
+
+async def channel_names(homeserver: "Homeserver", state: list[dict], channels: dict):
+    for e in state:
+        channel = ((e.get("content") or {}).get(MISCORD) or {}).get("channel") if e.get("type") == EVENT_TYPE else None
+        if isinstance(channel, str) and channel not in channels:
+            channels[channel] = await homeserver.room_name(channel)
+
+
+async def many(request: web.Request, secret: str, user: str, going: bool) -> web.Response:
+    """Every server someone's in, or what they're going to in them."""
+    homeserver: Homeserver = request.app["homeserver"]
+    servers, channels = [], {}
+    try:
+        for room_id in await homeserver.joined(user):
+            try:
+                if not await homeserver.is_space(room_id):
+                    continue
+                state = await homeserver.state(room_id)
+                if not any(e.get("type") == EVENT_TYPE for e in state):
+                    continue
+                only = going_to(user, await homeserver.answers(room_id, user)) if going else None
+            except Refused:
+                continue
+            await channel_names(homeserver, state, channels)
+            servers.append((room_id, state, only))
+    except Refused as e:
+        return web.Response(status=503, text=e.error)
+    with request.app["db"]:
+        request.app["db"].execute("UPDATE feeds SET fetched_at=? WHERE secret=?", (int(time.time()), secret))
+    title = "Miscord: going and interested" if going else "Miscord events"
+    return ics(combined(title, servers, channels, dt.datetime.now(dt.timezone.utc)))
 
 
 async def health(_: web.Request) -> web.Response:

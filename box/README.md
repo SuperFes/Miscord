@@ -371,7 +371,10 @@ New events, changes, repeats and cancellations reach their calendar by
 themselves, as their app checks the link again (Google every few hours).
 
 The link stands for one person and one server: it stops working when they
-leave the server, and "New link" ends the old one. The service reads the
+leave the server, and "New link" ends the old one. Upcoming, across every
+server, has the same button with two more: **Every server's events** (servers
+joined later too) and **Just what I'm going to**, the events they've said
+they're going to or interested in, read from their answers. The service reads the
 events through Synapse's admin API, with an hour's token MAS issues it for
 an account of its own, `miscord-calendar`; it's in `calendar/`.
 

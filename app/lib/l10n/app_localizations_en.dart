@@ -11628,4 +11628,22 @@ class LEn extends L {
 
   @override
   String get removeTheCover => 'Remove the cover';
+
+  @override
+  String get everyServersEvents => 'Every server\'s events';
+
+  @override
+  String get justWhatImGoingTo => 'Just what I\'m going to';
+
+  @override
+  String get feedOfEveryServer =>
+      'Your calendar app shows the events of every server you\'re in, ones you join later too, and keeps them up to date: new ones, changes and cancellations show up there by themselves, within a few hours.';
+
+  @override
+  String get feedOfWhatYoureGoingTo =>
+      'Your calendar app shows the events you\'ve said you\'re going to or interested in, from every server you\'re in, and keeps them up to date within a few hours.';
+
+  @override
+  String get feedStoppedYourEvents =>
+      'The feed is stopped. Calendars subscribed to it stop getting your events.';
 }
