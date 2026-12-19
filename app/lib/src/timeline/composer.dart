@@ -151,6 +151,11 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   double _width = 0;
   Trigger? _trigger;
   List<Suggestion> _suggestions = const [];
+
+  /// The full-screen writer's field, while it's open: suggestions follow
+  /// it too, told of changes by [_suggestionsShown].
+  FocusNode? _fullFocus;
+  final _suggestionsShown = ValueNotifier(0);
   int _selected = 0;
 
   /// Where Escape closed the list, so it stays closed for that word.
@@ -276,6 +281,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     _measureTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _panelFocus.dispose();
+    _suggestionsShown.dispose();
     _keepDraft();
     _c.removeListener(_onControllerChange);
     stagedShares.removeListener(_takeShare);
@@ -311,7 +317,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   void _updateSuggestions() {
     final value = _text.value;
-    final trigger = _focus.hasFocus && value.selection.isCollapsed && _c.editing == null
+    final focused = _focus.hasFocus || (_fullFocus?.hasFocus ?? false);
+    final trigger = focused && value.selection.isCollapsed && _c.editing == null
         ? findTrigger(value.text, value.selection.baseOffset)
         : null;
     if (trigger?.start != _dismissedAt) _dismissedAt = null;
@@ -329,7 +336,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     _trigger = trigger;
     _suggestions = suggestions;
     _selected = _selected.clamp(0, suggestions.isEmpty ? 0 : suggestions.length - 1);
-    suggestions.isEmpty ? _popup.hide() : _popup.show();
+    suggestions.isEmpty || _fullFocus != null ? _popup.hide() : _popup.show();
+    _suggestionsShown.value++;
     if (mounted) setState(() {});
   }
 
@@ -361,7 +369,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         insert = '/$name';
     }
     _replace(trigger.start, _text.selection.baseOffset, '$insert ');
-    _focus.requestFocus();
+    (_fullFocus ?? _focus).requestFocus();
   }
 
   /// Replaces [start]..[end] of the text and puts the cursor after it.
@@ -1105,6 +1113,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     final c = context.colors;
     final editing = _c.editing;
     final fullFocus = FocusNode();
+    _fullFocus = fullFocus;
+    fullFocus.addListener(_updateSuggestions);
     final send = await Navigator.of(context).push<bool>(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 220),
@@ -1117,6 +1127,29 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           canSend: () => _canSend,
           sendLabel: editing != null ? context.l.save : context.l.send,
           field: _field(c, editing, const EdgeInsets.fromLTRB(16, 12, 16, 16), focus: fullFocus, expands: true),
+          suggestions: ValueListenableBuilder(
+            valueListenable: _suggestionsShown,
+            builder: (context, _, _) {
+              final trigger = _trigger;
+              if (trigger == null || _suggestions.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                // Taps on the list count as inside the text field, so it keeps focus.
+                child: TextFieldTapRegion(
+                  child: SuggestionList(
+                    trigger: trigger,
+                    suggestions: _suggestions,
+                    selected: _selected,
+                    onPick: _pickSuggestion,
+                    onHover: (i) {
+                      _selected = i;
+                      _suggestionsShown.value++;
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
         ),
         transitionsBuilder: (context, animation, _, child) => SlideTransition(
           position: Tween(
@@ -1127,8 +1160,10 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         ),
       ),
     );
+    _fullFocus = null;
     fullFocus.dispose();
     if (!mounted) return;
+    _updateSuggestions();
     if (send == true) {
       await _send();
     } else {
@@ -1772,6 +1807,7 @@ class _FullEditor extends StatelessWidget {
     required this.canSend,
     required this.sendLabel,
     required this.field,
+    required this.suggestions,
   });
 
   final String title;
@@ -1779,6 +1815,9 @@ class _FullEditor extends StatelessWidget {
   final bool Function() canSend;
   final String sendLabel;
   final Widget field;
+
+  /// What `@`, `#` and `:` suggest, over the keyboard.
+  final Widget suggestions;
 
   @override
   Widget build(BuildContext context) {
@@ -1833,6 +1872,7 @@ class _FullEditor extends StatelessWidget {
               ),
             ),
             Expanded(child: field),
+            suggestions,
           ],
         ),
       ),

@@ -596,7 +596,7 @@ three others took their places:
       the account's server has presence off
 - [ ] **Bots with commands**: `/` suggests the commands bots in the
       room offer (MSC4332)
-- [ ] **Suggestions (`@`, `#`, `:`) while writing full screen**
+- [x] **Suggestions (`@`, `#`, `:`) while writing full screen**
 - [ ] **Inline replies in Linux notifications** (KDE's `inline-reply`)
 - [ ] Whatever trying 0.42 on real devices turns up
 
@@ -1511,7 +1511,7 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Voice messages (MSC3245): a mic in Send's place while the box is
         empty, hold to record, slide to cancel or lock (Linux, Android and
         Windows; macOS when calls have sound there)
-  - [ ] Suggestions (`@`, `#`, `:`) while writing full screen
+  - [x] Suggestions (`@`, `#`, `:`) while writing full screen (0.43)
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
       Settings, the system's by default), grammar from Harper (`harper-ls`)

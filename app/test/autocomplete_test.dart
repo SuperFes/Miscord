@@ -241,7 +241,7 @@ void main() {
           home: Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
-              child: Composer(controller: controller, roomName: 'general', onError: (e) => fail(e)),
+              child: Composer(controller: controller, roomName: 'general', members: _members, onError: (e) => fail(e)),
             ),
           ),
         ),
@@ -327,6 +327,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Back to the chat'), findsNothing);
       expect(timeline.sent, ['one\ntwo\nthree']);
+    });
+
+    testWidgets('writing full screen, @ suggests members, and picking one stays there', (tester) async {
+      await phone(tester);
+      await tester.enterText(find.byType(TextField), 'one\ntwo\nthree');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('full screen')));
+      await tester.pumpAndSettle();
+
+      final full = find.byType(TextField).last;
+      await tester.enterText(full, 'one\ntwo\nthree @mi');
+      await tester.pump();
+      expect(find.byType(SuggestionList), findsOneWidget);
+      expect(find.descendant(of: find.byType(SuggestionList), matching: find.text('Mira')), findsOneWidget);
+
+      await tester.tap(find.descendant(of: find.byType(SuggestionList), matching: find.text('Mira')));
+      await tester.pump();
+      expect(find.byType(SuggestionList), findsNothing);
+      expect(find.byTooltip('Back to the chat'), findsOneWidget, reason: 'still writing full screen');
+      expect(tester.widget<TextField>(full).controller!.text, startsWith('one\ntwo\nthree '));
+      expect(tester.widget<TextField>(full).focusNode!.hasFocus, isTrue);
     });
 
     testWidgets('where we may not post, the box says so', (tester) async {
