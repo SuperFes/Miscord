@@ -18651,6 +18651,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t make it a forum: {error}'**
   String couldntTurnIntoForum(String error);
+
+  /// Under the app icon picker on iOS.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS tells you when the icon changes.'**
+  String get iosSaysWhenTheIconChanges;
+
+  /// Under the app icon picker on macOS: the picked icon only shows in the Dock while the app runs.
+  ///
+  /// In en, this message translates to:
+  /// **'The Dock shows it while Miscord is open.'**
+  String get theDockShowsItWhileMiscordIsOpen;
+
+  /// Under the app icon picker on Windows.
+  ///
+  /// In en, this message translates to:
+  /// **'A pinned taskbar button can keep the old icon until you next sign in to Windows.'**
+  String get pinnedTaskbarButtonsKeepTheirIcon;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

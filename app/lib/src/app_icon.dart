@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'taskbar_icon.dart';
 import 'theme.dart';
@@ -28,6 +29,9 @@ enum AppIcon {
   /// Its picture in the settings.
   String get preview => 'assets/app-icons/$id.png';
 
+  /// A bigger picture, 256 pixels, for the Dock and Windows' shortcuts.
+  String get large => 'assets/app-icons/large/$id.png';
+
   /// Its full-size picture beside the executable on Linux (data/icons).
   String get file => this == standard ? 'app-icon.png' : 'app-icon-$id.png';
 
@@ -46,6 +50,8 @@ abstract interface class AppIconSetter {
   static AppIconSetter? forPlatform() {
     if (Platform.isLinux) return LinuxAppIcon();
     if (Platform.isAndroid) return AndroidAppIcon();
+    if (Platform.isIOS) return IosAppIcon();
+    if (Platform.isMacOS || Platform.isWindows) return PictureAppIcon();
     return null;
   }
 }
@@ -63,6 +69,74 @@ class AndroidAppIcon implements AppIconSetter {
 
   @override
   String get caveat => words.someLaunchersMoveOrRemoveMiscords;
+}
+
+/// iOS: the alternate icons in the app (`AppIcon-<id>` in Assets.xcassets).
+/// The system says so when it changes.
+class IosAppIcon implements AppIconSetter {
+  static const _channel = MethodChannel('miscord/appIcon');
+
+  @override
+  Future<AppIcon> current() async => AppIcon.byId(await _channel.invokeMethod<String>('current'));
+
+  @override
+  Future<void> set(AppIcon icon) => _channel.invokeMethod<void>('set', icon == AppIcon.standard ? null : icon.id);
+
+  @override
+  String get caveat => words.iosSaysWhenTheIconChanges;
+}
+
+/// macOS and Windows: the picture handed to the runner. macOS shows it in
+/// the Dock while Miscord runs; Windows on the window and the Start menu's
+/// and desktop's shortcuts. Kept here and given again at each start
+/// ([restore]), since the Dock forgets and an update puts the shortcuts back.
+class PictureAppIcon implements AppIconSetter {
+  PictureAppIcon({MethodChannel? mac, MethodChannel? windows, bool? isMac})
+    : _mac = mac ?? const MethodChannel('miscord/appIcon'),
+      _windows = windows ?? const MethodChannel('miscord/window'),
+      _isMac = isMac ?? Platform.isMacOS;
+
+  final MethodChannel _mac;
+  final MethodChannel _windows;
+  final bool _isMac;
+
+  static const key = 'appIcon';
+
+  @override
+  Future<AppIcon> current() async => AppIcon.byId((await SharedPreferences.getInstance()).getString(key));
+
+  @override
+  Future<void> set(AppIcon icon) async {
+    await _show(icon);
+    final prefs = await SharedPreferences.getInstance();
+    if (icon == AppIcon.standard) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, icon.id);
+    }
+  }
+
+  Future<void> _show(AppIcon icon) async {
+    final png = icon == AppIcon.standard ? null : (await rootBundle.load(icon.large)).buffer.asUint8List();
+    if (_isMac) {
+      await _mac.invokeMethod<void>('setDockIcon', png);
+    } else {
+      await _windows.invokeMethod<void>('setAppIcon', {'png': png, 'id': icon.id});
+    }
+  }
+
+  /// The picked icon put back at start; nothing for Miscord's own.
+  Future<void> restore() async {
+    try {
+      final icon = await current();
+      if (icon != AppIcon.standard) await _show(icon);
+    } catch (e) {
+      debugPrint('app icon: $e');
+    }
+  }
+
+  @override
+  String get caveat => _isMac ? words.theDockShowsItWhileMiscordIsOpen : words.pinnedTaskbarButtonsKeepTheirIcon;
 }
 
 /// Linux: the menu and launchers take the icon from Miscord's .desktop

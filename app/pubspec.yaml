@@ -123,6 +123,7 @@ flutter:
   # made from the artwork in ../assets.
   assets:
     - assets/app-icons/
+    - assets/app-icons/large/
     # For Settings → About → Open-source licences. rust.json is made by
     # ../scripts/rust-licenses.py; miscord.txt is ../LICENSE.
     - assets/licenses/

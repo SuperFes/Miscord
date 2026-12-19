@@ -63,6 +63,10 @@ class FlutterWindow : public Win32Window {
   void SetTitleBar(const flutter::EncodableMap* paint);
   HICON badge_ = nullptr;
 
+  // The app icon picked in the settings, on the window (app_icon.h).
+  HICON app_icon_big_ = nullptr;
+  HICON app_icon_small_ = nullptr;
+
   // The taskbar preview's buttons during a call (mute, deafen, leave),
   // from Dart's pixels: each {id, rgba, size, tooltip}; none hides them.
   // A press is told to Dart as "thumbButton" with its id.

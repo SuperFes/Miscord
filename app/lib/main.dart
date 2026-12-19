@@ -124,6 +124,7 @@ Future<void> main(List<String> args) async {
   if (Platform.isLinux) unawaited(AppImageEntry().refresh());
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
   if (Platform.isLinux) AppWindow.listen();
+  if (Platform.isMacOS || Platform.isWindows) unawaited(PictureAppIcon().restore());
   unawaited(Tray.start());
   // What broke last time, offered once the app's up.
   unawaited(Future<void>.delayed(const Duration(seconds: 4), offerProblemReports));

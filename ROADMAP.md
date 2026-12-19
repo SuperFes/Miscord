@@ -605,8 +605,9 @@ Picked with the user on 2026-12-19:
       server's events, or only those you're going to
 - [x] **Forums, finished**: a gallery look for media forums; pictures in a
       new post; turning a channel that's there into a forum
-- [ ] **App icons**: pick Miscord's icon on the launcher (Android activity
-      aliases) and the window (desktop)
+- [x] **App icons**: picking Miscord's icon on iOS (alternate icons), macOS
+      (the Dock while it runs) and Windows (the window and its shortcuts),
+      as Android and Linux already could
 - [x] Holding a picture opens the message's menu on a phone (bc95c75)
 - [ ] Whatever trying 0.43 on real devices turns up
 
@@ -1938,8 +1939,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [x] Remember which reactions were super after a restart (the
           SDK's timeline drops reaction content, so each message's
           reactions are looked up in the event cache, quietly)
-  - [ ] App icons: pick Miscord's icon on the launcher (Android activity
-        aliases) and the window (desktop)
+  - [x] App icons: pick Miscord's icon on the launcher and the window, on
+        every system (Android and Linux first, then iOS, macOS and Windows)
   - [x] Chat font, text size, message density (cozy/compact), saturation and
         reduced motion
     - [x] Chat text size, cozy or compact messages and the space between
@@ -2613,10 +2614,12 @@ Element Call's in the same rooms, encryption included.
 - [x] The taskbar shows the picked app icon too: xdg-toplevel-icon-v1 on
       Wayland (KDE Plasma), the window icon on X11. The black and white
       icons (`assets/desktop/task-*`) are the system tray's
-- [ ] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
-      system says it changed); macOS the Dock icon while running, and a
-      Dock tile plug-in for when it isn't; Windows the window icon and the
-      Start menu shortcut's. iOS, macOS and Windows have Miscord's own icon
+- [x] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
+      system says it changed); macOS the Dock icon while running; Windows
+      the window icon and the Start menu's, desktop's and pinned taskbar
+      shortcuts' (an .ico of the picture under %LOCALAPPDATA%\Miscord)
+- [ ] macOS: a Dock tile plug-in, so the picked icon shows while Miscord
+      isn't running too
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)

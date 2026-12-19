@@ -11671,4 +11671,16 @@ class LEn extends L {
   String couldntTurnIntoForum(String error) {
     return 'Couldn\'t make it a forum: $error';
   }
+
+  @override
+  String get iosSaysWhenTheIconChanges =>
+      'iOS tells you when the icon changes.';
+
+  @override
+  String get theDockShowsItWhileMiscordIsOpen =>
+      'The Dock shows it while Miscord is open.';
+
+  @override
+  String get pinnedTaskbarButtonsKeepTheirIcon =>
+      'A pinned taskbar button can keep the old icon until you next sign in to Windows.';
 }

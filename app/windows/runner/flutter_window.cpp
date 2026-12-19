@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "app_icon.h"
 #include "utils.h"
 
 #include "flutter/generated_plugin_registrant.h"
@@ -97,6 +98,24 @@ bool FlutterWindow::OnCreate() {
                           ? nullptr
                           : std::get_if<flutter::EncodableMap>(args));
           result->Success();
+        } else if (name == "setAppIcon" && args != nullptr &&
+                   std::holds_alternative<flutter::EncodableMap>(*args)) {
+          const auto& map = std::get<flutter::EncodableMap>(*args);
+          auto png = map.find(flutter::EncodableValue("png"));
+          auto id = map.find(flutter::EncodableValue("id"));
+          const std::vector<uint8_t>* bytes =
+              png == map.end() ? nullptr
+                               : std::get_if<std::vector<uint8_t>>(&png->second);
+          const std::string* name_of =
+              id == map.end() ? nullptr : std::get_if<std::string>(&id->second);
+          std::string error = SetAppIcon(window, bytes,
+                                         name_of ? *name_of : std::string("icon"),
+                                         &app_icon_big_, &app_icon_small_);
+          if (error.empty()) {
+            result->Success();
+          } else {
+            result->Error("app_icon", error);
+          }
         } else if (name == "setBadge") {
           SetBadge(args == nullptr
                        ? nullptr

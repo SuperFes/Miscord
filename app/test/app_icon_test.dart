@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/app_icon.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late Directory root;
@@ -62,5 +64,63 @@ void main() {
     await icons.set(AppIcon.bumps);
     await icons.set(AppIcon.standard);
     expect(local.readAsStringSync(), theirs);
+  });
+
+  group('the Dock and Windows', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const mac = MethodChannel('miscord/appIcon');
+    const windows = MethodChannel('miscord/window');
+    late List<MethodCall> calls;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      calls = [];
+      for (final channel in [mac, windows]) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return null;
+        });
+      }
+    });
+    tearDown(() {
+      for (final channel in [mac, windows]) {
+        messenger.setMockMethodCallHandler(channel, null);
+      }
+    });
+
+    test('macOS gets the picture for the Dock, kept and given again at start; the default clears it', () async {
+      final setter = PictureAppIcon(isMac: true);
+      expect(await setter.current(), AppIcon.standard);
+      await setter.set(AppIcon.snow);
+      expect(calls.single.method, 'setDockIcon');
+      final png = calls.single.arguments as Uint8List;
+      expect(png.sublist(1, 4), 'PNG'.codeUnits);
+      expect(await setter.current(), AppIcon.snow);
+
+      calls.clear();
+      await PictureAppIcon(isMac: true).restore();
+      expect(calls.single.arguments, png);
+
+      calls.clear();
+      await setter.set(AppIcon.standard);
+      expect(calls.single.arguments, isNull);
+      expect(await setter.current(), AppIcon.standard);
+      calls.clear();
+      await PictureAppIcon(isMac: true).restore();
+      expect(calls, isEmpty);
+    });
+
+    test('Windows gets the picture and its name, for the window and the shortcuts', () async {
+      final setter = PictureAppIcon(isMac: false);
+      await setter.set(AppIcon.wax);
+      expect(calls.single.method, 'setAppIcon');
+      final args = calls.single.arguments as Map;
+      expect(args['id'], 'wax');
+      expect((args['png'] as Uint8List).length, greaterThan(1000));
+      calls.clear();
+      await setter.set(AppIcon.standard);
+      expect((calls.single.arguments as Map)['png'], isNull);
+    });
   });
 }

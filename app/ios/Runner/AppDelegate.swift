@@ -112,6 +112,32 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
         DispatchQueue.main.async { result(png.map { FlutterStandardTypedData(bytes: $0) }) }
       }
     }
+    // The icon on the home screen: one of the alternates in Assets.xcassets
+    // (AppIcon-<id>), or nil for Miscord's own. iOS says it changed.
+    let icon = FlutterMethodChannel(name: "miscord/appIcon", binaryMessenger: registrar.messenger())
+    icon.setMethodCallHandler { call, result in
+      let app = UIApplication.shared
+      switch call.method {
+      case "current":
+        result(app.alternateIconName.map { String($0.dropFirst("AppIcon-".count)) })
+      case "set":
+        guard app.supportsAlternateIcons else {
+          return result(FlutterError(code: "unsupported", message: "This device can't change the icon", details: nil))
+        }
+        let id = call.arguments as? String
+        app.setAlternateIconName(id.map { "AppIcon-\($0)" }) { error in
+          DispatchQueue.main.async {
+            if let error {
+              result(FlutterError(code: "failed", message: error.localizedDescription, details: nil))
+            } else {
+              result(nil)
+            }
+          }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     registrar.addApplicationDelegate(plugin)
     registrar.addSceneDelegate(plugin)
     registrar.publish(plugin)
