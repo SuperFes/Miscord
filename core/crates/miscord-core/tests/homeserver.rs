@@ -2405,6 +2405,10 @@ async fn presence_is_followed_and_chosen() {
     assert_eq!(seen_by_friend().await, Activity::Idle);
     session.set_away(false).await.unwrap();
     assert_eq!(seen_by_friend().await, Activity::Online);
+    // And stays online: Synapse counts us offline a minute or so after it
+    // last heard from us, and sliding sync doesn't count.
+    tokio::time::sleep(std::time::Duration::from_secs(90)).await;
+    assert_eq!(seen_by_friend().await, Activity::Online);
     // Busy where the homeserver has it (Synapse only with MSC3026 on).
     session.set_presence_status(Status::Busy).await.unwrap();
     assert_eq!(session.presence_status().await, Status::Busy);

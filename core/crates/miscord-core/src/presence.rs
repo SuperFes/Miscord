@@ -43,8 +43,14 @@ const WRITE_WINS_FOR: Duration = Duration::from_secs(30);
 /// How old a fetched presence may get before it's asked for again.
 const FRESH_FOR: Duration = Duration::from_secs(90);
 
-/// How often the people on screen are checked on.
-pub const REFRESH_EVERY: Duration = Duration::from_secs(60);
+/// How often the people on screen are checked on, and our own presence
+/// said again if it's due.
+pub const REFRESH_EVERY: Duration = Duration::from_secs(20);
+
+/// How often we say again that we're here. A homeserver counts us offline
+/// once it hasn't heard from us for a while (Synapse: 30 seconds), and
+/// sliding sync, unlike `/sync`, doesn't count as hearing from us.
+const SAY_AGAIN_EVERY: Duration = Duration::from_secs(15);
 
 /// At most this many people are followed at once; a huge member list
 /// would otherwise mean hundreds of requests a minute.
@@ -163,8 +169,9 @@ pub struct Presences {
     written: Mutex<Option<(Status, Instant)>>,
     /// Our latest pause (or resume), likewise.
     paused: Mutex<Option<(Option<u64>, Instant)>>,
-    /// The state last sent, so an unchanged one isn't sent again.
-    applied: Mutex<Option<PresenceState>>,
+    /// The state last sent and when, so an unchanged one is only sent
+    /// again to keep it from timing out.
+    applied: Mutex<Option<(PresenceState, Instant)>>,
     /// The app is out of sight.
     away: AtomicBool,
 }
@@ -249,11 +256,14 @@ impl Presences {
             Status::Busy => PresenceState::from(BUSY),
             Status::Invisible => PresenceState::Offline,
         };
-        if self.applied.lock().unwrap().as_ref() == Some(&state) {
+        if let Some((sent, at)) = self.applied.lock().unwrap().as_ref()
+            && *sent == state
+            && (state == PresenceState::Offline || at.elapsed() < SAY_AGAIN_EVERY)
+        {
             return Ok(());
         }
         // Remember it first, so syncs while the request is out don't repeat it.
-        *self.applied.lock().unwrap() = Some(state.clone());
+        *self.applied.lock().unwrap() = Some((state.clone(), Instant::now()));
         let sent = if state.as_str() == BUSY {
             set_busy(client).await
         } else {
