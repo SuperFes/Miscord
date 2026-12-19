@@ -212,6 +212,10 @@ class _AuthGateState extends State<AuthGate> {
   /// next opens.
   final _opened = <String, ({MiscordClient client, StreamSubscription<SessionEvent> events})>{};
 
+  /// Each open account's own name and avatar changing, here or on another
+  /// device, for the switcher to show the new ones.
+  final _ownChanges = <String, StreamSubscription<String>>{};
+
   /// Those the server soft-logged out while another was open, waiting for
   /// their password when switched to.
   final _expiredAway = <String, MiscordClient>{};
@@ -249,6 +253,7 @@ class _AuthGateState extends State<AuthGate> {
     final session = await client.reauthenticate(password: password);
     await _store.saveJson(session);
     await _opened.remove(_store.account)?.events.cancel();
+    await _ownChanges.remove(_store.account)?.cancel();
     _expiredAway.remove(_store.account);
     setState(() {
       _expired = null;
@@ -414,6 +419,14 @@ class _AuthGateState extends State<AuthGate> {
   /// Follows [client]'s session while it's signed in, open or not.
   void _watch(String id, MiscordClient client) {
     _opened.remove(id)?.events.cancel();
+    _ownChanges.remove(id)?.cancel();
+    Timer? soon;
+    _ownChanges[id] = client.watchProfileChanges().listen((user) {
+      if (user != client.userId()) return;
+      // The homeserver rewrites our membership in every room: once for all.
+      soon?.cancel();
+      soon = Timer(const Duration(seconds: 2), () => unawaited(_remember(id, client)));
+    }, onError: (Object e) => debugPrint('own profile: $e'));
     final store = SessionStore(id);
     final events = client.watchSession().listen((event) {
       final open = id == _store.account && _client == client;
@@ -564,6 +577,7 @@ class _AuthGateState extends State<AuthGate> {
   /// Forgets an account the server signed out while another was open.
   Future<void> _forget(String id, MiscordClient client) async {
     await _opened.remove(id)?.events.cancel();
+    await _ownChanges.remove(id)?.cancel();
     _stopBackground(id);
     _expiredAway.remove(id);
     try {
@@ -581,6 +595,7 @@ class _AuthGateState extends State<AuthGate> {
     if (client == null) return;
     final id = _store.account;
     await _opened.remove(id)?.events.cancel();
+    await _ownChanges.remove(id)?.cancel();
     setState(() {
       _putAway();
       _notice = notice;

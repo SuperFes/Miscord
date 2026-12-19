@@ -123,7 +123,10 @@ impl ProfileCache {
                     kept.at = 0;
                     true
                 }
-                _ => false,
+                Some(_) => false,
+                // Ours, never fetched as someone's card: told all the same,
+                // for what shows our own name and avatar.
+                None => client.user_id().is_some_and(|me| me.as_str() == user_id),
             }
         };
         if marked {
