@@ -98,7 +98,7 @@ void RelinkIcon(const std::wstring& lnk, const std::wstring& icon, int index) {
 }  // namespace
 
 std::string SetAppIcon(HWND window, const std::vector<uint8_t>* png,
-                       const std::string& id, HICON* big, HICON* small) {
+                       const std::string& id, HICON* big_icon, HICON* small_icon) {
   HICON new_big = nullptr;
   HICON new_small = nullptr;
   std::wstring icon_path;
@@ -136,10 +136,10 @@ std::string SetAppIcon(HWND window, const std::vector<uint8_t>* png,
   SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(new_big));
   SendMessageW(window, WM_SETICON, ICON_SMALL,
                reinterpret_cast<LPARAM>(new_small ? new_small : new_big));
-  if (*big) DestroyIcon(*big);
-  if (*small) DestroyIcon(*small);
-  *big = new_big;
-  *small = new_small;
+  if (*big_icon) DestroyIcon(*big_icon);
+  if (*small_icon) DestroyIcon(*small_icon);
+  *big_icon = new_big;
+  *small_icon = new_small;
   if (icon_path.empty()) return "couldn't save the icon for the shortcuts";
   // The installer's shortcuts: the Start menu's, and the desktop's if
   // asked for; and the taskbar's, if it's pinned there.
