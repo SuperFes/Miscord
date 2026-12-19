@@ -1393,6 +1393,71 @@ async fn plain_sync_packs_reach_channels() {
     packs_reach_channels(false).await;
 }
 
+/// A pack copied into a server reaches its channels over sliding sync, and
+/// so does one an older Miscord (or another client) saved in MSC2545's
+/// format under a key of its own, which sliding sync never brings.
+#[tokio::test(flavor = "multi_thread")]
+async fn copied_and_older_packs_reach_a_servers_channels() {
+    use serde_json::json;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "packcopy").await;
+    let space = create_room(&owner, "Copy Server", true, &[]).await;
+    let channel = create_room(&owner, "general", false, &[]).await;
+    let source = create_room(&owner, "pack source", false, &[]).await;
+    add_child(&owner, &space, &channel).await;
+    owner.sync_once(Default::default()).await.unwrap();
+    let image = |code: &str| json!({ "url": format!("mxc://example.org/{code}") });
+    owner
+        .get_room(&space)
+        .unwrap()
+        .send_state_event_raw(
+            "im.ponies.room_emotes",
+            "doom_eternal",
+            json!({ "pack": { "display_name": "Doom Eternal" }, "images": { "imp": image("imp") } }),
+        )
+        .await
+        .unwrap();
+    owner
+        .get_room(&source)
+        .unwrap()
+        .send_state_event_raw(
+            "m.room.image_pack",
+            "",
+            json!({ "pack": { "display_name": "Blobbee" }, "images": { "bee": image("bee") } }),
+        )
+        .await
+        .unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let blobbee = loop {
+        let packs = session.image_packs(source.as_str()).await.unwrap();
+        if let Some(pack) = packs.into_iter().find(|p| p.name == "Blobbee") {
+            break pack;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the source pack never came");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    };
+    let copied = session.copy_pack_into(space.as_str(), &blobbee).await.unwrap();
+    assert!(copied.contains("|m.room.image_pack|"), "{copied}");
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let packs = session.image_packs(channel.as_str()).await.unwrap();
+        let mut names: Vec<_> = packs.iter().map(|p| p.name.as_str()).collect();
+        names.sort();
+        if names == ["Blobbee", "Doom Eternal"] {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "server packs missing: {names:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    let (own, _) = session.room_packs(space.as_str()).await.unwrap();
+    assert_eq!(own.len(), 2, "{own:#?}");
+}
+
 /// Server admins can add emoji and stickers to the server's pack, members
 /// can't, and anyone can fill their personal pack.
 #[tokio::test(flavor = "multi_thread")]

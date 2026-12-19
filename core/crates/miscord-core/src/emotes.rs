@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
-use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+use matrix_sdk::ruma::api::client::state::{get_state_event_for_key, get_state_events};
 use matrix_sdk::ruma::events::{GlobalAccountDataEventType, StateEventType};
 use matrix_sdk::ruma::{OwnedRoomId, RoomId};
 use matrix_sdk::{Client, Room};
@@ -143,7 +143,8 @@ fn pack_id(room: &RoomId, event_type: &str, state_key: &str) -> String {
 /// Packs fetched from the server for rooms whose state sync didn't bring them.
 #[derive(Default)]
 pub struct PackCache {
-    legacy: Mutex<HashMap<OwnedRoomId, Option<Value>>>,
+    /// Each room's MSC2545 packs by state key, as the server gave them.
+    legacy: Mutex<HashMap<OwnedRoomId, BTreeMap<String, Value>>>,
 }
 
 /// Everything usable in `room`. `ancestors` are the spaces it's in, closest
@@ -200,7 +201,7 @@ pub async fn packs_for(
         packs.extend(room_packs(r, ROOM_PACK).await);
         let legacy = room_packs(r, LEGACY_ROOM_PACK).await;
         if legacy.is_empty() && fetch_missing {
-            packs.extend(fetched_legacy_pack(client, r, cache).await);
+            packs.extend(fetched_legacy_packs(client, r, cache).await);
         } else {
             packs.extend(legacy);
         }
@@ -251,37 +252,69 @@ async fn room_packs(room: &Room, event_type: &str) -> Vec<Pack> {
     packs
 }
 
-/// The MSC2545 pack under the empty state key, asked of the server once per run.
-async fn fetched_legacy_pack(client: &Client, room: &Room, cache: &PackCache) -> Option<Pack> {
+/// A room's MSC2545 packs, asked of the server once per run: sliding sync
+/// only brings `m.room.image_pack`. A server (a space, whose state is small)
+/// has all of its room state fetched, so packs under any state key are found,
+/// as other clients and older Miscords made them; another room only the pack
+/// under the empty key, the one clients make by default.
+async fn fetched_legacy_packs(client: &Client, room: &Room, cache: &PackCache) -> Vec<Pack> {
     let mut legacy = cache.legacy.lock().await;
-    let content = match legacy.get(room.room_id()) {
-        Some(content) => content.clone(),
+    let found = match legacy.get(room.room_id()) {
+        Some(found) => found.clone(),
         None => {
-            let request = get_state_event_for_key::v3::Request::new(
-                room.room_id().to_owned(),
-                StateEventType::from(LEGACY_ROOM_PACK),
-                String::new(),
-            );
-            let content = match client.send(request).await {
-                Ok(response) => serde_json::from_str::<Value>(response.event_or_content.get()).ok(),
-                // Not found is the usual answer.
-                Err(_) => None,
-            };
-            legacy.insert(room.room_id().to_owned(), content.clone());
-            content
+            let found = fetch_legacy(client, room).await;
+            legacy.insert(room.room_id().to_owned(), found.clone());
+            found
         }
-    }?;
+    };
     drop(legacy);
     let name = room.name().unwrap_or_else(|| "Emoji".to_owned());
-    let mut pack = parse(
-        &content,
-        pack_id(room.room_id(), LEGACY_ROOM_PACK, ""),
-        Some(room.room_id().to_string()),
+    found
+        .into_iter()
+        .filter_map(|(state_key, content)| {
+            let mut pack = parse(
+                &content,
+                pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key),
+                Some(room.room_id().to_string()),
+                state_key,
+                &name,
+            )?;
+            pack.avatar_url = pack.avatar_url.or_else(|| room.avatar_url().map(|u| u.to_string()));
+            Some(pack)
+        })
+        .collect()
+}
+
+async fn fetch_legacy(client: &Client, room: &Room) -> BTreeMap<String, Value> {
+    let mut found = BTreeMap::new();
+    if room.is_space() {
+        let request = get_state_events::v3::Request::new(room.room_id().to_owned());
+        if let Ok(response) = client.send(request).await {
+            for raw in response.room_state {
+                let Ok(event) = serde_json::from_str::<Value>(raw.json().get()) else { continue };
+                if event.get("type").and_then(Value::as_str) != Some(LEGACY_ROOM_PACK) {
+                    continue;
+                }
+                if let (Some(key), Some(content)) = (event.get("state_key").and_then(Value::as_str), event.get("content"))
+                {
+                    found.insert(key.to_owned(), content.clone());
+                }
+            }
+            return found;
+        }
+    }
+    let request = get_state_event_for_key::v3::Request::new(
+        room.room_id().to_owned(),
+        StateEventType::from(LEGACY_ROOM_PACK),
         String::new(),
-        &name,
-    )?;
-    pack.avatar_url = pack.avatar_url.or_else(|| room.avatar_url().map(|u| u.to_string()));
-    Some(pack)
+    );
+    // Not found is the usual answer.
+    if let Ok(response) = client.send(request).await
+        && let Ok(content) = serde_json::from_str::<Value>(response.event_or_content.get())
+    {
+        found.insert(String::new(), content);
+    }
+    found
 }
 
 /// Where a pack lives, from its [`Pack::id`].
@@ -319,7 +352,7 @@ pub async fn room_own_packs(client: &Client, room: &Room, cache: &PackCache, fet
     let mut packs = room_packs(room, ROOM_PACK).await;
     let legacy = room_packs(room, LEGACY_ROOM_PACK).await;
     if legacy.is_empty() && fetch_missing {
-        packs.extend(fetched_legacy_pack(client, room, cache).await);
+        packs.extend(fetched_legacy_packs(client, room, cache).await);
     } else {
         packs.extend(legacy);
     }
@@ -378,8 +411,8 @@ async fn stored_content(client: &Client, target: &PackTarget, cache: &PackCache)
             };
             match local {
                 Some(c) => Some(c),
-                None if event_type == LEGACY_ROOM_PACK && state_key.is_empty() => {
-                    cache.legacy.lock().await.get(room_id).cloned().flatten()
+                None if event_type == LEGACY_ROOM_PACK => {
+                    cache.legacy.lock().await.get(room_id).and_then(|found| found.get(state_key).cloned())
                 }
                 None => None,
             }
@@ -399,8 +432,10 @@ async fn store(client: &Client, target: &PackTarget, content: Value, cache: &Pac
         PackTarget::Room { room_id, event_type, state_key } => {
             let room = client.get_room(room_id).ok_or_else(|| Error::UnknownRoom(room_id.to_string()))?;
             room.send_state_event_raw(event_type, state_key, content.clone()).await?;
-            if event_type == LEGACY_ROOM_PACK && state_key.is_empty() {
-                cache.legacy.lock().await.insert(room_id.clone(), Some(content));
+            if event_type == LEGACY_ROOM_PACK
+                && let Some(found) = cache.legacy.lock().await.get_mut(room_id)
+            {
+                found.insert(state_key.clone(), content);
             }
         }
     }
@@ -741,13 +776,15 @@ pub async fn copy_pack_into(client: &Client, cache: &PackCache, room: &Room, pac
     }
     let mut content = serde_json::json!({ "pack": meta, "images": {} });
     merge_images(&mut content, &pack.images);
+    // A new pack under a key of its own is the spec's type, which sliding
+    // sync brings; MSC2545's under other keys never comes by sync.
     let target = PackTarget::Room {
         room_id: room.room_id().to_owned(),
-        event_type: LEGACY_ROOM_PACK.to_owned(),
+        event_type: ROOM_PACK.to_owned(),
         state_key: state_key.clone(),
     };
     store(client, &target, content, cache).await?;
-    Ok(pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key))
+    Ok(pack_id(room.room_id(), ROOM_PACK, &state_key))
 }
 
 /// Uploads pictures into `room` (a server we may change) as a new pack
@@ -787,13 +824,15 @@ pub async fn add_images_as_pack(
     }
     let taken: HashSet<String> = existing.iter().map(|p| p.state_key.clone()).collect();
     let state_key = new_state_key(name, &taken);
+    // A new pack under a key of its own is the spec's type, which sliding
+    // sync brings; MSC2545's under other keys never comes by sync.
     let target = PackTarget::Room {
         room_id: room.room_id().to_owned(),
-        event_type: LEGACY_ROOM_PACK.to_owned(),
+        event_type: ROOM_PACK.to_owned(),
         state_key: state_key.clone(),
     };
     store(client, &target, content, cache).await?;
-    Ok((pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key), failed))
+    Ok((pack_id(room.room_id(), ROOM_PACK, &state_key), failed))
 }
 
 /// A pack found while browsing, with where it's from.
