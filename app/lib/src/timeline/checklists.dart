@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
@@ -13,6 +14,9 @@ typedef ChecklistActions = ({
   Future<List<ChecklistTick>> Function(String eventId) ticks,
   Future<void> Function(String eventId, List<String> items, bool done) tick,
 
+  /// Adds items to the end of one we sent.
+  Future<void> Function(String eventId, List<String> items) add,
+
   /// Checklists ticked anywhere, to look at ours again; asked for only
   /// once a checklist's on screen.
   Stream<ChecklistTicked> Function() ticked,
@@ -25,6 +29,7 @@ final _ticked = Expando<Stream<ChecklistTicked>>();
 ChecklistActions checklistActions(MiscordClient client, String roomId) => (
   ticks: (eventId) => client.checklistTicks(roomId: roomId, eventId: eventId),
   tick: (eventId, items, done) => client.tickChecklist(roomId: roomId, eventId: eventId, items: items, done: done),
+  add: (eventId, items) => client.addToChecklist(roomId: roomId, eventId: eventId, items: items),
   ticked: () => _ticked[client] ??= client.watchChecklistsTicked().asBroadcastStream(),
 );
 
@@ -39,7 +44,11 @@ class ChecklistCard extends StatefulWidget {
     required this.sender,
     this.actions,
     this.onError,
+    this.nameOf,
   });
+
+  /// A user's name, to say who ticked an item.
+  final String Function(String userId)? nameOf;
 
   final Checklist list;
   final String eventId;
@@ -65,6 +74,31 @@ class _ChecklistCardState extends State<ChecklistCard> {
 
   /// Items we've just ticked or unticked, shown so until the room agrees.
   final Map<String, bool> _pending = {};
+
+  /// An item being added, while its box is open.
+  TextEditingController? _adding;
+  bool _sendingAdd = false;
+
+  void _startAdding() => setState(() => _adding = TextEditingController());
+
+  void _stopAdding() {
+    _adding?.dispose();
+    setState(() => _adding = null);
+  }
+
+  Future<void> _add() async {
+    final text = _adding?.text.trim() ?? '';
+    if (text.isEmpty || _sendingAdd) return;
+    setState(() => _sendingAdd = true);
+    try {
+      await widget.actions!.add(widget.eventId, [text]);
+      if (mounted) _adding?.clear();
+    } catch (e) {
+      widget.onError?.call(errorText(e));
+    } finally {
+      if (mounted) setState(() => _sendingAdd = false);
+    }
+  }
 
   @override
   void initState() {
@@ -93,6 +127,7 @@ class _ChecklistCardState extends State<ChecklistCard> {
   @override
   void dispose() {
     _sub?.cancel();
+    _adding?.dispose();
     super.dispose();
   }
 
@@ -172,7 +207,60 @@ class _ChecklistCardState extends State<ChecklistCard> {
                 text: item.text,
                 done: _done(item.id),
                 onTap: canTick ? () => _toggle(item.id) : null,
+                // Who, where anyone may tick and it isn't just ours.
+                by: switch (_ticks[item.id]) {
+                  final t? when list.anyone && t.done && _pending[item.id] == null => widget.nameOf?.call(t.by) ?? t.by,
+                  _ => null,
+                },
               ),
+            if (widget.mine && widget.actions != null && list.items.length < 30)
+              _adding == null
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: const ValueKey('checklist-add'),
+                        onPressed: _startAdding,
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: Text(context.l.checklistAddItem),
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: CallbackShortcuts(
+                        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _stopAdding},
+                        child: TextField(
+                          key: const ValueKey('checklist-add-field'),
+                          controller: _adding,
+                          autofocus: true,
+                          maxLength: 100,
+                          enabled: !_sendingAdd,
+                          onSubmitted: (_) => _add(),
+                          style: TextStyle(color: c.text, fontSize: 14),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            counterText: '',
+                            hintText: context.l.checklistNewItem,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: context.l.checklistAddItem,
+                                  onPressed: _sendingAdd ? null : _add,
+                                  icon: const Icon(Icons.check_rounded, size: 18),
+                                ),
+                                IconButton(
+                                  tooltip: context.l.close,
+                                  onPressed: _stopAdding,
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
           ],
         ),
       ),
@@ -181,11 +269,14 @@ class _ChecklistCardState extends State<ChecklistCard> {
 }
 
 class _ItemRow extends StatelessWidget {
-  const _ItemRow({super.key, required this.text, required this.done, this.onTap});
+  const _ItemRow({super.key, required this.text, required this.done, this.onTap, this.by});
 
   final String text;
   final bool done;
   final VoidCallback? onTap;
+
+  /// Who ticked it, to say so.
+  final String? by;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +307,17 @@ class _ItemRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (by case final by?)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: Text(
+                    by,
+                    key: const ValueKey('checklist-ticked-by'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textFaint, fontSize: 12),
+                  ),
+                ),
             ],
           ),
         ),

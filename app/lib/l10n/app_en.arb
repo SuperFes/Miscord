@@ -15240,5 +15240,17 @@
   "no": "No",
   "@no": {
     "description": "Answer no, as in a bot command's yes-or-no argument"
+  },
+  "checklistAddItem": "Add an item",
+  "@checklistAddItem": {
+    "description": "Button under a checklist its sender sent, to add an item to its end"
+  },
+  "checklistNewItem": "New item",
+  "@checklistNewItem": {
+    "description": "Hint in the box for an item to add to a checklist"
+  },
+  "coreOnlySenderAddsToChecklist": "Only who sent this checklist can add to it.",
+  "@coreOnlySenderAddsToChecklist": {
+    "description": "Error: someone else tried to add to a checklist"
   }
 }

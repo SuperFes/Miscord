@@ -89,16 +89,63 @@ pub fn content(title: &str, items: &[String], anyone: bool) -> Result<Value> {
         return Err(Error::Invalid(format!("A checklist has at most {MAX_ITEMS} items.")));
     }
     let title: String = title.chars().take(MAX_TITLE_CHARS).collect();
-    let mut markdown = format!("**{}**\n", crate::forum::escape(&title));
-    for item in &items {
+    content_of(&Checklist { title, items, anyone })
+}
+
+/// `list` as message content: a task list for other apps, and [`FIELD`].
+fn content_of(list: &Checklist) -> Result<Value> {
+    let mut markdown = format!("**{}**\n", crate::forum::escape(&list.title));
+    for item in &list.items {
         markdown.push_str(&format!("\n- [ ] {}", crate::forum::escape(&item.text)));
     }
     use matrix_sdk::ruma::events::room::message::{MessageType, RoomMessageEventContent};
     let (text, mentions) = crate::compose::Draft::from(markdown.as_str()).content();
     let message = RoomMessageEventContent::new(MessageType::Text(text)).add_mentions(mentions);
     let mut content = serde_json::to_value(&message)?;
-    content[FIELD] = serde_json::to_value(Checklist { title, items, anyone })?;
+    content[FIELD] = serde_json::to_value(list)?;
     Ok(content)
+}
+
+/// The edit that adds `items` to the checklist `event_id`, `list` as it
+/// stands: the new ones after the rest, with IDs of their own, so ticks
+/// already given keep to their items.
+pub fn added_content(event_id: &str, list: &Checklist, items: &[String]) -> Result<Value> {
+    let mut list = list.clone();
+    let mut next = list.items.iter().filter_map(|i| i.id.parse::<u64>().ok()).max().unwrap_or(0) + 1;
+    let before = list.items.len();
+    for text in items.iter().map(|t| t.trim()).filter(|t| !t.is_empty()) {
+        list.items.push(Item { id: next.to_string(), text: text.chars().take(MAX_ITEM_CHARS).collect() });
+        next += 1;
+    }
+    if list.items.len() == before {
+        return Err(Error::Invalid("A checklist needs an item.".into()));
+    }
+    if list.items.len() > MAX_ITEMS {
+        return Err(Error::Invalid(format!("A checklist has at most {MAX_ITEMS} items.")));
+    }
+    let new = content_of(&list)?;
+    let mut content = new.clone();
+    content["body"] = json!(format!("* {}", new["body"].as_str().unwrap_or_default()));
+    if let Some(html) = new["formatted_body"].as_str() {
+        content["formatted_body"] = json!(format!("* {html}"));
+    }
+    content["m.new_content"] = new;
+    content["m.relates_to"] = json!({ "rel_type": "m.replace", "event_id": event_id });
+    Ok(content)
+}
+
+/// Adds `items` to the end of the checklist `event_id`, which only its
+/// sender can: it's an edit.
+pub async fn add(room: &Room, event_id: &str, items: &[String]) -> Result<()> {
+    let id = OwnedEventId::try_from(event_id)?;
+    let (list, sender) = load(room, &id).await?;
+    if sender != room.own_user_id().as_str() {
+        return Err(Error::Invalid("Only who sent this checklist can add to it.".into()));
+    }
+    room.send_raw("m.room.message", added_content(event_id, &list, items)?)
+        .await
+        .map_err(|e| Error::Timeline(e.to_string()))?;
+    Ok(())
 }
 
 /// A tick's content: `done` for `items` of the checklist `event_id`.
@@ -328,5 +375,23 @@ mod tests {
             ticked("!r:x", &sealed.to_string()),
             Some(("!r:x".into(), "$list".into()))
         );
+    }
+
+    #[test]
+    fn items_are_added_after_the_rest_with_ids_of_their_own() {
+        let sent = content("Trip", &["tent".into(), "stove".into()], true).unwrap();
+        let list = of(&sent).unwrap();
+        let edit = added_content("$list", &list, &["  ".into(), "matches".into()]).unwrap();
+        assert_eq!(edit["m.relates_to"]["rel_type"], "m.replace");
+        assert_eq!(edit["m.relates_to"]["event_id"], "$list");
+        assert!(edit["body"].as_str().unwrap().starts_with("* "));
+        let after = of(&edit["m.new_content"]).unwrap();
+        let items: Vec<(&str, &str)> = after.items.iter().map(|i| (i.id.as_str(), i.text.as_str())).collect();
+        assert_eq!(items, [("1", "tent"), ("2", "stove"), ("3", "matches")]);
+        assert!(after.anyone, "who may tick stays");
+        assert!(edit["m.new_content"]["body"].as_str().unwrap().contains("- [ ] matches"));
+        assert!(added_content("$list", &list, &[" ".into()]).is_err(), "nothing to add");
+        let full: Vec<String> = (0..MAX_ITEMS).map(|n| n.to_string()).collect();
+        assert!(added_content("$list", &list, &full).is_err(), "too many");
     }
 }

@@ -8372,6 +8372,26 @@ async fn checklists_are_ticked_by_who_may() {
         assert!(tokio::time::Instant::now() < deadline, "timed out waiting for their ticks: {ticks:?}");
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
+
+    // The maker adds to the end of theirs, an edit; nobody else can, and
+    // ticks already given stay with their items.
+    assert!(ticking.add_to_checklist(shared.as_str(), &ours, &["Chairs".into()]).await.is_err());
+    making.add_to_checklist(shared.as_str(), &ours, &["Chairs".into()]).await.unwrap();
+    wait_for_entries(&theirs, "the added item", |e| list_of(e, &ours).is_some_and(|l| l.items.len() == 3)).await;
+    let list = list_of(&theirs.subscribe().await.0, &ours).unwrap();
+    assert_eq!(list.items[2].text, "Chairs");
+    assert!(list.anyone);
+    ticking.tick_checklist(shared.as_str(), &ours, &[list.items[2].id.clone()], true).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let ticks = making.checklist_ticks(shared.as_str(), &ours).await.unwrap();
+        let standing: Vec<(&str, bool)> = ticks.iter().map(|t| (t.item.as_str(), t.done)).collect();
+        if standing == [("1", true), ("2", false), ("3", true)] {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the new item's tick: {ticks:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
 }
 
 /// Looking for group: posted with a game and slots, joined in order, the

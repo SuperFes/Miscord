@@ -16,6 +16,7 @@ const Map<String, String Function(L)> coreErrors = {
   'A checklist needs an item.': _coreAChecklistNeedsAnItem,
   "That message isn't a checklist.": _coreThatMessageIsntAChecklist,
   'Only who sent this checklist can tick it.': _coreOnlyWhoSentThisChecklistCanTickIt,
+  'Only who sent this checklist can add to it.': _coreOnlySenderAddsToChecklist,
   'Say which game.': _coreSayWhichGame,
   "That time isn't one.": _coreThatTimeIsntOne,
   "That message isn't looking for a group.": _coreThatMessageIsntLookingForAGroup,
@@ -238,6 +239,7 @@ String _coreAChecklistNeedsATitle(L l) => l.coreAChecklistNeedsATitle;
 String _coreAChecklistNeedsAnItem(L l) => l.coreAChecklistNeedsAnItem;
 String _coreThatMessageIsntAChecklist(L l) => l.coreThatMessageIsntAChecklist;
 String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisChecklistCanTickIt;
+String _coreOnlySenderAddsToChecklist(L l) => l.coreOnlySenderAddsToChecklist;
 String _coreSayWhichGame(L l) => l.coreSayWhichGame;
 String _coreThatTimeIsntOne(L l) => l.coreThatTimeIsntOne;
 String _coreThatMessageIsntLookingForAGroup(L l) => l.coreThatMessageIsntLookingForAGroup;

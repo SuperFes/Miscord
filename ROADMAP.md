@@ -597,8 +597,9 @@ Picked with the user on 2026-12-19:
   - [ ] Later: MSC4391's command descriptions
         (`org.matrix.msc4391.command_description`) offered by `/` too, as
         MSC4604's buttons use its commands
-- [ ] **Checklists, finished**: adding items to a sent checklist; who
-      ticked what, by name
+- [x] **Checklists, finished**: its sender adds items to its end (an
+      edit, new IDs so ticks stay with their items); who ticked each, by
+      name, where anyone may tick
 - [ ] **Events, finished**: moving one time of a repeating event and
       answering for that time only; a cover image; one feed of every
       server's events, or only those you're going to
@@ -764,8 +765,8 @@ stream of messages, from section 7's Servers list.
         turning a channel that's already there into a forum
 - [x] **Checklists**: a message whose items anyone (or only the sender)
       can tick, as Telegram's, with relations like poll answers
-  - [ ] Later: adding items to a sent checklist; who ticked what, by
-        name; the task tracker collecting them
+  - [x] Adding items to a sent checklist; who ticked what, by name (0.44)
+  - [ ] Later: the task tracker collecting them
 - [x] **A label of your own in a server**: free text beside your name
       there, not a role; in your member event; in the member list, on
       messages and on the profile card there

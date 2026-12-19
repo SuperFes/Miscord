@@ -11598,4 +11598,14 @@ class LEn extends L {
 
   @override
   String get no => 'No';
+
+  @override
+  String get checklistAddItem => 'Add an item';
+
+  @override
+  String get checklistNewItem => 'New item';
+
+  @override
+  String get coreOnlySenderAddsToChecklist =>
+      'Only who sent this checklist can add to it.';
 }

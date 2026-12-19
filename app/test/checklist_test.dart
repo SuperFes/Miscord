@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/l10n.dart';
 import 'package:miscord/src/rust/api/checklists.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/checklists.dart';
@@ -21,6 +22,7 @@ ChecklistTick _tick(String item, bool done) =>
 class _Room {
   var ticks = [_tick('1', true)];
   final sent = <(List<String>, bool)>[];
+  final added = <String>[];
   final ticked = StreamController<ChecklistTicked>.broadcast();
   var asked = 0;
   var fail = false;
@@ -34,12 +36,14 @@ class _Room {
       if (fail) throw Exception('no');
       sent.add((items, done));
     },
+    add: (eventId, items) async => added.addAll(items),
     ticked: () => ticked.stream,
   );
 }
 
 Widget _app(Widget child) => MaterialApp(
   theme: buildTheme(Brightness.dark),
+  localizationsDelegates: L.localizationsDelegates,
   home: Scaffold(body: child),
 );
 
@@ -145,5 +149,59 @@ void main() {
     expect(sent.single.$1, 'Groceries');
     expect(sent.single.$2, ['Milk', 'Eggs']);
     expect(sent.single.$3, isFalse);
+  });
+
+  testWidgets('who ticked each item is said, by name', (tester) async {
+    final room = _Room();
+    await tester.pumpWidget(
+      _app(
+        ChecklistCard(
+          list: _list,
+          eventId: r'$list',
+          mine: false,
+          sender: 'Sam',
+          actions: room.actions,
+          nameOf: (id) => id == '@kai:x' ? 'Kai' : id,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('checklist-item-1')), matching: find.text('Kai')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('checklist-item-2')),
+        matching: find.byKey(const ValueKey('checklist-ticked-by')),
+      ),
+      findsNothing,
+      reason: 'not ticked',
+    );
+  });
+
+  testWidgets('its sender adds items to the end; nobody else is offered to', (tester) async {
+    final room = _Room();
+    await tester.pumpWidget(
+      _app(ChecklistCard(list: _list, eventId: r'$l', mine: false, sender: 'Kai', actions: room.actions)),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('checklist-add')), findsNothing);
+
+    await tester.pumpWidget(
+      _app(ChecklistCard(list: _list, eventId: r'$l', mine: true, sender: 'Kai', actions: room.actions)),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('checklist-add')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const ValueKey('checklist-add-field')), 'Chairs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(room.added, ['Chairs']);
+    expect(
+      tester.widget<TextField>(find.byKey(const ValueKey('checklist-add-field'))).controller!.text,
+      isEmpty,
+      reason: 'ready for the next',
+    );
   });
 }

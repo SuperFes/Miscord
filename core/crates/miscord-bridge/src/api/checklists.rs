@@ -71,6 +71,12 @@ impl MiscordClient {
         .await?)
     }
 
+    /// Adds `items` to the end of a checklist we sent: an edit of it.
+    pub async fn add_to_checklist(&self, room_id: String, event_id: String, items: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.add_to_checklist(&room_id, &event_id, &items).await }).await?)
+    }
+
     /// Where a checklist's items stand; those never ticked aren't in it.
     pub async fn checklist_ticks(&self, room_id: String, event_id: String) -> anyhow::Result<Vec<ChecklistTick>> {
         let session = self.session();

@@ -1273,6 +1273,11 @@ impl Session {
         crate::checklists::tick(&self.joined_room(room_id)?, event_id, items, done).await
     }
 
+    /// Adds `items` to the end of a checklist we sent.
+    pub async fn add_to_checklist(&self, room_id: &str, event_id: &str, items: &[String]) -> Result<()> {
+        crate::checklists::add(&self.joined_room(room_id)?, event_id, items).await
+    }
+
     /// Sends a checklist, in `thread` if given; anyone may tick it when
     /// `anyone`, otherwise only we may.
     pub async fn send_checklist(

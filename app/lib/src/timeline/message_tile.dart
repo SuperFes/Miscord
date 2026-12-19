@@ -1783,6 +1783,7 @@ class _Content extends StatelessWidget {
           sender: name,
           actions: actions.checklists,
           onError: actions.onError,
+          nameOf: (id) => displayName(id, actions.memberOf?.call(id)?.name),
         );
       case EntryContent_Checklist(field0: final list):
         return ChecklistCard(list: list, eventId: '', mine: event.isOwn, sender: name);

@@ -203,6 +203,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Adds `items` to the end of a checklist we sent: an edit of it.
+  Future<void> addToChecklist({
+    required String roomId,
+    required String eventId,
+    required List<String> items,
+  });
+
   /// Agrees to a server's join gate.
   Future<void> agreeToRules({required String serverId});
 

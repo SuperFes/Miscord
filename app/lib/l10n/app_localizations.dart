@@ -18525,6 +18525,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No'**
   String get no;
+
+  /// Button under a checklist its sender sent, to add an item to its end
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get checklistAddItem;
+
+  /// Hint in the box for an item to add to a checklist
+  ///
+  /// In en, this message translates to:
+  /// **'New item'**
+  String get checklistNewItem;
+
+  /// Error: someone else tried to add to a checklist
+  ///
+  /// In en, this message translates to:
+  /// **'Only who sent this checklist can add to it.'**
+  String get coreOnlySenderAddsToChecklist;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
