@@ -597,7 +597,8 @@ three others took their places:
 - [ ] **Bots with commands**: `/` suggests the commands bots in the
       room offer (MSC4332)
 - [x] **Suggestions (`@`, `#`, `:`) while writing full screen**
-- [ ] **Inline replies in Linux notifications** (KDE's `inline-reply`)
+- [x] **Inline replies in Linux notifications**: already there since
+      0.27 (a0b465f), the roadmap not ticked
 - [ ] Whatever trying 0.42 on real devices turns up
 
 ## 0.42, media and moments (tagged 2026-12-18)
@@ -1451,7 +1452,7 @@ What's missing before Miscord can replace another client for everyday chat.
         read actions
   - [x] Reply (typed in the notification) and Mark as read on Android,
         with the app open or closed (a closed app answers in the background)
-  - [ ] Inline replies in Linux notifications (KDE's `inline-reply`)
+  - [x] Inline replies in Linux notifications (KDE's `inline-reply`, 0.27)
   - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
 - [x] **Invites**: listed under Home with accept / decline, opened as a
       preview (who invited you, topic); accepting a server joins its
