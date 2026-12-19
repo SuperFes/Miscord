@@ -211,4 +211,14 @@ void main() {
       expect(find.byKey(const ValueKey('waiting-unread')), findsOneWidget);
     });
   });
+
+  test('a background check inside the open app leaves the app\'s tap handler be', () async {
+    // The app's notifier has initialized the plugin with its handler: a
+    // check run in the same isolate (a push while the app's up) doesn't
+    // initialize it again, which would replace that handler with its own.
+    SystemNotifier.answering = true;
+    addTearDown(() => SystemNotifier.answering = false);
+    final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false, takeTaps: false);
+    expect(notifier, isNotNull);
+  });
 }

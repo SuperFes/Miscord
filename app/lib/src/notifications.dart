@@ -327,13 +327,21 @@ class SystemNotifier implements Notifier {
     void Function(NotificationTarget target, String text)? onReply,
     ValueChanged<RingResponse>? onRing,
     bool askPermission = true,
+    bool takeTaps = true,
   }) => createForAccounts(
     onOpen: (target, _) => onOpen(target),
     onMarkRead: onMarkRead == null ? null : (target, _) => onMarkRead(target),
     onReply: onReply == null ? null : (target, _, text) => onReply(target, text),
     onRing: onRing == null ? null : (ring, _) => onRing(ring),
     askPermission: askPermission,
+    takeTaps: takeTaps,
   );
+
+  /// Whether this isolate's taps are answered by a notifier that wants them.
+  static bool _answering = false;
+
+  @visibleForTesting
+  static set answering(bool on) => _answering = on;
 
   /// [create], each answer saying which of [Accounts] it's for.
   static Future<SystemNotifier?> createForAccounts({
@@ -342,12 +350,18 @@ class SystemNotifier implements Notifier {
     void Function(NotificationTarget target, String account, String text)? onReply,
     void Function(RingResponse ring, String account)? onRing,
     bool askPermission = true,
+    bool takeTaps = true,
   }) async {
     if (kIsWeb ||
         !(Platform.isLinux || Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows)) {
       return null;
     }
     final plugin = FlutterLocalNotificationsPlugin();
+    // The plugin takes one tap handler, the last initialize's: a background
+    // check run inside the open app (a push arriving while it's up) mustn't
+    // take the taps from the app's, or tapping a notification only brought
+    // Miscord forward.
+    if (!takeTaps && _answering) return SystemNotifier._(plugin, markup: false, inlineReply: false);
     try {
       final ok = await plugin.initialize(
         settings: InitializationSettings(
@@ -402,6 +416,7 @@ class SystemNotifier implements Notifier {
         onDidReceiveBackgroundNotificationResponse: answerInBackground,
       );
       if (ok == false) return null;
+      if (takeTaps) _answering = true;
       // Android 13+ asks the user; earlier versions allow it by default.
       if (askPermission) {
         await plugin

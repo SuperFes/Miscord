@@ -282,7 +282,8 @@ Future<void> _check(String account, String? label) async {
       // the old ones stop working.
       await store.save(client);
     }
-    final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
+    // Inside the open app (a push while it's up), the app's own answers taps.
+    final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false, takeTaps: false);
     // Read on another device since: those notifications go. The homeserver
     // pushes when our unread count changes, so this comes soon after.
     if (notifier != null) await clearReadElsewhere(client, notifier, account);
