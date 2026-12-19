@@ -111,11 +111,11 @@ fn content_of(list: &Checklist) -> Result<Value> {
 /// already given keep to their items.
 pub fn added_content(event_id: &str, list: &Checklist, items: &[String]) -> Result<Value> {
     let mut list = list.clone();
-    let mut next = list.items.iter().filter_map(|i| i.id.parse::<u64>().ok()).max().unwrap_or(0) + 1;
+    let next = list.items.iter().filter_map(|i| i.id.parse::<u64>().ok()).max().unwrap_or(0) + 1;
     let before = list.items.len();
-    for text in items.iter().map(|t| t.trim()).filter(|t| !t.is_empty()) {
-        list.items.push(Item { id: next.to_string(), text: text.chars().take(MAX_ITEM_CHARS).collect() });
-        next += 1;
+    let texts = items.iter().map(|t| t.trim()).filter(|t| !t.is_empty());
+    for (id, text) in (next..).zip(texts) {
+        list.items.push(Item { id: id.to_string(), text: text.chars().take(MAX_ITEM_CHARS).collect() });
     }
     if list.items.len() == before {
         return Err(Error::Invalid("A checklist needs an item.".into()));
