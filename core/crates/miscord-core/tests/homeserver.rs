@@ -11930,3 +11930,99 @@ async fn linked_roles_are_taken_without_a_connection() {
     assert!(!config.has_role(&guest_id, &dev));
     assert_eq!(session.apply_linked_roles().await.unwrap(), 0, "nothing left to do");
 }
+
+/// A bot's commands (MSC4332) are offered where it's in the room, and
+/// `/dice 6 2` goes to it as its text with the bot mentioned and the
+/// arguments typed out; what's wrong with them is said before anything's
+/// sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn bot_commands_are_offered_and_sent_as_the_bot_asks() {
+    use matrix_sdk::room::MessagesOptions;
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request as GetState;
+    use serde_json::json;
+    use miscord_core::session::Error;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let me_client = register(&hs, "roller").await;
+    let bot = register(&hs, "dicebot").await;
+    let bot_id = bot.user_id().unwrap().to_owned();
+    let shared = create_room(&me_client, "dice night", false, std::slice::from_ref(&bot_id)).await;
+    bot.join_room_by_id(&shared).await.unwrap();
+    me_client.sync_once(Default::default()).await.unwrap();
+    // The bot may keep its state event: as a moderator, as rooms give bots.
+    let room = me_client.get_room(&shared).unwrap();
+    let request = GetState::new(shared.clone(), "m.room.power_levels".into(), String::new());
+    let mut levels: serde_json::Value =
+        serde_json::from_str(me_client.send(request).await.unwrap().event_or_content.get()).unwrap();
+    levels["users"][bot_id.as_str()] = 50.into();
+    room.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    bot.sync_once(Default::default()).await.unwrap();
+    bot.get_room(&shared)
+        .unwrap()
+        .send_state_event_raw(
+            miscord_core::bot_commands::EVENT,
+            bot_id.as_str(),
+            json!({"commands": [{
+                "syntax": "dice {sides} {count}",
+                "arguments": [{"type": "integer"}, {"type": "integer"}],
+                "description": {"m.text": [{"body": "Rolls dice"}]}
+            }]}),
+        )
+        .await
+        .unwrap();
+
+    let session = start(&hs, &localpart(&me_client), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let offered = tokio::time::timeout(WAIT, async {
+        loop {
+            let found = session.bot_commands(shared.as_str()).await.unwrap();
+            if !found.is_empty() {
+                return found;
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    })
+    .await
+    .expect("the bot's commands");
+    assert_eq!(offered.len(), 1);
+    assert_eq!(offered[0].name(), "dice");
+    assert_eq!(offered[0].description, "Rolls dice");
+
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let wrong = timeline.send(&"/dice six 2".into(), None).await;
+    assert!(matches!(wrong, Err(Error::Invalid(ref why)) if why == "That isn't a whole number."), "{wrong:?}");
+    timeline.send(&"/dice 6 2".into(), None).await.unwrap();
+
+    let sent = tokio::time::timeout(WAIT, async {
+        loop {
+            bot.sync_once(Default::default()).await.unwrap();
+            let page = bot.get_room(&shared).unwrap().messages(MessagesOptions::backward()).await.unwrap();
+            for event in page.chunk {
+                let json: serde_json::Value = event.raw().deserialize_as().unwrap();
+                if json["type"] == "m.room.message" {
+                    return json["content"].clone();
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    })
+    .await
+    .expect("the command");
+    assert_eq!(sent["body"], "!dice 6 2", "only the command went: {sent}");
+    assert_eq!(sent["m.mentions"]["user_ids"], json!([bot_id.as_str()]));
+    assert_eq!(
+        sent[miscord_core::bot_commands::BLOCK],
+        json!({"syntax": "dice {sides} {count}", "arguments": {"sides": 6, "count": 2}})
+    );
+
+    // Gone from the room, its commands go too.
+    bot.get_room(&shared).unwrap().leave().await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !session.bot_commands(shared.as_str()).await.unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    })
+    .await
+    .expect("not offered once it's left");
+}

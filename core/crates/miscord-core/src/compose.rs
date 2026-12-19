@@ -141,6 +141,12 @@ enum Kind {
     Effect(Effect),
 }
 
+/// Whether `/name` is one of Miscord's own commands, which win over a
+/// bot's of the same name.
+pub fn is_ours(name: &str) -> bool {
+    Effect::of_command(name).is_some() || matches!(name, "me" | "shrug" | "tableflip" | "unflip" | "spoiler")
+}
+
 /// Carries out a command at the start of `text`: what it's sent as, and
 /// the text to send. Anything else starting with `/` goes as it is.
 fn command(text: &str) -> (Kind, Cow<'_, str>) {
@@ -530,7 +536,7 @@ fn emote_html(alt: &str, url: &str) -> String {
     format!("<img data-mx-emoticon height=\"32\" src=\"{}\" alt=\"{alt}\" title=\"{alt}\" />", escape_html(url))
 }
 
-fn percent_decode(s: &str) -> String {
+pub(crate) fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

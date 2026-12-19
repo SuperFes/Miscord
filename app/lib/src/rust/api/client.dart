@@ -8,6 +8,7 @@ import 'account_export.dart';
 import 'account_handover.dart';
 import 'auth.dart';
 import 'away.dart';
+import 'bot_commands.dart';
 import 'call_ink.dart';
 import 'call_watch.dart';
 import 'calls.dart';
@@ -319,6 +320,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Blocks someone: the homeserver stops sending us their messages and
   /// invites, and other clients block them too.
   Future<void> blockUser({required String userId});
+
+  /// The commands of the bots in a room, asked for the first time it's
+  /// opened. A bot's command with the name of one of Miscord's own is
+  /// left out, as ours win.
+  Future<List<BotCommandInfo>> botCommands({required String roomId});
 
   /// Brings a Discord server over and joins it: its space's room ID.
   Future<String> bringOverDiscord({required String guildId});

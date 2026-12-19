@@ -2349,6 +2349,7 @@ impl Session {
             let room_state = room_state.clone();
             async move {
                 room_state.handle_event(room.room_id().as_str(), event.json().get());
+                crate::bot_commands::handle_event(room.room_id().as_str(), event.json().get());
                 profile_changed(&profiles, &room, event.json().get());
                 let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
                 if let Some(reaction) = crate::super_reactions::parse(room.room_id().as_str(), event.json().get(), now) {
@@ -2439,6 +2440,7 @@ impl Session {
             let room_state = room_state.clone();
             async move {
                 room_state.handle_event(room.room_id().as_str(), event.json().get());
+                crate::bot_commands::handle_event(room.room_id().as_str(), event.json().get());
                 profile_changed(&profiles, &room, event.json().get());
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
@@ -5883,6 +5885,11 @@ impl Session {
     }
 
     /// A channel's forum, its tags; `None` if it's no forum.
+    /// The commands the bots in a room offer (MSC4332), for `/`.
+    pub async fn bot_commands(&self, room_id: &str) -> Result<Vec<crate::bot_commands::BotCommand>> {
+        Ok(crate::bot_commands::of_room(&self.joined_room(room_id)?).await)
+    }
+
     pub async fn forum(&self, room_id: &str) -> Result<Option<crate::forum::Forum>> {
         Ok(crate::forum::forum(&self.joined_room(room_id)?).await)
     }

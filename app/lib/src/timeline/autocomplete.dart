@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../channel_symbols.dart';
 import '../profiles.dart';
 import '../emoji.dart';
+import '../rust/api/bot_commands.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -92,6 +93,27 @@ class CommandSuggestion extends Suggestion {
   final String description;
 }
 
+/// What `/` suggests for the commands of the bots in a room (MSC4332),
+/// each said to be whose: [nameOf] a bot's name. Where two bots have a
+/// command of one name, each is `/name@bot`, which the core tells apart.
+List<CommandSuggestion> botSuggestions(List<BotCommandInfo> found, {String Function(String userId)? nameOf}) {
+  final counts = <String, int>{};
+  for (final c in found) {
+    counts[c.name] = (counts[c.name] ?? 0) + 1;
+  }
+  return [
+    for (final c in found)
+      () {
+        final bot = nameOf?.call(c.bot) ?? c.bot;
+        final shared = (counts[c.name] ?? 0) > 1;
+        final local = c.bot.startsWith('@') ? c.bot.substring(1).split(':').first : c.bot;
+        final name = shared ? '${c.name}@$local' : c.name;
+        final usage = shared ? '/$name${c.usage.substring(1 + c.name.length)}' : c.usage;
+        return CommandSuggestion(name, usage, c.description.isEmpty ? bot : '${c.description} · $bot');
+      }(),
+  ];
+}
+
 /// The commands the core carries out, as on Discord and IRC.
 List<CommandSuggestion> get commands => [
   CommandSuggestion('me', '/me action', words.sayWhatYoureDoingSamWaves),
@@ -139,13 +161,15 @@ List<Suggestion> suggestionsFor(
   List<PackImage> emoticons = const [],
   List<ServerRole> roles = const [],
   bool canMentionRoom = false,
+  List<CommandSuggestion> botCommands = const [],
 }) {
   final q = trigger.query.toLowerCase();
   switch (trigger.kind) {
     case TriggerKind.command:
+      // Ours first, then the bots'.
       return [
-        for (final c in commands)
-          if (c.name.startsWith(q)) c,
+        for (final c in [...commands, ...botCommands])
+          if (c.name.toLowerCase().startsWith(q)) c,
       ];
     case TriggerKind.emoji:
       // The room's own emoji first, as Discord lists server emoji.

@@ -10647,6 +10647,47 @@ class LEn extends L {
   String get noPhotosYet => 'No photos or videos';
 
   @override
+  String get coreBotTwoHaveIt =>
+      'Two bots have that command: add @ and which, as /name@bot.';
+
+  @override
+  String get coreBotCommandsWrong => 'That bot\'s commands aren\'t right.';
+
+  @override
+  String get coreCommandNeedsMore => 'That command needs more.';
+
+  @override
+  String get coreCommandTakesLess => 'That\'s more than the command takes.';
+
+  @override
+  String get coreNotAWholeNumber => 'That isn\'t a whole number.';
+
+  @override
+  String get coreSayYesOrNo => 'Say yes or no.';
+
+  @override
+  String get coreNotAChoice => 'That isn\'t one of the choices.';
+
+  @override
+  String get coreNotAUserId => 'That isn\'t a user ID, like @name:server.';
+
+  @override
+  String get coreNotARoomId => 'That isn\'t a room ID or a link to one.';
+
+  @override
+  String get coreNotARoomAddress =>
+      'That isn\'t a room address, like #name:server.';
+
+  @override
+  String get coreNotAMessageId => 'That isn\'t a message ID or a link to one.';
+
+  @override
+  String get coreNotAServerName => 'That isn\'t a server name.';
+
+  @override
+  String get coreNotAMessageLink => 'That isn\'t a link to a message.';
+
+  @override
   String get sounds => 'Sounds';
 
   @override

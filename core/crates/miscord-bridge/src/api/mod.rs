@@ -6,6 +6,7 @@ pub mod identity;
 pub mod net;
 pub mod auth;
 pub mod away;
+pub mod bot_commands;
 pub mod call_ink;
 pub mod call_watch;
 pub mod checklists;

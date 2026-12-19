@@ -130,6 +130,19 @@ const Map<String, String Function(L)> coreErrors = {
   'you can\'t upgrade it': _coreYouCantUpgradeIt,
   'you may not invite anyone into it': _coreYouMayNotInviteAnyoneInto,
   'you\'re always with yourself': _coreYoureAlwaysWithYourself,
+  "Two bots have that command: add @ and which, as /name@bot.": _coreBotTwoHaveIt,
+  "That bot's commands aren't right.": _coreBotCommandsWrong,
+  "That command needs more.": _coreCommandNeedsMore,
+  "That's more than the command takes.": _coreCommandTakesLess,
+  "That isn't a whole number.": _coreNotAWholeNumber,
+  "Say yes or no.": _coreSayYesOrNo,
+  "That isn't one of the choices.": _coreNotAChoice,
+  "That isn't a user ID, like @name:server.": _coreNotAUserId,
+  "That isn't a room ID or a link to one.": _coreNotARoomId,
+  "That isn't a room address, like #name:server.": _coreNotARoomAddress,
+  "That isn't a message ID or a link to one.": _coreNotAMessageId,
+  "That isn't a server name.": _coreNotAServerName,
+  "That isn't a link to a message.": _coreNotAMessageLink,
 };
 
 String _coreAPatternCanBe500Characters(L l) => l.coreAPatternCanBe500Characters;
@@ -253,3 +266,16 @@ String _coreWebhookNameTooShort(L l) => l.coreWebhookNameTooShort;
 String _coreWebhookNameTooLong(L l) => l.coreWebhookNameTooLong;
 String _coreFeedNeedsHttps(L l) => l.coreFeedNeedsHttps;
 String _coreOnlyInvitedPeopleCanJoinThis(L l) => l.coreOnlyInvitedPeopleCanJoinThis;
+String _coreBotTwoHaveIt(L l) => l.coreBotTwoHaveIt;
+String _coreBotCommandsWrong(L l) => l.coreBotCommandsWrong;
+String _coreCommandNeedsMore(L l) => l.coreCommandNeedsMore;
+String _coreCommandTakesLess(L l) => l.coreCommandTakesLess;
+String _coreNotAWholeNumber(L l) => l.coreNotAWholeNumber;
+String _coreSayYesOrNo(L l) => l.coreSayYesOrNo;
+String _coreNotAChoice(L l) => l.coreNotAChoice;
+String _coreNotAUserId(L l) => l.coreNotAUserId;
+String _coreNotARoomId(L l) => l.coreNotARoomId;
+String _coreNotARoomAddress(L l) => l.coreNotARoomAddress;
+String _coreNotAMessageId(L l) => l.coreNotAMessageId;
+String _coreNotAServerName(L l) => l.coreNotAServerName;
+String _coreNotAMessageLink(L l) => l.coreNotAMessageLink;

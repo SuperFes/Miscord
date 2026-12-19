@@ -158,6 +158,10 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   Trigger? _trigger;
   List<Suggestion> _suggestions = const [];
 
+  /// The room's bots' commands, for `/`: asked for as `/` comes up.
+  List<CommandSuggestion> _botCommands = const [];
+  bool _askingBots = false;
+
   /// The full-screen writer's field, while it's open: suggestions follow
   /// it too, told of changes by [_suggestionsShown].
   FocusNode? _fullFocus;
@@ -337,7 +341,9 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
             emoticons: emoticonsOf(_c.packs),
             canMentionRoom: widget.canMentionRoom,
             roles: widget.roles,
+            botCommands: _botCommands,
           );
+    if (trigger?.kind == TriggerKind.command && trigger != _trigger) _askBots();
     if (trigger != _trigger) _selected = 0;
     _trigger = trigger;
     _suggestions = suggestions;
@@ -345,6 +351,28 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     suggestions.isEmpty || _fullFocus != null ? _popup.hide() : _popup.show();
     _suggestionsShown.value++;
     if (mounted) setState(() {});
+  }
+
+  Future<void> _askBots() async {
+    final later = _c.later;
+    if (later == null || _askingBots) return;
+    _askingBots = true;
+    try {
+      final found = await later.client.botCommands(roomId: later.roomId);
+      if (!mounted) return;
+      final names = {for (final m in widget.members) m.userId: m.name};
+      final commands = botSuggestions(found, nameOf: (id) => names[id] ?? id);
+      if (commands.length == _botCommands.length &&
+          [for (var i = 0; i < commands.length; i++) commands[i].name == _botCommands[i].name].every((same) => same)) {
+        return;
+      }
+      _botCommands = commands;
+      _updateSuggestions();
+    } catch (e) {
+      debugPrint('bot commands: $e');
+    } finally {
+      _askingBots = false;
+    }
   }
 
   void _pickSuggestion(Suggestion s) {

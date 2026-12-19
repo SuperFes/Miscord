@@ -16991,6 +16991,84 @@ abstract class L {
   /// **'No photos or videos'**
   String get noPhotosYet;
 
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'Two bots have that command: add @ and which, as /name@bot.'**
+  String get coreBotTwoHaveIt;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That bot\'s commands aren\'t right.'**
+  String get coreBotCommandsWrong;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That command needs more.'**
+  String get coreCommandNeedsMore;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s more than the command takes.'**
+  String get coreCommandTakesLess;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a whole number.'**
+  String get coreNotAWholeNumber;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'Say yes or no.'**
+  String get coreSayYesOrNo;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t one of the choices.'**
+  String get coreNotAChoice;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a user ID, like @name:server.'**
+  String get coreNotAUserId;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a room ID or a link to one.'**
+  String get coreNotARoomId;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a room address, like #name:server.'**
+  String get coreNotARoomAddress;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a message ID or a link to one.'**
+  String get coreNotAMessageId;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a server name.'**
+  String get coreNotAServerName;
+
+  /// An error from the core: a bot command (MSC4332) typed in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a link to a message.'**
+  String get coreNotAMessageLink;
+
   /// File picker filter label: sound files
   ///
   /// In en, this message translates to:

@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/bot_commands.dart';
 import 'package:miscord/src/timeline/recent_photos.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/emoji.dart';
@@ -165,6 +164,29 @@ void main() {
     final channel = PickedMention.channel(_channels[0]);
     expect(channel.text, '#miscord-dev');
     expect(channel.href, 'https://matrix.to/#/!dev:example.org?via=example.org');
+  });
+
+  group("bots' commands", () {
+    BotCommandInfo command(String bot, String name, {String description = ''}) =>
+        BotCommandInfo(bot: bot, name: name, usage: '/$name {sides}', description: description, arguments: const []);
+
+    test("follow Miscord's own, each said to be whose", () {
+      final bots = botSuggestions([
+        command('@dice:x.org', 'dice', description: 'Rolls dice'),
+        command('@quiz:x.org', 'spoil'),
+      ], nameOf: (id) => id == '@dice:x.org' ? 'Dicebot' : 'Quiz');
+      final found = suggestionsFor(const Trigger(TriggerKind.command, 0, 'spo'), botCommands: bots);
+      expect([for (final s in found.cast<CommandSuggestion>()) s.name], ['spoiler', 'spoil']);
+      final dice = suggestionsFor(const Trigger(TriggerKind.command, 0, 'di'), botCommands: bots).single;
+      expect((dice as CommandSuggestion).description, 'Rolls dice · Dicebot');
+      expect(dice.usage, '/dice {sides}');
+    });
+
+    test('two bots with one name are each /name@bot', () {
+      final bots = botSuggestions([command('@a:x.org', 'roll'), command('@b:x.org', 'roll')]);
+      expect([for (final b in bots) b.name], ['roll@a', 'roll@b']);
+      expect(bots.first.usage, '/roll@a {sides}');
+    });
   });
 
   group('composer', () {

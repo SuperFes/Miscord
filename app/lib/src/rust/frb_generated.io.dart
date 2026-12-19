@@ -8,6 +8,7 @@ import 'api/account_handover.dart';
 import 'api/activity.dart';
 import 'api/auth.dart';
 import 'api/away.dart';
+import 'api/bot_commands.dart';
 import 'api/call_ink.dart';
 import 'api/call_watch.dart';
 import 'api/calls.dart';
@@ -544,6 +545,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  BotArgument dco_decode_bot_argument(dynamic raw);
+
+  @protected
+  BotCommandInfo dco_decode_bot_command_info(dynamic raw);
 
   @protected
   BotPrompt dco_decode_bot_prompt(dynamic raw);
@@ -1177,6 +1184,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<bool> dco_decode_list_bool(dynamic raw);
+
+  @protected
+  List<BotArgument> dco_decode_list_bot_argument(dynamic raw);
+
+  @protected
+  List<BotCommandInfo> dco_decode_list_bot_command_info(dynamic raw);
 
   @protected
   List<BotPrompt> dco_decode_list_bot_prompt(dynamic raw);
@@ -2656,6 +2669,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  BotArgument sse_decode_bot_argument(SseDeserializer deserializer);
+
+  @protected
+  BotCommandInfo sse_decode_bot_command_info(SseDeserializer deserializer);
+
+  @protected
   BotPrompt sse_decode_bot_prompt(SseDeserializer deserializer);
 
   @protected
@@ -3359,6 +3378,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
+
+  @protected
+  List<BotArgument> sse_decode_list_bot_argument(SseDeserializer deserializer);
+
+  @protected
+  List<BotCommandInfo> sse_decode_list_bot_command_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<BotPrompt> sse_decode_list_bot_prompt(SseDeserializer deserializer);
@@ -5094,6 +5121,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bot_argument(BotArgument self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bot_command_info(
+    BotCommandInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bot_prompt(BotPrompt self, SseSerializer serializer);
 
   @protected
@@ -6021,6 +6057,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_bot_argument(
+    List<BotArgument> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_bot_command_info(
+    List<BotCommandInfo> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_bot_prompt(

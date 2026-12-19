@@ -1695,6 +1695,18 @@ impl RoomTimeline {
     /// Send a message from the composer, optionally as a reply; see
     /// [`crate::compose`].
     pub async fn send(&self, draft: &Draft, reply_to: Option<&str>) -> Result<()> {
+        // A bot's command (MSC4332): its text, the bot mentioned, and the
+        // arguments typed out for it.
+        let room_id = self.timeline.room().room_id().to_string();
+        let commands = crate::bot_commands::known(&room_id);
+        if let Some(call) = crate::bot_commands::invocation(&commands, crate::compose::is_ours, &draft.text) {
+            let call = call?;
+            let content = RoomMessageEventContentWithoutRelation::text_plain(call.body)
+                .add_mentions(matrix_sdk::ruma::events::Mentions::with_user_ids([call.bot]));
+            let mut extra = self.extras(draft.is_silent(), None).await;
+            extra.insert(crate::bot_commands::BLOCK.to_owned(), call.block);
+            return self.send_with_extra(content, reply_to, extra).await;
+        }
         let content = message(draft);
         let extra = self.extras(draft.is_silent(), Some(&draft.text)).await;
         // Previews go along where they're allowed, so other clients needn't

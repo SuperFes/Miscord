@@ -600,8 +600,11 @@ three others took their places:
       open, Android 14's partial access; iOS keeps the file picker
 - [x] **"Your server doesn't share status"** in the status menu, where
       the account's server has presence off
-- [ ] **Bots with commands**: `/` suggests the commands bots in the
-      room offer (MSC4332)
+- [x] **Bots with commands**: `/` suggests the commands bots in the
+      room offer (MSC4332, `org.matrix.msc4332.commands`, asked for with
+      the room's state as sliding sync doesn't bring it), sent as the bot's
+      text, the bot mentioned and the arguments typed out and checked.
+      Not yet: argument chips as Discord's, and bots' replies with buttons
 - [x] **Suggestions (`@`, `#`, `:`) while writing full screen**
 - [x] **Inline replies in Linux notifications**: already there since
       0.27 (a0b465f), the roadmap not ticked
@@ -1826,8 +1829,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           or quiet hours, and scheduled again as those change
     - [ ] Keeping them current with Miscord closed (an event moved or
           called off since): the periodic checks could schedule again
-  - [ ] Bots with commands: `/` suggests the commands bots in the room
-        offer (MSC4332), and their replies with buttons
+  - [x] Bots with commands: `/` suggests the commands bots in the room
+        offer (MSC4332, 0.43)
+  - [ ] Bots' replies with buttons
   - [ ] Custom actions, to be designed. Client side: your own `/`
         commands and quick actions (a message template, a snippet, a
         status change, opening a link with the message filled in),
