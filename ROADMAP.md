@@ -580,7 +580,27 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.42, media and moments
+## Next: 0.43, sounds, phones and bots
+
+Picked with the user on 2026-12-18. The soundboard, entrance sounds and
+notification cadence first proposed were already done (0.37, 0.38), so
+three others took their places:
+
+- [x] **Online stays online**: our presence said again every 15–20
+      seconds, as sliding sync doesn't count as being there (1987a15)
+- [ ] **Sound schemes** (Extras): built-in sets of Miscord's sounds,
+      picked in Notifications with a preview, and any one sound swapped
+      for a file of your own
+- [ ] **Recent photos and the camera in the "+" panel** on phones
+- [ ] **"Your server doesn't share status"** in the status menu, where
+      the account's server has presence off
+- [ ] **Bots with commands**: `/` suggests the commands bots in the
+      room offer (MSC4332)
+- [ ] **Suggestions (`@`, `#`, `:`) while writing full screen**
+- [ ] **Inline replies in Linux notifications** (KDE's `inline-reply`)
+- [ ] Whatever trying 0.42 on real devices turns up
+
+## 0.42, media and moments (tagged 2026-12-18)
 
 Picked with the user on 2026-12-18:
 
@@ -1889,14 +1909,15 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         one, a crisp one, a retro one and none at all, picked in
         Notifications with a preview of each, and any one sound swapped
         for a file of your own
-  - [ ] A soundboard for voice channels, and an entrance sound: a short
+  - [x] A soundboard for voice channels, and an entrance sound: a short
         clip of your own (from the soundboard) everyone hears as you join
         a voice channel, as Discord's; each listener can turn others' off
     - [x] The soundboard: thirteen clips made for Miscord
           (scripts/soundboard.py, CC0), played to everyone from the call's
           controls or Call settings, mixed in after the microphone's
           filters; not while muted or deafened
-    - [ ] Clips of your own, an entrance sound, and turning others' off
+    - [x] Clips of your own, an entrance sound, and turning others' off
+          (0.37)
     - [ ] Recorded clips in place of the synthesized ones, which sound a
           little robotic: CC0 recordings (Kenney's packs, Freesound's CC0
           uploads) fetched by hand, since kenney.nl turns scripts away
