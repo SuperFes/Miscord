@@ -30,7 +30,7 @@ pub fn mp4_details(data: &[u8]) -> Option<(u32, u32, u64)> {
 }
 
 /// The boxes directly in `data`, as (type, contents).
-fn boxes(mut data: &[u8]) -> impl Iterator<Item = ([u8; 4], &[u8])> {
+pub(crate) fn boxes(mut data: &[u8]) -> impl Iterator<Item = ([u8; 4], &[u8])> {
     std::iter::from_fn(move || {
         let size = u32::from_be_bytes(data.get(..4)?.try_into().ok()?) as u64;
         let kind: [u8; 4] = data.get(4..8)?.try_into().ok()?;
@@ -47,7 +47,7 @@ fn boxes(mut data: &[u8]) -> impl Iterator<Item = ([u8; 4], &[u8])> {
     })
 }
 
-fn u32_at(data: &[u8], at: usize) -> Option<u32> {
+pub(crate) fn u32_at(data: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_be_bytes(data.get(at..at + 4)?.try_into().ok()?))
 }
 
@@ -65,7 +65,7 @@ fn movie_duration(mvhd: &[u8]) -> Option<u64> {
 }
 
 /// Whether a `trak` is video: its `mdia/hdlr` says `vide`.
-fn is_video(trak: &[u8]) -> bool {
+pub(crate) fn is_video(trak: &[u8]) -> bool {
     boxes(trak)
         .find(|(k, _)| k == b"mdia")
         .and_then(|(_, mdia)| boxes(mdia).find(|(k, _)| k == b"hdlr"))

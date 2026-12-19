@@ -1915,18 +1915,32 @@ impl RoomTimeline {
                         poster: None,
                     }
                 });
+                let mut data = data;
                 if let AttachmentInfo::Video(v) = &mut info {
                     v.width = video.width.map(UInt::from);
                     v.height = video.height.map(UInt::from);
                     v.duration = video.duration_ms.map(std::time::Duration::from_millis);
-                    if let Some(poster) = video.poster {
-                        let made = tokio::task::spawn_blocking(move || crate::pictures::poster(&poster))
-                            .await
-                            .map_err(|e| Error::Media(e.to_string()))?;
-                        if let Some((frame, blurhash)) = made {
-                            v.blurhash = blurhash;
-                            thumbnail = Some(as_thumbnail(frame));
+                    // The app's picture, or the video's own first frame
+                    // (H.264 in MP4 or QuickTime); the file goes to the
+                    // decoding thread and comes back.
+                    let (back, made) = match video.poster {
+                        Some(poster) => {
+                            let made = tokio::task::spawn_blocking(move || crate::pictures::poster(&poster))
+                                .await
+                                .map_err(|e| Error::Media(e.to_string()))?;
+                            (data, made)
                         }
+                        None => tokio::task::spawn_blocking(move || {
+                            let made = crate::video_frames::first_frame(&data).and_then(crate::pictures::poster_of);
+                            (data, made)
+                        })
+                        .await
+                        .map_err(|e| Error::Media(e.to_string()))?,
+                    };
+                    data = back;
+                    if let Some((frame, blurhash)) = made {
+                        v.blurhash = blurhash;
+                        thumbnail = Some(as_thumbnail(frame));
                     }
                 }
                 (data, filename, mime)

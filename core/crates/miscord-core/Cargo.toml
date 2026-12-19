@@ -28,6 +28,8 @@ tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
 imagesize = "0.15"
+# Decodes a sent video's first frame for its thumbnail (videos.rs).
+openh264 = "0.9"
 # Thumbnails, blurhashes and smaller copies of pictures before they're sent,
 # and pictures in formats the app can't draw turned into PNG: every format
 # the image crate reads in Rust, AVIF through rav1d and JPEG XL through

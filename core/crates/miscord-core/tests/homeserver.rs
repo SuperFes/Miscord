@@ -4097,7 +4097,8 @@ async fn voice_messages_go_out_as_msc3245s() {
 }
 
 /// Pictures go out with a thumbnail when big and a blurhash, a smaller copy
-/// when asked; videos with the size, length and poster frame the app found.
+/// when asked; videos with the size, length and poster frame the app found,
+/// or with their own first frame.
 #[tokio::test(flavor = "multi_thread")]
 async fn uploads_carry_thumbnails_and_blurhashes() {
     use matrix_sdk::room::MessagesOptions;
@@ -4129,6 +4130,10 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
     // A video's isn't a picture's: no alt text goes with it.
     let options = UploadOptions { video: Some(video), alt_text: Some("ignored".into()), ..Default::default() };
     send(b"not really a video".to_vec(), "clip.mp4", options).await.unwrap();
+    // A real one with nothing from the app: its size and length from its
+    // headers, its thumbnail from its first frame that isn't black.
+    let fades_in = include_bytes!("videos/fades-in.mp4").to_vec();
+    send(fades_in, "fades-in.mp4", UploadOptions::default()).await.unwrap();
 
     let room = owner.get_room(&room).unwrap();
     let events = tokio::time::timeout(WAIT, async {
@@ -4142,14 +4147,14 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
                 .filter(|j| j["type"] == "m.room.message")
                 .map(|j| (j["content"]["body"].as_str().unwrap_or_default().to_owned(), j["content"].clone()))
                 .collect();
-            if found.len() == 3 {
+            if found.len() == 4 {
                 return found;
             }
             tokio::time::sleep(std::time::Duration::from_millis(200)).await;
         }
     })
     .await
-    .expect("the three uploads");
+    .expect("the four uploads");
 
     let wide = &events["wide.png"]["info"];
     assert_eq!((wide["w"].as_u64(), wide["h"].as_u64()), (Some(1600), Some(900)), "{wide}");
@@ -4182,6 +4187,12 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
     let clip = &events["clip.mp4"]["info"];
     assert_eq!((clip["w"].as_u64(), clip["h"].as_u64(), clip["duration"].as_u64()), (Some(1280), Some(720), Some(84_000)), "{clip}");
     assert_eq!(clip["thumbnail_info"]["w"].as_u64(), Some(800), "{clip}");
+
+    let own = &events["fades-in.mp4"]["info"];
+    assert_eq!((own["w"].as_u64(), own["h"].as_u64(), own["duration"].as_u64()), (Some(160), Some(90), Some(2000)), "{own}");
+    assert_eq!((own["thumbnail_info"]["w"].as_u64(), own["thumbnail_info"]["h"].as_u64()), (Some(160), Some(90)), "{own}");
+    assert!(own["thumbnail_url"].as_str().is_some_and(|u| u.starts_with("mxc://")), "{own}");
+    assert!(own["xyz.amorgan.blurhash"].as_str().is_some_and(|b| !b.is_empty()), "{own}");
 }
 
 /// An unencrypted attachment can be streamed from the homeserver by a

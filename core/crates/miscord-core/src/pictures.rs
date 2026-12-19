@@ -106,7 +106,11 @@ pub fn prepare(data: Vec<u8>, filename: String, mime: mime::Mime, compress: bool
 
 /// A poster frame from a video, as sent beside it: its size and blurhash.
 pub fn poster(data: &[u8]) -> Option<(Encoded, Option<String>)> {
-    let picture = decode(data)?;
+    poster_of(decode(data)?)
+}
+
+/// [`poster`] of a picture already decoded, such as a video's frame.
+pub fn poster_of(picture: DynamicImage) -> Option<(Encoded, Option<String>)> {
     let small = if picture.width() > THUMBNAIL.0 || picture.height() > THUMBNAIL.1 {
         picture.thumbnail(THUMBNAIL.0, THUMBNAIL.1)
     } else {

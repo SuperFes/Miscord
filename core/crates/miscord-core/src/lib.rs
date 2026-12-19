@@ -154,6 +154,7 @@ pub mod carry_on;
 pub mod chat_bridges;
 pub mod user_tags;
 pub mod verification;
+pub mod video_frames;
 pub mod videos;
 pub mod voice_messages;
 pub mod voice_status;
