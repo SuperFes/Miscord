@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -67,6 +68,7 @@ import '../share_origin.dart';
 import 'message_speech.dart';
 import '../widgets/pressable.dart';
 import '../l10n.dart';
+import '../widgets/hover_tip.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -1416,6 +1418,7 @@ class AltText extends StatelessWidget {
       excludeSemantics: true,
       child: Tooltip(
         message: alt,
+        triggerMode: hoverOnly(context),
         waitDuration: const Duration(milliseconds: 600),
         child: Stack(
           children: [
@@ -2317,6 +2320,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
         padding: const EdgeInsets.only(top: 4),
         child: Tooltip(
           message: widget.filename,
+          triggerMode: hoverOnly(context),
           waitDuration: const Duration(milliseconds: 800),
           child: switch (widget.onTap) {
             null => image,
@@ -2334,6 +2338,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
         child: ExcludeSemantics(
           child: Tooltip(
             message: widget.filename,
+            triggerMode: hoverOnly(context),
             waitDuration: const Duration(milliseconds: 800),
             child: ShapeClip(
               shape: context.shapes.surface(8),
@@ -2380,7 +2385,12 @@ class ExternalGifView extends StatelessWidget {
         },
       ),
     );
-    final tip = Tooltip(message: label, waitDuration: const Duration(milliseconds: 800), child: image);
+    final tip = Tooltip(
+      message: label,
+      triggerMode: hoverOnly(context),
+      waitDuration: const Duration(milliseconds: 800),
+      child: image,
+    );
     if (gif.sticker) return Padding(padding: const EdgeInsets.only(top: 4), child: tip);
     return Padding(
       padding: const EdgeInsets.only(top: 4),

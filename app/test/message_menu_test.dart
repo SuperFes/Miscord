@@ -98,6 +98,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('holding a picture in a message on a phone opens the message menu, not its tooltip', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.android),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final picture = find.byTooltip('sunset-draft.png');
+    await tester.scrollUntilVisible(
+      picture,
+      200,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.longPress(picture);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Reply'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the phone\'s message menu opens every emoji to react with, as the desktop\'s bar does', (tester) async {
     tester.view.physicalSize = const Size(400, 860);
     tester.view.devicePixelRatio = 1;

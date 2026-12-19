@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'attachments.dart';
 import '../widgets/pressable.dart';
 import '../l10n.dart';
+import '../widgets/hover_tip.dart';
 
 /// Discord's link embeds: a card per previewed page under the message.
 class LinkPreviews extends StatelessWidget {
@@ -116,6 +117,7 @@ class LinkPreviewCard extends StatelessWidget {
               child: Tooltip(
                 excludeFromSemantics: true,
                 message: preview.url,
+                triggerMode: hoverOnly(context),
                 waitDuration: const Duration(milliseconds: 600),
                 child: Text(
                   title,

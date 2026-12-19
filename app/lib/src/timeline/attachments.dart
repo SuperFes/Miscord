@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -25,6 +26,7 @@ import '../errors.dart';
 import '../voice.dart' show VoiceScope;
 import '../l10n.dart';
 import 'transcripts.dart';
+import '../widgets/hover_tip.dart';
 
 /// "0:07", "4:32", "1:02:09".
 String formatDuration(Duration d) {
@@ -747,6 +749,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
         onExit: (_) => setState(() => _hover = false),
         child: Tooltip(
           message: error == null ? widget.filename : context.l.couldntPlay(widget.filename, errorText(error!)),
+          triggerMode: hoverOnly(context),
           waitDuration: const Duration(milliseconds: 800),
           child: ShapeClip(
             shape: context.shapes.surface(8),
