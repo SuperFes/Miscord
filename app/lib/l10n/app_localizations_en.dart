@@ -10617,6 +10617,36 @@ class LEn extends L {
   }
 
   @override
+  String get plusFiles => 'Files';
+
+  @override
+  String get plusPoll => 'Poll';
+
+  @override
+  String get plusChecklist => 'Checklist';
+
+  @override
+  String couldntAttachThatPhoto(String error) {
+    return 'Couldn\'t attach that: $error';
+  }
+
+  @override
+  String get recentPhotosNeedAccess =>
+      'Allow Miscord to see your photos and videos to send them from here. You can also allow only some.';
+
+  @override
+  String get allowPhotos => 'Allow photos';
+
+  @override
+  String get onlyPhotosYouPicked => 'Only the photos you picked';
+
+  @override
+  String get pickMore => 'Pick more';
+
+  @override
+  String get noPhotosYet => 'No photos or videos';
+
+  @override
   String get sounds => 'Sounds';
 
   @override

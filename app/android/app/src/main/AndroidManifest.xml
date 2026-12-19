@@ -1,9 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- open_filex asks for these, but we only open files we downloaded ourselves. -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <!-- The recent photos and videos in the message box's "+" panel
+         (Photos.kt), asked for only when it's opened; on Android 14 the
+         person may pick which. open_filex asks for audio too, but we only
+         open files we downloaded ourselves. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
     <!-- Android 13+ asks before an app may show notifications. -->
     <!-- Downloads into Download/Miscord on Android 9; later versions go
@@ -34,6 +38,15 @@
         android:label="Miscord"
         android:name=".MiscordApplication"
         android:icon="@mipmap/ic_launcher">
+        <provider
+            android:name=".PhotoFileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

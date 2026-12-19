@@ -16937,6 +16937,60 @@ abstract class L {
   /// **'Couldn\'t use that sound: {error}'**
   String couldntUseThatSound(String error);
 
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get plusFiles;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Poll'**
+  String get plusPoll;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get plusChecklist;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t attach that: {error}'**
+  String couldntAttachThatPhoto(String error);
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Miscord to see your photos and videos to send them from here. You can also allow only some.'**
+  String get recentPhotosNeedAccess;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow photos'**
+  String get allowPhotos;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the photos you picked'**
+  String get onlyPhotosYouPicked;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick more'**
+  String get pickMore;
+
+  /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos or videos'**
+  String get noPhotosYet;
+
   /// File picker filter label: sound files
   ///
   /// In en, this message translates to:

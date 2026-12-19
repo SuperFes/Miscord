@@ -595,7 +595,9 @@ three others took their places:
       everywhere, a message's and a mention's on Linux (Classic's are the
       desktop's own); Android, Windows and iOS keep the system's
       notification sound
-- [ ] **Recent photos and the camera in the "+" panel** on phones
+- [x] **Recent photos and the camera in the "+" panel** on phones:
+      Android, our own MediaStore code (Photos.kt), asked for on first
+      open, Android 14's partial access; iOS keeps the file picker
 - [x] **"Your server doesn't share status"** in the status menu, where
       the account's server has presence off
 - [ ] **Bots with commands**: `/` suggests the commands bots in the
@@ -1509,7 +1511,7 @@ What's missing before Miscord can replace another client for everyday chat.
       doesn't jump between them; who's typing just above it, over the
       messages; swiping it up (or the handle on a long message) writes full
       screen, as on Slack
-  - [ ] Recent photos and the camera in the "+" panel, as on Discord and
+  - [x] Recent photos and the camera in the "+" panel (0.43, Android), as on Discord and
         Signal (needs a photo library plugin and its permission)
   - [x] Long-press Send: send without pinging, send later (MSC4140 delayed
         events)

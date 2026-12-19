@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/timeline/recent_photos.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/emoji.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -228,7 +231,7 @@ void main() {
       expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
     });
 
-    Future<void> phone(WidgetTester tester) async {
+    Future<void> phone(WidgetTester tester, {PhotoLibrary? photos}) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -241,7 +244,13 @@ void main() {
           home: Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
-              child: Composer(controller: controller, roomName: 'general', members: _members, onError: (e) => fail(e)),
+              child: Composer(
+                controller: controller,
+                roomName: 'general',
+                members: _members,
+                photoLibrary: photos,
+                onError: (e) => fail(e),
+              ),
             ),
           ),
         ),
@@ -348,6 +357,42 @@ void main() {
       expect(find.byTooltip('Back to the chat'), findsOneWidget, reason: 'still writing full screen');
       expect(tester.widget<TextField>(full).controller!.text, startsWith('one\ntwo\nthree '));
       expect(tester.widget<TextField>(full).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('on a phone, + opens the camera and recent photos where the keyboard goes', (tester) async {
+      final photos = _Photos();
+      await phone(tester, photos: photos);
+      await tester.tap(find.byTooltip('Upload a file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Allow photos'), findsOneWidget, reason: 'asked for only now');
+      await tester.tap(find.text('Allow photos'));
+      await tester.pumpAndSettle();
+      final beach = find.descendant(of: find.byType(RecentPhotos), matching: find.bySemanticsLabel('beach.jpg'));
+      expect(beach, findsOneWidget);
+      expect(find.text('0:07'), findsOneWidget, reason: "a video's length");
+
+      await tester.tap(beach);
+      await tester.pumpAndSettle();
+      expect(controller.attachments.single.path, '/cache/beach.jpg');
+      expect(controller.attachments.single.name, 'beach.jpg');
+      await tester.tap(beach);
+      await tester.pumpAndSettle();
+      expect(controller.attachments, hasLength(1), reason: 'once');
+
+      await tester.tap(find.text('Camera'));
+      await tester.pumpAndSettle();
+      expect(controller.attachments.last.path, '/cache/camera/shot.jpg');
+    });
+
+    testWidgets('with only some photos allowed, more can be picked', (tester) async {
+      final photos = _Photos()..given = PhotoAccess.some;
+      await phone(tester, photos: photos);
+      await tester.tap(find.byTooltip('Upload a file'));
+      await tester.pumpAndSettle();
+      expect(find.text('Only the photos you picked'), findsOneWidget);
+      await tester.tap(find.text('Pick more'));
+      await tester.pumpAndSettle();
+      expect(photos.asked, 1);
     });
 
     testWidgets('where we may not post, the box says so', (tester) async {
@@ -600,4 +645,35 @@ void main() {
       expect(timeline.drafts.single.emotes, {'tada_cat': 'mxc://x/cat', 'fire': 'mxc://x/fire'});
     });
   });
+}
+
+/// A phone's photos: none allowed until asked.
+class _Photos implements PhotoLibrary {
+  PhotoAccess given = PhotoAccess.none;
+  var asked = 0;
+
+  @override
+  Future<PhotoAccess> access() async => given;
+
+  @override
+  Future<PhotoAccess> ask() async {
+    asked++;
+    if (given == PhotoAccess.none) given = PhotoAccess.all;
+    return given;
+  }
+
+  @override
+  Future<List<LibraryItem>> recent({int limit = 60}) async => const [
+    LibraryItem(uri: 'content://media/1', name: 'beach.jpg'),
+    LibraryItem(uri: 'content://media/2', name: 'clip.mp4', video: true, duration: Duration(seconds: 7)),
+  ];
+
+  @override
+  Future<Uint8List?> thumbnail(String uri, {int size = 256}) async => null;
+
+  @override
+  Future<String> copy(String uri) async => uri.endsWith('1') ? '/cache/beach.jpg' : '/cache/clip.mp4';
+
+  @override
+  Future<String?> camera() async => '/cache/camera/shot.jpg';
 }

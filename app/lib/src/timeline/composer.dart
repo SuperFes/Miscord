@@ -34,6 +34,7 @@ import 'polls.dart' show showCreatePoll;
 import 'send_later.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
+import 'recent_photos.dart';
 import 'uploads.dart';
 import 'voice_record.dart';
 import '../errors.dart';
@@ -60,6 +61,7 @@ class Composer extends StatefulWidget {
     this.canMentionRoom = false,
     this.roles = const [],
     this.canPost = true,
+    this.photoLibrary,
     this.slowMode = 0,
     this.timedOutUntil,
     this.lockedDown = false,
@@ -101,6 +103,10 @@ class Composer extends StatefulWidget {
 
   /// We may post here; otherwise the box says why not.
   final bool canPost;
+
+  /// The phone's photos for the "+" panel; Android's when not given
+  /// (tests give one), and none elsewhere, where "+" picks files.
+  final PhotoLibrary? photoLibrary;
 
   /// We're timed out of the server until then, and the box says so.
   final DateTime? timedOutUntil;
@@ -661,7 +667,14 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   }
 
   /// The + button: files, or a poll where one can be made.
+  PhotoLibrary? get _photos => widget.photoLibrary ?? PhotoLibrary.here;
+
   void _plus(BuildContext button) {
+    // On a phone, the camera and recent photos where the keyboard goes.
+    if (_touch && _photos != null) {
+      _panel == _Tab.photos ? _keyboardTakesOver() : _openPanel(_Tab.photos);
+      return;
+    }
     final later = _c.later;
     if (later == null || _c.focused) {
       _pick();
@@ -941,7 +954,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     _handoffTimer?.cancel();
     setState(() {
       _panel = tab;
-      _lastTab = tab;
+      // The emoji button opens what it last showed, never the photos.
+      if (tab != _Tab.photos) _lastTab = tab;
       _handoff = false;
     });
     // The box keeps focus, and its cursor, for emoji to go in at.
@@ -985,6 +999,45 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   static const _tabBarHeight = 44.0;
 
+  Widget _photosPanel() {
+    final later = _c.later;
+    // A poll and the like open their own screen: the panel goes first.
+    void then(VoidCallback open) {
+      _closePanel();
+      open();
+    }
+
+    return RecentPhotos(
+      library: _photos!,
+      onAttach: (upload) => _c.attach([upload]),
+      onError: widget.onError,
+      actions: [
+        PanelAction(icon: Icons.upload_file_rounded, label: context.l.plusFiles, onPressed: () => then(_pick)),
+        if (later != null && !_c.focused) ...[
+          PanelAction(
+            icon: Icons.poll_outlined,
+            label: context.l.plusPoll,
+            onPressed: () =>
+                then(() => showCreatePoll(context, client: later.client, roomId: later.roomId, thread: later.thread)),
+          ),
+          PanelAction(
+            icon: Icons.checklist_rounded,
+            label: context.l.plusChecklist,
+            onPressed: () => then(
+              () => showCreateChecklist(context, client: later.client, roomId: later.roomId, thread: later.thread),
+            ),
+          ),
+          PanelAction(
+            icon: Icons.sports_esports_outlined,
+            label: context.l.lookingForGroup,
+            onPressed: () =>
+                then(() => showCreateLfg(context, client: later.client, roomId: later.roomId, thread: later.thread)),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _panelArea(MiscordColors c) {
     final tab = _panel;
     if (tab == null) return const SizedBox.shrink();
@@ -1019,6 +1072,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   }
 
   Widget _panelContent(MiscordColors c, _Tab tab) {
+    if (tab == _Tab.photos) return _photosPanel();
     final gifs = gifSearch();
     final stickers = stickersOf(_c.packs);
     final tabs = [
@@ -1061,7 +1115,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
             SizedBox.fromSize(
               size: size,
               child: switch (current) {
-                _Tab.emoji => EmojiGrid(
+                _Tab.emoji || _Tab.photos => EmojiGrid(
                   width: size.width,
                   height: size.height,
                   onPick: _insert,
@@ -1755,7 +1809,7 @@ class _Banner extends StatelessWidget {
 }
 
 /// What the panel where a phone's keyboard goes shows.
-enum _Tab { emoji, gifs, stickers }
+enum _Tab { emoji, gifs, stickers, photos }
 
 /// A round button beside a phone's message box.
 class _RoundButton extends StatelessWidget {

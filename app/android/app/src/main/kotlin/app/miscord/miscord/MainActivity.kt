@@ -31,6 +31,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var incoming: Incoming? = null
     private var cameras: Cameras? = null
+    private var photos: Photos? = null
     private var screens: Screens? = null
     private var downloads: Downloads? = null
 
@@ -109,6 +110,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         VideoViews(flutterEngine)
         cameras = Cameras(this, flutterEngine)
+        photos = Photos(this, flutterEngine)
         screens = Screens(this, flutterEngine)
         downloads = Downloads(this, flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
@@ -245,6 +247,14 @@ class MainActivity : FlutterFragmentActivity() {
             downloads?.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             return
         }
+        if (requestCode == Photos.PHOTOS_REQUEST) {
+            photos?.onPhotosPermission()
+            return
+        }
+        if (requestCode == Photos.CAMERA_REQUEST) {
+            photos?.onCameraPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode == Cameras.CAMERA_REQUEST) {
             cameras?.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             return
@@ -260,6 +270,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == Screens.SCREEN_REQUEST) screens?.onResult(resultCode, data)
         downloads?.onResult(requestCode, resultCode, data)
+        photos?.onResult(requestCode, resultCode)
     }
 
     override fun onResume() {
