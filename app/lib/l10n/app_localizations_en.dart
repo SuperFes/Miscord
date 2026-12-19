@@ -11619,4 +11619,13 @@ class LEn extends L {
   String justOn(String day) {
     return 'Just $day';
   }
+
+  @override
+  String get addACover => 'Add a cover picture';
+
+  @override
+  String get changeTheCover => 'Change the cover';
+
+  @override
+  String get removeTheCover => 'Remove the cover';
 }

@@ -15269,5 +15269,17 @@
         "type": "String"
       }
     }
+  },
+  "addACover": "Add a cover picture",
+  "@addACover": {
+    "description": "Button in the event editor: choose a picture shown at the top of the event"
+  },
+  "changeTheCover": "Change the cover",
+  "@changeTheCover": {
+    "description": "Tooltip: choose another cover picture for the event"
+  },
+  "removeTheCover": "Remove the cover",
+  "@removeTheCover": {
+    "description": "Tooltip: take the event's cover picture off"
   }
 }

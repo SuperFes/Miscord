@@ -18561,6 +18561,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Just {day}'**
   String justOn(String day);
+
+  /// Button in the event editor: choose a picture shown at the top of the event
+  ///
+  /// In en, this message translates to:
+  /// **'Add a cover picture'**
+  String get addACover;
+
+  /// Tooltip: choose another cover picture for the event
+  ///
+  /// In en, this message translates to:
+  /// **'Change the cover'**
+  String get changeTheCover;
+
+  /// Tooltip: take the event's cover picture off
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the cover'**
+  String get removeTheCover;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

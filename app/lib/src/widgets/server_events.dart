@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,10 @@ import 'package:open_filex/open_filex.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt;
 import 'avatar.dart';
+import '../media.dart' show MxcImage;
+import '../picture_edit/edit.dart' show PictureFrame;
+import '../picture_edit/editor.dart' show fitPicture;
+import 'server_setup.dart' show PickImage, pickPicture;
 import 'calendar_feed.dart';
 import 'event_repeat.dart';
 import '../l10n.dart';
@@ -735,6 +740,25 @@ class EventCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (e.cover case final cover?)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 12),
+              child: ClipRRect(
+                key: const ValueKey('event-cover'),
+                borderRadius: BorderRadius.circular(8),
+                child: AspectRatio(
+                  aspectRatio: eventCoverAspect,
+                  child: Opacity(
+                    opacity: e.cancelled ? 0.5 : 1,
+                    child: MxcImage(
+                      mxc: cover,
+                      size: 640,
+                      placeholder: ColoredBox(color: c.border),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (serverName case final name?)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -1010,6 +1034,13 @@ Future<bool?> showEventEditor(
   return showDialog<bool>(context: context, builder: (_) => editor);
 }
 
+/// Where an event's cover comes from; tests give their own.
+@visibleForTesting
+PickImage pickEventCover = pickPicture;
+
+/// An event's cover, as wide as Discord's.
+const eventCoverAspect = 5 / 2;
+
 enum _Where { channel, somewhere, link }
 
 class _EventEditor extends StatefulWidget {
@@ -1054,6 +1085,10 @@ class _EventEditorState extends State<_EventEditor> {
       ? _tomorrowEvening()
       : DateTime.fromMillisecondsSinceEpoch(widget.existing!.startMs.toInt());
   late EventRepeat? _repeat = widget.existing?.repeat;
+
+  /// The cover as stored, and one chosen to go up when saved.
+  late String? _cover = widget.existing?.cover;
+  (Uint8List, String)? _newCover;
   late DateTime? _end = widget.existing?.endMs == null
       ? null
       : DateTime.fromMillisecondsSinceEpoch(widget.existing!.endMs!.toInt());
@@ -1172,6 +1207,10 @@ class _EventEditorState extends State<_EventEditor> {
       _error = null;
     });
     try {
+      if (_newCover case (final bytes, final name)) {
+        _cover = await widget.client.uploadPicture(data: bytes, filename: name);
+        _newCover = null;
+      }
       await widget.client.saveServerEvent(
         serverId: widget.server.spaceId,
         id: widget.existing?.id,
@@ -1181,7 +1220,7 @@ class _EventEditorState extends State<_EventEditor> {
           startMs: BigInt.from(_start.millisecondsSinceEpoch),
           endMs: _end == null ? null : BigInt.from(_end!.millisecondsSinceEpoch),
           place: _place,
-          cover: widget.existing?.cover,
+          cover: _cover,
           repeat: _repeat,
         ),
         announceIn: widget.existing == null ? _announceIn : null,
@@ -1195,6 +1234,75 @@ class _EventEditorState extends State<_EventEditor> {
         });
       }
     }
+  }
+
+  Future<void> _chooseCover() async {
+    final picked = await pickEventCover();
+    if (picked == null || !mounted) return;
+    final fitted = await fitPicture(
+      context,
+      picked,
+      const PictureFrame(aspect: eventCoverAspect, maxSide: 2048, label: 'cover'),
+    );
+    if (fitted == null || !mounted) return;
+    setState(() => _newCover = fitted);
+  }
+
+  /// The cover, to choose, change or take off.
+  Widget _coverPicker() {
+    final c = context.colors;
+    final shown = switch ((_newCover, _cover)) {
+      ((final bytes, _), _) => Image.memory(bytes, fit: BoxFit.cover),
+      (null, final String url) => MxcImage(
+        mxc: url,
+        size: 600,
+        placeholder: ColoredBox(color: c.border),
+      ),
+      _ => null,
+    };
+    if (shown == null) {
+      return OutlinedButton.icon(
+        key: const ValueKey('event-cover-add'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+        onPressed: _saving ? null : _chooseCover,
+        icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+        label: Text(context.l.addACover),
+      );
+    }
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: AspectRatio(aspectRatio: eventCoverAspect, child: shown),
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Row(
+            children: [
+              IconButton.filledTonal(
+                key: const ValueKey('event-cover-change'),
+                tooltip: context.l.changeTheCover,
+                onPressed: _saving ? null : _chooseCover,
+                icon: const Icon(Icons.edit_rounded, size: 18),
+              ),
+              const SizedBox(width: 4),
+              IconButton.filledTonal(
+                key: const ValueKey('event-cover-remove'),
+                tooltip: context.l.removeTheCover,
+                onPressed: _saving
+                    ? null
+                    : () => setState(() {
+                        _newCover = null;
+                        _cover = null;
+                      }),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _heading(String text) {
@@ -1284,6 +1392,8 @@ class _EventEditorState extends State<_EventEditor> {
           ),
         },
         _heading('What'),
+        _coverPicker(),
+        const SizedBox(height: 10),
         TextField(
           controller: _title,
           autofocus: widget.existing == null,
