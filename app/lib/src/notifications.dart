@@ -144,6 +144,13 @@ typedef NotificationTarget = ({String room, String? event, String? thread});
 String encodeTarget(MessageNotification n, {String account = Accounts.first}) =>
     [n.roomId, n.joinRequest == true ? joinRequestsEvent : n.eventId ?? '', n.threadRoot ?? '', account].join('\n');
 
+/// The room of a target that's the summary Android shows over an account's
+/// notifications, bundled: opening it shows what's unread.
+const summaryRoom = 'summary';
+
+/// A summary's payload, for [account].
+String summaryPayload(String account) => [summaryRoom, '', '', account].join('\n');
+
 /// The event of a target that's someone asking to join its room: opening it
 /// shows who's asking.
 const joinRequestsEvent = 'join-requests';
@@ -557,7 +564,7 @@ class SystemNotifier implements Notifier {
         // A channel's picture, which Android shows for the conversation,
         // with who wrote beside it; without one, a blank stand-in.
         largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
-        groupKey: account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account',
+        groupKey: _groupKey(account),
         subText: label,
         when: n.timestamp.toInt(),
         actions: asks
@@ -664,6 +671,54 @@ class SystemNotifier implements Notifier {
       notificationDetails: details,
       payload: payload,
     );
+    if (Platform.isAndroid) await _showSummary(account, label);
+  }
+
+  static String _groupKey(String account) =>
+      account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account';
+
+  /// Android bundles an app's notifications, and without a summary of its
+  /// own it makes one, taking the tap of one notification in the bundle:
+  /// tapping the bundle then opened that one, whichever it was, perhaps
+  /// another account's. Ours opens the account's unread instead, quietly.
+  Future<void> _showSummary(String account, String? label) async {
+    try {
+      await _plugin.show(
+        id: notificationId(summaryRoom, account: account),
+        title: label ?? 'Miscord',
+        body: null,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _messages.id,
+            _messages.name,
+            channelDescription: _messages.description,
+            groupKey: _groupKey(account),
+            setAsGroupSummary: true,
+            groupAlertBehavior: GroupAlertBehavior.children,
+            onlyAlertOnce: true,
+            silent: true,
+            subText: label,
+            category: AndroidNotificationCategory.message,
+          ),
+        ),
+        payload: summaryPayload(account),
+      );
+    } catch (e) {
+      debugPrint('notification summary: $e');
+    }
+  }
+
+  /// Takes the summary down once nothing of [account]'s is left under it.
+  Future<void> _clearSummary(String account) async {
+    if (!Platform.isAndroid) return;
+    try {
+      final summary = notificationId(summaryRoom, account: account);
+      final active = await _plugin.getActiveNotifications();
+      final others = active.where((n) => n.id != summary && n.groupKey == _groupKey(account));
+      if (others.isEmpty) await _plugin.cancel(id: summary);
+    } catch (e) {
+      debugPrint('notification summary: $e');
+    }
   }
 
   static const _windowsTitle = 'title';
@@ -845,7 +900,9 @@ class SystemNotifier implements Notifier {
       final active = await _plugin.getActiveNotifications();
       return [
         for (final n in active)
-          if (decodeTarget(n.payload) case final target? when payloadAccount(n.payload) == account) target.room,
+          if (decodeTarget(n.payload) case final target?
+              when payloadAccount(n.payload) == account && target.room != summaryRoom)
+            target.room,
       ];
     } catch (_) {
       // Not every platform can list them.
@@ -863,6 +920,7 @@ class SystemNotifier implements Notifier {
     _counts.remove(_recentKey(roomId, account));
     _firstPayload.remove(_recentKey(roomId, account));
     await _plugin.cancel(id: notificationId(roomId, account: account));
+    await _clearSummary(account);
   }
 
   static String _recentKey(String roomId, String account) => '$account $roomId';

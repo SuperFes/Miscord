@@ -7,6 +7,7 @@ import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/last_place.dart';
 import 'package:miscord/src/timeline/message_list.dart' show ReadingPosition;
 import 'package:miscord/src/notifications.dart';
+import 'package:miscord/src/session_store.dart' show Accounts;
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -278,6 +279,18 @@ void main() {
     }
     expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
     expect(find.byType(ThreadPanel), findsNothing);
+  });
+
+  testWidgets('Android\'s bundle of notifications opens what\'s unread, not one of them', (tester) async {
+    final open = await _home(tester);
+    final target = decodeTarget(summaryPayload(Accounts.first))!;
+    expect(payloadAccount(summaryPayload('b2')), 'b2');
+    open(target);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const ValueKey('unreads')), findsOneWidget);
+    expect(find.byType(RoomView), findsNothing);
   });
 
   testWidgets('a notification\'s Mark as read marks its room read', (tester) async {

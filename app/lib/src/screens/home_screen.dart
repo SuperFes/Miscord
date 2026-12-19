@@ -1056,7 +1056,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (target == null) return;
     // The list comes in before all its rooms sometimes: the room's waited
     // for a while, as the last place is, rather than dropped for it.
-    if (!_canOpen(target.room) && !(_launchGaveUp?.isActive == false)) {
+    if (target.room != summaryRoom && !_canOpen(target.room) && !(_launchGaveUp?.isActive == false)) {
       _launchGaveUp ??= Timer(const Duration(seconds: 15), () {
         if (!mounted) return;
         debugPrint('notifications: ${target.room} never came, giving up');
@@ -1996,6 +1996,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // From the tray, the window may be hidden; on Wayland it comes forward
     // with the token the notification's click gave.
     unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));
+    // Android's bundle of them: what's unread.
+    if (t.room == summaryRoom) {
+      setState(() => _serverId = null);
+      _openRoom(_OpenRoom.unreads());
+      return;
+    }
     // Someone asking to join: who, to let in or turn away.
     if (t.event == joinRequestsEvent) {
       // A server's are listed together; a channel's, in the channel.
