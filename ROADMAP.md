@@ -580,7 +580,31 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.43, sounds, phones and bots
+## Next: 0.44, bots, plans and posts
+
+Picked with the user on 2026-12-19:
+
+- [ ] **Bots' replies with buttons**: a bot's message carries buttons,
+      pressing one sends the bot your answer (an MSC's fields if there is
+      one)
+- [ ] **A bot command's arguments as chips**, each in its own labelled box
+- [ ] **Checklists, finished**: adding items to a sent checklist; who
+      ticked what, by name
+- [ ] **Events, finished**: moving one time of a repeating event and
+      answering for that time only; a cover image; one feed of every
+      server's events, or only those you're going to
+- [ ] **Forums, finished**: a gallery look for media forums; pictures in a
+      new post; turning a channel that's there into a forum
+- [ ] **App icons**: pick Miscord's icon on the launcher (Android activity
+      aliases) and the window (desktop)
+- [x] Holding a picture opens the message's menu on a phone (bc95c75)
+- [ ] Whatever trying 0.43 on real devices turns up
+
+Held back: stage channels, stream clips and watch together (a "voice
+nights" release of their own); Windows video and windows of their own
+(need a real Windows machine).
+
+## 0.43, sounds, phones and bots (tagged 2026-12-19)
 
 Picked with the user on 2026-12-18. The soundboard, entrance sounds and
 notification cadence first proposed were already done (0.37, 0.38), so
