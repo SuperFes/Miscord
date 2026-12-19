@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n.dart';
 import '../settings_search.dart';
 import '../away.dart';
+import '../widgets/sound_scheme_settings.dart';
 import '../widgets/away_settings.dart';
 import '../widgets/chat_apps_settings.dart';
 import '../widgets/language_picker.dart';
@@ -637,6 +638,8 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const _NotificationPrivacySetting(),
         const SizedBox(height: 24),
         _VipList(client: widget.client),
+        const SizedBox(height: 24),
+        const SoundSchemeSettings(),
         const SizedBox(height: 24),
         _heading(context, context.l.whenMiscordIsClosed, small: true),
         if (!_supported)

@@ -10517,6 +10517,106 @@ class LEn extends L {
   String get couldntChangeYourSounds => 'Couldn\'t change your sounds';
 
   @override
+  String get soundSchemeClassic => 'Classic';
+
+  @override
+  String get soundSchemeSoft => 'Soft';
+
+  @override
+  String get soundSchemeCrisp => 'Crisp';
+
+  @override
+  String get soundSchemeRetro => 'Retro';
+
+  @override
+  String get soundSchemeSilent => 'Silent';
+
+  @override
+  String get soundSchemeClassicDetail =>
+      'Bell-like chimes, as Miscord has always sounded';
+
+  @override
+  String get soundSchemeSoftDetail => 'Lower, rounder and slower';
+
+  @override
+  String get soundSchemeCrispDetail => 'Higher, short and bright';
+
+  @override
+  String get soundSchemeRetroDetail =>
+      'Square-wave bleeps, as an old console\'s';
+
+  @override
+  String get soundSchemeSilentDetail =>
+      'No chimes or message sounds. Calls still ring';
+
+  @override
+  String get soundMessage => 'A message';
+
+  @override
+  String get soundMention => 'A mention';
+
+  @override
+  String get soundRinging => 'A call ringing';
+
+  @override
+  String get soundJoined => 'Someone joins a call';
+
+  @override
+  String get soundLeft => 'Someone leaves a call';
+
+  @override
+  String get soundMuted => 'Muting';
+
+  @override
+  String get soundUnmuted => 'Unmuting';
+
+  @override
+  String get soundDeafened => 'Deafening';
+
+  @override
+  String get soundUndeafened => 'Undeafening';
+
+  @override
+  String get soundSchemeIntroLinux =>
+      'Miscord\'s own sounds: a message\'s and a mention\'s, a call ringing, and the chimes in calls. On this device only.';
+
+  @override
+  String get soundSchemeIntroOthers =>
+      'Miscord\'s own sounds: a call ringing and the chimes in calls. Messages play your system\'s notification sound. On this device only.';
+
+  @override
+  String hearScheme(String name) {
+    return 'Hear $name';
+  }
+
+  @override
+  String get eachSound => 'Each sound';
+
+  @override
+  String get eachSoundDetail =>
+      'Hear them, or swap one for a sound file of your own';
+
+  @override
+  String get yourOwnSound => 'Your own sound';
+
+  @override
+  String get yourDesktopsSound => 'Your desktop\'s sound';
+
+  @override
+  String get backToTheSchemesSound => 'Back to the scheme\'s sound';
+
+  @override
+  String get changeOwnSound => 'Change';
+
+  @override
+  String get useYourOwnSound => 'Use your own';
+
+  @override
+  String couldntUseThatSound(String error) {
+    return 'Couldn\'t use that sound: $error';
+  }
+
+  @override
   String get sounds => 'Sounds';
 
   @override

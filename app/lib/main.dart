@@ -62,6 +62,7 @@ import 'src/jobs.dart' show appMessenger, appNavigator;
 import 'src/problem_reports.dart';
 import 'src/widgets/problem_reports_view.dart';
 import 'src/connections.dart';
+import 'src/sound_schemes.dart' show loadSoundScheme;
 
 Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
@@ -100,6 +101,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadPostCardSettings());
   unawaited(loadCatchUpSettings());
   unawaited(loadReceiptSettings());
+  unawaited(loadSoundScheme());
   unawaited(loadSiteKeys());
   unawaited(loadOpenFolders());
   unawaited(loadOpenChatFolder());

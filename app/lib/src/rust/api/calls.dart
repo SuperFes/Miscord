@@ -16,6 +16,39 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 void playRingtone({required bool ringing}) =>
     RustLib.instance.api.crateApiCallsPlayRingtone(ringing: ringing);
 
+/// Plays Miscord's sounds in `scheme` (`classic`, `soft`, `crisp`, `retro`
+/// or `silent`) from now on.
+void setSoundScheme({required String scheme}) =>
+    RustLib.instance.api.crateApiCallsSetSoundScheme(scheme: scheme);
+
+/// Plays `wav` (one of [`own_sound_file`]'s) for `sound` (`message`,
+/// `mention`, `ringing`, `joined`, `left`, `muted`, `unmuted`, `deafened` or
+/// `undeafened`) whatever the scheme, or the scheme's again with None.
+void setOwnSound({required String sound, Uint8List? wav}) =>
+    RustLib.instance.api.crateApiCallsSetOwnSound(sound: sound, wav: wav);
+
+/// `data`, a sound file of the user's (MP3, Ogg, FLAC, WAV or M4A), as a
+/// short WAV for [`set_own_sound`], cut to five seconds.
+Future<Uint8List> ownSoundFile({
+  required List<int> data,
+  required String filename,
+}) => RustLib.instance.api.crateApiCallsOwnSoundFile(
+  data: data,
+  filename: filename,
+);
+
+/// `sound` as a WAV: as it plays now, or as `scheme` makes it. Empty where
+/// it's silent.
+Uint8List soundWav({required String sound, String? scheme}) =>
+    RustLib.instance.api.crateApiCallsSoundWav(sound: sound, scheme: scheme);
+
+/// Plays `sound` through the default speakers once, as it plays now or as
+/// `scheme` makes it, over any preview still playing.
+void previewSound({required String sound, String? scheme}) => RustLib
+    .instance
+    .api
+    .crateApiCallsPreviewSound(sound: sound, scheme: scheme);
+
 /// The push-to-talk key went down or up, in a call or the mic test.
 void setPushToTalk({required bool talking}) =>
     RustLib.instance.api.crateApiCallsSetPushToTalk(talking: talking);

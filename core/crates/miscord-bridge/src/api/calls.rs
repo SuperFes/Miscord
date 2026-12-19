@@ -1379,6 +1379,101 @@ pub fn play_ringtone(ringing: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Plays Miscord's sounds in `scheme` (`classic`, `soft`, `crisp`, `retro`
+/// or `silent`) from now on.
+#[frb(sync)]
+pub fn set_sound_scheme(scheme: String) {
+    miscord_core::sound_schemes::set_scheme(miscord_core::sound_schemes::Scheme::from_name(&scheme));
+}
+
+/// Plays `wav` (one of [`own_sound_file`]'s) for `sound` (`message`,
+/// `mention`, `ringing`, `joined`, `left`, `muted`, `unmuted`, `deafened` or
+/// `undeafened`) whatever the scheme, or the scheme's again with None.
+#[frb(sync)]
+pub fn set_own_sound(sound: String, wav: Option<Vec<u8>>) -> anyhow::Result<()> {
+    use miscord_core::sound_schemes::{Sound, set_own};
+    let sound = Sound::from_name(&sound).ok_or_else(|| anyhow::anyhow!("no sound called {sound}"))?;
+    let samples = match wav {
+        Some(wav) => Some(miscord_core::own_sounds::decode(wav, Some("wav"))?),
+        None => None,
+    };
+    set_own(sound, samples);
+    Ok(())
+}
+
+/// `data`, a sound file of the user's (MP3, Ogg, FLAC, WAV or M4A), as a
+/// short WAV for [`set_own_sound`], cut to five seconds.
+pub async fn own_sound_file(data: Vec<u8>, filename: String) -> anyhow::Result<Vec<u8>> {
+    tokio::task::spawn_blocking(move || {
+        let extension = filename.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+        let samples = miscord_core::own_sounds::decode(data, extension.as_deref())?;
+        anyhow::ensure!(!samples.is_empty(), "no sound in that file");
+        Ok(miscord_core::own_sounds::wav(&samples))
+    })
+    .await?
+}
+
+/// `sound` as a WAV: as it plays now, or as `scheme` makes it. Empty where
+/// it's silent.
+#[frb(sync)]
+pub fn sound_wav(sound: String, scheme: Option<String>) -> Vec<u8> {
+    use miscord_core::sound_schemes::{Scheme, Sound, made, samples};
+    let Some(sound) = Sound::from_name(&sound) else {
+        return Vec::new();
+    };
+    let samples = match scheme {
+        Some(scheme) => made(Scheme::from_name(&scheme), sound),
+        None => samples(sound),
+    };
+    if samples.is_empty() { Vec::new() } else { miscord_core::own_sounds::wav(&samples) }
+}
+
+/// The preview playing, and which one it is, so an older one's timer
+/// leaves a newer one be.
+#[cfg(voice)]
+static PREVIEW: Mutex<(u64, Option<miscord_core::audio_devices::Running>)> = Mutex::new((0, None));
+
+/// Plays `sound` through the default speakers once, as it plays now or as
+/// `scheme` makes it, over any preview still playing.
+#[frb(sync)]
+pub fn preview_sound(sound: String, scheme: Option<String>) -> anyhow::Result<()> {
+    #[cfg(voice)]
+    {
+        use miscord_core::sound_schemes::{Scheme, Sound, made, samples};
+        let sound = Sound::from_name(&sound).ok_or_else(|| anyhow::anyhow!("no sound called {sound}"))?;
+        let samples = match scheme {
+            Some(scheme) => made(Scheme::from_name(&scheme), sound),
+            None => samples(sound),
+        };
+        let mut preview = PREVIEW.lock().unwrap();
+        preview.1.take();
+        if samples.is_empty() {
+            return Ok(());
+        }
+        let length = Duration::from_millis(samples.len() as u64 * 1000 / u64::from(miscord_core::audio::RATE));
+        let mut at = 0;
+        let running = miscord_core::audio_devices::play(None, move || {
+            let frame: [i16; miscord_core::audio::FRAME] =
+                std::array::from_fn(|i| samples.get(at + i).copied().unwrap_or(0));
+            at += miscord_core::audio::FRAME;
+            miscord_core::audio::to_stereo(&frame)
+        })?;
+        preview.0 += 1;
+        let which = preview.0;
+        preview.1 = Some(running);
+        std::thread::spawn(move || {
+            std::thread::sleep(length + Duration::from_millis(300));
+            let mut preview = PREVIEW.lock().unwrap();
+            if preview.0 == which {
+                preview.1.take();
+            }
+        });
+    }
+    #[cfg(not(voice))]
+    let _ = (sound, scheme);
+    Ok(())
+}
+
 /// The push-to-talk key went down or up, in a call or the mic test.
 #[frb(sync)]
 pub fn set_push_to_talk(talking: bool) {

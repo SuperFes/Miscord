@@ -462,58 +462,27 @@ pub enum Cue {
 }
 
 impl Cue {
-    /// Its notes: each one's pitch (Hz) and when it starts (ms).
-    fn notes(self) -> &'static [(f32, u32)] {
-        // Rising for coming in and turning on, falling for the opposite;
-        // deafening an octave lower than muting.
-        match self {
-            Self::Joined => &[(659.3, 0), (987.8, 90)],
-            Self::Left => &[(987.8, 0), (659.3, 90)],
-            Self::Unmuted => &[(880.0, 0), (1174.7, 60)],
-            Self::Muted => &[(1174.7, 0), (880.0, 60)],
-            Self::Undeafened => &[(440.0, 0), (587.3, 60)],
-            Self::Deafened => &[(587.3, 0), (440.0, 60)],
-        }
-    }
-
-    /// The chime's samples: soft bell-like notes that start and end at
-    /// silence, so they never click.
+    /// The chime's samples, as the sound scheme (or the user's own sound)
+    /// has it.
     pub fn samples(self) -> Vec<i16> {
-        const LENGTH: f32 = 0.22;
-        let notes = self.notes();
-        let end = notes.iter().map(|&(_, ms)| ms).max().unwrap_or(0) as f32 / 1000.0 + LENGTH;
-        let mut out = vec![0i16; (end * RATE as f32) as usize];
-        for &(hz, ms) in notes {
-            let start = (ms as f32 / 1000.0 * RATE as f32) as usize;
-            for (o, n) in out[start..].iter_mut().zip(Self::note(hz, LENGTH)) {
-                *o = o.saturating_add(n);
-            }
-        }
-        out
+        crate::sound_schemes::samples(self.sound())
     }
 
-    /// One bell-like note `length` seconds long, fading to silence.
-    fn note(hz: f32, length: f32) -> Vec<i16> {
-        const ATTACK: f32 = 0.004;
-        const LOUDNESS: f32 = 6_000.0;
-        let rate = RATE as f32;
-        (0..(length * rate) as usize)
-            .map(|i| {
-                let t = i as f32 / rate;
-                let attack = (t / ATTACK).min(1.0);
-                // Dies away, then fades to nothing by the note's end.
-                let decay = (-t * 18.0 * 0.22 / length).exp() * (1.0 - t / length);
-                let phase = std::f32::consts::TAU * hz * t;
-                // A touch of the octave makes it a chime, not a beep.
-                let tone = phase.sin() + 0.25 * (2.0 * phase).sin();
-                (tone * attack * decay * LOUDNESS) as i16
-            })
-            .collect()
+    pub fn sound(self) -> crate::sound_schemes::Sound {
+        use crate::sound_schemes::Sound;
+        match self {
+            Self::Joined => Sound::Joined,
+            Self::Left => Sound::Left,
+            Self::Muted => Sound::Muted,
+            Self::Unmuted => Sound::Unmuted,
+            Self::Deafened => Sound::Deafened,
+            Self::Undeafened => Sound::Undeafened,
+        }
     }
 }
 
-/// A call ringing: a rising three-note chime, twice, then a pause, over
-/// and over, frame by frame.
+/// A call ringing: the scheme's ring (a rising three-note chime in
+/// Classic), twice, then a pause, over and over, frame by frame.
 pub struct Ringtone {
     pattern: Vec<i16>,
     at: usize,
@@ -522,15 +491,14 @@ pub struct Ringtone {
 impl Default for Ringtone {
     fn default() -> Self {
         let rate = RATE as usize;
-        let mut pattern = vec![0i16; rate * 3];
-        // Two goes of the chime in the first second and a half.
-        for start in [0, rate * 3 / 4] {
-            for (i, cue) in [(659.3, 0u32), (830.6, 110), (987.8, 220)].into_iter().enumerate() {
-                let note = Cue::note(cue.0, 0.35);
-                let offset = start + (cue.1 as usize * rate / 1000);
-                for (p, n) in pattern[offset..].iter_mut().zip(&note) {
-                    *p = p.saturating_add((f32::from(*n) * if i == 2 { 1.0 } else { 0.8 }) as i16);
-                }
+        let ring = crate::sound_schemes::samples(crate::sound_schemes::Sound::Ringing);
+        // Two rings in the first second and a half, then a pause; a ring
+        // too long for that (one of the user's own) once, then the pause.
+        let starts: &[usize] = if ring.len() <= rate * 3 / 4 { &[0, rate * 3 / 4] } else { &[0] };
+        let mut pattern = vec![0i16; (rate * 3).max(ring.len() + rate * 3 / 2)];
+        for &start in starts {
+            for (p, n) in pattern[start..].iter_mut().zip(&ring) {
+                *p = p.saturating_add(*n);
             }
         }
         Self { pattern, at: 0 }

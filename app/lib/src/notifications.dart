@@ -27,6 +27,7 @@ import 'notification_privacy.dart';
 import 'proxy.dart' show startProxy;
 import 'session_store.dart';
 import 'l10n.dart';
+import 'sound_schemes.dart';
 
 /// Where a room sits, for a notification's title.
 typedef RoomPlace = ({String? channel, String? server});
@@ -563,6 +564,7 @@ class SystemNotifier implements Notifier {
     final windowsText = {_windowsTitle: desktopTitle, _windowsBody: desktop.body};
     if (Platform.isWindows && !alert && await _updateWindows(id, windowsText)) return;
     final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
+    final linuxSound = Platform.isLinux ? await notificationSound(mention: n.highlight) : null;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,
@@ -617,8 +619,12 @@ class SystemNotifier implements Notifier {
         icon: avatar == null ? null : await linuxIcon(avatar),
         // Channel chatter waits its turn; DMs, mentions and invites don't.
         urgency: channel == _messages || !alert ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
-        sound: ThemeLinuxSound('message-new-instant'),
-        suppressSound: !alert,
+        // The sound scheme's, a file of the user's own, or the desktop's.
+        sound: switch (linuxSound?.file) {
+          final file? => AssetsLinuxSound(file),
+          null => ThemeLinuxSound('message-new-instant'),
+        },
+        suppressSound: !alert || (linuxSound?.silent ?? false),
         customHints: [
           LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
           if (_inlineReply && !asks)

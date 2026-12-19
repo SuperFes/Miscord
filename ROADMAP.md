@@ -588,9 +588,13 @@ three others took their places:
 
 - [x] **Online stays online**: our presence said again every 15–20
       seconds, as sliding sync doesn't count as being there (1987a15)
-- [ ] **Sound schemes** (Extras): built-in sets of Miscord's sounds,
-      picked in Notifications with a preview, and any one sound swapped
-      for a file of your own
+- [x] **Sound schemes** (Extras): Classic, Soft, Crisp, Retro and
+      Silent, made in the core (`sound_schemes.rs`), picked in
+      Notifications with a preview, and any one sound swapped for a file
+      of your own; this device's. The call's chimes and ringing
+      everywhere, a message's and a mention's on Linux (Classic's are the
+      desktop's own); Android, Windows and iOS keep the system's
+      notification sound
 - [ ] **Recent photos and the camera in the "+" panel** on phones
 - [x] **"Your server doesn't share status"** in the status menu, where
       the account's server has presence off
@@ -1905,7 +1909,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           and saturation for the whole app, in Appearance
   - [ ] Translucent, frosted sidebars with the desktop showing through, as
         the NED editor does
-  - [ ] Sound schemes: a few built-in sets of Miscord's sounds (message,
+  - [x] Sound schemes (0.43): a few built-in sets of Miscord's sounds (message,
         mention, join, leave, mute, deafen, call ringing), e.g. a soft
         one, a crisp one, a retro one and none at all, picked in
         Notifications with a preview of each, and any one sound swapped

@@ -21,6 +21,7 @@ pub mod activity_servers;
 #[cfg(windows)]
 pub mod activity_smtc;
 pub mod audio;
+pub mod sound_schemes;
 #[cfg(target_os = "linux")]
 pub mod audio_devices;
 #[cfg(target_os = "android")]

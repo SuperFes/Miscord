@@ -16757,6 +16757,186 @@ abstract class L {
   /// **'Couldn\'t change your sounds'**
   String get couldntChangeYourSounds;
 
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get soundSchemeClassic;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get soundSchemeSoft;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisp'**
+  String get soundSchemeCrisp;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro'**
+  String get soundSchemeRetro;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get soundSchemeSilent;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bell-like chimes, as Miscord has always sounded'**
+  String get soundSchemeClassicDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower, rounder and slower'**
+  String get soundSchemeSoftDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher, short and bright'**
+  String get soundSchemeCrispDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Square-wave bleeps, as an old console\'s'**
+  String get soundSchemeRetroDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No chimes or message sounds. Calls still ring'**
+  String get soundSchemeSilentDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A message'**
+  String get soundMessage;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A mention'**
+  String get soundMention;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A call ringing'**
+  String get soundRinging;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joins a call'**
+  String get soundJoined;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone leaves a call'**
+  String get soundLeft;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Muting'**
+  String get soundMuted;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmuting'**
+  String get soundUnmuted;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Deafening'**
+  String get soundDeafened;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Undeafening'**
+  String get soundUndeafened;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord\'s own sounds: a message\'s and a mention\'s, a call ringing, and the chimes in calls. On this device only.'**
+  String get soundSchemeIntroLinux;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord\'s own sounds: a call ringing and the chimes in calls. Messages play your system\'s notification sound. On this device only.'**
+  String get soundSchemeIntroOthers;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear {name}'**
+  String hearScheme(String name);
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Each sound'**
+  String get eachSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear them, or swap one for a sound file of your own'**
+  String get eachSoundDetail;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own sound'**
+  String get yourOwnSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your desktop\'s sound'**
+  String get yourDesktopsSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the scheme\'s sound'**
+  String get backToTheSchemesSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get changeOwnSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own'**
+  String get useYourOwnSound;
+
+  /// In lib/src/widgets/sound_scheme_settings.dart or lib/src/sound_schemes.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use that sound: {error}'**
+  String couldntUseThatSound(String error);
+
   /// File picker filter label: sound files
   ///
   /// In en, this message translates to:
