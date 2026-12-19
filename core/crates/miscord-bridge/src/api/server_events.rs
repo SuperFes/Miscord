@@ -94,6 +94,15 @@ pub struct EventRepeat {
     pub count: Option<u32>,
     /// The times (their starts) it's not on.
     pub skipped: Vec<u64>,
+    /// Times moved, from where the rule puts them to when they are.
+    pub moved: Vec<MovedTime>,
+}
+
+/// One time of a repeating event, moved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MovedTime {
+    pub from_ms: u64,
+    pub to_ms: u64,
 }
 
 impl From<core::Repeat> for EventRepeat {
@@ -113,6 +122,7 @@ impl From<core::Repeat> for EventRepeat {
             until_ms: r.until_ms,
             count: r.count,
             skipped: r.skipped,
+            moved: r.moved.into_iter().map(|(from_ms, to_ms)| MovedTime { from_ms, to_ms }).collect(),
         }
     }
 }
@@ -132,6 +142,7 @@ impl From<EventRepeat> for core::Repeat {
             until_ms: r.until_ms,
             count: r.count,
             skipped: r.skipped,
+            moved: r.moved.into_iter().map(|m| (m.from_ms, m.to_ms)).collect(),
             ..core::Repeat::new(every, r.interval)
         }
     }
@@ -330,17 +341,44 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.cancel_server_event(&server_id, &id).await }).await?)
     }
 
-    /// Who's going and who's interested.
-    pub async fn server_event_rsvps(&self, server_id: String, id: String) -> anyhow::Result<Vec<EventRsvp>> {
+    /// Who's going and who's interested; with `at_ms`, to the time of a
+    /// repeating event starting then (their answer to every time, unless
+    /// they gave one for it).
+    pub async fn server_event_rsvps(
+        &self,
+        server_id: String,
+        id: String,
+        at_ms: Option<u64>,
+    ) -> anyhow::Result<Vec<EventRsvp>> {
         let session = self.session();
-        let rsvps = on_runtime(async move { session.server_event_rsvps(&server_id, &id).await }).await?;
+        let rsvps = on_runtime(async move { session.server_event_rsvps(&server_id, &id, at_ms).await }).await?;
         Ok(rsvps.into_iter().map(|(user_id, going)| EventRsvp { user_id, going: going.into() }).collect())
     }
 
-    /// Says we're going, interested, or neither.
-    pub async fn rsvp_server_event(&self, server_id: String, id: String, going: Option<Going>) -> anyhow::Result<()> {
+    /// Says we're going, interested, or neither; with `at_ms`, to the time
+    /// of a repeating event starting then only.
+    pub async fn rsvp_server_event(
+        &self,
+        server_id: String,
+        id: String,
+        going: Option<Going>,
+        at_ms: Option<u64>,
+    ) -> anyhow::Result<()> {
         let session = self.session();
         let going = going.map(Into::into);
-        Ok(on_runtime(async move { session.rsvp_server_event(&server_id, &id, going).await }).await?)
+        Ok(on_runtime(async move { session.rsvp_server_event(&server_id, &id, going, at_ms).await }).await?)
+    }
+
+    /// Moves one time of a repeating event, the one starting at
+    /// `start_ms`, to `to_ms`; to where the rule puts it, it's back.
+    pub async fn move_server_event_time(
+        &self,
+        server_id: String,
+        id: String,
+        start_ms: u64,
+        to_ms: u64,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.move_server_event_time(&server_id, &id, start_ms, to_ms).await }).await?)
     }
 }

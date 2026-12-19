@@ -11608,4 +11608,15 @@ class LEn extends L {
   @override
   String get coreOnlySenderAddsToChecklist =>
       'Only who sent this checklist can add to it.';
+
+  @override
+  String get moveThisTime => 'Move this time';
+
+  @override
+  String get everyTime => 'Every time';
+
+  @override
+  String justOn(String day) {
+    return 'Just $day';
+  }
 }

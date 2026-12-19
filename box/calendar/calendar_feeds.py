@@ -424,6 +424,24 @@ def vevent(state_key: str, content: dict, room_id: str, server_name: str | None,
         except ValueError:
             pass
     lines.append("END:VEVENT")
+    # A time moved: that one again, by when it would have been.
+    if isinstance(overrides, dict) and content.get("status") != "cancelled":
+        for key, patch in sorted(overrides.items()):
+            was = local_time(key)
+            to = local_time(patch.get("start")) if isinstance(patch, dict) and not patch.get("excluded") else None
+            if was is None or to is None:
+                continue
+            tz = f";TZID={zone_name}" if zone else ""
+            lines += [
+                "BEGIN:VEVENT",
+                lines[1],
+                lines[2],
+                f"RECURRENCE-ID{tz}:{basic(was)}",
+                f"DTSTART{tz}:{basic(to)}",
+                lines[4],
+                lines[5],
+                "END:VEVENT",
+            ]
     return lines
 
 

@@ -15252,5 +15252,22 @@
   "coreOnlySenderAddsToChecklist": "Only who sent this checklist can add to it.",
   "@coreOnlySenderAddsToChecklist": {
     "description": "Error: someone else tried to add to a checklist"
+  },
+  "moveThisTime": "Move this time",
+  "@moveThisTime": {
+    "description": "Menu item and picker title: move one time of a repeating event to another day or hour"
+  },
+  "everyTime": "Every time",
+  "@everyTime": {
+    "description": "Answer going or interested for every time a repeating event is on"
+  },
+  "justOn": "Just {day}",
+  "@justOn": {
+    "description": "Answer going or interested for one time of a repeating event only; day is a date",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
   }
 }

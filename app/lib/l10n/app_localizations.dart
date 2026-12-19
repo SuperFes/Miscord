@@ -18543,6 +18543,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Only who sent this checklist can add to it.'**
   String get coreOnlySenderAddsToChecklist;
+
+  /// Menu item and picker title: move one time of a repeating event to another day or hour
+  ///
+  /// In en, this message translates to:
+  /// **'Move this time'**
+  String get moveThisTime;
+
+  /// Answer going or interested for every time a repeating event is on
+  ///
+  /// In en, this message translates to:
+  /// **'Every time'**
+  String get everyTime;
+
+  /// Answer going or interested for one time of a repeating event only; day is a date
+  ///
+  /// In en, this message translates to:
+  /// **'Just {day}'**
+  String justOn(String day);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -202,17 +202,26 @@ class _ServerEventsViewState extends State<ServerEventsView> {
 
   Future<void> _loadAnswers(ServerEvent e) async {
     try {
-      final rsvps = await widget.client.serverEventRsvps(serverId: widget.server.spaceId, id: e.id);
+      final rsvps = await widget.client.serverEventRsvps(
+        serverId: widget.server.spaceId,
+        id: e.id,
+        atMs: e.repeat == null ? null : e.startMs,
+      );
       if (mounted) setState(() => _answers[e.id] = answersOf(rsvps, widget.me));
     } catch (_) {}
   }
 
-  Future<void> _answer(ServerEvent e, Going? going) async {
+  Future<void> _answer(ServerEvent e, Going? going, {bool once = false}) async {
     final before = _answers[e.id];
     // At once, as Discord does; back if it didn't go.
     setState(() => _answers[e.id] = _withMine(before, going));
     try {
-      await widget.client.rsvpServerEvent(serverId: widget.server.spaceId, id: e.id, going: going);
+      await widget.client.rsvpServerEvent(
+        serverId: widget.server.spaceId,
+        id: e.id,
+        going: going,
+        atMs: once ? e.startMs : null,
+      );
       unawaited(_loadAnswers(e));
       widget.onChanged?.call();
     } catch (err) {
@@ -300,6 +309,34 @@ class _ServerEventsViewState extends State<ServerEventsView> {
       await _load();
     } catch (err) {
       _toast(words.couldntSkipIt(errorText(err)));
+    }
+  }
+
+  /// Moves the time of a repeating event that's showing.
+  Future<void> _move(ServerEvent e) async {
+    final at = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+    final day = await showDatePicker(
+      context: context,
+      initialDate: at,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: at.add(const Duration(days: 366)),
+      helpText: context.l.moveThisTime,
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(at));
+    if (time == null || !mounted) return;
+    final to = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    try {
+      await widget.client.moveServerEventTime(
+        serverId: widget.server.spaceId,
+        id: e.id,
+        startMs: e.startMs,
+        toMs: BigInt.from(to.millisecondsSinceEpoch),
+      );
+      widget.onChanged?.call();
+      await _load();
+    } catch (err) {
+      if (mounted) _toast(context.l.couldntMoveIt(errorText(err)));
     }
   }
 
@@ -413,6 +450,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                                   _ => null,
                                 },
                                 onGoing: (going) => _answer(e, going),
+                                onGoingOnce: e.repeat == null ? null : (going) => _answer(e, going, once: true),
                                 onJoin: switch (e.place) {
                                   EventPlace_Channel(:final field0) when widget.onOpenChannel != null =>
                                     () => widget.onOpenChannel!(field0),
@@ -421,6 +459,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                                 onEdit: canManage ? () => _edit(e) : null,
                                 onCancel: canManage ? () => _cancel(e) : null,
                                 onSkip: canManage && e.repeat != null ? () => _skip(e) : null,
+                                onMove: canManage && e.repeat != null ? () => _move(e) : null,
                               ),
                             ),
                           ),
@@ -552,6 +591,18 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
     if (place != null) 'LOCATION:${text(place)}',
     if (e.cancelled) 'STATUS:CANCELLED',
     'END:VEVENT',
+    // A time moved: that one, by when it would have been.
+    for (final m in e.repeat?.moved ?? const <MovedTime>[]) ...[
+      'BEGIN:VEVENT',
+      'UID:${e.id}@${e.serverId.replaceAll(':', '.').replaceAll(RegExp('[^A-Za-z0-9.-]'), '')}',
+      'DTSTAMP:${utc((now ?? clock()).millisecondsSinceEpoch)}',
+      'RECURRENCE-ID:${local(m.fromMs.toInt())}',
+      'DTSTART:${local(m.toMs.toInt())}',
+      'DTEND:${local(m.toMs.toInt() + (e.endMs ?? e.startMs + BigInt.from(3600000)).toInt() - e.startMs.toInt())}',
+      'SUMMARY:${text(e.title)}',
+      if (place != null) 'LOCATION:${text(place)}',
+      'END:VEVENT',
+    ],
     'END:VCALENDAR',
   ];
   return '${lines.map(fold).join('\r\n')}\r\n';
@@ -593,10 +644,19 @@ class EventCard extends StatelessWidget {
     this.onEdit,
     this.onCancel,
     this.onSkip,
+    this.onMove,
+    this.onGoingOnce,
     this.compact = false,
     this.serverName,
     this.onCalendar,
   });
+
+  /// Moves the time showing, for a repeating event.
+  final VoidCallback? onMove;
+
+  /// Going, interested, or neither, to the time showing only, for a
+  /// repeating event: with it, answering asks which.
+  final ValueChanged<Going?>? onGoingOnce;
 
   /// Adds it to the device's calendar.
   final VoidCallback? onCalendar;
@@ -688,7 +748,7 @@ class EventCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: when),
-              if (onEdit != null || onCancel != null || onCalendar != null || onSkip != null)
+              if (onEdit != null || onCancel != null || onCalendar != null || onSkip != null || onMove != null)
                 PopupMenuButton<String>(
                   tooltip: context.l.more,
                   icon: Icon(Icons.more_horiz_rounded, color: c.textMuted, size: 20),
@@ -696,12 +756,19 @@ class EventCard extends StatelessWidget {
                     'edit' => onEdit?.call(),
                     'cancel' => onCancel?.call(),
                     'skip' => onSkip?.call(),
+                    'move' => onMove?.call(),
                     _ => onCalendar?.call(),
                   },
                   itemBuilder: (_) => [
                     if (onCalendar != null && !e.cancelled)
                       PopupMenuItem(value: 'calendar', child: Text(context.l.addToCalendar)),
                     if (onEdit != null && !e.cancelled) PopupMenuItem(value: 'edit', child: Text(context.l.editEvent)),
+                    if (onMove != null && !e.cancelled)
+                      PopupMenuItem(
+                        key: const ValueKey('move-event-time'),
+                        value: 'move',
+                        child: Text(context.l.moveThisTime),
+                      ),
                     if (onSkip != null && !e.cancelled)
                       PopupMenuItem(value: 'skip', child: Text(context.l.skipThisOne)),
                     if (onCancel != null && !e.cancelled)
@@ -801,7 +868,7 @@ class EventCard extends StatelessWidget {
                     on: Icons.star_rounded,
                     label: context.l.interested,
                     selected: a?.mine == Going.interested,
-                    onTap: () => onGoing!(a?.mine == Going.interested ? null : Going.interested),
+                    onTap: (at) => _answer(context, at, a?.mine == Going.interested ? null : Going.interested),
                   ),
                   _AnswerButton(
                     key: const ValueKey('going'),
@@ -809,7 +876,7 @@ class EventCard extends StatelessWidget {
                     on: Icons.check_circle_rounded,
                     label: context.l.going,
                     selected: a?.mine == Going.going,
-                    onTap: () => onGoing!(a?.mine == Going.going ? null : Going.going),
+                    onTap: (at) => _answer(context, at, a?.mine == Going.going ? null : Going.going),
                   ),
                   if (onJoin != null && live)
                     FilledButton.icon(
@@ -825,6 +892,27 @@ class EventCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+extension on EventCard {
+  /// Answers [going]; for a repeating event that can be answered a time
+  /// at a time, asking first whether for every time or the one showing.
+  Future<void> _answer(BuildContext context, Offset at, Going? going) async {
+    final once = onGoingOnce;
+    if (once == null || event.repeat == null) return onGoing!(going);
+    final day = MaterialLocalizations.of(context)
+        .formatMediumDate(DateTime.fromMillisecondsSinceEpoch(event.startMs.toInt()));
+    final choice = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      items: [
+        PopupMenuItem(key: const ValueKey('answer-every-time'), value: false, child: Text(context.l.everyTime)),
+        PopupMenuItem(key: const ValueKey('answer-once'), value: true, child: Text(context.l.justOn(day))),
+      ],
+    );
+    if (choice == null) return;
+    choice ? once(going) : onGoing!(going);
   }
 }
 
@@ -883,13 +971,18 @@ class _AnswerButton extends StatelessWidget {
   final IconData on;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Where it was pressed, for a menu to open there.
+  final ValueChanged<Offset> onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return OutlinedButton.icon(
-      onPressed: onTap,
+      onPressed: () {
+        final box = context.findRenderObject() as RenderBox?;
+        onTap(box == null ? Offset.zero : box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+      },
       style: OutlinedButton.styleFrom(
         backgroundColor: selected ? c.accent.withValues(alpha: 0.16) : null,
         foregroundColor: selected ? c.accent : c.text,

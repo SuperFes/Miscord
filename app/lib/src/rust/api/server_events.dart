@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'server_events.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A server's events as a feed calendar apps subscribe to.
 class CalendarFeed {
@@ -117,6 +117,9 @@ class EventRepeat {
   /// The times (their starts) it's not on.
   final Uint64List skipped;
 
+  /// Times moved, from where the rule puts them to when they are.
+  final List<MovedTime> moved;
+
   const EventRepeat({
     required this.every,
     required this.interval,
@@ -126,6 +129,7 @@ class EventRepeat {
     this.untilMs,
     this.count,
     required this.skipped,
+    required this.moved,
   });
 
   @override
@@ -137,7 +141,8 @@ class EventRepeat {
       months.hashCode ^
       untilMs.hashCode ^
       count.hashCode ^
-      skipped.hashCode;
+      skipped.hashCode ^
+      moved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -151,7 +156,8 @@ class EventRepeat {
           months == other.months &&
           untilMs == other.untilMs &&
           count == other.count &&
-          skipped == other.skipped;
+          skipped == other.skipped &&
+          moved == other.moved;
 }
 
 /// Someone's answer to an event.
@@ -175,6 +181,25 @@ class EventRsvp {
 
 /// Going, or interested.
 enum Going { going, interested }
+
+/// One time of a repeating event, moved.
+class MovedTime {
+  final BigInt fromMs;
+  final BigInt toMs;
+
+  const MovedTime({required this.fromMs, required this.toMs});
+
+  @override
+  int get hashCode => fromMs.hashCode ^ toMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MovedTime &&
+          runtimeType == other.runtimeType &&
+          fromMs == other.fromMs &&
+          toMs == other.toMs;
+}
 
 /// A weekday an event repeats on: 1 for Monday to 7 for Sunday. With
 /// `nth`, only that one of its month: 3 for the third, -1 for the last;

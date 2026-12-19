@@ -275,6 +275,73 @@ void main() {
     expect(fake.skippedEventTimes, [(first.id, first.startMs)]);
   });
 
+  FakeClient weekly() {
+    final fake = FakeClient();
+    final first = fake.serverEventsValue.first;
+    fake.serverEventsValue = [
+      ServerEvent(
+        id: first.id,
+        serverId: first.serverId,
+        title: first.title,
+        startMs: first.startMs,
+        firstStartMs: first.firstStartMs,
+        endMs: first.endMs,
+        place: first.place,
+        cancelled: false,
+        creator: first.creator,
+        repeat: makeRepeat(RepeatEvery.week),
+      ),
+    ];
+    return fake;
+  }
+
+  testWidgets('a repeating event is answered for every time, or just the one showing', (tester) async {
+    final fake = weekly();
+    final e = fake.serverEventsValue.first;
+    await _events(tester, client: fake);
+    await tester.tap(_inCard(e.title, find.text('Going')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('answer-once')));
+    await _settle(tester);
+    expect(fake.eventAnswersOnce, [(e.id, Going.going, e.startMs)]);
+
+    await tester.tap(_inCard(e.title, find.text('Interested')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('answer-every-time')));
+    await _settle(tester);
+    expect(fake.eventAnswers.last, (e.id, Going.interested));
+    expect(fake.eventAnswersOnce, hasLength(1), reason: 'for every time');
+  });
+
+  testWidgets('one time of a repeating event can be moved', (tester) async {
+    final fake = weekly();
+    final e = fake.serverEventsValue.first;
+    await _events(tester, client: fake);
+    await tester.tap(find.byTooltip('More').first);
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('move-event-time')));
+    await _settle(tester);
+    // The day it's on, then an hour later.
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    final at = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+    final dial = find.byType(TimePickerDialog);
+    expect(dial, findsOneWidget);
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await _settle(tester);
+    final later = (at.hour + 1) % 24;
+    final hour = later % 12 == 0 ? 12 : later % 12;
+    await tester.enterText(find.descendant(of: dial, matching: find.byType(TextField)).first, '$hour');
+    if (later >= 12 != at.hour >= 12) {
+      await tester.tap(find.text(later >= 12 ? 'PM' : 'AM'));
+    }
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    final (id, from, to) = fake.movedEventTimes.single;
+    expect((id, from), (e.id, e.startMs));
+    expect(DateTime.fromMillisecondsSinceEpoch(to.toInt()).hour, later);
+  });
+
   testWidgets('a server\'s events can be subscribed to in a calendar app, the link renewed or stopped', (tester) async {
     final client = await _events(tester);
     await tester.tap(find.byKey(const ValueKey('calendar-feed')));

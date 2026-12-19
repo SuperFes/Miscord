@@ -914,6 +914,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// kept in the account, so every device agrees.
   Future<void> moveServer({required String serverId, String? before});
 
+  /// Moves one time of a repeating event, the one starting at
+  /// `start_ms`, to `to_ms`; to where the rule puts it, it's back.
+  Future<void> moveServerEventTime({
+    required String serverId,
+    required String id,
+    required BigInt startMs,
+    required BigInt toMs,
+  });
+
   /// The servers we share with someone, for their profile.
   Future<List<MutualServer>> mutualServers({required String userId});
 
@@ -1177,11 +1186,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `room_id`'s version, and its upgrades either way.
   Future<RoomUpgrade> roomUpgrade({required String roomId});
 
-  /// Says we're going, interested, or neither.
+  /// Says we're going, interested, or neither; with `at_ms`, to the time
+  /// of a repeating event starting then only.
   Future<void> rsvpServerEvent({
     required String serverId,
     required String id,
     Going? going,
+    BigInt? atMs,
   });
 
   /// Whether `a` and `b` are linked.
@@ -1314,10 +1325,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// server it's in or invited to; none when it offers none.
   Future<List<ServerBot>> serverBots({required String serverId});
 
-  /// Who's going and who's interested.
+  /// Who's going and who's interested; with `at_ms`, to the time of a
+  /// repeating event starting then (their answer to every time, unless
+  /// they gave one for it).
   Future<List<EventRsvp>> serverEventRsvps({
     required String serverId,
     required String id,
+    BigInt? atMs,
   });
 
   /// When `event` starts from `from_ms` until before `until_ms`: its one

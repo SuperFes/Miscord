@@ -2958,22 +2958,38 @@ impl Session {
         crate::server_events::skip(&self.joined_room(server_id)?, id, start_ms).await
     }
 
-    /// Who's going to one of a server's events, and who's interested.
+    /// Moves one time of a repeating event, the one starting at
+    /// `start_ms`, to `to_ms`.
+    pub async fn move_server_event_time(&self, server_id: &str, id: &str, start_ms: u64, to_ms: u64) -> Result<()> {
+        crate::server_events::move_time(&self.joined_room(server_id)?, id, start_ms, to_ms).await
+    }
+
+    /// Who's going to one of a server's events, and who's interested; with
+    /// `at_ms`, to the time of a repeating one starting then.
     pub async fn server_event_rsvps(
         &self,
         server_id: &str,
         id: &str,
+        at_ms: Option<u64>,
     ) -> Result<std::collections::BTreeMap<String, crate::server_events::Going>> {
         let server = self.joined_room(server_id)?;
         let event = crate::server_events::get(&server, id).await?;
-        crate::server_events::rsvps(&server, &event).await
+        crate::server_events::rsvps(&server, &event, at_ms).await
     }
 
-    /// Says we're going to one of a server's events, interested, or neither.
-    pub async fn rsvp_server_event(&self, server_id: &str, id: &str, going: Option<crate::server_events::Going>) -> Result<()> {
+    /// Says we're going to one of a server's events, interested, or
+    /// neither; with `at_ms`, to the time of a repeating one starting then
+    /// only.
+    pub async fn rsvp_server_event(
+        &self,
+        server_id: &str,
+        id: &str,
+        going: Option<crate::server_events::Going>,
+        at_ms: Option<u64>,
+    ) -> Result<()> {
         let server = self.joined_room(server_id)?;
         let event = crate::server_events::get(&server, id).await?;
-        crate::server_events::rsvp(&server, &event, going).await
+        crate::server_events::rsvp(&server, &event, going, at_ms).await
     }
 
     /// A server's roles, fresh from the homeserver, and whether we may

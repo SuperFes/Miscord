@@ -2995,14 +2995,14 @@ async fn server_events_are_made_answered_and_cancelled() {
     let (_, guest_can) = guest.server_events(&server_id, false).await.unwrap();
     assert!(!guest_can);
     assert!(guest.save_server_event(&server_id, None, &draft, None).await.is_err());
-    guest.rsvp_server_event(&server_id, &id, Some(Going::Interested)).await.unwrap();
-    guest.rsvp_server_event(&server_id, &id, Some(Going::Going)).await.unwrap();
-    session.rsvp_server_event(&server_id, &id, Some(Going::Interested)).await.unwrap();
-    let rsvps = session.server_event_rsvps(&server_id, &id).await.unwrap();
+    guest.rsvp_server_event(&server_id, &id, Some(Going::Interested), None).await.unwrap();
+    guest.rsvp_server_event(&server_id, &id, Some(Going::Going), None).await.unwrap();
+    session.rsvp_server_event(&server_id, &id, Some(Going::Interested), None).await.unwrap();
+    let rsvps = session.server_event_rsvps(&server_id, &id, None).await.unwrap();
     assert_eq!(rsvps.get(&guest_id), Some(&Going::Going), "their latest word");
     assert_eq!(rsvps.len(), 2);
-    guest.rsvp_server_event(&server_id, &id, None).await.unwrap();
-    assert_eq!(session.server_event_rsvps(&server_id, &id).await.unwrap().get(&guest_id), None);
+    guest.rsvp_server_event(&server_id, &id, None, None).await.unwrap();
+    assert_eq!(session.server_event_rsvps(&server_id, &id, None).await.unwrap().get(&guest_id), None);
 
     // A role that may manage events lets them.
     let hosts = session.save_role(&server_id, None, "Hosts", None, Permissions::everyone_default(), true).await.unwrap();
@@ -3021,6 +3021,35 @@ async fn server_events_are_made_answered_and_cancelled() {
     assert_eq!(events.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), [theirs.as_str()]);
     let (all, _) = session.server_events(&server_id, true).await.unwrap();
     assert!(all.iter().any(|e| e.id == id && e.cancelled));
+
+    // A weekly one: its next time moved a day on, and answered for alone.
+    use miscord_core::server_events::{Every, Repeat};
+    let weekly = EventDraft {
+        title: "Raid".into(),
+        start_ms,
+        end_ms: Some(start_ms + 3_600_000),
+        repeat: Some(Repeat::new(Every::Week, 1)),
+        ..Default::default()
+    };
+    let raid = session.save_server_event(&server_id, None, &weekly, None).await.unwrap();
+    let day = 86_400_000;
+    session.move_server_event_time(&server_id, &raid, start_ms, start_ms + day).await.unwrap();
+    let (events, _) = session.server_events(&server_id, false).await.unwrap();
+    let moved = events.iter().find(|e| e.id == raid).unwrap();
+    assert_eq!(moved.start_ms / 1000, (start_ms + day) / 1000, "on at its new time");
+    assert_eq!(moved.repeat.as_ref().unwrap().moved.len(), 1);
+    guest.rsvp_server_event(&server_id, &raid, Some(Going::Going), None).await.unwrap();
+    guest.rsvp_server_event(&server_id, &raid, None, Some(moved.start_ms)).await.unwrap();
+    let then = session.server_event_rsvps(&server_id, &raid, Some(moved.start_ms)).await.unwrap();
+    assert_eq!(then.get(&guest_id), None, "not that time");
+    let later = session.server_event_rsvps(&server_id, &raid, Some(start_ms + 7 * day)).await.unwrap();
+    assert_eq!(later.get(&guest_id), Some(&Going::Going), "the rest");
+    // Moved back, the override goes.
+    session.move_server_event_time(&server_id, &raid, moved.start_ms, start_ms).await.unwrap();
+    let (events, _) = session.server_events(&server_id, false).await.unwrap();
+    let back = events.iter().find(|e| e.id == raid).unwrap();
+    assert_eq!(back.start_ms / 1000, start_ms / 1000);
+    assert!(back.repeat.as_ref().unwrap().moved.is_empty());
 }
 
 /// In rooms from before version 12 a creator's power is what the power

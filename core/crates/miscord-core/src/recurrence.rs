@@ -96,6 +96,9 @@ pub struct Repeat {
     pub count: Option<u32>,
     /// The times (their start, in milliseconds) it's not on.
     pub skipped: Vec<u64>,
+    /// Times moved: from when it would have started to when it does
+    /// (JSCalendar's override with a `start`).
+    pub moved: Vec<(u64, u64)>,
 }
 
 impl Repeat {
@@ -109,6 +112,7 @@ impl Repeat {
             until_ms: None,
             count: None,
             skipped: Vec::new(),
+            moved: Vec::new(),
         }
     }
 
@@ -184,14 +188,17 @@ impl Repeat {
             .and_then(|u| u.to_zoned_datetime(tz.clone()).ok())
             .map(|u| millis(&u));
         if let Some(overrides) = content["recurrenceOverrides"].as_object() {
+            let zoned = |at: &str| DateTime::from_str(at).ok().and_then(|at| at.to_zoned_datetime(tz.clone()).ok());
             for (at, patch) in overrides {
-                if patch["excluded"] == true
-                    && let Some(at) = DateTime::from_str(at).ok().and_then(|at| at.to_zoned_datetime(tz.clone()).ok())
-                {
+                let Some(at) = zoned(at) else { continue };
+                if patch["excluded"] == true {
                     repeat.skipped.push(millis(&at));
+                } else if let Some(to) = patch["start"].as_str().and_then(zoned) {
+                    repeat.moved.push((millis(&at), millis(&to)));
                 }
             }
             repeat.skipped.sort_unstable();
+            repeat.moved.sort_unstable();
         }
         Some(repeat)
     }
@@ -234,8 +241,13 @@ impl Repeat {
         if let Some(until) = self.until_ms.and_then(local) {
             rule["until"] = until.into();
         }
-        let overrides: Map<String, Value> =
+        let mut overrides: Map<String, Value> =
             self.skipped.iter().filter_map(|&ms| local(ms)).map(|at| (at, json!({ "excluded": true }))).collect();
+        for &(from, to) in &self.moved {
+            if let (Some(from), Some(to)) = (local(from), local(to)) {
+                overrides.entry(from).or_insert_with(|| json!({ "start": to }));
+            }
+        }
         (rule, (!overrides.is_empty()).then_some(Value::Object(overrides)))
     }
 
@@ -243,11 +255,31 @@ impl Repeat {
     /// `length_ms`; the last once they're over.
     pub fn next(&self, first: &ZonedDateTime, length_ms: u64, now_ms: u64) -> ZonedDateTime {
         let mut found = first.clone();
+        let mut ahead = false;
         self.walk(first, now_ms.saturating_sub(length_ms), |at| {
             found = at.clone();
-            millis(at) + length_ms <= now_ms
+            ahead = millis(at) + length_ms > now_ms;
+            !ahead
         });
-        found
+        // A time moved to before it, or to when nothing else is left.
+        let moved = self.moved.iter().map(|&(_, to)| to).filter(|&to| to + length_ms > now_ms).min();
+        match moved {
+            Some(to) if !ahead || to < millis(&found) => {
+                jiff::Timestamp::from_millisecond(to as i64).map_or(found, |t| t.to_zoned_datetime(first.time_zone().clone()))
+            }
+            _ => found,
+        }
+    }
+
+    /// When the time that would have started at `from_ms` does.
+    pub fn moved_to(&self, from_ms: u64) -> Option<u64> {
+        self.moved.iter().find(|(from, _)| *from == from_ms).map(|(_, to)| *to)
+    }
+
+    /// When the time starting at `start_ms` would have started, before any
+    /// move: what it's known by.
+    pub fn original(&self, start_ms: u64) -> u64 {
+        self.moved.iter().find(|(_, to)| *to == start_ms).map_or(start_ms, |(from, _)| *from)
     }
 
     /// When it starts from `from_ms` until before `until_ms`, a thousand at
@@ -264,6 +296,10 @@ impl Repeat {
             }
             out.len() < 1000
         });
+        out.extend(self.moved.iter().map(|&(_, to)| to).filter(|to| (from_ms..until_ms).contains(to)));
+        out.sort_unstable();
+        out.dedup();
+        out.truncate(1000);
         out
     }
 
@@ -282,7 +318,7 @@ impl Repeat {
         let mut seen = 0u32;
         if skip == 0 {
             seen = 1;
-            if !self.skipped.contains(&first_ms) && !visit(first) {
+            if !self.is_out(first_ms) && !visit(first) {
                 return;
             }
         }
@@ -309,7 +345,7 @@ impl Repeat {
                     return;
                 }
                 seen += 1;
-                if self.skipped.contains(&ms) {
+                if self.is_out(ms) {
                     continue;
                 }
                 if !visit(&at) {
@@ -317,6 +353,12 @@ impl Repeat {
                 }
             }
         }
+    }
+
+    /// Whether the time starting at `ms` isn't where the rule puts it:
+    /// skipped, or moved.
+    fn is_out(&self, ms: u64) -> bool {
+        self.skipped.contains(&ms) || self.moved.iter().any(|(from, _)| *from == ms)
     }
 
     /// The days it's on in the `period`th day, week, month or year after
@@ -691,6 +733,36 @@ mod tests {
         assert_eq!(repeat.skipped, [ms("2026-12-13T19:00")]);
         // The skipped one still counts towards the three.
         assert_eq!(repeat.starts(&at("2026-12-06T19:00:00"), 0, ms("2028-01-01T00:00")), [ms("2026-12-06T19:00"), ms("2026-12-20T19:00")]);
+    }
+
+    #[test]
+    fn a_time_moved_is_on_at_its_new_time() {
+        let content = json!({
+            "recurrenceRules": [{ "frequency": "weekly" }],
+            "recurrenceOverrides": {
+                "2026-12-13T19:00:00": { "start": "2026-12-14T20:30:00" },
+                "2026-12-20T19:00:00": { "excluded": true }
+            },
+        });
+        let repeat = Repeat::of(&content, &tz()).unwrap();
+        assert_eq!(repeat.moved, [(ms("2026-12-13T19:00"), ms("2026-12-14T20:30"))]);
+        let first = at("2026-12-06T19:00:00");
+        assert_eq!(
+            repeat.starts(&first, 0, ms("2026-12-28T00:00")),
+            [ms("2026-12-06T19:00"), ms("2026-12-14T20:30"), ms("2026-12-27T19:00")]
+        );
+        // From a window it was moved into, and not from one it left.
+        assert_eq!(repeat.starts(&first, ms("2026-12-14T00:00"), ms("2026-12-15T00:00")), [ms("2026-12-14T20:30")]);
+        assert!(repeat.starts(&first, ms("2026-12-13T00:00"), ms("2026-12-14T00:00")).is_empty());
+        // Next: the moved one, while it's to come; then the next after it.
+        let hour = 3_600_000;
+        assert_eq!(millis(&repeat.next(&first, hour, ms("2026-12-10T12:00"))), ms("2026-12-14T20:30"));
+        assert_eq!(millis(&repeat.next(&first, hour, ms("2026-12-15T12:00"))), ms("2026-12-27T19:00"));
+        assert_eq!(repeat.original(ms("2026-12-14T20:30")), ms("2026-12-13T19:00"));
+        assert_eq!(repeat.moved_to(ms("2026-12-13T19:00")), Some(ms("2026-12-14T20:30")));
+        // Kept when it goes out again.
+        let (_, overrides) = repeat.to_jscalendar(&tz());
+        assert_eq!(overrides.unwrap(), content["recurrenceOverrides"]);
     }
 
     #[test]

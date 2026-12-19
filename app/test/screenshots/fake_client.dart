@@ -2417,15 +2417,19 @@ class FakeClient implements MiscordClient {
   };
 
   @override
-  Future<List<EventRsvp>> serverEventRsvps({required String serverId, required String id}) async =>
+  Future<List<EventRsvp>> serverEventRsvps({required String serverId, required String id, BigInt? atMs}) async =>
       rsvpsValue[id] ?? const [];
 
   /// RSVPs sent, by event.
   final eventAnswers = <(String, Going?)>[];
 
+  /// Those to one time of a repeating event, with when it starts.
+  final eventAnswersOnce = <(String, Going?, BigInt)>[];
+
   @override
-  Future<void> rsvpServerEvent({required String serverId, required String id, Going? going}) async {
+  Future<void> rsvpServerEvent({required String serverId, required String id, Going? going, BigInt? atMs}) async {
     eventAnswers.add((id, going));
+    if (atMs != null) eventAnswersOnce.add((id, going, atMs));
     final me = userId() ?? '';
     rsvpsValue[id] = [
       ...?rsvpsValue[id]?.where((r) => r.userId != me),
@@ -2481,6 +2485,17 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> skipServerEventTime({required String serverId, required String id, required BigInt startMs}) async =>
       skippedEventTimes.add((id, startMs));
+
+  /// Times of repeating events moved: which, from, to.
+  final movedEventTimes = <(String, BigInt, BigInt)>[];
+
+  @override
+  Future<void> moveServerEventTime({
+    required String serverId,
+    required String id,
+    required BigInt startMs,
+    required BigInt toMs,
+  }) async => movedEventTimes.add((id, startMs, toMs));
 
   /// When an event starts, as far as the fixtures go: every so many days,
   /// weeks (on its weekdays), months (on its day) or years. The real

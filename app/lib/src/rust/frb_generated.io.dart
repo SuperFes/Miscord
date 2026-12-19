@@ -1351,6 +1351,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageRef> dco_decode_list_message_ref(dynamic raw);
 
   @protected
+  List<MovedTime> dco_decode_list_moved_time(dynamic raw);
+
+  @protected
   List<MutualServer> dco_decode_list_mutual_server(dynamic raw);
 
   @protected
@@ -1567,6 +1570,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicLevel dco_decode_mic_level(dynamic raw);
+
+  @protected
+  MovedTime dco_decode_moved_time(dynamic raw);
 
   @protected
   MutualServer dco_decode_mutual_server(dynamic raw);
@@ -3600,6 +3606,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageRef> sse_decode_list_message_ref(SseDeserializer deserializer);
 
   @protected
+  List<MovedTime> sse_decode_list_moved_time(SseDeserializer deserializer);
+
+  @protected
   List<MutualServer> sse_decode_list_mutual_server(
     SseDeserializer deserializer,
   );
@@ -3854,6 +3863,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicLevel sse_decode_mic_level(SseDeserializer deserializer);
+
+  @protected
+  MovedTime sse_decode_moved_time(SseDeserializer deserializer);
 
   @protected
   MutualServer sse_decode_mutual_server(SseDeserializer deserializer);
@@ -6372,6 +6384,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_moved_time(
+    List<MovedTime> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_mutual_server(
     List<MutualServer> self,
     SseSerializer serializer,
@@ -6739,6 +6757,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mic_level(MicLevel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_moved_time(MovedTime self, SseSerializer serializer);
 
   @protected
   void sse_encode_mutual_server(MutualServer self, SseSerializer serializer);

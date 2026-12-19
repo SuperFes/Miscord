@@ -31,7 +31,8 @@ STATE = [
         description="Catan first.\nThen whatever.",
         recurrenceRules=[{"@type": "RecurrenceRule", "frequency": "monthly",
                           "byDay": [{"day": "sa", "nthOfPeriod": 3}], "until": "2027-06-30T23:59:59"}],
-        recurrenceOverrides={"2027-01-16T19:00:00": {"excluded": True}},
+        recurrenceOverrides={"2027-01-16T19:00:00": {"excluded": True},
+                             "2027-02-20T19:00:00": {"start": "2027-02-21T18:00:00"}},
         sequence=4,
         updated="2026-12-09T22:00:00Z",
         **{cal.MISCORD: {"channel": "!voice:example.org"}},
@@ -71,6 +72,15 @@ class ICalendar(unittest.TestCase):
         self.assertIn("LOCATION:🔊 Hacking Hangout", self.lines)
         self.assertIn("SEQUENCE:4", self.lines)
         self.assertIn("LAST-MODIFIED:20261209T220000Z", self.lines)
+
+    def test_a_moved_time_is_its_own_event_at_its_new_time(self):
+        i = self.lines.index("RECURRENCE-ID;TZID=America/Denver:20270220T190000")
+        begin = max(j for j in range(i) if self.lines[j] == "BEGIN:VEVENT")
+        moved = self.lines[begin:self.lines.index("END:VEVENT", i)]
+        self.assertIn("UID:board-games@haven.example.org", moved)
+        self.assertIn("DTSTART;TZID=America/Denver:20270221T180000", moved)
+        self.assertIn("DURATION:PT3H", moved)
+        self.assertNotIn("EXDATE;TZID=America/Denver:20270220T190000", self.lines)
 
     def test_past_events_drop_off_and_cancelled_ones_say_so(self):
         self.assertNotIn("SUMMARY:Long gone", self.lines)

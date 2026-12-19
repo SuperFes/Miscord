@@ -38,6 +38,7 @@ EventRepeat makeRepeat(
   BigInt? untilMs,
   int? count,
   List<BigInt> skipped = const [],
+  List<MovedTime> moved = const [],
 }) => EventRepeat(
   every: every,
   interval: interval < 1 ? 1 : interval,
@@ -47,6 +48,7 @@ EventRepeat makeRepeat(
   untilMs: untilMs,
   count: count,
   skipped: Uint64List.fromList(skipped),
+  moved: moved,
 );
 
 /// [r] with another end, or none.
@@ -59,6 +61,7 @@ EventRepeat repeatEnding(EventRepeat r, {BigInt? untilMs, int? count}) => EventR
   untilMs: untilMs,
   count: count,
   skipped: r.skipped,
+  moved: r.moved,
 );
 
 /// Whether [a] and [b] come round alike (their skipped times aside).

@@ -434,6 +434,51 @@ pub async fn skip(server: &Room, id: &str, start_ms: u64) -> Result<()> {
     resend(server, id, content).await
 }
 
+/// Moves the time of a repeating event that starts at `start_ms` (where
+/// it's on now, moved before or not) to `to_ms`, as an override of the
+/// stored event's; back where the rule puts it, the override goes.
+pub async fn move_time(server: &Room, id: &str, start_ms: u64, to_ms: u64) -> Result<()> {
+    let mut content = stored(server, id).await?;
+    if content["recurrenceRules"].as_array().is_none_or(Vec::is_empty) {
+        return Err(Error::Invalid("that event doesn't repeat".into()));
+    }
+    let tz = content["timeZone"].as_str().and_then(|n| TimeZone::get(n).ok()).unwrap_or_else(TimeZone::system);
+    let from = Repeat::of(&content, &tz).map_or(start_ms, |r| r.original(start_ms));
+    let local = |ms: u64| -> Result<String> {
+        Ok(timestamp(ms)?.to_zoned_datetime(tz.clone()).datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string())
+    };
+    let (at, to) = (local(from)?, local(to_ms)?);
+    let obj = content.as_object_mut().ok_or_else(gone)?;
+    let overrides = obj.entry("recurrenceOverrides").or_insert_with(|| json!({}));
+    if !overrides.is_object() {
+        *overrides = json!({});
+    }
+    let overrides = overrides.as_object_mut().ok_or_else(gone)?;
+    // Back where the rule puts it, to the second as it's kept.
+    if at == to {
+        overrides.remove(&at);
+    } else {
+        // Anything else said of that time stays.
+        let patch = overrides.entry(at).or_insert_with(|| json!({}));
+        if !patch.is_object() || patch["excluded"] == true {
+            *patch = json!({});
+        }
+        patch["start"] = to.into();
+    }
+    if overrides.is_empty() {
+        obj.remove("recurrenceOverrides");
+    }
+    resend(server, id, content).await
+}
+
+/// The key a time of `event` is known by in JSCalendar: when it would
+/// have started, in the event's zone, as `2026-12-24T20:00:00`.
+pub fn recurrence_id(event: &ServerEvent, start_ms: u64) -> Result<String> {
+    let tz = event.time_zone.as_deref().and_then(|n| TimeZone::get(n).ok()).unwrap_or_else(TimeZone::system);
+    let from = event.repeat.as_ref().map_or(start_ms, |r| r.original(start_ms));
+    Ok(timestamp(from)?.to_zoned_datetime(tz).datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string())
+}
+
 /// When `event` starts from `from_ms` until before `until_ms`: its one
 /// time, or its repeats'.
 pub fn starts(event: &ServerEvent, from_ms: u64, until_ms: u64) -> Vec<u64> {
@@ -471,37 +516,77 @@ async fn resend(server: &Room, id: &str, mut content: Value) -> Result<()> {
     Ok(())
 }
 
-/// Says we're going, interested, or neither (`None`).
-pub async fn rsvp(server: &Room, event: &ServerEvent, going: Option<Going>) -> Result<()> {
+/// The patch path for `user`'s answer: to the whole event, or with
+/// `time` (a [`recurrence_id`]) to that time only, inside its override,
+/// whose keys are paths themselves (so their `/` is `~1`).
+fn status_path(user: &str, time: Option<&str>) -> String {
+    match time {
+        None => format!("participants/{user}/participationStatus"),
+        Some(time) => format!("recurrenceOverrides/{time}/participants~1{user}~1participationStatus"),
+    }
+}
+
+/// Says we're going, interested, or neither (`None`): to every time, or
+/// with `at_ms` to the time of a repeating event starting then.
+pub async fn rsvp(server: &Room, event: &ServerEvent, going: Option<Going>, at_ms: Option<u64>) -> Result<()> {
     let me = server.own_user_id().to_string();
     let status = going.map_or("declined", Going::status);
+    let time = match at_ms {
+        Some(at) if event.repeat.is_some() => Some(recurrence_id(event, at)?),
+        _ => None,
+    };
     let content = json!({
         "m.relates_to": { "rel_type": SERVER_EVENT_PATCH_TYPE, "event_id": event.event_id },
         "sequence": event.sequence,
-        SERVER_EVENT_PATCH_TYPE: { format!("participants/{me}/participationStatus"): status },
+        SERVER_EVENT_PATCH_TYPE: { status_path(&me, time.as_deref()): status },
     });
     server.send_raw(SERVER_EVENT_PATCH_TYPE, content).await?;
     Ok(())
 }
 
-/// The status a patch sets for its sender, if it sets one: only their own
-/// counts, as MSC4569 has it.
-fn patch_status(content: &Value, sender: &str) -> Option<String> {
+/// The status a patch sets for its sender, to the whole event or to
+/// `time`, if it sets one: only their own counts, as MSC4569 has it.
+fn patch_status(content: &Value, sender: &str, time: Option<&str>) -> Option<String> {
     let patch = content[SERVER_EVENT_PATCH_TYPE].as_object()?;
-    patch
-        .get(&format!("participants/{sender}/participationStatus"))
-        .and_then(Value::as_str)
-        .map(str::to_owned)
+    patch.get(&status_path(sender, time)).and_then(Value::as_str).map(str::to_owned)
 }
 
-/// Who's going and who's interested, by their latest word.
-pub async fn rsvps(server: &Room, event: &ServerEvent) -> Result<BTreeMap<String, Going>> {
+/// Each answer by its latest word: to the whole event, and to `time` if
+/// given, which wins for that time.
+fn standing(events: &[Value], time: Option<&str>) -> BTreeMap<String, Going> {
+    type Latest = BTreeMap<String, (u64, String)>;
+    let keep = |map: &mut Latest, sender: &str, ts: u64, status: Option<String>| {
+        if let Some(status) = status
+            && map.get(sender).is_none_or(|(at, _)| *at < ts)
+        {
+            map.insert(sender.to_owned(), (ts, status));
+        }
+    };
+    let (mut whole, mut once) = (Latest::new(), Latest::new());
+    for json in events {
+        let (Some(sender), Some(ts)) = (json["sender"].as_str(), json["origin_server_ts"].as_u64()) else { continue };
+        keep(&mut whole, sender, ts, patch_status(&json["content"], sender, None));
+        if time.is_some() {
+            keep(&mut once, sender, ts, patch_status(&json["content"], sender, time));
+        }
+    }
+    whole.extend(once);
+    whole.into_iter().filter_map(|(user, (_, status))| Some((user, Going::from_status(&status)?))).collect()
+}
+
+/// Who's going and who's interested, by their latest word; with `at_ms`,
+/// to the time of a repeating event starting then.
+pub async fn rsvps(server: &Room, event: &ServerEvent, at_ms: Option<u64>) -> Result<BTreeMap<String, Going>> {
     use matrix_sdk::room::{IncludeRelations, RelationsOptions};
     use matrix_sdk::ruma::UInt;
     use matrix_sdk::ruma::events::relation::RelationType;
 
+    let time = match at_ms {
+        Some(at) if event.repeat.is_some() => Some(recurrence_id(event, at)?),
+        _ => None,
+    };
     let target = OwnedEventId::try_from(event.event_id.as_str())?;
-    let mut latest: BTreeMap<String, (u64, String)> = BTreeMap::new();
+    let mut events = Vec::new();
     let mut from = None;
     // A thousand answers at most.
     for _ in 0..10 {
@@ -512,21 +597,13 @@ pub async fn rsvps(server: &Room, event: &ServerEvent) -> Result<BTreeMap<String
             ..Default::default()
         };
         let page = server.relations(target.clone(), options).await?;
-        for e in &page.chunk {
-            let Ok(json) = serde_json::from_str::<Value>(e.raw().json().get()) else { continue };
-            let (Some(sender), Some(ts)) = (json["sender"].as_str(), json["origin_server_ts"].as_u64()) else { continue };
-            if let Some(status) = patch_status(&json["content"], sender)
-                && latest.get(sender).is_none_or(|(at, _)| *at < ts)
-            {
-                latest.insert(sender.to_owned(), (ts, status));
-            }
-        }
+        events.extend(page.chunk.iter().filter_map(|e| serde_json::from_str::<Value>(e.raw().json().get()).ok()));
         match page.next_batch_token {
             Some(token) => from = Some(token),
             None => break,
         }
     }
-    Ok(latest.into_iter().filter_map(|(user, (_, status))| Some((user, Going::from_status(&status)?))).collect())
+    Ok(standing(&events, time.as_deref()))
 }
 
 /// The space an event's announcement points at, and the event: for showing
@@ -700,9 +777,34 @@ mod tests {
             "participants/@a:x/participationStatus": "accepted",
             "participants/@b:x/participationStatus": "declined",
         }});
-        assert_eq!(patch_status(&content, "@a:x").as_deref(), Some("accepted"));
-        assert_eq!(patch_status(&content, "@c:x"), None);
+        assert_eq!(patch_status(&content, "@a:x", None).as_deref(), Some("accepted"));
+        assert_eq!(patch_status(&content, "@c:x", None), None);
         assert_eq!(duration(0), "PT0S");
         assert_eq!(duration(3600), "PT1H");
+    }
+
+    #[test]
+    fn an_answer_for_one_time_wins_for_that_time_only() {
+        let patch = |sender: &str, ts: u64, path: String, status: &str| {
+            json!({ "sender": sender, "origin_server_ts": ts, "content": { SERVER_EVENT_PATCH_TYPE: { path: status } } })
+        };
+        let time = "2026-12-24T20:00:00";
+        let events = [
+            patch("@a:x", 1, status_path("@a:x", None), "accepted"),
+            patch("@a:x", 2, status_path("@a:x", Some(time)), "declined"),
+            patch("@b:x", 3, status_path("@b:x", Some(time)), "tentative"),
+            // Someone else's answer for @c counts for nothing.
+            patch("@b:x", 4, status_path("@c:x", None), "accepted"),
+        ];
+        assert_eq!(
+            status_path("@a:x", Some(time)),
+            "recurrenceOverrides/2026-12-24T20:00:00/participants~1@a:x~1participationStatus"
+        );
+        let every = standing(&events, None);
+        assert_eq!(every.into_iter().collect::<Vec<_>>(), [("@a:x".to_owned(), Going::Going)]);
+        let then = standing(&events, Some(time));
+        assert_eq!(then.into_iter().collect::<Vec<_>>(), [("@b:x".to_owned(), Going::Interested)], "@a isn't going then");
+        let other = standing(&events, Some("2026-12-31T20:00:00"));
+        assert_eq!(other.into_iter().collect::<Vec<_>>(), [("@a:x".to_owned(), Going::Going)]);
     }
 }
