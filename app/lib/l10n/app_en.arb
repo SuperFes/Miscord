@@ -14026,6 +14026,8 @@
   "@onlyPhotosYouPicked": {"description": "In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone."},
   "pickMore": "Pick more",
   "@pickMore": {"description": "In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone."},
+  "closeSettings": "Close settings",
+  "@closeSettings": {"description": "In lib/src/widgets/close_settings.dart, an X on a page opened from Settings that closes Settings altogether."},
   "noPhotosYet": "No photos or videos",
   "@noPhotosYet": {"description": "In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone."},
   "coreBotTwoHaveIt": "Two bots have that command: add @ and which, as /name@bot.",

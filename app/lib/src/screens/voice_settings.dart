@@ -9,6 +9,7 @@ import '../widgets/fit_segments.dart';
 import '../rust/api/camera.dart' show CameraDevice;
 import '../widgets/camera_background_picker.dart';
 import '../theme.dart';
+import '../widgets/close_settings.dart';
 import '../soundboard.dart';
 import '../voice.dart';
 import '../widgets/call_video.dart';
@@ -164,7 +165,12 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
     final prefs = widget.voice.prefs;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.voiceVideo)),
+      appBar: AppBar(
+        backgroundColor: c.sidebar,
+        foregroundColor: c.text,
+        title: Text(context.l.voiceVideo),
+        actions: const [CloseSettingsButton()],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

@@ -10644,6 +10644,9 @@ class LEn extends L {
   String get pickMore => 'Pick more';
 
   @override
+  String get closeSettings => 'Close settings';
+
+  @override
   String get noPhotosYet => 'No photos or videos';
 
   @override

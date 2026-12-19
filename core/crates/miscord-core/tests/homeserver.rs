@@ -6105,6 +6105,106 @@ async fn verifying_someone_through_a_dm() {
     assert!(b.resume_verification(&alice_id, &flow).await.unwrap().is_none(), "over: nothing to pick up");
 }
 
+/// Two people with cross-signing and a DM, each knowing the other's
+/// identity: ready to verify.
+async fn two_in_a_dm(hs: &str, first: &str, second: &str) -> (Arc<Session>, Arc<Session>, String, String) {
+    use futures_util::StreamExt;
+    let alice = register(hs, first).await;
+    let bob = register(hs, second).await;
+    let bob_id = bob.user_id().unwrap().to_string();
+    let alice_id = alice.user_id().unwrap().to_string();
+    let a = start(hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(s.security());
+            while let Some(state) = security.next().await {
+                if state.verified {
+                    break;
+                }
+            }
+        })
+        .await
+        .expect("cross-signing set up");
+    }
+    let dm = a.start_dm(std::slice::from_ref(&bob_id)).await.unwrap();
+    wait_for(&b, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    b.accept_invite(&dm).await.unwrap();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    wait_for(&b, "the DM, for bob", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    for (s, other) in [(&a, &bob_id), (&b, &alice_id)] {
+        tokio::time::timeout(WAIT, async {
+            while s.user_verified(other).await.unwrap().is_none() {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        })
+        .await
+        .expect("identities known");
+    }
+    (a, b, alice_id, bob_id)
+}
+
+/// Both compare the same emoji, confirm, and are done.
+async fn compare_and_finish(
+    ours: &miscord_core::verification::Verification,
+    theirs: &miscord_core::verification::Verification,
+) {
+    use miscord_core::verification::Step;
+    let emoji = |v: &miscord_core::verification::Verification| {
+        let mut steps = v.steps();
+        async move {
+            match tokio::time::timeout(WAIT, steps.wait_for(|s| matches!(s, Step::Emojis(_))))
+                .await
+                .expect("emoji to compare")
+                .unwrap()
+                .clone()
+            {
+                Step::Emojis(e) => e,
+                _ => unreachable!(),
+            }
+        }
+    };
+    let (mine, others) = tokio::join!(emoji(ours), emoji(theirs));
+    assert_eq!(mine, others);
+    ours.confirm().await.unwrap();
+    theirs.confirm().await.unwrap();
+    for v in [ours, theirs] {
+        tokio::time::timeout(WAIT, v.steps().wait_for(|s| *s == Step::Done)).await.expect("done").unwrap();
+    }
+}
+
+/// Asking someone who already asked us takes theirs up, accepted, rather
+/// than a second request that would cancel both.
+#[tokio::test(flavor = "multi_thread")]
+async fn asking_someone_who_asked_takes_theirs_up() {
+    let hs = homeserver_or_skip!();
+    let (a, b, alice_id, bob_id) = two_in_a_dm(&hs, "askedfirst", "askedback").await;
+    let mut asked = a.verification_requests();
+    let theirs = b.verify_user(&alice_id).await.unwrap();
+    tokio::time::timeout(WAIT, asked.wait_for(Option::is_some)).await.expect("alice is asked").unwrap();
+    let ours = a.verify_user(&bob_id).await.unwrap();
+    assert_eq!(ours.flow_id(), theirs.flow_id(), "the same request");
+    compare_and_finish(&ours, &theirs).await;
+}
+
+/// Both asking at once, before either sees the other's: the two requests
+/// cancel each other, then one side asks again and the other takes it up
+/// by itself, each in the verification it started.
+#[tokio::test(flavor = "multi_thread")]
+async fn both_asking_at_once_still_verifies() {
+    use miscord_core::verification::Step;
+    let hs = homeserver_or_skip!();
+    let (a, b, alice_id, bob_id) = two_in_a_dm(&hs, "crossone", "crosstwo").await;
+    let (ours, theirs) = tokio::join!(a.verify_user(&bob_id), b.verify_user(&alice_id));
+    let (ours, theirs) = (ours.unwrap(), theirs.unwrap());
+    assert_ne!(ours.flow_id(), theirs.flow_id(), "two requests crossed");
+    compare_and_finish(&ours, &theirs).await;
+    assert_eq!(ours.flow_id(), theirs.flow_id(), "going on in one request");
+    for v in [&ours, &theirs] {
+        assert_eq!(*v.steps().borrow(), Step::Done);
+    }
+}
+
 /// An account without backup sets it up, and the recovery key it's given
 /// lets a new session in, verified, with backup working there too.
 #[tokio::test(flavor = "multi_thread")]

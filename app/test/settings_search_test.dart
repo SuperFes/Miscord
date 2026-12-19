@@ -57,6 +57,39 @@ void main() {
     expect(find.text('Notifications'), findsOneWidget);
   });
 
+  testWidgets('an X on a page opened from Settings closes Settings altogether', (tester) async {
+    tester.view.physicalSize = const Size(900, 1300);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(client: FakeClient()))),
+              child: const Text('open settings'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open settings'));
+    await tester.pumpAndSettle();
+    final close = find.byKey(const ValueKey('close-settings'));
+    expect(close, findsNothing, reason: "Settings' own page has its back arrow");
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacySection), findsOneWidget);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(find.byType(PrivacySection), findsNothing);
+    expect(find.text('open settings'), findsOneWidget);
+  });
+
   test("every setting on Settings' pages can be searched for", () {
     // The titles, headings and labels on the pages, as written in them; a
     // new one is added to settingsEntries, or here if it's no setting (a

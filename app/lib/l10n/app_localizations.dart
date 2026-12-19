@@ -16985,6 +16985,12 @@ abstract class L {
   /// **'Pick more'**
   String get pickMore;
 
+  /// In lib/src/widgets/close_settings.dart, an X on a page opened from Settings that closes Settings altogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Close settings'**
+  String get closeSettings;
+
   /// In lib/src/timeline/recent_photos.dart or composer.dart, the + panel on a phone.
   ///
   /// In en, this message translates to:

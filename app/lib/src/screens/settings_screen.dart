@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n.dart';
 import '../settings_search.dart';
 import '../away.dart';
+import '../widgets/close_settings.dart';
 import '../widgets/sound_scheme_settings.dart';
 import '../widgets/away_settings.dart';
 import '../widgets/chat_apps_settings.dart';
@@ -161,8 +162,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    settingsOpenedAt(_route);
+  }
+
   @override
   void dispose() {
+    settingsClosedAt(_route);
     _search.dispose();
     super.dispose();
   }
@@ -502,7 +513,12 @@ class SettingsPage extends StatelessWidget {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(title)),
+      appBar: AppBar(
+        backgroundColor: c.sidebar,
+        foregroundColor: c.text,
+        title: Text(title),
+        actions: const [CloseSettingsButton()],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

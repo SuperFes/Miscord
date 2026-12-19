@@ -7,6 +7,7 @@ import '../clock.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/close_settings.dart';
 import '../timeline/threads.dart' show ago;
 import '../widgets/emoji_verification.dart';
 import '../widgets/link_device_dialog.dart';
@@ -226,7 +227,12 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     final inactive = others.where(isInactive).toList();
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(context.l.sessions)),
+      appBar: AppBar(
+        backgroundColor: c.sidebar,
+        foregroundColor: c.text,
+        title: Text(context.l.sessions),
+        actions: const [CloseSettingsButton()],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

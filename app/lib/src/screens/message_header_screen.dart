@@ -5,6 +5,7 @@ import '../appearance.dart';
 import '../clock.dart';
 import '../message_header.dart';
 import '../theme.dart';
+import '../widgets/close_settings.dart';
 import '../widgets/chat_preview.dart';
 import '../l10n.dart';
 
@@ -84,6 +85,7 @@ class _MessageHeaderScreenState extends State<MessageHeaderScreen> {
             title: Text(context.l.messageHeader),
             actions: [
               TextButton(onPressed: layout == standard ? null : () => save(standard), child: Text(context.l.reset)),
+              const CloseSettingsButton(),
               const SizedBox(width: 8),
             ],
           ),
