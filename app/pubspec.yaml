@@ -107,6 +107,8 @@ dev_dependencies:
 # Patched to hear replies typed into Plasma's notifications, which come as
 # a signal for the connection that showed them (vendor/flutter_local_notifications_linux/MISCORD.md).
 dependency_overrides:
+  desktop_drop:
+    path: vendor/desktop_drop
   flutter_local_notifications_linux:
     path: vendor/flutter_local_notifications_linux
 
