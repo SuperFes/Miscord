@@ -34,6 +34,7 @@ class UserPanel extends StatelessWidget {
     this.onSetStatus,
     this.presence = PresenceStatus.online,
     this.onPresence,
+    this.presenceUnshared = false,
     this.pausedUntil,
     this.onPause,
     this.serverFlair,
@@ -67,6 +68,10 @@ class UserPanel extends StatelessWidget {
   /// Our status as chosen, and choosing another.
   final PresenceStatus presence;
   final ValueChanged<PresenceStatus>? onPresence;
+
+  /// The account's server doesn't share status, so others see us offline
+  /// whatever's chosen; said at the top of the status menu.
+  final bool presenceUnshared;
 
   /// When paused notifications come back, and pausing them (or resuming,
   /// with null).
@@ -194,6 +199,26 @@ class UserPanel extends StatelessWidget {
                   ),
                   style: SubmenuButton.styleFrom(minimumSize: const Size(200, 36)),
                   menuChildren: [
+                    if (presenceUnshared)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded, size: 16, color: c.textMuted),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  context.l.serverDoesntShareStatus,
+                                  style: TextStyle(color: c.textMuted, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     for (final s in PresenceStatus.values)
                       MenuItemButton(
                         onPressed: () => onPresence(s),

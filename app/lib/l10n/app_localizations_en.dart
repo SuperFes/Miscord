@@ -8091,6 +8091,10 @@ class LEn extends L {
       'You won\'t get notifications on any device';
 
   @override
+  String get serverDoesntShareStatus =>
+      'Your server doesn\'t share status, so others see you as offline whatever you pick here';
+
+  @override
   String get youWontAppearOnlineButCan =>
       'You won\'t appear online, but can still use Miscord';
 

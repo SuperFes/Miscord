@@ -65,6 +65,30 @@ void main() {
     expect(store.of('@theo:example.org'), isNull);
   });
 
+  testWidgets("the status menu says when the server doesn't share status", (tester) async {
+    Future<void> openMenu(FakeClient client) async {
+      await _open(tester, client);
+      await tester.tap(find.byTooltip('User settings'));
+      await _settle(tester);
+      await tester.tap(find.text('Online'));
+      await _settle(tester);
+    }
+
+    final hint = find.textContaining("doesn't share status");
+    final shared = FakeClient();
+    await openMenu(shared);
+    expect(hint, findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    final unshared = FakeClient()
+      ..presence = [
+        for (final p in samplePresence())
+          UserPresence(userId: p.userId, activity: Activity.offline, currentlyActive: false),
+      ];
+    await openMenu(unshared);
+    expect(hint, findsOneWidget);
+  });
+
   testWidgets('choosing a status from the user menu', (tester) async {
     final client = FakeClient();
     await _open(tester, client);

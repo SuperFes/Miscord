@@ -3283,6 +3283,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             status: _card?.status,
                                             presence: _presence.status,
                                             onPresence: _presence.setStatus,
+                                            presenceUnshared: _presence.unshared,
                                             pausedUntil: _presence.pausedUntil,
                                             onPause: _pauseNotifications,
                                             serverFlair: switch (parseHexColor(_server?.accentColor)) {

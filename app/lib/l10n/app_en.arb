@@ -11172,6 +11172,10 @@
   "@youWontGetNotificationsOnAny": {
     "description": "In lib/src/widgets/user_panel.dart."
   },
+  "serverDoesntShareStatus": "Your server doesn't share status, so others see you as offline whatever you pick here",
+  "@serverDoesntShareStatus": {
+    "description": "In lib/src/widgets/user_panel.dart, atop the status menu when the account's homeserver has presence turned off."
+  },
   "youWontAppearOnlineButCan": "You won't appear online, but can still use Miscord",
   "@youWontAppearOnlineButCan": {
     "description": "In lib/src/widgets/user_panel.dart."

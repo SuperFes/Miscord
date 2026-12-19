@@ -1504,6 +1504,9 @@ class FakeClient implements MiscordClient {
   Future<void> trackPresence({required List<String> userIds}) async => trackedPresence.add(userIds);
 
   @override
+  Future<int> applyLinkedRoles() async => 0;
+
+  @override
   Future<PresenceStatus> presenceStatus() async => presenceStatusValue;
 
   @override

@@ -592,7 +592,7 @@ three others took their places:
       picked in Notifications with a preview, and any one sound swapped
       for a file of your own
 - [ ] **Recent photos and the camera in the "+" panel** on phones
-- [ ] **"Your server doesn't share status"** in the status menu, where
+- [x] **"Your server doesn't share status"** in the status menu, where
       the account's server has presence off
 - [ ] **Bots with commands**: `/` suggests the commands bots in the
       room offer (MSC4332)

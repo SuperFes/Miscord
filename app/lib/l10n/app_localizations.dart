@@ -13499,6 +13499,12 @@ abstract class L {
   /// **'You won\'t get notifications on any device'**
   String get youWontGetNotificationsOnAny;
 
+  /// In lib/src/widgets/user_panel.dart, atop the status menu when the account's homeserver has presence turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server doesn\'t share status, so others see you as offline whatever you pick here'**
+  String get serverDoesntShareStatus;
+
   /// In lib/src/widgets/user_panel.dart.
   ///
   /// In en, this message translates to:

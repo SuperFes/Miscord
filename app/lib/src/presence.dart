@@ -19,7 +19,7 @@ import 'l10n.dart';
 /// presence off and report everyone offline, so nothing is shown until
 /// someone, us included, turns up online ([works]).
 class PresenceStore extends ChangeNotifier {
-  PresenceStore(this.client) {
+  PresenceStore(this.client) : _me = client.userId() ?? '' {
     _sub = client.watchPresence().listen((batch) {
       for (final p in batch) {
         _heard[p.userId] = p;
@@ -30,6 +30,7 @@ class PresenceStore extends ChangeNotifier {
   }
 
   final MiscordClient client;
+  final String _me;
   late final StreamSubscription<List<UserPresence>> _sub;
   final _heard = <String, UserPresence>{};
   final _following = <Object, List<String>>{};
@@ -109,6 +110,11 @@ class PresenceStore extends ChangeNotifier {
 
   /// The server keeps presence: someone has shown up as more than offline.
   bool get works => _heard.values.any((p) => p.activity != Activity.offline);
+
+  /// The server doesn't keep presence: we said we're here, it heard us
+  /// back as offline, and nobody else shows up either. Others see us
+  /// offline whatever we choose, so the status menu says so.
+  bool get unshared => _status != PresenceStatus.invisible && !works && _heard[_me]?.activity == Activity.offline;
 
   /// What [userId]'s presence says, when it's known and worth showing.
   UserPresence? of(String userId) => works ? _heard[userId] : null;
