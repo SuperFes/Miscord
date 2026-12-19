@@ -7,7 +7,10 @@
 //! with its title in bold, so it reads the same in any app, carrying
 //! `com.miscord.forum_post: {"title", "tags": [id, …]}` for us. Replies are
 //! the thread's (`m.thread`), so other apps show a forum as a channel of
-//! threads.
+//! threads. A post with a picture is an `m.image` instead, its caption
+//! (MSC2530) the same bold title and text; `"gallery": true` in the state
+//! lays the forum out as a grid of those pictures, as Discord's media
+//! channels.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -54,6 +57,9 @@ pub struct Tag {
 pub struct Forum {
     #[serde(default)]
     pub tags: Vec<Tag>,
+    /// Shown as a grid of its posts' pictures rather than a list.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gallery: bool,
 }
 
 fn one_line(s: &str) -> String {
@@ -83,7 +89,7 @@ pub fn from_content(content: &Value) -> Option<Forum> {
         })
         .take(MAX_TAGS)
         .collect();
-    Some(Forum { tags })
+    Some(Forum { tags, gallery: object.get("gallery") == Some(&Value::Bool(true)) })
 }
 
 /// `room`'s forum as sync last brought it, or straight from the homeserver
@@ -144,7 +150,7 @@ pub fn checked(forum: &Forum) -> Result<Forum> {
             emoji: tag.emoji.clone().filter(|e| !e.trim().is_empty()),
         });
     }
-    Ok(Forum { tags })
+    Ok(Forum { tags, gallery: forum.gallery })
 }
 
 fn slug(name: &str) -> String {
@@ -221,9 +227,8 @@ pub(crate) fn escape(title: &str) -> String {
     out
 }
 
-/// A new post's message: its title in bold, then `text` (Markdown), with
-/// the title and tags for us.
-pub fn post_content(title: &str, text: &str, tags: &[String], forum: &Forum) -> Result<Value> {
+/// A post's title checked, and its tags: those the forum has, each once.
+fn post_parts(title: &str, tags: &[String], forum: &Forum) -> Result<(String, Vec<String>)> {
     let title = one_line(title);
     if title.is_empty() {
         return Err(Error::Invalid("A post needs a title.".to_owned()));
@@ -243,10 +248,22 @@ pub fn post_content(title: &str, text: &str, tags: &[String], forum: &Forum) -> 
     if picked.len() > MAX_POST_TAGS {
         return Err(Error::Invalid(format!("a post has at most {MAX_POST_TAGS} tags")));
     }
-    let markdown = match text.trim() {
-        "" => format!("**{}**", escape(&title)),
-        text => format!("**{}**\n\n{text}", escape(&title)),
-    };
+    Ok((title, picked))
+}
+
+/// A post's message as Markdown: its title in bold, then `text`.
+fn post_markdown(title: &str, text: &str) -> String {
+    match text.trim() {
+        "" => format!("**{}**", escape(title)),
+        text => format!("**{}**\n\n{text}", escape(title)),
+    }
+}
+
+/// A new post's message: its title in bold, then `text` (Markdown), with
+/// the title and tags for us.
+pub fn post_content(title: &str, text: &str, tags: &[String], forum: &Forum) -> Result<Value> {
+    let (title, picked) = post_parts(title, tags, forum)?;
+    let markdown = post_markdown(&title, text);
     let (content, mentions) = crate::compose::Draft::from(markdown.as_str()).content();
     let message = RoomMessageEventContent::new(MessageType::Text(content)).add_mentions(mentions);
     let mut value = serde_json::to_value(&message)?;
@@ -262,6 +279,80 @@ pub async fn post(room: &Room, title: &str, text: &str, tags: &[String]) -> Resu
     let content = post_content(title, text, tags, &forum)?;
     let sent = room.send_raw("m.room.message", content).await?;
     Ok(sent.response.event_id.to_string())
+}
+
+/// Posts in `room` with a picture: an `m.image` captioned with the post's
+/// title and text, encrypted where the room is. Returns the post's ID.
+pub async fn post_picture(
+    room: &Room,
+    title: &str,
+    text: &str,
+    tags: &[String],
+    data: Vec<u8>,
+    filename: String,
+) -> Result<String> {
+    use matrix_sdk::attachment::{AttachmentConfig, AttachmentInfo, BaseImageInfo};
+    use matrix_sdk::ruma::UInt;
+
+    let forum = forum(room)
+        .await
+        .ok_or_else(|| Error::Invalid("This channel isn't a forum.".to_owned()))?;
+    let (title, picked) = post_parts(title, tags, &forum)?;
+    let mime = crate::formats::mime_of(&data)
+        .filter(|m| m.type_() == mime::IMAGE)
+        .ok_or_else(|| Error::Media(format!("{filename} isn't a picture")))?;
+    let (data, filename, mime, prepared) = tokio::task::spawn_blocking(move || {
+        match crate::pictures::prepare(data.clone(), filename.clone(), mime.clone(), true) {
+            Some(mut p) => {
+                let data = std::mem::take(&mut p.data);
+                (data, p.filename.clone(), p.mime.clone(), Some(p))
+            }
+            None => (data, filename, mime, None),
+        }
+    })
+    .await
+    .map_err(|e| Error::Media(e.to_string()))?;
+    let mut info = BaseImageInfo { size: UInt::new(data.len() as u64), ..Default::default() };
+    let mut thumbnail = None;
+    if let Some(mut p) = prepared {
+        info.width = UInt::new(p.width.into());
+        info.height = UInt::new(p.height.into());
+        info.blurhash = p.blurhash.take();
+        thumbnail = p.thumbnail.take().map(crate::timeline::as_thumbnail);
+    }
+    let (caption, mentions) = crate::compose::Draft::from(post_markdown(&title, text).as_str()).content();
+    let mut extra = Map::new();
+    extra.insert(POST_FIELD.to_owned(), json!({ "title": title, "tags": picked }));
+    let config = AttachmentConfig {
+        info: Some(AttachmentInfo::Image(info)),
+        thumbnail,
+        caption: Some(caption),
+        mentions: Some(mentions),
+        extra_content: Some(extra),
+        ..Default::default()
+    };
+    let sent = room.send_attachment(filename, &mime, data, config).await?;
+    Ok(sent.event_id.to_string())
+}
+
+/// The picture a post's message carries, as a serialized media source to
+/// load: its thumbnail where it has one.
+pub fn picture_of(content: &Map<String, Value>) -> Option<String> {
+    if content.get("msgtype").and_then(Value::as_str) != Some("m.image") {
+        return None;
+    }
+    let info = content.get("info");
+    let source = match (
+        info.and_then(|i| i.get("thumbnail_file")),
+        info.and_then(|i| i.get("thumbnail_url")),
+        content.get("file"),
+        content.get("url"),
+    ) {
+        (Some(file), ..) | (_, _, Some(file), _) if file.is_object() => json!({ "file": file }),
+        (_, Some(url), ..) | (.., Some(url)) if url.is_string() => json!({ "url": url }),
+        _ => return None,
+    };
+    Some(source.to_string())
 }
 
 /// A post's title, tags and excerpt from its message `content`: ours from
@@ -302,6 +393,8 @@ pub struct ForumPost {
     pub title: String,
     pub tags: Vec<String>,
     pub excerpt: String,
+    /// Its picture, as a serialized media source, if it has one.
+    pub picture: Option<String>,
 }
 
 /// A forum's posts, most recently active first: the messages in its own
@@ -399,7 +492,9 @@ fn posts_of(items: &matrix_sdk_ui::eyeball_im::Vector<Arc<TimelineItem>>) -> Vec
                 return None;
             }
             let root = thread_event(e)?;
-            let meta = content_of(e).map(|c| meta_of(&c)).unwrap_or_else(|| PostMeta {
+            let content = content_of(e);
+            let picture = content.as_ref().and_then(picture_of);
+            let meta = content.map(|c| meta_of(&c)).unwrap_or_else(|| PostMeta {
                 title: root.body.chars().take(MAX_TITLE_CHARS).collect(),
                 ..PostMeta::default()
             });
@@ -433,6 +528,7 @@ fn posts_of(items: &matrix_sdk_ui::eyeball_im::Vector<Arc<TimelineItem>>) -> Vec
                 title: meta.title,
                 tags: meta.tags,
                 excerpt: meta.excerpt,
+                picture,
             })
         })
         .collect();
@@ -464,6 +560,7 @@ mod tests {
                     emoji: None,
                 },
             ],
+            gallery: false,
         }
     }
 
@@ -490,6 +587,36 @@ mod tests {
     }
 
     #[test]
+    fn a_gallery_forum_says_so_and_a_list_says_nothing() {
+        let gallery = from_content(&json!({ "tags": [], "gallery": true })).unwrap();
+        assert!(gallery.gallery);
+        assert_eq!(serde_json::to_value(&gallery).unwrap()["gallery"], true);
+        let list = from_content(&json!({ "tags": [] })).unwrap();
+        assert!(!list.gallery);
+        assert!(serde_json::to_value(&list).unwrap().get("gallery").is_none());
+        assert!(checked(&gallery).unwrap().gallery, "kept when its tags are saved");
+    }
+
+    #[test]
+    fn a_posts_picture_is_its_thumbnail_where_it_has_one() {
+        let map = |v: Value| v.as_object().unwrap().clone();
+        let plain = map(json!({ "msgtype": "m.image", "body": "**Cat**", "url": "mxc://a/big",
+            "info": { "thumbnail_url": "mxc://a/small" } }));
+        assert_eq!(picture_of(&plain).as_deref(), Some(r#"{"url":"mxc://a/small"}"#));
+        let whole = map(json!({ "msgtype": "m.image", "body": "**Cat**", "url": "mxc://a/big" }));
+        assert_eq!(picture_of(&whole).as_deref(), Some(r#"{"url":"mxc://a/big"}"#));
+        let encrypted = map(json!({ "msgtype": "m.image", "body": "x", "file": { "url": "mxc://a/e", "v": "v2" },
+            "info": { "thumbnail_file": { "url": "mxc://a/t", "v": "v2" } } }));
+        assert!(picture_of(&encrypted).unwrap().contains("mxc://a/t"));
+        assert_eq!(picture_of(&map(json!({ "msgtype": "m.text", "body": "**Hi**" }))), None);
+        // Its caption's title and text, as any post's.
+        let captioned = map(json!({ "msgtype": "m.image", "body": "**Cat**\n\nLook at him", "filename": "cat.png",
+            POST_FIELD: { "title": "Cat", "tags": [] } }));
+        let meta = meta_of(&captioned);
+        assert_eq!((meta.title.as_str(), meta.excerpt.as_str()), ("Cat", "Look at him"));
+    }
+
+    #[test]
     fn tags_saved_are_named_and_new_ones_given_ids_of_their_own() {
         let f = checked(&Forum {
             tags: vec![
@@ -509,6 +636,8 @@ mod tests {
                     emoji: None,
                 },
             ],
+        
+            gallery: false,
         })
         .unwrap();
         assert_eq!(
@@ -521,7 +650,8 @@ mod tests {
                     id: "x".into(),
                     name: " ".into(),
                     emoji: None
-                }]
+                }],
+                gallery: false,
             })
             .is_err()
         );
@@ -532,7 +662,7 @@ mod tests {
                 emoji: None,
             })
             .collect();
-        assert!(checked(&Forum { tags: many }).is_err());
+        assert!(checked(&Forum { tags: many, ..Default::default() }).is_err());
     }
 
     #[test]

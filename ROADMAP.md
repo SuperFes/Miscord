@@ -603,7 +603,7 @@ Picked with the user on 2026-12-19:
 - [x] **Events, finished**: moving one time of a repeating event and
       answering for that time only; a cover image; one feed of every
       server's events, or only those you're going to
-- [ ] **Forums, finished**: a gallery look for media forums; pictures in a
+- [x] **Forums, finished**: a gallery look for media forums; pictures in a
       new post; turning a channel that's there into a forum
 - [ ] **App icons**: pick Miscord's icon on the launcher (Android activity
       aliases) and the window (desktop)

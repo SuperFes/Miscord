@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,13 +38,35 @@ class _Backend implements ForumBackend {
     return r'$new';
   }
 
+  final pictured = <(String, List<int>, String)>[];
+
+  @override
+  Future<String> postPicture(
+    String roomId,
+    String title,
+    String text,
+    List<String> tags,
+    Uint8List data,
+    String filename,
+  ) async {
+    pictured.add((title, data, filename));
+    return r'$pic';
+  }
+
   @override
   Future<void> saveTags(String roomId, List<ForumTag> tags) async => saved = tags;
 }
 
 const _tags = [ForumTag(id: 'help', name: 'Help', emoji: '🆘'), ForumTag(id: 'idea', name: 'Idea')];
 
-ForumPost _post(String id, String title, {List<String> tags = const [], int created = 0, int active = 0}) => ForumPost(
+ForumPost _post(
+  String id,
+  String title, {
+  List<String> tags = const [],
+  int created = 0,
+  int active = 0,
+  String? picture,
+}) => ForumPost(
   root: ThreadEvent(eventId: id, sender: '@kai:x', senderName: 'Kai', timestampMs: BigInt.from(created), body: title),
   latest: active == 0
       ? null
@@ -52,7 +75,73 @@ ForumPost _post(String id, String title, {List<String> tags = const [], int crea
   title: title,
   tags: tags,
   excerpt: 'About $title',
+  picture: picture,
 );
+
+/// A 1x1 PNG.
+const _png = [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01, //
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x44,
+  0x41, //
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0xF8,
+  0xCF,
+  0xC0,
+  0xF0,
+  0x1F,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0xFF,
+  0x89,
+  0x99,
+  0x3D,
+  0x1D,
+  0x00,
+  0x00, //
+  0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
 
 void main() {
   testWidgets('a forum shows its posts as cards, filtered by tag, sorted by activity or newest, each opening', (
@@ -141,6 +230,84 @@ void main() {
     expect(backend.posted.single.$2, 'Friday at **8**');
     expect(backend.posted.single.$3, ['t0', 't1', 't2', 't3', 't4'], reason: 'five at most');
     expect(opened, [(r'$new', 'Movie night?')]);
+  });
+
+  testWidgets('a new post can carry a picture, sent with it', (tester) async {
+    final backend = _Backend();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ForumBoard(
+            backend: backend,
+            posts: () async => _Posts(),
+            roomId: '!f',
+            roomName: 'art',
+            tags: const [],
+            onOpen: (_, _) {},
+            pickImage: () async => (Uint8List.fromList(_png), 'cat.png'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('forum-new-post')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('forum-post-picture')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('forum-post-picture-remove')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('forum-post-title')), 'My cat');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('forum-post-send')));
+    await tester.pumpAndSettle();
+    final (title, data, name) = backend.pictured.single;
+    expect((title, name), ('My cat', 'cat.png'));
+    expect(data, _png);
+    expect(backend.posted, isEmpty);
+  });
+
+  testWidgets('a gallery forum shows its posts as pictures, and a manager switches it back to a list', (tester) async {
+    final posts = _Posts();
+    var gallery = true;
+    final set = <bool>[];
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return ForumBoard(
+                backend: _Backend(),
+                posts: () async => posts,
+                roomId: '!f',
+                roomName: 'art',
+                tags: const [],
+                onOpen: (_, _) {},
+                gallery: gallery,
+                onSetGallery: (g) {
+                  set.add(g);
+                  rebuild(() => gallery = g);
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    posts.posts.add([_post(r'$a', 'Sunset', picture: '{"url":"mxc://x/a"}'), _post(r'$b', 'Words only')]);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('forum-gallery')), findsOneWidget);
+    expect(find.byType(ForumGalleryTile), findsNWidgets(2));
+    expect(find.byType(PostPicture), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('forum-layout')));
+    await tester.pump();
+    expect(set, [false]);
+    expect(find.byKey(const ValueKey('forum-gallery')), findsNothing);
+    expect(find.byType(ForumPostCard), findsNWidgets(2));
+    expect(find.byType(PostPicture), findsOneWidget, reason: 'beside its excerpt in the list');
   });
 
   testWidgets("a forum's tags are renamed, added and taken away, renamed ones keeping their IDs", (tester) async {

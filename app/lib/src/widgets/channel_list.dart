@@ -475,6 +475,8 @@ class _ChannelListState extends State<ChannelList> {
         if (notify != null && ch.joined) menuDivider(context),
         if (ch.joined)
           menuItem(context, context.l.editChannel, Icons.settings_rounded, () => actions.editChannel(s, category, ch)),
+        if (ch.joined && ch.kind == ChannelKind.text && actions.turnIntoForum != null)
+          menuItem(context, context.l.turnIntoForum, Icons.forum_outlined, () => actions.turnIntoForum!(s, ch)),
         if (ch.joined && ch.private && actions.addMembers != null)
           menuItem(
             context,

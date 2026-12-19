@@ -5925,6 +5925,31 @@ impl Session {
         crate::forum::post(&self.joined_room(room_id)?, title, text, tags).await
     }
 
+    /// Posts in a forum with a picture; returns the post's ID.
+    pub async fn forum_post_picture(
+        &self,
+        room_id: &str,
+        title: &str,
+        text: &str,
+        tags: &[String],
+        data: Vec<u8>,
+        filename: String,
+    ) -> Result<String> {
+        crate::forum::post_picture(&self.joined_room(room_id)?, title, text, tags, data, filename).await
+    }
+
+    /// Makes a server's text channel a forum: its messages so far each a
+    /// post, as other apps' are. Its link in the server is marked so it's
+    /// listed as one; a channel that's a forum already keeps its tags.
+    pub async fn turn_into_forum(&self, server_id: &str, room_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let room = self.joined_room(room_id)?;
+        if crate::forum::forum(&room).await.is_none() {
+            crate::forum::set_forum(&room, &crate::forum::Forum::default()).await?;
+        }
+        crate::servers::mark_forum(&server, room.room_id()).await
+    }
+
     /// Whether we follow the thread from `root` in a joined room; see
     /// [`crate::thread_follows`].
     pub async fn thread_following(&self, room_id: &str, root: &str) -> Result<bool> {

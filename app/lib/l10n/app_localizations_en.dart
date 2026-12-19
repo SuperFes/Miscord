@@ -11646,4 +11646,29 @@ class LEn extends L {
   @override
   String get feedStoppedYourEvents =>
       'The feed is stopped. Calendars subscribed to it stop getting your events.';
+
+  @override
+  String get showAsAGallery => 'Show as a gallery';
+
+  @override
+  String get showAsAList => 'Show as a list';
+
+  @override
+  String get addAPicture => 'Add a picture';
+
+  @override
+  String get removeThePicture => 'Remove the picture';
+
+  @override
+  String get turnIntoForum => 'Turn into a forum';
+
+  @override
+  String turnIntoForumExplain(String name) {
+    return '$name becomes a forum: new messages start posts, each a thread with a title. Messages already there show as posts too. Members can\'t post in it as a channel any more.';
+  }
+
+  @override
+  String couldntTurnIntoForum(String error) {
+    return 'Couldn\'t make it a forum: $error';
+  }
 }

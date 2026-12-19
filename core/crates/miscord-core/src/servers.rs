@@ -454,6 +454,25 @@ pub async fn set_channel_listing(
     Ok(())
 }
 
+/// Marks `child`'s link in `parent` a forum's, so it's listed as one.
+pub async fn mark_forum(parent: &Room, child: &RoomId) -> Result<()> {
+    let link = crate::snapshot::children(parent)
+        .await
+        .into_iter()
+        .find(|l| l.room_id == child.as_str())
+        .ok_or_else(|| Error::Invalid(format!("{child} isn't in {}", parent.room_id())))?;
+    if link.forum {
+        return Ok(());
+    }
+    let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
+    let order = link.order.clone();
+    let link = ChildLink { forum: true, ..link };
+    parent
+        .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
+        .await?;
+    Ok(())
+}
+
 /// Takes `child` out of `parent`. An empty event, not a redaction, is how
 /// a link is undone; the child's own pointer back goes too, when we may.
 pub async fn unlink(parent: &Room, child: &RoomId) -> Result<()> {

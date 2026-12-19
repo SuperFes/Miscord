@@ -32,6 +32,7 @@ class ServerActions {
     required this.editCategory,
     this.arrange,
     this.addMembers,
+    this.turnIntoForum,
     this.inviteToChannel,
     this.streamFromObs,
     this.canGoLive,
@@ -79,6 +80,9 @@ class ServerActions {
 
   /// Adds people to the private channel or category [roomId], called [name].
   final void Function(Server server, String roomId, String name)? addMembers;
+
+  /// Makes text [channel] a forum, asking first.
+  final void Function(Server server, Channel channel)? turnIntoForum;
 
   /// Invites people to [channel], landing them in it: to the server first,
   /// for those not in it.

@@ -264,6 +264,9 @@ class _RoomViewState extends State<RoomView> {
 
   /// A forum's tags; `null` where it's no forum.
   late List<ForumTag>? _forumTags = widget.forum ? const [] : null;
+
+  /// Whether the forum's laid out as a gallery of pictures.
+  bool _forumGallery = false;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
@@ -516,9 +519,26 @@ class _RoomViewState extends State<RoomView> {
     setState(() => _forumTags = widget.forum ? const [] : null);
     try {
       final tags = await widget.client.forumTags(roomId: roomId);
-      if (mounted && widget.roomId == roomId) setState(() => _forumTags = tags);
+      final gallery = tags != null && await widget.client.forumGallery(roomId: roomId);
+      if (mounted && widget.roomId == roomId) {
+        setState(() {
+          _forumTags = tags;
+          _forumGallery = gallery;
+        });
+      }
     } catch (e) {
       debugPrint('forum $roomId: $e');
+    }
+  }
+
+  Future<void> _setForumGallery(bool gallery) async {
+    final was = _forumGallery;
+    setState(() => _forumGallery = gallery);
+    try {
+      await widget.client.setForumGallery(roomId: widget.roomId, gallery: gallery);
+    } catch (e) {
+      if (mounted) setState(() => _forumGallery = was);
+      _toast(errorText(e));
     }
   }
 
@@ -1244,6 +1264,8 @@ class _RoomViewState extends State<RoomView> {
                                     tags: _forumTags!,
                                     canPost: _posting.canPost,
                                     onEditTags: _canPin ? _editForumTags : null,
+                                    gallery: _forumGallery,
+                                    onSetGallery: _canPin ? _setForumGallery : null,
                                     memberOf: _memberOf,
                                     reads: _threadReads,
                                     onError: _toast,

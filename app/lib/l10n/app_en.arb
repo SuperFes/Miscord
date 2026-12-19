@@ -15301,5 +15301,43 @@
   "feedStoppedYourEvents": "The feed is stopped. Calendars subscribed to it stop getting your events.",
   "@feedStoppedYourEvents": {
     "description": "Said after stopping a calendar feed of many servers' events"
+  },
+  "showAsAGallery": "Show as a gallery",
+  "@showAsAGallery": {
+    "description": "Tooltip: lay a forum out as a grid of its posts' pictures, for everyone"
+  },
+  "showAsAList": "Show as a list",
+  "@showAsAList": {
+    "description": "Tooltip: lay a forum out as a list of its posts, for everyone"
+  },
+  "addAPicture": "Add a picture",
+  "@addAPicture": {
+    "description": "Button in the new forum post dialog: attach a picture to the post"
+  },
+  "removeThePicture": "Remove the picture",
+  "@removeThePicture": {
+    "description": "Tooltip: take the picture off a new forum post"
+  },
+  "turnIntoForum": "Turn into a forum",
+  "@turnIntoForum": {
+    "description": "Channel menu item: make a text channel a forum, its messages so far each a post"
+  },
+  "turnIntoForumExplain": "{name} becomes a forum: new messages start posts, each a thread with a title. Messages already there show as posts too. Members can't post in it as a channel any more.",
+  "@turnIntoForumExplain": {
+    "description": "Asked before turning a text channel into a forum; name is the channel's",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldntTurnIntoForum": "Couldn't make it a forum: {error}",
+  "@couldntTurnIntoForum": {
+    "description": "Error turning a channel into a forum",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

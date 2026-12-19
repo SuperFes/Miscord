@@ -673,6 +673,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Deletes the transcript model from this device.
   Future<void> forgetTranscriptModel();
 
+  /// Whether a forum's laid out as a grid of its posts' pictures.
+  Future<bool> forumGallery({required String roomId});
+
   /// Posts in a forum: a title, a message (Markdown) and some of its
   /// tags. Returns the post's ID, its thread's root.
   Future<String> forumPost({
@@ -680,6 +683,17 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String title,
     required String text,
     required List<String> tags,
+  });
+
+  /// Posts in a forum with a picture, which its card and the gallery
+  /// show. Returns the post's ID.
+  Future<String> forumPostPicture({
+    required String roomId,
+    required String title,
+    required String text,
+    required List<String> tags,
+    required List<int> data,
+    required String filename,
   });
 
   /// A forum's tags; `None` if the channel's no forum.
@@ -1493,7 +1507,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// one of Miscord's by name, or none.
   Future<void> setEntranceSound({String? entrance});
 
-  /// Saves a forum's tags (or makes a channel a forum).
+  /// Lays a forum out as a gallery of pictures, or as a list.
+  Future<void> setForumGallery({required String roomId, required bool gallery});
+
+  /// Saves a forum's tags (or makes a channel a forum), keeping its
+  /// layout.
   Future<void> setForumTags({
     required String roomId,
     required List<ForumTag> tags,
@@ -1887,6 +1905,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The transcript model's size, to say before fetching it.
   BigInt transcriptModelBytes();
+
+  /// Makes a server's text channel a forum, listed as one.
+  Future<void> turnIntoForum({
+    required String serverId,
+    required String roomId,
+  });
 
   /// Lifts someone's ban from a server and its channels.
   Future<void> unbanMember({required String serverId, required String userId});

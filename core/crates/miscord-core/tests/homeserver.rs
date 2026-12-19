@@ -2582,6 +2582,7 @@ async fn a_forums_posts_are_threads_with_their_titles_and_tags() {
                     Tag { id: String::new(), name: "Bug report".into(), emoji: Some("🐛".into()) },
                     Tag { id: String::new(), name: "Idea".into(), emoji: None },
                 ],
+                gallery: false,
             },
         )
         .await
@@ -2649,6 +2650,46 @@ async fn a_forums_posts_are_threads_with_their_titles_and_tags() {
 
     // Only those who may may change the tags.
     assert!(guest.set_forum(&forum, &Forum::default()).await.is_err());
+
+    // A post with a picture, encrypted: its picture comes with it.
+    let png = vec![
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1,
+        8, 6, 0, 0, 0, 0x1F, 0x15, 0xC4, 0x89, 0, 0, 0, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF,
+        0xC0, 0xF0, 0x1F, 0, 0x05, 0, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+        0x42, 0x60, 0x82,
+    ];
+    let pictured = guest.forum_post_picture(&forum, "My cat", "Look at him", &[], png, "cat.png".into()).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let shown = tokio::time::timeout_at(deadline, futures_util::StreamExt::next(&mut list))
+            .await
+            .expect("timed out waiting for the picture post")
+            .unwrap();
+        if let Some(p) = shown.iter().find(|p| p.root.event_id == pictured)
+            && p.picture.is_some()
+        {
+            assert_eq!((p.title.as_str(), p.excerpt.as_str()), ("My cat", "Look at him"));
+            assert!(p.picture.as_deref().unwrap().contains("\"file\""), "encrypted: {:?}", p.picture);
+            break;
+        }
+    }
+
+    // A gallery, its tags kept.
+    let tags = session.forum(&forum).await.unwrap().unwrap().tags;
+    session.set_forum(&forum, &Forum { tags: tags.clone(), gallery: true }).await.unwrap();
+    let now = session.forum(&forum).await.unwrap().unwrap();
+    assert!(now.gallery);
+    assert_eq!(now.tags, tags);
+
+    // A text channel made a forum: listed as one, and a forum to post in.
+    let chat = session.create_channel(&hub, None, "general", ChannelKind::Text, false).await.unwrap();
+    session.turn_into_forum(&hub, &chat).await.unwrap();
+    wait_for(&guest, "the channel turned into a forum", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().any(|c| c.room_id == chat && c.forum))
+    })
+    .await;
+    assert!(session.forum(&chat).await.unwrap().is_some());
+    session.forum_post(&chat, "First post", "", &[]).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]

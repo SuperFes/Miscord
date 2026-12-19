@@ -18609,6 +18609,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The feed is stopped. Calendars subscribed to it stop getting your events.'**
   String get feedStoppedYourEvents;
+
+  /// Tooltip: lay a forum out as a grid of its posts' pictures, for everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a gallery'**
+  String get showAsAGallery;
+
+  /// Tooltip: lay a forum out as a list of its posts, for everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a list'**
+  String get showAsAList;
+
+  /// Button in the new forum post dialog: attach a picture to the post
+  ///
+  /// In en, this message translates to:
+  /// **'Add a picture'**
+  String get addAPicture;
+
+  /// Tooltip: take the picture off a new forum post
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the picture'**
+  String get removeThePicture;
+
+  /// Channel menu item: make a text channel a forum, its messages so far each a post
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a forum'**
+  String get turnIntoForum;
+
+  /// Asked before turning a text channel into a forum; name is the channel's
+  ///
+  /// In en, this message translates to:
+  /// **'{name} becomes a forum: new messages start posts, each a thread with a title. Messages already there show as posts too. Members can\'t post in it as a channel any more.'**
+  String turnIntoForumExplain(String name);
+
+  /// Error turning a channel into a forum
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make it a forum: {error}'**
+  String couldntTurnIntoForum(String error);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

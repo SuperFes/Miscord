@@ -34,6 +34,9 @@ class ForumPost {
   /// The start of its message, after the title.
   final String excerpt;
 
+  /// Its picture, as a serialized media source, if it has one.
+  final String? picture;
+
   const ForumPost({
     required this.root,
     this.latest,
@@ -41,6 +44,7 @@ class ForumPost {
     required this.title,
     required this.tags,
     required this.excerpt,
+    this.picture,
   });
 
   @override
@@ -50,7 +54,8 @@ class ForumPost {
       replies.hashCode ^
       title.hashCode ^
       tags.hashCode ^
-      excerpt.hashCode;
+      excerpt.hashCode ^
+      picture.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -62,7 +67,8 @@ class ForumPost {
           replies == other.replies &&
           title == other.title &&
           tags == other.tags &&
-          excerpt == other.excerpt;
+          excerpt == other.excerpt &&
+          picture == other.picture;
 }
 
 /// One of a forum's tags.

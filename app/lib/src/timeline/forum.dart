@@ -2,7 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:typed_data';
+
 import '../errors.dart';
+import '../media.dart' show MediaScope;
+import '../picture_edit/edit.dart' show PictureFrame;
+import '../picture_edit/editor.dart' show fitPicture;
+import '../widgets/server_setup.dart' show PickImage, pickPicture;
 import '../l10n.dart';
 import '../rust/api/client.dart';
 import '../rust/api/forum.dart';
@@ -20,6 +26,16 @@ enum ForumSort { activity, created }
 abstract class ForumBackend {
   Future<ForumPostList> open(String roomId);
   Future<String> post(String roomId, String title, String text, List<String> tags);
+
+  /// Posts with a picture, which its card and the gallery show.
+  Future<String> postPicture(
+    String roomId,
+    String title,
+    String text,
+    List<String> tags,
+    Uint8List data,
+    String filename,
+  );
   Future<void> saveTags(String roomId, List<ForumTag> tags);
 }
 
@@ -34,6 +50,16 @@ class RustForumBackend implements ForumBackend {
   @override
   Future<String> post(String roomId, String title, String text, List<String> tags) =>
       client.forumPost(roomId: roomId, title: title, text: text, tags: tags);
+
+  @override
+  Future<String> postPicture(
+    String roomId,
+    String title,
+    String text,
+    List<String> tags,
+    Uint8List data,
+    String filename,
+  ) => client.forumPostPicture(roomId: roomId, title: title, text: text, tags: tags, data: data, filename: filename);
 
   @override
   Future<void> saveTags(String roomId, List<ForumTag> tags) => client.setForumTags(roomId: roomId, tags: tags);
@@ -56,9 +82,21 @@ class ForumBoard extends StatefulWidget {
     this.memberOf,
     this.reads,
     this.onError,
+    this.gallery = false,
+    this.onSetGallery,
+    this.pickImage = pickPicture,
   });
 
   final ForumBackend backend;
+
+  /// Laid out as a grid of its posts' pictures, as Discord's media channels.
+  final bool gallery;
+
+  /// For those who may change it: as a gallery or a list.
+  final ValueChanged<bool>? onSetGallery;
+
+  /// Where a new post's picture comes from; tests give their own.
+  final PickImage pickImage;
 
   /// Opens the list of posts; `backend.open` normally.
   final Future<ForumPostList> Function() posts;
@@ -175,7 +213,12 @@ class _ForumBoardState extends State<ForumBoard> {
       context,
       forumName: widget.roomName,
       tags: widget.tags,
-      post: (title, text, tags) => widget.backend.post(widget.roomId, title, text, tags),
+      pickImage: widget.pickImage,
+      picture: widget.gallery,
+      post: (title, text, tags, picture) => switch (picture) {
+        (final data, final name) => widget.backend.postPicture(widget.roomId, title, text, tags, data, name),
+        null => widget.backend.post(widget.roomId, title, text, tags),
+      },
     );
     if (posted != null && mounted) widget.onOpen(posted.$1, posted.$2);
   }
@@ -217,6 +260,32 @@ class _ForumBoardState extends State<ForumBoard> {
               ],
             ],
           ),
+        ),
+      );
+    } else if (widget.gallery) {
+      body = NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (!_loading && !_end && n.metrics.extentAfter < 300) _more();
+          return false;
+        },
+        child: GridView.builder(
+          key: const ValueKey('forum-gallery'),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 240,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.8,
+          ),
+          itemCount: shown.length,
+          itemBuilder: (context, i) {
+            final post = shown[i];
+            return ForumGalleryTile(
+              key: ValueKey(post.root.eventId),
+              post: post,
+              onTap: () => widget.onOpen(post.root.eventId, post.title),
+            );
+          },
         ),
       );
     } else {
@@ -296,6 +365,13 @@ class _ForumBoardState extends State<ForumBoard> {
                   ),
                 ),
               ),
+              if (widget.onSetGallery case final set?)
+                IconButton(
+                  key: const ValueKey('forum-layout'),
+                  tooltip: widget.gallery ? context.l.showAsAList : context.l.showAsAGallery,
+                  onPressed: () => set(!widget.gallery),
+                  icon: Icon(widget.gallery ? Icons.view_agenda_outlined : Icons.grid_view_rounded, color: c.textMuted),
+                ),
               if (widget.onEditTags != null)
                 IconButton(
                   key: const ValueKey('forum-edit-tags'),
@@ -357,10 +433,7 @@ class ForumPostCard extends StatelessWidget {
     final mentions = news?.mentions ?? 0;
     final member = memberOf?.call(root.sender);
     final name = displayName(root.sender, member?.name ?? root.senderName);
-    final shownTags = [
-      for (final id in post.tags)
-        ?tags.where((t) => t.id == id).firstOrNull,
-    ];
+    final shownTags = [for (final id in post.tags) ?tags.where((t) => t.id == id).firstOrNull];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
@@ -405,13 +478,27 @@ class ForumPostCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (post.excerpt.isNotEmpty) ...[
+                if (post.excerpt.isNotEmpty || post.picture != null) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    post.excerpt,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.textMuted),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          post.excerpt,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textMuted),
+                        ),
+                      ),
+                      if (post.picture case final picture?) ...[
+                        const SizedBox(width: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: SizedBox.square(dimension: 72, child: PostPicture(source: picture)),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
                 const SizedBox(height: 10),
@@ -447,6 +534,87 @@ class ForumPostCard extends StatelessWidget {
   }
 }
 
+/// A post's picture, from its serialized media source.
+class PostPicture extends StatelessWidget {
+  const PostPicture({super.key, required this.source});
+
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final placeholder = ColoredBox(color: c.elevated);
+    final loading = MediaScope.maybeOf(context)?.attachment(source, 512);
+    if (loading == null) return placeholder;
+    return FutureBuilder<ImageProvider?>(
+      future: loading,
+      builder: (context, snap) => switch (snap.data) {
+        final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+        _ => placeholder,
+      },
+    );
+  }
+}
+
+/// A post in a gallery forum: its picture, its title under it.
+class ForumGalleryTile extends StatelessWidget {
+  const ForumGalleryTile({super.key, required this.post, required this.onTap});
+
+  final ForumPost post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.panel,
+      shape: context.shapes.surface(8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: switch (post.picture) {
+                final picture? => PostPicture(source: picture),
+                null => ColoredBox(
+                  color: c.elevated,
+                  child: Center(child: Icon(Icons.image_not_supported_outlined, color: c.textFaint)),
+                ),
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              child: Text(
+                post.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.chat_bubble_outline_rounded, size: 13, color: c.textFaint),
+                  const SizedBox(width: 4),
+                  Text('${post.replies}', style: TextStyle(color: c.textFaint, fontSize: 12)),
+                  const Spacer(),
+                  Text(
+                    ago(context, (post.latest ?? post.root).timestampMs),
+                    style: TextStyle(color: c.textFaint, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TagPill extends StatelessWidget {
   const _TagPill({required this.tag});
 
@@ -466,27 +634,42 @@ class _TagPill extends StatelessWidget {
   }
 }
 
-/// Asks for a new post: its title, message and tags, then [post]s it.
-/// Returns its ID and title once posted.
+/// What a new post is sent with: its title, message, tags and picture.
+typedef SendPost = Future<String> Function(String title, String text, List<String> tags, (Uint8List, String)? picture);
+
+/// Asks for a new post: its title, message, tags and a picture, then
+/// [post]s it. Returns its ID and title once posted. In a gallery
+/// ([picture]) the picture's asked for first.
 Future<(String, String)?> showNewPostDialog(
   BuildContext context, {
   required String forumName,
   required List<ForumTag> tags,
-  required Future<String> Function(String title, String text, List<String> tags) post,
+  required SendPost post,
+  PickImage pickImage = pickPicture,
+  bool picture = false,
 }) => showDialog<(String, String)>(
   context: context,
-  builder: (_) => _NewPostDialog(forumName: forumName, tags: tags, post: post),
+  builder: (_) =>
+      _NewPostDialog(forumName: forumName, tags: tags, post: post, pickImage: pickImage, pictureFirst: picture),
 );
 
 /// Most tags on a post, as Discord's; the core holds to it too.
 const maxPostTags = 5;
 
 class _NewPostDialog extends StatefulWidget {
-  const _NewPostDialog({required this.forumName, required this.tags, required this.post});
+  const _NewPostDialog({
+    required this.forumName,
+    required this.tags,
+    required this.post,
+    required this.pickImage,
+    required this.pictureFirst,
+  });
 
   final String forumName;
   final List<ForumTag> tags;
-  final Future<String> Function(String title, String text, List<String> tags) post;
+  final SendPost post;
+  final PickImage pickImage;
+  final bool pictureFirst;
 
   @override
   State<_NewPostDialog> createState() => _NewPostDialogState();
@@ -498,6 +681,51 @@ class _NewPostDialogState extends State<_NewPostDialog> {
   final List<String> _tags = [];
   bool _working = false;
   String? _error;
+  (Uint8List, String)? _picture;
+
+  Future<void> _choose() async {
+    final picked = await widget.pickImage();
+    if (picked == null || !mounted) return;
+    final fitted = await fitPicture(context, picked, PictureFrame.message);
+    if (fitted != null && mounted) setState(() => _picture = fitted);
+  }
+
+  Widget _pictureRow() {
+    final picture = _picture;
+    if (picture == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('forum-post-picture'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: _working ? null : _choose,
+          icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+          label: Text(context.l.addAPicture),
+        ),
+      );
+    }
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: Image.memory(picture.$1, fit: BoxFit.contain),
+          ),
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: IconButton.filledTonal(
+            key: const ValueKey('forum-post-picture-remove'),
+            tooltip: context.l.removeThePicture,
+            onPressed: _working ? null : () => setState(() => _picture = null),
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -514,7 +742,7 @@ class _NewPostDialogState extends State<_NewPostDialog> {
       _error = null;
     });
     try {
-      final id = await widget.post(title, _text.text, _tags);
+      final id = await widget.post(title, _text.text, _tags, _picture);
       if (mounted) Navigator.pop(context, (id, title));
     } catch (e) {
       if (mounted) {
@@ -538,6 +766,7 @@ class _NewPostDialogState extends State<_NewPostDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.pictureFirst) ...[_pictureRow(), const SizedBox(height: 12)],
               TextField(
                 key: const ValueKey('forum-post-title'),
                 controller: _title,
@@ -557,6 +786,7 @@ class _NewPostDialogState extends State<_NewPostDialog> {
                 keyboardType: TextInputType.multiline,
                 decoration: InputDecoration(labelText: context.l.postMessage, alignLabelWithHint: true),
               ),
+              if (!widget.pictureFirst) ...[const SizedBox(height: 12), _pictureRow()],
               if (widget.tags.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(

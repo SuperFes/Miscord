@@ -1275,7 +1275,7 @@ pub struct VideoDetails {
     pub poster: Option<Vec<u8>>,
 }
 
-fn as_thumbnail(p: crate::pictures::Encoded) -> matrix_sdk::attachment::Thumbnail {
+pub(crate) fn as_thumbnail(p: crate::pictures::Encoded) -> matrix_sdk::attachment::Thumbnail {
     matrix_sdk::attachment::Thumbnail {
         size: UInt::new(p.data.len() as u64).unwrap_or_default(),
         width: p.width.into(),

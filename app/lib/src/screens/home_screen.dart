@@ -2940,6 +2940,32 @@ class _HomeScreenState extends State<HomeScreen> {
     if (saved == true && mounted && _serverId == server.spaceId) _openRoom(_OpenRoom.guide(server.spaceId));
   }
 
+  /// Makes a text channel a forum, once they're sure.
+  Future<void> _turnIntoForum(Server server, Channel channel) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(context.l.turnIntoForum),
+        content: Text(context.l.turnIntoForumExplain('#${channel.name ?? ''}')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l.cancel)),
+          FilledButton(
+            key: const ValueKey('turn-into-forum-confirm'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(context.l.turnIntoForum),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await widget.client.turnIntoForum(serverId: server.spaceId, roomId: channel.roomId);
+    } catch (e) {
+      if (mounted) _toast(context.l.couldntTurnIntoForum(errorText(e)));
+    }
+  }
+
   late final ServerActions _serverActions = ServerActions(
     editGuide: _editGuide,
     privacy: (server) => showDialog<void>(
@@ -3005,6 +3031,7 @@ class _HomeScreenState extends State<HomeScreen> {
     share: (server) => shareServer(context, widget.client, server),
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
+    turnIntoForum: _turnIntoForum,
     inviteToChannel: (server, channel) => showChannelInviteDialog(context, widget.client, server, channel),
     streamFromObs: (server, channel) => showStreamKeyDialog(context, widget.client, channel),
     canGoLive: () => _canGoLive,

@@ -30,6 +30,8 @@ pub struct ForumPost {
     pub tags: Vec<String>,
     /// The start of its message, after the title.
     pub excerpt: String,
+    /// Its picture, as a serialized media source, if it has one.
+    pub picture: Option<String>,
 }
 
 impl From<core::Tag> for ForumTag {
@@ -61,6 +63,7 @@ impl From<core::ForumPost> for ForumPost {
             title: p.title,
             tags: p.tags,
             excerpt: p.excerpt,
+            picture: p.picture,
         }
     }
 }
@@ -80,13 +83,54 @@ impl MiscordClient {
         Ok(forum.map(|f| f.tags.into_iter().map(Into::into).collect()))
     }
 
-    /// Saves a forum's tags (or makes a channel a forum).
+    /// Saves a forum's tags (or makes a channel a forum), keeping its
+    /// layout.
     pub async fn set_forum_tags(&self, room_id: String, tags: Vec<ForumTag>) -> anyhow::Result<()> {
         let session = self.session();
-        let forum = core::Forum {
-            tags: tags.into_iter().map(Into::into).collect(),
-        };
-        Ok(on_runtime(async move { session.set_forum(&room_id, &forum).await }).await?)
+        Ok(on_runtime(async move {
+            let gallery = session.forum(&room_id).await?.is_some_and(|f| f.gallery);
+            let forum = core::Forum { tags: tags.into_iter().map(Into::into).collect(), gallery };
+            session.set_forum(&room_id, &forum).await
+        })
+        .await?)
+    }
+
+    /// Whether a forum's laid out as a grid of its posts' pictures.
+    pub async fn forum_gallery(&self, room_id: String) -> anyhow::Result<bool> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.forum(&room_id).await }).await?.is_some_and(|f| f.gallery))
+    }
+
+    /// Lays a forum out as a gallery of pictures, or as a list.
+    pub async fn set_forum_gallery(&self, room_id: String, gallery: bool) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move {
+            let forum = session.forum(&room_id).await?.unwrap_or_default();
+            session.set_forum(&room_id, &core::Forum { gallery, ..forum }).await
+        })
+        .await?)
+    }
+
+    /// Makes a server's text channel a forum, listed as one.
+    pub async fn turn_into_forum(&self, server_id: String, room_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.turn_into_forum(&server_id, &room_id).await }).await?)
+    }
+
+    /// Posts in a forum with a picture, which its card and the gallery
+    /// show. Returns the post's ID.
+    pub async fn forum_post_picture(
+        &self,
+        room_id: String,
+        title: String,
+        text: String,
+        tags: Vec<String>,
+        data: Vec<u8>,
+        filename: String,
+    ) -> anyhow::Result<String> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.forum_post_picture(&room_id, &title, &text, &tags, data, filename).await })
+            .await?)
     }
 
     /// Posts in a forum: a title, a message (Markdown) and some of its
