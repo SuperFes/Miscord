@@ -126,10 +126,10 @@ return form(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PromptStyle style,  String? url)?  button,TResult Function( String? validator,  String? placeholder)?  input,TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult Function( String title,  List<PromptField> fields)?  form,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PromptStyle style,  String? url,  String? emoji,  int? row,  String? copy,  ButtonCommand? command,  bool disabled)?  button,TResult Function( String? validator,  String? placeholder)?  input,TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult Function( String title,  List<PromptField> fields)?  form,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case BotPromptKind_Button() when button != null:
-return button(_that.style,_that.url);case BotPromptKind_Input() when input != null:
+return button(_that.style,_that.url,_that.emoji,_that.row,_that.copy,_that.command,_that.disabled);case BotPromptKind_Input() when input != null:
 return input(_that.validator,_that.placeholder);case BotPromptKind_Select() when select != null:
 return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form() when form != null:
 return form(_that.title,_that.fields);case _:
@@ -150,10 +150,10 @@ return form(_that.title,_that.fields);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PromptStyle style,  String? url)  button,required TResult Function( String? validator,  String? placeholder)  input,required TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)  select,required TResult Function( String title,  List<PromptField> fields)  form,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PromptStyle style,  String? url,  String? emoji,  int? row,  String? copy,  ButtonCommand? command,  bool disabled)  button,required TResult Function( String? validator,  String? placeholder)  input,required TResult Function( List<PromptOption> options,  int min,  int max,  String? placeholder)  select,required TResult Function( String title,  List<PromptField> fields)  form,}) {final _that = this;
 switch (_that) {
 case BotPromptKind_Button():
-return button(_that.style,_that.url);case BotPromptKind_Input():
+return button(_that.style,_that.url,_that.emoji,_that.row,_that.copy,_that.command,_that.disabled);case BotPromptKind_Input():
 return input(_that.validator,_that.placeholder);case BotPromptKind_Select():
 return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form():
 return form(_that.title,_that.fields);}
@@ -170,10 +170,10 @@ return form(_that.title,_that.fields);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PromptStyle style,  String? url)?  button,TResult? Function( String? validator,  String? placeholder)?  input,TResult? Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult? Function( String title,  List<PromptField> fields)?  form,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PromptStyle style,  String? url,  String? emoji,  int? row,  String? copy,  ButtonCommand? command,  bool disabled)?  button,TResult? Function( String? validator,  String? placeholder)?  input,TResult? Function( List<PromptOption> options,  int min,  int max,  String? placeholder)?  select,TResult? Function( String title,  List<PromptField> fields)?  form,}) {final _that = this;
 switch (_that) {
 case BotPromptKind_Button() when button != null:
-return button(_that.style,_that.url);case BotPromptKind_Input() when input != null:
+return button(_that.style,_that.url,_that.emoji,_that.row,_that.copy,_that.command,_that.disabled);case BotPromptKind_Input() when input != null:
 return input(_that.validator,_that.placeholder);case BotPromptKind_Select() when select != null:
 return select(_that.options,_that.min,_that.max,_that.placeholder);case BotPromptKind_Form() when form != null:
 return form(_that.title,_that.fields);case _:
@@ -188,11 +188,17 @@ return form(_that.title,_that.fields);case _:
 
 
 class BotPromptKind_Button extends BotPromptKind {
-  const BotPromptKind_Button({required this.style, this.url}): super._();
+  const BotPromptKind_Button({required this.style, this.url, this.emoji, this.row, this.copy, this.command, required this.disabled}): super._();
   
 
  final  PromptStyle style;
  final  String? url;
+ final  String? emoji;
+/// Which row, from 1, where the bot says.
+ final  int? row;
+ final  String? copy;
+ final  ButtonCommand? command;
+ final  bool disabled;
 
 /// Create a copy of BotPromptKind
 /// with the given fields replaced by the non-null parameter values.
@@ -204,18 +210,18 @@ $BotPromptKind_ButtonCopyWith<BotPromptKind_Button> get copyWith => _$BotPromptK
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Button&&(identical(other.style, style) || other.style == style)&&(identical(other.url, url) || other.url == url));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BotPromptKind_Button&&(identical(other.style, style) || other.style == style)&&(identical(other.url, url) || other.url == url)&&(identical(other.emoji, emoji) || other.emoji == emoji)&&(identical(other.row, row) || other.row == row)&&(identical(other.copy, copy) || other.copy == copy)&&(identical(other.command, command) || other.command == command)&&(identical(other.disabled, disabled) || other.disabled == disabled));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,style,url);
+    return Object.hash(runtimeType,style,url,emoji,row,copy,command,disabled);
 }
 
 @override
 String toString() {
-    return 'BotPromptKind.button(style: $style, url: $url)';
+    return 'BotPromptKind.button(style: $style, url: $url, emoji: $emoji, row: $row, copy: $copy, command: $command, disabled: $disabled)';
 }
 
 
@@ -226,7 +232,7 @@ abstract mixin class $BotPromptKind_ButtonCopyWith<$Res> implements $BotPromptKi
   factory $BotPromptKind_ButtonCopyWith(BotPromptKind_Button value, $Res Function(BotPromptKind_Button) _then) = _$BotPromptKind_ButtonCopyWithImpl;
 @useResult
 $Res call({
- PromptStyle style, String? url
+ PromptStyle style, String? url, String? emoji, int? row, String? copy, ButtonCommand? command, bool disabled
 });
 
 
@@ -243,11 +249,16 @@ class _$BotPromptKind_ButtonCopyWithImpl<$Res>
 
 /// Create a copy of BotPromptKind
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? style = null,Object? url = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? style = null,Object? url = freezed,Object? emoji = freezed,Object? row = freezed,Object? copy = freezed,Object? command = freezed,Object? disabled = null,}) {
   return _then(BotPromptKind_Button(
 style: null == style ? _self.style : style // ignore: cast_nullable_to_non_nullable
 as PromptStyle,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,emoji: freezed == emoji ? _self.emoji : emoji // ignore: cast_nullable_to_non_nullable
+as String?,row: freezed == row ? _self.row : row // ignore: cast_nullable_to_non_nullable
+as int?,copy: freezed == copy ? _self.copy : copy // ignore: cast_nullable_to_non_nullable
+as String?,command: freezed == command ? _self.command : command // ignore: cast_nullable_to_non_nullable
+as ButtonCommand?,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'bot_commands.dart';
 import 'checklists.dart';
 import 'lfg.dart';
 
@@ -14,7 +15,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class BotPrompt {
   final String id;
@@ -40,10 +41,18 @@ class BotPrompt {
 sealed class BotPromptKind with _$BotPromptKind {
   const BotPromptKind._();
 
-  /// Answers when pressed; with a link, opens it instead.
+  /// Answers when pressed; with a link, opens it instead; with `copy`,
+  /// copies that; with a command, asks for its arguments and sends it.
   const factory BotPromptKind.button({
     required PromptStyle style,
     String? url,
+    String? emoji,
+
+    /// Which row, from 1, where the bot says.
+    int? row,
+    String? copy,
+    ButtonCommand? command,
+    required bool disabled,
   }) = BotPromptKind_Button;
 
   /// A line of text, which `validator` (a regex for the whole of it) checks.
@@ -76,6 +85,10 @@ class BotPrompts {
 
   /// We're among those who may answer.
   final bool canAnswer;
+
+  /// MSC4604's buttons: each press sends a command, and they can be
+  /// pressed again.
+  final bool buttons;
   final List<BotPrompt> prompts;
 
   const BotPrompts({
@@ -83,6 +96,7 @@ class BotPrompts {
     this.introHtml,
     this.scope,
     required this.canAnswer,
+    required this.buttons,
     required this.prompts,
   });
 
@@ -92,6 +106,7 @@ class BotPrompts {
       introHtml.hashCode ^
       scope.hashCode ^
       canAnswer.hashCode ^
+      buttons.hashCode ^
       prompts.hashCode;
 
   @override
@@ -103,7 +118,33 @@ class BotPrompts {
           introHtml == other.introHtml &&
           scope == other.scope &&
           canAnswer == other.canAnswer &&
+          buttons == other.buttons &&
           prompts == other.prompts;
+}
+
+/// The command an MSC4604 button sends, its arguments asked for first.
+class ButtonCommand {
+  final String command;
+  final List<BotArgument> arguments;
+  final bool hidden;
+
+  const ButtonCommand({
+    required this.command,
+    required this.arguments,
+    required this.hidden,
+  });
+
+  @override
+  int get hashCode => command.hashCode ^ arguments.hashCode ^ hidden.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ButtonCommand &&
+          runtimeType == other.runtimeType &&
+          command == other.command &&
+          arguments == other.arguments &&
+          hidden == other.hidden;
 }
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
@@ -976,7 +1017,7 @@ class PromptOption {
           description == other.description;
 }
 
-enum PromptStyle { primary, secondary, success, danger }
+enum PromptStyle { primary, secondary, success, warning, danger }
 
 class Reaction {
   final String key;

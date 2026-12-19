@@ -17,13 +17,33 @@ pub struct BotCommandInfo {
     pub arguments: Vec<BotArgument>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BotArgument {
     pub name: String,
     /// MSC4332's: `string`, `integer`, `boolean`, `enum`, `user_id`...
     pub kind: String,
     pub description: String,
     pub choices: Vec<String>,
+    /// Several, separated by spaces.
+    pub variadic: bool,
+    /// May be left empty.
+    pub optional: bool,
+    /// Filled in to start with.
+    pub default: Option<String>,
+}
+
+impl From<core::Argument> for BotArgument {
+    fn from(a: core::Argument) -> Self {
+        Self {
+            name: a.name,
+            kind: kind_name(a.kind).to_owned(),
+            description: a.description,
+            choices: a.choices,
+            variadic: a.variadic,
+            optional: a.optional,
+            default: a.default,
+        }
+    }
 }
 
 fn kind_name(kind: core::Kind) -> &'static str {
@@ -48,16 +68,7 @@ impl From<core::BotCommand> for BotCommandInfo {
             usage: c.usage(),
             bot: c.bot,
             description: c.description,
-            arguments: c
-                .arguments
-                .into_iter()
-                .map(|a| BotArgument {
-                    name: a.name,
-                    kind: kind_name(a.kind).to_owned(),
-                    description: a.description,
-                    choices: a.choices,
-                })
-                .collect(),
+            arguments: c.arguments.into_iter().map(Into::into).collect(),
         }
     }
 }

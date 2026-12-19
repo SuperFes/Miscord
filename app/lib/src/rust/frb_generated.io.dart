@@ -586,6 +586,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw);
 
   @protected
+  ButtonCommand dco_decode_box_autoadd_button_command(dynamic raw);
+
+  @protected
   CalendarBusy dco_decode_box_autoadd_calendar_busy(dynamic raw);
 
   @protected
@@ -833,6 +836,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeLoginStep dco_decode_bridge_login_step(dynamic raw);
+
+  @protected
+  ButtonCommand dco_decode_button_command(dynamic raw);
 
   @protected
   CadenceSettings dco_decode_cadence_settings(dynamic raw);
@@ -1615,6 +1621,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BotPrompts? dco_decode_opt_box_autoadd_bot_prompts(dynamic raw);
+
+  @protected
+  ButtonCommand? dco_decode_opt_box_autoadd_button_command(dynamic raw);
 
   @protected
   CalendarBusy? dco_decode_opt_box_autoadd_calendar_busy(dynamic raw);
@@ -2710,6 +2719,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer);
 
   @protected
+  ButtonCommand sse_decode_box_autoadd_button_command(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CalendarBusy sse_decode_box_autoadd_calendar_busy(
     SseDeserializer deserializer,
   );
@@ -3015,6 +3029,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeLoginStep sse_decode_bridge_login_step(SseDeserializer deserializer);
+
+  @protected
+  ButtonCommand sse_decode_button_command(SseDeserializer deserializer);
 
   @protected
   CadenceSettings sse_decode_cadence_settings(SseDeserializer deserializer);
@@ -3895,6 +3912,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BotPrompts? sse_decode_opt_box_autoadd_bot_prompts(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ButtonCommand? sse_decode_opt_box_autoadd_button_command(
     SseDeserializer deserializer,
   );
 
@@ -5171,6 +5193,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_button_command(
+    ButtonCommand self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_calendar_busy(
     CalendarBusy self,
     SseSerializer serializer,
@@ -5616,6 +5644,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     BridgeLoginStep self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_button_command(ButtonCommand self, SseSerializer serializer);
 
   @protected
   void sse_encode_cadence_settings(
@@ -6777,6 +6808,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_bot_prompts(
     BotPrompts? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_button_command(
+    ButtonCommand? self,
     SseSerializer serializer,
   );
 

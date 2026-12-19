@@ -32214,11 +32214,17 @@ impl SseDecode for crate::api::bot_commands::BotArgument {
         let mut var_kind = <String>::sse_decode(deserializer);
         let mut var_description = <String>::sse_decode(deserializer);
         let mut var_choices = <Vec<String>>::sse_decode(deserializer);
+        let mut var_variadic = <bool>::sse_decode(deserializer);
+        let mut var_optional = <bool>::sse_decode(deserializer);
+        let mut var_default_ = <Option<String>>::sse_decode(deserializer);
         return crate::api::bot_commands::BotArgument {
             name: var_name,
             kind: var_kind,
             description: var_description,
             choices: var_choices,
+            variadic: var_variadic,
+            optional: var_optional,
+            default: var_default_,
         };
     }
 }
@@ -32265,9 +32271,20 @@ impl SseDecode for crate::api::timeline_types::BotPromptKind {
                 let mut var_style =
                     <crate::api::timeline_types::PromptStyle>::sse_decode(deserializer);
                 let mut var_url = <Option<String>>::sse_decode(deserializer);
+                let mut var_emoji = <Option<String>>::sse_decode(deserializer);
+                let mut var_row = <Option<u32>>::sse_decode(deserializer);
+                let mut var_copy = <Option<String>>::sse_decode(deserializer);
+                let mut var_command =
+                    <Option<crate::api::timeline_types::ButtonCommand>>::sse_decode(deserializer);
+                let mut var_disabled = <bool>::sse_decode(deserializer);
                 return crate::api::timeline_types::BotPromptKind::Button {
                     style: var_style,
                     url: var_url,
+                    emoji: var_emoji,
+                    row: var_row,
+                    copy: var_copy,
+                    command: var_command,
+                    disabled: var_disabled,
                 };
             }
             1 => {
@@ -32314,6 +32331,7 @@ impl SseDecode for crate::api::timeline_types::BotPrompts {
         let mut var_introHtml = <Option<String>>::sse_decode(deserializer);
         let mut var_scope = <Option<Vec<String>>>::sse_decode(deserializer);
         let mut var_canAnswer = <bool>::sse_decode(deserializer);
+        let mut var_buttons = <bool>::sse_decode(deserializer);
         let mut var_prompts =
             <Vec<crate::api::timeline_types::BotPrompt>>::sse_decode(deserializer);
         return crate::api::timeline_types::BotPrompts {
@@ -32321,6 +32339,7 @@ impl SseDecode for crate::api::timeline_types::BotPrompts {
             intro_html: var_introHtml,
             scope: var_scope,
             can_answer: var_canAnswer,
+            buttons: var_buttons,
             prompts: var_prompts,
         };
     }
@@ -32433,6 +32452,21 @@ impl SseDecode for crate::api::types::BridgeLoginStep {
             step_id: var_stepId,
             instructions: var_instructions,
             ask: var_ask,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::ButtonCommand {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_command = <String>::sse_decode(deserializer);
+        let mut var_arguments =
+            <Vec<crate::api::bot_commands::BotArgument>>::sse_decode(deserializer);
+        let mut var_hidden = <bool>::sse_decode(deserializer);
+        return crate::api::timeline_types::ButtonCommand {
+            command: var_command,
+            arguments: var_arguments,
+            hidden: var_hidden,
         };
     }
 }
@@ -36569,6 +36603,19 @@ impl SseDecode for Option<crate::api::timeline_types::BotPrompts> {
     }
 }
 
+impl SseDecode for Option<crate::api::timeline_types::ButtonCommand> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::timeline_types::ButtonCommand>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::away::CalendarBusy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -37844,7 +37891,8 @@ impl SseDecode for crate::api::timeline_types::PromptStyle {
             0 => crate::api::timeline_types::PromptStyle::Primary,
             1 => crate::api::timeline_types::PromptStyle::Secondary,
             2 => crate::api::timeline_types::PromptStyle::Success,
-            3 => crate::api::timeline_types::PromptStyle::Danger,
+            3 => crate::api::timeline_types::PromptStyle::Warning,
+            4 => crate::api::timeline_types::PromptStyle::Danger,
             _ => unreachable!("Invalid variant for PromptStyle: {}", inner),
         };
     }
@@ -43104,6 +43152,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::bot_commands::BotArgument {
             self.kind.into_into_dart().into_dart(),
             self.description.into_into_dart().into_dart(),
             self.choices.into_into_dart().into_dart(),
+            self.variadic.into_into_dart().into_dart(),
+            self.optional.into_into_dart().into_dart(),
+            self.default.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -43169,10 +43220,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::BotPrompt>
 impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::BotPromptKind {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::api::timeline_types::BotPromptKind::Button { style, url } => [
+            crate::api::timeline_types::BotPromptKind::Button {
+                style,
+                url,
+                emoji,
+                row,
+                copy,
+                command,
+                disabled,
+            } => [
                 0.into_dart(),
                 style.into_into_dart().into_dart(),
                 url.into_into_dart().into_dart(),
+                emoji.into_into_dart().into_dart(),
+                row.into_into_dart().into_dart(),
+                copy.into_into_dart().into_dart(),
+                command.into_into_dart().into_dart(),
+                disabled.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::timeline_types::BotPromptKind::Input {
@@ -43228,6 +43292,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::BotPrompts {
             self.intro_html.into_into_dart().into_dart(),
             self.scope.into_into_dart().into_dart(),
             self.can_answer.into_into_dart().into_dart(),
+            self.buttons.into_into_dart().into_dart(),
             self.prompts.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -43375,6 +43440,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::BridgeLoginStep>
     for crate::api::types::BridgeLoginStep
 {
     fn into_into_dart(self) -> crate::api::types::BridgeLoginStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::ButtonCommand {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.command.into_into_dart().into_dart(),
+            self.arguments.into_into_dart().into_dart(),
+            self.hidden.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::ButtonCommand
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::ButtonCommand>
+    for crate::api::timeline_types::ButtonCommand
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::ButtonCommand {
         self
     }
 }
@@ -47216,7 +47303,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::PromptStyle {
             Self::Primary => 0.into_dart(),
             Self::Secondary => 1.into_dart(),
             Self::Success => 2.into_dart(),
-            Self::Danger => 3.into_dart(),
+            Self::Warning => 3.into_dart(),
+            Self::Danger => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -50445,6 +50533,9 @@ impl SseEncode for crate::api::bot_commands::BotArgument {
         <String>::sse_encode(self.kind, serializer);
         <String>::sse_encode(self.description, serializer);
         <Vec<String>>::sse_encode(self.choices, serializer);
+        <bool>::sse_encode(self.variadic, serializer);
+        <bool>::sse_encode(self.optional, serializer);
+        <Option<String>>::sse_encode(self.default, serializer);
     }
 }
 
@@ -50472,10 +50563,25 @@ impl SseEncode for crate::api::timeline_types::BotPromptKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::timeline_types::BotPromptKind::Button { style, url } => {
+            crate::api::timeline_types::BotPromptKind::Button {
+                style,
+                url,
+                emoji,
+                row,
+                copy,
+                command,
+                disabled,
+            } => {
                 <i32>::sse_encode(0, serializer);
                 <crate::api::timeline_types::PromptStyle>::sse_encode(style, serializer);
                 <Option<String>>::sse_encode(url, serializer);
+                <Option<String>>::sse_encode(emoji, serializer);
+                <Option<u32>>::sse_encode(row, serializer);
+                <Option<String>>::sse_encode(copy, serializer);
+                <Option<crate::api::timeline_types::ButtonCommand>>::sse_encode(
+                    command, serializer,
+                );
+                <bool>::sse_encode(disabled, serializer);
             }
             crate::api::timeline_types::BotPromptKind::Input {
                 validator,
@@ -50516,6 +50622,7 @@ impl SseEncode for crate::api::timeline_types::BotPrompts {
         <Option<String>>::sse_encode(self.intro_html, serializer);
         <Option<Vec<String>>>::sse_encode(self.scope, serializer);
         <bool>::sse_encode(self.can_answer, serializer);
+        <bool>::sse_encode(self.buttons, serializer);
         <Vec<crate::api::timeline_types::BotPrompt>>::sse_encode(self.prompts, serializer);
     }
 }
@@ -50597,6 +50704,15 @@ impl SseEncode for crate::api::types::BridgeLoginStep {
         <String>::sse_encode(self.step_id, serializer);
         <String>::sse_encode(self.instructions, serializer);
         <crate::api::types::BridgeAsk>::sse_encode(self.ask, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::ButtonCommand {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.command, serializer);
+        <Vec<crate::api::bot_commands::BotArgument>>::sse_encode(self.arguments, serializer);
+        <bool>::sse_encode(self.hidden, serializer);
     }
 }
 
@@ -53712,6 +53828,16 @@ impl SseEncode for Option<crate::api::timeline_types::BotPrompts> {
     }
 }
 
+impl SseEncode for Option<crate::api::timeline_types::ButtonCommand> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::timeline_types::ButtonCommand>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::away::CalendarBusy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -54744,7 +54870,8 @@ impl SseEncode for crate::api::timeline_types::PromptStyle {
                 crate::api::timeline_types::PromptStyle::Primary => 0,
                 crate::api::timeline_types::PromptStyle::Secondary => 1,
                 crate::api::timeline_types::PromptStyle::Success => 2,
-                crate::api::timeline_types::PromptStyle::Danger => 3,
+                crate::api::timeline_types::PromptStyle::Warning => 3,
+                crate::api::timeline_types::PromptStyle::Danger => 4,
                 _ => {
                     unimplemented!("");
                 }

@@ -24985,13 +24985,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BotArgument dco_decode_bot_argument(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return BotArgument(
       name: dco_decode_String(arr[0]),
       kind: dco_decode_String(arr[1]),
       description: dco_decode_String(arr[2]),
       choices: dco_decode_list_String(arr[3]),
+      variadic: dco_decode_bool(arr[4]),
+      optional: dco_decode_bool(arr[5]),
+      default_: dco_decode_opt_String(arr[6]),
     );
   }
 
@@ -25031,6 +25034,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return BotPromptKind_Button(
           style: dco_decode_prompt_style(raw[1]),
           url: dco_decode_opt_String(raw[2]),
+          emoji: dco_decode_opt_String(raw[3]),
+          row: dco_decode_opt_box_autoadd_u_32(raw[4]),
+          copy: dco_decode_opt_String(raw[5]),
+          command: dco_decode_opt_box_autoadd_button_command(raw[6]),
+          disabled: dco_decode_bool(raw[7]),
         );
       case 1:
         return BotPromptKind_Input(
@@ -25058,14 +25066,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BotPrompts dco_decode_bot_prompts(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return BotPrompts(
       intro: dco_decode_opt_String(arr[0]),
       introHtml: dco_decode_opt_String(arr[1]),
       scope: dco_decode_opt_list_String(arr[2]),
       canAnswer: dco_decode_bool(arr[3]),
-      prompts: dco_decode_list_bot_prompt(arr[4]),
+      buttons: dco_decode_bool(arr[4]),
+      prompts: dco_decode_list_bot_prompt(arr[5]),
     );
   }
 
@@ -25113,6 +25122,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_bot_prompts(raw);
+  }
+
+  @protected
+  ButtonCommand dco_decode_box_autoadd_button_command(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_button_command(raw);
   }
 
   @protected
@@ -25662,6 +25677,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepId: dco_decode_String(arr[1]),
       instructions: dco_decode_String(arr[2]),
       ask: dco_decode_bridge_ask(arr[3]),
+    );
+  }
+
+  @protected
+  ButtonCommand dco_decode_button_command(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ButtonCommand(
+      command: dco_decode_String(arr[0]),
+      arguments: dco_decode_list_bot_argument(arr[1]),
+      hidden: dco_decode_bool(arr[2]),
     );
   }
 
@@ -28337,6 +28365,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BotPrompts? dco_decode_opt_box_autoadd_bot_prompts(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_bot_prompts(raw);
+  }
+
+  @protected
+  ButtonCommand? dco_decode_opt_box_autoadd_button_command(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_button_command(raw);
   }
 
   @protected
@@ -31637,11 +31671,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_kind = sse_decode_String(deserializer);
     var var_description = sse_decode_String(deserializer);
     var var_choices = sse_decode_list_String(deserializer);
+    var var_variadic = sse_decode_bool(deserializer);
+    var var_optional = sse_decode_bool(deserializer);
+    var var_default_ = sse_decode_opt_String(deserializer);
     return BotArgument(
       name: var_name,
       kind: var_kind,
       description: var_description,
       choices: var_choices,
+      variadic: var_variadic,
+      optional: var_optional,
+      default_: var_default_,
     );
   }
 
@@ -31680,7 +31720,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         var var_style = sse_decode_prompt_style(deserializer);
         var var_url = sse_decode_opt_String(deserializer);
-        return BotPromptKind_Button(style: var_style, url: var_url);
+        var var_emoji = sse_decode_opt_String(deserializer);
+        var var_row = sse_decode_opt_box_autoadd_u_32(deserializer);
+        var var_copy = sse_decode_opt_String(deserializer);
+        var var_command = sse_decode_opt_box_autoadd_button_command(
+          deserializer,
+        );
+        var var_disabled = sse_decode_bool(deserializer);
+        return BotPromptKind_Button(
+          style: var_style,
+          url: var_url,
+          emoji: var_emoji,
+          row: var_row,
+          copy: var_copy,
+          command: var_command,
+          disabled: var_disabled,
+        );
       case 1:
         var var_validator = sse_decode_opt_String(deserializer);
         var var_placeholder = sse_decode_opt_String(deserializer);
@@ -31715,12 +31770,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_introHtml = sse_decode_opt_String(deserializer);
     var var_scope = sse_decode_opt_list_String(deserializer);
     var var_canAnswer = sse_decode_bool(deserializer);
+    var var_buttons = sse_decode_bool(deserializer);
     var var_prompts = sse_decode_list_bot_prompt(deserializer);
     return BotPrompts(
       intro: var_intro,
       introHtml: var_introHtml,
       scope: var_scope,
       canAnswer: var_canAnswer,
+      buttons: var_buttons,
       prompts: var_prompts,
     );
   }
@@ -31771,6 +31828,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_bot_prompts(deserializer));
+  }
+
+  @protected
+  ButtonCommand sse_decode_box_autoadd_button_command(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_button_command(deserializer));
   }
 
   @protected
@@ -32415,6 +32480,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepId: var_stepId,
       instructions: var_instructions,
       ask: var_ask,
+    );
+  }
+
+  @protected
+  ButtonCommand sse_decode_button_command(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_command = sse_decode_String(deserializer);
+    var var_arguments = sse_decode_list_bot_argument(deserializer);
+    var var_hidden = sse_decode_bool(deserializer);
+    return ButtonCommand(
+      command: var_command,
+      arguments: var_arguments,
+      hidden: var_hidden,
     );
   }
 
@@ -36087,6 +36165,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_bot_prompts(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ButtonCommand? sse_decode_opt_box_autoadd_button_command(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_button_command(deserializer));
     } else {
       return null;
     }
@@ -40212,6 +40303,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.kind, serializer);
     sse_encode_String(self.description, serializer);
     sse_encode_list_String(self.choices, serializer);
+    sse_encode_bool(self.variadic, serializer);
+    sse_encode_bool(self.optional, serializer);
+    sse_encode_opt_String(self.default_, serializer);
   }
 
   @protected
@@ -40242,10 +40336,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case BotPromptKind_Button(style: final style, url: final url):
+      case BotPromptKind_Button(
+        style: final style,
+        url: final url,
+        emoji: final emoji,
+        row: final row,
+        copy: final copy,
+        command: final command,
+        disabled: final disabled,
+      ):
         sse_encode_i_32(0, serializer);
         sse_encode_prompt_style(style, serializer);
         sse_encode_opt_String(url, serializer);
+        sse_encode_opt_String(emoji, serializer);
+        sse_encode_opt_box_autoadd_u_32(row, serializer);
+        sse_encode_opt_String(copy, serializer);
+        sse_encode_opt_box_autoadd_button_command(command, serializer);
+        sse_encode_bool(disabled, serializer);
       case BotPromptKind_Input(
         validator: final validator,
         placeholder: final placeholder,
@@ -40278,6 +40385,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.introHtml, serializer);
     sse_encode_opt_list_String(self.scope, serializer);
     sse_encode_bool(self.canAnswer, serializer);
+    sse_encode_bool(self.buttons, serializer);
     sse_encode_list_bot_prompt(self.prompts, serializer);
   }
 
@@ -40335,6 +40443,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bot_prompts(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_button_command(
+    ButtonCommand self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_button_command(self, serializer);
   }
 
   @protected
@@ -41069,6 +41186,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.stepId, serializer);
     sse_encode_String(self.instructions, serializer);
     sse_encode_bridge_ask(self.ask, serializer);
+  }
+
+  @protected
+  void sse_encode_button_command(ButtonCommand self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.command, serializer);
+    sse_encode_list_bot_argument(self.arguments, serializer);
+    sse_encode_bool(self.hidden, serializer);
   }
 
   @protected
@@ -44074,6 +44199,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_bot_prompts(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_button_command(
+    ButtonCommand? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_button_command(self, serializer);
     }
   }
 

@@ -11571,4 +11571,31 @@ class LEn extends L {
 
   @override
   String get coreNotATimer => 'That isn\'t one of the timers.';
+
+  @override
+  String get promptCopyTitle => 'Copy this?';
+
+  @override
+  String get commandArgumentNeeded => 'Needed';
+
+  @override
+  String get commandArgumentNumber => 'A whole number';
+
+  @override
+  String get commandArgumentRoomHint => 'A room link or !id:server';
+
+  @override
+  String get commandArgumentMessageHint => 'A link to a message';
+
+  @override
+  String get commandArgumentSeveral => 'several, with spaces between';
+
+  @override
+  String get commandArgumentNone => 'None';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get no => 'No';
 }

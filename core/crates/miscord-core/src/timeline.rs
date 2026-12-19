@@ -847,7 +847,11 @@ fn prompts(event: &EventTimelineItem) -> Option<crate::prompts::Prompts> {
     let raw = event.latest_edit_json().or_else(|| event.original_json())?;
     // Most messages have none: skip parsing them again on every change.
     let text = raw.json().get();
-    if !text.contains(crate::prompts::PROMPTS) && !text.contains("\"m.prompts\"") {
+    if !text.contains(crate::prompts::PROMPTS)
+        && !text.contains("\"m.prompts\"")
+        && !text.contains(crate::prompts::BUTTONS)
+        && !text.contains("\"m.buttons\"")
+    {
         return None;
     }
     let json: serde_json::Value = raw.deserialize_as().ok()?;
@@ -2037,10 +2041,18 @@ impl RoomTimeline {
         self.timeline.send(content.into()).await.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
     }
 
-    /// Answers a bot's prompt on `item` (MSC4139): a reply in its thread.
+    /// Answers a bot's prompt on `item`: MSC4139's a reply in its thread,
+    /// MSC4604's button its command.
     pub async fn answer_prompt(&self, item: &ItemId, prompt_id: &str, answer: crate::prompts::Answer) -> Result<()> {
         let ItemId::Event(id) = item else { return Err(Error::Invalid("That message hasn't been sent yet.".into())) };
-        crate::prompts::answer(self.timeline.room(), &OwnedEventId::try_from(id.as_str())?, prompt_id, answer).await
+        let event_id = OwnedEventId::try_from(id.as_str())?;
+        // Its prompts as last edited, as only those count.
+        let latest = self.timeline.item_by_event_id(&event_id).await.and_then(|item| {
+            let raw = item.latest_edit_json()?;
+            let json: serde_json::Value = raw.deserialize_as().ok()?;
+            Some(json["content"]["m.new_content"].clone()).filter(serde_json::Value::is_object)
+        });
+        crate::prompts::answer(self.timeline.room(), &event_id, latest, prompt_id, answer).await
     }
 
     /// The thread this is the timeline of.

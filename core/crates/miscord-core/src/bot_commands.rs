@@ -49,7 +49,7 @@ pub struct BotCommand {
     pub arguments: Vec<Argument>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Argument {
     /// As in the syntax, between its braces: `count`, `userId...`.
     pub name: String,
@@ -59,9 +59,13 @@ pub struct Argument {
     pub choices: Vec<String>,
     /// Takes the rest of what's typed, as a list.
     pub variadic: bool,
+    /// May be left out (MSC4391's `optional`).
+    pub optional: bool,
+    /// Filled in to start with (MSC4391's `static_default_value`).
+    pub default: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub enum Kind {
     String,
     Integer,
@@ -174,6 +178,8 @@ pub fn parse(bot: &str, content: &Value) -> Vec<BotCommand> {
                             .unwrap_or_default(),
                         // Only the last may be.
                         variadic: i + 1 == count && a["variadic"].as_bool().unwrap_or(false),
+                        optional: false,
+                        default: None,
                         name,
                     }
                 })
@@ -187,6 +193,98 @@ pub fn parse(bot: &str, content: &Value) -> Vec<BotCommand> {
             })
         })
         .collect()
+}
+
+/// One of an MSC4391 command's `parameters`: its type from `schema`, a
+/// list for an `array`, choices for `literal`s or a `union` of them.
+pub fn msc4391_argument(p: &Value) -> Option<Argument> {
+    let name = p["key"].as_str().filter(|k| !k.is_empty())?.to_owned();
+    let mut schema = &p["schema"];
+    let variadic = schema["schema_type"].as_str() == Some("array");
+    if variadic {
+        schema = &schema["items"];
+    }
+    let literal = |v: &Value| match &v["value"] {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    };
+    let (kind, choices) = match schema["schema_type"].as_str() {
+        Some("primitive") => (Kind::from_name(schema["type"].as_str().unwrap_or("string")), Vec::new()),
+        Some("literal") => (Kind::Enum, literal(schema).into_iter().collect()),
+        Some("union") => {
+            let variants = schema["variants"].as_array()?;
+            let literals: Vec<String> = variants.iter().filter_map(literal).collect();
+            if !literals.is_empty() && literals.len() == variants.len() {
+                (Kind::Enum, literals)
+            } else {
+                // Some of each: the first type it can be, checked loosely.
+                let first = variants.iter().find(|v| v["schema_type"].as_str() == Some("primitive"));
+                (Kind::from_name(first.and_then(|v| v["type"].as_str()).unwrap_or("string")), Vec::new())
+            }
+        }
+        // A plain name, as a shorthand.
+        None if schema.is_string() => (Kind::from_name(schema.as_str().unwrap_or("string")), Vec::new()),
+        _ => return None,
+    };
+    let default = match &p["static_default_value"] {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(if *b { "yes" } else { "no" }.to_owned()),
+        Value::Array(items) => Some(items.iter().filter_map(plain).collect::<Vec<_>>().join(" ")),
+        _ => None,
+    };
+    Some(Argument {
+        name,
+        kind,
+        description: text_of(&p["description"]),
+        choices,
+        variadic,
+        optional: p["optional"].as_bool().unwrap_or(false),
+        default: default.filter(|d| !d.is_empty()),
+    })
+}
+
+/// An MSC4391 command's `parameters`, or `None` if two share a key, as it
+/// says such a command is to be hidden.
+pub fn msc4391_arguments(parameters: &Value) -> Option<Vec<Argument>> {
+    let Some(list) = parameters.as_array() else { return Some(Vec::new()) };
+    let arguments: Vec<Argument> = list.iter().filter_map(msc4391_argument).collect();
+    let keys: HashSet<&str> = arguments.iter().map(|a| a.name.as_str()).collect();
+    (keys.len() == arguments.len()).then_some(arguments)
+}
+
+/// `arguments` typed out from what was written in each one's box, by
+/// name: a list's words split at spaces, an optional one left empty left
+/// out. Room IDs carry MSC4391's `room_id` beside MSC4332's `id`.
+pub fn typed(arguments: &[Argument], written: &[(String, String)]) -> Result<serde_json::Map<String, Value>> {
+    let mut values = serde_json::Map::new();
+    for argument in arguments {
+        let text = written.iter().find(|(name, _)| name == &argument.name).map_or("", |(_, v)| v.trim());
+        if text.is_empty() {
+            if argument.optional {
+                continue;
+            }
+            return Err(Error::Invalid("That command needs more.".into()));
+        }
+        let one = |word: &str| -> Result<Value> {
+            let mut value = value_of(argument, word)?;
+            if let Value::Object(o) = &mut value
+                && let Some(id) = o.get("id").cloned()
+            {
+                o.insert("room_id".into(), id);
+            }
+            Ok(value)
+        };
+        let value = if argument.variadic {
+            Value::Array(text.split_whitespace().map(one).collect::<Result<_>>()?)
+        } else {
+            one(text)?
+        };
+        values.insert(argument.name.clone(), value);
+    }
+    Ok(values)
 }
 
 /// A command as it's sent.

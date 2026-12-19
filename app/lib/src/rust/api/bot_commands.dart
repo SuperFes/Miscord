@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `kind_name`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `from`, `from`
 
 class BotArgument {
   final String name;
@@ -18,16 +18,34 @@ class BotArgument {
   final String description;
   final List<String> choices;
 
+  /// Several, separated by spaces.
+  final bool variadic;
+
+  /// May be left empty.
+  final bool optional;
+
+  /// Filled in to start with.
+  final String? default_;
+
   const BotArgument({
     required this.name,
     required this.kind,
     required this.description,
     required this.choices,
+    required this.variadic,
+    required this.optional,
+    this.default_,
   });
 
   @override
   int get hashCode =>
-      name.hashCode ^ kind.hashCode ^ description.hashCode ^ choices.hashCode;
+      name.hashCode ^
+      kind.hashCode ^
+      description.hashCode ^
+      choices.hashCode ^
+      variadic.hashCode ^
+      optional.hashCode ^
+      default_.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -37,7 +55,10 @@ class BotArgument {
           name == other.name &&
           kind == other.kind &&
           description == other.description &&
-          choices == other.choices;
+          choices == other.choices &&
+          variadic == other.variadic &&
+          optional == other.optional &&
+          default_ == other.default_;
 }
 
 /// A command a bot in the room answers to.

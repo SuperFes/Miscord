@@ -15204,5 +15204,41 @@
   "coreNotATimer": "That isn't one of the timers.",
   "@coreNotATimer": {
     "description": "Error from the core."
+  },
+  "promptCopyTitle": "Copy this?",
+  "@promptCopyTitle": {
+    "description": "A bot's button copies the text shown, after asking"
+  },
+  "commandArgumentNeeded": "Needed",
+  "@commandArgumentNeeded": {
+    "description": "Under a bot command's argument box left empty that the command needs"
+  },
+  "commandArgumentNumber": "A whole number",
+  "@commandArgumentNumber": {
+    "description": "Under a bot command's argument box that needs a whole number"
+  },
+  "commandArgumentRoomHint": "A room link or !id:server",
+  "@commandArgumentRoomHint": {
+    "description": "Hint in a bot command's box for a room"
+  },
+  "commandArgumentMessageHint": "A link to a message",
+  "@commandArgumentMessageHint": {
+    "description": "Hint in a bot command's box for a message"
+  },
+  "commandArgumentSeveral": "several, with spaces between",
+  "@commandArgumentSeveral": {
+    "description": "Hint in a bot command's box that takes several values"
+  },
+  "commandArgumentNone": "None",
+  "@commandArgumentNone": {
+    "description": "The menu choice for leaving an optional bot command argument out"
+  },
+  "yes": "Yes",
+  "@yes": {
+    "description": "Answer yes, as in a bot command's yes-or-no argument"
+  },
+  "no": "No",
+  "@no": {
+    "description": "Answer no, as in a bot command's yes-or-no argument"
   }
 }

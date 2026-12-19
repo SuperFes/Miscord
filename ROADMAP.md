@@ -584,9 +584,12 @@ Home's Unreads (0.21) grown into a place to catch up.
 
 Picked with the user on 2026-12-19:
 
-- [ ] **Bots' replies with buttons**: a bot's message carries buttons,
-      pressing one sends the bot your answer (an MSC's fields if there is
-      one)
+- [x] **Bots' replies with buttons**: MSC4139's were already there
+      (0.35); MSC4604's added (`com.beeper.msc4604.buttons`): links and
+      text to copy (each shown first), commands (MSC4391's) whose arguments
+      are asked for in a box each, sent as a message saying what was
+      pressed or as a hidden `command_invocation`; emoji, rows, a warning
+      colour, ones not to press, who may; only the latest edit's count
 - [ ] **A bot command's arguments as chips**, each in its own labelled box
 - [ ] **Checklists, finished**: adding items to a sent checklist; who
       ticked what, by name
@@ -1855,7 +1858,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           called off since): the periodic checks could schedule again
   - [x] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332, 0.43)
-  - [ ] Bots' replies with buttons
+  - [x] Bots' replies with buttons (MSC4139 in 0.35, MSC4604 in 0.44)
   - [ ] Custom actions, to be designed. Client side: your own `/`
         commands and quick actions (a message template, a snippet, a
         status change, opening a link with the message filled in),

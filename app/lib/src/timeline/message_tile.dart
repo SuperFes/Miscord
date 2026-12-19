@@ -1632,7 +1632,7 @@ class _Content extends StatelessWidget {
                   final answer? => (id, a) => answer(event, id, a),
                   null => (_, _) async {},
                 },
-                onOpenLink: (url) => actions.openLink(context, url),
+                onOpenLink: (url, label) => actions.openLink(context, url, text: label),
                 onError: actions.onError,
               ),
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)

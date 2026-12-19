@@ -278,6 +278,9 @@ pub struct BotPrompts {
     pub scope: Option<Vec<String>>,
     /// We're among those who may answer.
     pub can_answer: bool,
+    /// MSC4604's buttons: each press sends a command, and they can be
+    /// pressed again.
+    pub buttons: bool,
     pub prompts: Vec<BotPrompt>,
 }
 
@@ -290,8 +293,18 @@ pub struct BotPrompt {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BotPromptKind {
-    /// Answers when pressed; with a link, opens it instead.
-    Button { style: PromptStyle, url: Option<String> },
+    /// Answers when pressed; with a link, opens it instead; with `copy`,
+    /// copies that; with a command, asks for its arguments and sends it.
+    Button {
+        style: PromptStyle,
+        url: Option<String>,
+        emoji: Option<String>,
+        /// Which row, from 1, where the bot says.
+        row: Option<u32>,
+        copy: Option<String>,
+        command: Option<ButtonCommand>,
+        disabled: bool,
+    },
     /// A line of text, which `validator` (a regex for the whole of it) checks.
     Input { validator: Option<String>, placeholder: Option<String> },
     /// Between `min` and `max` of `options`.
@@ -305,7 +318,16 @@ pub enum PromptStyle {
     Primary,
     Secondary,
     Success,
+    Warning,
     Danger,
+}
+
+/// The command an MSC4604 button sends, its arguments asked for first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ButtonCommand {
+    pub command: String,
+    pub arguments: Vec<crate::api::bot_commands::BotArgument>,
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -360,6 +382,7 @@ impl From<miscord_core::prompts::Prompts> for BotPrompts {
             intro_html: p.intro_html,
             scope: p.scope,
             can_answer: p.can_answer,
+            buttons: p.buttons,
             prompts: p
                 .prompts
                 .into_iter()
@@ -367,15 +390,27 @@ impl From<miscord_core::prompts::Prompts> for BotPrompts {
                     id: p.id,
                     label: p.label,
                     kind: match p.kind {
-                        PromptKind::Button { style, url } => BotPromptKind::Button {
-                            style: match style {
-                                ButtonStyle::Primary => PromptStyle::Primary,
-                                ButtonStyle::Secondary => PromptStyle::Secondary,
-                                ButtonStyle::Success => PromptStyle::Success,
-                                ButtonStyle::Danger => PromptStyle::Danger,
-                            },
-                            url,
-                        },
+                        PromptKind::Button { style, url, emoji, row, copy, command, disabled } => {
+                            BotPromptKind::Button {
+                                style: match style {
+                                    ButtonStyle::Primary => PromptStyle::Primary,
+                                    ButtonStyle::Secondary => PromptStyle::Secondary,
+                                    ButtonStyle::Success => PromptStyle::Success,
+                                    ButtonStyle::Warning => PromptStyle::Warning,
+                                    ButtonStyle::Danger => PromptStyle::Danger,
+                                },
+                                url,
+                                emoji,
+                                row,
+                                copy,
+                                command: command.map(|c| ButtonCommand {
+                                    command: c.command,
+                                    arguments: c.arguments.into_iter().map(Into::into).collect(),
+                                    hidden: c.hidden,
+                                }),
+                                disabled,
+                            }
+                        }
                         PromptKind::Input { validator, placeholder } => BotPromptKind::Input { validator, placeholder },
                         PromptKind::Select { options, min, max, placeholder } => BotPromptKind::Select {
                             options: options

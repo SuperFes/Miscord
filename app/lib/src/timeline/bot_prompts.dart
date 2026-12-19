@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +9,7 @@ import '../errors.dart';
 import '../l10n.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
+import 'command_form.dart';
 
 /// The bot messages answered on this device, by event, with what was
 /// picked, as MSC4139 has a client stop a second answer. Kept for a while
@@ -74,7 +76,8 @@ bool promptAccepts(String? validator, String text) {
 
 /// A bot's buttons, menus and forms under its message (MSC4139), as
 /// Discord's components: pressing one answers in the message's thread.
-/// Once answered here, the rest go quiet.
+/// Once answered here, the rest go quiet. MSC4604's buttons send their
+/// command instead, asking for its arguments first, and stay live.
 class BotPromptsView extends StatefulWidget {
   const BotPromptsView({
     super.key,
@@ -88,7 +91,9 @@ class BotPromptsView extends StatefulWidget {
   final BotPrompts prompts;
   final String eventId;
   final Future<void> Function(String promptId, PromptAnswer answer) onAnswer;
-  final ValueChanged<String> onOpenLink;
+
+  /// A link button's address and label, to open asking first.
+  final void Function(String url, String label) onOpenLink;
   final ValueChanged<String>? onError;
 
   @override
@@ -117,14 +122,17 @@ class _BotPromptsViewState extends State<BotPromptsView> {
     super.dispose();
   }
 
-  bool get _live => widget.prompts.canAnswer && _answered == null && !_sending;
+  bool get _live => widget.prompts.canAnswer && (_answered == null || widget.prompts.buttons) && !_sending;
 
   Future<void> _answer(BotPrompt prompt, PromptAnswer answer, String shown) async {
     setState(() => _sending = true);
     try {
       await widget.onAnswer(prompt.id, answer);
-      await PromptAnswers.instance.remember(widget.eventId, shown);
-      if (mounted) setState(() => _answered = shown);
+      // MSC4604's can be pressed again.
+      if (!widget.prompts.buttons) {
+        await PromptAnswers.instance.remember(widget.eventId, shown);
+        if (mounted) setState(() => _answered = shown);
+      }
     } catch (e) {
       widget.onError?.call(errorText(e));
     } finally {
@@ -132,11 +140,58 @@ class _BotPromptsViewState extends State<BotPromptsView> {
     }
   }
 
-  Widget _button(BuildContext context, BotPrompt prompt, PromptStyle style, String? url) {
+  Future<void> _copy(String text) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.colors.sidebar,
+        title: Text(context.l.promptCopyTitle),
+        content: SelectableText(text, key: const ValueKey('prompt-copy-text')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(context.l.copy)),
+        ],
+      ),
+    );
+    if (go != true) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.copied)));
+  }
+
+  Future<void> _command(BotPrompt prompt, ButtonCommand command) async {
+    if (command.arguments.isEmpty) {
+      return _answer(prompt, const PromptAnswer.pressed(), prompt.label);
+    }
+    final written = await askCommandArguments(
+      context,
+      title: prompt.label.isEmpty ? command.command : prompt.label,
+      arguments: command.arguments,
+    );
+    if (written == null || !mounted) return;
+    await _answer(
+      prompt,
+      PromptAnswer.filled(
+        fields: [for (final e in written.entries) PromptFieldValue(id: e.key, value: e.value)],
+      ),
+      prompt.label,
+    );
+  }
+
+  Widget _button(
+    BuildContext context,
+    BotPrompt prompt,
+    PromptStyle style,
+    String? url, {
+    String? emoji,
+    String? copy,
+    ButtonCommand? command,
+    bool disabled = false,
+  }) {
     final c = context.colors;
     final (background, foreground) = switch (style) {
       PromptStyle.primary => (c.accent, c.onAccent),
       PromptStyle.success => (c.online, Colors.white),
+      PromptStyle.warning => (c.warning, Colors.black),
       PromptStyle.danger => (c.mention, Colors.white),
       PromptStyle.secondary => (c.elevated, c.text),
     };
@@ -147,20 +202,80 @@ class _BotPromptsViewState extends State<BotPromptsView> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     );
+    final label = Text.rich(
+      TextSpan(
+        children: [
+          if (emoji != null) TextSpan(text: emoji, style: const TextStyle(fontSize: 16)),
+          if (emoji != null && prompt.label.isNotEmpty) const TextSpan(text: ' '),
+          TextSpan(text: prompt.label),
+        ],
+      ),
+    );
     if (url != null) {
       // A link opens wherever it's shown, answered or not.
       return FilledButton.icon(
         style: buttonStyle,
-        onPressed: () => widget.onOpenLink(url),
+        onPressed: () => widget.onOpenLink(url, prompt.label),
         icon: const Icon(Icons.open_in_new_rounded, size: 16),
-        label: Text(prompt.label),
+        label: label,
       );
     }
-    return FilledButton(
-      style: buttonStyle,
-      onPressed: _live ? () => _answer(prompt, const PromptAnswer.pressed(), prompt.label) : null,
-      child: Text(prompt.label),
-    );
+    if (copy != null) {
+      return FilledButton.icon(
+        style: buttonStyle,
+        onPressed: () => _copy(copy),
+        icon: const Icon(Icons.copy_rounded, size: 16),
+        label: label,
+      );
+    }
+    final VoidCallback? press = switch (command) {
+      _ when disabled || !_live => null,
+      final command? => () => _command(prompt, command),
+      null => () => _answer(prompt, const PromptAnswer.pressed(), prompt.label),
+    };
+    return FilledButton(style: buttonStyle, onPressed: press, child: label);
+  }
+
+  Widget _prompt(BuildContext context, BotPrompt prompt) {
+    final c = context.colors;
+    return switch (prompt.kind) {
+      BotPromptKind_Button(:final style, :final url, :final emoji, :final copy, :final command, :final disabled) =>
+        _button(context, prompt, style, url, emoji: emoji, copy: copy, command: command, disabled: disabled),
+      BotPromptKind_Input(:final validator, :final placeholder) => _input(context, prompt, validator, placeholder),
+      BotPromptKind_Select(:final options, :final min, :final max, :final placeholder) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34)),
+        onPressed: _live ? () => _select(prompt, options, min, max) : null,
+        icon: const Icon(Icons.expand_more_rounded, size: 18),
+        label: Text(placeholder ?? prompt.label),
+      ),
+      BotPromptKind_Form(:final title, :final fields) => FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: c.accent,
+          foregroundColor: c.onAccent,
+          minimumSize: const Size(0, 34),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+        onPressed: _live ? () => _form(prompt, title, fields) : null,
+        icon: const Icon(Icons.edit_note_rounded, size: 18),
+        label: Text(prompt.label),
+      ),
+    };
+  }
+
+  /// The prompts in the rows their bot asks for (MSC4604's `row`), or all
+  /// in one wrapping row.
+  List<List<BotPrompt>> _rows() {
+    final all = widget.prompts.prompts;
+    int? rowOf(BotPrompt p) => switch (p.kind) {
+      BotPromptKind_Button(:final row) => row,
+      _ => null,
+    };
+    if (all.any((p) => rowOf(p) == null)) return [all];
+    final rows = <int, List<BotPrompt>>{};
+    for (final p in all) {
+      rows.putIfAbsent(rowOf(p)!, () => []).add(p);
+    }
+    return [for (final key in rows.keys.toList()..sort()) rows[key]!];
   }
 
   Widget _input(BuildContext context, BotPrompt prompt, String? validator, String? placeholder) {
@@ -234,43 +349,21 @@ class _BotPromptsViewState extends State<BotPromptsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final prompt in prompts.prompts)
-                switch (prompt.kind) {
-                  BotPromptKind_Button(:final style, :final url) => _button(context, prompt, style, url),
-                  BotPromptKind_Input(:final validator, :final placeholder) => _input(
-                    context,
-                    prompt,
-                    validator,
-                    placeholder,
-                  ),
-                  BotPromptKind_Select(:final options, :final min, :final max, :final placeholder) =>
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34)),
-                      onPressed: _live ? () => _select(prompt, options, min, max) : null,
-                      icon: const Icon(Icons.expand_more_rounded, size: 18),
-                      label: Text(placeholder ?? prompt.label),
-                    ),
-                  BotPromptKind_Form(:final title, :final fields) => FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: c.accent,
-                      foregroundColor: c.onAccent,
-                      minimumSize: const Size(0, 34),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                    onPressed: _live ? () => _form(prompt, title, fields) : null,
-                    icon: const Icon(Icons.edit_note_rounded, size: 18),
-                    label: Text(prompt.label),
-                  ),
-                },
-              if (_sending) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
-          ),
-          if (answered != null || !prompts.canAnswer)
+          for (final (i, row) in _rows().indexed)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final prompt in row) _prompt(context, prompt),
+                  if (_sending && i == 0)
+                    const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                ],
+              ),
+            ),
+          if ((answered != null && !prompts.buttons) || !prompts.canAnswer)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

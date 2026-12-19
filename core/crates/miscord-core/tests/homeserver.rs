@@ -10829,6 +10829,95 @@ async fn a_bots_button_is_pressed_and_the_bot_hears_which() {
     assert_eq!(answer["content"]["m.relates_to"]["event_id"], asked.as_str());
 }
 
+/// MSC4604's buttons: as last edited, pressing one sends the bot its
+/// command, with the arguments asked for, as the hidden event it asks for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bots_command_button_sends_the_command_as_last_edited() {
+    use matrix_sdk::room::MessagesOptions;
+    use miscord_core::prompts::Answer;
+    use miscord_core::timeline::{TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let bot = register(&hs, "buttonbot").await;
+    let me = register(&hs, "presser").await;
+    let room_id = create_room(&bot, "buttons", false, &[me.user_id().unwrap().to_owned()]).await;
+    me.join_room_by_id(&room_id).await.unwrap();
+    let session = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+
+    bot.sync_once(Default::default()).await.unwrap();
+    let room = bot.get_room(&room_id).unwrap();
+    let first = serde_json::json!({
+        "msgtype": "m.text",
+        "body": "Your dice: 4",
+        "com.beeper.msc4604.buttons": [
+            { "id": "again", "label": "Roll again", "action": { "type": "command", "command": "roll" } }
+        ]
+    });
+    let asked = room.send_raw("m.room.message", first).await.unwrap().response.event_id;
+    let new_content = serde_json::json!({
+        "msgtype": "m.text",
+        "body": "Your dice: 4",
+        "com.beeper.msc4604.buttons": [
+            { "id": "more", "label": "More dice", "action": { "type": "command", "command": "roll",
+              "hide_invocation": true, "parameters": [
+                { "key": "count", "schema": { "schema_type": "primitive", "type": "integer" } }
+            ]}}
+        ]
+    });
+    let mut edit = new_content.clone();
+    edit["body"] = serde_json::json!("* Your dice: 4");
+    edit["m.new_content"] = new_content;
+    edit["m.relates_to"] = serde_json::json!({ "rel_type": "m.replace", "event_id": asked });
+    room.send_raw("m.room.message", edit).await.unwrap();
+
+    let timeline = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let item = tokio::time::timeout(WAIT, async {
+        loop {
+            let (entries, _) = timeline.subscribe().await;
+            for entry in entries {
+                if let TimelineEntry::Event(e) = entry
+                    && let Some(prompts) = &e.prompts
+                    && prompts.prompts.iter().any(|p| p.id == "more")
+                {
+                    assert!(prompts.buttons);
+                    return e.id.clone();
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the bot's message, with its buttons as edited");
+
+    assert!(timeline.answer_prompt(&item, "again", Answer::Pressed).await.is_err(), "gone with the edit");
+    let count = |n: &str| Answer::Filled(vec![("count".into(), n.into())]);
+    assert!(timeline.answer_prompt(&item, "more", count("lots")).await.is_err(), "not a number");
+    timeline.answer_prompt(&item, "more", count("3")).await.unwrap();
+
+    let pressed = tokio::time::timeout(WAIT, async {
+        loop {
+            bot.sync_once(Default::default()).await.unwrap();
+            let page = bot.get_room(&room_id).unwrap().messages(MessagesOptions::backward()).await.unwrap();
+            for event in page.chunk {
+                let json: serde_json::Value = event.raw().deserialize_as().unwrap();
+                if json["type"] == "org.matrix.msc4391.command_invocation" {
+                    return json;
+                }
+            }
+        }
+    })
+    .await
+    .expect("the bot hears the command");
+    let content = &pressed["content"];
+    assert_eq!(pressed["sender"], me.user_id().unwrap().as_str());
+    assert_eq!(content["org.matrix.msc4391.command"]["command"], "roll");
+    assert_eq!(content["org.matrix.msc4391.command"]["arguments"]["count"], 3);
+    assert_eq!(content["com.beeper.msc4604.button_press"]["button_id"], "more");
+    assert_eq!(content["com.beeper.msc4604.button_press"]["event_id"], asked.as_str());
+    assert_eq!(content["m.mentions"]["user_ids"][0], bot.user_id().unwrap().as_str());
+}
+
 /// The box's Workflows bot runs a server's workflows as they're kept: a
 /// welcome when someone joins, and a form whose answers go to another
 /// channel, answered as a bot's prompt is.

@@ -18471,6 +18471,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That isn\'t one of the timers.'**
   String get coreNotATimer;
+
+  /// A bot's button copies the text shown, after asking
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this?'**
+  String get promptCopyTitle;
+
+  /// Under a bot command's argument box left empty that the command needs
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get commandArgumentNeeded;
+
+  /// Under a bot command's argument box that needs a whole number
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number'**
+  String get commandArgumentNumber;
+
+  /// Hint in a bot command's box for a room
+  ///
+  /// In en, this message translates to:
+  /// **'A room link or !id:server'**
+  String get commandArgumentRoomHint;
+
+  /// Hint in a bot command's box for a message
+  ///
+  /// In en, this message translates to:
+  /// **'A link to a message'**
+  String get commandArgumentMessageHint;
+
+  /// Hint in a bot command's box that takes several values
+  ///
+  /// In en, this message translates to:
+  /// **'several, with spaces between'**
+  String get commandArgumentSeveral;
+
+  /// The menu choice for leaving an optional bot command argument out
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get commandArgumentNone;
+
+  /// Answer yes, as in a bot command's yes-or-no argument
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// Answer no, as in a bot command's yes-or-no argument
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
