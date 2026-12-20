@@ -18741,6 +18741,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t change who\'s on stage: {errorText}'**
   String couldntChangeTheStage(Object errorText);
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin'**
+  String get jellyfin;
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your Jellyfin server to pick something from it. Everyone who watches needs their own sign-in there. Miscord keeps yours in your account, sealed, so your other devices have it too.'**
+  String get jellyfinSignInExplained;
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get jellyfinAddress;
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Search {server}'**
+  String jellyfinSearch(String server);
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries'**
+  String get jellyfinLibraries;
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {name}'**
+  String jellyfinSignedInAs(String name);
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Another server'**
+  String get jellyfinAnotherServer;
+
+  /// Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to watch here.'**
+  String get jellyfinNothingHere;
+
+  /// On the call's video when something from Jellyfin is on and we aren't signed in to its server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Jellyfin'**
+  String get jellyfinSignInToWatch;
+
+  /// The tracks menu on a video watched together; each viewer picks their own.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio and subtitles'**
+  String get audioAndSubtitles;
+
+  /// The tracks menu on a video watched together.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get subtitles;
+
+  /// The tracks menu on a video watched together: the player picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get trackAutomatic;
+
+  /// The tracks menu: a track with no title or language.
+  ///
+  /// In en, this message translates to:
+  /// **'Track {number}'**
+  String trackNumber(String number);
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a server\'s address.'**
+  String get coreJellyfinNotAnAddress;
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'A Jellyfin server\'s address starts with https:// or http://.'**
+  String get coreJellyfinAddressScheme;
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like a Jellyfin server: it didn\'t say which it is.'**
+  String get coreJellyfinNotAServer;
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin didn\'t sign us in.'**
+  String get coreJellyfinDidntSignIn;
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not signed in to that Jellyfin server: sign in from Watch together first.'**
+  String get coreJellyfinNotSignedIn;
+
+  /// An error from the core (jellyfin.rs), in Watch together's Jellyfin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'That Jellyfin server\'s address is broken.'**
+  String get coreJellyfinAddressBroken;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

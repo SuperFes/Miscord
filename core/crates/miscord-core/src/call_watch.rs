@@ -12,9 +12,10 @@
 //! and is told.
 //!
 //! What's watched is a link (a video file, or a PeerTube video's, found
-//! by [`resolve`]) or a video in the room, by its source as the room's
+//! by [`resolve`]), a video in the room, by its source as the room's
 //! message has it, which each of us fetches (and decrypts) as we'd play
-//! it there.
+//! it there, or something on a Jellyfin server, which each of us streams
+//! with our own sign-in.
 
 use std::time::Duration;
 
@@ -42,6 +43,11 @@ pub enum Source {
     /// A video in the room, by its message's source (`mxc://`, and its
     /// keys when it's encrypted), and its file's name.
     Room { source: String, filename: String },
+    /// Something on a Jellyfin server, by the server's id and the item's;
+    /// each of us streams it with our own sign-in ([`crate::jellyfin`]).
+    /// `url` is where whoever put it on reaches the server, to offer
+    /// signing in there to those who haven't.
+    Jellyfin { server_id: String, url: String, item: String },
 }
 
 /// One message about watching together.
@@ -87,6 +93,12 @@ impl Watch {
                 && match &w.source {
                     Source::Link { url } => fits(url) && web_link(url),
                     Source::Room { source, filename } => fits(source) && fits(filename),
+                    Source::Jellyfin { server_id, url, item } => {
+                        fits(url)
+                            && web_link(url)
+                            && crate::jellyfin::check_id(server_id).is_ok()
+                            && crate::jellyfin::check_id(item).is_ok()
+                    }
                 };
             if !ok {
                 return None;

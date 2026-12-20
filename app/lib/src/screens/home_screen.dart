@@ -469,7 +469,10 @@ class _HomeScreenState extends State<HomeScreen> {
     anyAppKey: Platform.isWindows ? AnyAppKey() : null,
     ink: RustInkBackend(widget.client),
     watchBackend: RustWatchBackend(widget.client),
-    watchPlayer: () => MediaKitWatchPlayer(_media),
+    watchPlayer: () => MediaKitWatchPlayer(
+      _media,
+      jellyfin: (source) => widget.client.jellyfinStream(serverId: source.serverId, item: source.item),
+    ),
   );
 
   /// Our status says when we're in a meeting, by our calendar.

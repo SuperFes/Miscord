@@ -11725,4 +11725,72 @@ class LEn extends L {
   String couldntChangeTheStage(Object errorText) {
     return 'Couldn\'t change who\'s on stage: $errorText';
   }
+
+  @override
+  String get jellyfin => 'Jellyfin';
+
+  @override
+  String get jellyfinSignInExplained =>
+      'Sign in to your Jellyfin server to pick something from it. Everyone who watches needs their own sign-in there. Miscord keeps yours in your account, sealed, so your other devices have it too.';
+
+  @override
+  String get jellyfinAddress => 'Server address';
+
+  @override
+  String jellyfinSearch(String server) {
+    return 'Search $server';
+  }
+
+  @override
+  String get jellyfinLibraries => 'Libraries';
+
+  @override
+  String jellyfinSignedInAs(String name) {
+    return 'Signed in as $name';
+  }
+
+  @override
+  String get jellyfinAnotherServer => 'Another server';
+
+  @override
+  String get jellyfinNothingHere => 'Nothing to watch here.';
+
+  @override
+  String get jellyfinSignInToWatch => 'Sign in to Jellyfin';
+
+  @override
+  String get audioAndSubtitles => 'Audio and subtitles';
+
+  @override
+  String get subtitles => 'Subtitles';
+
+  @override
+  String get trackAutomatic => 'Automatic';
+
+  @override
+  String trackNumber(String number) {
+    return 'Track $number';
+  }
+
+  @override
+  String get coreJellyfinNotAnAddress => 'That isn\'t a server\'s address.';
+
+  @override
+  String get coreJellyfinAddressScheme =>
+      'A Jellyfin server\'s address starts with https:// or http://.';
+
+  @override
+  String get coreJellyfinNotAServer =>
+      'That doesn\'t look like a Jellyfin server: it didn\'t say which it is.';
+
+  @override
+  String get coreJellyfinDidntSignIn => 'Jellyfin didn\'t sign us in.';
+
+  @override
+  String get coreJellyfinNotSignedIn =>
+      'You\'re not signed in to that Jellyfin server: sign in from Watch together first.';
+
+  @override
+  String get coreJellyfinAddressBroken =>
+      'That Jellyfin server\'s address is broken.';
 }

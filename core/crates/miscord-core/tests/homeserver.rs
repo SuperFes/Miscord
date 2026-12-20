@@ -12502,3 +12502,57 @@ async fn a_stage_channel_is_listed_as_one_and_its_moderators_choose_the_speakers
     .await;
     assert!(!miscord_core::stage::is_stage(&theirs).await);
 }
+
+/// Signing in to Jellyfin, looking through its library and streaming from
+/// it. Needs a Jellyfin server too: `MISCORD_TEST_JELLYFIN` its address,
+/// with a user `MISCORD_TEST_JELLYFIN_USER` (password
+/// `MISCORD_TEST_JELLYFIN_PASSWORD`) and a library with a film called
+/// "Test Film" in it; skipped without.
+#[tokio::test(flavor = "multi_thread")]
+async fn jellyfin_sign_in_is_sealed_and_its_library_streams() {
+    let hs = homeserver_or_skip!();
+    let Ok(jellyfin) = std::env::var("MISCORD_TEST_JELLYFIN") else {
+        eprintln!("skipped: MISCORD_TEST_JELLYFIN isn't set");
+        return;
+    };
+    let name = std::env::var("MISCORD_TEST_JELLYFIN_USER").unwrap_or_else(|_| "probe".into());
+    let password = std::env::var("MISCORD_TEST_JELLYFIN_PASSWORD").unwrap_or_else(|_| "probe-pass".into());
+    let user = register(&hs, "jellyfan").await;
+    let session = start(&hs, &localpart(&user), &scratch_dir(), false).await;
+
+    assert!(session.jellyfin_servers().await.is_empty());
+    assert!(session.jellyfin_sign_in(&jellyfin, &name, "not the password").await.is_err());
+    let server = session.jellyfin_sign_in(&format!("{jellyfin}/"), &name, &password).await.unwrap();
+    assert_eq!(server.user_name, name);
+    assert_eq!(server.url, jellyfin.trim_end_matches('/'));
+    assert_eq!(session.jellyfin_servers().await, std::slice::from_ref(&server));
+    let sealed = miscord_core::notes::account_json(session.client(), miscord_core::jellyfin::EVENT_TYPE).await;
+    assert!(sealed["ciphertext"].is_string(), "sealed: {sealed}");
+
+    // Its libraries, then what's in one; or found by searching.
+    let libraries = session.jellyfin_items(&server.server_id, None, None).await.unwrap();
+    assert!(libraries.iter().all(|l| l.folder), "{libraries:?}");
+    let mut film = None;
+    for library in &libraries {
+        let items = session.jellyfin_items(&server.server_id, Some(&library.id), None).await.unwrap();
+        film = film.or(items.into_iter().find(|i| i.name == "Test Film"));
+    }
+    let film = film.expect("the film, in a library");
+    assert!(!film.folder);
+    assert_eq!(film.kind, "Movie");
+    let found = session.jellyfin_items(&server.server_id, None, Some("test fil")).await.unwrap();
+    assert!(found.iter().any(|i| i.id == film.id), "{found:?}");
+
+    // Streamed as stored, with our own sign-in.
+    let url = session.jellyfin_stream(&server.server_id, &film.id).await.unwrap();
+    assert!(url.contains("static=true"), "{url}");
+    let response = miscord_core::net::http().get(&url).header("Range", "bytes=0-3").send().await.unwrap();
+    assert!(response.status().is_success(), "{}", response.status());
+    let start = response.bytes().await.unwrap();
+    assert_eq!(&start[..4], b"\x1a\x45\xdf\xa3", "a Matroska file, as stored");
+    assert!(session.jellyfin_stream(&server.server_id, "../Users").await.is_err());
+
+    session.jellyfin_sign_out(&server.server_id).await.unwrap();
+    assert!(session.jellyfin_servers().await.is_empty());
+    assert!(session.jellyfin_stream(&server.server_id, &film.id).await.is_err());
+}

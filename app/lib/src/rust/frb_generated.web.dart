@@ -687,6 +687,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
 
   @protected
+  JellyfinSource dco_decode_box_autoadd_jellyfin_source(dynamic raw);
+
+  @protected
   LastMessage dco_decode_box_autoadd_last_message(dynamic raw);
 
   @protected
@@ -1146,6 +1149,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId dco_decode_item_id(dynamic raw);
 
   @protected
+  JellyfinItem dco_decode_jellyfin_item(dynamic raw);
+
+  @protected
+  JellyfinServer dco_decode_jellyfin_server(dynamic raw);
+
+  @protected
+  JellyfinSource dco_decode_jellyfin_source(dynamic raw);
+
+  @protected
   JoinRequest dco_decode_join_request(dynamic raw);
 
   @protected
@@ -1327,6 +1339,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> dco_decode_list_invite(dynamic raw);
+
+  @protected
+  List<JellyfinItem> dco_decode_list_jellyfin_item(dynamic raw);
+
+  @protected
+  List<JellyfinServer> dco_decode_list_jellyfin_server(dynamic raw);
 
   @protected
   List<JoinRequest> dco_decode_list_join_request(dynamic raw);
@@ -1695,6 +1713,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack? dco_decode_opt_box_autoadd_image_pack(dynamic raw);
+
+  @protected
+  JellyfinSource? dco_decode_opt_box_autoadd_jellyfin_source(dynamic raw);
 
   @protected
   LastMessage? dco_decode_opt_box_autoadd_last_message(dynamic raw);
@@ -2859,6 +2880,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
 
   @protected
+  JellyfinSource sse_decode_box_autoadd_jellyfin_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LastMessage sse_decode_box_autoadd_last_message(SseDeserializer deserializer);
 
   @protected
@@ -3364,6 +3390,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId sse_decode_item_id(SseDeserializer deserializer);
 
   @protected
+  JellyfinItem sse_decode_jellyfin_item(SseDeserializer deserializer);
+
+  @protected
+  JellyfinServer sse_decode_jellyfin_server(SseDeserializer deserializer);
+
+  @protected
+  JellyfinSource sse_decode_jellyfin_source(SseDeserializer deserializer);
+
+  @protected
   JoinRequest sse_decode_join_request(SseDeserializer deserializer);
 
   @protected
@@ -3587,6 +3622,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
+
+  @protected
+  List<JellyfinItem> sse_decode_list_jellyfin_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<JellyfinServer> sse_decode_list_jellyfin_server(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<JoinRequest> sse_decode_list_join_request(SseDeserializer deserializer);
@@ -4025,6 +4070,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack? sse_decode_opt_box_autoadd_image_pack(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JellyfinSource? sse_decode_opt_box_autoadd_jellyfin_source(
     SseDeserializer deserializer,
   );
 
@@ -5401,6 +5451,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_jellyfin_source(
+    JellyfinSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_last_message(
     LastMessage self,
     SseSerializer serializer,
@@ -6067,6 +6123,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_item_id(ItemId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_jellyfin_item(JellyfinItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_jellyfin_server(
+    JellyfinServer self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_jellyfin_source(
+    JellyfinSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_join_request(JoinRequest self, SseSerializer serializer);
 
   @protected
@@ -6365,6 +6436,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_jellyfin_item(
+    List<JellyfinItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_jellyfin_server(
+    List<JellyfinServer> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_join_request(
@@ -6968,6 +7051,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_image_pack(
     ImagePack? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_jellyfin_source(
+    JellyfinSource? self,
     SseSerializer serializer,
   );
 

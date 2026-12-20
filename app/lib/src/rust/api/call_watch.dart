@@ -10,7 +10,120 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'call_watch.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `into_watching`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
+
+/// Something in a Jellyfin library.
+class JellyfinItem {
+  final String id;
+  final String name;
+
+  /// Jellyfin's word for it: `Movie`, `Series`, `Episode`, ...
+  final String kind;
+
+  /// It holds more, rather than playing.
+  final bool folder;
+  final int? year;
+  final String? detail;
+  final String? overview;
+  final BigInt? lengthMs;
+  final String? imageUrl;
+
+  const JellyfinItem({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.folder,
+    this.year,
+    this.detail,
+    this.overview,
+    this.lengthMs,
+    this.imageUrl,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      kind.hashCode ^
+      folder.hashCode ^
+      year.hashCode ^
+      detail.hashCode ^
+      overview.hashCode ^
+      lengthMs.hashCode ^
+      imageUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JellyfinItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          kind == other.kind &&
+          folder == other.folder &&
+          year == other.year &&
+          detail == other.detail &&
+          overview == other.overview &&
+          lengthMs == other.lengthMs &&
+          imageUrl == other.imageUrl;
+}
+
+/// A Jellyfin server we're signed in to.
+class JellyfinServer {
+  final String serverId;
+  final String url;
+  final String name;
+  final String userName;
+
+  const JellyfinServer({
+    required this.serverId,
+    required this.url,
+    required this.name,
+    required this.userName,
+  });
+
+  @override
+  int get hashCode =>
+      serverId.hashCode ^ url.hashCode ^ name.hashCode ^ userName.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JellyfinServer &&
+          runtimeType == other.runtimeType &&
+          serverId == other.serverId &&
+          url == other.url &&
+          name == other.name &&
+          userName == other.userName;
+}
+
+/// Something on a Jellyfin server, as shared in a call: each of us
+/// streams it with our own sign-in.
+class JellyfinSource {
+  final String serverId;
+
+  /// Where whoever put it on reaches the server.
+  final String url;
+  final String item;
+
+  const JellyfinSource({
+    required this.serverId,
+    required this.url,
+    required this.item,
+  });
+
+  @override
+  int get hashCode => serverId.hashCode ^ url.hashCode ^ item.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JellyfinSource &&
+          runtimeType == other.runtimeType &&
+          serverId == other.serverId &&
+          url == other.url &&
+          item == other.item;
+}
 
 @freezed
 sealed class WatchHeard with _$WatchHeard {
@@ -59,6 +172,9 @@ class WatchState {
   /// A video in the room: its message's source and file name.
   final String? roomSource;
   final String? filename;
+
+  /// Something on a Jellyfin server.
+  final JellyfinSource? jellyfin;
   final String title;
   final bool playing;
   final BigInt positionMs;
@@ -67,6 +183,7 @@ class WatchState {
     this.url,
     this.roomSource,
     this.filename,
+    this.jellyfin,
     required this.title,
     required this.playing,
     required this.positionMs,
@@ -77,6 +194,7 @@ class WatchState {
       url.hashCode ^
       roomSource.hashCode ^
       filename.hashCode ^
+      jellyfin.hashCode ^
       title.hashCode ^
       playing.hashCode ^
       positionMs.hashCode;
@@ -89,6 +207,7 @@ class WatchState {
           url == other.url &&
           roomSource == other.roomSource &&
           filename == other.filename &&
+          jellyfin == other.jellyfin &&
           title == other.title &&
           playing == other.playing &&
           positionMs == other.positionMs;

@@ -587,7 +587,7 @@ Picked with the user on 2026-12-19:
 - [x] **Stage channels** (section 7, Going live): speakers and an
       audience, hands raised to speak, moderators bringing people up and
       sending them back
-- [ ] **Watch together from Jellyfin** (section 7): links, PeerTube and
+- [x] **Watch together from Jellyfin** (section 7): links, PeerTube and
       videos in a chat were done already; signing in to a Jellyfin server,
       picking from its library in the call, subtitles and audio tracks
       each viewer's own

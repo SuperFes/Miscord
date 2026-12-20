@@ -15409,5 +15409,96 @@
         "type": "Object"
       }
     }
+  },
+  "jellyfin": "Jellyfin",
+  "@jellyfin": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinSignInExplained": "Sign in to your Jellyfin server to pick something from it. Everyone who watches needs their own sign-in there. Miscord keeps yours in your account, sealed, so your other devices have it too.",
+  "@jellyfinSignInExplained": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinAddress": "Server address",
+  "@jellyfinAddress": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinSearch": "Search {server}",
+  "@jellyfinSearch": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinLibraries": "Libraries",
+  "@jellyfinLibraries": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinSignedInAs": "Signed in as {name}",
+  "@jellyfinSignedInAs": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinAnotherServer": "Another server",
+  "@jellyfinAnotherServer": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinNothingHere": "Nothing to watch here.",
+  "@jellyfinNothingHere": {
+    "description": "Watch together in a call, from Jellyfin (lib/src/jellyfin_picker.dart)."
+  },
+  "jellyfinSignInToWatch": "Sign in to Jellyfin",
+  "@jellyfinSignInToWatch": {
+    "description": "On the call's video when something from Jellyfin is on and we aren't signed in to its server."
+  },
+  "audioAndSubtitles": "Audio and subtitles",
+  "@audioAndSubtitles": {
+    "description": "The tracks menu on a video watched together; each viewer picks their own."
+  },
+  "subtitles": "Subtitles",
+  "@subtitles": {
+    "description": "The tracks menu on a video watched together."
+  },
+  "trackAutomatic": "Automatic",
+  "@trackAutomatic": {
+    "description": "The tracks menu on a video watched together: the player picks."
+  },
+  "trackNumber": "Track {number}",
+  "@trackNumber": {
+    "description": "The tracks menu: a track with no title or language.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "coreJellyfinNotAnAddress": "That isn't a server's address.",
+  "@coreJellyfinNotAnAddress": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
+  },
+  "coreJellyfinAddressScheme": "A Jellyfin server's address starts with https:// or http://.",
+  "@coreJellyfinAddressScheme": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
+  },
+  "coreJellyfinNotAServer": "That doesn't look like a Jellyfin server: it didn't say which it is.",
+  "@coreJellyfinNotAServer": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
+  },
+  "coreJellyfinDidntSignIn": "Jellyfin didn't sign us in.",
+  "@coreJellyfinDidntSignIn": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
+  },
+  "coreJellyfinNotSignedIn": "You're not signed in to that Jellyfin server: sign in from Watch together first.",
+  "@coreJellyfinNotSignedIn": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
+  },
+  "coreJellyfinAddressBroken": "That Jellyfin server's address is broken.",
+  "@coreJellyfinAddressBroken": {
+    "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
   }
 }

@@ -5,6 +5,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'errors.dart';
+import 'jellyfin_picker.dart';
 import 'l10n.dart';
 import 'media.dart';
 import 'proxy.dart';
@@ -28,6 +29,15 @@ abstract interface class WatchBackend {
 
   /// What a link plays, and its title.
   Future<WatchLink> resolve(String link);
+
+  /// The Jellyfin servers we're signed in to.
+  Future<List<JellyfinServer>> jellyfinServers();
+  Future<JellyfinServer> jellyfinSignIn(String address, String name, String password);
+  Future<void> jellyfinSignOut(String serverId);
+
+  /// What's in a Jellyfin library or folder, the libraries with none, or
+  /// what matches [search].
+  Future<List<JellyfinItem>> jellyfinItems(String serverId, {String? parent, String? search});
 }
 
 class RustWatchBackend implements WatchBackend {
@@ -50,6 +60,20 @@ class RustWatchBackend implements WatchBackend {
 
   @override
   Future<WatchLink> resolve(String link) => client.resolveWatchLink(link: link);
+
+  @override
+  Future<List<JellyfinServer>> jellyfinServers() => client.jellyfinServers();
+
+  @override
+  Future<JellyfinServer> jellyfinSignIn(String address, String name, String password) =>
+      client.jellyfinSignIn(address: address, name: name, password: password);
+
+  @override
+  Future<void> jellyfinSignOut(String serverId) => client.jellyfinSignOut(serverId: serverId);
+
+  @override
+  Future<List<JellyfinItem>> jellyfinItems(String serverId, {String? parent, String? search}) =>
+      client.jellyfinItems(serverId: serverId, parent: parent, search: search);
 }
 
 /// Plays what's watched, here; [MediaKitWatchPlayer], or a fake in tests.
@@ -147,6 +171,23 @@ class WatchTogether extends ChangeNotifier {
     _change(WatchState(title: resolved.title, url: resolved.url, playing: true, positionMs: BigInt.zero));
   }
 
+  /// Where Jellyfin lives: signing in and looking through its libraries.
+  WatchBackend get backend => _backend;
+
+  /// Puts on something from a Jellyfin server for everyone; each of them
+  /// streams it with their own sign-in there.
+  void startJellyfin(JellyfinServer server, JellyfinItem item) => _change(
+    WatchState(
+      title: switch (item.detail) {
+        final detail? => '$detail · ${item.name}',
+        null => item.year != null ? '${item.name} (${item.year})' : item.name,
+      },
+      jellyfin: JellyfinSource(serverId: server.serverId, url: server.url, item: item.id),
+      playing: true,
+      positionMs: BigInt.zero,
+    ),
+  );
+
   /// Puts on a video from the room for everyone, by its message's source.
   void startRoomVideo(String sourceJson, String filename) => _change(
     WatchState(title: filename, roomSource: sourceJson, filename: filename, playing: true, positionMs: BigInt.zero),
@@ -159,6 +200,15 @@ class WatchTogether extends ChangeNotifier {
   /// Stops it for everyone.
   void stop() => _change(null);
 
+  /// Tries opening what's on again, here, as after signing in to the
+  /// Jellyfin server it's on.
+  void retry() {
+    _opened = null;
+    _error = null;
+    unawaited(_align());
+    if (!_disposed) notifyListeners();
+  }
+
   void _changeWith({bool? playing, Duration? at}) {
     final state = _state;
     if (state == null) return;
@@ -169,6 +219,7 @@ class WatchTogether extends ChangeNotifier {
     url: state.url,
     roomSource: state.roomSource,
     filename: state.filename,
+    jellyfin: state.jellyfin,
     title: state.title,
     playing: playing,
     positionMs: BigInt.from(at.inMilliseconds),
@@ -280,7 +331,7 @@ class WatchTogether extends ChangeNotifier {
   }
 
   static bool _same(WatchState? a, WatchState b) =>
-      a != null && a.url == b.url && a.roomSource == b.roomSource && a.title == b.title;
+      a != null && a.url == b.url && a.roomSource == b.roomSource && a.jellyfin == b.jellyfin && a.title == b.title;
 
   @override
   void dispose() {
@@ -295,9 +346,12 @@ class WatchTogether extends ChangeNotifier {
 
 /// [WatchPlayer] through media_kit (libmpv), the video drawn by [video].
 class MediaKitWatchPlayer implements WatchPlayer {
-  MediaKitWatchPlayer(this._media);
+  MediaKitWatchPlayer(this._media, {this.jellyfin});
 
   final MediaCache? _media;
+
+  /// Where we stream something on Jellyfin from, with our own sign-in.
+  final Future<String> Function(JellyfinSource source)? jellyfin;
   final player = Player();
   late final video = VideoController(player);
 
@@ -307,6 +361,10 @@ class MediaKitWatchPlayer implements WatchPlayer {
     final Media media;
     if (state.url case final url?) {
       media = Media(url);
+    } else if (state.jellyfin case final source?) {
+      final stream = jellyfin;
+      if (stream == null) throw StateError('nothing to play');
+      media = Media(await stream(source));
     } else {
       final cache = _media;
       final source = state.roomSource;
@@ -377,10 +435,24 @@ class WatchTile extends StatelessWidget {
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  context.l.couldntPlay(state.title, error),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l.couldntPlay(state.title, error),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    if (state.jellyfin case final source?) ...[
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: () async {
+                          if (await showJellyfinSignIn(context, watch.backend, source.url)) watch.retry();
+                        },
+                        child: Text(context.l.jellyfinSignInToWatch),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -417,6 +489,7 @@ class WatchTile extends StatelessWidget {
                       ),
                     ),
                     Text(_time(length), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    if (player case final MediaKitWatchPlayer p) _Tracks(player: p.player),
                     IconButton(
                       tooltip: context.l.stopWatchingForEveryone,
                       color: Colors.white,
@@ -442,6 +515,61 @@ class WatchTile extends StatelessWidget {
   }
 }
 
+/// The audio and subtitles in what's watched, to pick from: each of us
+/// our own, as they're all in the file each of us streams.
+class _Tracks extends StatelessWidget {
+  const _Tracks({required this.player});
+
+  final Player player;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Tracks>(
+    stream: player.stream.tracks,
+    initialData: player.state.tracks,
+    builder: (context, snapshot) {
+      final tracks = snapshot.data ?? const Tracks();
+      // The player's own choices ('auto', 'no') come first; a file with
+      // one audio track and no subtitles has nothing to pick.
+      final audio = tracks.audio.where((t) => t.id != 'auto' && t.id != 'no').toList();
+      final subtitles = tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
+      if (audio.length < 2 && subtitles.isEmpty) return const SizedBox.shrink();
+      final chosen = player.state.track;
+      String name(String id, String? title, String? language) =>
+          [?title, ?language].where((s) => s.isNotEmpty).join(' · ').ifEmpty(context.l.trackNumber(id));
+      Widget pick(String label, bool on, VoidCallback choose) => MenuItemButton(
+        leadingIcon: Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, size: 18),
+        onPressed: choose,
+        child: Text(label),
+      );
+      return MenuAnchor(
+        menuChildren: [
+          if (audio.length > 1) ...[
+            MenuItemButton(onPressed: null, child: Text(context.l.audio)),
+            for (final t in audio)
+              pick(name(t.id, t.title, t.language), chosen.audio == t, () => player.setAudioTrack(t)),
+          ],
+          if (subtitles.isNotEmpty) ...[
+            MenuItemButton(onPressed: null, child: Text(context.l.subtitles)),
+            pick(context.l.off, chosen.subtitle.id == 'no', () => player.setSubtitleTrack(SubtitleTrack.no())),
+            for (final t in subtitles)
+              pick(name(t.id, t.title, t.language), chosen.subtitle == t, () => player.setSubtitleTrack(t)),
+          ],
+        ],
+        builder: (context, menu, _) => IconButton(
+          tooltip: context.l.audioAndSubtitles,
+          color: Colors.white,
+          icon: const Icon(Icons.subtitles_rounded),
+          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+      );
+    },
+  );
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
 /// Asks for a link to watch together, and puts it on.
 Future<void> showWatchTogetherDialog(BuildContext context, WatchTogether watch) => showDialog<void>(
   context: context,
@@ -461,6 +589,9 @@ class _WatchDialogState extends State<_WatchDialog> {
   final _link = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  /// Picking from Jellyfin, rather than giving a link.
+  bool _jellyfin = false;
 
   @override
   void dispose() {
@@ -495,22 +626,39 @@ class _WatchDialogState extends State<_WatchDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l.watchTogetherExplained, style: TextStyle(color: c.textMuted, height: 1.4)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _link,
-              autofocus: true,
-              enabled: !_busy,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(hintText: context.l.watchTogetherLinkHint, errorText: _error),
-              onSubmitted: (_) => _start(),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.link_rounded), label: Text(context.l.link)),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: Text(context.l.jellyfin),
+                ),
+              ],
+              selected: {_jellyfin},
+              onSelectionChanged: (picked) => setState(() => _jellyfin = picked.first),
             ),
+            const SizedBox(height: 12),
+            if (_jellyfin)
+              JellyfinPicker(watch: widget.watch, onStarted: () => Navigator.of(context).pop())
+            else ...[
+              Text(context.l.watchTogetherExplained, style: TextStyle(color: c.textMuted, height: 1.4)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _link,
+                autofocus: true,
+                enabled: !_busy,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(hintText: context.l.watchTogetherLinkHint, errorText: _error),
+                onSubmitted: (_) => _start(),
+              ),
+            ],
           ],
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
-        FilledButton(onPressed: _busy ? null : _start, child: Text(context.l.watch)),
+        if (!_jellyfin) FilledButton(onPressed: _busy ? null : _start, child: Text(context.l.watch)),
       ],
     );
   }

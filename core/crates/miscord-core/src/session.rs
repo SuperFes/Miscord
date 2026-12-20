@@ -6352,6 +6352,37 @@ impl Session {
         self.scrobbling.view(&self.tag_keys, &self.client).await
     }
 
+    /// The Jellyfin servers we're signed in to.
+    pub async fn jellyfin_servers(&self) -> Vec<crate::jellyfin::Server> {
+        crate::jellyfin::servers(&self.tag_keys, &self.client).await
+    }
+
+    /// Signs in to the Jellyfin server at `address`.
+    pub async fn jellyfin_sign_in(&self, address: &str, name: &str, password: &str) -> Result<crate::jellyfin::Server> {
+        crate::jellyfin::sign_in(&self.tag_keys, &self.client, address, name, password).await
+    }
+
+    /// Signs out of a Jellyfin server.
+    pub async fn jellyfin_sign_out(&self, server_id: &str) -> Result<()> {
+        crate::jellyfin::sign_out(&self.tag_keys, &self.client, server_id).await
+    }
+
+    /// What's in a Jellyfin library or folder, its libraries with none, or
+    /// what matches `search`.
+    pub async fn jellyfin_items(
+        &self,
+        server_id: &str,
+        parent: Option<&str>,
+        search: Option<&str>,
+    ) -> Result<Vec<crate::jellyfin::Item>> {
+        crate::jellyfin::items(&self.tag_keys, &self.client, server_id, parent, search).await
+    }
+
+    /// Where we stream a Jellyfin item from, with our own sign-in.
+    pub async fn jellyfin_stream(&self, server_id: &str, item: &str) -> Result<String> {
+        crate::jellyfin::stream_url(&self.tag_keys, &self.client, server_id, item).await
+    }
+
     /// Scrobbles to ListenBrainz, or a server at `url` speaking its API,
     /// with `token`; the account's name, as the server says.
     pub async fn connect_listenbrainz(&self, token: &str, url: Option<&str>) -> Result<String> {

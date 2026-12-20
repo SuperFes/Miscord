@@ -784,6 +784,33 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> userIds,
   });
 
+  /// What's in a Jellyfin library or folder (`parent`), the server's
+  /// libraries with none, or what matches `search` anywhere in it.
+  Future<List<JellyfinItem>> jellyfinItems({
+    required String serverId,
+    String? parent,
+    String? search,
+  });
+
+  /// The Jellyfin servers we're signed in to.
+  Future<List<JellyfinServer>> jellyfinServers();
+
+  /// Signs in to the Jellyfin server at `address` as `name`.
+  Future<JellyfinServer> jellyfinSignIn({
+    required String address,
+    required String name,
+    required String password,
+  });
+
+  /// Signs out of the Jellyfin server `server_id`.
+  Future<void> jellyfinSignOut({required String serverId});
+
+  /// Where we stream a Jellyfin item from, with our own sign-in.
+  Future<String> jellyfinStream({
+    required String serverId,
+    required String item,
+  });
+
   /// Joins the call in `room_id`, leaving any other first, and streams
   /// its state until it ends. `video` says we mean to see each other: a
   /// DM's ring tells the others it's a video call.

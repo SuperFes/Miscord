@@ -9,6 +9,12 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  "That isn't a server's address.": _coreJellyfinNotAnAddress,
+  "A Jellyfin server's address starts with https:// or http://.": _coreJellyfinAddressScheme,
+  "That doesn't look like a Jellyfin server: it didn't say which it is.": _coreJellyfinNotAServer,
+  "Jellyfin didn't sign us in.": _coreJellyfinDidntSignIn,
+  "You're not signed in to that Jellyfin server: sign in from Watch together first.": _coreJellyfinNotSignedIn,
+  "That Jellyfin server's address is broken.": _coreJellyfinAddressBroken,
   'A page needs a title.': _coreAPageNeedsATitle,
   'That page is too long.': _coreThatPageIsTooLong,
   "You can't edit this channel's pages.": _coreYouCantEditThisChannelsPages,
@@ -281,3 +287,9 @@ String _coreNotARoomAddress(L l) => l.coreNotARoomAddress;
 String _coreNotAMessageId(L l) => l.coreNotAMessageId;
 String _coreNotAServerName(L l) => l.coreNotAServerName;
 String _coreNotAMessageLink(L l) => l.coreNotAMessageLink;
+String _coreJellyfinNotAnAddress(L l) => l.coreJellyfinNotAnAddress;
+String _coreJellyfinAddressScheme(L l) => l.coreJellyfinAddressScheme;
+String _coreJellyfinNotAServer(L l) => l.coreJellyfinNotAServer;
+String _coreJellyfinDidntSignIn(L l) => l.coreJellyfinDidntSignIn;
+String _coreJellyfinNotSignedIn(L l) => l.coreJellyfinNotSignedIn;
+String _coreJellyfinAddressBroken(L l) => l.coreJellyfinAddressBroken;

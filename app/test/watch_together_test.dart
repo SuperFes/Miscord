@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/jellyfin_picker.dart';
 import 'package:miscord/src/rust/api/call_watch.dart';
+import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/watch_together.dart';
 
 class _Backend implements WatchBackend {
@@ -26,6 +29,35 @@ class _Backend implements WatchBackend {
 
   @override
   Future<WatchLink> resolve(String link) async => WatchLink(url: '$link#resolved', title: 'Film');
+
+  final jellyfin = <JellyfinServer>[];
+  final browsed = <String>[];
+
+  @override
+  Future<List<JellyfinServer>> jellyfinServers() async => [...jellyfin];
+
+  @override
+  Future<JellyfinServer> jellyfinSignIn(String address, String name, String password) async {
+    if (password != 'right') throw Exception('Jellyfin said no signing in: check the name and password.');
+    final server = JellyfinServer(serverId: 'abc', url: address, name: 'Home', userName: name);
+    jellyfin.add(server);
+    return server;
+  }
+
+  @override
+  Future<void> jellyfinSignOut(String serverId) async => jellyfin.removeWhere((s) => s.serverId == serverId);
+
+  @override
+  Future<List<JellyfinItem>> jellyfinItems(String serverId, {String? parent, String? search}) async {
+    browsed.add('$serverId ${parent ?? '-'} ${search ?? '-'}');
+    JellyfinItem item(String id, String name, String kind, {bool folder = false, int? year}) =>
+        JellyfinItem(id: id, name: name, kind: kind, folder: folder, year: year);
+    return switch ((parent, search)) {
+      (null, null) => [item('11', 'Movies', 'CollectionFolder', folder: true)],
+      ('11', null) => [item('22', 'Test Film', 'Movie', year: 2024)],
+      _ => const [],
+    };
+  }
 }
 
 class _Player implements WatchPlayer {
@@ -170,5 +202,40 @@ void main() {
     now += const Duration(seconds: 1);
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     expect(players.single.log, contains('seek 7'));
+  });
+
+  testWidgets('signing in to Jellyfin, a library is opened and a film put on for everyone', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: JellyfinPicker(watch: watch, onStarted: () => backend.browsed.add('started')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Server address'), 'https://media.example');
+    await tester.enterText(find.widgetWithText(TextField, 'Username'), 'kai');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'wrong');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('check the name and password'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'right');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Movies'), findsOneWidget);
+    await tester.tap(find.text('Movies'));
+    await tester.pumpAndSettle();
+    expect(find.text('2024'), findsOneWidget);
+    await tester.tap(find.text('Test Film'));
+    await tester.pump();
+    expect(backend.browsed, ['abc - -', 'abc 11 -', 'started']);
+    final (_, state, _) = backend.sent.last;
+    expect(state?.jellyfin, const JellyfinSource(serverId: 'abc', url: 'https://media.example', item: '22'));
+    expect(state?.title, 'Test Film (2024)');
+    expect(state?.url, isNull);
   });
 }
