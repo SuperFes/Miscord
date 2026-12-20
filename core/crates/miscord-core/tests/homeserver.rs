@@ -5697,6 +5697,64 @@ async fn a_call_moves_to_our_device_that_joins_it() {
     with_friend.leave().await.unwrap();
 }
 
+/// Our delayed leave going out while we're still connected (away longer
+/// than its delay: a network drop, a suspend) puts our membership back, so
+/// the others see us in the call and share their keys with us again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_membership_taken_back_while_connected_comes_back() {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+    use matrix_sdk::ruma::events::StateEventType;
+    use miscord_core::calls;
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "dropped").await;
+    let friend = register(&hs, "stays").await;
+    let friend_id = friend.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    let f = start(&hs, &localpart(&friend), &scratch_dir(), false).await;
+    let dm = a.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    wait_for(&f, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    f.accept_invite(&dm).await.unwrap();
+    let call = a.join_call(&dm).await.unwrap();
+    let state_key = calls::state_key(me.user_id().unwrap(), a.client().device_id().unwrap().as_str());
+    let room_id: OwnedRoomId = dm.as_str().try_into().unwrap();
+    let ours = || async {
+        let request = Request::new(room_id.clone(), StateEventType::from(calls::MEMBER_EVENT), state_key.clone());
+        let got = friend.send(request).await.unwrap();
+        let content: serde_json::Value = serde_json::from_str(got.event_or_content.get()).unwrap();
+        content.get("application").is_some()
+    };
+    assert!(ours().await, "in the call");
+
+    // The homeserver sends our leave now, as it would had we been away.
+    let token = a.client().access_token().unwrap();
+    let http = matrix_sdk::reqwest::Client::new();
+    let base = format!("{}/_matrix/client/unstable/org.matrix.msc4140/delayed_events", hs.trim_end_matches('/'));
+    let listed = http.get(&base).bearer_auth(&token).send().await.unwrap().bytes().await.unwrap();
+    let listed: serde_json::Value = serde_json::from_slice(&listed).unwrap();
+    let id = listed["delayed_events"][0]["delay_id"].as_str().expect("our delayed leave").to_owned();
+    let sent = http
+        .post(format!("{base}/{id}"))
+        .bearer_auth(&token)
+        .header("Content-Type", "application/json")
+        .body(r#"{"action":"send"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert!(sent.status().is_success(), "{}", sent.status());
+    assert!(!ours().await, "the leave went out");
+
+    tokio::time::timeout(WAIT, async {
+        while !ours().await {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("our membership comes back while we're connected");
+    call.leave().await.unwrap();
+    assert!(!ours().await, "and is taken back on leaving");
+}
+
 /// Starting a call in a DM rings the other person until they answer,
 /// decline, or the caller gives up; a declined call doesn't ring again.
 #[tokio::test(flavor = "multi_thread")]

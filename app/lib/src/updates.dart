@@ -322,14 +322,19 @@ Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<
     body: ReleaseNotes(update.notes),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close)),
-      FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-        onPressed: () {
-          Navigator.pop(context);
-          selfUpdate.canUpdate(update) ? selfUpdate.start(update) : downloadUpdate(update);
-        },
-        child: Text(selfUpdate.canUpdate(update) ? context.l.update : context.l.download),
-      ),
+      // As About's: how far the download is, or Restart once it's ready,
+      // so pressing it while reading doesn't fetch the update again.
+      if (selfUpdate.canUpdate(update))
+        UpdateAction(update: update)
+      else
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+          onPressed: () {
+            Navigator.pop(context);
+            downloadUpdate(update);
+          },
+          child: Text(context.l.download),
+        ),
     ],
   ),
 );

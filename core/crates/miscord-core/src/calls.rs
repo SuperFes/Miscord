@@ -1037,6 +1037,20 @@ fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
     })
 }
 
+/// Asks the homeserver to take our membership (`state_key`) in `room_id`'s
+/// call back unless we keep telling it we're here: its id, for that.
+async fn schedule_leave(client: &Client, room_id: &str, state_key: &str) -> Result<Option<String>> {
+    let json = delayed(
+        client,
+        "PUT",
+        &["_matrix", "client", "v3", "rooms", room_id, "state", MEMBER_EVENT, state_key],
+        Some(("org.matrix.msc4140.delay", &LEAVE_DELAY_MS.to_string())),
+        json!({}),
+    )
+    .await?;
+    Ok(json["delay_id"].as_str().map(str::to_owned))
+}
+
 /// A homeserver request outside matrix-sdk's API: delayed events.
 async fn delayed(
     client: &Client,
@@ -1157,7 +1171,8 @@ pub struct Call {
     /// The index of the key our media is encrypted with.
     key_index: Arc<AtomicI32>,
     state_key: String,
-    delay_id: Option<String>,
+    /// Our delayed leave's id, a new one if it had to be sent again.
+    delay_id: Option<Arc<Mutex<String>>>,
     tasks: Vec<JoinHandle<()>>,
     key_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
     /// Videos something is watching; the rest are off.
@@ -1210,25 +1225,8 @@ impl Call {
         let state_key = state_key(&user, &device);
 
         // The delayed leave first, so the membership never outlives us.
-        let delay_id = match delayed(
-            &client,
-            "PUT",
-            &[
-                "_matrix",
-                "client",
-                "v3",
-                "rooms",
-                &room_id,
-                "state",
-                MEMBER_EVENT,
-                &state_key,
-            ],
-            Some(("org.matrix.msc4140.delay", &LEAVE_DELAY_MS.to_string())),
-            json!({}),
-        )
-        .await
-        {
-            Ok(json) => json["delay_id"].as_str().map(str::to_owned),
+        let delay_id = match schedule_leave(&client, &room_id, &state_key).await {
+            Ok(id) => id,
             Err(e) => {
                 warn!("no delayed leave for the call: {e}");
                 None
@@ -1256,6 +1254,7 @@ impl Call {
                 client.remove_event_handler(handler.clone());
             }
         };
+        let delay_id = delay_id.map(|id| Arc::new(Mutex::new(id)));
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
         let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires, video))?.cast_unchecked();
@@ -1319,19 +1318,60 @@ impl Call {
             }
             if let Some(id) = delay_id.clone() {
                 let client = client.clone();
+                let room = room.clone();
+                let room_id = room_id.clone();
+                let state_key = state_key.clone();
+                let (user, device, foci) = (user.clone(), device.clone(), foci.clone());
+                let reactions = reactions.clone();
                 tasks.push(tokio::spawn(async move {
                     loop {
                         tokio::time::sleep(LEAVE_RESTART).await;
+                        let current = id.lock().unwrap().clone();
                         let path = [
                             "_matrix",
                             "client",
                             "unstable",
                             "org.matrix.msc4140",
                             "delayed_events",
-                            id.as_str(),
+                            current.as_str(),
                         ];
-                        if let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await {
-                            warn!("couldn't keep the call's delayed leave going: {e}");
+                        let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await else {
+                            continue;
+                        };
+                        warn!("couldn't keep the call's delayed leave going: {e}");
+                        // Gone: we were away longer than the delay (a
+                        // network drop, a suspend), so the leave went out
+                        // while LiveKit kept us connected. The others now
+                        // see us gone and stop sharing their keys with us
+                        // and ours with them: in again, as we were.
+                        if !e.to_string().contains("M_NOT_FOUND") {
+                            continue;
+                        }
+                        match schedule_leave(&client, &room_id, &state_key).await {
+                            Ok(Some(new)) => *id.lock().unwrap() = new,
+                            Ok(None) => {}
+                            Err(e) => {
+                                warn!("no delayed leave for the call: {e}");
+                                continue;
+                            }
+                        }
+                        let content = membership(&user, &device, &foci, created_ts, EXPIRES_WITH_DELAY, video);
+                        let sent = match Raw::new(&content) {
+                            Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await,
+                            Err(e) => Err(e.into()),
+                        };
+                        match sent {
+                            Ok(sent) => {
+                                info!(%room_id, "back in the call's members after our leave went out");
+                                let raised = reactions.hand_raised();
+                                reactions.set_own(sent.event_id.to_string(), identity(user.as_str(), &device));
+                                if raised
+                                    && let Err(e) = crate::call_reactions::set_hand(&room, &reactions, true).await
+                                {
+                                    warn!("couldn't keep our hand raised: {e}");
+                                }
+                            }
+                            Err(e) => warn!(%room_id, "couldn't send our call membership again: {e}"),
                         }
                     }
                 }));
@@ -1611,6 +1651,7 @@ impl Call {
             .send_state_event_raw(MEMBER_EVENT, &self.state_key, Raw::new(&json!({}))?.cast_unchecked())
             .await?;
         if let Some(id) = &self.delay_id {
+            let id = id.lock().unwrap().clone();
             let path = [
                 "_matrix",
                 "client",

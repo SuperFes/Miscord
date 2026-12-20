@@ -101,6 +101,25 @@ void main() {
     expect(quit, isTrue);
   });
 
+  test('pressing Update again once it\'s downloaded doesn\'t fetch it again', () async {
+    var downloads = 0;
+    final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+    final self = SelfUpdate(
+      appImage: running.path,
+      arch: 'x86_64',
+      fetch: (url) async => '${sha256.convert([1, 2])}  Miscord-0.20.0-x86_64.AppImage\n',
+      download: (url, sink, progress, cancel) async {
+        downloads++;
+        sink.add([1, 2]);
+      },
+      restarter: (_) async {},
+    );
+    await self.start(_update());
+    await self.start(_update());
+    expect(downloads, 1);
+    expect(self.state, isA<SelfUpdateReady>());
+  });
+
   test('one named as a release takes the new release\'s name, and a restart opens that', () async {
     final old = File('${dir.path}/Miscord-0.19.0-x86_64.AppImage')..writeAsBytesSync([9, 9]);
     final restarted = <String>[];

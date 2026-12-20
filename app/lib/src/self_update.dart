@@ -150,6 +150,8 @@ class SelfUpdate extends ChangeNotifier {
   /// Downloads [update] and puts it in place of the AppImage running.
   Future<void> start(Update update) async {
     if (_state is SelfUpdateDownloading) return;
+    // Already downloaded and checked: there's nothing to fetch again.
+    if (_state case SelfUpdateReady(:final version) when version == update.version) return;
     final windows = windowsApp != null;
     final target = appImage ?? windowsApp;
     final url = assetFor(update);
