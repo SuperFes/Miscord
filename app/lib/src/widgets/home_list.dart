@@ -320,6 +320,7 @@ class HomeList extends StatelessWidget {
                       private: false,
                       announcement: false,
                       nsfw: false,
+                      stage: false,
                     ),
                     selected: r.roomId == selected,
                     unread: isUnread(true, r.unread, r.notify),

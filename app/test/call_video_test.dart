@@ -69,6 +69,9 @@ class _Backend extends Fake implements VoiceBackend {
   Future<void> setHand(bool raised) async => log.add('hand $raised');
 
   @override
+  Future<void> setSpeaker(String userId, bool speaking) async => log.add('speaker $userId $speaking');
+
+  @override
   Future<bool> react(String emoji, String name) async {
     log.add('react $emoji $name');
     return true;
@@ -765,5 +768,103 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Lower hand'));
     expect(backend.log.last, 'hand false');
+  });
+
+  testWidgets('a stage shows its speakers as tiles and its audience beneath, hands first, mic held', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    final people = [
+      for (final who in ['@ann:x', '@bo:x', '@cy:x'])
+        CallParticipant(userId: who, participant: '$who:D', speaking: false, muted: false),
+    ];
+    CallState call({
+      List<String> speakers = const ['@ann:x'],
+      bool moderator = false,
+      List<RaisedHand> hands = const [],
+    }) => CallState(
+      roomId: '!voice',
+      phase: CallPhase.connected,
+      encrypted: true,
+      audio: true,
+      muted: false,
+      deafened: false,
+      speaking: false,
+      level: -60,
+      participants: people,
+      videos: const [],
+      camera: false,
+      screen: false,
+      hands: hands,
+      reactions: const [],
+      handRaised: hands.any((h) => h.userId == '@me:x'),
+      stage: StageState(speakers: speakers, moderator: moderator),
+    );
+    backend.state.add(
+      call(
+        hands: const [RaisedHand(userId: '@cy:x', participant: '@cy:x:D')],
+      ),
+    );
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(voice.inAudience, isTrue);
+    expect(find.text('Audience — 3'), findsOneWidget);
+    // Ann speaks from a tile; the rest are listed, Cy's raised hand first.
+    expect(find.byKey(const ValueKey('person:@ann:x:')), findsOneWidget);
+    expect(find.byKey(const ValueKey('person:@bo:x:')), findsNothing);
+    expect(find.byKey(const ValueKey('person:@me:x:')), findsNothing, reason: 'we listen');
+    final cy = tester.getTopLeft(find.text('cy')).dx;
+    final me = tester.getTopLeft(find.text('You')).dx;
+    expect(cy, lessThan(me), reason: 'a raised hand goes first');
+    // The audience can't unmute, only ask.
+    expect(find.byTooltip("You're in the audience. Raise your hand to ask to speak."), findsOneWidget);
+    expect(find.byTooltip('Mute'), findsNothing);
+    expect(find.byTooltip('Invite to speak'), findsNothing, reason: 'not a moderator');
+    await tester.tap(find.byTooltip('Ask to speak'));
+    expect(backend.log.last, 'hand true');
+
+    // A moderator brings Cy up, and may step up themselves.
+    backend.state.add(
+      call(
+        moderator: true,
+        hands: const [RaisedHand(userId: '@cy:x', participant: '@cy:x:D')],
+      ),
+    );
+    await tester.pump();
+    expect(find.byTooltip('Invite to speak'), findsNWidgets(2));
+    expect(find.byTooltip('Speak'), findsOneWidget);
+    await tester.tap(find.byTooltip('Invite to speak').first);
+    expect(backend.log.last, 'speaker @cy:x true');
+
+    // On stage with our hand still up: it comes down, and the mic's ours.
+    backend.state.add(
+      call(
+        speakers: const ['@ann:x', '@me:x'],
+        moderator: true,
+        hands: const [RaisedHand(userId: '@me:x', participant: '@me:x:D')],
+      ),
+    );
+    await tester.pump();
+    expect(voice.inAudience, isFalse);
+    expect(backend.log.last, 'hand false');
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(find.text('Audience — 2'), findsOneWidget);
   });
 }

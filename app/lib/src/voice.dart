@@ -371,6 +371,10 @@ abstract interface class VoiceBackend {
   /// false while our last one still shows. As Element Call's.
   Future<void> setHand(bool raised);
   Future<bool> react(String emoji, String name);
+
+  /// Brings [userId] up on the stage of the call we're in, or sends them
+  /// back to the audience; moderators only.
+  Future<void> setSpeaker(String userId, bool speaking);
   void setPerson(PersonVolume person);
   Future<void> setSettings(VoiceSettings settings);
 
@@ -566,6 +570,9 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<bool> react(String emoji, String name) => client.callReact(emoji: emoji, name: name);
+
+  @override
+  Future<void> setSpeaker(String userId, bool speaking) => client.setCallSpeaker(userId: userId, speaking: speaking);
 
   @override
   void setPerson(PersonVolume person) => client.setPersonVolume(person: person);
@@ -835,8 +842,22 @@ class Voice extends ChangeNotifier {
   bool get muted => _muted;
 
   /// A soundboard clip can be played now: connected, and neither muted nor
-  /// deafened, as the others would hear it.
-  bool get canPlayClips => state?.phase == CallPhase.connected && !_muted && !_deafened;
+  /// deafened nor in a stage's audience, as the others would hear it.
+  bool get canPlayClips => state?.phase == CallPhase.connected && !_muted && !_deafened && !inAudience;
+
+  /// The stage, when the call we're in is in a stage channel.
+  StageState? get stage => _state?.phase == CallPhase.connected ? _state!.stage : null;
+
+  /// We're in a stage's audience: our microphone's held off until a
+  /// moderator brings us up.
+  bool get inAudience => stage != null && !stage!.speakers.contains(ownId);
+
+  /// Whether [userId] is on the stage of the call we're in; everyone is,
+  /// in a call that isn't a stage's.
+  bool onStage(String userId) => stage?.speakers.contains(userId) ?? true;
+
+  /// Brings [userId] up on stage, or sends them back to the audience.
+  Future<void> setSpeaker(String userId, bool speaking) => _backend.setSpeaker(userId, speaking);
 
   /// Plays [clip] to everyone in the call, and to us; false when it can't be.
   /// An [entrance] sound plays muted or deafened too, as Discord's does.
@@ -978,6 +999,10 @@ class Voice extends ChangeNotifier {
             final was = earlier?.phase;
             _state = state;
             if (was == CallPhase.connected && state.phase == CallPhase.connected) _soundsFor(earlier!, state);
+            // Brought up on stage: the hand that asked comes down.
+            if (state.handRaised && (state.stage?.speakers.contains(ownId) ?? false)) {
+              unawaited(_backend.setHand(false).catchError((Object e) => debugPrint('hand: $e')));
+            }
             // Back in after the connection dropped: what we shared went
             // with it, and goes into the call again. The camera and the
             // screen kept being captured meanwhile, so nothing's picked
@@ -1727,7 +1752,7 @@ class Voice extends ChangeNotifier {
   bool micOff(String userId) {
     final state = _state;
     if (state == null || state.phase != CallPhase.connected) return false;
-    if (userId == ownId) return _muted || _deafened;
+    if (userId == ownId) return _muted || _deafened || inAudience;
     final theirs = state.participants.where((p) => p.userId == userId);
     return theirs.isNotEmpty && theirs.every((p) => p.muted);
   }

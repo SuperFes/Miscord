@@ -18669,6 +18669,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A pinned taskbar button can keep the old icon until you next sign in to Windows.'**
   String get pinnedTaskbarButtonsKeepTheirIcon;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience — {count}'**
+  String stageAudience(int count);
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Speakers'**
+  String get stageSpeakers;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to speak'**
+  String get inviteToSpeak;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to audience'**
+  String get moveToAudience;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to speak'**
+  String get askToSpeak;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop asking to speak'**
+  String get stopAskingToSpeak;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in the audience. Raise your hand to ask to speak.'**
+  String get youreInTheAudience;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get speakOnStage;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the stage'**
+  String get leaveTheStage;
+
+  /// Channel settings, for voice channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage channel'**
+  String get stageChannel;
+
+  /// Channel settings, for voice channels.
+  ///
+  /// In en, this message translates to:
+  /// **'A few speak and everyone else listens. Moderators bring people up on stage when they raise a hand.'**
+  String get stageChannelHelp;
+
+  /// In lib/src/widgets/call_stage.dart, for stage channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change who\'s on stage: {errorText}'**
+  String couldntChangeTheStage(Object errorText);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

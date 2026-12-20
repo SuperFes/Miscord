@@ -1442,6 +1442,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required int streamKbps,
   });
 
+  /// Brings `user_id` up on the stage of the call we're in, or sends them
+  /// back to the audience; moderators only. Their hand comes down on
+  /// their own Miscord as they see themselves on stage.
+  Future<void> setCallSpeaker({required String userId, required bool speaking});
+
   /// Changes the sound settings in the call; a new device restarts the sound.
   Future<void> setCallVoiceSettings({required VoiceSettings settings});
 
@@ -1477,6 +1482,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String serverId,
     required String channelId,
     required List<ChannelOverride> overrides,
+  });
+
+  /// Makes a voice channel in `parent_id`, its category or server, a
+  /// stage channel, or a plain voice channel again.
+  Future<void> setChannelStage({
+    required String parentId,
+    required String channelId,
+    required bool stage,
   });
 
   /// The default for DMs (`direct`) or group rooms and channels; mute

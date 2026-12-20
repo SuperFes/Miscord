@@ -42,6 +42,7 @@ pub mod call_quality;
 pub mod call_reactions;
 pub mod call_video;
 pub mod call_watch;
+pub mod stage;
 pub mod camera;
 pub mod camera_backdrop;
 pub mod screen;

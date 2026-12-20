@@ -26,6 +26,7 @@ Channel _channel(String id, {bool unread = false, int mentions = 0, bool joined 
   private: false,
   announcement: false,
   nsfw: false,
+  stage: false,
 );
 
 Server _server({bool manage = false}) => Server(

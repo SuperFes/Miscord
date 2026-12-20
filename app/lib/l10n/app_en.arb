@@ -15351,5 +15351,63 @@
   "pinnedTaskbarButtonsKeepTheirIcon": "A pinned taskbar button can keep the old icon until you next sign in to Windows.",
   "@pinnedTaskbarButtonsKeepTheirIcon": {
     "description": "Under the app icon picker on Windows."
+  },
+  "stageAudience": "Audience — {count}",
+  "@stageAudience": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stageSpeakers": "Speakers",
+  "@stageSpeakers": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "inviteToSpeak": "Invite to speak",
+  "@inviteToSpeak": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "moveToAudience": "Move to audience",
+  "@moveToAudience": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "askToSpeak": "Ask to speak",
+  "@askToSpeak": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "stopAskingToSpeak": "Stop asking to speak",
+  "@stopAskingToSpeak": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "youreInTheAudience": "You're in the audience. Raise your hand to ask to speak.",
+  "@youreInTheAudience": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "speakOnStage": "Speak",
+  "@speakOnStage": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "leaveTheStage": "Leave the stage",
+  "@leaveTheStage": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels."
+  },
+  "stageChannel": "Stage channel",
+  "@stageChannel": {
+    "description": "Channel settings, for voice channels."
+  },
+  "stageChannelHelp": "A few speak and everyone else listens. Moderators bring people up on stage when they raise a hand.",
+  "@stageChannelHelp": {
+    "description": "Channel settings, for voice channels."
+  },
+  "couldntChangeTheStage": "Couldn't change who's on stage: {errorText}",
+  "@couldntChangeTheStage": {
+    "description": "In lib/src/widgets/call_stage.dart, for stage channels.",
+    "placeholders": {
+      "errorText": {
+        "type": "Object"
+      }
+    }
   }
 }

@@ -777,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SiteKeys dco_decode_box_autoadd_site_keys(dynamic raw);
 
   @protected
+  StageState dco_decode_box_autoadd_stage_state(dynamic raw);
+
+  @protected
   StreamSource dco_decode_box_autoadd_stream_source(dynamic raw);
 
   @protected
@@ -1744,6 +1747,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Shield? dco_decode_opt_box_autoadd_shield(dynamic raw);
 
   @protected
+  StageState? dco_decode_opt_box_autoadd_stage_state(dynamic raw);
+
+  @protected
   StreamSource? dco_decode_opt_box_autoadd_stream_source(dynamic raw);
 
   @protected
@@ -2072,6 +2078,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SsoProvider dco_decode_sso_provider(dynamic raw);
+
+  @protected
+  StageState dco_decode_stage_state(dynamic raw);
 
   @protected
   StreamKey dco_decode_stream_key(dynamic raw);
@@ -2960,6 +2969,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SiteKeys sse_decode_box_autoadd_site_keys(SseDeserializer deserializer);
+
+  @protected
+  StageState sse_decode_box_autoadd_stage_state(SseDeserializer deserializer);
 
   @protected
   StreamSource sse_decode_box_autoadd_stream_source(
@@ -4093,6 +4105,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Shield? sse_decode_opt_box_autoadd_shield(SseDeserializer deserializer);
 
   @protected
+  StageState? sse_decode_opt_box_autoadd_stage_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   StreamSource? sse_decode_opt_box_autoadd_stream_source(
     SseDeserializer deserializer,
   );
@@ -4449,6 +4466,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SsoProvider sse_decode_sso_provider(SseDeserializer deserializer);
+
+  @protected
+  StageState sse_decode_stage_state(SseDeserializer deserializer);
 
   @protected
   StreamKey sse_decode_stream_key(SseDeserializer deserializer);
@@ -5551,6 +5571,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_site_keys(
     SiteKeys self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_stage_state(
+    StageState self,
     SseSerializer serializer,
   );
 
@@ -7042,6 +7068,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_stage_state(
+    StageState? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_stream_source(
     StreamSource? self,
     SseSerializer serializer,
@@ -7460,6 +7492,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sso_provider(SsoProvider self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stage_state(StageState self, SseSerializer serializer);
 
   @protected
   void sse_encode_stream_key(StreamKey self, SseSerializer serializer);

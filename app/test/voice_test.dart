@@ -65,6 +65,10 @@ class _FakeBackend implements VoiceBackend {
   @override
   Future<void> setHand(bool raised) async => hands.add(raised);
 
+  final stageChanges = <(String, bool)>[];
+  @override
+  Future<void> setSpeaker(String userId, bool speaking) async => stageChanges.add((userId, speaking));
+
   @override
   Future<bool> react(String emoji, String name) async {
     sentReactions.add((emoji, name));

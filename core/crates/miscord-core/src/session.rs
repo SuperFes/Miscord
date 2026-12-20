@@ -3398,6 +3398,15 @@ impl Session {
         Ok(())
     }
 
+    /// Makes a voice channel in `parent_id`, its category or server, a
+    /// stage, or a plain voice channel again ([`crate::stage`]).
+    pub async fn set_channel_stage(&self, parent_id: &str, channel_id: &str, stage: bool) -> Result<()> {
+        let channel = matrix_sdk::ruma::OwnedRoomId::try_from(channel_id)?;
+        crate::servers::set_stage(&self.joined_room(parent_id)?, &channel, stage).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
     /// Whether `user_id` is in any server we're in, as far as this device
     /// knows its members: for blurring pictures in DMs from strangers.
     pub async fn shares_server(&self, user_id: &str) -> Result<bool> {

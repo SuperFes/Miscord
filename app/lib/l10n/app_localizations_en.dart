@@ -11683,4 +11683,46 @@ class LEn extends L {
   @override
   String get pinnedTaskbarButtonsKeepTheirIcon =>
       'A pinned taskbar button can keep the old icon until you next sign in to Windows.';
+
+  @override
+  String stageAudience(int count) {
+    return 'Audience — $count';
+  }
+
+  @override
+  String get stageSpeakers => 'Speakers';
+
+  @override
+  String get inviteToSpeak => 'Invite to speak';
+
+  @override
+  String get moveToAudience => 'Move to audience';
+
+  @override
+  String get askToSpeak => 'Ask to speak';
+
+  @override
+  String get stopAskingToSpeak => 'Stop asking to speak';
+
+  @override
+  String get youreInTheAudience =>
+      'You\'re in the audience. Raise your hand to ask to speak.';
+
+  @override
+  String get speakOnStage => 'Speak';
+
+  @override
+  String get leaveTheStage => 'Leave the stage';
+
+  @override
+  String get stageChannel => 'Stage channel';
+
+  @override
+  String get stageChannelHelp =>
+      'A few speak and everyone else listens. Moderators bring people up on stage when they raise a hand.';
+
+  @override
+  String couldntChangeTheStage(Object errorText) {
+    return 'Couldn\'t change who\'s on stage: $errorText';
+  }
 }

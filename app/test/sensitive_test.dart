@@ -33,6 +33,7 @@ class _AdultClient extends FakeClient {
               private: false,
               announcement: false,
               nsfw: true,
+              stage: false,
             ),
           ],
           categories: const [],

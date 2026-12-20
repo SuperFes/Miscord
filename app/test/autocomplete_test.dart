@@ -30,6 +30,7 @@ Channel _channel(String id, String name) => Channel(
   private: false,
   announcement: false,
   nsfw: false,
+  stage: false,
 );
 
 final _members = [

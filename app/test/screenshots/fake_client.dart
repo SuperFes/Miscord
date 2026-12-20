@@ -39,6 +39,7 @@ Channel _ch(
   NotifyLevel notify = NotifyLevel.all,
   bool private = false,
   bool nsfw = false,
+  bool stage = false,
 }) => Channel(
   roomId: id,
   name: name,
@@ -52,6 +53,7 @@ Channel _ch(
   private: private,
   announcement: false,
   nsfw: nsfw,
+  stage: stage,
 );
 
 final sampleServers = ServerList(
@@ -2571,6 +2573,13 @@ class FakeClient implements MiscordClient {
     String? symbol,
     required bool nsfw,
   }) async => listings.add((parentId, channelId, suggested, symbol, nsfw));
+
+  /// Voice channels made stages, or plain again, as (parent, channel, stage).
+  final stages = <(String, String, bool)>[];
+
+  @override
+  Future<void> setChannelStage({required String parentId, required String channelId, required bool stage}) async =>
+      stages.add((parentId, channelId, stage));
 
   /// Who's in a server with us, for blurring strangers' pictures.
   var serverPeople = <String>{};

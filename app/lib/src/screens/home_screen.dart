@@ -3009,6 +3009,7 @@ class _HomeScreenState extends State<HomeScreen> {
         joinsNew: channel.suggested,
         symbol: channel.ownSymbol,
         nsfw: channel.nsfw,
+        stage: channel.stage,
         canEdit: category?.canManage ?? server.canManage,
       ),
     ),

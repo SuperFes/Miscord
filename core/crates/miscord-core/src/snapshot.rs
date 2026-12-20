@@ -184,6 +184,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     nsfw: nsfw_of(raw.json().get()),
                     forum: forum_of(raw.json().get()),
                     docs: marked(raw.json().get(), crate::servers::DOCS_FIELD),
+                    stage: marked(raw.json().get(), crate::servers::STAGE_FIELD),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -507,11 +508,15 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 .iter()
                 .filter_map(|raw| {
                     let json = raw.json().get();
-                    let marks = (forum_of(json), marked(json, crate::servers::DOCS_FIELD));
+                    let marks = (
+                        forum_of(json),
+                        marked(json, crate::servers::DOCS_FIELD),
+                        marked(json, crate::servers::STAGE_FIELD),
+                    );
                     Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), marks))
                 })
                 .filter(|(ev, _, _, _)| !ev.content.via.is_empty())
-                .map(|(ev, symbol, nsfw, (forum, docs))| ChildLink {
+                .map(|(ev, symbol, nsfw, (forum, docs, stage))| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
@@ -521,6 +526,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                     nsfw,
                     forum,
                     docs,
+                    stage,
                 })
                 .collect();
             rooms.push(RoomSnapshot {

@@ -1198,6 +1198,10 @@ pub struct Call {
     /// Everyone else plays soundboards from a track of their own.
     boards_heard: Arc<AtomicBool>,
     reaction_handlers: Vec<matrix_sdk::event_handler::EventHandlerHandle>,
+    /// The stage, when the call's channel is one ([`crate::stage`]).
+    stage: Arc<std::sync::Mutex<Option<crate::stage::Stage>>>,
+    /// The call's channel is a stage, known before its speakers are.
+    stage_channel: Arc<AtomicBool>,
 }
 
 impl Call {
@@ -1465,6 +1469,14 @@ impl Call {
                 identity(user.as_str(), &device),
             );
             tasks.push(following);
+            let stage = Arc::new(std::sync::Mutex::new(None));
+            let stage_channel = Arc::new(AtomicBool::new(crate::stage::is_stage(room).await));
+            tasks.push(tokio::spawn(crate::stage::follow(
+                room.clone(),
+                sender.subscribe(),
+                stage.clone(),
+                stage_channel.clone(),
+            )));
             Ok(Self {
                 room: room.clone(),
                 livekit,
@@ -1485,6 +1497,8 @@ impl Call {
                 reactions,
                 boards_heard,
                 reaction_handlers,
+                stage,
+                stage_channel,
             })
         }
         .await;
@@ -1589,6 +1603,20 @@ impl Call {
     /// The reactions showing now.
     pub fn reactions(&self) -> Vec<crate::call_reactions::Reaction> {
         self.reactions.shown()
+    }
+
+    pub(crate) fn stage_now(&self) -> &std::sync::Mutex<Option<crate::stage::Stage>> {
+        &self.stage
+    }
+
+    /// Our microphone's held off: the call's channel is a stage and we're
+    /// in its audience, or not yet known to be on stage.
+    pub fn held(&self) -> bool {
+        if !self.stage_channel.load(Ordering::SeqCst) {
+            return false;
+        }
+        let me = self.room.client().user_id().map(|u| u.to_string()).unwrap_or_default();
+        self.stage.lock().unwrap().as_ref().is_none_or(|s| !s.may_speak(&me))
     }
 
     /// Whether our hand's up.

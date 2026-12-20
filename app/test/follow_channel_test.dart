@@ -18,6 +18,7 @@ Channel _ch(String id, {bool announcement = false, bool voice = false, bool join
   private: false,
   announcement: announcement,
   nsfw: false,
+  stage: false,
 );
 
 Server _server(String id, List<Channel> channels) => Server(

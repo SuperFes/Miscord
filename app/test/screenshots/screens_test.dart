@@ -3139,6 +3139,9 @@ class _NoVoice implements VoiceBackend {
   Future<void> setHand(bool raised) async {}
 
   @override
+  Future<void> setSpeaker(String userId, bool speaking) async {}
+
+  @override
   Future<bool> react(String emoji, String name) async => true;
 
   @override

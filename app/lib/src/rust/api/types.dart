@@ -536,6 +536,9 @@ class Channel {
   /// For adults: behind an "18 or over" the first time, pictures blurred.
   final bool nsfw;
 
+  /// Voice channels: a stage, where a few speak and the rest listen.
+  final bool stage;
+
   /// Upgraded to this room, which we haven't joined yet.
   final String? movedTo;
 
@@ -555,6 +558,7 @@ class Channel {
     this.ownSymbol,
     required this.announcement,
     required this.nsfw,
+    required this.stage,
     this.movedTo,
   });
 
@@ -575,6 +579,7 @@ class Channel {
       ownSymbol.hashCode ^
       announcement.hashCode ^
       nsfw.hashCode ^
+      stage.hashCode ^
       movedTo.hashCode;
 
   @override
@@ -597,6 +602,7 @@ class Channel {
           ownSymbol == other.ownSymbol &&
           announcement == other.announcement &&
           nsfw == other.nsfw &&
+          stage == other.stage &&
           movedTo == other.movedTo;
 }
 

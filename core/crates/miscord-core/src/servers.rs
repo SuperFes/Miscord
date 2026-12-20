@@ -391,6 +391,9 @@ pub const FORUM_FIELD: &str = "com.miscord.forum";
 /// Where a child link marks its channel a docs channel ([`crate::docs`]).
 pub const DOCS_FIELD: &str = "com.miscord.docs";
 
+/// Where a child link marks its voice channel a stage ([`crate::stage`]).
+pub const STAGE_FIELD: &str = "com.miscord.stage";
+
 /// `name` as a symbol's name: a short word of lowercase letters, digits
 /// and `_`. Which ones are drawn is up to the app; others show as `#`.
 pub fn valid_symbol(name: &str) -> Option<String> {
@@ -421,6 +424,9 @@ fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>
     }
     if link.docs {
         content[DOCS_FIELD] = true.into();
+    }
+    if link.stage {
+        content[STAGE_FIELD] = true.into();
     }
     content
 }
@@ -467,6 +473,26 @@ pub async fn mark_forum(parent: &Room, child: &RoomId) -> Result<()> {
     let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
     let order = link.order.clone();
     let link = ChildLink { forum: true, ..link };
+    parent
+        .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
+        .await?;
+    Ok(())
+}
+
+/// Makes `child`'s link in `parent` a stage's, or a plain voice
+/// channel's again ([`crate::stage`]).
+pub async fn set_stage(parent: &Room, child: &RoomId, stage: bool) -> Result<()> {
+    let link = crate::snapshot::children(parent)
+        .await
+        .into_iter()
+        .find(|l| l.room_id == child.as_str())
+        .ok_or_else(|| Error::Invalid(format!("{child} isn't in {}", parent.room_id())))?;
+    if link.stage == stage {
+        return Ok(());
+    }
+    let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
+    let order = link.order.clone();
+    let link = ChildLink { stage, ..link };
     parent
         .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
         .await?;

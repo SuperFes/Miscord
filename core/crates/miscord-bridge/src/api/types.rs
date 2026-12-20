@@ -334,6 +334,8 @@ pub struct Channel {
     pub announcement: bool,
     /// For adults: behind an "18 or over" the first time, pictures blurred.
     pub nsfw: bool,
+    /// Voice channels: a stage, where a few speak and the rest listen.
+    pub stage: bool,
     /// Upgraded to this room, which we haven't joined yet.
     pub moved_to: Option<String>,
 }
@@ -594,6 +596,7 @@ impl From<spaces::Channel> for Channel {
             own_symbol: c.own_symbol,
             announcement: c.announcement,
             nsfw: c.nsfw,
+            stage: c.stage,
             moved_to: c.moved_to,
         }
     }

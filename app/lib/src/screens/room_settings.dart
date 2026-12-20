@@ -92,6 +92,7 @@ class ChannelListing {
     required this.joinsNew,
     this.symbol,
     this.nsfw = false,
+    this.stage = false,
     required this.canEdit,
   });
 
@@ -104,6 +105,9 @@ class ChannelListing {
 
   /// For adults: behind an "18 or over" the first time, pictures blurred.
   final bool nsfw;
+
+  /// Voice channels: a stage, where a few speak and the rest listen.
+  final bool stage;
 
   /// We may change how its category or server lists it.
   final bool canEdit;
@@ -218,6 +222,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool _joinsNew = true;
   String? _symbol;
   bool _nsfw = false;
+
+  /// A voice channel's a stage, as saved and as chosen.
+  late bool _savedStage = widget.listing?.stage ?? false;
+  bool _stage = false;
 
   /// A channel's overrides, when it's in a server: kept as they are, but
   /// for @everyone's posting, which the announcement switch changes.
@@ -396,6 +404,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _joinsNew = _savedListing.$1;
     _symbol = _savedListing.$2;
     _nsfw = _savedListing.$3;
+    _stage = _savedStage;
     _announcement = _savedAnnouncement;
     _defaultNotify = saved?.defaultNotify;
   }
@@ -439,7 +448,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
-  bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol, _nsfw) != _savedListing;
+  bool get _listingChanged =>
+      widget.listing != null && ((_joinsNew, _symbol, _nsfw) != _savedListing || _stage != _savedStage);
   bool get _timerChanged => _savedTimer != null && _timer != _savedTimer;
   bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
   bool get _hasQuality => _server || widget.kind == SettingsKind.voiceChannel;
@@ -667,7 +677,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       previews = _previews;
     }
     // Before moving it, as where it's listed is where it moves from.
-    if (widget.listing case final listing? when _listingChanged) {
+    if (widget.listing case final listing? when (_joinsNew, _symbol, _nsfw) != _savedListing) {
       final (joinsNew, symbol, nsfw) = (_joinsNew, _symbol, _nsfw);
       if (await attempt(
         words.channelList,
@@ -680,6 +690,15 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
       )) {
         _savedListing = (joinsNew, symbol, nsfw);
+      }
+    }
+    if (widget.listing case final listing? when _stage != _savedStage) {
+      final stage = _stage;
+      if (await attempt(
+        words.stageChannel,
+        () => client.setChannelStage(parentId: listing.parentId, channelId: id, stage: stage),
+      )) {
+        _savedStage = stage;
       }
     }
     final places = widget.places;
@@ -907,6 +926,22 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           subtitle: Text(context.l.forAdultsMembersSayTheyre18, style: TextStyle(color: c.textMuted, fontSize: 12)),
         ),
         why(listing.canEdit),
+        if (widget.kind == SettingsKind.voiceChannel) ...[
+          gap(),
+          SwitchListTile(
+            key: const ValueKey('channel-stage'),
+            value: _stage,
+            onChanged: listing.canEdit && !_saving ? (v) => setState(() => _stage = v) : null,
+            tileColor: c.sidebar,
+            secondary: Icon(Icons.podcasts_rounded, color: c.textMuted),
+            title: Text(
+              context.l.stageChannel,
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(context.l.stageChannelHelp, style: TextStyle(color: c.textMuted, fontSize: 12)),
+          ),
+          why(listing.canEdit),
+        ],
       ],
       if (widget.places case final places?) ...[
         gap(),

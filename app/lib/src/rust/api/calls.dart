@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -270,6 +270,9 @@ class CallState {
   /// Our hand's up.
   final bool handRaised;
 
+  /// The stage, when the call's channel is a stage channel.
+  final StageState? stage;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -287,6 +290,7 @@ class CallState {
     required this.hands,
     required this.reactions,
     required this.handRaised,
+    this.stage,
   });
 
   @override
@@ -306,7 +310,8 @@ class CallState {
       screen.hashCode ^
       hands.hashCode ^
       reactions.hashCode ^
-      handRaised.hashCode;
+      handRaised.hashCode ^
+      stage.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -328,7 +333,8 @@ class CallState {
           screen == other.screen &&
           hands == other.hands &&
           reactions == other.reactions &&
-          handRaised == other.handRaised;
+          handRaised == other.handRaised &&
+          stage == other.stage;
 }
 
 /// A camera or screen someone shares in the call.
@@ -588,6 +594,28 @@ class RoomCall {
           runtimeType == other.runtimeType &&
           roomId == other.roomId &&
           userIds == other.userIds;
+}
+
+/// A stage channel's call: who's on stage, and whether we may change it.
+class StageState {
+  /// User ids on stage; everyone else in the call is the audience.
+  final List<String> speakers;
+
+  /// We may bring people up and send them back.
+  final bool moderator;
+
+  const StageState({required this.speakers, required this.moderator});
+
+  @override
+  int get hashCode => speakers.hashCode ^ moderator.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StageState &&
+          runtimeType == other.runtimeType &&
+          speakers == other.speakers &&
+          moderator == other.moderator;
 }
 
 /// How big a shown video's frames are, for laying it out.

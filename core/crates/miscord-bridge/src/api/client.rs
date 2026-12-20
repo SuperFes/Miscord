@@ -1525,6 +1525,13 @@ impl MiscordClient {
         .await?)
     }
 
+    /// Makes a voice channel in `parent_id`, its category or server, a
+    /// stage channel, or a plain voice channel again.
+    pub async fn set_channel_stage(&self, parent_id: String, channel_id: String, stage: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_channel_stage(&parent_id, &channel_id, stage).await }).await?)
+    }
+
     /// Whether `user_id` is in any server we're in, as far as this device
     /// knows.
     pub async fn shares_server(&self, user_id: String) -> anyhow::Result<bool> {

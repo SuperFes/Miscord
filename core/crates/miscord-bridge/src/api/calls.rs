@@ -216,6 +216,15 @@ pub struct RaisedHand {
     pub participant: String,
 }
 
+/// A stage channel's call: who's on stage, and whether we may change it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StageState {
+    /// User ids on stage; everyone else in the call is the audience.
+    pub speakers: Vec<String>,
+    /// We may bring people up and send them back.
+    pub moderator: bool,
+}
+
 /// A reaction someone sent to the call, while it shows (three seconds).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallReaction {
@@ -282,6 +291,8 @@ pub struct CallState {
     pub reactions: Vec<CallReaction>,
     /// Our hand's up.
     pub hand_raised: bool,
+    /// The stage, when the call's channel is a stage channel.
+    pub stage: Option<StageState>,
 }
 
 /// What the microphone sounds like, for a meter.
@@ -313,6 +324,8 @@ struct Active {
     people: HashMap<String, PersonVolume>,
     muted: bool,
     deafened: bool,
+    /// Our microphone's held off: we're in a stage's audience.
+    held: bool,
     audio_error: Option<String>,
     sink: StreamSink<CallState>,
     pump: tokio::task::JoinHandle<()>,
@@ -394,6 +407,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         hands: Vec::new(),
         reactions: Vec::new(),
         hand_raised: false,
+        stage: None,
     });
 }
 
@@ -458,7 +472,7 @@ pub(crate) fn set_muted(muted: bool) {
         active.muted = muted;
         #[cfg(voice)]
         if let Some(audio) = &active.audio {
-            audio.set_muted(muted || active.deafened);
+            audio.set_muted(muted || active.deafened || active.held);
             audio.mixer.lock().unwrap().cue(if muted { Cue::Muted } else { Cue::Unmuted });
         }
     }
@@ -476,7 +490,7 @@ pub(crate) fn set_deafened(deafened: bool) {
             mixer.deafened = deafened;
             mixer.cue(if deafened { Cue::Deafened } else { Cue::Undeafened });
             drop(mixer);
-            audio.set_muted(active.muted || deafened);
+            audio.set_muted(active.muted || deafened || active.held);
         }
     }
 }
@@ -619,6 +633,10 @@ fn state_of(active: &Active) -> CallState {
             })
             .collect(),
         hand_raised: active.call.hand_raised(),
+        stage: active.call.stage().map(|s| StageState {
+            speakers: s.speakers,
+            moderator: s.moderator,
+        }),
     }
 }
 
@@ -639,6 +657,18 @@ fn pump() -> tokio::task::JoinHandle<()> {
                 }
                 #[cfg(not(voice))]
                 let _ = tick;
+                // Brought up on stage, or sent back to the audience.
+                let held = active.call.held();
+                if held != active.held {
+                    active.held = held;
+                    #[cfg(voice)]
+                    if let Some(audio) = &active.audio {
+                        audio.set_muted(active.muted || active.deafened || held);
+                        if !active.muted && !active.deafened {
+                            audio.mixer.lock().unwrap().cue(if held { Cue::Muted } else { Cue::Unmuted });
+                        }
+                    }
+                }
                 let state = state_of(active);
                 #[cfg(desktop_voice)]
                 attenuate(active, &state);
@@ -693,7 +723,9 @@ async fn connect(
 ) -> Result<Active, String> {
     let call = Arc::new(session.join_call_for(room_id, video).await.map_err(|e| e.to_string())?);
     #[cfg(voice)]
-    let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
+    // A stage's audience starts held, until it's known we're on stage.
+    let held = call.held();
+    let (audio, audio_error) = match start_audio(&call, &settings, muted || held, deafened, &people).await {
         Ok(audio) => {
             audio.mixer.lock().unwrap().cue(Cue::Joined);
             let error = no_microphone(&audio);
@@ -712,6 +744,10 @@ async fn connect(
         people,
         muted,
         deafened,
+        #[cfg(voice)]
+        held,
+        #[cfg(not(voice))]
+        held: false,
         audio_error,
         sink: sink.clone(),
         pump: pump(),
@@ -771,6 +807,7 @@ async fn rejoin(lost: Active) {
         hands: Vec::new(),
         reactions: Vec::new(),
         hand_raised: false,
+        stage: None,
     });
     let_go(lost).await;
     let started = tokio::time::Instant::now();
@@ -1180,6 +1217,7 @@ impl MiscordClient {
                 hands: Vec::new(),
                 reactions: Vec::new(),
                 hand_raised: false,
+                stage: None,
             });
             let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
             let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video).await {
@@ -1205,6 +1243,14 @@ impl MiscordClient {
     pub async fn set_call_hand(&self, raised: bool) -> anyhow::Result<()> {
         let Some(call) = active_call() else { return Ok(()) };
         Ok(on_runtime(async move { call.set_hand(raised).await }).await?)
+    }
+
+    /// Brings `user_id` up on the stage of the call we're in, or sends them
+    /// back to the audience; moderators only. Their hand comes down on
+    /// their own Miscord as they see themselves on stage.
+    pub async fn set_call_speaker(&self, user_id: String, speaking: bool) -> anyhow::Result<()> {
+        let Some(call) = active_call() else { return Ok(()) };
+        Ok(on_runtime(async move { call.set_speaker(&user_id, speaking).await }).await?)
     }
 
     /// Sends a reaction to the call we're in, as Element Call does: an
@@ -1324,7 +1370,7 @@ impl MiscordClient {
                     (
                         active.call.clone(),
                         active.audio.take(),
-                        active.muted,
+                        active.muted || active.held,
                         active.deafened,
                         active.people.clone(),
                     )

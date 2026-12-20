@@ -146,8 +146,11 @@ class _CallStageState extends State<CallStage> {
       for (final board in voice.drawing?.boards ?? const <InkBoard>[])
         _Tile(userOfParticipant(board.owner), board: board),
       if (voice.screenShared) _Tile(voice.ownId, own: true, screen: true),
-      _Tile(voice.ownId, own: voice.cameraOn),
-      for (final userId in others) _Tile(userId, video: camera(userId)),
+      // On a stage, only its speakers get tiles; the audience is listed
+      // beneath them.
+      if (voice.onStage(voice.ownId)) _Tile(voice.ownId, own: voice.cameraOn),
+      for (final userId in others)
+        if (voice.onStage(userId)) _Tile(userId, video: camera(userId)),
       for (final screen in videos.where((v) => v.screen)) _Tile(screen.userId, video: screen, screen: true),
     ];
   }
@@ -220,6 +223,7 @@ class _CallStageState extends State<CallStage> {
                     )
                   else
                     _grid(context, tiles),
+                  if (voice.stage case final stage?) _Audience(voice: voice, stage: stage),
                 ],
               ),
             ),
@@ -378,9 +382,11 @@ class _CallStageState extends State<CallStage> {
       shape: context.shapes.surface(),
       onTap: drawingHere ? () {} : onTap,
       onMenu: mine || tile.board != null
-          ? null
+          ? (person && (voice.stage?.moderator ?? false) ? (at) => _stageMenu(context, voice, tile.userId, at) : null)
           : (at) => tile.screen
                 ? showStreamVolume(context, voice, tile.userId, at)
+                : person && (voice.stage?.moderator ?? false)
+                ? _stageMenu(context, voice, tile.userId, at)
                 : showPersonVolume(context, voice, tile.userId, at),
       child: ExcludeSemantics(
         child: AnimatedContainer(
@@ -522,6 +528,105 @@ class _OnHoverState extends State<_OnHover> {
 
 /// The call's controls, as Discord's bar under a voice channel: microphone,
 /// deafen, camera, screen and leaving.
+/// A moderator's menu for someone on stage: their volume, or sending
+/// them (or ourselves) back to the audience.
+Future<void> _stageMenu(BuildContext context, Voice voice, String userId, Offset at) async {
+  final mine = userId == voice.ownId;
+  final picked = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+    items: [
+      if (!mine) PopupMenuItem(value: 'volume', child: Text(context.l.volume)),
+      PopupMenuItem(value: 'down', child: Text(mine ? context.l.leaveTheStage : context.l.moveToAudience)),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (picked) {
+    case 'volume':
+      showPersonVolume(context, voice, userId, at);
+    case 'down':
+      _changeStage(context, voice.setSpeaker(userId, false));
+  }
+}
+
+/// Says so when changing who's on stage fails.
+void _changeStage(BuildContext context, Future<void> changing) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = context.l;
+  changing.catchError((Object e) {
+    messenger?.showSnackBar(SnackBar(content: Text(l.couldntChangeTheStage(errorText(e)))));
+  });
+}
+
+/// A stage's audience, under its speakers: hands raised first, in the
+/// order they went up, and for moderators a way to bring each up.
+class _Audience extends StatelessWidget {
+  const _Audience({required this.voice, required this.stage});
+
+  final Voice voice;
+  final StageState stage;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final people = <String>{
+      voice.ownId,
+      for (final p in voice.state?.participants ?? const <CallParticipant>[]) p.userId,
+    }.where((u) => !stage.speakers.contains(u)).toList();
+    // Hands up first, the first raised first; then everyone else as they came.
+    int place(String u) => voice.handOf(u) ?? 1 << 20;
+    people.sort((a, b) => place(a).compareTo(place(b)));
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.l.stageAudience(people.length),
+            style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final userId in people) _listener(context, userId)]),
+        ],
+      ),
+    );
+  }
+
+  Widget _listener(BuildContext context, String userId) {
+    final c = context.colors;
+    final profile = ProfileScope.maybeOf(context)?.of(userId);
+    final mine = userId == voice.ownId;
+    final name = mine ? 'You' : voice.guestName(userId) ?? displayName(userId, profile?.displayName);
+    final hand = voice.handOf(userId);
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 8, 4),
+      decoration: ShapeDecoration(color: c.panel, shape: context.shapes.control()),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Avatar(userId: userId, name: name, mxc: profile?.avatarUrl, size: 24),
+          const SizedBox(width: 6),
+          Text(name, style: TextStyle(color: c.text, fontSize: 13)),
+          if (hand != null) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.back_hand_rounded, size: 14, color: c.warning, semanticLabel: context.l.lowerHand),
+          ],
+          if (stage.moderator) ...[
+            const SizedBox(width: 2),
+            IconButton(
+              tooltip: mine ? context.l.speakOnStage : context.l.inviteToSpeak,
+              visualDensity: VisualDensity.compact,
+              iconSize: 16,
+              onPressed: () => _changeStage(context, voice.setSpeaker(userId, true)),
+              icon: Icon(Icons.mic_rounded, color: c.text),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Controls extends StatelessWidget {
   const _Controls({required this.voice, this.canDraw = false, this.onPopOut, this.onBringBack});
 
@@ -540,6 +645,7 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final connected = voice.state?.phase == CallPhase.connected;
+    final audience = voice.inAudience;
     final muted = voice.muted || voice.deafened;
     Widget round(Widget child, {Color? color}) => Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -552,13 +658,22 @@ class _Controls extends StatelessWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          round(
-            IconButton(
-              tooltip: muted ? context.l.unmute2 : context.l.mute,
-              onPressed: () => voice.setMuted(!muted),
-              icon: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, color: muted ? c.mention : c.text),
+          if (audience)
+            round(
+              IconButton(
+                tooltip: context.l.youreInTheAudience,
+                onPressed: null,
+                icon: Icon(Icons.mic_off_rounded, color: c.textFaint),
+              ),
+            )
+          else
+            round(
+              IconButton(
+                tooltip: muted ? context.l.unmute2 : context.l.mute,
+                onPressed: () => voice.setMuted(!muted),
+                icon: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, color: muted ? c.mention : c.text),
+              ),
             ),
-          ),
           round(
             IconButton(
               tooltip: voice.deafened ? context.l.undeafen : context.l.deafen,
@@ -577,7 +692,11 @@ class _Controls extends StatelessWidget {
           if (connected) ...[
             round(
               IconButton(
-                tooltip: voice.handRaised ? context.l.lowerHand : context.l.raiseHand,
+                tooltip: audience
+                    ? (voice.handRaised ? context.l.stopAskingToSpeak : context.l.askToSpeak)
+                    : voice.handRaised
+                    ? context.l.lowerHand
+                    : context.l.raiseHand,
                 isSelected: voice.handRaised,
                 onPressed: () => _tell(context, voice.setHand(!voice.handRaised)),
                 icon: Icon(Icons.back_hand_rounded, color: voice.handRaised ? c.warning : c.text),

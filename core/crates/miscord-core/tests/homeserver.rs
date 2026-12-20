@@ -12439,3 +12439,66 @@ async fn bot_commands_are_offered_and_sent_as_the_bot_asks() {
     .await
     .expect("not offered once it's left");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stage_channel_is_listed_as_one_and_its_moderators_choose_the_speakers() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "stagehost").await;
+    let friend = register(&hs, "stageguest").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    let hub = session.create_server("Town Hall", None, Access::Invite, false).await.unwrap();
+    let stage = session.create_channel(&hub, None, "Talks", ChannelKind::Voice, false).await.unwrap();
+    session.set_channel_stage(&hub, &stage, true).await.unwrap();
+
+    session.invite_to_server(&hub, &[friend.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == hub)).await;
+    guest.accept_invite(&hub).await.unwrap();
+    wait_for(&guest, "the channel, as a stage", |list| {
+        server(list, &hub).is_some_and(|s| {
+            s.all_channels().any(|c| c.room_id == stage && c.stage && c.symbol.as_deref() == Some("stage"))
+        })
+    })
+    .await;
+    let stage_id = matrix_sdk::ruma::OwnedRoomId::try_from(stage.as_str()).unwrap();
+    guest.client().join_room_by_id(&stage_id).await.unwrap();
+
+    // Nobody's on stage yet; only the owner may change that.
+    let theirs = guest.client().get_room(&stage_id).unwrap();
+    assert!(miscord_core::stage::is_stage(&theirs).await);
+    let heard = miscord_core::stage::load(&theirs).await;
+    assert!(heard.speakers.is_empty());
+    assert!(!heard.moderator);
+
+    let ours = session.client().get_room(&stage_id).unwrap();
+    let guest_id = friend.user_id().unwrap().to_string();
+    let owner_id = owner.user_id().unwrap().to_string();
+    let speakers =
+        miscord_core::stage::set_speaker(&ours, &guest_id, true, &[guest_id.clone(), owner_id.clone()]).await.unwrap();
+    assert_eq!(speakers, [guest_id.clone()]);
+    let speakers = miscord_core::stage::set_speaker(&ours, &owner_id, true, &[guest_id.clone(), owner_id.clone()])
+        .await
+        .unwrap();
+    assert_eq!(speakers, [guest_id.clone(), owner_id.clone()]);
+    assert!(miscord_core::stage::load(&ours).await.moderator);
+
+    // The guest hears it, fetched; someone gone from the call drops off
+    // the stage at the next change.
+    let heard = miscord_core::stage::load(&theirs).await;
+    assert_eq!(heard.speakers, [guest_id.clone(), owner_id.clone()]);
+    assert!(heard.may_speak(&guest_id));
+    let speakers = miscord_core::stage::set_speaker(&ours, &owner_id, true, &[owner_id.clone()]).await.unwrap();
+    assert_eq!(speakers, [owner_id.clone()]);
+    assert!(miscord_core::stage::set_speaker(&theirs, &guest_id, true, &[guest_id.clone()]).await.is_err());
+
+    // A plain voice channel again.
+    session.set_channel_stage(&hub, &stage, false).await.unwrap();
+    wait_for(&guest, "the channel, plain again", |list| {
+        server(list, &hub).is_some_and(|s| s.all_channels().any(|c| c.room_id == stage && !c.stage))
+    })
+    .await;
+    assert!(!miscord_core::stage::is_stage(&theirs).await);
+}

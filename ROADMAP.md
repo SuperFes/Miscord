@@ -584,7 +584,7 @@ Home's Unreads (0.21) grown into a place to catch up.
 
 Picked with the user on 2026-12-19:
 
-- [ ] **Stage channels** (section 7, Going live): speakers and an
+- [x] **Stage channels** (section 7, Going live): speakers and an
       audience, hands raised to speak, moderators bringing people up and
       sending them back
 - [ ] **Watch together from Jellyfin** (section 7): links, PeerTube and

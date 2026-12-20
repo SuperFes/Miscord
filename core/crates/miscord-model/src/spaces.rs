@@ -86,6 +86,9 @@ pub const FORUM: &str = "forum";
 /// The symbol docs channels have unless they're given another.
 pub const DOCS: &str = "docs";
 
+/// The symbol stage channels have unless they're given another.
+pub const STAGE: &str = "stage";
+
 /// One `m.space.child` link.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChildLink {
@@ -108,6 +111,9 @@ pub struct ChildLink {
     /// A docs channel (`com.miscord.docs`): pages, not messages.
     #[serde(default)]
     pub docs: bool,
+    /// A stage channel (`com.miscord.stage`): speakers and an audience.
+    #[serde(default)]
+    pub stage: bool,
 }
 
 /// Everything the tree builder needs to know about one room.
@@ -192,6 +198,9 @@ pub struct Channel {
     /// A docs channel: its pages are shown, not messages.
     #[serde(default)]
     pub docs: bool,
+    /// A stage channel: a few speak, the rest listen.
+    #[serde(default)]
+    pub stage: bool,
     /// Only those with a role may post: other servers can follow it.
     pub announcement: bool,
 }
@@ -350,6 +359,7 @@ impl<'a> Index<'a> {
                     .symbol
                     .clone()
                     .or_else(|| link.docs.then(|| DOCS.to_owned()))
+                    .or_else(|| link.stage.then(|| STAGE.to_owned()))
                     .or_else(|| room.forum.then(|| FORUM.to_owned()))
                     .or_else(|| room.announcement.then(|| ANNOUNCEMENT.to_owned())),
                 own_symbol: link.symbol.clone(),
@@ -357,6 +367,7 @@ impl<'a> Index<'a> {
                 nsfw: link.nsfw,
                 forum: room.forum || link.forum,
                 docs: link.docs,
+                stage: link.stage,
                 announcement: room.announcement,
             },
             None => Channel {
@@ -371,12 +382,13 @@ impl<'a> Index<'a> {
                 notify: NotifyLevel::default(),
                 private: false,
                 avatar_url: None,
-                symbol: link.symbol.clone(),
+                symbol: link.symbol.clone().or_else(|| link.stage.then(|| STAGE.to_owned())),
                 own_symbol: link.symbol.clone(),
                 moved_to: None,
                 nsfw: link.nsfw,
                 forum: link.forum,
                 docs: link.docs,
+                stage: link.stage,
                 announcement: false,
             },
         }
