@@ -3,3 +3,13 @@
 # macro only nightly Rust lets crates use: allowed for rav1d alone, so the
 # 32-bit Android APK can show AVIF too. Nothing else gets nightly features.
 RUSTC_BOOTSTRAP = "rav1d"
+
+# OpenH264 (videos' poster frames, clips) is C++, which cc links against the
+# NDK's libc++_shared.so on Android; the APK doesn't carry that library, so
+# Miscord closed itself at start (0.44, 0.45). The C++ runtime goes into
+# libmiscord_bridge.so instead, with its ABI half from miscord-core's
+# build.rs. Per target, as Linux and Windows have no c++_static.
+CXXSTDLIB_aarch64_linux_android = "c++_static"
+CXXSTDLIB_armv7_linux_androideabi = "c++_static"
+CXXSTDLIB_x86_64_linux_android = "c++_static"
+CXXSTDLIB_i686_linux_android = "c++_static"

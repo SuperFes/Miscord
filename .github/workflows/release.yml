@@ -452,6 +452,32 @@ jobs:
           mv "$out/app-release.apk" "build/apk/Miscord-$VERSION-android-universal.apk"
           rm -f "$RUNNER_TEMP/release.jks"
 
+      # Every library the APK's native code asks for is either in the APK or
+      # one Android itself has (its public NDK libraries). 0.44 and 0.45
+      # shipped a Rust core needing libc++_shared.so, which closed Miscord
+      # as it started on every phone.
+      - name: Check native libraries
+        run: |
+          system='libc.so libm.so libdl.so liblog.so libandroid.so libEGL.so libGLESv1_CM.so libGLESv2.so libGLESv3.so libvulkan.so libjnigraphics.so libz.so libOpenSLES.so libaaudio.so libamidi.so libcamera2ndk.so libmediandk.so libnativewindow.so libneuralnetworks.so libsync.so libOpenMAXAL.so libbinder_ndk.so libicu.so'
+          bad=0
+          for apk in build/apk/*.apk; do
+            dir=$(mktemp -d)
+            unzip -q "$apk" 'lib/*' -d "$dir"
+            for abi in "$dir"/lib/*/; do
+              have=$(ls "$abi")
+              for so in "$abi"*.so; do
+                for need in $(readelf -d "$so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p'); do
+                  if ! grep -qxF "$need" <<<"$have" && [[ " $system " != *" $need "* ]]; then
+                    echo "::error::$(basename "$apk"): $(basename "$abi")/$(basename "$so") needs $need, which isn't in the APK or Android"
+                    bad=1
+                  fi
+                done
+              done
+            done
+            rm -rf "$dir"
+          done
+          exit $bad
+
       - name: Save Gradle cache
         if: always()
         uses: actions/cache/save@v6
