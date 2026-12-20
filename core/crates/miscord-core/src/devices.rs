@@ -122,19 +122,21 @@ async fn authed(
     path: &str,
     body: Option<&Value>,
 ) -> Result<Value> {
-    let token = client.access_token().ok_or(Error::NotLoggedIn)?;
     let url = client
         .homeserver()
         .join(&format!("_matrix/client/v3/{path}"))
         .map_err(|e| Error::Devices(e.to_string()))?;
-    let mut request = crate::net::http().request(method, url).bearer_auth(token);
-    if let Some(body) = body {
-        request = request.header("Content-Type", "application/json").body(serde_json::to_vec(body)?);
-    }
-    let response = request.send().await.map_err(|e| Error::Devices(e.to_string()))?;
-    let status = response.status();
-    let bytes = response.bytes().await.map_err(|e| Error::Devices(e.to_string()))?;
-    let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let body = body.map(serde_json::to_vec).transpose()?;
+    let http = crate::net::http();
+    let (status, json) = crate::net::send_authed(client, |token| {
+        let request = http.request(method.clone(), url.clone()).bearer_auth(token);
+        match &body {
+            Some(body) => request.header("Content-Type", "application/json").body(body.clone()),
+            None => request,
+        }
+    })
+    .await
+    .map_err(|e| e.into_error(|e| Error::Devices(e.to_string())))?;
     if !status.is_success() {
         let why = json.get("error").and_then(Value::as_str).unwrap_or(status.as_str()).to_owned();
         return Err(Error::Devices(why));

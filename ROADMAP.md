@@ -595,7 +595,7 @@ Picked with the user on 2026-12-19:
       on their own device and posted to the channel's chat
 - [ ] **Streams that feel live**: shorter playback buffering when watching
       a screen
-- [ ] **Expired sign-ins on our own requests**: chat bridges, the devices
+- [x] **Expired sign-ins on our own requests**: chat bridges, the devices
       list, scheduled messages and media renew the token and try again,
       as calls' delayed events now do
 - [x] The update in What's new isn't downloaded twice (f107d51)

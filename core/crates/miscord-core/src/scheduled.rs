@@ -342,16 +342,18 @@ async fn request(client: &Client, method: &str, path: &[&str], body: Option<Valu
         .pop_if_empty()
         .extend(["_matrix", "client", "unstable", UNSTABLE, "delayed_events"])
         .extend(path);
-    let token = client.access_token().ok_or(Error::NotLoggedIn)?;
     let http = crate::net::http();
-    let request = match method {
-        "GET" => http.get(url),
-        _ => http.post(url).header("Content-Type", "application/json").body(body.unwrap_or(json!({})).to_string()),
-    };
+    let body = body.unwrap_or(json!({})).to_string();
     let failed = |e: matrix_sdk::reqwest::Error| Error::Timeline(format!("scheduled messages: {e}"));
-    let response = request.bearer_auth(token).send().await.map_err(failed)?;
-    let status = response.status();
-    let json: Value = serde_json::from_slice(&response.bytes().await.map_err(failed)?).unwrap_or(Value::Null);
+    let (status, json) = crate::net::send_authed(client, |token| {
+        match method {
+            "GET" => http.get(url.clone()),
+            _ => http.post(url.clone()).header("Content-Type", "application/json").body(body.clone()),
+        }
+        .bearer_auth(token)
+    })
+    .await
+    .map_err(|e| e.into_error(failed))?;
     if !status.is_success() {
         return Err(Error::Timeline(format!(
             "scheduled messages: {status}: {} {}",

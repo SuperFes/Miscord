@@ -887,3 +887,47 @@ mod tests {
         assert_eq!(tries.load(std::sync::atomic::Ordering::SeqCst), 3);
     }
 }
+
+/// Sends a homeserver request matrix-sdk doesn't make for us, built by
+/// `build` around the current access token. Sign-in tokens run out every few
+/// minutes and matrix-sdk renews them only for its own requests, so on
+/// `M_UNKNOWN_TOKEN` the sign-in is renewed and the request sent once more.
+/// Its status and its body as JSON (`Null` when it isn't).
+pub async fn send_authed(
+    client: &matrix_sdk::Client,
+    build: impl Fn(&str) -> reqwest::RequestBuilder,
+) -> Result<(reqwest::StatusCode, serde_json::Value), AuthedError> {
+    let mut renewed = false;
+    loop {
+        let token = client.access_token().ok_or(AuthedError::NotLoggedIn)?;
+        let response = build(&token).send().await.map_err(AuthedError::Http)?;
+        let status = response.status();
+        let bytes = response.bytes().await.map_err(AuthedError::Http)?;
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        if status == reqwest::StatusCode::UNAUTHORIZED && json["errcode"] == "M_UNKNOWN_TOKEN" && !renewed {
+            renewed = true;
+            if let Err(e) = client.refresh_access_token().await {
+                tracing::warn!("couldn't renew the sign-in: {e}");
+            }
+            continue;
+        }
+        return Ok((status, json));
+    }
+}
+
+/// Why [`send_authed`] got no answer.
+#[derive(Debug)]
+pub enum AuthedError {
+    NotLoggedIn,
+    Http(reqwest::Error),
+}
+
+impl AuthedError {
+    /// As the crate's error, a failed request worded by `failed`.
+    pub fn into_error(self, failed: impl FnOnce(reqwest::Error) -> crate::Error) -> crate::Error {
+        match self {
+            Self::NotLoggedIn => crate::Error::NotLoggedIn,
+            Self::Http(e) => failed(e),
+        }
+    }
+}

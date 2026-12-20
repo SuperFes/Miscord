@@ -1074,34 +1074,18 @@ async fn delayed(
         url.query_pairs_mut().append_pair(k, v);
     }
     let http = crate::net::http();
-    let mut refreshed = false;
-    let (status, json) = loop {
-        let token = client.access_token().ok_or(Error::NotLoggedIn)?;
-        let request = match method {
+    let body = body.to_string();
+    let (status, json) = crate::net::send_authed(client, |token| {
+        match method {
             "PUT" => http.put(url.clone()),
             _ => http.post(url.clone()),
-        };
-        let request = request
-            .bearer_auth(token)
-            .header("Content-Type", "application/json")
-            .body(body.to_string());
-        let response = request.send().await.map_err(failed("delayed event"))?;
-        let status = response.status();
-        let bytes = response.bytes().await.map_err(failed("delayed event"))?;
-        let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-        // Sign-in tokens run out every few minutes and matrix-sdk only
-        // renews them for its own requests: renewed here and sent again,
-        // or a call's delayed leave misses its restart at every renewal and
-        // goes out, taking us out of the call's members.
-        if status == 401 && json["errcode"] == "M_UNKNOWN_TOKEN" && !refreshed {
-            refreshed = true;
-            if let Err(e) = client.refresh_access_token().await {
-                warn!("couldn't renew the sign-in for a delayed event: {e}");
-            }
-            continue;
         }
-        break (status, json);
-    };
+        .bearer_auth(token)
+        .header("Content-Type", "application/json")
+        .body(body.clone())
+    })
+    .await
+    .map_err(|e| e.into_error(failed("delayed event")))?;
     if !status.is_success() {
         // The server's reason, which the status alone doesn't give.
         return Err(Error::Timeline(format!(

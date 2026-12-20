@@ -147,7 +147,6 @@ async fn ask(
 ) -> Result<Value> {
     let base = url_of(client, bridge).await?;
     let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_string();
-    let token = client.access_token().ok_or(Error::NotLoggedIn)?;
     // A code to scan waits until it's scanned, or the bridge gives up on it.
     let limit = std::time::Duration::from_secs(if wait { 330 } else { 60 });
     let http = crate::net::builder()
@@ -164,16 +163,16 @@ async fn ask(
         .push("v3")
         .extend(path);
     url.query_pairs_mut().append_pair("user_id", &user);
-    let request = match method {
-        "GET" => http.get(url),
-        _ => http
-            .post(url)
-            .header("Content-Type", "application/json")
-            .body(body.unwrap_or(json!({})).to_string()),
-    };
-    let response = request.bearer_auth(token).send().await.map_err(failed)?;
-    let status = response.status();
-    let json: Value = serde_json::from_slice(&response.bytes().await.map_err(failed)?).unwrap_or(Value::Null);
+    let body = body.unwrap_or(json!({})).to_string();
+    let (status, json) = crate::net::send_authed(client, |token| {
+        match method {
+            "GET" => http.get(url.clone()),
+            _ => http.post(url.clone()).header("Content-Type", "application/json").body(body.clone()),
+        }
+        .bearer_auth(token)
+    })
+    .await
+    .map_err(|e| e.into_error(failed))?;
     if !status.is_success() {
         return Err(Error::Invalid(
             json["error"].as_str().map_or_else(|| status.to_string(), str::to_owned),

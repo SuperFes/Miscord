@@ -10,6 +10,8 @@ use matrix_sdk::media::{MediaFormat, MediaRequestParameters, MediaThumbnailSetti
 use matrix_sdk::ruma::events::room::MediaSource;
 use matrix_sdk::ruma::{OwnedMxcUri, UInt};
 
+use tracing::{debug, warn};
+
 use crate::session::{Error, Result};
 
 /// Uploads a picture, such as an avatar or a server icon, with its type
@@ -104,6 +106,11 @@ pub async fn stream(client: &Client, source_json: &str) -> Result<Option<(String
     let MediaSource::Plain(uri) = source else {
         return Ok(None);
     };
+    // The player sends the token itself: one of matrix-sdk's own requests
+    // first renews it if it's run out, which it does every few minutes.
+    if let Err(e) = client.whoami().await {
+        debug!("whoami before streaming: {e}");
+    }
     Ok(Some(download_url(client, &uri).await?))
 }
 
@@ -120,15 +127,27 @@ pub async fn save_with_progress(
         MediaSource::Plain(uri) => (uri, None),
         MediaSource::Encrypted(file) => (file.url.clone(), Some(file)),
     };
-    let (url, authorization) = download_url(client, &uri).await?;
-    let mut headers = matrix_sdk::reqwest::header::HeaderMap::new();
-    if let Some(authorization) = authorization {
-        let value = authorization.parse().map_err(|_| Error::Media("an unusable authorization".into()))?;
-        headers.insert(matrix_sdk::reqwest::header::AUTHORIZATION, value);
-    }
-    // A stall picks up where it stopped rather than hanging or starting over.
-    let mut data =
-        crate::net::fetch_resuming(&crate::net::http(), &url, headers, progress).await.map_err(Error::Media)?;
+    let mut renewed = false;
+    let mut data = loop {
+        let (url, authorization) = download_url(client, &uri).await?;
+        let mut headers = matrix_sdk::reqwest::header::HeaderMap::new();
+        if let Some(authorization) = authorization {
+            let value = authorization.parse().map_err(|_| Error::Media("an unusable authorization".into()))?;
+            headers.insert(matrix_sdk::reqwest::header::AUTHORIZATION, value);
+        }
+        // A stall picks up where it stopped rather than hanging or starting over.
+        match crate::net::fetch_resuming(&crate::net::http(), &url, headers, &progress).await {
+            // The sign-in ran out (matrix-sdk renews it only for its own
+            // requests): renewed and tried once more.
+            Err(e) if e.contains("401") && !renewed => {
+                renewed = true;
+                if let Err(e) = client.refresh_access_token().await {
+                    warn!("couldn't renew the sign-in for a download: {e}");
+                }
+            }
+            result => break result.map_err(Error::Media)?,
+        }
+    };
     if let Some(file) = file {
         data = tokio::task::spawn_blocking(move || {
             use std::io::Read;
