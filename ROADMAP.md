@@ -580,7 +580,7 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.45, voice nights
+## 0.45, voice nights (tagged 2026-12-20)
 
 Picked with the user on 2026-12-19:
 
