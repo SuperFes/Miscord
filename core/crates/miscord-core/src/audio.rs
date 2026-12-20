@@ -553,6 +553,8 @@ pub struct Mixer {
     pub screens: WatchedScreens,
     /// Others' soundboards are played, where they come on their own track.
     pub boards: bool,
+    /// Screens kept for clips, which their sound goes to as it comes.
+    pub recorders: crate::clips::Recorders,
 }
 
 impl Default for Mixer {
@@ -570,6 +572,7 @@ impl Default for Mixer {
             deafened: false,
             screens: WatchedScreens::default(),
             boards: true,
+            recorders: Default::default(),
         }
     }
 }
@@ -578,6 +581,11 @@ impl Mixer {
     /// Queues sound from `who` (their participant): mono for a voice, and
     /// stereo, left and right in turn, for a screen's sound ([`screen_queue`]).
     pub fn push(&mut self, who: &str, samples: &[i16]) {
+        if let Some(participant) = screen_of(who)
+            && let Some(recorder) = self.recorders.get(participant)
+        {
+            recorder.sound(samples);
+        }
         let most = if screen_of(who).is_some() { MAX_QUEUED * 2 } else { MAX_QUEUED };
         let queue = self.queues.entry(who.to_owned()).or_default();
         queue.extend(samples);

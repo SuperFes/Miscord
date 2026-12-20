@@ -44,6 +44,7 @@ pub mod call_video;
 pub mod call_watch;
 pub mod stage;
 pub mod jellyfin;
+pub mod clips;
 pub mod camera;
 pub mod camera_backdrop;
 pub mod screen;

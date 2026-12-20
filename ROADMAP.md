@@ -591,8 +591,10 @@ Picked with the user on 2026-12-19:
       videos in a chat were done already; signing in to a Jellyfin server,
       picking from its library in the call, subtitles and audio tracks
       each viewer's own
-- [ ] **Clips**: the last 30 seconds of a stream someone's watching, kept
-      on their own device and posted to the channel's chat
+- [x] **Clips**: the last 30 seconds of a stream someone's watching, kept
+      on their own device and posted to the channel's chat (H.264 through
+      OpenH264 and Opus in an MP4 of our own making; off until turned on,
+      as it costs processor time)
 - [x] **Expired sign-ins on our own requests**: chat bridges, the devices
       list, scheduled messages and media renew the token and try again,
       as calls' delayed events now do

@@ -2111,6 +2111,7 @@ impl CallAudio {
 
         let mut mixer = Mixer::default();
         mixer.screens = call.watched.screens.clone();
+        mixer.recorders = call.watched.clips.clone();
         let mixer = Arc::new(Mutex::new(mixer));
         // Hears the speakers to take them back out of the microphone.
         let webrtc = Arc::new(Mutex::new(Webrtc::default()));

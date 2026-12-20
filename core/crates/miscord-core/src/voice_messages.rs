@@ -72,27 +72,56 @@ unsafe extern "C" {
 }
 
 const OPUS_APPLICATION_VOIP: i32 = 2048;
+const OPUS_APPLICATION_AUDIO: i32 = 2049;
 const OPUS_SET_BITRATE_REQUEST: i32 = 4002;
 const OPUS_GET_LOOKAHEAD_REQUEST: i32 = 4027;
 
-/// An Opus encoder for 48 kHz mono speech.
-struct Encoder(*mut OpusEncoder);
+/// An Opus encoder at 48 kHz: mono speech, or stereo for anything else.
+pub(crate) struct Encoder(*mut OpusEncoder, i32);
+
+// SAFETY: the encoder is only used through `&mut self`, from one thread at a time.
+unsafe impl Send for Encoder {}
 
 impl Encoder {
     fn new() -> Result<Self> {
+        Self::with(1, OPUS_APPLICATION_VOIP, 32_000)
+    }
+
+    /// For a stream's sound: stereo, tuned for music and games.
+    pub(crate) fn stereo() -> Result<Self> {
+        Self::with(2, OPUS_APPLICATION_AUDIO, 128_000)
+    }
+
+    fn with(channels: i32, application: i32, bitrate: i32) -> Result<Self> {
         let mut error = 0;
         // SAFETY: plain C constructor; a null result or non-zero error is a failure.
-        let st = unsafe { opus_encoder_create(RATE as i32, 1, OPUS_APPLICATION_VOIP, &mut error) };
+        let st = unsafe { opus_encoder_create(RATE as i32, channels, application, &mut error) };
         if st.is_null() || error != 0 {
             return Err(Error::Media(format!("couldn't start Opus: {error}")));
         }
         // SAFETY: `st` is a live encoder; the request takes one i32.
-        unsafe { opus_encoder_ctl(st, OPUS_SET_BITRATE_REQUEST, 32_000i32) };
-        Ok(Self(st))
+        unsafe { opus_encoder_ctl(st, OPUS_SET_BITRATE_REQUEST, bitrate) };
+        Ok(Self(st, channels))
+    }
+
+    /// 20 ms of sound (960 samples a channel, interleaved) as one packet.
+    pub(crate) fn encode_pcm(&mut self, pcm: &[i16]) -> Result<Vec<u8>> {
+        let channels = self.1 as usize;
+        if pcm.len() != OPUS_FRAME * channels {
+            return Err(Error::Media(format!("Opus takes {} samples at a time", OPUS_FRAME * channels)));
+        }
+        let mut out = vec![0u8; 4000];
+        // SAFETY: `pcm` holds OPUS_FRAME samples a channel and `out` its length in bytes.
+        let n = unsafe { opus_encode(self.0, pcm.as_ptr(), OPUS_FRAME as i32, out.as_mut_ptr(), out.len() as i32) };
+        if n < 0 {
+            return Err(Error::Media(format!("Opus couldn't encode: {n}")));
+        }
+        out.truncate(n as usize);
+        Ok(out)
     }
 
     /// Samples the decoder drops from the start.
-    fn lookahead(&self) -> u16 {
+    pub(crate) fn lookahead(&self) -> u16 {
         let mut lookahead = 0i32;
         // SAFETY: the request writes one i32 through the pointer.
         unsafe { opus_encoder_ctl(self.0, OPUS_GET_LOOKAHEAD_REQUEST, &mut lookahead as *mut i32) };

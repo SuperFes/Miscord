@@ -15,6 +15,8 @@ const Map<String, String Function(L)> coreErrors = {
   "Jellyfin didn't sign us in.": _coreJellyfinDidntSignIn,
   "You're not signed in to that Jellyfin server: sign in from Watch together first.": _coreJellyfinNotSignedIn,
   "That Jellyfin server's address is broken.": _coreJellyfinAddressBroken,
+  "There's nothing to clip yet: give the stream a moment.": _coreClipNothingYet,
+  "That stream isn't kept for clips: watch it, with clips on in the call's settings.": _coreClipNotKept,
   'A page needs a title.': _coreAPageNeedsATitle,
   'That page is too long.': _coreThatPageIsTooLong,
   "You can't edit this channel's pages.": _coreYouCantEditThisChannelsPages,
@@ -288,6 +290,8 @@ String _coreNotAMessageId(L l) => l.coreNotAMessageId;
 String _coreNotAServerName(L l) => l.coreNotAServerName;
 String _coreNotAMessageLink(L l) => l.coreNotAMessageLink;
 String _coreJellyfinNotAnAddress(L l) => l.coreJellyfinNotAnAddress;
+String _coreClipNothingYet(L l) => l.coreClipNothingYet;
+String _coreClipNotKept(L l) => l.coreClipNotKept;
 String _coreJellyfinAddressScheme(L l) => l.coreJellyfinAddressScheme;
 String _coreJellyfinNotAServer(L l) => l.coreJellyfinNotAServer;
 String _coreJellyfinDidntSignIn(L l) => l.coreJellyfinDidntSignIn;

@@ -695,6 +695,9 @@ class VoiceSettings {
   /// Others' soundboards are played, where they come on their own track.
   final bool soundboards;
 
+  /// The last 30 seconds of streams we watch are kept, for clips.
+  final bool clips;
+
   const VoiceSettings({
     this.inputDevice,
     this.outputDevice,
@@ -713,6 +716,7 @@ class VoiceSettings {
     required this.attenuateMe,
     required this.musicMode,
     required this.soundboards,
+    required this.clips,
   });
 
   @override
@@ -733,7 +737,8 @@ class VoiceSettings {
       attenuateOthers.hashCode ^
       attenuateMe.hashCode ^
       musicMode.hashCode ^
-      soundboards.hashCode;
+      soundboards.hashCode ^
+      clips.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -756,7 +761,8 @@ class VoiceSettings {
           attenuateOthers == other.attenuateOthers &&
           attenuateMe == other.attenuateMe &&
           musicMode == other.musicMode &&
-          soundboards == other.soundboards;
+          soundboards == other.soundboards &&
+          clips == other.clips;
 }
 
 /// A voice channel's status: what it's for right now.

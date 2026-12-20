@@ -143,6 +143,8 @@ pub struct VoiceSettings {
     pub music_mode: bool,
     /// Others' soundboards are played, where they come on their own track.
     pub soundboards: bool,
+    /// The last 30 seconds of streams we watch are kept, for clips.
+    pub clips: bool,
 }
 
 impl VoiceSettings {
@@ -523,6 +525,7 @@ async fn start_audio(
         mixer.sounds = settings.sounds;
         mixer.boards = settings.soundboards;
         mixer.deafened = deafened;
+        call.set_clipping(settings.clips);
         for person in people.values() {
             mixer.set_gain(&person.user_id, person.volume);
             mixer.set_muted(&person.user_id, person.muted);
@@ -1253,6 +1256,13 @@ impl MiscordClient {
         Ok(on_runtime(async move { call.set_speaker(&user_id, speaking).await }).await?)
     }
 
+    /// The last 30 seconds of `participant`'s screen, which we're watching,
+    /// as an MP4 with its sound.
+    pub async fn clip_stream(&self, participant: String) -> anyhow::Result<Vec<u8>> {
+        let Some(call) = active_call() else { anyhow::bail!("not in a call") };
+        Ok(on_runtime(async move { call.clip(&participant).await }).await?)
+    }
+
     /// Sends a reaction to the call we're in, as Element Call does: an
     /// `emoji`, and its `name` there ("clapping") or "generic". False while
     /// our last one still shows.
@@ -1358,6 +1368,7 @@ impl MiscordClient {
                 mixer.sounds = settings.sounds;
                 mixer.boards = settings.soundboards;
             }
+            active.call.set_clipping(settings.clips);
             active.settings = settings.clone();
             devices_changed
         };

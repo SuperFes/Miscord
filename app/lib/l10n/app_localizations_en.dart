@@ -11793,4 +11793,45 @@ class LEn extends L {
   @override
   String get coreJellyfinAddressBroken =>
       'That Jellyfin server\'s address is broken.';
+
+  @override
+  String get coreClipNothingYet =>
+      'There\'s nothing to clip yet: give the stream a moment.';
+
+  @override
+  String get coreClipNotKept =>
+      'That stream isn\'t kept for clips: watch it, with clips on in the call\'s settings.';
+
+  @override
+  String get keepClips => 'Keep clips of streams';
+
+  @override
+  String get keepClipsHint =>
+      'The last 30 seconds of a stream you watch is kept on this device, so you can clip it. Uses some processor time while you watch.';
+
+  @override
+  String get clipStream => 'Clip the last 30 seconds';
+
+  @override
+  String get clipsNowOn =>
+      'Clips are on now. From here on the last 30 seconds of streams you watch are kept: clip again in a moment.';
+
+  @override
+  String clipOf(String name) {
+    return 'Clip of $name\'s stream';
+  }
+
+  @override
+  String clipReadyBody(int seconds, String size) {
+    return 'The last $seconds seconds, $size. Only on this device until you save or post it.';
+  }
+
+  @override
+  String get postClipInChannel => 'Post in the channel';
+
+  @override
+  String get clipPosted => 'Clip posted.';
+
+  @override
+  String get clipSaved => 'Clip saved.';
 }

@@ -29,6 +29,7 @@ import 'rust/api/screen.dart'
         ShareSource,
         SoundApp;
 import 'rust/api/client.dart';
+import 'rust/api/timeline_types.dart' show TimelineKind, UploadOptions;
 import 'errors.dart';
 import 'l10n.dart';
 import 'proxy.dart' show callsAllowed, callsBlockedByProxy;
@@ -68,6 +69,7 @@ class VoicePrefs {
     this.autoGain = false,
     this.musicMode = false,
     this.soundboards = true,
+    this.clips = false,
     this.sounds = true,
     this.pushToTalk = false,
     this.talkKey,
@@ -106,6 +108,10 @@ class VoicePrefs {
   /// Others' soundboards are heard, where they come on their own track
   /// (everyone in the call on Miscord); off, only ours.
   final bool soundboards;
+
+  /// The last 30 seconds of streams we watch are kept on this device, for
+  /// clips. Off by default: keeping them costs some processor time.
+  final bool clips;
 
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
@@ -162,6 +168,7 @@ class VoicePrefs {
     autoGain: autoGain,
     musicMode: musicMode,
     soundboards: soundboards,
+    clips: clips,
     sounds: sounds,
     pushToTalk: pushToTalk,
     attenuation: attenuation,
@@ -182,6 +189,7 @@ class VoicePrefs {
     bool? autoGain,
     bool? musicMode,
     bool? soundboards,
+    bool? clips,
     bool? sounds,
     bool? pushToTalk,
     int? Function()? talkKey,
@@ -205,6 +213,7 @@ class VoicePrefs {
     autoGain: autoGain ?? this.autoGain,
     musicMode: musicMode ?? this.musicMode,
     soundboards: soundboards ?? this.soundboards,
+    clips: clips ?? this.clips,
     sounds: sounds ?? this.sounds,
     pushToTalk: pushToTalk ?? this.pushToTalk,
     talkKey: talkKey == null ? this.talkKey : talkKey(),
@@ -230,6 +239,7 @@ class VoicePrefs {
     'auto_gain': autoGain,
     'music_mode': musicMode,
     'soundboards': soundboards,
+    'clips': clips,
     'sounds': sounds,
     'push_to_talk': pushToTalk,
     'talk_key': talkKey,
@@ -259,6 +269,7 @@ class VoicePrefs {
       autoGain: json['auto_gain'] as bool? ?? d.autoGain,
       musicMode: json['music_mode'] as bool? ?? d.musicMode,
       soundboards: json['soundboards'] as bool? ?? d.soundboards,
+      clips: json['clips'] as bool? ?? d.clips,
       sounds: json['sounds'] as bool? ?? d.sounds,
       pushToTalk: json['push_to_talk'] as bool? ?? d.pushToTalk,
       talkKey: (json['talk_key'] as num?)?.toInt(),
@@ -375,6 +386,13 @@ abstract interface class VoiceBackend {
   /// Brings [userId] up on the stage of the call we're in, or sends them
   /// back to the audience; moderators only.
   Future<void> setSpeaker(String userId, bool speaking);
+
+  /// The last 30 seconds of [participant]'s screen, which we're watching,
+  /// as an MP4.
+  Future<Uint8List> clipStream(String participant);
+
+  /// Posts [clip] in [roomId]'s chat, as [name].
+  Future<void> postClip(String roomId, Uint8List clip, String name);
   void setPerson(PersonVolume person);
   Future<void> setSettings(VoiceSettings settings);
 
@@ -573,6 +591,23 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setSpeaker(String userId, bool speaking) => client.setCallSpeaker(userId: userId, speaking: speaking);
+
+  @override
+  Future<Uint8List> clipStream(String participant) => client.clipStream(participant: participant);
+
+  @override
+  Future<void> postClip(String roomId, Uint8List clip, String name) async {
+    final timeline = await client.openTimeline(roomId: roomId, kind: TimelineKind.serverChannel);
+    try {
+      await timeline.sendBytes(
+        data: clip,
+        filename: name,
+        options: const UploadOptions(compress: false, viewOnce: false),
+      );
+    } finally {
+      timeline.dispose();
+    }
+  }
 
   @override
   void setPerson(PersonVolume person) => client.setPersonVolume(person: person);
@@ -858,6 +893,20 @@ class Voice extends ChangeNotifier {
 
   /// Brings [userId] up on stage, or sends them back to the audience.
   Future<void> setSpeaker(String userId, bool speaking) => _backend.setSpeaker(userId, speaking);
+
+  /// The last 30 seconds of [participant]'s screen, turning clips on first
+  /// when they're off (then there's nothing yet, and it says so).
+  Future<Uint8List> clip(String participant) async {
+    if (!prefs.clips) await setPrefs(prefs.copyWith(clips: true));
+    return _backend.clipStream(participant);
+  }
+
+  /// Posts [clip] in the call's channel, as [name].
+  Future<void> postClip(Uint8List clip, String name) async {
+    final room = roomId;
+    if (room == null) throw StateError('not in a call');
+    await _backend.postClip(room, clip, name);
+  }
 
   /// Plays [clip] to everyone in the call, and to us; false when it can't be.
   /// An [entrance] sound plays muted or deafened too, as Discord's does.

@@ -383,6 +383,14 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       value: prefs.soundboards,
                       onChanged: (on) => _set(prefs.copyWith(soundboards: on)),
                     ),
+                    SwitchListTile(
+                      key: const ValueKey('clips'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.keepClips, style: TextStyle(color: c.text)),
+                      subtitle: Text(context.l.keepClipsHint, style: TextStyle(color: c.textMuted)),
+                      value: prefs.clips,
+                      onChanged: (on) => _set(prefs.copyWith(clips: on)),
+                    ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(context.l.entranceSound, style: TextStyle(color: c.text)),

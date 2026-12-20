@@ -4,6 +4,8 @@
 /// went wrong said there rather than only in a tooltip.
 library;
 
+import 'clip_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../call_drawing.dart';
@@ -407,24 +409,44 @@ class _CallStageState extends State<CallStage> {
               if (!mine && tile.board == null)
                 Positioned.fill(
                   child: _OnHover(
-                    child: Builder(
-                      builder: (button) => IconButton.filled(
-                        tooltip: tile.screen ? context.l.streamVolume : context.l.volume,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.black54,
-                          foregroundColor: Colors.white,
-                          visualDensity: VisualDensity.compact,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        // A stream's last 30 seconds, as Discord's clips.
+                        if (tile.screen && tile.video != null)
+                          IconButton.filled(
+                            key: const ValueKey('clip-stream'),
+                            tooltip: context.l.clipStream,
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            iconSize: 18,
+                            onPressed: () => clipStream(context, voice, tile.video!.participant, name),
+                            icon: const Icon(Icons.movie_creation_outlined),
+                          ),
+                        Builder(
+                          builder: (button) => IconButton.filled(
+                            tooltip: tile.screen ? context.l.streamVolume : context.l.volume,
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            iconSize: 18,
+                            onPressed: () {
+                              final box = button.findRenderObject() as RenderBox;
+                              final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                              tile.screen
+                                  ? showStreamVolume(context, voice, tile.userId, at)
+                                  : showPersonVolume(context, voice, tile.userId, at);
+                            },
+                            icon: const Icon(Icons.volume_up_rounded),
+                          ),
                         ),
-                        iconSize: 18,
-                        onPressed: () {
-                          final box = button.findRenderObject() as RenderBox;
-                          final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
-                          tile.screen
-                              ? showStreamVolume(context, voice, tile.userId, at)
-                              : showPersonVolume(context, voice, tile.userId, at);
-                        },
-                        icon: const Icon(Icons.volume_up_rounded),
-                      ),
+                      ],
                     ),
                   ),
                 ),

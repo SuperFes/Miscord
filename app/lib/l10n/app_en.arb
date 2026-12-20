@@ -15500,5 +15500,27 @@
   "coreJellyfinAddressBroken": "That Jellyfin server's address is broken.",
   "@coreJellyfinAddressBroken": {
     "description": "An error from the core (jellyfin.rs), in Watch together's Jellyfin tab."
-  }
+  },
+  "coreClipNothingYet": "There's nothing to clip yet: give the stream a moment.",
+  "@coreClipNothingYet": {"description": "An error from the core (clips.rs), on clipping a stream that's only just started being kept."},
+  "coreClipNotKept": "That stream isn't kept for clips: watch it, with clips on in the call's settings.",
+  "@coreClipNotKept": {"description": "An error from the core (clips.rs), on clipping a stream that isn't kept."},
+  "keepClips": "Keep clips of streams",
+  "@keepClips": {"description": "Voice settings switch: keep the last 30 seconds of watched streams for clips"},
+  "keepClipsHint": "The last 30 seconds of a stream you watch is kept on this device, so you can clip it. Uses some processor time while you watch.",
+  "@keepClipsHint": {"description": "Under the Keep clips of streams switch"},
+  "clipStream": "Clip the last 30 seconds",
+  "@clipStream": {"description": "Tooltip of the clip button over a stream someone shares in a call"},
+  "clipsNowOn": "Clips are on now. From here on the last 30 seconds of streams you watch are kept: clip again in a moment.",
+  "@clipsNowOn": {"description": "Shown after the clip button turned clips on, when there's nothing kept yet"},
+  "clipOf": "Clip of {name}'s stream",
+  "@clipOf": {"description": "Title of the dialog for a clip just made", "placeholders": {"name": {"type": "String"}}},
+  "clipReadyBody": "The last {seconds} seconds, {size}. Only on this device until you save or post it.",
+  "@clipReadyBody": {"description": "Body of the clip dialog", "placeholders": {"seconds": {"type": "int"}, "size": {"type": "String"}}},
+  "postClipInChannel": "Post in the channel",
+  "@postClipInChannel": {"description": "Clip dialog button: post the clip in the call's channel chat"},
+  "clipPosted": "Clip posted.",
+  "@clipPosted": {"description": "Snackbar after posting a clip"},
+  "clipSaved": "Clip saved.",
+  "@clipSaved": {"description": "Snackbar after saving a clip"}
 }

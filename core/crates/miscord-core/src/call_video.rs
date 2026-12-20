@@ -10,6 +10,7 @@ use futures_util::StreamExt;
 use livekit::prelude::{RemoteTrack, RemoteTrackPublication, RemoteVideoTrack, RoomEvent, TrackKind, TrackSource};
 use livekit::track::VideoQuality;
 use livekit::webrtc::prelude::{BoxVideoFrame, VideoFormatType, VideoRotation};
+use livekit::webrtc::video_frame::VideoBuffer;
 use livekit::webrtc::video_frame::native::VideoFrameBufferExt;
 use livekit::webrtc::video_stream::native::NativeVideoStream;
 use tokio::sync::broadcast;
@@ -79,6 +80,8 @@ pub struct Video {
 pub(crate) struct Watched {
     tracks: Arc<Mutex<HashMap<String, usize>>>,
     pub(crate) screens: WatchedScreens,
+    /// Screens watched, kept for clips ([`crate::clips`]).
+    pub(crate) clips: crate::clips::Recorders,
     /// How tall each video is shown, in pixels, by track and by who shows
     /// it, and the quality last asked of the server for it.
     shown: Arc<Mutex<HashMap<String, Shown>>>,
@@ -171,6 +174,8 @@ pub struct Watching {
     publication: Arc<Mutex<Option<RemoteTrackPublication>>>,
     /// Whose screen it is, once found, when it's a screen.
     screen_of: Arc<Mutex<Option<String>>>,
+    /// Its recorder for clips, and whether this feeds it frames.
+    recording: Arc<Mutex<Option<crate::clips::Feeding>>>,
     task: JoinHandle<()>,
 }
 
@@ -183,6 +188,9 @@ impl Drop for Watching {
         }
         if let Some(participant) = self.screen_of.lock().unwrap().take() {
             self.watched.screens.remove(&participant);
+            if let Some(held) = self.recording.lock().unwrap().take() {
+                self.watched.clips.stop(&participant, held);
+            }
         }
         if self.watched.remove(&self.sid)
             && let Some(publication) = self.publication.lock().unwrap().as_ref()
@@ -250,6 +258,7 @@ impl Call {
         let screen_of = Arc::new(Mutex::new(None));
         let screen_found = screen_of.clone();
         let screens = watched.screens.clone();
+        let recording = Arc::new(Mutex::new(None));
         // A screen's sound is heard from when it's found until it's no longer watched.
         let hear = move |participant: &str, publication: &RemoteTrackPublication| {
             if crate::calls::source_of(participant, publication.source()) == TrackSource::Screenshare {
@@ -257,6 +266,10 @@ impl Call {
                 *screen_found.lock().unwrap() = Some(participant.to_owned());
             }
         };
+        // And kept for clips, while they're on.
+        let feeding = recording.clone();
+        let clipping = watched.clips.clone();
+        let screen_known = screen_of.clone();
         let mut events = self.events();
         let livekit_participants = self.livekit().remote_participants();
         let sid = track_sid.to_owned();
@@ -302,6 +315,16 @@ impl Call {
             }
             let mut stream = NativeVideoStream::new(track.unwrap().rtc_track());
             while let Some(frame) = stream.next().await {
+                let screen = screen_known.lock().unwrap().clone();
+                if let Some(screen) = screen
+                    && let Some(recorder) = clipping.feed(&screen, &mut feeding.lock().unwrap())
+                {
+                    let i420 = frame.buffer.to_i420();
+                    let (y, u, v) = i420.data();
+                    let (ys, us, vs) = i420.strides();
+                    let (w, h) = (VideoBuffer::width(&i420), VideoBuffer::height(&i420));
+                    recorder.frame(w, h, y, ys, u, us, v, vs);
+                }
                 on_frame(to_rgba(&frame));
             }
         });
@@ -311,6 +334,7 @@ impl Call {
             watched,
             publication,
             screen_of,
+            recording,
             task,
         }
     }

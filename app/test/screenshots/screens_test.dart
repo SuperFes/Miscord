@@ -3142,6 +3142,12 @@ class _NoVoice implements VoiceBackend {
   Future<void> setSpeaker(String userId, bool speaking) async {}
 
   @override
+  Future<Uint8List> clipStream(String participant) async => Uint8List(0);
+
+  @override
+  Future<void> postClip(String roomId, Uint8List clip, String name) async {}
+
+  @override
   Future<bool> react(String emoji, String name) async => true;
 
   @override

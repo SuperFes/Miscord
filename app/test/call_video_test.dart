@@ -11,6 +11,7 @@ import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/widgets/call_stage.dart';
+import 'package:miscord/src/widgets/clip_dialog.dart';
 import 'package:miscord/src/widgets/call_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -108,6 +109,22 @@ class _Backend extends Fake implements VoiceBackend {
 
   @override
   void setMuted(bool muted) => log.add('muted $muted');
+
+  @override
+  Future<void> setSettings(VoiceSettings settings) async => log.add('clips ${settings.clips}');
+
+  bool clipFails = false;
+
+  @override
+  Future<Uint8List> clipStream(String participant) async {
+    log.add('clip $participant');
+    if (clipFails) throw "There's nothing to clip yet: give the stream a moment.";
+    return Uint8List(2048);
+  }
+
+  @override
+  Future<void> postClip(String roomId, Uint8List clip, String name) async =>
+      log.add('post ${clip.length} bytes in $roomId as ${name.startsWith('Clip ') && name.endsWith('.mp4')}');
 }
 
 class _Textures extends VideoTextures {
@@ -768,6 +785,78 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Lower hand'));
     expect(backend.log.last, 'hand false');
+  });
+
+  testWidgets('a stream\'s last 30 seconds is clipped from its tile and posted in the channel', (tester) async {
+    final backend = _Backend()..clipFails = true;
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(
+      const CallState(
+        roomId: '!voice',
+        phase: CallPhase.connected,
+        encrypted: true,
+        audio: true,
+        muted: false,
+        deafened: false,
+        speaking: false,
+        level: -60,
+        participants: [CallParticipant(userId: '@bo:x', participant: '@bo:x:B', speaking: false, muted: false)],
+        videos: [_screen],
+        camera: false,
+        screen: false,
+        hands: [],
+        reactions: [],
+        handRaised: false,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 900,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.byKey(const ValueKey('screen:@bo:x:TR_screen'))));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(voice.prefs.clips, isFalse, reason: 'off by default');
+    await mouse.moveTo(tester.getCenter(find.byKey(const ValueKey('clip-stream'))));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Clips were off: the button turns them on, and says to try again.
+    await tester.tap(find.byTooltip('Clip the last 30 seconds'));
+    await tester.pump();
+    expect(voice.prefs.clips, isTrue);
+    expect(backend.log, containsAllInOrder(['clips true', 'clip @bo:x:B']));
+    expect(find.textContaining('Clips are on now'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+
+    // Now it's kept: a clip, offered to save or post.
+    backend.clipFails = false;
+    await tester.tap(find.byTooltip('Clip the last 30 seconds'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text("Clip of bo's stream"), findsOneWidget);
+    expect(find.textContaining('The last 30 seconds, 2 KB'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('post-clip')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(backend.log.last, 'post 2048 bytes in !voice as true');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Clip posted.'), findsOneWidget);
+    expect(find.byType(ClipReady), findsNothing);
   });
 
   testWidgets('a stage shows its speakers as tiles and its audience beneath, hands first, mic held', (tester) async {

@@ -449,6 +449,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Discord self ours, and joins the server.
   Future<DiscordClaimed> claimDiscordLink({required String code});
 
+  /// The last 30 seconds of `participant`'s screen, which we're watching,
+  /// as an MP4 with its sound.
+  Future<Uint8List> clipStream({required String participant});
+
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 

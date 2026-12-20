@@ -69,6 +69,18 @@ class _FakeBackend implements VoiceBackend {
   @override
   Future<void> setSpeaker(String userId, bool speaking) async => stageChanges.add((userId, speaking));
 
+  final clipped = <String>[];
+  final posted = <(String, int, String)>[];
+
+  @override
+  Future<Uint8List> clipStream(String participant) async {
+    clipped.add(participant);
+    return Uint8List(3);
+  }
+
+  @override
+  Future<void> postClip(String roomId, Uint8List clip, String name) async => posted.add((roomId, clip.length, name));
+
   @override
   Future<bool> react(String emoji, String name) async {
     sentReactions.add((emoji, name));

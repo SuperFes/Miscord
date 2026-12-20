@@ -159,6 +159,7 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.voice, (l) => l.joinWhenIOpenAVoiceChannel),
   SettingsEntry(SettingsPlace.voice, (l) => l.callSounds, section: _sounds),
   SettingsEntry(SettingsPlace.voice, (l) => l.hearSoundboards, section: _sounds),
+  SettingsEntry(SettingsPlace.voice, (l) => l.keepClips, section: _sounds),
   SettingsEntry(SettingsPlace.voice, (l) => l.entranceSound, section: _sounds),
   // Startup & tray.
   SettingsEntry(SettingsPlace.startup, (l) => l.openMiscordWhenYouLogIn),

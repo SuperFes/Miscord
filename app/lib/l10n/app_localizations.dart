@@ -18855,6 +18855,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That Jellyfin server\'s address is broken.'**
   String get coreJellyfinAddressBroken;
+
+  /// An error from the core (clips.rs), on clipping a stream that's only just started being kept.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing to clip yet: give the stream a moment.'**
+  String get coreClipNothingYet;
+
+  /// An error from the core (clips.rs), on clipping a stream that isn't kept.
+  ///
+  /// In en, this message translates to:
+  /// **'That stream isn\'t kept for clips: watch it, with clips on in the call\'s settings.'**
+  String get coreClipNotKept;
+
+  /// Voice settings switch: keep the last 30 seconds of watched streams for clips
+  ///
+  /// In en, this message translates to:
+  /// **'Keep clips of streams'**
+  String get keepClips;
+
+  /// Under the Keep clips of streams switch
+  ///
+  /// In en, this message translates to:
+  /// **'The last 30 seconds of a stream you watch is kept on this device, so you can clip it. Uses some processor time while you watch.'**
+  String get keepClipsHint;
+
+  /// Tooltip of the clip button over a stream someone shares in a call
+  ///
+  /// In en, this message translates to:
+  /// **'Clip the last 30 seconds'**
+  String get clipStream;
+
+  /// Shown after the clip button turned clips on, when there's nothing kept yet
+  ///
+  /// In en, this message translates to:
+  /// **'Clips are on now. From here on the last 30 seconds of streams you watch are kept: clip again in a moment.'**
+  String get clipsNowOn;
+
+  /// Title of the dialog for a clip just made
+  ///
+  /// In en, this message translates to:
+  /// **'Clip of {name}\'s stream'**
+  String clipOf(String name);
+
+  /// Body of the clip dialog
+  ///
+  /// In en, this message translates to:
+  /// **'The last {seconds} seconds, {size}. Only on this device until you save or post it.'**
+  String clipReadyBody(int seconds, String size);
+
+  /// Clip dialog button: post the clip in the call's channel chat
+  ///
+  /// In en, this message translates to:
+  /// **'Post in the channel'**
+  String get postClipInChannel;
+
+  /// Snackbar after posting a clip
+  ///
+  /// In en, this message translates to:
+  /// **'Clip posted.'**
+  String get clipPosted;
+
+  /// Snackbar after saving a clip
+  ///
+  /// In en, this message translates to:
+  /// **'Clip saved.'**
+  String get clipSaved;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
