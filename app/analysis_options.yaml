@@ -17,6 +17,8 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # A copy of desktop_drop with a Linux fix (vendor/desktop_drop/MISCORD.md), kept as it came
+    - vendor/**
 
     - rust_builder/cargokit/**
     # Made by flutter gen-l10n from lib/l10n/*.arb.
