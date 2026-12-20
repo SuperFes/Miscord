@@ -12478,7 +12478,7 @@ async fn a_stage_channel_is_listed_as_one_and_its_moderators_choose_the_speakers
     let owner_id = owner.user_id().unwrap().to_string();
     let speakers =
         miscord_core::stage::set_speaker(&ours, &guest_id, true, &[guest_id.clone(), owner_id.clone()]).await.unwrap();
-    assert_eq!(speakers, [guest_id.clone()]);
+    assert_eq!(speakers, [guest_id.as_str()]);
     let speakers = miscord_core::stage::set_speaker(&ours, &owner_id, true, &[guest_id.clone(), owner_id.clone()])
         .await
         .unwrap();
@@ -12490,9 +12490,9 @@ async fn a_stage_channel_is_listed_as_one_and_its_moderators_choose_the_speakers
     let heard = miscord_core::stage::load(&theirs).await;
     assert_eq!(heard.speakers, [guest_id.clone(), owner_id.clone()]);
     assert!(heard.may_speak(&guest_id));
-    let speakers = miscord_core::stage::set_speaker(&ours, &owner_id, true, &[owner_id.clone()]).await.unwrap();
-    assert_eq!(speakers, [owner_id.clone()]);
-    assert!(miscord_core::stage::set_speaker(&theirs, &guest_id, true, &[guest_id.clone()]).await.is_err());
+    let speakers = miscord_core::stage::set_speaker(&ours, &owner_id, true, std::slice::from_ref(&owner_id)).await.unwrap();
+    assert_eq!(speakers, [owner_id.as_str()]);
+    assert!(miscord_core::stage::set_speaker(&theirs, &guest_id, true, std::slice::from_ref(&guest_id)).await.is_err());
 
     // A plain voice channel again.
     session.set_channel_stage(&hub, &stage, false).await.unwrap();
