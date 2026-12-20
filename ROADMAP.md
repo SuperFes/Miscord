@@ -580,7 +580,35 @@ Home's Unreads (0.21) grown into a place to catch up.
       and where, with a way in; Catch up is on Home in place of Unreads,
       and in the title bar
 
-## Next: 0.44, bots, plans and posts
+## Next: 0.45, voice nights
+
+Picked with the user on 2026-12-19:
+
+- [ ] **Stage channels** (section 7, Going live): speakers and an
+      audience, hands raised to speak, moderators bringing people up and
+      sending them back
+- [ ] **Watch together from Jellyfin** (section 7): links, PeerTube and
+      videos in a chat were done already; signing in to a Jellyfin server,
+      picking from its library in the call, subtitles and audio tracks
+      each viewer's own
+- [ ] **Clips**: the last 30 seconds of a stream someone's watching, kept
+      on their own device and posted to the channel's chat
+- [ ] **Streams that feel live**: shorter playback buffering when watching
+      a screen
+- [ ] **Expired sign-ins on our own requests**: chat bridges, the devices
+      list, scheduled messages and media renew the token and try again,
+      as calls' delayed events now do
+- [x] The update in What's new isn't downloaded twice (f107d51)
+- [x] A call's members come back after their delayed leave went out, and
+      the leave's restart renews an expired sign-in (f107d51, 04226a1)
+- [ ] Whatever trying 0.44 on real devices turns up
+
+Held back: sending a call to Twitch or YouTube and recording on the server
+(new services in the box); VP9/AV1 for screens and simulcast cameras (big
+changes to how calls send video); live captions (with the on-device AI
+work).
+
+## 0.44, bots, plans and posts (tagged 2026-12-19)
 
 Picked with the user on 2026-12-19:
 
@@ -2342,7 +2370,7 @@ Element Call's in the same rooms, encryption included.
         channel's chat, as Discord's clips
   - [ ] Stage channels: speakers and an audience, hands raised to speak,
         for events and announcements
-  - [ ] Watch together: a video played in sync for everyone in the call,
+  - [x] Watch together (see Watching together): a video played in sync for everyone in the call,
         play, pause and seeking shared over the call's data channel, each
         viewer streaming it themselves (so it's never re-encoded or sent
         through someone's upload)
@@ -2351,7 +2379,7 @@ Element Call's in the same rooms, encryption included.
           subtitles and audio tracks each viewer's own; viewers without
           an account on it get a link the host's server allows for the
           session. Jellyfin's own SyncPlay to look at for doing the same
-    - [ ] Other open sources: PeerTube, a plain video link, a file
+    - [x] Other open sources: PeerTube, a plain video link, a file
           uploaded to the room
     - [ ] Plex, if someone asks for it
   - [ ] Live captions from a speech-to-text model run on the server, so no
