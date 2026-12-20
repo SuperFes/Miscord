@@ -1037,6 +1037,12 @@ fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
     })
 }
 
+/// Tells the homeserver we're still here, putting our delayed leave `id` off.
+async fn restart_leave(client: &Client, id: &str) -> Result<()> {
+    let path = ["_matrix", "client", "unstable", "org.matrix.msc4140", "delayed_events", id];
+    delayed(client, "POST", &path, None, json!({ "action": "restart" })).await.map(|_| ())
+}
+
 /// Asks the homeserver to take our membership (`state_key`) in `room_id`'s
 /// call back unless we keep telling it we're here: its id, for that.
 async fn schedule_leave(client: &Client, room_id: &str, state_key: &str) -> Result<Option<String>> {
@@ -1067,20 +1073,35 @@ async fn delayed(
     if let Some((k, v)) = query {
         url.query_pairs_mut().append_pair(k, v);
     }
-    let token = client.access_token().ok_or(Error::NotLoggedIn)?;
     let http = crate::net::http();
-    let request = match method {
-        "PUT" => http.put(url),
-        _ => http.post(url),
+    let mut refreshed = false;
+    let (status, json) = loop {
+        let token = client.access_token().ok_or(Error::NotLoggedIn)?;
+        let request = match method {
+            "PUT" => http.put(url.clone()),
+            _ => http.post(url.clone()),
+        };
+        let request = request
+            .bearer_auth(token)
+            .header("Content-Type", "application/json")
+            .body(body.to_string());
+        let response = request.send().await.map_err(failed("delayed event"))?;
+        let status = response.status();
+        let bytes = response.bytes().await.map_err(failed("delayed event"))?;
+        let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        // Sign-in tokens run out every few minutes and matrix-sdk only
+        // renews them for its own requests: renewed here and sent again,
+        // or a call's delayed leave misses its restart at every renewal and
+        // goes out, taking us out of the call's members.
+        if status == 401 && json["errcode"] == "M_UNKNOWN_TOKEN" && !refreshed {
+            refreshed = true;
+            if let Err(e) = client.refresh_access_token().await {
+                warn!("couldn't renew the sign-in for a delayed event: {e}");
+            }
+            continue;
+        }
+        break (status, json);
     };
-    let request = request
-        .bearer_auth(token)
-        .header("Content-Type", "application/json")
-        .body(body.to_string());
-    let response = request.send().await.map_err(failed("delayed event"))?;
-    let status = response.status();
-    let bytes = response.bytes().await.map_err(failed("delayed event"))?;
-    let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
     if !status.is_success() {
         // The server's reason, which the status alone doesn't give.
         return Err(Error::Timeline(format!(
@@ -1326,27 +1347,34 @@ impl Call {
                 tasks.push(tokio::spawn(async move {
                     loop {
                         tokio::time::sleep(LEAVE_RESTART).await;
-                        let current = id.lock().unwrap().clone();
-                        let path = [
-                            "_matrix",
-                            "client",
-                            "unstable",
-                            "org.matrix.msc4140",
-                            "delayed_events",
-                            current.as_str(),
-                        ];
-                        let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await else {
+                        // Anything but the leave being gone (the network,
+                        // the server busy) is tried again soon, while
+                        // there's still time before it goes out.
+                        let mut gone = false;
+                        for attempt in 0..2 {
+                            let current = id.lock().unwrap().clone();
+                            match restart_leave(&client, &current).await {
+                                Ok(()) => break,
+                                Err(e) => {
+                                    warn!("couldn't keep the call's delayed leave going: {e}");
+                                    if e.to_string().contains("M_NOT_FOUND") {
+                                        gone = true;
+                                        break;
+                                    }
+                                    if attempt == 0 {
+                                        tokio::time::sleep(Duration::from_secs(1)).await;
+                                    }
+                                }
+                            }
+                        }
+                        if !gone {
                             continue;
-                        };
-                        warn!("couldn't keep the call's delayed leave going: {e}");
+                        }
                         // Gone: we were away longer than the delay (a
                         // network drop, a suspend), so the leave went out
                         // while LiveKit kept us connected. The others now
                         // see us gone and stop sharing their keys with us
                         // and ours with them: in again, as we were.
-                        if !e.to_string().contains("M_NOT_FOUND") {
-                            continue;
-                        }
                         match schedule_leave(&client, &room_id, &state_key).await {
                             Ok(Some(new)) => *id.lock().unwrap() = new,
                             Ok(None) => {}
