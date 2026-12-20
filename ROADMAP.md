@@ -593,8 +593,6 @@ Picked with the user on 2026-12-19:
       each viewer's own
 - [ ] **Clips**: the last 30 seconds of a stream someone's watching, kept
       on their own device and posted to the channel's chat
-- [ ] **Streams that feel live**: shorter playback buffering when watching
-      a screen
 - [x] **Expired sign-ins on our own requests**: chat bridges, the devices
       list, scheduled messages and media renew the token and try again,
       as calls' delayed events now do
@@ -2354,7 +2352,7 @@ Element Call's in the same rooms, encryption included.
         hardware H.264 where the graphics card has it
   - [ ] Cameras sent at several sizes at once (simulcast) and asked for
         at the size shown, so a small tile downloads a small picture
-  - [ ] Shorter playback buffering on streams, so watching someone play
+  - [x] Shorter playback buffering on streams (1cc7a5a), so watching someone play
         feels live
 - [ ] **Going live**, with LiveKit's ingress and egress services on the
       server (shipped in the box)

@@ -174,6 +174,10 @@ pub struct Presences {
     applied: Mutex<Option<(PresenceState, Instant)>>,
     /// The app is out of sight.
     away: AtomicBool,
+    /// The homeserver refused busy once; do not disturb shows as online
+    /// from then on without asking again (Synapse without MSC3026 refuses
+    /// it every time, and asking each time doubled our requests).
+    no_busy: AtomicBool,
 }
 
 impl Default for Presences {
@@ -186,6 +190,7 @@ impl Default for Presences {
             paused: Mutex::default(),
             applied: Mutex::default(),
             away: AtomicBool::new(false),
+            no_busy: AtomicBool::new(false),
         }
     }
 }
@@ -262,16 +267,15 @@ impl Presences {
         {
             return Ok(());
         }
-        // Remember it first, so syncs while the request is out don't repeat it.
+        // Remember it first, so syncs while the request is out don't repeat
+        // it. A failed one stays remembered too, and is tried again when
+        // it's next due rather than after every sync: a rate-limited
+        // request repeated at once only gets limited again.
         *self.applied.lock().unwrap() = Some((state.clone(), Instant::now()));
-        let sent = if state.as_str() == BUSY {
-            set_busy(client).await
+        if state.as_str() == BUSY {
+            set_busy(client, &self.no_busy).await?;
         } else {
-            client.set_presence(state, None, true).await
-        };
-        if let Err(e) = sent {
-            *self.applied.lock().unwrap() = None;
-            return Err(e.into());
+            client.set_presence(state, None, true).await?;
         }
         // Hear our own back: online here means the server keeps presence.
         if let Some(me) = client.user_id().map(|u| u.to_owned()) {
@@ -387,17 +391,25 @@ impl Presences {
 
 /// Busy where the homeserver takes it, online where it doesn't. Syncs say
 /// online either way, which a homeserver with busy doesn't let override it.
-async fn set_busy(client: &Client) -> matrix_sdk::Result<()> {
+async fn set_busy(client: &Client, no_busy: &AtomicBool) -> matrix_sdk::Result<()> {
     client.set_presence(PresenceState::Online, None, false).await?;
+    if no_busy.load(Ordering::SeqCst) {
+        return client.set_presence(PresenceState::Online, None, true).await;
+    }
     let Some(me) = client.user_id().map(|u| u.to_owned()) else {
         return Err(matrix_sdk::Error::AuthenticationRequired);
     };
     let request = set_presence_status::v3::Request::new(me, PresenceState::from(BUSY));
-    if let Err(e) = client.send(request).await {
-        debug!("homeserver has no busy presence ({e}); showing online");
-        client.set_presence(PresenceState::Online, None, true).await?;
+    match client.send(request).await {
+        Ok(_) => Ok(()),
+        // Refused as a bad request: this homeserver has no busy.
+        Err(e) if e.as_client_api_error().is_some_and(|e| e.status_code == 400) => {
+            debug!("homeserver has no busy presence ({e}); showing online");
+            no_busy.store(true, Ordering::SeqCst);
+            client.set_presence(PresenceState::Online, None, true).await
+        }
+        Err(e) => Err(e.into()),
     }
-    Ok(())
 }
 
 /// Do not disturb is on, or notifications are paused, as last synced:
