@@ -5,8 +5,110 @@ looks, running natively on desktop and mobile. Matrix spaces become
 servers; everything else should feel like Discord unless Matrix gives us
 something better.
 
-Milestones are in rough order. Within one, items are ordered by how much
-they add for day-to-day use. `[x]` is done, `[~]` is started or partial.
+One list, by area, in rough order. `[x]` is done, with the release it
+came in where that's known; `[~]` is started or partly done; `[ ]` is
+still to do. Each release's own notes (`app/assets/notes`) say what it
+brought. What's lined up for the next release comes first, then what's
+built but not yet seen working on a real device.
+
+## Next release: 0.46 (proposed 2026-12-20)
+
+Proposed after 0.45, not yet agreed:
+
+- [ ] **Android closing itself on start** (2026-12-20, a Samsung phone
+      opened from the Snow icon): found from the phone's crash log and
+      fixed, before anything else
+- [ ] Whatever "To try on real devices" below turns up
+- [ ] **A Flatpak repository of our own** (1.0): signed, on GitHub Pages
+      beside the apt repository, so `flatpak update` and Discover on
+      Bazzite keep Miscord up to date
+- [ ] **AppImage updates in pieces**: update info and `.zsync` files from
+      appimagetool, so only what changed is downloaded (Gear Lever and
+      AppImageUpdate follow them too), and our own signature checked as
+      well as the checksum
+- [ ] **Call tokens through the homeserver**, from MSC4195's stable
+      endpoint (`/_matrix/client/v1/rtc/livekit/…`), falling back to the
+      JWT service's `/sfu/get`, which calls itself deprecated
+- [ ] **GlitchTip in the box**, to collect the crash reports people choose
+      to send (0.33 sends them to any Sentry-protocol collector)
+- [ ] **Verifying by QR code**, as Element shows and scans one, beside the
+      emoji
+- [ ] **Roles members pick for themselves** in the server guide (members
+      can't give themselves roles: a role room anyone may join, or the
+      box's bot)
+
+## To try on real devices
+
+Built and tested in CI, against the test homeserver or in an emulator,
+but not yet seen working on the real thing. What these turn up goes into
+the next release.
+
+**An Android phone**
+
+- [ ] Video and screen sharing in a real call, and the phone's sound
+      shared with its screen (Android 10 on)
+- [ ] Ringing with Miscord closed: the full-screen call over the lock
+      screen, from a push
+- [ ] The call as the phone's own (the chip, the lock screen, a watch),
+      picture-in-picture, the camera kept going in the background, and
+      background blur
+- [ ] Moving a call from the desktop to the phone
+- [ ] Notifications read on the desktop going from the phone with
+      UnifiedPush; a quieted channel set to high importance not peeking;
+      event reminders reaching a closed phone
+- [ ] App lock: the fingerprint prompt, and locking on leaving
+- [ ] Voice message transcripts on a phone (time and memory)
+- [ ] Recent photos and the camera in the "+" panel
+- [ ] More than one account on a phone
+
+**An iPhone or iPad** (the unsigned .ipa)
+
+- [ ] HEIC and AVIF pictures, and picking the app icon
+
+**A real Windows**
+
+- [ ] The tray and starting at login, `matrix:` links, the installer
+      updating itself
+- [ ] Music from the system's media controls and Steam's games in
+      activity; quiet notification updates without a new popup
+- [ ] Push to talk from any app, and Windows 11's title bar in Miscord's
+      colours
+- [ ] HEIC with Microsoft's HEIF extension
+- [ ] Channels in their own windows (`MISCORD_MORE_WINDOWS=1`,
+      docs/windows.md) and the call's pop-out
+
+**Linux desktops**
+
+- [ ] The tray on Plasma, GNOME's AppIndicator extension and waybar,
+      with Mute and Deafen in its menu during a call
+- [ ] KDE's title bar in Miscord's colours on a real Plasma
+- [ ] An X11 session: the call's pop-out, channels in their own windows,
+      sharing the screen; GNOME's screen-sharing portal
+- [ ] Quiet while idle, seen on the real desktop (or the profile AppImage
+      showing what's left)
+- [ ] The Flatpak on a real Bazzite: signing in (the keychain through
+      KWallet), the tray, a call, starting at login
+
+**Calls with friends**
+
+- [ ] Stage channels, clips and watching a Jellyfin film together in a
+      real evening's call
+- [ ] VP9 screens and simulcast cameras over real connections, and the
+      call's pop-out with a real call
+
+**Outside services**
+
+- [ ] Twitch and YouTube live alerts with real keys, and the Live mark
+      from a real OBS
+- [ ] GIPHY's beta key, and Gifbox's media host and formats
+- [ ] Signing in by QR code, both ways, against an OAuth server with the
+      rendezvous API
+- [ ] Bringing over a real Discord test server
+
+**The box**
+
+- [ ] On a real host and domain, with Miscord on a phone: calls, ringing,
+      push
 
 ## 1.0
 
@@ -36,11 +138,11 @@ to install. Everything not listed here comes after.
       large text checked on every screen. Every string moved into ARB
       files with Flutter's localization, so translations can follow; the
       translations themselves can come after 1.0
-- [ ] **Video everywhere calls are** (from section 4): Windows has voice
-      only, so it gets video drawn in the window, the camera (Media
-      Foundation) and screen sharing; DM calls that start with the camera
-      on, ringing as video calls; Android's camera kept going in the
-      background
+- [~] **Video everywhere calls are** (from section 4): DM calls that
+      start with the camera on, ringing as video calls, and Android's
+      camera kept going in the background are done (0.35). Windows still
+      has voice only: video drawn in the window, the camera (Media
+      Foundation) and screen sharing, tried on a real Windows
 - [x] **Shared locations** (0.32): a location message from Element or
       another app (`m.location`, `geo:`, MSC3488's name and pin) shown as
       a card with the place and a link to open it in a maps app or
@@ -77,10 +179,8 @@ to install. Everything not listed here comes after.
 
 **Tried for real**
 
-- [ ] Every "not yet tried on a real …" below, seen working at least
-      once: multiple accounts on a phone, the tray on Plasma, GNOME and
-      waybar, the tray and startup on a real Windows, video and screen
-      sharing on a real phone, the server box on a real host and domain
+- [ ] Everything under "To try on real devices" above seen working at
+      least once
 - [x] Crash and error reporting, opt-in (from section 6, 0.33)
 
 **Installing**
@@ -108,1234 +208,6 @@ Apple developer account (signing, push through APNs, TestFlight) comes
 only if enough people want it; until then iOS notifies only while
 Miscord is open.
 
-## 0.25, your status and how messages look to you (released 2026-12-11)
-
-From a member's ask (2026-12-11): his status on his messages as it was
-when he wrote them, and an easier way to set it. What's sent is the
-sender's choice; what's shown is each reader's.
-
-- [x] **Status on your messages**, as it was when you sent them: your
-      emoji and text in `com.miscord.status` in the message's content
-      (inside the encryption in encrypted rooms; other apps ignore it),
-      kept as it was through edits. Shown after the time, muted, cut short
-      with "…", in full on hover. *Put my status on my messages* in
-      Settings, off until you turn it on: a status changes, a message
-      keeps it
-- [x] **Set a custom status** from the user panel's menu, and by clicking
-      the status under your name: emoji, text and "Clear after" in a
-      small box, rather than down in Edit profile
-- [x] **Private tags on people**, as Lemmy's: labels only you see
-      ("Argumentative", "Knows Rust") beside their name in messages, the
-      member list and their card, added from the card or a message's
-      menu. Everywhere, or in one server only. In account data
-      (`com.miscord.user_tags`), so every device has them; encrypted with
-      a key from secret storage, as the homeserver's admin can read
-      account data otherwise. Styled apart from the label a member puts
-      on themselves (section 7's "A label of your own in a server")
-- [x] **The message header, your way**: Settings → Appearance → Chat →
-      Message header lays out the line above each message with a live
-      preview, each piece on or off and dragged into order: name,
-      pronouns, server tag, role badge, the time (12 or 24 hours,
-      seconds, relative, or with the date), their status when they wrote
-      it, your tags on them. Compact mode has its own. Beside it, other
-      people's flair (name colours, decorations, nameplates, server tags,
-      profile effects) can each be turned off
-- [x] **Their local time when they wrote it** ("9:40 PM their time"),
-      where they show their local time on their profile (`m.tz`), sent
-      with the message (`com.miscord.local_time`: the zone and its offset
-      then) for readers who want it in the header, as one more piece of
-      it, off to begin with and left out when it matched the reader's
-- [x] **Notifications for reactions to your messages**, if you choose:
-      never, in direct messages, or everywhere, kept in the account
-      (`com.miscord.reaction_notifications`). Push rules can't tell whose
-      message a reaction is to (MSC3664 isn't in the spec), so Miscord
-      picks them out as they sync, while open or checking in the
-      background; UnifiedPush can't bring them
-- [x] **Full screen for the sites' players, with a button of ours**
-      under each (beside "Open on …"), on phones too, where the site's
-      own may not show: the same view moved over everything, turned
-      sideways for a wide video, and back with the button, Back or
-      Escape. Videos and players on a phone fit its width, keeping
-      their shape, so their controls aren't squeezed
-- [x] **People's profiles kept on disk**: their flair, pronouns, name
-      colour and server tag show at once after a restart, refreshed in
-      the background and as their profile changes, rather than asked
-      for again each time Miscord starts
-- [x] **The language a message is in**, found on sending and sent with
-      it unseen (`com.miscord.lang`), so Translate (section 7) can be
-      offered only when it's not yours; left off when the text is too
-      short or mixed to say for sure
-
-## 0.26, what you're playing (released 2026-12-12)
-
-Discord's automatic activity, careful about which device is talking: the
-music on one computer mustn't be overwritten by the one where nothing's
-on, nor by a phone with a song paused.
-
-- [x] **Each device says only what it sees**, in account data of its own
-      (`com.miscord.activity.<device>`): what's on, playing or paused,
-      since when, and until when it counts (renewed while it lasts, so a
-      laptop put to sleep drops out by itself). No device writes over
-      another's
-- [x] **One answer from all of them**, the same on every device: playing
-      beats paused (paused isn't shown), a game beats music (music on a
-      second line, "Playing HOG · Listening to …"), and the newest wins
-      between two. Only the device whose activity wins publishes it, as
-      MSC4544 rich presence, so Element and others show it too. A status
-      set by hand stays first; activity sits beside it
-- [x] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
-      system's media controls on Windows (SMTC: each session's app named
-      from its id, Firefox from the hash it goes by; built, not yet tried
-      on a real Windows). Browsers' players only if you allow them
-  - [ ] Tried on a real Windows
-  - [x] Players MPRIS tools miss: one with the MPRIS object under a name
-        of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
-        `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
-        looking at each program as it joins the session bus, once
-  - [ ] Later, maybe (put off 2026-12-12): players with none, from
-        PipeWire's streams (which program is playing sound, and whether
-        it's paused), "Listening in …" without the song
-  - [ ] Where someone asks: MPD's protocol (ncmpcpp and the like),
-        `cmus-remote`, mpv's IPC socket without mpv-mpris
-- [x] **Games**: Steam's running game (`RunningAppID`, in its registry on
-      Linux and Windows), named and pictured from Steam's store; Lutris
-      and Heroic; games you add yourself; and the Discord-RPC-compatible
-      listener (section "After that", as arRPC does) for games that only
-      talk to Discord. Not Discord's own list of games. Steam on Linux
-      done: any process Steam started carries `SteamAppId`, named from the
-      library's manifest (Steam's own tools passed over); Lutris
-      (`GAME_NAME` beside `LUTRIS_GAME_UUID`) and Heroic (`HEROIC_APP_NAME`,
-      titled from its store caches) done too; Steam on Windows from
-      `RunningAppID` (seen from when it's first noticed, as the registry
-      doesn't say when it started; not yet tried on a real Windows);
-      games you add yourself done: Settings → Activity → Add a game, a
-      program picked from what's running (or typed) and named, known by
-      its file's name without `.exe` on either system (a Windows game
-      under Wine by the program Wine runs), kept in the account so every
-      computer knows it; the listener done: Discord's socket
-      (`discord-ipc-N` in the runtime directory) or named pipe on
-      Windows, taken only while games are shared and no Discord (or
-      Vesktop and the like) is open, given back within 15 seconds of one
-      starting; what a game says (details, state, its times, a picture on
-      the web) is shown under the name its launcher or your list gives
-      the process that said it, else its own, else its program's; nothing
-      asked of Discord. Music players that say "Listening" are left to
-      MPRIS and the media controls. If chosen (Settings → Activity → Hear
-      games while Discord is open too), the socket is kept while Discord
-      is open and each game is passed on to Discord's (beside ours, or in
-      its Flatpak or Snap folder) byte for byte, heard on the way; it
-      needs Miscord to start first, as Discord takes the next socket
-- [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
-      web; the media controls' thumbnail on Windows) and a game's art
-      (Steam's copy of its store art, Lutris's cover or icon, Heroic's
-      store art), made small (320 px, nothing kept but the pixels),
-      uploaded once and kept beside where it came from, so an album's
-      songs share one upload; trusted for a month, then sent again
-- [x] **Yours to limit**: off until turned on, music and games each on
-      their own, a list of games and players never shown. Presence is the
-      same everywhere in Matrix, so it can't differ from server to server
-- [x] **What they were playing on their messages**, beside their status,
-      and in the header's layout (0.25): if chosen (Settings → Activity →
-      On your messages too, off to begin with), each message carries the
-      game and track by name as all our devices' answer had them
-      (`com.miscord.playing`, inside the encryption; no pictures or
-      times), kept as first sent; "What they were playing then" is a
-      piece of the header, on in cozy and off in compact
-- [x] **Scrobbling** to ListenBrainz and Last.fm (Settings → Activity →
-      Scrobbling): each device scrobbles what it plays itself, so nothing
-      counts twice, and a player that scrobbles on its own (Amarok,
-      Spotify) can be left to it by name; Last.fm's rule (over 30 seconds,
-      half played or four minutes); "now playing" when a track starts,
-      listens kept on disk until taken. ListenBrainz with its token, or a
-      server speaking its API (Maloja, Koito), checked before it's kept.
-      Last.fm (or Libre.fm and the like) with an API key and secret of the
-      user's own, as every app needs one, approved in the browser. All of
-      it sealed in the account with the private tags' key, so every
-      device of ours has it and the homeserver can't read it
-- [x] **What your scrobbler says**, if chosen: while nothing plays on a
-      device, what ListenBrainz's playing-now or Last.fm's recent tracks
-      say is shared as what we're playing (with Last.fm's picture), so a
-      phone's scrobbler (Pano Scrobbler and the like) shows; what Miscord
-      itself told the service, or another of our devices plays, isn't
-      heard back
-- [ ] Later, maybe (put off 2026-12-12): phones, what you set by hand.
-      Other apps' music on Android needs
-      notification access, a big ask; not unless someone wants it (a
-      scrobbler on the phone, heard as above, does it instead). iOS
-      doesn't let apps see it at all
-
-## 0.27, Miscord on your desktop (tagged 2026-12-13)
-
-Miscord talking with the rest of the computer, both ways (agreed
-2026-12-12). Messages, rooms and bots already have Matrix's own API on
-the homeserver; this is for what's on this computer only.
-
-- [x] **Our own API**: D-Bus on the session bus on Linux, a named pipe on
-      Windows, only for the user's own account; controls and counts, never
-      messages. Mute, deafen, push-to-talk, leave the call; set status and
-      what's playing; unread and mention counts, whether in a call and
-      muted; open a room or server, start a call. Documented as Miscord's
-      own, for anyone to build on
-- [x] **`miscord-ctl`**: the API from the command line, for desktop
-      shortcuts (push-to-talk on Wayland without the portal), Stream Deck
-      and scripts; `miscord-ctl watch` prints events one to a line
-- [x] **Events out**: a mention or DM, a call joined or left, muted or
-      unmuted, someone ringing; for scripts and the like (an "on air"
-      light through Home Assistant, music paused as a call starts)
-- [x] **Phone calls through KDE Connect**: its telephony signals on
-      D-Bus; while the phone rings or is answered, mute (or mute and
-      deafen) in a voice call, or say "On the phone", as chosen, and put
-      it back after
-- [x] **Miscord as an MPRIS player**: voice messages and videos playing
-      here answer media keys, Plasma's media widget, and KDE Connect's
-      pausing during calls
-- [x] **Awake during calls**: the screen saver and sleep held off
-      (the portal's Inhibit, else org.freedesktop.ScreenSaver; on
-      Windows, SetThreadExecutionState)
-- [x] **The desktop's Do Not Disturb** (KDE, GNOME; on Windows,
-      presenting and quiet hours, as Focus isn't told to apps) followed by
-      ours, and Plasma's following ours if chosen; locking the screen
-      idles at once
-- [x] KRunner (rooms and people from Plasma's launcher), Windows'
-      taskbar preview buttons (mute, deafen, leave) and jump list, the
-      launcher's right-click actions on Linux
-- [x] Inline replies in KDE's notifications (section 1)
-
-## 0.28, quieter, and nothing locked away (released 2026-12-13)
-
-Fewer and better notifications, history that opens for whoever joins,
-and two of 1.0's basics that can't wait: rooms moving to version 12 on
-matrix.org, and blocking someone (picked 2026-12-13).
-
-### Smarter notifications
-
-Fewer, better notifications: a busy channel shouldn't send twelve in
-twenty seconds, when opening it goes to where you left off anyway
-(asked for 2026-12-13). ntfy/UnifiedPush only wakes the phone; what's
-shown is all ours, so none of this needs the server.
-
-- [x] **Cadence**, a global default in Settings → Notifications and an
-      override per channel (and per server, between the two, as
-      notification levels already are), kept in the account so every
-      device does the same (`com.miscord.notify_cadence`; room account
-      data for a channel's):
-  - **Every message**, as today
-  - **Once until I look**: the first message alerts; after that the
-    channel's notification updates silently (count, latest lines) until
-    it's opened, read anywhere or dismissed, then the next alerts again
-  - **Automatic** (the default): a quiet channel alerts for each message;
-    one that gets busy (several messages in a few minutes) goes to once
-    until I look, with at most one alert every couple of minutes even
-    when dismissed, and back as it calms down
-- [x] Silent updates per platform: Android's `silent` and
-      `onlyAlertOnce`, iOS without banner or sound, Linux without sound at
-      low urgency, Windows silent audio
-- [x] Windows without the popup again: its text is bound, so a quiet
-      update changes the words of the notification showing (the toast's
-      data), which doesn't pop up; a new one only once it's gone (not yet
-      tried on a real Windows)
-- [ ] Checked on a phone that a high importance channel doesn't still
-      peek
-- [x] Android's background check knows what's showing (its active
-      notifications), and remembers how busy a conversation's been, so a
-      quiet update there stays quiet too
-- [x] **Mentions still get through**: a new mention in a quieted channel
-      alerts once more; DMs follow their own cadence (every message by
-      default)
-- [x] **Already talking there**: replies in a channel you posted in the
-      last few minutes don't pop up
-- [x] **Phone quiet while at the computer**, if chosen: a push that
-      arrives while you were active elsewhere in the last N minutes
-      (chosen, or Always notify) is shown silently, from our own presence
-      (`currently_active`, `last_active_ago`); locking the screen is away
-      at once (0.27). Servers with presence off notify as today
-- [x] Tapping a quieted notification opens the channel at the first
-      unread, not the newest
-- [x] **VIPs**: people and conversations that always notify, even muted,
-      in quiet hours, paused or on Do Not Disturb, every message. Each is
-      a push rule at the top of the account's (`event_property_is` on the
-      sender, `event_match` on the room), so the homeserver pushes them
-      to the phone and other apps follow; the list is kept in the account
-      (`com.miscord.vip`). From a profile, the member list, or a channel
-      or DM's menu; listed in Settings → Notifications. Android gives them
-      their own category, which can be let through Do Not Disturb; iOS
-      marks them time sensitive
-
-### Nothing lost on leaving a screen
-
-From an audit (2026-12-13) of state kept only by a screen.
-
-- [x] About's update check and download, kept while About's closed
-- [x] Account export kept to save when Settings was left; import and
-      moving to another account ask before stopping on Back
-- [x] Message drafts per channel, DM and thread (text after a restart too)
-- [x] Unsaved settings ask before they're thrown away
-- [x] Files still sending finish after the room's left; upgrades, new
-      servers and Discord's bring-over can't be lost or started twice
-- [x] Collapsed categories, Discover, GIF categories, packs and sessions
-      come back as they were
-- [ ] Moved to 0.29: the timeline's scroll position per room, and
-      search's scope and results while its panel's closed
-
-### History for newcomers, asked for and sent on its own
-
-Joining a channel through its server (no invite to the channel itself)
-leaves everything said before as "Sent before you joined". The SDK
-already passes history on with an invite (MSC4268), but accepts it only
-from whoever invited you to that room, so it never applies to a server's
-channels, on our servers or anyone's. Miscord asks the members who were
-there, and their Miscord answers, without anyone having to do anything.
-
-- [x] **Asking**: on joining a channel, or opening one with messages
-      locked like this, Miscord asks for their keys in an encrypted
-      to-device message (`com.miscord.history_request`: the room, and
-      which sessions are missing) to the members most likely to have
-      them: who sent the locked messages, then the server's admins.
-      If nobody answers, it asks again for what is still locked, ten
-      minutes on, as the channel is looked at again
-- [x] **Answering**, by itself: a member's Miscord checks that whoever
-      asks is in the channel now, that the channel lets newcomers see
-      history (`shared` or `world_readable`), and that the asking device
-      is signed by its owner. It then sends what it holds for that room
-      and nothing else: only keys marked as shared history (MSC3061),
-      in an encrypted file, with the file's key in an encrypted
-      to-device message (`com.miscord.history_keys`). A short random
-      wait, and a "got it" from whoever asked, so the whole channel
-      doesn't answer at once
-- [x] **Receiving**: keys are taken only for the channel asked about,
-      only from a member of it whose identity checks out, and the locked
-      messages open where they are. Like Element's shared history,
-      they're marked as passed on ("can't confirm who sent this")
-- [x] **Settings → Privacy**: send history to newcomers automatically
-      (on by default), ask me first (a toast: "Nieminen asked for
-      #general's history. Send it?"), or never. One setting for servers,
-      DMs and group DMs alike; someone added to a group DM is invited,
-      so they get its history through MSC4268 anyway
-- [x] **Also with an invite**: inviting someone still uses MSC4268, so
-      Element users get history from us as well. Asking and answering
-      is Miscord to Miscord; with nobody on Miscord who was there, the
-      messages stay locked, and say so ("Nobody who was here could send
-      the history yet")
-- [x] What can't be sent: an answer names what its sender holds that
-      wasn't marked as history for newcomers, and what it doesn't have;
-      the locked messages say which ("not marked as history for
-      newcomers", "those who were here no longer have the keys"), and
-      that history here isn't shared, or that nobody who was here is
-      around. Tried on Synapse: the sender gone, the admin asked never
-      had it
-
-### From 1.0
-
-- [x] **Room upgrades**, as in the 1.0 list: follow `m.room.tombstone`
-      to the new room with the old history above it, for channels, DMs
-      and servers, and Upgrade in channel and server settings
-- [x] **Block someone**, as in the 1.0 list: `m.ignored_user_list`, their
-      messages folded away, nothing of theirs notifying, and a list in
-      Settings → Privacy with Unblock
-
-## 0.29, the everyday basics, kept private (released 2026-12-14)
-
-The audit's everyday basics, app lock and NSFW channels, and what 0.28
-left (picked 2026-12-13).
-
-### Everyday basics
-
-- [x] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
-      which Miscord already reads from Element and clears)
-- [x] **Edit history**: "(edited)" opens the message's earlier versions,
-      oldest first, for everyone who could see it
-- [x] **Alt text on pictures you send**: a description from the "ALT"
-      button on a picture waiting to send, sent as MSC3552's alt text
-      (`org.matrix.msc1767.alt_text`; the spec has none of its own for
-      `m.image`, whose body is the caption); read by screen readers, shown
-      on hover and behind an "ALT" badge on the picture
-- [x] **Hide message text in notifications**, if chosen (Settings →
-      Notifications, kept on the device): who and where with "New
-      message", or only "New message" from Miscord, without faces or
-      pictures; on Android, message notifications can be kept off the
-      lock screen altogether (Android has no "redacted only when locked"
-      for apps without a public version, which the plugin can't send;
-      iOS has its own Show Previews setting)
-- [x] **Math**: formulas Element sends (`data-mx-maths`) drawn as math
-      (flutter_math_fork; TeX it can't read shows as code), and `$…$` /
-      `$$…$$` in the message box sending them, prices ("$5/$6") left as
-      text; edits give the formula back as typed
-
-### Privacy and safety
-
-- [x] **App lock**: a PIN, fingerprint or face to open Miscord, after a
-      chosen time away; notifications say nothing while locked (Settings →
-      Privacy; the PIN a salted PBKDF2 hash in the keychain, waits after
-      five wrong; forgetting it signs everyone out). Android's activity is
-      a fragment activity now, for the biometric prompt
-  - [ ] Tried on a real phone: the fingerprint prompt, and locking on
-        leaving
-- [x] **Screen security** on Android: no screenshots and a blank preview
-      in the app switcher (`FLAG_SECURE`), if chosen; an incognito
-      keyboard (no learning from what's typed) in the message box and
-      search, on Android and iOS
-- [x] **NSFW channels**: marked by the server's admins, behind a "you're
-      18 or over" the first time, media blurred until tapped; and a
-      setting to blur pictures in DMs from people you share no server
-      with, as Discord's sensitive media filter. The mark is
-      `com.miscord.nsfw` on the channel's `m.space.child` link (the spec
-      has none), so it's known before joining; "18 or over" is kept per
-      account on the device
-
-### Left from 0.28
-
-- [x] The timeline's scroll position per room, and search's scope and
-      results while its panel's closed (moved from 0.28). The scroll
-      position turned out to be there already (cce919f, kept across
-      restarts too); search now keeps the last five searches, by server
-      or room and account, their scope, results and paging, shown as
-      they were for five minutes and searched again after
-- [x] VIPs' calls ring through quiet hours, and their silent messages
-      still notify. Found on the way: a VIP's message never got past Do
-      Not Disturb or a pause (the core held it before the app's check),
-      and setting a VIP room's level to all messages took its VIP rule
-      away; both fixed, tried on Synapse
-
-## 0.30, pictures your way, and catching up (tagged 2026-12-14)
-
-Pictures in any format and the whole history for newcomers, asked for
-on 2026-12-14; the picture editor, channel backgrounds and a place to
-catch up picked the same day. Activity server by server moved to 0.31.
-
-### Pictures in any format
-
-- [x] **Every format, recognised by its bytes**: AVIF (rav1d), JPEG XL
-      (jxl-oxide), TIFF, TGA, QOI, PNM, OpenEXR, HDR, DDS, ICO and BMP,
-      in messages, emoji, stickers, avatars, icons, pickers and keyboard
-      inserts; sent as they are, with a thumbnail and blurhash; what
-      Flutter can't draw turned into PNG by the core, kept in memory
-- [x] **HEIC through the system**: libheif on Linux when installed, WIC
-      on Windows with Microsoft's HEIF extension, ImageIO on iOS;
-      Android's Flutter decodes it already
-  - [ ] Tried on a real Windows with the extension, and on an iPhone
-  - [ ] Later: a thumbnail for a HEIC sent from a phone, and moving AVIFs
-        that move
-- [x] **Emoji and stickers in formats some apps don't show** can go up as
-      a lossless WebP copy instead, asked once for all of them
-
-### History for newcomers, all of it
-
-- [x] The first ask in a channel, and one a week while anything's
-      locked, asks for every key members hold for it, not only what's on
-      screen, and each member's answer is taken; requests kept on disk
-      and answers taken for two weeks, so members who were away answer
-      when their Miscord next starts; a request waiting for its owner's
-      yes outlasts a restart. Tried on Synapse with nobody online at
-      once
-
-### The picture editor
-
-- [x] **Crop, rotate and flip wherever a picture is picked**, fitted to
-      the shape it's shown in (round avatar, a banner's width, square
-      emoji), drag and pinch to place; done on the device, so the
-      original never leaves it; moving pictures go up as they are
-- [x] **Edit a picture before sending**, from the upload's card: the
-      same, and drawing on it, and blurring or blacking out a part
-- [x] **Toning**: lighten, darken, blur, vignette, saturation,
-      contrast, a tint in the theme's colour, and a dim that follows
-      light and dark mode; the original kept to tone again
-- [x] **Channel backgrounds**: set by admins for everyone (a state event
-      in the channel, with its toning), or by you on any channel or DM
-      (account data, over the server's); Settings → Appearance turns all
-      off, or only the servers'; text stays readable in either theme
-
-### More link cards
-
-Asked for on 2026-12-14: Instagram, and whatever else could work.
-
-- [x] **Instagram posts and reels**, from the page Instagram makes for
-      other sites to show a post on: who posted, the caption, pictures,
-      albums and reels playing in place, likes and comments
-- [x] **Pinterest, DeviantArt and pixiv** (pixiv's pictures through
-      pixiv.re, a third party, with its own switch), **Tumblr** posts,
-      **Medal** clips playing in place, **Twitch** clips and videos and
-      **Bandcamp** albums in their own players
-- [x] **Game stores**: Steam (its trailer, reviews and Deck rating, and
-      Workshop items), Epic, GOG, Xbox and the Microsoft Store,
-      PlayStation, Nintendo, Humble (and its bundles), itch.io and
-      GamersGate, each with the price where you are, a sale and when it
-      ends
-  - [ ] Later: Fanatical and Green Man Gaming turn plain apps away; the
-        Ubisoft and EA stores have no sale's end to show
-
-### Catch up
-
-Home's Unreads (0.21) grown into a place to catch up.
-
-- [x] **Messages as they look in the channel**: pictures, embeds,
-      replies, reactions and formatting; react, reply or open the thread
-      in place; tapping one jumps to it in context
-- [x] **Most important first**: DMs and mentions, VIPs, followed threads
-      with new replies, then channels by server; chips for one server,
-      DMs only or mentions only
-- [x] **A channel at a time**: "Done" marks it read and moves on, with
-      Undo; swipe on phones, J / K / E on desktop; marking read as you
-      scroll past, if chosen
-- [x] **Welcome back**: after a long time away, Home says how much is new
-      and where, with a way in; Catch up is on Home in place of Unreads,
-      and in the title bar
-
-## 0.45, voice nights (tagged 2026-12-20)
-
-Picked with the user on 2026-12-19:
-
-- [x] **Stage channels** (section 7, Going live): speakers and an
-      audience, hands raised to speak, moderators bringing people up and
-      sending them back
-- [x] **Watch together from Jellyfin** (section 7): links, PeerTube and
-      videos in a chat were done already; signing in to a Jellyfin server,
-      picking from its library in the call, subtitles and audio tracks
-      each viewer's own
-- [x] **Clips**: the last 30 seconds of a stream someone's watching, kept
-      on their own device and posted to the channel's chat (H.264 through
-      OpenH264 and Opus in an MP4 of our own making; off until turned on,
-      as it costs processor time)
-- [x] **Expired sign-ins on our own requests**: chat bridges, the devices
-      list, scheduled messages and media renew the token and try again,
-      as calls' delayed events now do
-- [x] The update in What's new isn't downloaded twice (f107d51)
-- [x] A call's members come back after their delayed leave went out, and
-      the leave's restart renews an expired sign-in (f107d51, 04226a1)
-- [ ] Whatever trying 0.44 on real devices turns up
-
-Held back: sending a call to Twitch or YouTube and recording on the server
-(new services in the box); VP9/AV1 for screens and simulcast cameras (big
-changes to how calls send video); live captions (with the on-device AI
-work).
-
-## 0.44, bots, plans and posts (tagged 2026-12-19)
-
-Picked with the user on 2026-12-19:
-
-- [x] **Bots' replies with buttons**: MSC4139's were already there
-      (0.35); MSC4604's added (`com.beeper.msc4604.buttons`): links and
-      text to copy (each shown first), commands (MSC4391's) whose arguments
-      are asked for in a box each, sent as a message saying what was
-      pressed or as a hidden `command_invocation`; emoji, rows, a warning
-      colour, ones not to press, who may; only the latest edit's count
-- [x] **A bot command's arguments as chips**, each in its own labelled box:
-      picking a bot's command from `/` opens a box per argument above the
-      message box (a number box, yes or no, a menu of choices, its
-      default), sent whole, spaces and all, with the arguments typed out
-  - [ ] Later: MSC4391's command descriptions
-        (`org.matrix.msc4391.command_description`) offered by `/` too, as
-        MSC4604's buttons use its commands
-- [x] **Checklists, finished**: its sender adds items to its end (an
-      edit, new IDs so ticks stay with their items); who ticked each, by
-      name, where anyone may tick
-- [x] **Events, finished**: moving one time of a repeating event and
-      answering for that time only; a cover image; one feed of every
-      server's events, or only those you're going to
-- [x] **Forums, finished**: a gallery look for media forums; pictures in a
-      new post; turning a channel that's there into a forum
-- [x] **App icons**: picking Miscord's icon on iOS (alternate icons), macOS
-      (the Dock while it runs) and Windows (the window and its shortcuts),
-      as Android and Linux already could
-- [x] Holding a picture opens the message's menu on a phone (bc95c75)
-- [ ] Whatever trying 0.43 on real devices turns up
-
-Held back: stage channels, stream clips and watch together (a "voice
-nights" release of their own); Windows video and windows of their own
-(need a real Windows machine).
-
-## 0.43, sounds, phones and bots (tagged 2026-12-19)
-
-Picked with the user on 2026-12-18. The soundboard, entrance sounds and
-notification cadence first proposed were already done (0.37, 0.38), so
-three others took their places:
-
-- [x] **Online stays online**: our presence said again every 15–20
-      seconds, as sliding sync doesn't count as being there (1987a15)
-- [x] **Sound schemes** (Extras): Classic, Soft, Crisp, Retro and
-      Silent, made in the core (`sound_schemes.rs`), picked in
-      Notifications with a preview, and any one sound swapped for a file
-      of your own; this device's. The call's chimes and ringing
-      everywhere, a message's and a mention's on Linux (Classic's are the
-      desktop's own); Android, Windows and iOS keep the system's
-      notification sound
-- [x] **Recent photos and the camera in the "+" panel** on phones:
-      Android, our own MediaStore code (Photos.kt), asked for on first
-      open, Android 14's partial access; iOS keeps the file picker
-- [x] **"Your server doesn't share status"** in the status menu, where
-      the account's server has presence off
-- [x] **Bots with commands**: `/` suggests the commands bots in the
-      room offer (MSC4332, `org.matrix.msc4332.commands`, asked for with
-      the room's state as sliding sync doesn't bring it), sent as the bot's
-      text, the bot mentioned and the arguments typed out and checked.
-      Not yet: argument chips as Discord's, and bots' replies with buttons
-- [x] **Suggestions (`@`, `#`, `:`) while writing full screen**
-- [x] **Inline replies in Linux notifications**: already there since
-      0.27 (a0b465f), the roadmap not ticked
-- [ ] Whatever trying 0.42 on real devices turns up
-
-## 0.42, media and moments (tagged 2026-12-18)
-
-Picked with the user on 2026-12-18:
-
-- [x] **Disappearing and view-once media** (section 7): a timer per
-      channel after which messages go, or a picture or video that opens
-      once, in MSC2228's and MSC4425's fields; said plainly that another
-      app may keep a copy
-- [x] **Media that plays in place** (section 7): YouTube, Twitch clips,
-      Spotify, SoundCloud and Vimeo links play in the message through
-      each site's official embed, a Settings → Privacy switch per site
-      (the device asks the site). The players were already there (0.22 on);
-      0.42 adds the switch per site
-- [x] **Linked roles**: a server gives a role to whoever has a ✓
-      Connection of a kind (a Twitch that links back → Streamer)
-- [x] **Live members to the top of the member list** while they stream
-      (the rest of section 7's live entry)
-- [x] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
-      now), with how long media is kept
-- [x] **What notifies, picked on purpose** (with the user, 2026-12-18):
-      push rules Miscord sets on each account, so no box admin is needed,
-      and notifications made on the device as reaction ones are
-  - [x] Polls starting (the box's `POLL_NOTIFICATIONS`, on by default)
-  - [x] Stickers notify as messages do, encrypted or not
-  - [x] Bot notices (feeds, webhooks, live alerts, followed
-        announcements) follow the channel's level instead of never
-  - [x] An edit that newly mentions you notifies
-  - [x] A poll ending, to those who voted in it
-  - [x] Someone joining your looking-for-group or checklist, to whoever
-        posted it
-  - Kept as they are: messages and what's sent as one (checklists, LFG,
-    forum posts), mentions and keywords always, calls ring, reminders,
-    followed threads; edits, reactions (opt-in), joins and renames don't
-- [ ] Whatever trying 0.38–0.41 on real devices turns up
-
-Held back: live location (map tiles: hosted, or every viewer sent to a
-tile server), repo channels (a release of their own), channels in their
-own windows on Windows and X11 (needs a real Windows).
-
-## 0.41, game night and its streams (tagged 2026-12-18)
-
-Carried over from 0.40 on 2026-12-18 (the user chose to release 0.40
-without them):
-
-- [x] **Looking for group**: a post with a game, slots and a time; "Join
-      (2/5)", full when full (then a waitlist, moving up as people leave),
-      a reminder for everyone in it when it's time (saved messages'),
-      shown as over after (`com.miscord.lfg`, joins `com.miscord.lfg.join`)
-- [x] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
-      alert" workflow where a server admin pastes their own Twitch client
-      ID and secret and/or YouTube key once (none ship with Miscord or the
-      box, and nobody else's are used). The bot keeps the keys privately,
-      not in the workflow settings every member can read, and shows them
-      only as "set". A post when a chosen channel goes live. The user won't
-      use it themselves but wants it there for others. Done: keys through
-      `/workflows/keys` (OpenID, the workflows' level), kept in the bot's
-      account data; Twitch's Helix streams a minute, YouTube's uploads
-      every five. Not yet tried with real keys (stand-ins in the tests)
-- [x] **A keyless "Live" mark** by a member's name, from OBS streaming
-      on their own computer, as games already show (agreed 2026-12-18):
-      obs-websocket 5 on 127.0.0.1:4455, its password kept on the device
-      alone; published as a `com.miscord.live` entry beside MSC4544's.
-      Not yet tried against a real OBS (a stand-in server in the tests)
-- [x] **Voice message transcripts** (section 7), on the device in the
-      Rust core first (the user, 2026-12-18: Rust is fine if the models
-      are ultralight and never on the main thread). Done: Whisper tiny,
-      8-bit, for candle (42 MB model, 44 MB with its vocabulary), fetched
-      on first use from Hugging Face at a pinned revision, checked against
-      its checksums; libopus decodes the Ogg Opus straight to 16 kHz; two
-      threads of its own, one at a time; each 30-second window encoded at
-      its own length (a third of the time, about 170 MB at most instead of
-      300). Kept in the store by the file. Not yet tried on a phone. The
-      box's Whisper isn't needed for now
-- [x] **Linked accounts on profiles** (section 7, added 2026-12-18): Steam,
-      Twitch, GitHub, Mastodon, a website on the profile card, in Matrix
-      1.16's profile fields, with a ✓ when the other side links back.
-      Done as "Connections" (Discord's word; "linked accounts" is already
-      our Matrix accounts linked together): `com.miscord.links`, as no
-      proposal has a field; YouTube and Bluesky too; the ✓ asked by the
-      viewer's device (Privacy → Check connections). Twitch and YouTube
-      never get one
-- [ ] Whatever trying 0.38–0.40 on real devices turns up
-
-
-## 0.40, the outside world, brought in (tagged 2026-12-18)
-
-Picked on 2026-12-18, 0.39's release day (the user: "Looks like a fine
-list"). What happens outside Miscord, posted where people talk:
-
-- [x] A green speaker on a server in the list while someone's in its
-      calls (a tester's ask) (1468b33)
-- [x] Pause notifications → Pick a time… opening its picker (daa4a67)
-- [x] **Webhooks**: "Create webhook" in a channel's settings, as on
-      Discord, through the box's hookshot; the URL shown to whoever made
-      it, the channel's webhooks listed, renamed, removed
-- [x] **Feed channels**: a channel follows an RSS/Atom feed, a repo's
-      releases or a status page (hookshot's feeds), set up from the
-      channel's settings. Entries come as hookshot posts them; as cards
-      later
-- [x] **Game server status**: the Workflows bot asks Minecraft and
-      Steam (A2S) servers, a pinned card kept up to date: up or down,
-      players, map, a copy-connect button
-- [x] Android closing itself when a newcomer asked for many rooms' history at once (20133ce)
-
-## 0.39, servers people live in (tagged 2026-12-18)
-
-Picked on 2026-12-17, 0.38's release day (the user: "your list looks like
-a good set of features"; no hurry). Servers with more to them than a
-stream of messages, from section 7's Servers list.
-
-- [x] **Forum channels**: a channel of posts, each a thread with a title
-      and the channel's tags, sorted by activity or newest, filtered by
-      tag; the tags in its `com.miscord.forum` state, the post's own in
-      `com.miscord.forum_post`, its body starting with the title so other
-      apps read it as a thread like any other. Made a forum from Create
-      channel; marked on the server's link too, as sliding sync brings
-      none of our state
-  - [ ] Later: a gallery look for media forums; pictures in a new post;
-        turning a channel that's already there into a forum
-- [x] **Checklists**: a message whose items anyone (or only the sender)
-      can tick, as Telegram's, with relations like poll answers
-  - [x] Adding items to a sent checklist; who ticked what, by name (0.44)
-  - [ ] Later: the task tracker collecting them
-- [x] **A label of your own in a server**: free text beside your name
-      there, not a role; in your member event; in the member list, on
-      messages and on the profile card there
-- [x] **Docs channel**: pages in Markdown kept in the room, editable by a
-      role, for rules, guides and FAQs; others see links
-  - [ ] Later: pages end-to-end encrypted (as messages, or encrypted
-        state once there's an MSC); a page's history; links to a page
-- [x] **Server insights**: for admins, joins and leaves, who's active,
-      busy channels and hours, from Synapse's admin API; counts only
-      (counted on the device from the history it can read instead: a
-      server's owner is rarely the homeserver's admin)
-- [x] **Follow an announcement channel** into a channel of your own
-      server: a bot reposts each announcement, with where it's from
-      (the Workflows bot, as a follow workflow; unencrypted channels it
-      can join). Later: follow a channel of a server on another
-      homeserver by its link, without being in it; show who follows
-- [ ] Whatever trying 0.38 on real devices turns up: watch together,
-      Android picture-in-picture, the Windows items, KDE's title bar
-
-## 0.38, game night, streamed (tagged 2026-12-17)
-
-Picked on 2026-12-17, 0.37's release day: streams that look as good as
-game night now sounds, and streaming in from OBS.
-
-**Sharper streams**
-
-- [x] **VP9 for shared screens, in layers** (scalable video coding):
-      sharper than VP8 at the same bitrate, three frame rates in one
-      stream (L1T3), so a slow connection gets fewer frames, not a blur.
-      Not three sizes, which libvpx makes of a screen only in a mode
-      WebRTC doesn't use; and not yet hardware H.264, as LiveKit's VA-API
-      encoder aborts the app on AMD's radeonsi driver (seen 2026-12-17),
-      and NVENC needs CUDA's headers where the app is built
-- [x] **Cameras at several sizes at once** (simulcast), each tile asking
-      for the size it's shown at: a small tile gets about 180 lines, a
-      middling one 360, a big one the camera's own, the tallest showing
-      deciding where one's on show twice
-- [x] **Shorter buffering on streams**, so watching someone play feels
-      live: video's shown as it's decoded, without WebRTC's playout
-      delay (on the test server a screen's frame took 17 ms from capture
-      to the viewer with it, 5 without; on a real connection it's more),
-      for cameras too, which may run a little ahead of their voices
-
-**Watching together**
-
-- [x] **Watch together**: a video played in step for everyone in the
-      call, play, pause, skipping and stopping anyone's and everyone's,
-      shared over the call's data channel (encrypted with it), each viewer
-      streaming it themselves (never re-encoded, nor sent through
-      someone's upload): a link to a video file, a PeerTube video (its
-      best file up to 1080p, or its HLS), or a video in a chat, put on
-      from its own buttons. Whoever changed it last says where it's got
-      to every five seconds; those who drift more than 1.5 s are moved
-      back. Jellyfin next. (Streaming in from OBS, first planned here,
-      was done already, 43e8e45.)
-
-**Everywhere else**
-
-- [x] **Picture-in-picture on Android**: a call with something to watch
-      (a screen or a camera) keeps playing in a small window over other
-      apps as Miscord's left, showing what's being shared; a call of
-      voices alone keeps to its notification. Not iOS, whose needs
-      AVKit's own player
-- [x] **Push to talk from any app on Windows**: the key picked in
-      Settings heard whichever app's focused, as Discord's is, through a
-      low-level keyboard hook that never keeps the key from that app.
-      Keyboard keys only, not a mouse's side buttons yet
-- [x] **KDE's title bar in Miscord's colours** (asked for 2026-12-17), as
-      Windows' is: a KDE colour scheme written from the theme, which KWin
-      is asked to draw it in (Wayland: `org_kde_kwin_server_decoration_palette`;
-      X11: `_KDE_NET_WM_COLOR_SCHEME`). Still KDE's own decoration. Not yet
-      seen on a real Plasma desktop
-- [x] **Useful words in the title bar, your choice of them** (asked for
-      2026-12-17): unreads, channel, server, call, account, in Settings →
-      Appearance → Window title, on Linux and Windows
-- [x] **Windows 11's title bar in Miscord's colours**: the caption the
-      rail's colour, its text the theme's and the window's border its
-      hairline (DWM's caption, text and border colours), light or dark
-      as Miscord is rather than as Windows is; the native caption kept,
-      so snap layouts still show on the maximise button. Windows 10 gets
-      the dark or light caption. Not Mica, as no theme of Miscord's is
-      see-through; and the main window only, not room windows yet
-- [x] Element Call's sounds for raised hands and reactions: played as
-      it plays them (someone else's hand going up, every reaction), our
-      own sounds rather than its (some are Pixabay's, the rest AGPL), the
-      soundboard's where a reaction has one, with the chimes
-- [x] The entrance sound played when joining muted or deafened too, as
-      Discord's is: on the soundboard's own track, so the microphone stays
-      shut; with someone on Element Call in the call (where clips go out
-      in the voice) it isn't, rather than opening the microphone for it
-
-## 0.37, game night, and running light (tagged 2026-12-17)
-
-Picked on 2026-12-16, 0.36's release day: an evening of games with
-friends sounding and looking as good as their connection allows, and
-Miscord lighter while it waits.
-
-**Game night**
-
-- [x] **Quality per voice channel**, as Discord's bitrate: voice and
-      stream quality in channel settings, kept in the channel's state so
-      every Miscord in the call follows it, under a ceiling the server's
-      admins set (`com.miscord.server`), as it's their bandwidth.
-      Element still joins, sending at its own quality
-- [x] **Voice that holds up**: up to 64–128 kbps with redundant packets
-      (Opus RED), so loss doesn't break it up; and a music mode, with no
-      noise suppression, filter, echo cancellation, automatic gain, gate
-      or silence suppression, at 128 kbps or the channel's better, for
-      playing an instrument or a game's sound (Settings → Voice & Video,
-      and the call's settings). Stereo moved to the Go Live item: all of
-      a call's sound is mono, in and out, on all three platforms
-- [x] **Go Live picker** on the screen button: 720p30, 1080p30,
-      1080p60, 1440p60 or the source up to 4K, at 2.5 to 15 Mbps, under
-      the channel's and server's most; and stereo, for a screen's sound
-      and music mode's microphone, heard in stereo too, on Linux,
-      Windows and Android (a phone's microphone stays mono). LiveKit's
-      Rust SDK doesn't send stereo: patched in `core/vendor/livekit`
-- [x] **Voice channel status**: a line under a voice channel saying what
-      it's for right now ("ranked grind", "watching Dune"), set by
-      whoever's in it, in its state (`com.miscord.voice_status`, at
-      Connect's level); shown while the call lasts, and the next call
-      starts without it, as Discord's
-- [x] **Raise a hand and react in a call**, as Element Call sends them
-      (MatrixRTC's reactions and raised hands), so they show in both:
-      hands in line on tiles and in the sidebar, Element Call's 17
-      reactions popping up on tiles. Not yet: Element Call's sounds for
-      them
-- [x] **Your own sounds**: clips of your own on the soundboard (from
-      MP3, Ogg, FLAC, WAV or M4A, five seconds), an entrance sound
-      everyone hears as you join, and each listener can turn others' off,
-      everyone's or one person's, where everyone in the call is on
-      Miscord (with Element Call there, clips go with the microphone)
-
-**Running light**
-
-- [~] **Quiet while idle**: Miscord redraws in bursts every few seconds
-      with nothing changing, even minimised (seen 2026-12-16 on 0.35,
-      26% of a core on average). Found: each decorated avatar played on
-      its own clock; now they play only on hover and as a message lands
-      (b7a8cbf). Left: seen quiet on the real desktop,
-      or the profile AppImage showing what else
-- [x] **Secure backup always within reach** (9541cb4): Settings → Account security
-      shows it while Miscord's still finding out whether there's a
-      backup (or offline), rather than hiding it, so making a new
-      recovery key is never out of sight
-- [x] **No asking for what isn't there**: an account-data lookup every
-      30 seconds that the server answers "not found" each time (the
-      scrobbler's settings), read from sync now (e45087b)
-
-- [x] A channel's background for everyone can be toned: room events
-      can't hold fractions, so the toning goes in thousandths (3e4fd3e)
-- [x] A profile-mode AppImage beside each release for x86_64 Linux, for
-      DevTools (docs/problem-reports.md) while Miscord's young (b5bcb35)
-
-## 0.36, more windows everywhere, and away from the keyboard (tagged 2026-12-16)
-
-Picked on 2026-12-16, 0.35's release day: what was asked for that day,
-the windows Windows and X11 didn't get in 0.35, and the rest of the
-feature audit's calls, automation and carrying on.
-
-- [ ] **Channels in their own windows on Windows and X11**: tried with
-      `MISCORD_MORE_WINDOWS=1` (docs/windows.md) on a real Windows, then
-      on for everyone there
-- [x] **Draw on a shared screen**: everyone in the call can point and
-      draw over it, gone after a few seconds; and a board to draw on with
-      no screen shared, its background blank or a picture someone sets
-      (drawing together, not games). LiveKit data messages on
-      `com.miscord.ink` and the picture as a byte stream, encrypted with
-      the call's keys; a board's owner shows latecomers what's on it
-- [x] **Out of office**: status from your calendar ("In a meeting" until
-      it ends), and an automatic reply to DMs while away. The reply's an
-      `m.notice` marked `com.miscord.auto_reply`, once per DM each time
-      away (`com.miscord.out_of_office` in account data); the calendar's
-      private iCal link stays on the device
-- [x] **Carry on where you left off**: drafts and where you were reading,
-      from one device to the next (calls moved in 0.35). Sealed in account
-      data (`com.miscord.drafts`, `com.miscord.reading`) with the private
-      settings' key, newest first, a sent draft or a room read to the end
-      kept as such so an older copy doesn't come back
-- [x] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
-      box (`BRIDGES=` in its .env, mautrix's bridgev2 bridges with double
-      puppeting), each person signing in to their own from Settings →
-      Other chat apps through the bridge's provisioning API with their own
-      access token (`com.miscord.bridges` in the well-known); QR codes,
-      codes to type and fields to fill in. Slack's web-page sign-in (the
-      cookies step) is still to come
-
-- [x] Audio devices stay picked: a microphone or speakers that aren't
-      there when a call starts (unplugged, or renamed as a headset
-      switches between music and calls) give way to the same device
-      under its new name, or the default for now, on Linux as on Windows
-- [x] Search in Settings: pages and the settings on them by name, a
-      found one scrolled to and pointed out
-- [x] A call on Android shows as the phone's own: the call chip and its
-      timer, on the lock screen and a watch, with Mute, Disconnect, and
-      the speaker (or Deafen, with a headset in); the speaker off plays
-      from the earpiece, the screen dark against the ear
-- [x] The recovery key's offered by itself after signing up (or in to an
-      account without one), to copy or save as a file, and its dialog
-      only closes once it's been kept somewhere
-
-## 0.35, calls everywhere, more windows, and bots that do things (tagged 2026-12-16)
-
-Picked on 2026-12-15 for 0.34, and moved on when 0.34 went out with
-what its first day brought: the last big 1.0 item (video in every call,
-on every system), counts that change as soon as you've read, more than
-one window on the desktop, and bots with buttons.
-
-### Calls everywhere
-- [ ] Windows: video drawn in the window, the camera (Media Foundation)
-      and sharing a screen or a window, as Linux and Android have
-- [x] DM calls that start with the camera on, ringing as video calls,
-      with the camera's preview before answering
-- [x] Android's camera kept going in the background (a camera-type
-      foreground service), as the microphone is
-- [x] Background blur and virtual backgrounds, done on the device (a
-      person-segmentation model), with a few pictures and your own
-- [x] Move a call to another device: answer on the phone what the desktop
-      is in, and the desktop leaves quietly, nobody seeing you drop
-
-### Polish
-- [x] Every count and badge (Catch up, Welcome back, the rail, Mentions,
-      the app's icon) changes as soon as something's read, here or on
-      another device, checked by tests (d45bfcd)
-- [x] The rest of "one of a thing, not two": everywhere something is
-      started, the one already going brought back instead (09b48be;
-      joining a call we're in on another device goes with moving calls)
-- [x] Cards for links to repositories and releases (GitHub, GitLab,
-      Codeberg), and release announcements that are just the link
-      (dc68d60)
-
-### More than one window
-- [x] A channel or DM opened in a window of its own (its menu, or
-      Shift+click), with its own composer, threads and members; closing
-      it puts nothing away
-- [ ] Windows and X11 too, as the call's pop-out has only Wayland now;
-      where a second window can't open, the button isn't offered
-      (where one fails to open, the button goes; left off on Windows,
-      where Flutter's windowing starts with the app and a missing piece
-      would stop it starting, and X11, black under Xvfb, until each is
-      tried on a real machine)
-- [x] Which windows were open, and their sizes, kept for the next start
-      (where is the desktop's to say on Wayland)
-
-### Bots that do things
-- [x] Buttons, menus and forms in bots' messages, as Discord's
-      components: MSC4139's prompts (found already proposed, so built on
-      rather than a format of our own), with style, links, menus and forms
-      added under `com.miscord.*` and written up in docs/bot-prompts.md;
-      other clients show the body; pressing one tells the bot as a reply
-      in the thread it can read
-- [x] Workflows, run by a service in the box and set up from server
-      settings with no code: when someone joins, send this; every Monday,
-      post that; a form whose answers go to a channel
-      (box/workflows; forms are bot prompts, so they need a channel that
-      isn't encrypted for the bot to read the answers)
-
-## 0.34, calls that hold together (tagged 2026-12-15)
-
-What 0.33's first day showed: a call between two homeservers that
-connected but carried nothing, a call lost to a dropped connection, and
-the small things that kept coming up.
-
-### Calls
-- [x] Calls between homeservers: everyone joins the LiveKit of whoever's
-      been in the call longest (MSC4143's oldest membership), where each
-      went to their own homeserver's and heard nothing
-- [x] A call keeps going through a dropped connection: when LiveKit gives
-      up, Miscord joins again by itself for up to five minutes, showing
-      Reconnecting…, unless you were taken out or the call was closed; the
-      camera and screen you were sharing go back in with you
-- [x] Starting Miscord within five minutes of being in a call (a restart,
-      an update, a crash) joins it again once someone's there, unless
-      you're in it on another device now
-- [x] The call's connection, and its quality, are logged
-- [x] Joining a voice channel is a click on its Join button, or on
-      opening it, as a setting in Voice & Video
-
-### Polish from 0.33's first days
-- [x] Catch up in reach on a phone: the Home icon marked while it has
-      something, as a server with something unread is; its icon no longer
-      draws a dot of its own
-- [x] Verifying is one request at a time with someone; Message and Add
-      friend take up the DM already there; someone asking to join a server
-      can't be missed; marking read reaches rooms not opened since starting
-- [x] The homeserver's own bots aren't flagged as from an unverified device
-- [x] Releases announced in a Matrix room through a hookshot webhook
-
-## 0.33, for everyone, and easy to install (released 2026-12-15)
-
-Picked on 2026-12-14: the 1.0 items that open Miscord to more people and
-more systems. Everything works by screen reader and keyboard, and its
-words are ready to translate; Debian gets packages that update with the
-system; Windows gets an installer that updates itself; and when Miscord
-breaks, you can choose to tell us.
-
-### Accessibility
-- [x] Every button, icon and picture labelled for screen readers
-      (TalkBack, Orca, Narrator), with what it does rather than what it
-      looks like; messages read as one item (who, when, what, reactions)
-      and new ones announced in the open channel
-- [x] The keyboard reaching everything on desktop: a visible focus ring,
-      Tab order that follows the screen, Escape out of every dialog and
-      panel, and shortcuts listed (Ctrl+/)
-- [x] Large text (the system's scale up to 200%) checked on every screen
-      and in the screenshot tests, nothing cut off or overlapping
-- [x] A high contrast theme, and every theme's text checked against its
-      background (WCAG AA)
-- [x] Reduced motion followed: effects, animated emoji and GIFs still
-      when the system asks
-- [x] Tested by a semantics check over every screenshot screen, so new
-      screens can't come in unlabelled
-
-### Ready to translate
-- [x] Flutter's localization with ARB files, and every string the app
-      shows moved into them (plurals and dates by locale); the core's
-      messages that reach the screen given codes the app words
-      (repeating events' descriptions stay English for now)
-- [x] The language chosen in Settings, following the system by default
-- [x] A page on how to translate (docs/translating.md)
-- [ ] Translations given by anyone, through Weblate (free for open
-      source projects): the project made there; the translations
-      themselves come as people give them
-
-### Debian packages
-- [x] A .deb for amd64 and arm64 with each release, built on Debian
-      stable against the system's libraries (GTK, WPE WebKit, libmpv)
-- [x] An apt repository on GitHub Pages, signed with a key of its own,
-      so `apt upgrade` brings new releases; the update check says to use
-      it rather than downloading
-- [x] Installed and run in a Debian container, by CI
-
-### Windows installer
-- [x] An installer (Inno Setup) per user, no admin needed: Start menu,
-      `matrix:` links, starting at login, and uninstalling cleanly
-- [x] Updating itself as the AppImage does: the new installer downloaded,
-      its checksum checked, run quietly, and Miscord restarted
-- [x] winget's manifest, submitted with each release
-
-### Telling us when it breaks, if you choose
-- [x] Crashes and errors kept on the device (the Rust panic, the Dart
-      error, the last lines of the log), with nothing sent
-- [x] On the next start, or in Settings → About: see exactly what would
-      be sent, take out anything, and send it, as a report to our own
-      collector (Sentry's protocol, the PROBLEMS_DSN secret) or a
-      prefilled GitHub issue; never automatic unless you turn that on
-- [ ] GlitchTip in the box, to be that collector
-- [x] Message text, names, room and user IDs and homeservers taken out
-      before anything is kept
-
-## 0.31, what you're playing, and who with (released 2026-12-14)
-
-Picked on 2026-12-14: activity server by server, which friends and
-Active now build on; joining a friend's game; cards for app stores; and
-two smaller ones, a proxy and deleting your account.
-
-### Activity, server by server
-
-What you're playing and listening to, shown only where you choose
-(asked for 2026-12-13). Until now it went out as MSC4544 rich presence,
-a profile field, so everyone who can look up your profile saw it, on
-every server at once.
-
-- [x] **Where it's shown**, in Settings → Activity (everywhere, or
-      servers you choose: each server on or off, and whether servers
-      joined later are) and in each server's menu (Privacy, as on
-      Discord). Games and music each on their own, as before
-- [x] **Per server**, a state event of each member's own in the server's
-      space room (`com.miscord.activity`, the state key their user ID,
-      read only when they sent it themselves), written by the device
-      that publishes, when what's shown changes and every ten minutes
-      while it lasts (it counts for fifteen, so a computer put to sleep
-      drops out), and emptied when it ends or that server's turned off.
-      Members may set it in servers made in Miscord from now on; in
-      others an admin turns it on in server settings. Seen in Miscord
-      only, which is fine (agreed 2026-12-13)
-- [x] **Your profile too** (the MSC4544 field, as before, which Element
-      and others show), on unless turned off; it's what DMs show. While
-      server by server is in use, the profile says so
-      (`com.miscord.activity_where`), and Miscord then shows in each
-      server only what its own event says; Settings says other apps see
-      only the profile
-- [x] What you were playing on your messages follows the same choice:
-      left off messages in servers it isn't shown in, and in DMs while
-      the profile's off
-- [x] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
-      and stays as it is; what your scrobbler says, shared as playing,
-      follows the choice above
-
-### Friends
-
-- [x] **Friends**, as Discord's: friend requests (a DM invite marked as
-      one), a friends list in account data, online friends first on
-      Home; Matrix has no friends of its own, so it's ours
-      (`com.miscord.friends`)
-  - Each side says yes or no in their one-to-one DM
-    (`com.miscord.friend`, the state key their user ID); both yes are
-    friends, a later no from either ends it for both. A request to
-    someone without a DM starts one, its invite marked
-    (`com.miscord.friend_request`). Friends on Home opens Online, All,
-    Pending and Add friend; DMs' menus add, accept or remove
-  - Sliding sync doesn't bring room state of ours, so it's asked for
-    once and then followed (`room_state.rs`); activity server by server
-    reads the same way
-- [x] **Active now**: a panel on Home of what friends are playing and
-      listening to, from their activity (0.26), with the voice
-      channels they're in
-  - Beside Friends on wide screens, over who's online on narrow ones;
-    friends' profiles are asked again every minute while it shows
-- [x] **Join their game, listen along**: a button on someone's activity
-      where the game's rich presence offers joining (Discord RPC's join
-      secret) or the track can be opened in your own player
-  - The profile says only which game can be joined
-    (`com.miscord.join`); a friend asks in the DM and the host's
-    Miscord answers there with the secret, only to friends and only
-    while the game's on; ours starts the game (`discord-<app>://`) and
-    hands it over as Discord would. Needs Miscord answering games (games
-    shown, Discord closed) on both sides
-  - Tracks carry their page on a music site (`com.miscord.link`, from
-    MPRIS's `xesam:url`, music sites only) for Listen along; others get
-    Find it on Spotify or YouTube Music
-
-### App store cards
-
-Asked about on 2026-12-14, after the game stores.
-
-- [x] **Apps from the Microsoft Store**, on the game stores' card: apps
-      and desktop apps (XP…) through the API the Store's app and winget
-      ask, as an app's card, with `winget install` to copy
-- [x] **App stores' cards**: the App Store, Flathub, Snap Store, F-Droid
-      and IzzyOnDroid, Homebrew, the AUR, Open VSX and JetBrains
-      Marketplace: the app's icon, who makes it, its version, rating,
-      price and screenshots, where the store gives them; one switch,
-      "App stores", in Settings → Privacy. Installs, votes, licence and
-      the command to install it (flatpak, snap, brew, yay, codium) too
-  - [ ] Maybe: Google Play (no API, so its page, and kept up with)
-
-### Smaller ones
-
-- [x] **AVIF on iPhone and iPad** (asked for 2026-12-14, after 0.30's
-      iOS build had to leave rav1d out): the core decodes it, and HEIC,
-      through ImageIO there (iOS 16 on), so they're shown, sent with a
-      thumbnail and blurhash, and edited like any other picture
-- [x] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
-      sends, for networks that block Matrix. Settings → Proxy, and on the
-      sign-in screen before any account: off, Tor on this device (9050,
-      or Tor Browser's 9150) or a SOCKS5 or HTTP proxy with a login, tried
-      against the homeserver before it's saved, put in place as the app
-      starts. The SDK and every other client in the core go through it,
-      names resolved by the proxy; the app's own requests and the media
-      player through a local relay in the core that carries them on.
-      Calls can't (WebRTC), so they don't connect unless allowed, and the
-      sites' own players don't play in place while it's on
-- [x] **Delete your account** from Settings, through MAS's account page
-      where it allows that, said plainly first (what goes, what stays
-      on others' screens). Settings → Delete account says what goes and
-      what stays and asks for the username typed; a password account
-      confirms with its password (and can ask the homeserver to hide its
-      messages from those who hadn't seen them), an account on an
-      authentication service finishes on its deactivate page (its
-      account page if it doesn't list one), and Miscord signs out when
-      the service ends the session
-- [x] **Read on one device, gone from the others** (asked for
-      2026-12-14, 0.32): a phone's notifications for rooms read on the desktop
-      go too. The open app did this already; now the phone does it with
-      Miscord closed, when the homeserver's push says the unread count
-      changed (Synapse sends one on every read receipt) or the periodic
-      check comes round
-  - [ ] Seen on a real phone with UnifiedPush
-
-## From the feature audit (2026-12-13)
-
-What other apps have and Miscord had nowhere, nor on this list (each
-looked for in the code first), and what a chat app ahead of its time
-could do. All agreed as worth doing; releases not yet picked. The everyday basics, app lock and NSFW channels went to 0.29; the
-pictures to 0.30; friends, the proxy and deleting your account to 0.31.
-
-**Everyday basics**
-
-- [x] **Folders for DMs and rooms**, as server folders are and as
-      Telegram's: filters of your own (Work, Family, Bots) on Home
-      (`com.miscord.chat_folders` in account data: conversations put in
-      by hand, whole kinds (one-to-one, groups, rooms in no server), less
-      muted or read; chips with unread counts, the open one per device)
-- [x] **More than one window** on desktop: open a channel in a window of
-      its own, or two side by side, as Slack
-
-**Privacy and safety**
-
-- [x] **Lockdown during a raid**: one switch in server settings pausing
-      invites and joins (and knocking), and what newcomers can send,
-      until turned off or a chosen time (`com.miscord.lockdown`: the join
-      rule goes invite only and inviting to moderators, both put back
-      after; Miscord and AutoMod hold back recent joiners; one that runs
-      out is lifted by the first moderator's Miscord to see it)
-
-**Calls**
-
-- [x] **Background blur and virtual backgrounds** for cameras, done on
-      the device (a person-segmentation model), with a few pictures to
-      pick and your own
-- [x] **Move a call to another device**: answer on the phone what the
-      desktop's in, and the desktop leaves quietly, with nobody seeing
-      you drop and rejoin
-- [x] **Draw on a shared screen** (0.36): everyone in the call can point and
-      draw over it, gone after a few seconds
-
-**Bots and automation**
-
-- [x] **Buttons, menus and forms in bots' messages**, as Discord's
-      components: none in Matrix yet, so ours (`com.miscord.components`)
-      written up as an MSC, with text other clients show in their place
-- [x] **Workflows**, run by a service in the box: when someone joins,
-      send this; every Monday, post that; a form whose answers go to a
-      channel; set up from server settings, no code
-- [x] **Out of office**: status from your calendar ("In a meeting" until
-      it ends), and an automatic reply to DMs while away. The reply's an
-      `m.notice` marked `com.miscord.auto_reply`, once per DM each time
-      away (`com.miscord.out_of_office` in account data); the calendar's
-      private iCal link stays on the device, once a person
-
-**Ahead of its time**
-
-- [ ] **AI on the device, private by default and off until chosen**:
-      alt text written for pictures (you check it before sending),
-      search by meaning over the local index, notifications ranked by
-      what you open (with the cadence above), and the summaries,
-      translations and transcripts from section 7; on the device or
-      the box, never a third party's cloud
-- [x] **One inbox** (0.36): more bridges in the box (Signal, WhatsApp,
-      Telegram, Slack, as mautrix makes them), so Miscord is where all
-      of someone's chats are, as Beeper; the Discord bridge shows how
-- [x] **Carry on where you left off** (0.36): drafts (section 7), calls (above)
-      and where you were reading, from one device to the next
-- [ ] **Plugins, supported**: a sandboxed way to add to Miscord (WASM),
-      reviewed and listed in Settings, so nobody needs a modified client
-- [ ] **Offline and on the local network**: chat in the same house or at
-      a LAN party with no internet, synced to the server when it's back
-      (long term)
-
 ## 0. Foundation (done)
 
 - [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
@@ -1362,10 +234,41 @@ What's missing before Miscord can replace another client for everyday chat.
         without downloading them whole; video size and length from MP4 and
         QuickTime headers (portrait phone videos turned upright)
   - [x] The size and length of WebM and Matroska videos too
-  - [ ] Poster frames for videos (libmpv's Lua thread crashed decoding
+  - [x] Poster frames for videos, the first picture that isn't nearly black, from OpenH264 in the core (377a437) (libmpv's Lua thread crashed decoding
         without a video output)
   - [x] Optional image compression before sending (Settings → Uploads: at
         most 2048 pixels, metadata such as location left behind)
+  - [x] **Every format, recognised by its bytes**: AVIF (rav1d), JPEG XL
+        (jxl-oxide), TIFF, TGA, QOI, PNM, OpenEXR, HDR, DDS, ICO and BMP,
+        in messages, emoji, stickers, avatars, icons, pickers and keyboard
+        inserts; sent as they are, with a thumbnail and blurhash; what
+        Flutter can't draw turned into PNG by the core, kept in memory (0.30)
+  - [x] **HEIC through the system**: libheif on Linux when installed, WIC
+        on Windows with Microsoft's HEIF extension, ImageIO on iOS;
+        Android's Flutter decodes it already (0.30)
+    - [ ] Tried on a real Windows with the extension, and on an iPhone
+    - [ ] Later: a thumbnail for a HEIC sent from a phone, and moving AVIFs
+          that move
+  - [x] **AVIF on iPhone and iPad** (asked for 2026-12-14, after 0.30's
+        iOS build had to leave rav1d out): the core decodes it, and HEIC,
+        through ImageIO there (iOS 16 on), so they're shown, sent with a
+        thumbnail and blurhash, and edited like any other picture (0.31)
+  - [x] **Emoji and stickers in formats some apps don't show** can go up as
+        a lossless WebP copy instead, asked once for all of them (0.30)
+  - [x] **Crop, rotate and flip wherever a picture is picked**, fitted to
+        the shape it's shown in (round avatar, a banner's width, square
+        emoji), drag and pinch to place; done on the device, so the
+        original never leaves it; moving pictures go up as they are (0.30)
+  - [x] **Edit a picture before sending**, from the upload's card: the
+        same, and drawing on it, and blurring or blacking out a part (0.30)
+  - [x] **Toning**: lighten, darken, blur, vignette, saturation,
+        contrast, a tint in the theme's colour, and a dim that follows
+        light and dark mode; the original kept to tone again (0.30)
+  - [x] **Alt text on pictures you send**: a description from the "ALT"
+        button on a picture waiting to send, sent as MSC3552's alt text
+        (`org.matrix.msc1767.alt_text`; the spec has none of its own for
+        `m.image`, whose body is the caption); read by screen readers, shown
+        on hover and behind an "ALT" badge on the picture (0.29)
 - [x] **Media playback**: inline video and audio players (media_kit/libmpv),
       open files in the system app, save any attachment, animated GIFs,
       stickers, image viewer with save/open
@@ -1410,7 +313,7 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Bundle our own previews when sending, where previews are allowed
         (up to two seconds' wait for the homeserver; not on replies or in
         threads yet)
-- [ ] **Media that plays in place**, as Discord's embeds: a link's video,
+- [x] **Media that plays in place**, as Discord's embeds: a link's video,
       song or pictures play in the message rather than sending you to the
       site or its app. Asked of the site by the device (as code cards are),
       so behind a Settings → Privacy switch, per site; the official embed
@@ -1483,10 +386,9 @@ What's missing before Miscord can replace another client for everyday chat.
         show another's posts get the post's card: Nitter and xcancel,
         FxTwitter's and vxTwitter's fix-ups, Invidious and Piped, Redlib,
         ProxiTok, Bluesky's other apps
-  - [ ] Instagram: Meta's oEmbed needs an app token and review; until then
-        a card with the post's picture where the homeserver's preview has
-        it. Its fix-up sites (InstaFix) only answer Discord's bot, and
-        Miscord won't pretend to be Discord
+  - [x] **Instagram posts and reels**, from the page Instagram makes for
+        other sites to show a post on: who posted, the caption, pictures,
+        albums and reels playing in place, likes and comments (0.30)
   - [x] A post's text, author and counts in the card (Discord's tweet
         embeds); its pictures swiped through full size (arrows and the
         keyboard on desktop, with the count and alt text); its videos and
@@ -1494,6 +396,41 @@ What's missing before Miscord can replace another client for everyday chat.
         sound and controls from where it got to (Settings → Privacy → Play
         videos in posts by themselves, on by default; off, nothing is
         fetched until play is pressed)
+  - [x] **Pinterest, DeviantArt and pixiv** (pixiv's pictures through
+        pixiv.re, a third party, with its own switch), **Tumblr** posts,
+        **Medal** clips playing in place, **Twitch** clips and videos and
+        **Bandcamp** albums in their own players (0.30)
+  - [x] **Game stores**: Steam (its trailer, reviews and Deck rating, and
+        Workshop items), Epic, GOG, Xbox and the Microsoft Store,
+        PlayStation, Nintendo, Humble (and its bundles), itch.io and
+        GamersGate, each with the price where you are, a sale and when it
+        ends (0.30)
+    - [ ] Later: Fanatical and Green Man Gaming turn plain apps away; the
+          Ubisoft and EA stores have no sale's end to show
+  - [x] **Apps from the Microsoft Store**, on the game stores' card: apps
+        and desktop apps (XP…) through the API the Store's app and winget
+        ask, as an app's card, with `winget install` to copy (0.31)
+  - [x] **App stores' cards**: the App Store, Flathub, Snap Store, F-Droid
+        and IzzyOnDroid, Homebrew, the AUR, Open VSX and JetBrains
+        Marketplace: the app's icon, who makes it, its version, rating,
+        price and screenshots, where the store gives them; one switch,
+        "App stores", in Settings → Privacy. Installs, votes, licence and
+        the command to install it (flatpak, snap, brew, yay, codium) too (0.31)
+    - [ ] Maybe: Google Play (no API, so its page, and kept up with)
+  - [x] Cards for links to repositories and releases (GitHub, GitLab,
+        Codeberg), and release announcements that are just the link
+        (dc68d60) (0.35)
+  - [x] **Full screen for the sites' players, with a button of ours**
+        under each (beside "Open on …"), on phones too, where the site's
+        own may not show: the same view moved over everything, turned
+        sideways for a wide video, and back with the button, Back or
+        Escape. Videos and players on a phone fit its width, keeping
+        their shape, so their controls aren't squeezed (0.25)
+  - [x] **A switch per site** for media that plays in place: YouTube, Twitch clips,
+        Spotify, SoundCloud and Vimeo links play in the message through
+        each site's official embed, a Settings → Privacy switch per site
+        (the device asks the site). The players were already there (0.22 on);
+        0.42 adds the switch per site
 - [x] **Notifications** while Miscord is running: system notifications on
       desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
       on Android with separate channels for DMs, mentions, messages and
@@ -1525,7 +462,96 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Reply (typed in the notification) and Mark as read on Android,
         with the app open or closed (a closed app answers in the background)
   - [x] Inline replies in Linux notifications (KDE's `inline-reply`, 0.27)
-  - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
+  - [x] Move to flutter_local_notifications 23 (needs Android SDK 37)
+  - [x] **Fewer and better** (0.28): a busy channel shouldn't send twelve
+        in twenty seconds when opening it goes to where you left off
+        anyway. UnifiedPush only wakes the phone; what's shown is all ours,
+        so none of this needs the server
+    - [x] **Cadence**, a global default in Settings → Notifications and an
+          override per channel (and per server, between the two, as
+          notification levels already are), kept in the account so every
+          device does the same (`com.miscord.notify_cadence`; room account
+          data for a channel's): (0.28)
+      - **Every message**, as today
+      - **Once until I look**: the first message alerts; after that the
+        channel's notification updates silently (count, latest lines) until
+        it's opened, read anywhere or dismissed, then the next alerts again
+      - **Automatic** (the default): a quiet channel alerts for each message;
+        one that gets busy (several messages in a few minutes) goes to once
+        until I look, with at most one alert every couple of minutes even
+        when dismissed, and back as it calms down
+    - [x] Silent updates per platform: Android's `silent` and
+          `onlyAlertOnce`, iOS without banner or sound, Linux without sound at
+          low urgency, Windows silent audio (0.28)
+    - [x] Windows without the popup again: its text is bound, so a quiet
+          update changes the words of the notification showing (the toast's
+          data), which doesn't pop up; a new one only once it's gone (not yet
+          tried on a real Windows) (0.28)
+    - [x] Android's background check knows what's showing (its active
+          notifications), and remembers how busy a conversation's been, so a
+          quiet update there stays quiet too (0.28)
+    - [x] **Mentions still get through**: a new mention in a quieted channel
+          alerts once more; DMs follow their own cadence (every message by
+          default) (0.28)
+    - [x] **Already talking there**: replies in a channel you posted in the
+          last few minutes don't pop up (0.28)
+    - [x] **Phone quiet while at the computer**, if chosen: a push that
+          arrives while you were active elsewhere in the last N minutes
+          (chosen, or Always notify) is shown silently, from our own presence
+          (`currently_active`, `last_active_ago`); locking the screen is away
+          at once (0.27). Servers with presence off notify as today
+    - [x] Tapping a quieted notification opens the channel at the first
+          unread, not the newest (0.28)
+    - [x] **VIPs**: people and conversations that always notify, even muted,
+          in quiet hours, paused or on Do Not Disturb, every message. Each is
+          a push rule at the top of the account's (`event_property_is` on the
+          sender, `event_match` on the room), so the homeserver pushes them
+          to the phone and other apps follow; the list is kept in the account
+          (`com.miscord.vip`). From a profile, the member list, or a channel
+          or DM's menu; listed in Settings → Notifications. Android gives them
+          their own category, which can be let through Do Not Disturb; iOS
+          marks them time sensitive (0.28)
+    - [x] VIPs' calls ring through quiet hours, and their silent messages
+          still notify. Found on the way: a VIP's message never got past Do
+          Not Disturb or a pause (the core held it before the app's check),
+          and setting a VIP room's level to all messages took its VIP rule
+          away; both fixed, tried on Synapse (0.29)
+  - [x] **Notifications for reactions to your messages**, if you choose:
+        never, in direct messages, or everywhere, kept in the account
+        (`com.miscord.reaction_notifications`). Push rules can't tell whose
+        message a reaction is to (MSC3664 isn't in the spec), so Miscord
+        picks them out as they sync, while open or checking in the
+        background; UnifiedPush can't bring them (0.25)
+  - [x] **Hide message text in notifications**, if chosen (Settings →
+        Notifications, kept on the device): who and where with "New
+        message", or only "New message" from Miscord, without faces or
+        pictures; on Android, message notifications can be kept off the
+        lock screen altogether (Android has no "redacted only when locked"
+        for apps without a public version, which the plugin can't send;
+        iOS has its own Show Previews setting) (0.29)
+  - [x] **What notifies, picked on purpose** (with the user, 2026-12-18):
+        push rules Miscord sets on each account, so no box admin is needed,
+        and notifications made on the device as reaction ones are (0.42)
+    - [x] Polls starting (the box's `POLL_NOTIFICATIONS`, on by default)
+    - [x] Stickers notify as messages do, encrypted or not
+    - [x] Bot notices (feeds, webhooks, live alerts, followed
+          announcements) follow the channel's level instead of never
+    - [x] An edit that newly mentions you notifies
+    - [x] A poll ending, to those who voted in it
+    - [x] Someone joining your looking-for-group or checklist, to whoever
+          posted it
+    - Kept as they are: messages and what's sent as one (checklists, LFG,
+      forum posts), mentions and keywords always, calls ring, reminders,
+      followed threads; edits, reactions (opt-in), joins and renames don't
+  - [x] **Read on one device, gone from the others** (asked for
+        2026-12-14, 0.32): a phone's notifications for rooms read on the desktop
+        go too. The open app did this already; now the phone does it with
+        Miscord closed, when the homeserver's push says the unread count
+        changed (Synapse sends one on every read receipt) or the periodic
+        check comes round (0.31)
+    - [ ] Seen on a real phone with UnifiedPush
+  - [x] **Mark as unread** from a channel's or DM's menu (MSC2867's flag,
+        which Miscord already reads from Element and clears) (0.29)
 - [x] **Invites**: listed under Home with accept / decline, opened as a
       preview (who invited you, topic); accepting a server joins its
       suggested channels, accepting a DM files it under DMs; decline and
@@ -1549,6 +575,11 @@ What's missing before Miscord can replace another client for everyday chat.
         link; servers anyone can ask to join (knock), with requests counted
         on the server header for those who can invite, let in or turned
         away, and the answering invite accepted for the asker
+  - [x] **Folders for DMs and rooms**, as server folders are and as
+        Telegram's: filters of your own (Work, Family, Bots) on Home
+        (`com.miscord.chat_folders` in account data: conversations put in
+        by hand, whole kinds (one-to-one, groups, rooms in no server), less
+        muted or read; chips with unread counts, the open one per device)
 - [x] **Message formatting**: Markdown in the message box (bold, italics,
       strikethrough, code, quotes, lists, tables, `[text](link)`), sent as
       HTML and drawn as it was sent
@@ -1570,6 +601,12 @@ What's missing before Miscord can replace another client for everyday chat.
         (`m.emote`, "* Sam waves", and edits as one), `/shrug`,
         `/tableflip`, `/unflip`, `/spoiler`; `//` for a leading slash.
         Typing `/` lists them
+  - [x] **Edit history**: "(edited)" opens the message's earlier versions,
+        oldest first, for everyone who could see it (0.29)
+  - [x] **Math**: formulas Element sends (`data-mx-maths`) drawn as math
+        (flutter_math_fork; TeX it can't read shows as code), and `$…$` /
+        `$$…$$` in the message box sending them, prices ("$5/$6") left as
+        text; edits give the formula back as typed (0.29)
 - [x] **The message box on phones**: round buttons beside it (files, and
       Send), the text the box's whole width, its last line moving the emoji
       button a line down only when it would run under it; emoji, GIFs and
@@ -1625,6 +662,33 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] And the other way, Element's "Link new device": Settings → Sessions
         shows a code the new device scans, the account page approves it, and
         this device hands over its keys. Not yet tried against a server either
+  - [x] **Expired sign-ins on our own requests**: chat bridges, the devices
+        list, scheduled messages and media renew the token and try again,
+        as calls' delayed events now do (0.45)
+- [x] **Nothing lost on leaving a screen** (0.28), and one of a thing
+      rather than two (0.35): what a screen held is kept when it's left,
+      and what's already going is brought back rather than started again
+  - [x] About's update check and download, kept while About's closed (0.28)
+  - [x] Account export kept to save when Settings was left; import and
+        moving to another account ask before stopping on Back (0.28)
+  - [x] Message drafts per channel, DM and thread (text after a restart too) (0.28)
+  - [x] Unsaved settings ask before they're thrown away (0.28)
+  - [x] Files still sending finish after the room's left; upgrades, new
+        servers and Discord's bring-over can't be lost or started twice (0.28)
+  - [x] Collapsed categories, Discover, GIF categories, packs and sessions
+        come back as they were (0.28)
+  - [x] The timeline's scroll position per room, and search's scope and
+        results while its panel's closed (moved from 0.28). The scroll
+        position turned out to be there already (cce919f, kept across
+        restarts too); search now keeps the last five searches, by server
+        or room and account, their scope, results and paging, shown as
+        they were for five minutes and searched again after (0.29)
+  - [x] Every count and badge (Catch up, Welcome back, the rail, Mentions,
+        the app's icon) changes as soon as something's read, here or on
+        another device, checked by tests (d45bfcd) (0.35)
+  - [x] The rest of "one of a thing, not two": everywhere something is
+        started, the one already going brought back instead (09b48be;
+        joining a call we're in on another device goes with moving calls) (0.35)
 
 ## 2. Discord feel
 
@@ -1652,6 +716,23 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         account data: theme, accent, shapes, chat font, saturation and
         reduce motion follow the account; text size, density and spacing
         stay with each device, which suit its screen
+  - [x] **The message header, your way**: Settings → Appearance → Chat →
+        Message header lays out the line above each message with a live
+        preview, each piece on or off and dragged into order: name,
+        pronouns, server tag, role badge, the time (12 or 24 hours,
+        seconds, relative, or with the date), their status when they wrote
+        it, your tags on them. Compact mode has its own. Beside it, other
+        people's flair (name colours, decorations, nameplates, server tags,
+        profile effects) can each be turned off (0.25)
+  - [x] **Their local time when they wrote it** ("9:40 PM their time"),
+        where they show their local time on their profile (`m.tz`), sent
+        with the message (`com.miscord.local_time`: the zone and its offset
+        then) for readers who want it in the header, as one more piece of
+        it, off to begin with and left out when it matched the reader's (0.25)
+  - [x] **Channel backgrounds**: set by admins for everyone (a state event
+        in the channel, with its toning), or by you on any channel or DM
+        (account data, over the server's); Settings → Appearance turns all
+        off, or only the servers'; text stays readable in either theme (0.30)
 - [x] **Profile cards**: click a name, avatar or member for a popover (a
       sheet on phones) with banner, accent-tinted card, pronouns, status,
       about me, role, local time and a "Message" button. Extended profile
@@ -1671,6 +752,18 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] "Member since" for the server: a membership event's time is its
         latest change (a nickname, say), not the join, so the chain of
         changes (`replaces_state`) is followed back to the join
+  - [x] **Private tags on people**, as Lemmy's: labels only you see
+        ("Argumentative", "Knows Rust") beside their name in messages, the
+        member list and their card, added from the card or a message's
+        menu. Everywhere, or in one server only. In account data
+        (`com.miscord.user_tags`), so every device has them; encrypted with
+        a key from secret storage, as the homeserver's admin can read
+        account data otherwise. Styled apart from the label a member puts
+        on themselves (section 7's "A label of your own in a server") (0.25)
+  - [x] **People's profiles kept on disk**: their flair, pronouns, name
+        colour and server tag show at once after a restart, refreshed in
+        the background and as their profile changes, rather than asked
+        for again each time Miscord starts (0.25)
 - [x] **Mentions inbox** per server and globally (Armada's Mentions view):
       a Mentions shortcut with the unread count, mentions grouped by channel,
       unread ones marked, "unread only", dismiss one or clear all; the
@@ -1736,6 +829,178 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] Clear the custom status after a chosen time, as Discord does
         (`com.miscord.expires_ts` beside MSC4426's fields; hidden once past,
         and deleted from the profile by our own client)
+  - [x] **Status on your messages**, as it was when you sent them: your
+        emoji and text in `com.miscord.status` in the message's content
+        (inside the encryption in encrypted rooms; other apps ignore it),
+        kept as it was through edits. Shown after the time, muted, cut short
+        with "…", in full on hover. *Put my status on my messages* in
+        Settings, off until you turn it on: a status changes, a message
+        keeps it (0.25)
+  - [x] **Set a custom status** from the user panel's menu, and by clicking
+        the status under your name: emoji, text and "Clear after" in a
+        small box, rather than down in Edit profile (0.25)
+  - [x] **Online stays online**: our presence said again every 15–20
+        seconds, as sliding sync doesn't count as being there (1987a15) (0.43)
+  - [x] **"Your server doesn't share status"** in the status menu, where
+        the account's server has presence off (0.43)
+  - [x] **Out of office**: status from your calendar ("In a meeting" until
+        it ends), and an automatic reply to DMs while away. The reply's an
+        `m.notice` marked `com.miscord.auto_reply`, once per DM each time
+        away (`com.miscord.out_of_office` in account data); the calendar's
+        private iCal link stays on the device (0.36)
+- [x] **What you're playing** (0.26), as Discord's automatic activity,
+      careful about which device is talking: the music on one computer
+      mustn't be overwritten by the one where nothing's on, nor by a phone
+      with a song paused
+  - [x] **Each device says only what it sees**, in account data of its own
+        (`com.miscord.activity.<device>`): what's on, playing or paused,
+        since when, and until when it counts (renewed while it lasts, so a
+        laptop put to sleep drops out by itself). No device writes over
+        another's (0.26)
+  - [x] **One answer from all of them**, the same on every device: playing
+        beats paused (paused isn't shown), a game beats music (music on a
+        second line, "Playing HOG · Listening to …"), and the newest wins
+        between two. Only the device whose activity wins publishes it, as
+        MSC4544 rich presence, so Element and others show it too. A status
+        set by hand stays first; activity sits beside it (0.26)
+  - [x] **Music**: MPRIS on Linux (Spotify, Elisa, mpv, browsers), the
+        system's media controls on Windows (SMTC: each session's app named
+        from its id, Firefox from the hash it goes by; built, not yet tried
+        on a real Windows). Browsers' players only if you allow them (0.26)
+    - [ ] Tried on a real Windows
+    - [x] Players MPRIS tools miss: one with the MPRIS object under a name
+          of its own (Amarok 3.3.3 here keeps `/org/mpris/MediaPlayer2` on
+          `org.kde.amarok`, not `org.mpris.MediaPlayer2.amarok`), found by
+          looking at each program as it joins the session bus, once
+    - [ ] Later, maybe (put off 2026-12-12): players with none, from
+          PipeWire's streams (which program is playing sound, and whether
+          it's paused), "Listening in …" without the song
+    - [ ] Where someone asks: MPD's protocol (ncmpcpp and the like),
+          `cmus-remote`, mpv's IPC socket without mpv-mpris
+  - [x] **Games**: Steam's running game (`RunningAppID`, in its registry on
+        Linux and Windows), named and pictured from Steam's store; Lutris
+        and Heroic; games you add yourself; and the Discord-RPC-compatible
+        listener (section "After that", as arRPC does) for games that only
+        talk to Discord. Not Discord's own list of games. Steam on Linux
+        done: any process Steam started carries `SteamAppId`, named from the
+        library's manifest (Steam's own tools passed over); Lutris
+        (`GAME_NAME` beside `LUTRIS_GAME_UUID`) and Heroic (`HEROIC_APP_NAME`,
+        titled from its store caches) done too; Steam on Windows from
+        `RunningAppID` (seen from when it's first noticed, as the registry
+        doesn't say when it started; not yet tried on a real Windows);
+        games you add yourself done: Settings → Activity → Add a game, a
+        program picked from what's running (or typed) and named, known by
+        its file's name without `.exe` on either system (a Windows game
+        under Wine by the program Wine runs), kept in the account so every
+        computer knows it; the listener done: Discord's socket
+        (`discord-ipc-N` in the runtime directory) or named pipe on
+        Windows, taken only while games are shared and no Discord (or
+        Vesktop and the like) is open, given back within 15 seconds of one
+        starting; what a game says (details, state, its times, a picture on
+        the web) is shown under the name its launcher or your list gives
+        the process that said it, else its own, else its program's; nothing
+        asked of Discord. Music players that say "Listening" are left to
+        MPRIS and the media controls. If chosen (Settings → Activity → Hear
+        games while Discord is open too), the socket is kept while Discord
+        is open and each game is passed on to Discord's (beside ours, or in
+        its Flatpak or Snap folder) byte for byte, heard on the way; it
+        needs Miscord to start first, as Discord takes the next socket (0.26)
+  - [x] **Pictures**: a track's cover (MPRIS's `artUrl`, a file or the
+        web; the media controls' thumbnail on Windows) and a game's art
+        (Steam's copy of its store art, Lutris's cover or icon, Heroic's
+        store art), made small (320 px, nothing kept but the pixels),
+        uploaded once and kept beside where it came from, so an album's
+        songs share one upload; trusted for a month, then sent again (0.26)
+  - [x] **Yours to limit**: off until turned on, music and games each on
+        their own, a list of games and players never shown. Presence is the
+        same everywhere in Matrix, so it can't differ from server to server (0.26)
+  - [x] **What they were playing on their messages**, beside their status,
+        and in the header's layout (0.25): if chosen (Settings → Activity →
+        On your messages too, off to begin with), each message carries the
+        game and track by name as all our devices' answer had them
+        (`com.miscord.playing`, inside the encryption; no pictures or
+        times), kept as first sent; "What they were playing then" is a
+        piece of the header, on in cozy and off in compact
+  - [x] **Scrobbling** to ListenBrainz and Last.fm (Settings → Activity →
+        Scrobbling): each device scrobbles what it plays itself, so nothing
+        counts twice, and a player that scrobbles on its own (Amarok,
+        Spotify) can be left to it by name; Last.fm's rule (over 30 seconds,
+        half played or four minutes); "now playing" when a track starts,
+        listens kept on disk until taken. ListenBrainz with its token, or a
+        server speaking its API (Maloja, Koito), checked before it's kept.
+        Last.fm (or Libre.fm and the like) with an API key and secret of the
+        user's own, as every app needs one, approved in the browser. All of
+        it sealed in the account with the private tags' key, so every
+        device of ours has it and the homeserver can't read it (0.26)
+  - [x] **What your scrobbler says**, if chosen: while nothing plays on a
+        device, what ListenBrainz's playing-now or Last.fm's recent tracks
+        say is shared as what we're playing (with Last.fm's picture), so a
+        phone's scrobbler (Pano Scrobbler and the like) shows; what Miscord
+        itself told the service, or another of our devices plays, isn't
+        heard back (0.26)
+  - [ ] Later, maybe (put off 2026-12-12): phones, what you set by hand.
+        Other apps' music on Android needs
+        notification access, a big ask; not unless someone wants it (a
+        scrobbler on the phone, heard as above, does it instead). iOS
+        doesn't let apps see it at all (0.26)
+- [x] **Activity, server by server** (0.31): shown only where you choose.
+      Until then it went out only as MSC4544 rich presence, a profile
+      field, so everyone who could look up your profile saw it
+  - [x] **Where it's shown**, in Settings → Activity (everywhere, or
+        servers you choose: each server on or off, and whether servers
+        joined later are) and in each server's menu (Privacy, as on
+        Discord). Games and music each on their own, as before (0.31)
+  - [x] **Per server**, a state event of each member's own in the server's
+        space room (`com.miscord.activity`, the state key their user ID,
+        read only when they sent it themselves), written by the device
+        that publishes, when what's shown changes and every ten minutes
+        while it lasts (it counts for fifteen, so a computer put to sleep
+        drops out), and emptied when it ends or that server's turned off.
+        Members may set it in servers made in Miscord from now on; in
+        others an admin turns it on in server settings. Seen in Miscord
+        only, which is fine (agreed 2026-12-13) (0.31)
+  - [x] **Your profile too** (the MSC4544 field, as before, which Element
+        and others show), on unless turned off; it's what DMs show. While
+        server by server is in use, the profile says so
+        (`com.miscord.activity_where`), and Miscord then shows in each
+        server only what its own event says; Settings says other apps see
+        only the profile (0.31)
+  - [x] What you were playing on your messages follows the same choice:
+        left off messages in servers it isn't shown in, and in DMs while
+        the profile's off (0.31)
+  - [x] Scrobbling to ListenBrainz and Last.fm isn't shown in any server
+        and stays as it is; what your scrobbler says, shared as playing,
+        follows the choice above (0.31)
+- [x] **Friends**, as Discord's: friend requests (a DM invite marked as
+      one), a friends list in account data, online friends first on
+      Home; Matrix has no friends of its own, so it's ours
+      (`com.miscord.friends`) (0.31)
+  - Each side says yes or no in their one-to-one DM
+    (`com.miscord.friend`, the state key their user ID); both yes are
+    friends, a later no from either ends it for both. A request to
+    someone without a DM starts one, its invite marked
+    (`com.miscord.friend_request`). Friends on Home opens Online, All,
+    Pending and Add friend; DMs' menus add, accept or remove
+  - Sliding sync doesn't bring room state of ours, so it's asked for
+    once and then followed (`room_state.rs`); activity server by server
+    reads the same way
+- [x] **Active now**: a panel on Home of what friends are playing and
+      listening to, from their activity (0.26), with the voice
+      channels they're in
+  - Beside Friends on wide screens, over who's online on narrow ones;
+    friends' profiles are asked again every minute while it shows
+- [x] **Join their game, listen along**: a button on someone's activity
+      where the game's rich presence offers joining (Discord RPC's join
+      secret) or the track can be opened in your own player (0.31)
+  - The profile says only which game can be joined
+    (`com.miscord.join`); a friend asks in the DM and the host's
+    Miscord answers there with the secret, only to friends and only
+    while the game's on; ours starts the game (`discord-<app>://`) and
+    hands it over as Discord would. Needs Miscord answering games (games
+    shown, Discord closed) on both sides
+  - Tracks carry their page on a music site (`com.miscord.link`, from
+    MPRIS's `xesam:url`, music sites only) for Listen along; others get
+    Find it on Spotify or YouTube Music
 - [x] **Custom emoji and stickers** from image packs, in both the spec's
       `m.room.image_pack` and MSC2545's `im.ponies.*` (what Cinny, FluffyChat
       and Nheko packs use): a channel gets your personal pack, packs you
@@ -1849,7 +1114,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         kept in room state so everyone sees the same board
   - [ ] Add any widget to a channel as a tab beside chat and pins, with a
         permission prompt for what it may see and send
-  - [ ] "Playing …" rich presence beside your status, set by hand or by a
+  - [x] "Playing …" rich presence beside your status, set by hand or by a
         game/launcher integration (a profile field, like status): in 0.26
   - [x] Scheduled events for a server (Discord's Events), as MSC4569
         JSCalendar state in the space: an Events row and page (cards with a
@@ -1874,18 +1139,18 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           time, for the calendar too, and `.ics` files carry the rule
     - [x] Skipping one time of a repeating event (`recurrenceOverrides`,
           `excluded`)
-    - [ ] Moving one time of a repeating event, and answering for one
-          time only
+    - [x] Moving one time of a repeating event, and answering for one
+          time only (0.44)
     - [x] A calendar feed to subscribe to from the box (`CALENDAR=true`,
           `box/calendar/`): a private link per person and server that
           Google Calendar, Apple Calendar, Outlook and Thunderbird follow,
           repeats, skipped times and cancellations included; ends when they
           leave the server, and can be renewed or stopped
-    - [ ] One feed of every server's events you're in, or only those
+    - [x] One feed of every server's events you're in, or only those
           you're going to
     - [x] Adding an event to the device's calendar (an `.ics` file its
           calendar app opens)
-    - [ ] A cover image
+    - [x] A cover image (0.44)
     - [x] Reminders that reach a closed phone: on Android those of the
           coming week are scheduled with the system (inexact, while idle;
           kept across restarts), less any due in Do Not Disturb, a pause
@@ -1894,7 +1159,19 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           called off since): the periodic checks could schedule again
   - [x] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332, 0.43)
+  - [x] **A bot command's arguments as chips**, each in its own labelled box:
+        picking a bot's command from `/` opens a box per argument above the
+        message box (a number box, yes or no, a menu of choices, its
+        default), sent whole, spaces and all, with the arguments typed out (0.44)
+    - [ ] Later: MSC4391's command descriptions
+          (`org.matrix.msc4391.command_description`) offered by `/` too, as
+          MSC4604's buttons use its commands
   - [x] Bots' replies with buttons (MSC4139 in 0.35, MSC4604 in 0.44)
+  - [x] Workflows, run by a service in the box and set up from server
+        settings with no code: when someone joins, send this; every Monday,
+        post that; a form whose answers go to a channel
+        (box/workflows; forms are bot prompts, so they need a channel that
+        isn't encrypted for the bot to read the answers) (0.35)
   - [ ] Custom actions, to be designed. Client side: your own `/`
         commands and quick actions (a message template, a snippet, a
         status change, opening a link with the message filled in),
@@ -1905,7 +1182,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         or ask a bot (MSC4332's commands), with a permission saying
         who may use them
 
-- [ ] **Extras, free for everyone.** What Discord sells as Nitro and Armada
+- [~] **Extras, free for everyone.** What Discord sells as Nitro and Armada
       hands out as Ultra (behind a joke $0 checkout), Miscord just has: no
       tiers, no upsell, nothing to unlock. Flair goes in a proposal's field
       where there is one, so other clients can show it too, and in
@@ -1995,6 +1272,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [ ] Recorded clips in place of the synthesized ones, which sound a
           little robotic: CC0 recordings (Kenney's packs, Freesound's CC0
           uploads) fetched by hand, since kenney.nl turns scripts away
+    - [x] The entrance sound played when joining muted or deafened too, as
+          Discord's is: on the soundboard's own track, so the microphone stays
+          shut; with someone on Element Call in the call (where clips go out
+          in the voice) it isn't, rather than opening the microphone for it (0.38)
   - [ ] Upload size, message length and stream quality are the
         homeserver's limits, shown as such, never a paywall
 
@@ -2098,6 +1379,13 @@ gets as close as it can and says what's different.
         anyone can join stays listed to join again and goes at once;
         a private one, or a room that would vanish, asks first; its call
         is left too
+  - [x] **NSFW channels**: marked by the server's admins, behind a "you're
+        18 or over" the first time, media blurred until tapped; and a
+        setting to blur pictures in DMs from people you share no server
+        with, as Discord's sensitive media filter. The mark is
+        `com.miscord.nsfw` on the channel's `m.space.child` link (the spec
+        has none), so it's known before joining; "18 or over" is kept per
+        account on the device (0.29)
 - [x] **Roles and permissions**
   - [x] Create, rename, colour, reorder (drag) and delete roles from server
         settings; @everyone's permissions; give and take roles. Roles live
@@ -2125,6 +1413,8 @@ gets as close as it can and says what's different.
         Miscord sees the server's power levels change (in any client), new
         admins are added with the power to hand roles out, and former ones
         who don't hold the role are taken out
+  - [x] **Linked roles**: a server gives a role to whoever has a ✓
+        Connection of a kind (a Twitch that links back → Streamer) (0.42)
 - [x] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
   - [x] Kick and ban from the member list (right-click or long press), with
@@ -2169,6 +1459,12 @@ gets as close as it can and says what's different.
         settings across the server and its channels, with who and why,
         newest first and filtered by kind. The Activity feed's own notices
         now say who kicked or banned whom, and why
+  - [x] **Lockdown during a raid**: one switch in server settings pausing
+        invites and joins (and knocking), and what newcomers can send,
+        until turned off or a chosen time (`com.miscord.lockdown`: the join
+        rule goes invite only and inviting to moderators, both put back
+        after; Miscord and AutoMod hold back recent joiners; one that runs
+        out is lifted by the first moderator's Miscord to see it)
 - [x] **Discover**: the rail's compass browses public servers (spaces)
       in our homeserver's directory, or another's; search, join, or ask to
       join servers that take knocks. "Show in Discover" in server settings
@@ -2238,6 +1534,33 @@ Element Call's in the same rooms, encryption included.
         sight
   - [x] A new key when someone leaves, as Element Call makes one, so they
         can't follow the call after
+  - [x] Calls between homeservers: everyone joins the LiveKit of whoever's
+        been in the call longest (MSC4143's oldest membership), where each
+        went to their own homeserver's and heard nothing (0.34)
+  - [x] A call keeps going through a dropped connection: when LiveKit gives
+        up, Miscord joins again by itself for up to five minutes, showing
+        Reconnecting…, unless you were taken out or the call was closed; the
+        camera and screen you were sharing go back in with you (0.34)
+  - [x] Starting Miscord within five minutes of being in a call (a restart,
+        an update, a crash) joins it again once someone's there, unless
+        you're in it on another device now (0.34)
+  - [x] The call's connection, and its quality, are logged (0.34)
+  - [x] Joining a voice channel is a click on its Join button, or on
+        opening it, as a setting in Voice & Video (0.34)
+  - [x] A call's members come back after their delayed leave went out, and
+        the leave's restart renews an expired sign-in (f107d51, 04226a1) (0.45)
+  - [x] Audio devices stay picked: a microphone or speakers that aren't
+        there when a call starts (unplugged, or renamed as a headset
+        switches between music and calls) give way to the same device
+        under its new name, or the default for now, on Linux as on Windows (0.36)
+  - [x] A call on Android shows as the phone's own: the call chip and its
+        timer, on the lock screen and a watch, with Mute, Disconnect, and
+        the speaker (or Deafen, with a headset in); the speaker off plays
+        from the earpiece, the screen dark against the ear (0.36)
+  - [x] Move a call to another device: answer on the phone what the desktop
+        is in, and the desktop leaves quietly, nobody seeing you drop (0.35)
+  - [x] A green speaker on a server in the list while someone's in its
+        calls (a tester's ask) (1468b33) (0.40)
 - [x] **The call on screen**: in its channel, a tile for everyone in it
       (their camera, or their avatar ringed while they speak, a mark when
       muted), screens as tiles of their own, one tapped to fill the space,
@@ -2280,8 +1603,8 @@ Element Call's in the same rooms, encryption included.
         bar, ourselves mirrored among the tiles, and Test Video in
         Voice & Video
     - [x] Filmed on a real camera, Linux and Android (2026-12-02)
-    - [ ] Android: the camera through the background (a camera-type
-          foreground service); for now it stops there and comes back
+    - [x] Android's camera kept going in the background (a camera-type
+          foreground service), as the microphone is (0.35)
   - [x] Screen sharing, as Discord's Share Your Screen, up to 1080p at
         30 fps: on Linux WebRTC's own capturer (on Wayland the desktop's
         portal picks a screen or window and PipeWire hands it over; on
@@ -2307,6 +1630,14 @@ Element Call's in the same rooms, encryption included.
           Stream volume from the screen's tile (right-click or long-press)
           and in the person's volume menu while they share, remembered
           per person; the sound plays only while their screen is shown
+  - [x] Background blur and virtual backgrounds, done on the device (a
+        person-segmentation model), with a few pictures and your own (0.35)
+  - [x] **Draw on a shared screen**: everyone in the call can point and
+        draw over it, gone after a few seconds; and a board to draw on with
+        no screen shared, its background blank or a picture someone sets
+        (drawing together, not games). LiveKit data messages on
+        `com.miscord.ink` and the picture as a byte stream, encrypted with
+        the call's keys; a board's owner shows latecomers what's on it (0.36)
 - [x] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
       notifications), call buttons in the DM header
   - [x] Ringing: MSC4075 out and in, an incoming-call card over every
@@ -2331,8 +1662,9 @@ Element Call's in the same rooms, encryption included.
     - [x] A ring that arrives before its key is decrypted once the key comes,
           rather than lost; a new call rings even right after the last one
           was declined
-  - [ ] Video calls
-- [ ] **Game-night quality**, for servers that have the bandwidth (today
+  - [x] DM calls that start with the camera on, ringing as video calls,
+        with the camera's preview before answering (0.35)
+- [x] **Game-night quality**, for servers that have the bandwidth (today
       the microphone is mono at Opus's speech default with silence
       suppression, a screen 1080p30 at 3 Mbps, all fixed in code)
   - [x] Quality per voice channel, as Discord's bitrate: voice quality and
@@ -2349,11 +1681,17 @@ Element Call's in the same rooms, encryption included.
   - [x] A Go Live picker on the screen button: 720p30, 1080p60, 1440p60 or
         the source, the bitrate scaled to match (up to what the channel
         allows, 10–15 Mbps on a home server)
-  - [ ] VP9 / AV1 with scalable layers for screens (much sharper at the
-        same bitrate, and one stream serves every viewer's connection);
-        hardware H.264 where the graphics card has it
-  - [ ] Cameras sent at several sizes at once (simulcast) and asked for
-        at the size shown, so a small tile downloads a small picture
+  - [x] **VP9 for shared screens, in layers** (scalable video coding):
+        sharper than VP8 at the same bitrate, three frame rates in one
+        stream (L1T3), so a slow connection gets fewer frames, not a blur.
+        Not three sizes, which libvpx makes of a screen only in a mode
+        WebRTC doesn't use; and not yet hardware H.264, as LiveKit's VA-API
+        encoder aborts the app on AMD's radeonsi driver (seen 2026-12-17),
+        and NVENC needs CUDA's headers where the app is built (0.38)
+  - [x] **Cameras at several sizes at once** (simulcast), each tile asking
+        for the size it's shown at: a small tile gets about 180 lines, a
+        middling one 360, a big one the camera's own, the tallest showing
+        deciding where one's on show twice (0.38)
   - [x] Shorter playback buffering on streams (1cc7a5a), so watching someone play
         feels live
 - [ ] **Going live**, with LiveKit's ingress and egress services on the
@@ -2366,19 +1704,27 @@ Element Call's in the same rooms, encryption included.
         game nights, tournaments and community events
   - [ ] Recording a session to a file on the server, said plainly to
         everyone in the call while it records
-  - [ ] Clips: save the last 30 seconds of a stream, posted to the
-        channel's chat, as Discord's clips
-  - [ ] Stage channels: speakers and an audience, hands raised to speak,
-        for events and announcements
-  - [x] Watch together (see Watching together): a video played in sync for everyone in the call,
-        play, pause and seeking shared over the call's data channel, each
-        viewer streaming it themselves (so it's never re-encoded or sent
-        through someone's upload)
-    - [ ] Jellyfin first: sign in to a Jellyfin server in Settings, pick
-          from its library in the call (posters, seasons, resume points),
-          subtitles and audio tracks each viewer's own; viewers without
-          an account on it get a link the host's server allows for the
-          session. Jellyfin's own SyncPlay to look at for doing the same
+  - [x] **Clips**: the last 30 seconds of a stream someone's watching, kept
+        on their own device and posted to the channel's chat (H.264 through
+        OpenH264 and Opus in an MP4 of our own making; off until turned on,
+        as it costs processor time) (0.45)
+  - [x] **Stage channels**: speakers and an
+        audience, hands raised to speak, moderators bringing people up and
+        sending them back (0.45)
+  - [x] **Watch together**: a video played in step for everyone in the
+        call, play, pause, skipping and stopping anyone's and everyone's,
+        shared over the call's data channel (encrypted with it), each viewer
+        streaming it themselves (never re-encoded, nor sent through
+        someone's upload): a link to a video file, a PeerTube video (its
+        best file up to 1080p, or its HLS), or a video in a chat, put on
+        from its own buttons. Whoever changed it last says where it's got
+        to every five seconds; those who drift more than 1.5 s are moved
+        back. (Streaming in from OBS, first planned here,
+        was done already, 43e8e45.) (0.38)
+    - [x] **Watch together from Jellyfin**: links, PeerTube and
+          videos in a chat were done already; signing in to a Jellyfin server,
+          picking from its library in the call, subtitles and audio tracks
+          each viewer's own (0.45)
     - [x] Other open sources: PeerTube, a plain video link, a file
           uploaded to the room
     - [ ] Plex, if someone asks for it
@@ -2388,7 +1734,10 @@ Element Call's in the same rooms, encryption included.
   - [ ] An overlay over full-screen games: a small always-on-top strip of
         who's speaking, from the pop-out window
   - [ ] Positional voice for games that support it, as Mumble's
-  - [ ] Push-to-talk from any app on Windows (a global hotkey)
+  - [x] **Push to talk from any app on Windows**: the key picked in
+        Settings heard whichever app's focused, as Discord's is, through a
+        low-level keyboard hook that never keeps the key from that app.
+        Keyboard keys only, not a mouse's side buttons yet (0.38)
 
 ## 5. Accounts and security
 
@@ -2404,12 +1753,23 @@ Element Call's in the same rooms, encryption included.
         in-chat key verification": who asked whom, Verify to pick it up
         while it's going (or anew after), or that they're verified
   - [ ] QR codes
+  - [x] Verifying is one request at a time with someone; Message and Add
+        friend take up the DM already there; someone asking to join a server
+        can't be missed; marking read reaches rooms not opened since starting (0.34)
+  - [x] The homeserver's own bots aren't flagged as from an unverified device (0.34)
 - [x] Set up recovery for accounts that don't have it (the banner and
       Settings → Secure backup), with an optional passphrase; a new
       recovery key when the old is lost
   - [x] Reset identity, for when every session and the key are lost
         ("Lost your recovery key and every other session?" under Verify:
         the password or the account page's approval, then a new key)
+  - [x] **Secure backup always within reach** (9541cb4): Settings → Account security
+        shows it while Miscord's still finding out whether there's a
+        backup (or offline), rather than hiding it, so making a new
+        recovery key is never out of sight (0.37)
+  - [x] The recovery key's offered by itself after signing up (or in to an
+        account without one), to copy or save as a file, and its dialog
+        only closes once it's been kept somewhere (0.36)
 - [x] Sessions in Settings: this one and the others with name, last seen,
       IP and verified / not verified / no encryption, inactive after 90
       days; rename, sign out (password when the server asks, the account
@@ -2472,6 +1832,8 @@ Element Call's in the same rooms, encryption included.
         routing in the app's tests
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy
+  - [x] Search in Settings: pages and the settings on them by name, a
+        found one scrolled to and pointed out (0.36)
 - [x] Taking your data to another account (Settings → Account & security →
       Your data), on any homeserver; the IDs don't move, the data does
   - [x] Download it: one file locked with a passphrase, with the profile
@@ -2511,6 +1873,86 @@ Element Call's in the same rooms, encryption included.
   - [x] A merged view of your own accounts, off by default (Settings →
         Accounts): every signed-in account's DMs in one list by time, each
         marked with its account, opening one switches to it
+- [x] **History for newcomers, asked for and sent on its own** (0.28; all
+      of it in 0.30): joining a channel through its server left what was
+      said before locked, as the SDK takes history passed on with an
+      invite (MSC4268) only from whoever invited you to that room. Miscord
+      asks the members who were there, and their Miscord answers, without
+      anyone doing anything
+  - [x] **Asking**: on joining a channel, or opening one with messages
+        locked like this, Miscord asks for their keys in an encrypted
+        to-device message (`com.miscord.history_request`: the room, and
+        which sessions are missing) to the members most likely to have
+        them: who sent the locked messages, then the server's admins.
+        If nobody answers, it asks again for what is still locked, ten
+        minutes on, as the channel is looked at again (0.28)
+  - [x] **Answering**, by itself: a member's Miscord checks that whoever
+        asks is in the channel now, that the channel lets newcomers see
+        history (`shared` or `world_readable`), and that the asking device
+        is signed by its owner. It then sends what it holds for that room
+        and nothing else: only keys marked as shared history (MSC3061),
+        in an encrypted file, with the file's key in an encrypted
+        to-device message (`com.miscord.history_keys`). A short random
+        wait, and a "got it" from whoever asked, so the whole channel
+        doesn't answer at once (0.28)
+  - [x] **Receiving**: keys are taken only for the channel asked about,
+        only from a member of it whose identity checks out, and the locked
+        messages open where they are. Like Element's shared history,
+        they're marked as passed on ("can't confirm who sent this") (0.28)
+  - [x] **Settings → Privacy**: send history to newcomers automatically
+        (on by default), ask me first (a toast: "Nieminen asked for
+        #general's history. Send it?"), or never. One setting for servers,
+        DMs and group DMs alike; someone added to a group DM is invited,
+        so they get its history through MSC4268 anyway (0.28)
+  - [x] **Also with an invite**: inviting someone still uses MSC4268, so
+        Element users get history from us as well. Asking and answering
+        is Miscord to Miscord; with nobody on Miscord who was there, the
+        messages stay locked, and say so ("Nobody who was here could send
+        the history yet") (0.28)
+  - [x] What can't be sent: an answer names what its sender holds that
+        wasn't marked as history for newcomers, and what it doesn't have;
+        the locked messages say which ("not marked as history for
+        newcomers", "those who were here no longer have the keys"), and
+        that history here isn't shared, or that nobody who was here is
+        around. Tried on Synapse: the sender gone, the admin asked never
+        had it (0.28)
+  - [x] The first ask in a channel, and one a week while anything's
+        locked, asks for every key members hold for it, not only what's on
+        screen, and each member's answer is taken; requests kept on disk
+        and answers taken for two weeks, so members who were away answer
+        when their Miscord next starts; a request waiting for its owner's
+        yes outlasts a restart. Tried on Synapse with nobody online at
+        once (0.30)
+- [x] **App lock**: a PIN, fingerprint or face to open Miscord, after a
+      chosen time away; notifications say nothing while locked (Settings →
+      Privacy; the PIN a salted PBKDF2 hash in the keychain, waits after
+      five wrong; forgetting it signs everyone out). Android's activity is
+      a fragment activity now, for the biometric prompt (0.29)
+  - [ ] Tried on a real phone: the fingerprint prompt, and locking on
+        leaving
+- [x] **Screen security** on Android: no screenshots and a blank preview
+      in the app switcher (`FLAG_SECURE`), if chosen; an incognito
+      keyboard (no learning from what's typed) in the message box and
+      search, on Android and iOS (0.29)
+- [x] **Proxy and Tor**: a SOCKS or HTTP proxy for everything Miscord
+      sends, for networks that block Matrix. Settings → Proxy, and on the
+      sign-in screen before any account: off, Tor on this device (9050,
+      or Tor Browser's 9150) or a SOCKS5 or HTTP proxy with a login, tried
+      against the homeserver before it's saved, put in place as the app
+      starts. The SDK and every other client in the core go through it,
+      names resolved by the proxy; the app's own requests and the media
+      player through a local relay in the core that carries them on.
+      Calls can't (WebRTC), so they don't connect unless allowed, and the
+      sites' own players don't play in place while it's on (0.31)
+- [x] **Delete your account** from Settings, through MAS's account page
+      where it allows that, said plainly first (what goes, what stays
+      on others' screens). Settings → Delete account says what goes and
+      what stays and asks for the username typed; a password account
+      confirms with its password (and can ask the homeserver to hide its
+      messages from those who hadn't seen them), an account on an
+      authentication service finishes on its deactivate page (its
+      account page if it doesn't list one), and Miscord signs out when
+      the service ends the session (0.31)
 
 ## 6. Platforms and release
 
@@ -2569,10 +2011,99 @@ Element Call's in the same rooms, encryption included.
       the message and media caches in `$XDG_CACHE_HOME`, and decrypted
       attachments opened in other apps in `$XDG_RUNTIME_DIR`; the
       equivalents on Android, Windows and macOS
-- [ ] Accessibility (screen readers, contrast, scaling) and translations
-      (in 1.0)
+- [x] **Miscord on your desktop** (0.27): talking with the rest of the
+      computer, both ways. Messages, rooms and bots have Matrix's own API
+      on the homeserver; this is for what's on this computer only
+  - [x] **Our own API**: D-Bus on the session bus on Linux, a named pipe on
+        Windows, only for the user's own account; controls and counts, never
+        messages. Mute, deafen, push-to-talk, leave the call; set status and
+        what's playing; unread and mention counts, whether in a call and
+        muted; open a room or server, start a call. Documented as Miscord's
+        own, for anyone to build on (0.27)
+  - [x] **`miscord-ctl`**: the API from the command line, for desktop
+        shortcuts (push-to-talk on Wayland without the portal), Stream Deck
+        and scripts; `miscord-ctl watch` prints events one to a line (0.27)
+  - [x] **Events out**: a mention or DM, a call joined or left, muted or
+        unmuted, someone ringing; for scripts and the like (an "on air"
+        light through Home Assistant, music paused as a call starts) (0.27)
+  - [x] **Phone calls through KDE Connect**: its telephony signals on
+        D-Bus; while the phone rings or is answered, mute (or mute and
+        deafen) in a voice call, or say "On the phone", as chosen, and put
+        it back after (0.27)
+  - [x] **Miscord as an MPRIS player**: voice messages and videos playing
+        here answer media keys, Plasma's media widget, and KDE Connect's
+        pausing during calls (0.27)
+  - [x] **Awake during calls**: the screen saver and sleep held off
+        (the portal's Inhibit, else org.freedesktop.ScreenSaver; on
+        Windows, SetThreadExecutionState) (0.27)
+  - [x] **The desktop's Do Not Disturb** (KDE, GNOME; on Windows,
+        presenting and quiet hours, as Focus isn't told to apps) followed by
+        ours, and Plasma's following ours if chosen; locking the screen
+        idles at once (0.27)
+  - [x] KRunner (rooms and people from Plasma's launcher), Windows'
+        taskbar preview buttons (mute, deafen, leave) and jump list, the
+        launcher's right-click actions on Linux (0.27)
+- [x] **KDE's title bar in Miscord's colours** (asked for 2026-12-17), as
+      Windows' is: a KDE colour scheme written from the theme, which KWin
+      is asked to draw it in (Wayland: `org_kde_kwin_server_decoration_palette`;
+      X11: `_KDE_NET_WM_COLOR_SCHEME`). Still KDE's own decoration. Not yet
+      seen on a real Plasma desktop (0.38)
+- [x] **Windows 11's title bar in Miscord's colours**: the caption the
+      rail's colour, its text the theme's and the window's border its
+      hairline (DWM's caption, text and border colours), light or dark
+      as Miscord is rather than as Windows is; the native caption kept,
+      so snap layouts still show on the maximise button. Windows 10 gets
+      the dark or light caption. Not Mica, as no theme of Miscord's is
+      see-through; and the main window only, not room windows yet (0.38)
+- [x] **Useful words in the title bar, your choice of them** (asked for
+      2026-12-17): unreads, channel, server, call, account, in Settings →
+      Appearance → Window title, on Linux and Windows (0.38)
+- [x] **More than one window** on desktop (0.35)
+  - [x] A channel or DM opened in a window of its own (its menu, or
+        Shift+click), with its own composer, threads and members; closing
+        it puts nothing away (0.35)
+  - [x] Which windows were open, and their sizes, kept for the next start
+        (where is the desktop's to say on Wayland) (0.35)
+  - [ ] Windows and X11 too, as the call's pop-out has only Wayland now;
+        where a second window can't open, the button isn't offered
+        (where one fails to open, the button goes; left off on Windows,
+        where Flutter's windowing starts with the app and a missing piece
+        would stop it starting, and X11, black under Xvfb, until each is
+        tried on a real machine) (0.35)
+  - [ ] **Channels in their own windows on Windows and X11**: tried with
+        `MISCORD_MORE_WINDOWS=1` (docs/windows.md) on a real Windows, then
+        on for everyone there (0.36)
+- [x] **Accessibility** (0.33)
+  - [x] Every button, icon and picture labelled for screen readers
+        (TalkBack, Orca, Narrator), with what it does rather than what it
+        looks like; messages read as one item (who, when, what, reactions)
+        and new ones announced in the open channel (0.33)
+  - [x] The keyboard reaching everything on desktop: a visible focus ring,
+        Tab order that follows the screen, Escape out of every dialog and
+        panel, and shortcuts listed (Ctrl+/) (0.33)
+  - [x] Large text (the system's scale up to 200%) checked on every screen
+        and in the screenshot tests, nothing cut off or overlapping (0.33)
+  - [x] A high contrast theme, and every theme's text checked against its
+        background (WCAG AA) (0.33)
+  - [x] Reduced motion followed: effects, animated emoji and GIFs still
+        when the system asks (0.33)
+  - [x] Tested by a semantics check over every screenshot screen, so new
+        screens can't come in unlabelled (0.33)
+- [x] **Ready to translate** (0.33)
+  - [x] Flutter's localization with ARB files, and every string the app
+        shows moved into them (plurals and dates by locale); the core's
+        messages that reach the screen given codes the app words
+        (repeating events' descriptions stay English for now) (0.33)
+  - [x] The language chosen in Settings, following the system by default (0.33)
+  - [x] A page on how to translate (docs/translating.md) (0.33)
+  - [ ] Translations given by anyone, through Weblate (free for open
+        source projects): the project made there; the translations
+        themselves come as people give them (0.33)
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag
+  - [x] A profile-mode AppImage beside each release for x86_64 Linux, for
+        DevTools (docs/problem-reports.md) while Miscord's young (b5bcb35) (0.37)
+  - [x] Releases announced in a Matrix room through a hookshot webhook (0.34)
 - [x] Settings → About: the version (also at the foot of Settings, with
       the system, to copy into a report), links to the release notes, the
       source and issues, and every open-source licence: Flutter's and the
@@ -2585,7 +2116,7 @@ Element Call's in the same rooms, encryption included.
 - [x] Update check for the AppImage (and the Windows zip): at most once a
       day, can be turned off (Settings → About, with "Check now"), a banner
       with the notes and a link to the release
-- [ ] Self-updating everywhere, or as close as each OS lets us: the banner's
+- [~] Self-updating everywhere, or as close as each OS lets us: the banner's
       Download becomes "Update and restart", with progress, asking first in
       a call; each download's SHA-256 (GitHub gives it) and our signature
       checked before anything's swapped; the release page as the fallback
@@ -2609,7 +2140,7 @@ Element Call's in the same rooms, encryption included.
   - [ ] Android: Obtainium for now; IzzyOnDroid or our own F-Droid repo so
         the store app updates it (below); an in-app "Update" that hands the
         new signed APK to the system installer, for side-loaded installs
-  - [ ] Linux packages (AUR, .deb repo): left to their package
+  - [~] Linux packages (AUR, .deb repo): left to their package
         managers, the check saying where to update rather than downloading
   - [x] The Flatpak bundle: the check tells of a newer release, and its
         page has the new bundle; it never puts one in place itself
@@ -2617,12 +2148,24 @@ Element Call's in the same rooms, encryption included.
       releases, so installs keep updating); F-Droid's main repository later
       (they build and sign it themselves, so it's a separate install).
       Obtainium works now. No Play Store
-- [ ] System packages for Linux, next after 0.24: Debian first (a .deb
+- [~] System packages for Linux, next after 0.24: Debian first (a .deb
       and an apt repo; the user's preference), then Fedora/Bazzite (.rpm or
       a COPR), Arch (AUR) and Gentoo (an overlay), each using the system's
       libraries and its WPE WebKit; the AppImage stays for everywhere else
+  - [x] A .deb for amd64 and arm64 with each release, built on Debian
+        stable against the system's libraries (GTK, WPE WebKit, libmpv) (0.33)
+  - [x] An apt repository on GitHub Pages, signed with a key of its own,
+        so `apt upgrade` brings new releases; the update check says to use
+        it rather than downloading (0.33)
+  - [x] Installed and run in a Debian container, by CI (0.33)
 - [ ] More packaging: macOS dmg, TestFlight (the Flatpak, the Debian
       package and the Windows installer are done)
+- [x] **A Windows installer** (0.33)
+  - [x] An installer (Inno Setup) per user, no admin needed: Start menu,
+        `matrix:` links, starting at login, and uninstalling cleanly (0.33)
+  - [x] Updating itself as the AppImage does: the new installer downloaded,
+        its checksum checked, run quietly, and Miscord restarted (0.33)
+  - [x] winget's manifest, submitted with each release (0.33)
 - [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
       day more for cameras): voice through cpal (CoreAudio, as iOS and
       Windows), screen sharing through WebRTC's capturer, call video through
@@ -2650,7 +2193,22 @@ Element Call's in the same rooms, encryption included.
       isn't running too
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
-- [ ] Crash and error reporting that respects privacy (opt-in)
+- [~] **Quiet while idle**: Miscord redraws in bursts every few seconds
+      with nothing changing, even minimised (seen 2026-12-16 on 0.35,
+      26% of a core on average). Found: each decorated avatar played on
+      its own clock; now they play only on hover and as a message lands
+      (b7a8cbf). Left: seen quiet on the real desktop,
+      or the profile AppImage showing what else (0.37)
+- [x] **Crash and error reporting, if you choose** (0.33)
+  - [x] Crashes and errors kept on the device (the Rust panic, the Dart
+        error, the last lines of the log), with nothing sent (0.33)
+  - [x] On the next start, or in Settings → About: see exactly what would
+        be sent, take out anything, and send it, as a report to our own
+        collector (Sentry's protocol, the PROBLEMS_DSN secret) or a
+        prefilled GitHub issue; never automatic unless you turn that on (0.33)
+  - [x] Message text, names, room and user IDs and homeservers taken out
+        before anything is kept (0.33)
+  - [ ] GlitchTip in the box, to be that collector (0.33)
 - [ ] **A website for Miscord**: what it is, screenshots, downloads (from
       the GitHub release, with the right file picked for the visitor's
       system), the changelog from `app/assets/notes`, and signing up for an
@@ -2731,6 +2289,22 @@ the same thing. Within each group, the most wanted first.
       inbox). Worked out on the device from the event cache, so encrypted
       rooms count; a room with more than the device holds says the rest
       are in the channel
+  - [x] **Catch up** (0.30): Unreads grown into a place to catch up
+    - [x] **Messages as they look in the channel**: pictures, embeds,
+          replies, reactions and formatting; react, reply or open the thread
+          in place; tapping one jumps to it in context (0.30)
+    - [x] **Most important first**: DMs and mentions, VIPs, followed threads
+          with new replies, then channels by server; chips for one server,
+          DMs only or mentions only (0.30)
+    - [x] **A channel at a time**: "Done" marks it read and moves on, with
+          Undo; swipe on phones, J / K / E on desktop; marking read as you
+          scroll past, if chosen (0.30)
+    - [x] **Welcome back**: after a long time away, Home says how much is new
+          and where, with a way in; Catch up is on Home in place of Unreads,
+          and in the title bar (0.30)
+    - [x] Catch up in reach on a phone: the Home icon marked while it has
+          something, as a server with something unread is; its icon no longer
+          draws a dot of its own (0.34)
 - [ ] **Translate a message** [C/B]: from the message menu, into your
       language; on the device with Firefox's Bergamot models (nothing
       leaves it), or the box's LibreTranslate if its admin turns it on.
@@ -2742,10 +2316,20 @@ the same thing. Within each group, the most wanted first.
       Rust (Marian's binary format with intgemm 8-bit weights, a 6-layer
       encoder, a 2-layer SSRU decoder, sentencepiece); the box's
       LibreTranslate is quickest but sends the text to the box
-- [x] **Voice message transcripts** [B/C]: a "Transcript" under voice
-      messages, by Whisper on the box (opt-in by its admin, unencrypted
-      rooms) or on the device (whisper.cpp, small model, desktops and
-      newer phones). Needs voice messages first (section 1)
+  - [x] **The language a message is in**, found on sending and sent with
+        it unseen (`com.miscord.lang`), so Translate can be
+        offered only when it's not yours; left off when the text is too
+        short or mixed to say for sure (0.25)
+- [x] **Voice message transcripts** [C], on the device in the
+      Rust core first (the user, 2026-12-18: Rust is fine if the models
+      are ultralight and never on the main thread). Done: Whisper tiny,
+      8-bit, for candle (42 MB model, 44 MB with its vocabulary), fetched
+      on first use from Hugging Face at a pinned revision, checked against
+      its checksums; libopus decodes the Ogg Opus straight to 16 kHz; two
+      threads of its own, one at a time; each 30-second window encoded at
+      its own length (a third of the time, about 170 MB at most instead of
+      300). Kept in the store by the file. Not yet tried on a phone. The
+      box's Whisper isn't needed for now (0.41)
 - [x] **Steal an emoji** [C]: tap a custom emoji or sticker in a message
       to see it big, its name and its pack, and add it to yours or a server's
       you run (the most used Discord bot feature there is); from there, the
@@ -2756,6 +2340,9 @@ the same thing. Within each group, the most wanted first.
       the task tracker (section 2) can collect them (0.39: the message's
       `com.miscord.checklist`, its body a Markdown task list for other
       apps; ticks are `com.miscord.checklist.tick` references)
+  - [x] **Checklists, finished**: its sender adds items to its end (an
+        edit, new IDs so ticks stay with their items); who ticked each, by
+        name, where anyone may tick (0.44)
 - [x] **Message effects** [C]: `/confetti`, `/fireworks`, `/hearts`,
       `/snowfall`, `/rainfall` and `/spaceinvaders` over the chat as the
       message comes in, sent in Element's message types and set off by the
@@ -2764,8 +2351,11 @@ the same thing. Within each group, the most wanted first.
 - [x] **Disappearing and view-once media** [C]: a timer per room, or a
       picture that opens once (Signal, WhatsApp, Telegram), in MSC2228's
       and MSC4425's fields. Said plainly that another app may keep it
-- [x] **Drafts on every device** [C] (0.36): an unsent message follows you, in
-      account data (Slack, Telegram). Kept on the device today
+- [x] **Carry on where you left off**: drafts and where you were reading,
+      from one device to the next (calls moved in 0.35). Sealed in account
+      data (`com.miscord.drafts`, `com.miscord.reading`) with the private
+      settings' key, newest first, a sent draft or a room read to the end
+      kept as such so an older copy doesn't come back (0.36)
 - [ ] Live location for a while, MSC3489 as Element shares it (a map card
       that moves), for meet-ups
 
@@ -2795,7 +2385,7 @@ the same thing. Within each group, the most wanted first.
       Accept, Delete and Report as spam (a room report, then declined and
       the sender blocked), not notified nor counted in the badge (Signal,
       Discord, Instagram); invite spam is Matrix's worst
-  - [ ] MSC4155's invite filtering where the homeserver has it, which the
+  - [x] MSC4155's invite filtering where the homeserver has it, which the
         box can turn on (its fields are still moving)
 - [x] **Follow an announcement channel** into a channel of your own
       server, as on Discord [B]: a bot reposts each announcement, with
@@ -2815,6 +2405,8 @@ the same thing. Within each group, the most wanted first.
       `com.miscord.doc_page` state event keyed by its ID, written by whoever
       may send state, moderators by default; the channel marked on the
       server's link with `com.miscord.docs`)
+  - [ ] Later: pages end-to-end encrypted (as messages, or encrypted
+        state once there's an MSC); a page's history; links to a page
 - [x] **Server insights** [B]: for admins, joins and leaves, who's
       active, busy channels and hours (Discord's Server Insights), from
       Synapse's admin API; counts only (0.39: counted on the device over
@@ -2829,6 +2421,10 @@ the same thing. Within each group, the most wanted first.
       keeps playing in a small window over other apps
 - [x] **Raise a hand and react in a call** [C] (0.37): MatrixRTC's reactions and
       raised hands as Element Call sends them, so they show in both
+  - [x] Element Call's sounds for raised hands and reactions: played as
+        it plays them (someone else's hand going up, every reaction), our
+        own sounds rather than its (some are Pixabay's, the rest AGPL), the
+        soundboard's where a reaction has one, with the chimes (0.38)
 - [x] **Call links** [B]: a link anyone can join a voice channel's call from
       in a browser, without an account, for an evening with friends not on
       Matrix (Signal, Element Call), from the channel's menu. The box's own
@@ -2839,14 +2435,34 @@ the same thing. Within each group, the most wanted first.
   - [ ] Later: guests in the sidebar's list of who's in a call
 
 **The box, for everything else**
-- [ ] Bigger uploads: `MAX_UPLOAD` in `.env` (100 MB now; Discord gives
-      1 GB to those who pay), with how long media is kept
+- [x] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
+      now), with how long media is kept (0.42)
 - [ ] Virus scanning of uploads, optional: matrix-content-scanner in front
       of the media repository, as Element's paying customers get
 - [ ] A catch-up summary, optional and off by default: "what did I miss"
       over a channel, by a local model on the box (Ollama), only in
       unencrypted channels, nothing sent anywhere else (Telegram, Slack
       and Discord do this with someone else's AI)
+- [x] **One inbox**: Signal, WhatsApp, Telegram and Slack bridges in the
+      box (`BRIDGES=` in its .env, mautrix's bridgev2 bridges with double
+      puppeting), each person signing in to their own from Settings →
+      Other chat apps through the bridge's provisioning API with their own
+      access token (`com.miscord.bridges` in the well-known); QR codes,
+      codes to type and fields to fill in. Slack's web-page sign-in (the
+      cookies step) is still to come (0.36)
+
+**Ahead of its time**
+- [ ] **AI on the device, private by default and off until chosen**:
+      alt text written for pictures (you check it before sending),
+      search by meaning over the local index, notifications ranked by
+      what you open (with the cadence above), and the summaries,
+      translations and transcripts from section 7; on the device or
+      the box, never a third party's cloud
+- [ ] **Plugins, supported**: a sandboxed way to add to Miscord (WASM),
+      reviewed and listed in Settings, so nobody needs a modified client
+- [ ] **Offline and on the local network**: chat in the same house or at
+      a LAN party with no internet, synced to the server when it's back
+      (long term)
 
 ## Maybe later
 
@@ -2904,10 +2520,27 @@ config in room state), which a Miscord homeserver would ship.
       "🟢 12/20" pill and a copy-connect button
 - [x] **Looking for group** posts (0.41): a game, slots and a time on a thread's
       root, "Join (2/5)", expiring by themselves; with the raid planner
-- [~] **Twitch/YouTube live** notifications [B] (0.41, with an admin's own
+- [x] **Twitch/YouTube live** notifications [B] (0.41, with an admin's own
       keys; and the OBS Live mark), and live members to the top of the
-      list (not yet)
-- [ ] **Miscord server in a box**: one compose stack with a homeserver,
+      list (0.42)
+  - [x] **Live members to the top of the member list** while they stream
+        (0.42)
+  - [x] **Twitch/YouTube live alerts with the admin's own keys**: a "Live
+        alert" workflow where a server admin pastes their own Twitch client
+        ID and secret and/or YouTube key once (none ship with Miscord or the
+        box, and nobody else's are used). The bot keeps the keys privately,
+        not in the workflow settings every member can read, and shows them
+        only as "set". A post when a chosen channel goes live. The user won't
+        use it themselves but wants it there for others. Done: keys through
+        `/workflows/keys` (OpenID, the workflows' level), kept in the bot's
+        account data; Twitch's Helix streams a minute, YouTube's uploads
+        every five. Not yet tried with real keys (stand-ins in the tests) (0.41)
+  - [x] **A keyless "Live" mark** by a member's name, from OBS streaming
+        on their own computer, as games already show (agreed 2026-12-18):
+        obs-websocket 5 on 127.0.0.1:4455, its password kept on the device
+        alone; published as a `com.miscord.live` entry beside MSC4544's.
+        Not yet tried against a real OBS (a stand-in server in the tests) (0.41)
+- [~] **Miscord server in a box**: one compose stack with a homeserver,
       MAS, LiveKit, hookshot, Draupnir and maubot, so "needs a bot" means
       "already there"; and an "Add to server" flow for bots (invite, raise
       to the level it needs, open its settings widget), with bots
@@ -3016,7 +2649,7 @@ config in room state), which a Miscord homeserver would ship.
             and turning Discord's side read only (@everyone may not send in
             any text channel, the bot and our webhooks still post, a notice
             saying how to get your link), and open again as it was
-    - [ ] TURN over TLS on 443, for networks that block everything else
+    - [x] TURN over TLS on 443 (Caddy with caddy-l4), for networks that block everything else
     - [ ] Miscord asking for call tokens on MSC4195's stable endpoint
           (`/_matrix/client/v1/rtc/livekit/…`, through the homeserver)
           rather than the JWT service's `/sfu/get`, which it calls
@@ -3033,7 +2666,7 @@ config in room state), which a Miscord homeserver would ship.
         by extending the protocol ourselves (an MSC of our own, with a
         `com.miscord.*` field meanwhile), so a Miscord server feels as
         complete as Discord's
-  - [ ] Channel history for newcomers: whoever joins a server, whenever,
+  - [x] Channel history for newcomers: whoever joins a server, whenever,
         reads back through what's been said. Channels say so in their
         history visibility (`shared`, or `world_readable` to read before
         joining, as a preview), set for every channel a server creates
@@ -3041,8 +2674,7 @@ config in room state), which a Miscord homeserver would ship.
         history's keys to who joins (MSC4268, the SDK's share-history-on-
         invite), or a server's own bot holds them to pass on, so it isn't
         "unable to decrypt" before the day someone arrived
-- [ ] Later: linked roles (a bot checks a linked account, then gives the
-      role), tournaments and brackets (forum channels moved to section 7), a
+- [ ] Later: tournaments and brackets (forum channels moved to section 7), a
       self-hosted unfurl proxy (saves rate limits and everyone's IP)
 
 [MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522
