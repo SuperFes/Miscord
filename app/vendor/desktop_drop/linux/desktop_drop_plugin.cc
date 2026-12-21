@@ -117,15 +117,18 @@ void desktop_drop_plugin_register_with_registrar(FlPluginRegistrar *registrar) {
   // transfer key, which file managers like Dolphin offer too, can't always
   // be resolved there ("Invalid transfer"), and nothing was dropped. In a
   // Flatpak the portal comes first, the only way into the sandbox.
-  static GtkTargetEntry portal = {strdup("application/vnd.portal.filetransfer"), GTK_TARGET_OTHER_APP, 0};
-  static GtkTargetEntry text = {strdup("STRING"), GTK_TARGET_OTHER_APP, 0};
+  // gtk_target_list_add appends; gtk_target_list_add_table prepends, which
+  // put the portal first everywhere.
+  GdkAtom portal = gdk_atom_intern_static_string("application/vnd.portal.filetransfer");
+  GdkAtom uris = gdk_atom_intern_static_string("text/uri-list");
+  GdkAtom text = gdk_atom_intern_static_string("STRING");
   gboolean sandboxed = g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS);
   gtk_drag_dest_set(GTK_WIDGET(fl_view), GTK_DEST_DEFAULT_ALL, nullptr, 0, GDK_ACTION_COPY);
   GtkTargetList *targets = gtk_target_list_new(nullptr, 0);
-  if (sandboxed) gtk_target_list_add_table(targets, &portal, 1);
-  gtk_target_list_add_uri_targets(targets, 0);
-  if (!sandboxed) gtk_target_list_add_table(targets, &portal, 1);
-  gtk_target_list_add_table(targets, &text, 1);
+  if (sandboxed) gtk_target_list_add(targets, portal, GTK_TARGET_OTHER_APP, 0);
+  gtk_target_list_add(targets, uris, GTK_TARGET_OTHER_APP, 0);
+  if (!sandboxed) gtk_target_list_add(targets, portal, GTK_TARGET_OTHER_APP, 0);
+  gtk_target_list_add(targets, text, GTK_TARGET_OTHER_APP, 0);
   gtk_drag_dest_set_target_list(GTK_WIDGET(fl_view), targets);
   gtk_target_list_unref(targets);
 
