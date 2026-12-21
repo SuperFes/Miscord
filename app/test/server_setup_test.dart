@@ -211,7 +211,7 @@ void main() {
     await _settle(tester);
     expect(client.serverCalls, ['delete channel !community !showcase']);
 
-    await tester.tap(find.text('PROJECTS'), buttons: kSecondaryButton);
+    await tester.tap(find.text('Projects'), buttons: kSecondaryButton);
     await _settle(tester);
     await tester.tap(find.text('Delete category'));
     await _settle(tester);

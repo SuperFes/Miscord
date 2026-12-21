@@ -137,7 +137,7 @@ void main() {
     );
     expect(find.text('Rustaceans'), findsOneWidget);
     expect(find.text('rules'), findsOneWidget);
-    expect(find.text('TEXT'), findsOneWidget);
+    expect(find.text('Text'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Activity'), findsOneWidget);
   });
@@ -147,7 +147,7 @@ void main() {
       tester,
       ChannelList(server: _server(), selected: null, onSelect: (_) {}, activitySelected: false, onActivity: () {}),
     );
-    await tester.tap(find.text('TEXT'));
+    await tester.tap(find.text('Text'));
     await tester.pumpAndSettle();
     expect(find.text('general'), findsNothing);
     expect(find.text('memes'), findsOneWidget);
@@ -159,7 +159,7 @@ void main() {
     Widget list() =>
         ChannelList(server: _server(), selected: null, onSelect: (_) {}, activitySelected: false, onActivity: () {});
     await _pump(tester, list());
-    await tester.tap(find.text('TEXT'));
+    await tester.tap(find.text('Text'));
     await tester.pumpAndSettle();
     await _pump(tester, const SizedBox());
     await _pump(tester, list());
@@ -210,7 +210,7 @@ void main() {
     );
     final lock = find.byIcon(Icons.lock_rounded);
     expect(lock, findsOneWidget);
-    expect(tester.getCenter(lock).dy, closeTo(tester.getCenter(find.text('VOICE')).dy, 2));
+    expect(tester.getCenter(lock).dy, closeTo(tester.getCenter(find.text('Voice')).dy, 2));
   });
 
   group('rearrange', () {
@@ -258,7 +258,7 @@ void main() {
     List<String> shown(WidgetTester tester) => [
       for (final e in find.byType(Text).evaluate())
         if ((e.widget as Text).data case final t?
-            when const {'rules', 'general', 'memes', 'lounge', 'TEXT', 'VOICE'}.contains(t))
+            when const {'rules', 'general', 'memes', 'lounge', 'Text', 'Voice'}.contains(t))
           t,
     ];
 
@@ -268,7 +268,7 @@ void main() {
       await _drag(tester, 'memes', 'general', 4);
       expect(calls, ['!memes !text !general']);
       // Shown moved before the server confirms it.
-      expect(shown(tester), ['rules', 'TEXT', 'memes', 'general', 'VOICE', 'lounge']);
+      expect(shown(tester), ['rules', 'Text', 'memes', 'general', 'Voice', 'lounge']);
       done.complete();
       await tester.pumpAndSettle();
     }, variant: desktop);
@@ -276,13 +276,13 @@ void main() {
     testWidgets('the bottom half goes after, and a category header takes it to the top', (tester) async {
       final calls = await pumpList(tester, manage: true);
       await _drag(tester, 'rules', 'general', 30);
-      await _drag(tester, 'lounge', 'TEXT', 4);
+      await _drag(tester, 'lounge', 'Text', 4);
       expect(calls, ['!rules !text !memes', '!lounge !text !general']);
     }, variant: desktop);
 
     testWidgets('categories go before or after one another', (tester) async {
       final calls = await pumpList(tester, manage: true);
-      await _drag(tester, 'VOICE', 'TEXT', 2);
+      await _drag(tester, 'Voice', 'Text', 2);
       expect(calls, ['!voice - !text']);
     }, variant: desktop);
 

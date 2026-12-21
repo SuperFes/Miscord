@@ -1116,7 +1116,7 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
                     if (widget.private) ...[Icon(Icons.lock_rounded, size: 11, color: color), const SizedBox(width: 3)],
                     Flexible(
                       child: Text(
-                        widget.name.toUpperCase(),
+                        widget.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5),
