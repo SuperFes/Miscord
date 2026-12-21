@@ -322,6 +322,60 @@ async fn background_check_finds_new_messages() {
     assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
 }
 
+/// Read on the laptop while the phone's app is closed: the push the
+/// homeserver sends for the new unread count wakes a background check,
+/// which counts the room read, so its notification can go.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_background_check_sees_a_room_read_elsewhere() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "pocket").await;
+    let friend = register(&hs, "chatty").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "read elsewhere", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    let rooms = vec![shared.to_string()];
+    friend.get_room(&shared).unwrap().send(RoomMessageEventContent::text_plain("are you there?")).await.unwrap();
+    let pushed = Session::restore(&dir, &secret, None).await.unwrap();
+    let found = pushed.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.iter().map(|n| n.body.as_str()).collect::<Vec<_>>(), ["are you there?"]);
+    assert!(pushed.read_now(&rooms).is_empty(), "unread on the phone");
+    assert!(pushed.read_on_server(&rooms).await.unwrap().is_empty(), "unread on the homeserver");
+    drop(pushed);
+
+    let laptop = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !laptop.read_now(&rooms).is_empty() || laptop.client().get_room(&shared).is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the laptop to see it");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    laptop.mark_read(shared.as_str()).await.unwrap();
+
+    // Woken before its own sync has caught up, the phone asks the homeserver.
+    let behind = Session::restore(&dir, &secret, None).await.unwrap();
+    assert!(behind.read_now(&rooms).is_empty(), "the phone's sync is behind");
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while behind.read_on_server(&rooms).await.unwrap() != rooms {
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the homeserver to say it's read");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    drop(behind);
+
+    let pushed = Session::restore(&dir, &secret, None).await.unwrap();
+    assert!(pushed.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
+    assert_eq!(pushed.read_now(&rooms), rooms, "read on the phone once the laptop read it");
+}
+
 /// Replying from a notification, in a process of its own, changes the room,
 /// and the next check gets its latest messages back: the ones read since
 /// don't notify again, only what's new.

@@ -364,6 +364,14 @@ impl MiscordClient {
         self.session.read_now(&room_ids)
     }
 
+    /// Of `room_ids`, those the homeserver says are read, here or on
+    /// another device, asking it rather than going by this session's sync,
+    /// which may be behind.
+    pub async fn read_on_server(&self, room_ids: Vec<String>) -> anyhow::Result<Vec<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.read_on_server(&room_ids).await }).await?)
+    }
+
     /// For a background task or a push: catch up once and return what
     /// should notify, and the calls ringing us. Save
     /// [`MiscordClient::session_json`] afterwards, as tokens may have been

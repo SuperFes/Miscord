@@ -315,9 +315,20 @@ Future<void> _check(String account, String? label) async {
 /// device or another.
 Future<void> clearReadElsewhere(rust.MiscordClient client, SystemNotifier notifier, String account) async {
   try {
-    final showing = await notifier.showingFor(account);
+    final showing = (await notifier.showingFor(account)).toSet().toList();
     if (showing.isEmpty) return;
-    for (final room in client.readNow(roomIds: showing.toSet().toList())) {
+    final read = client.readNow(roomIds: showing).toSet();
+    // Our sync may be behind: an app Android froze in the background,
+    // woken by the push for the read, hasn't caught up. The homeserver knows.
+    final left = showing.where((room) => !read.contains(room)).toList();
+    if (left.isNotEmpty) {
+      try {
+        read.addAll(await client.readOnServer(roomIds: left));
+      } catch (e) {
+        debugPrint('clear read notifications, asking the homeserver: $e');
+      }
+    }
+    for (final room in read) {
       await notifier.clearFor(room, account);
     }
   } catch (e) {

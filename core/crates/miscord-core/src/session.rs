@@ -1427,6 +1427,28 @@ impl Session {
             .collect()
     }
 
+    /// Of `room_ids`, those the homeserver says are read: the newest of
+    /// its recent notifications for each is read, here or on another
+    /// device. It asks the homeserver itself, so it holds while this
+    /// session's sync is behind, as when a push wakes a phone whose app
+    /// Android froze in the background. Rooms without a recent
+    /// notification are left alone.
+    pub async fn read_on_server(&self, room_ids: &[String]) -> Result<Vec<String>> {
+        use matrix_sdk::ruma::api::client::push::get_notifications;
+        if room_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut request = get_notifications::v3::Request::new();
+        request.limit = Some(matrix_sdk::ruma::uint!(100));
+        let response = self.client.send(request).await?;
+        // Newest first: a room's first is its newest.
+        let mut newest: HashMap<&str, bool> = HashMap::new();
+        for n in &response.notifications {
+            newest.entry(n.room_id.as_str()).or_insert(n.read);
+        }
+        Ok(room_ids.iter().filter(|id| newest.get(id.as_str()) == Some(&true)).cloned().collect())
+    }
+
     pub async fn background_check(&self, timeout: Duration) -> Result<Vec<MessageNotification>> {
         if self.is_syncing() {
             if self.notify.sender.receiver_count() > 0 {

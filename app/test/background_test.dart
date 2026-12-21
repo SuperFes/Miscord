@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/background.dart';
+import 'package:miscord/src/notifications.dart';
 import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
@@ -17,6 +18,42 @@ Future<String> _gateway(String endpoint) =>
     HttpOverrides.runWithHttpOverrides(() => matrixGatewayFor(endpoint), _RealHttp());
 
 class _Client implements MiscordClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Which rooms are read: as the last sync left them, and as the homeserver says.
+class _ReadClient implements MiscordClient {
+  _ReadClient({this.synced = const {}, this.server = const {}, this.serverFails = false});
+  final Set<String> synced;
+  final Set<String> server;
+  final bool serverFails;
+  List<String>? asked;
+
+  @override
+  List<String> readNow({required List<String> roomIds}) => roomIds.where(synced.contains).toList();
+
+  @override
+  Future<List<String>> readOnServer({required List<String> roomIds}) async {
+    asked = roomIds;
+    if (serverFails) throw Exception('offline');
+    return roomIds.where(server.contains).toList();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Showing implements SystemNotifier {
+  final rooms = ['!a', '!b', '!c'];
+  final cleared = <String>[];
+
+  @override
+  Future<List<String>> showingFor(String account) async => rooms;
+
+  @override
+  Future<void> clearFor(String roomId, String account) async => cleared.add(roomId);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -77,6 +114,31 @@ void main() {
       answer = {'something': 'else'};
       expect(await _gateway('http://127.0.0.1:${server.port}/upABC'), defaultMatrixGateway);
       expect(await _gateway('not a url'), defaultMatrixGateway);
+    });
+  });
+
+  group('notifications read elsewhere', () {
+    test('go, whether our sync has caught up or only the homeserver knows', () async {
+      final client = _ReadClient(synced: {'!a'}, server: {'!b'});
+      final notifier = _Showing();
+      await clearReadElsewhere(client, notifier, 'default');
+      expect(notifier.cleared, unorderedEquals(['!a', '!b']));
+      expect(client.asked, ['!b', '!c'], reason: 'only what our sync still has unread');
+    });
+
+    test('the homeserver out of reach, what our sync knows still goes', () async {
+      final client = _ReadClient(synced: {'!c'}, serverFails: true);
+      final notifier = _Showing();
+      await clearReadElsewhere(client, notifier, 'default');
+      expect(notifier.cleared, ['!c']);
+    });
+
+    test('all read as synced, the homeserver isn\'t asked', () async {
+      final client = _ReadClient(synced: {'!a', '!b', '!c'});
+      final notifier = _Showing();
+      await clearReadElsewhere(client, notifier, 'default');
+      expect(notifier.cleared, unorderedEquals(['!a', '!b', '!c']));
+      expect(client.asked, isNull);
     });
   });
 
