@@ -113,17 +113,51 @@ pub(crate) async fn from_well_known(client: &Client, find: impl Fn(&Value) -> Op
     None
 }
 
-/// The JWT service of the homeserver's LiveKit focus, from its well-known.
+/// The JWT service of the first LiveKit focus or transport in `list`.
+fn livekit_service_in(list: Option<&Value>) -> Option<String> {
+    list.and_then(Value::as_array).into_iter().flatten().find_map(|f| {
+        let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
+        livekit.then(|| f["livekit_service_url"].as_str()).flatten().map(|u| u.trim_end_matches('/').to_owned())
+    })
+}
+
+/// The JWT service of the homeserver's LiveKit focus: from MSC4143's
+/// transports endpoint where the homeserver has one (Synapse 1.167 has it
+/// in place of the well-known, and still names the JWT service there for
+/// calls as Element Call makes them now), else from its well-known.
 pub async fn livekit_service_url(client: &Client) -> Result<String> {
+    if let Some(found) = from_transports(client).await {
+        return Ok(found);
+    }
     let found = from_well_known(client, |json| {
-        let foci = json.get("org.matrix.msc4143.rtc_foci").or_else(|| json.get("m.rtc_foci"));
-        foci.and_then(Value::as_array).into_iter().flatten().find_map(|f| {
-            let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
-            livekit.then(|| f["livekit_service_url"].as_str()).flatten().map(|u| u.trim_end_matches('/').to_owned())
-        })
+        livekit_service_in(json.get("org.matrix.msc4143.rtc_foci").or_else(|| json.get("m.rtc_foci")))
     })
     .await;
     found.ok_or_else(|| Error::Timeline("this homeserver has no LiveKit server for calls".into()))
+}
+
+/// [`livekit_service_url`] from `GET /_matrix/client/v1/rtc/transports`, or
+/// its unstable form (whose list is `rtc_transports`).
+async fn from_transports(client: &Client) -> Option<String> {
+    let base = client.homeserver();
+    let base = base.as_str().trim_end_matches('/');
+    let http = crate::net::http();
+    for (path, key) in [
+        ("_matrix/client/v1/rtc/transports", "transports"),
+        ("_matrix/client/unstable/org.matrix.msc4143/rtc/transports", "rtc_transports"),
+    ] {
+        let url = format!("{base}/{path}");
+        let Ok((status, json)) = crate::net::send_authed(client, |token| http.get(&url).bearer_auth(token)).await
+        else {
+            continue;
+        };
+        if status.is_success()
+            && let Some(found) = livekit_service_in(json.get(key))
+        {
+            return Some(found);
+        }
+    }
+    None
 }
 
 /// A LiveKit address and token for the call in `room_id`, from the JWT
@@ -517,10 +551,7 @@ fn moved_to_another_device(json: &Value, me: &str, own_device: &str, joined: u64
 
 /// The first LiveKit JWT service a membership prefers.
 fn preferred_focus(json: &Value) -> Option<String> {
-    json["content"]["foci_preferred"].as_array()?.iter().find_map(|f| {
-        let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
-        livekit.then(|| f["livekit_service_url"].as_str()).flatten().map(|u| u.trim_end_matches('/').to_owned())
-    })
+    livekit_service_in(json["content"].get("foci_preferred"))
 }
 
 /// The LiveKit JWT service of whoever has been in the call longest, other
@@ -2454,6 +2485,26 @@ impl MicTest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_jwt_service_is_found_in_transports_and_well_knowns() {
+        // Synapse 1.167's unstable transports, an SFU-only stable one first.
+        let transports = json!({ "rtc_transports": [
+            { "type": "m.livekit", "url": "wss://sfu.example.com" },
+            { "type": "livekit", "livekit_service_url": "https://jwt.example.com/", "url": "wss://sfu.example.com" },
+        ]});
+        assert_eq!(livekit_service_in(transports.get("rtc_transports")).as_deref(), Some("https://jwt.example.com"));
+        let well_known = json!({ "org.matrix.msc4143.rtc_foci": [
+            { "type": "nextgen" },
+            { "type": "livekit", "livekit_service_url": "https://jwt.example.org" },
+        ]});
+        assert_eq!(
+            livekit_service_in(well_known.get("org.matrix.msc4143.rtc_foci")).as_deref(),
+            Some("https://jwt.example.org")
+        );
+        assert_eq!(livekit_service_in(json!({ "transports": [] }).get("transports")), None);
+        assert_eq!(livekit_service_in(None), None);
+    }
 
     #[test]
     fn everyone_joins_the_oldest_members_livekit() {
