@@ -823,8 +823,11 @@ jobs:
         with:
           path: src
           sparse-checkout: app/assets/notes
-      # The website's Pages bundle comes down with the rest; it isn't for the release.
-      - run: rm -f dist/artifact.tar && cd dist && sha256sum * > SHA256SUMS
+      # The website's Pages bundle and what the emulator showed (android-start)
+      # come down with the rest; they aren't for the release.
+      - run: |
+          rm -f dist/artifact.tar dist/start.png dist/logcat.txt dist/crash.txt
+          cd dist && sha256sum * > SHA256SUMS
       # The checksums signed with Miscord's update key: Miscord puts no
       # update in place without this signature over them
       # (miscord-core's update_signature.rs has the public half).
