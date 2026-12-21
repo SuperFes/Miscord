@@ -10199,6 +10199,30 @@ abstract class L {
   /// **'ALSO THEM'**
   String get alsoThem;
 
+  /// In lib/src/widgets/profile_card.dart: on the card of someone brought over from Discord, the account they moved to.
+  ///
+  /// In en, this message translates to:
+  /// **'NOW ON MISCORD'**
+  String get nowOnMiscord;
+
+  /// In lib/src/widgets/profile_card.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}\'s profile'**
+  String openProfileOf(Object name);
+
+  /// In lib/src/timeline/message_tile.dart: beside the name of someone brought over from Discord, who they are on Miscord now.
+  ///
+  /// In en, this message translates to:
+  /// **'now {name}'**
+  String nowKnownAs(Object name);
+
+  /// In lib/src/timeline/message_tile.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved over from Discord: this is who they are here now'**
+  String get movedOverFromDiscord;
+
   /// In lib/src/widgets/profile_card.dart.
   ///
   /// In en, this message translates to:

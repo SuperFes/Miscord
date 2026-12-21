@@ -1271,6 +1271,13 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.member_since(&server_id, &user_id).await }).await?)
     }
 
+    /// Who `user_id`, someone brought over from Discord, is in the server
+    /// now that they've moved; none for anyone else, or before they have.
+    pub async fn discord_now_known_as(&self, server_id: String, user_id: String) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.discord_now_known_as(&server_id, &user_id).await }).await?)
+    }
+
     /// Whether members of the server may show what they're playing there,
     /// when theirs is shown server by server.
     pub async fn activity_allowed(&self, server_id: String) -> anyhow::Result<bool> {

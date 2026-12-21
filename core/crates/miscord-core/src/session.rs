@@ -6810,6 +6810,13 @@ impl Session {
         Ok(())
     }
 
+    /// Who `user_id`, someone brought over from Discord, is in the server
+    /// now that they've moved; None for anyone else, or before they have.
+    pub async fn discord_now_known_as(&self, server_id: &str, user_id: &str) -> Result<Option<String>> {
+        let space = matrix_sdk::ruma::OwnedRoomId::try_from(server_id)?;
+        Ok(crate::discord_bridge::now_known_as(&self.client, &space, user_id).await)
+    }
+
     /// When `user_id` joined the server, in milliseconds since the epoch.
     /// Their membership event is only its latest change (a nickname, a
     /// server profile put back), so the chain of changes is followed back

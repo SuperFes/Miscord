@@ -1680,6 +1680,9 @@ class Member {
   /// Timed out until then (ms since the epoch).
   final BigInt? timedOutUntil;
 
+  /// Someone on Discord who has since moved over: who they are here now.
+  final String? nowKnownAs;
+
   const Member({
     required this.userId,
     required this.name,
@@ -1691,6 +1694,7 @@ class Member {
     this.canBan = false,
     this.canTimeout = false,
     this.timedOutUntil,
+    this.nowKnownAs,
   });
 
   @override
@@ -1704,7 +1708,8 @@ class Member {
       canKick.hashCode ^
       canBan.hashCode ^
       canTimeout.hashCode ^
-      timedOutUntil.hashCode;
+      timedOutUntil.hashCode ^
+      nowKnownAs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1720,7 +1725,8 @@ class Member {
           canKick == other.canKick &&
           canBan == other.canBan &&
           canTimeout == other.canTimeout &&
-          timedOutUntil == other.timedOutUntil;
+          timedOutUntil == other.timedOutUntil &&
+          nowKnownAs == other.nowKnownAs;
 }
 
 class MemberGroup {

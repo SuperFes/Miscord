@@ -11,57 +11,34 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.46, releases that hold (agreed 2026-12-20)
+## Next release: 0.47, ready for miscord.me (agreed 2026-12-21)
 
-0.44 and 0.45 went out closing themselves on Android, and winget has
-turned every release away, so this one is about what reaches people
-working:
+What's left before 1.0 is mostly miscord.me opening, with a Discord
+server brought over working. Its pieces are built and tested against a
+fake Discord, never a real one:
 
-- [x] **Android closing itself on start** (0.45.1): OpenH264's C++
-      runtime is linked into the Rust core, and the release build checks
-      every native library in the APKs needs only what's in them or in
-      Android
-- [ ] **Android started in the release build**: each release's APK
-      installed on an emulator in CI and opened, and the release stopped
-      if Miscord closes itself or never draws
-- [ ] **Why winget turns the installer away**: Microsoft's validation ran
-      the 0.37 installer and couldn't start Miscord
-      (Validation-Executable-Error). Found: Miscord and most of its plugins
-      need Microsoft's C++ runtime, which the build machine has and a
-      clean Windows doesn't; it now goes in beside miscord.exe, and the
-      release build checks every DLL Miscord loads is in the folder or
-      Windows. Done when a release's winget submission passes
-- [x] **A Flatpak repository of our own** (1.0): built each release from
-      its bundles, signed with the apt repository's key, on GitHub Pages
-      beside it (`miscord.flatpakref` installs it and Miscord in one go),
-      so `flatpak update` and Discover on Bazzite keep Miscord up to date;
-      and a bundle installed by hand updates from it too
-- [x] **AppImage updates in pieces**: each AppImage carries its update
-      info and has a `.zsync` beside it in the release, so Gear Lever and
-      AppImageUpdate fetch only what changed, and so does Miscord's own
-      updater (zsync.rs: the running AppImage gives what it has, the rest
-      comes by range; whole if that fails). 0.44 to 0.45 would have been
-      62 MB of 154, 0.45.0 to 0.45.1 under one
-- [x] **Releases signed**: SHA256SUMS signed with Miscord's own Ed25519
-      key (the UPDATE_SIGNING_KEY secret), and no update put in place,
-      AppImage or Windows, without that signature over its checksums
-- [~] **Call tokens through the homeserver** (MSC4195, merged
-      2026-11-16; Synapse 1.167 has it). Done: the JWT service is found
-      through MSC4143's transports endpoint first (Synapse's now), then the
-      well-known. Waiting: the homeserver's `get_token` and
-      `delegate_delayed_leave` belong to the new membership (`m.rtc.member`
-      in slots, a LiveKit room and identity hashed from them), which puts
-      people in a different LiveKit room from today's calls. Element Call
-      still joins the old way unless set to "Matrix 2.0", so Miscord
-      moves when Element Call's default does, both at once (the delegated
-      leave would end the dropouts from a stalled keep-alive too)
+- [ ] **A real Discord test server brought over** to miscord.me, the
+      whole guide end to end, and whatever breaks fixed (the Discord
+      bot made in the Developer Portal is the owner's one step)
+- [x] **Old messages say who people are now**: once someone claims
+      their Discord ghost, its messages say "now" and their name beside
+      Discord's mark, and its profile has "Now on Miscord", each opening
+      their own (the guide's links, fetched from the server's state and
+      kept ten minutes; one kept under another's Discord ID counts for no
+      one)
+- [ ] **The box's bridges and bots cross-sign their own devices**, so
+      "send keys only to verified sessions" can be on by default, as
+      Element's is, without bridged rooms going unreadable
+- [ ] **Roles members pick for themselves**, in the server guide
+      (members can't give themselves roles: a role room anyone may join,
+      or the box's bot), as Discord servers do with reaction roles
+- [ ] **Verifying by QR code**, beside the emoji, as Element shows and
+      scans one
+- [ ] **GlitchTip in the box**, to collect the crash reports people
+      choose to send (0.33 sends them to any Sentry-protocol collector)
+- [ ] From 0.46: winget accepting the installer now the C++ runtime
+      ships with it
 - [ ] Whatever "To try on real devices" below turns up
-
-Then, for 0.47: **verifying by QR code**, as Element shows and scans one,
-beside the emoji; **roles members pick for themselves** in the server
-guide (members can't give themselves roles: a role room anyone may join,
-or the box's bot); **GlitchTip in the box**, to collect the crash reports
-people choose to send (0.33 sends them to any Sentry-protocol collector).
 
 ## To try on real devices
 
@@ -2130,6 +2107,13 @@ Element Call's in the same rooms, encryption included.
   - [x] A profile-mode AppImage beside each release for x86_64 Linux, for
         DevTools (docs/problem-reports.md) while Miscord's young (b5bcb35) (0.37)
   - [x] Releases announced in a Matrix room through a hookshot webhook (0.34)
+  - [x] Checked before they go out: every native library in the APKs
+        needs only what's in them or in Android (0.45.1), each release's
+        APK opened on an emulator and the release stopped if Miscord
+        closes itself or never draws (0.46), and every DLL Miscord loads
+        on Windows in its folder or Windows (0.46)
+  - [x] SHA256SUMS signed with Miscord's own Ed25519 key (the
+        UPDATE_SIGNING_KEY secret) as SHA256SUMS.sig (0.46)
 - [x] Settings → About: the version (also at the foot of Settings, with
       the system, to copy into a report), links to the release notes, the
       source and issues, and every open-source licence: Flutter's and the
@@ -2153,9 +2137,12 @@ Element Call's in the same rooms, encryption included.
         time) and opens it with the old mount's paths taken out of the
         environment. Asks first in a call; the release page when the folder
         isn't ours to write (`/opt` and the like) or anything fails
-  - [ ] Update info and `.zsync` files from appimagetool (delta downloads;
-        Gear Lever, AppImageLauncher and AppImageUpdate see it)
-  - [ ] Our own signature on the AppImage, checked as well as the checksum
+  - [x] Update info and `.zsync` files from appimagetool, so Gear Lever
+        and AppImageUpdate fetch only what changed, and so does Miscord's
+        own updater (zsync.rs, whole if that fails): 0.44 to 0.45 would
+        have been 62 MB of 154 (0.46)
+  - [x] Our own signature over the release's checksums, checked before
+        any update's put in place, AppImage or Windows (0.46)
   - [x] Windows (0.33, by the installer, with winget; the zip still
         downloads by hand): rename the running `Miscord.exe` aside (Windows allows
         that, not overwriting), unpack the new files, restart, delete the
@@ -2192,6 +2179,10 @@ Element Call's in the same rooms, encryption included.
   - [x] Updating itself as the AppImage does: the new installer downloaded,
         its checksum checked, run quietly, and Miscord restarted (0.33)
   - [x] winget's manifest, submitted with each release (0.33)
+  - [ ] Accepted by winget: Microsoft's validation couldn't start the
+        0.37 installer, as Miscord needed the C++ runtime a clean Windows
+        lacks; it ships beside miscord.exe since 0.46. Done when a
+        submission passes
 - [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
       day more for cameras): voice through cpal (CoreAudio, as iOS and
       Windows), screen sharing through WebRTC's capturer, call video through
@@ -2668,18 +2659,22 @@ config in room state), which a Miscord homeserver would ship.
             ghost: its roles are theirs, they're invited to the server and
             its role rooms, and the ghost is linked to them
             (`com.miscord.discord.member`). Tested on the test box against a
-            fake Discord. Still to come: their old messages saying who they
-            are now (the link is there to show)
+            fake Discord. Their old messages say who they are now (0.47)
       - [x] Counting who's moved, for the owner (the server's settings,
             "Moving from Discord"): how many of Discord's people have, who,
             and turning Discord's side read only (@everyone may not send in
             any text channel, the bot and our webhooks still post, a notice
             saying how to get your link), and open again as it was
     - [x] TURN over TLS on 443 (Caddy with caddy-l4), for networks that block everything else
-    - [ ] Miscord asking for call tokens on MSC4195's stable endpoint
-          (`/_matrix/client/v1/rtc/livekit/…`, through the homeserver)
-          rather than the JWT service's `/sfu/get`, which it calls
-          deprecated
+    - [~] Call tokens through the homeserver (MSC4195; Synapse 1.167 has
+          it) rather than the JWT service's `/sfu/get`, which it calls
+          deprecated. Done (0.46): the JWT service found through MSC4143's
+          transports endpoint first, then the well-known. Waiting: the
+          homeserver's `get_token` and `delegate_delayed_leave` belong to
+          the new membership (`m.rtc.member` in slots, a LiveKit room hashed
+          from them), a different room from today's calls; Miscord moves
+          when Element Call's default does (the delegated leave would end
+          the dropouts from a stalled keep-alive too)
   - [ ] First, a parity survey: go through Discord (and Revolt, Guilded,
         Slack, TeamSpeak) feature by feature and list where Matrix acts
         oddly or falls short (history for newcomers below; also the

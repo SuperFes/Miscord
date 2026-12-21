@@ -592,6 +592,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// How many of a Discord server we brought over have moved.
   Future<DiscordMoved> discordMoved({required String space});
 
+  /// Who `user_id`, someone brought over from Discord, is in the server
+  /// now that they've moved; none for anyone else, or before they have.
+  Future<String?> discordNowKnownAs({
+    required String serverId,
+    required String userId,
+  });
+
   /// Public servers matching `term` from `homeserver`'s directory (ours
   /// when none), from `since` of an earlier page.
   Future<DiscoverPage> discover({

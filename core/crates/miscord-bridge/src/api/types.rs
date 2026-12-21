@@ -1812,6 +1812,8 @@ pub struct Member {
     pub can_timeout: bool,
     /// Timed out until then (ms since the epoch).
     pub timed_out_until: Option<u64>,
+    /// Someone on Discord who has since moved over: who they are here now.
+    pub now_known_as: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -1840,6 +1842,7 @@ impl From<members::MemberGroup> for MemberGroup {
                     can_ban: m.can_ban,
                     can_timeout: m.can_timeout,
                     timed_out_until: m.timed_out_until,
+                    now_known_as: m.now_known_as,
                 })
                 .collect(),
         }

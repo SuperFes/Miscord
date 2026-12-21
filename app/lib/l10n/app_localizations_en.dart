@@ -6025,6 +6025,23 @@ class LEn extends L {
   String get alsoThem => 'ALSO THEM';
 
   @override
+  String get nowOnMiscord => 'NOW ON MISCORD';
+
+  @override
+  String openProfileOf(Object name) {
+    return 'Open $name\'s profile';
+  }
+
+  @override
+  String nowKnownAs(Object name) {
+    return 'now $name';
+  }
+
+  @override
+  String get movedOverFromDiscord =>
+      'Moved over from Discord: this is who they are here now';
+
+  @override
   String get tagsOnlyYouCanSeeThem => 'TAGS (ONLY YOU CAN SEE THEM)';
 
   @override

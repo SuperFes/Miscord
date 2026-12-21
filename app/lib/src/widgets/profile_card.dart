@@ -42,6 +42,9 @@ const _avatarSize = 88.0;
 /// What we already know about someone, shown while their profile loads.
 typedef KnownUser = ({String userId, String? name, String? avatarUrl, MemberRole? role});
 
+/// Who someone brought over from Discord is here now.
+typedef MovedTo = ({String userId, String? name});
+
 /// Show someone's profile card next to [at] (where they were clicked), or
 /// as a bottom sheet on a phone. Given the [serverId] they were clicked in,
 /// the card lists their roles there, and lets those who may hand roles out
@@ -77,6 +80,26 @@ Future<void> showProfileCard(
       loadRoles: serverId == null ? null : () => client.serverRoles(serverId: serverId),
       loadMemberSince: serverId == null ? null : () => client.memberSince(serverId: serverId, userId: user.userId),
       loadLinked: () => client.linkedAccounts(userId: user.userId),
+      loadNowKnownAs: serverId == null || !isDiscordGhost(user.userId)
+          ? null
+          : () async {
+              final now = await client.discordNowKnownAs(serverId: serverId, userId: user.userId);
+              if (now == null) return null;
+              final name = await client
+                  .userCardIn(userId: now, serverId: serverId)
+                  .then<String?>((card) => card.displayName)
+                  .catchError((Object _) => null);
+              return (userId: now, name: name);
+            },
+      onOpenNow: (now) {
+        Navigator.pop(route);
+        showProfileCard(
+          context,
+          client: client,
+          user: (userId: now.userId, name: now.name, avatarUrl: null, role: null),
+          serverId: serverId,
+        );
+      },
       setRole: serverId == null
           ? null
           : (roleId, has) async {
@@ -187,6 +210,8 @@ class ProfileCard extends StatefulWidget {
     this.loadVerified,
     this.onVerify,
     this.notes,
+    this.loadNowKnownAs,
+    this.onOpenNow,
   });
 
   final KnownUser user;
@@ -210,6 +235,11 @@ class ProfileCard extends StatefulWidget {
 
   /// Fetches the accounts they've shown are theirs too (signed links).
   final Future<List<String>> Function()? loadLinked;
+
+  /// Someone brought over from Discord: who they are here now, once they've
+  /// moved, and opening that.
+  final Future<MovedTo?> Function()? loadNowKnownAs;
+  final void Function(MovedTo now)? onOpenNow;
 
   /// Gives them a role or takes it away.
   final Future<void> Function(String roleId, bool has)? setRole;
@@ -235,6 +265,7 @@ class _ProfileCardState extends State<ProfileCard> {
   bool? _verified;
   DateTime? _memberSince;
   List<String> _linked = const [];
+  MovedTo? _now;
 
   @override
   void initState() {
@@ -246,6 +277,13 @@ class _ProfileCardState extends State<ProfileCard> {
             if (mounted && linked.isNotEmpty) setState(() => _linked = linked);
           })
           .catchError((Object e) => debugPrint('linked accounts of ${widget.user.userId}: $e'));
+    }
+    if (widget.loadNowKnownAs case final load?) {
+      load()
+          .then((now) {
+            if (mounted && now != null) setState(() => _now = now);
+          })
+          .catchError((Object e) => debugPrint('now known as, for ${widget.user.userId}: $e'));
     }
     widget
         .load()
@@ -319,6 +357,11 @@ class _ProfileCardState extends State<ProfileCard> {
       roles: _roles,
       memberSince: _memberSince,
       linked: _linked,
+      nowKnownAs: _now,
+      onOpenNow: switch ((_now, widget.onOpenNow)) {
+        (final now?, final open?) => () => open(now),
+        _ => null,
+      },
       onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
       note: switch (widget.notes) {
         final notes? => NoteField(key: ValueKey(widget.user.userId), userId: widget.user.userId, notes: notes),
@@ -485,6 +528,8 @@ class ProfileCardView extends StatelessWidget {
     this.roles,
     this.memberSince,
     this.linked = const [],
+    this.nowKnownAs,
+    this.onOpenNow,
     this.onSetRole,
     this.banner,
     this.avatar,
@@ -526,6 +571,10 @@ class ProfileCardView extends StatelessWidget {
 
   /// Their other accounts, each linked by a signed claim in both profiles.
   final List<String> linked;
+
+  /// Someone brought over from Discord who has moved: who they are now.
+  final MovedTo? nowKnownAs;
+  final VoidCallback? onOpenNow;
 
   /// Gives or takes a role, from the ROLES section; null when we may not.
   final void Function(ServerRole role, bool has)? onSetRole;
@@ -622,6 +671,28 @@ class ProfileCardView extends StatelessWidget {
         section(
           context.l.memberSince,
           Text(memberSinceText(context, since), style: TextStyle(color: c.text, fontSize: 14)),
+        ),
+      if (nowKnownAs case final now?)
+        section(
+          context.l.nowOnMiscord,
+          Pressable(
+            key: const ValueKey('profile-now-known-as'),
+            onTap: onOpenNow,
+            label: context.l.openProfileOf(now.name ?? now.userId),
+            child: Row(
+              children: [
+                Icon(Icons.arrow_forward_rounded, size: 16, color: c.textMuted),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    now.name == null ? now.userId : '${now.name}  ·  ${now.userId}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.link, fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       if (linked.isNotEmpty)
         section(

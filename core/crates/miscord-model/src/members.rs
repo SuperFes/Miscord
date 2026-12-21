@@ -61,6 +61,9 @@ pub struct Member {
     /// Timed out until then (ms since the epoch): they can only read.
     #[serde(default)]
     pub timed_out_until: Option<u64>,
+    /// Someone on Discord who has since moved over: who they are here now.
+    #[serde(default)]
+    pub now_known_as: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -139,6 +142,7 @@ mod tests {
             can_ban: false,
             can_timeout: false,
             timed_out_until: None,
+            now_known_as: None,
         }
     }
 

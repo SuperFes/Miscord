@@ -24,9 +24,15 @@
 //! server and their invite code), [`claim`] makes their Discord self theirs.
 //! The owner follows along with [`moved`], tells Discord with [`announce`],
 //! sends everyone their link with [`send_links`] and closes Discord's side
-//! with [`set_read_only`].
+//! with [`set_read_only`]. Once someone has claimed theirs, [`moved_people`]
+//! says who each Discord person is here now, so their old messages can.
+
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 use matrix_sdk::Client;
+use matrix_sdk::ruma::{OwnedRoomId, RoomId, UserId};
 use serde_json::{Value, json};
 
 use crate::session::{Error, Result};
@@ -535,5 +541,112 @@ mod tests {
     fn signed_out_status_parses() {
         let status = parse_status(&json!({"signed_in": false, "connected": false, "bot": null, "invite_url": null, "guilds": []}));
         assert_eq!(status, DiscordBridgeStatus::default());
+    }
+}
+
+/// The guide's link from a Discord person's ghost to who claimed it, in the
+/// server, keyed by their Discord ID (`ghost`, `user_id`).
+pub const GHOST_LINK: &str = "com.miscord.discord.member";
+
+/// How long a server's moves are kept before asking again; claims are rare.
+const MOVES_FRESH: Duration = Duration::from_secs(10 * 60);
+/// After a failed fetch, how long before trying again.
+const MOVES_RETRY: Duration = Duration::from_secs(60);
+
+type Moves = Arc<HashMap<String, String>>;
+
+static MOVES: LazyLock<Mutex<HashMap<OwnedRoomId, (Instant, Moves)>>> = LazyLock::new(Default::default);
+
+/// Whether `user_id` is a Discord person speaking through the bridge
+/// (`@discord_<their Discord ID>:server`).
+pub fn is_ghost(user_id: &str) -> bool {
+    discord_id_of(user_id).is_some()
+}
+
+fn discord_id_of(user_id: &str) -> Option<&str> {
+    let id = user_id.strip_prefix("@discord_")?.split_once(':')?.0;
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
+
+/// Who a link says the ghost became: only a link kept under the ghost's own
+/// Discord ID counts, naming that ghost and a user on any server.
+fn moved_from(state_key: &str, content: &Value) -> Option<(String, String)> {
+    let ghost = content.get("ghost")?.as_str()?;
+    let user = content.get("user_id")?.as_str()?;
+    (discord_id_of(ghost) == Some(state_key) && UserId::parse(user).is_ok() && !is_ghost(user))
+        .then(|| (ghost.to_owned(), user.to_owned()))
+}
+
+/// The Discord people in `space` who have claimed their ghost, as ghost to
+/// who they are here now. Sliding sync doesn't bring this state, so it's
+/// fetched from the homeserver and kept for a while.
+pub async fn moved_people(client: &Client, space: &RoomId) -> Moves {
+    if let Some((at, moves)) = MOVES.lock().unwrap().get(space)
+        && at.elapsed() < MOVES_FRESH
+    {
+        return moves.clone();
+    }
+    let (moves, keep) = match fetch_moves(client, space).await {
+        Ok(moves) => (Arc::new(moves), MOVES_FRESH),
+        Err(e) => {
+            tracing::debug!("Discord moves in {space}: {e}");
+            (Moves::default(), MOVES_RETRY)
+        }
+    };
+    // Kept as if fetched earlier, so a failure is asked again sooner.
+    let at = Instant::now().checked_sub(MOVES_FRESH - keep).unwrap_or_else(Instant::now);
+    MOVES.lock().unwrap().insert(space.to_owned(), (at, moves.clone()));
+    moves
+}
+
+/// Who `user_id` is here now, when they're a Discord person in `space` who
+/// has moved.
+pub async fn now_known_as(client: &Client, space: &RoomId, user_id: &str) -> Option<String> {
+    if !is_ghost(user_id) {
+        return None;
+    }
+    moved_people(client, space).await.get(user_id).cloned()
+}
+
+async fn fetch_moves(client: &Client, space: &RoomId) -> Result<HashMap<String, String>> {
+    use matrix_sdk::ruma::api::client::state::get_state_events;
+    let response = client.send(get_state_events::v3::Request::new(space.to_owned())).await?;
+    Ok(response
+        .room_state
+        .iter()
+        .filter_map(|raw| {
+            let event: Value = raw.deserialize_as_unchecked().ok()?;
+            if event.get("type")?.as_str()? != GHOST_LINK {
+                return None;
+            }
+            moved_from(event.get("state_key")?.as_str()?, event.get("content")?)
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod moved_tests {
+    use super::*;
+
+    #[test]
+    fn a_ghost_is_only_the_bridges_discord_people() {
+        assert!(is_ghost("@discord_123456:miscord.me"));
+        assert!(!is_ghost("@discord_bot:miscord.me"));
+        assert!(!is_ghost("@discord_:miscord.me"));
+        assert!(!is_ghost("@aaron:miscord.me"));
+    }
+
+    #[test]
+    fn a_link_counts_only_under_its_ghosts_own_id() {
+        let link = json!({"ghost": "@discord_42:miscord.me", "user_id": "@ann:miscord.me"});
+        assert_eq!(
+            moved_from("42", &link),
+            Some(("@discord_42:miscord.me".to_owned(), "@ann:miscord.me".to_owned()))
+        );
+        // Kept under someone else's ID: a claim on another person's past.
+        assert_eq!(moved_from("43", &link), None);
+        assert_eq!(moved_from("42", &json!({"ghost": "@discord_42:miscord.me", "user_id": "not a user"})), None);
+        assert_eq!(moved_from("42", &json!({"ghost": "@discord_42:miscord.me", "user_id": "@discord_7:miscord.me"})), None);
+        assert_eq!(moved_from("42", &json!({"user_id": "@ann:miscord.me"})), None);
     }
 }

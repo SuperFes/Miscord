@@ -1029,6 +1029,28 @@ class _MessageTileState extends State<MessageTile> {
           ),
         ),
         FlairTag(userId: e.sender, worn: false),
+        if (member?.nowKnownAs case final now?)
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Tooltip(
+                message: context.l.movedOverFromDiscord,
+                child: widget.actions.profileTap(
+                  now,
+                  Text(
+                    context.l.nowKnownAs(
+                      widget.actions.memberOf?.call(now)?.name ??
+                          displayName(now, ProfileScope.maybeOf(context)?.of(now)?.displayName),
+                    ),
+                    key: const ValueKey('now-known-as'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
     Widget? headerPiece(HeaderPiece piece) => switch (piece) {

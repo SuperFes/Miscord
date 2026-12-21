@@ -50,6 +50,13 @@ pub async fn member_groups(
         l.user_can_send_state(&me, StateEventType::from(miscord_model::roles::ROLES_EVENT_TYPE))
     });
     let now = miscord_model::roles::now_ms();
+    // Discord people brought over, and who of them have moved here since.
+    let moved = match server_id.and_then(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id).ok()) {
+        Some(space) if joined.iter().any(|m| crate::discord_bridge::is_ghost(m.user_id().as_str())) => {
+            crate::discord_bridge::moved_people(client, &space).await
+        }
+        _ => Default::default(),
+    };
     let members = joined
         .into_iter()
         .map(|m| {
@@ -74,6 +81,7 @@ pub async fn member_groups(
                 can_timeout: may_time_out
                     && levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_kick_user(&me, m.user_id())),
                 timed_out_until: roles.and_then(|r| r.timed_out(m.user_id().as_str(), now)),
+                now_known_as: moved.get(m.user_id().as_str()).cloned(),
             }
         })
         .collect();

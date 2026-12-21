@@ -8104,6 +8104,32 @@
   "@alsoThem": {
     "description": "In lib/src/widgets/profile_card.dart."
   },
+  "nowOnMiscord": "NOW ON MISCORD",
+  "@nowOnMiscord": {
+    "description": "In lib/src/widgets/profile_card.dart: on the card of someone brought over from Discord, the account they moved to."
+  },
+  "openProfileOf": "Open {name}'s profile",
+  "@openProfileOf": {
+    "description": "In lib/src/widgets/profile_card.dart.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "nowKnownAs": "now {name}",
+  "@nowKnownAs": {
+    "description": "In lib/src/timeline/message_tile.dart: beside the name of someone brought over from Discord, who they are on Miscord now.",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "movedOverFromDiscord": "Moved over from Discord: this is who they are here now",
+  "@movedOverFromDiscord": {
+    "description": "In lib/src/timeline/message_tile.dart."
+  },
   "tagsOnlyYouCanSeeThem": "TAGS (ONLY YOU CAN SEE THEM)",
   "@tagsOnlyYouCanSeeThem": {
     "description": "In lib/src/widgets/profile_card.dart."

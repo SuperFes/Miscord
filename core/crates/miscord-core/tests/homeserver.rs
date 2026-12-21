@@ -12556,3 +12556,43 @@ async fn jellyfin_sign_in_is_sealed_and_its_library_streams() {
     assert!(session.jellyfin_servers().await.is_empty());
     assert!(session.jellyfin_stream(&server.server_id, &film.id).await.is_err());
 }
+
+/// Someone brought over from Discord who has claimed their ghost is known
+/// by who they are now, from the guide's link in the server's state, which
+/// sliding sync never brings; a link kept under someone else's Discord ID
+/// counts for no one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_discord_person_who_moved_is_known_by_who_they_are_now() {
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "movedhost").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server = session.create_server("From Discord", None, Access::Link, true).await.unwrap();
+    let domain = owner.user_id().unwrap().server_name().to_string();
+    let ghost = format!("@discord_4242:{domain}");
+    let ann = format!("@ann:{domain}");
+    owner.sync_once(Default::default()).await.unwrap();
+    let space = owner.get_room(&matrix_sdk::ruma::RoomId::parse(&server).unwrap()).unwrap();
+    space
+        .send_state_event_raw(
+            miscord_core::discord_bridge::GHOST_LINK,
+            "4242",
+            serde_json::json!({ "ghost": ghost, "user_id": ann }),
+        )
+        .await
+        .unwrap();
+    // Someone else's past, claimed under another ID.
+    space
+        .send_state_event_raw(
+            miscord_core::discord_bridge::GHOST_LINK,
+            "5555",
+            serde_json::json!({ "ghost": format!("@discord_7:{domain}"), "user_id": ann }),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(session.discord_now_known_as(&server, &ghost).await.unwrap(), Some(ann.clone()));
+    let other = format!("@discord_7:{domain}");
+    assert_eq!(session.discord_now_known_as(&server, &other).await.unwrap(), None);
+    assert_eq!(session.discord_now_known_as(&server, &ann).await.unwrap(), None, "not a Discord person");
+}
