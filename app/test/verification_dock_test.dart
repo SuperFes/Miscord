@@ -33,6 +33,9 @@ class _FakeFlow implements VerificationFlow {
   Future<void> mismatch() async => log.add('mismatch');
 
   @override
+  Future<void> compareEmoji() async => log.add('compareEmoji');
+
+  @override
   Future<void> cancel() async => log.add('cancel');
 }
 

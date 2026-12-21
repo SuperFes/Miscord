@@ -152,7 +152,12 @@ class DockedVerification {
   bool over = false;
 
   /// Whether it's waiting on us: to accept, or to compare the emoji.
-  bool get needsYou => !over && (step is VerificationStep_Incoming || step is VerificationStep_Emojis);
+  bool get needsYou =>
+      !over &&
+      (step is VerificationStep_Incoming ||
+          step is VerificationStep_Emojis ||
+          step is VerificationStep_ShowQr ||
+          step is VerificationStep_QrScanned);
 }
 
 /// Where the pills and cards go: over the top right corner, out of the way
@@ -303,6 +308,8 @@ class VerificationPill extends StatelessWidget {
       VerificationStep_Done() => (context.l.verified, c.online),
       VerificationStep_Incoming() => (context.l.wantsToVerifyYou, c.accent),
       VerificationStep_Emojis() => (context.l.compareTheEmoji, c.accent),
+      VerificationStep_ShowQr() => (context.l.scanTheCode, c.accent),
+      VerificationStep_QrScanned() => (context.l.didItWork, c.accent),
       VerificationStep_Ready() => (context.l.gettingTheEmoji, c.textMuted),
       VerificationStep_Confirmed() => (context.l.waitingForThem, c.textMuted),
       _ => (context.l.waitingToAccept, c.textMuted),

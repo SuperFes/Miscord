@@ -18,7 +18,10 @@ abstract class SessionVerification implements RustOpaqueInterface {
   /// Stops, or declines one that came in.
   Future<void> cancel();
 
-  /// The emoji match.
+  /// Compares emoji in place of the QR code shown.
+  Future<void> compareEmoji();
+
+  /// The emoji match, or their side says it scanned our code.
   Future<void> confirm();
 
   /// Which request it is: the same for every look at it.
@@ -27,7 +30,7 @@ abstract class SessionVerification implements RustOpaqueInterface {
   /// Between two sessions of ours.
   bool isSelfVerification();
 
-  /// The emoji don't match.
+  /// The emoji don't match, or their side didn't scan our code.
   Future<void> mismatch();
 
   /// Who's on the other side.
@@ -91,6 +94,16 @@ sealed class VerificationStep with _$VerificationStep {
 
   /// Both ready; the emoji are on their way.
   const factory VerificationStep.ready() = VerificationStep_Ready;
+
+  /// The other side can scan this: `width` modules a side, row by row,
+  /// dark where true. Comparing emoji is still there instead.
+  const factory VerificationStep.showQr({
+    required List<bool> modules,
+    required int width,
+  }) = VerificationStep_ShowQr;
+
+  /// They scanned our code: confirm once their side says it worked.
+  const factory VerificationStep.qrScanned() = VerificationStep_QrScanned;
 
   /// Compare these with the other side's.
   const factory VerificationStep.emojis(List<VerificationEmoji> field0) =

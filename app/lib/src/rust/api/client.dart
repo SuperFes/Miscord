@@ -272,6 +272,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// asking the members' sites; how many were given or taken.
   Future<int> applyLinkedRoles();
 
+  /// Gives pickable roles to whoever picked them and takes them from
+  /// whoever dropped them, in the servers whose roles we may change; how
+  /// many were given or taken.
+  Future<int> applyPickedRoles();
+
   /// Drags a channel or category within its server: into `category` (the
   /// server itself when `None`), just before `before`, or last.
   Future<void> arrange({
@@ -1080,6 +1085,17 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// Picks a role for ourselves, or drops it.
+  Future<void> pickRole({
+    required String serverId,
+    required String roleId,
+    required bool pick,
+  });
+
+  /// The roles members of a server may pick for themselves, most senior
+  /// first, and whether we have.
+  Future<List<PickableRole>> pickableRoles({required String serverId});
+
   /// Pin a DM to the sidebar (after the others), or unpin it.
   Future<void> pinDm({required String roomId, required bool pinned});
 
@@ -1706,6 +1722,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String serverId,
     required String roleId,
     required bool mentionable,
+  });
+
+  /// Lets members pick a role for themselves, or stops it.
+  Future<void> setRolePickable({
+    required String serverId,
+    required String roleId,
+    required bool pickable,
   });
 
   /// A server's or channel's icon from picture bytes, or none to remove it.

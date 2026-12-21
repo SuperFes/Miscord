@@ -6,6 +6,7 @@ import '../rust/api/verification.dart';
 import '../theme.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../screens/qr_login_dialog.dart' show QrPainter;
 
 /// A verification under way, as the dialog needs it; a fake in tests.
 abstract interface class VerificationFlow {
@@ -15,6 +16,9 @@ abstract interface class VerificationFlow {
   Future<void> accept();
   Future<void> confirm();
   Future<void> mismatch();
+
+  /// Emoji in place of the QR code shown.
+  Future<void> compareEmoji();
   Future<void> cancel();
 }
 
@@ -37,6 +41,9 @@ class RustVerificationFlow implements VerificationFlow {
 
   @override
   Future<void> mismatch() => _inner.mismatch();
+
+  @override
+  Future<void> compareEmoji() => _inner.compareEmoji();
 
   @override
   Future<void> cancel() => _inner.cancel();
@@ -255,6 +262,46 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
       (_, VerificationStep_Ready()) => (
         waiting(context.l.gettingTheEmoji),
         [TextButton(onPressed: _close, child: Text(context.l.cancel))],
+      ),
+      (_, VerificationStep_ShowQr(:final modules, :final width)) => (
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            text(person ? context.l.askToScanThisCode(other) : context.l.scanThisCodeWithYourPhone(other)),
+            const SizedBox(height: 20),
+            Center(
+              child: Container(
+                key: const ValueKey('verification qr'),
+                color: Colors.white,
+                padding: const EdgeInsets.all(12),
+                child: SizedBox.square(
+                  dimension: 220,
+                  child: CustomPaint(
+                    painter: QrPainter(modules: modules, width: width),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        [
+          TextButton(onPressed: _close, child: Text(context.l.cancel)),
+          TextButton(
+            onPressed: _busy ? null : () => _do((f) => f.compareEmoji()),
+            child: Text(context.l.compareEmojiInstead),
+          ),
+        ],
+      ),
+      (_, VerificationStep_QrScanned()) => (
+        text(context.l.theCodeWasScannedDoesSay(other)),
+        [
+          TextButton(
+            onPressed: _busy ? null : () => _do((f) => f.mismatch()),
+            child: Text(context.l.itDidnt, style: TextStyle(color: c.mention)),
+          ),
+          FilledButton(onPressed: _busy ? null : () => _do((f) => f.confirm()), child: Text(context.l.itWorked)),
+        ],
       ),
       (_, VerificationStep_Emojis(:final field0)) => (
         Column(

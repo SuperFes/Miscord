@@ -3268,6 +3268,63 @@ async fn roles_open_private_channels_and_give_power() {
     assert!(session.room_settings(&mods_only).await.unwrap().private);
 }
 
+/// Roles members pick for themselves: once the owner makes one pickable, a
+/// member picks it, which opens its channel straight away, and the owner's
+/// Miscord gives them the role; dropping it takes it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn members_pick_roles_for_themselves() {
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "picker_owner").await;
+    let friend = register(&hs, "picker").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let member = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let member_id = friend.user_id().unwrap().to_string();
+    let server_id = session.create_server("Pickers", None, Access::Invite, false).await.unwrap();
+    session.invite_to_server(&server_id, std::slice::from_ref(&member_id)).await.unwrap();
+    wait_for(&member, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    member.accept_invite(&server_id).await.unwrap();
+
+    let gamers = session.save_role(&server_id, None, "Gamers", Some("#5865F2"), Permissions::everyone_default(), false).await.unwrap();
+    let lounge = session.create_channel(&server_id, None, "game-lounge", ChannelKind::Text, true).await.unwrap();
+    session.set_private(&server_id, &lounge, true, std::slice::from_ref(&gamers)).await.unwrap();
+
+    // Not pickable yet.
+    assert!(member.pickable_roles(&server_id).await.unwrap().is_empty());
+    assert!(member.pick_role(&server_id, &gamers, true).await.is_err());
+
+    session.set_role_pickable(&server_id, &gamers, true).await.unwrap();
+    let pickable = member.pickable_roles(&server_id).await.unwrap();
+    assert_eq!(pickable.iter().map(|(r, picked)| (r.name.as_str(), *picked)).collect::<Vec<_>>(), [("Gamers", false)]);
+
+    // Picking it opens its channel at once.
+    member.pick_role(&server_id, &gamers, true).await.unwrap();
+    let server = |list: &ServerList| list.servers.iter().find(|s| s.space_id == server_id).cloned();
+    let joined = |list: &ServerList, id: &str| server(list).is_some_and(|s| s.all_channels().any(|c| c.room_id == id && c.joined));
+    wait_for(&member, "the picked role's channel", |list| joined(list, &lounge)).await;
+    assert!(member.pickable_roles(&server_id).await.unwrap()[0].1);
+
+    // The owner's Miscord gives the role, and leaves the room as it is.
+    assert_eq!(session.apply_picked_roles().await.unwrap(), 1);
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert!(config.has_role(&member_id, &gamers));
+    assert_eq!(session.apply_picked_roles().await.unwrap(), 0);
+    let in_room = miscord_core::roles::role_room_members(session.client(), &matrix_sdk::ruma::OwnedRoomId::try_from(gamers.as_str()).unwrap()).await.unwrap();
+    assert!(in_room.contains(&member_id), "{in_room:?}");
+
+    // Dropping it takes the role back, and what only it opened.
+    member.pick_role(&server_id, &gamers, false).await.unwrap();
+    assert_eq!(session.apply_picked_roles().await.unwrap(), 1);
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert!(!config.has_role(&member_id, &gamers));
+    wait_for(&member, "the dropped role's channel to go", |list| !joined(list, &lounge)).await;
+
+    // No longer pickable: its room closes, and nobody can pick it.
+    session.set_role_pickable(&server_id, &gamers, false).await.unwrap();
+    assert!(member.pick_role(&server_id, &gamers, true).await.is_err());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn new_admins_get_role_rooms_and_former_ones_lose_them() {
     use matrix_sdk::ruma::events::room::member::MembershipState;
@@ -6783,6 +6840,142 @@ async fn a_new_session_is_verified_by_another_client() {
     })
     .await
     .expect("the new session is verified");
+}
+
+/// Verifying this session with a phone's client, as Element on a phone: it
+/// scans QR codes, so Miscord shows one in place of starting emoji; the
+/// phone scans it (here its data read off Miscord's side, as a camera
+/// would), Miscord asks whether the phone says it worked, and both end
+/// verified.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_session_is_verified_by_a_phone_scanning_its_code() {
+    use futures_util::StreamExt;
+    use matrix_sdk::config::SyncSettings;
+    use matrix_sdk::encryption::verification::{QrVerificationData, QrVerificationState, Verification as Flow};
+    use matrix_sdk::ruma::events::key::verification::VerificationMethod;
+    use matrix_sdk::ruma::events::key::verification::request::ToDeviceKeyVerificationRequestEvent;
+    use miscord_core::verification::Step;
+
+    let hs = homeserver_or_skip!();
+    let phone = register(&hs, "phonescanner").await;
+    let name = localpart(&phone);
+    phone
+        .encryption()
+        .bootstrap_cross_signing(Some(AuthData::Password(matrix_sdk::ruma::api::client::uiaa::Password::new(
+            matrix_sdk::ruma::api::client::uiaa::UserIdentifier::Matrix(matrix_sdk::ruma::api::client::uiaa::MatrixUserIdentifier::new(name.clone())),
+            PASSWORD.to_owned(),
+        ))))
+        .await
+        .unwrap();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    phone.add_event_handler(move |event: ToDeviceKeyVerificationRequestEvent, client: Client| {
+        let tx = tx.clone();
+        async move {
+            for _ in 0..50 {
+                if let Some(request) =
+                    client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
+                {
+                    let _ = tx.send(request);
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        }
+    });
+    let syncing = phone.clone();
+    tokio::spawn(async move { syncing.sync(SyncSettings::new()).await });
+
+    let new = start(&hs, &name, &scratch_dir(), true).await;
+    let device = phone.device_id().unwrap().to_owned();
+    tokio::time::timeout(WAIT, async {
+        while new.client().encryption().get_device(phone.user_id().unwrap(), &device).await.unwrap().is_none() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the new session knows the phone's");
+    let mine = new.client().device_id().unwrap().to_owned();
+    tokio::time::timeout(WAIT, async {
+        while phone.encryption().get_device(phone.user_id().unwrap(), &mine).await.unwrap().is_none() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the phone knows the new session");
+    let ours = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(v) = new.verify_this_session().await {
+                return v;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("the request goes out");
+    let request = tokio::time::timeout(WAIT, rx.recv()).await.expect("the phone is asked").unwrap();
+    request
+        .accept_with_methods(vec![
+            VerificationMethod::SasV1,
+            VerificationMethod::QrCodeScanV1,
+            VerificationMethod::ReciprocateV1,
+        ])
+        .await
+        .unwrap();
+
+    let step = tokio::time::timeout(WAIT, ours.steps().wait_for(|s| matches!(s, Step::ShowQr { .. } | Step::Cancelled(_))))
+        .await
+        .expect("a QR code")
+        .unwrap()
+        .clone();
+    let Step::ShowQr { modules, width } = step else { panic!("{step:?}") };
+    assert_eq!(modules.len(), (width * width) as usize);
+
+    // The camera: the code Miscord drew, read from its side.
+    let shown = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(Flow::QrV1(qr)) =
+                new.client().encryption().get_verification(phone.user_id().unwrap(), &ours.flow_id()).await
+            {
+                return qr;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("Miscord's QR code");
+    let data = QrVerificationData::from_bytes(shown.to_bytes().unwrap()).unwrap();
+    let scanned = request.scan_qr_code(data).await.unwrap().expect("the phone scans it");
+    assert!(matches!(scanned.state(), QrVerificationState::Reciprocated));
+
+    tokio::time::timeout(WAIT, ours.steps().wait_for(|s| matches!(s, Step::QrScanned | Step::Cancelled(_))))
+        .await
+        .expect("asked whether it worked")
+        .unwrap();
+    assert_eq!(*ours.steps().borrow(), Step::QrScanned);
+    ours.confirm().await.unwrap();
+    let step = tokio::time::timeout(WAIT, ours.steps().wait_for(|s| matches!(s, Step::Done | Step::Cancelled(_))))
+        .await
+        .expect("done")
+        .unwrap()
+        .clone();
+    assert_eq!(step, Step::Done);
+    tokio::time::timeout(WAIT, async {
+        let mut security = Box::pin(new.security());
+        while let Some(s) = security.next().await {
+            if s.verified {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the new session is verified");
+    tokio::time::timeout(WAIT, async {
+        while !scanned.is_done() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the phone's side is done too");
 }
 
 /// Reacting where the timeline doesn't hold the message, as just after the

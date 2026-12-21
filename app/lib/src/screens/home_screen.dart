@@ -571,6 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Linked roles: a few minutes in (once the servers are known), then every few hours.
     _linkedRolesSoon = Timer(const Duration(minutes: 3), _applyLinkedRoles);
     _linkedRolesTick = Timer.periodic(const Duration(hours: 4), (_) => _applyLinkedRoles());
+    _pickedRolesTick = Timer.periodic(const Duration(minutes: 2), (_) => _applyPickedRoles());
     EmojiGlyph.warmUp();
     loadSkinTone();
     // Future.sync: a client that can't say (throwing at once) just can't.
@@ -1256,6 +1257,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _upcomingTick;
   Timer? _linkedRolesSoon;
   Timer? _linkedRolesTick;
+  Timer? _pickedRolesTick;
+
+  /// Gives pickable roles to whoever picked them, and takes them from
+  /// whoever dropped them, in servers whose roles we may change.
+  Future<void> _applyPickedRoles() async {
+    try {
+      final changed = await widget.client.applyPickedRoles();
+      if (changed > 0) debugPrint('picked roles: $changed given or taken');
+    } catch (e) {
+      debugPrint('picked roles: $e');
+    }
+  }
 
   /// Gives and takes the linked roles of servers whose roles we may change,
   /// unless checking Connections is turned off (it asks their sites).
@@ -1654,6 +1667,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _upcomingTick?.cancel();
     _linkedRolesSoon?.cancel();
     _linkedRolesTick?.cancel();
+    _pickedRolesTick?.cancel();
     _folders?.dispose();
     _chatFolders?.dispose();
     _homeFocus.dispose();

@@ -235,6 +235,9 @@ void main() {
     await tester.pump();
     final ban = find.widgetWithText(SwitchListTile, 'Ban members');
     await tester.scrollUntilVisible(ban, 100, scrollable: find.byType(Scrollable).first);
+    // Clear of the save bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pump();
     await tester.tap(ban);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -243,6 +246,21 @@ void main() {
     expect(client.serverCalls, [
       'role !role-mod Mods #eb459e sendMessages,addReactions,connectVoice,manageMessages,mentionEveryone,invite,kick,ban',
     ]);
+  });
+
+  testWidgets('a role is made one members can pick', (tester) async {
+    final client = FakeClient();
+    await _roles(tester, client);
+    await tester.tap(find.text('Moderator'));
+    await _settle(tester);
+    final pickable = find.byKey(const ValueKey('role-pickable'));
+    await tester.scrollUntilVisible(pickable, 100, scrollable: find.byType(Scrollable).first);
+    await tester.tap(pickable);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await _settle(tester);
+    expect(client.serverCalls.last, 'pickable !role-mod true');
   });
 
   testWidgets('people are given a role and have it taken away', (tester) async {

@@ -14,7 +14,7 @@
 //! if a lower role can do something, every higher role can too. The compiler
 //! reports that as a [`Warning`] rather than pretending otherwise.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bitflags::bitflags;
 use serde::{Deserialize, Serialize};
@@ -106,6 +106,11 @@ pub struct Role {
     /// it stops; a keyholder's Miscord sees to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked: Option<String>,
+    /// Members may pick it for themselves, as Discord's reaction roles: its
+    /// room lets anyone in the server join, and a keyholder's Miscord gives
+    /// the role to whoever's in it and takes it from whoever left.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pickable: bool,
 }
 
 /// Content of the `com.miscord.roles` state event.
@@ -196,6 +201,7 @@ impl RolesConfig {
             mentionable: false,
             manage_events: false,
             linked: None,
+            pickable: false,
         });
         roles.insert(0, everyone);
         roles
@@ -395,6 +401,28 @@ impl RolesConfig {
     }
 
     /// Who has a role, sorted.
+    /// Who should be given a pickable role and who should lose it, from
+    /// who's in its room (joined or invited): keyholders are in every role
+    /// room to hand roles out, so theirs counts for nothing either way.
+    pub fn picked_changes(
+        &self,
+        role_id: &str,
+        in_room: &BTreeSet<String>,
+        keyholders: &BTreeSet<String>,
+    ) -> (Vec<String>, Vec<String>) {
+        let give = in_room
+            .iter()
+            .filter(|u| !keyholders.contains(*u) && !self.has_role(u, role_id))
+            .cloned()
+            .collect();
+        let take = self
+            .holders(role_id)
+            .into_iter()
+            .filter(|u| !keyholders.contains(u) && !in_room.contains(u))
+            .collect();
+        (give, take)
+    }
+
     pub fn holders(&self, role_id: &str) -> Vec<String> {
         self.members.iter().filter(|(_, ids)| ids.iter().any(|id| id == role_id)).map(|(u, _)| u.clone()).collect()
     }
@@ -450,7 +478,28 @@ mod tests {
     use super::*;
 
     fn role(id: &str, position: u32, permissions: Permissions) -> Role {
-        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false, manage_events: false, linked: None }
+        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false, manage_events: false, linked: None, pickable: false }
+    }
+
+    #[test]
+    fn picked_roles_follow_who_is_in_their_room() {
+        let config = community();
+        let set = |users: &[&str]| users.iter().map(|u| u.to_string()).collect::<BTreeSet<String>>();
+        // Dave joined; Carol left; Alice is a keyholder, in every role room.
+        let (give, take) = config.picked_changes("member", &set(&["@alice:x", "@bob:x", "@dave:x"]), &set(&["@alice:x"]));
+        assert_eq!(give, vec!["@dave:x".to_owned()]);
+        assert_eq!(take, vec!["@carol:x".to_owned()]);
+        // A keyholder holding it keeps it out of the room too.
+        let (give, take) = config.picked_changes("admin", &set(&[]), &set(&["@alice:x"]));
+        assert!(give.is_empty() && take.is_empty());
+        // Unpicked, and not saved that way.
+        let json = serde_json::to_value(role("x", 1, Permissions::empty())).unwrap();
+        assert!(json.get("pickable").is_none());
+        let back: Role = serde_json::from_value(serde_json::json!({
+            "id": "x", "name": "X", "position": 1, "permissions": "", "pickable": true
+        }))
+        .unwrap();
+        assert!(back.pickable);
     }
 
     fn community() -> RolesConfig {

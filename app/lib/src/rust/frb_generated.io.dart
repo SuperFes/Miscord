@@ -1436,6 +1436,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PersonVolume> dco_decode_list_person_volume(dynamic raw);
 
   @protected
+  List<PickableRole> dco_decode_list_pickable_role(dynamic raw);
+
+  @protected
   List<PlayingNow> dco_decode_list_playing_now(dynamic raw);
 
   @protected
@@ -1884,6 +1887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PersonVolume dco_decode_person_volume(dynamic raw);
+
+  @protected
+  PickableRole dco_decode_pickable_role(dynamic raw);
 
   @protected
   PieceUpdate dco_decode_piece_update(dynamic raw);
@@ -3768,6 +3774,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PickableRole> sse_decode_list_pickable_role(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PlayingNow> sse_decode_list_playing_now(SseDeserializer deserializer);
 
   @protected
@@ -4326,6 +4337,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PersonVolume sse_decode_person_volume(SseDeserializer deserializer);
+
+  @protected
+  PickableRole sse_decode_pickable_role(SseDeserializer deserializer);
 
   @protected
   PieceUpdate sse_decode_piece_update(SseDeserializer deserializer);
@@ -6659,6 +6673,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_pickable_role(
+    List<PickableRole> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_playing_now(
     List<PlayingNow> self,
     SseSerializer serializer,
@@ -7397,6 +7417,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_person_volume(PersonVolume self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pickable_role(PickableRole self, SseSerializer serializer);
 
   @protected
   void sse_encode_piece_update(PieceUpdate self, SseSerializer serializer);

@@ -42,7 +42,7 @@ class _Client extends FakeClient {
       closedDirectMessages: sampleServers.closedDirectMessages,
       pinnedDms: sampleServers.pinnedDms,
       friends: const [],
-invites: sampleServers.invites,
+      invites: sampleServers.invites,
     ),
   );
 
@@ -132,6 +132,39 @@ void main() {
     // Back to the guide, as saved.
     expect(find.byType(ServerGuideView), findsOneWidget);
     expect(find.text('Chat about anything'), findsOneWidget);
+  });
+
+  testWidgets('roles members may pick are taken and dropped from the guide', (tester) async {
+    final client = _Client(guide: _guide);
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('Nerd Haven'));
+    await _settle(tester);
+    await tester.tap(find.text('Server Guide'));
+    await _settle(tester);
+    expect(find.text('Pick your roles'), findsOneWidget);
+    final gamers = find.byKey(const ValueKey('pick !role-gamers'));
+    expect(tester.widget<FilterChip>(gamers).selected, isFalse);
+    await tester.tap(gamers);
+    await _settle(tester);
+    expect(client.serverCalls.last, 'pick !role-gamers');
+    expect(tester.widget<FilterChip>(gamers).selected, isTrue);
+    await tester.tap(gamers);
+    await _settle(tester);
+    expect(client.serverCalls.last, 'drop !role-gamers');
+  });
+
+  testWidgets('no roles to pick, no section', (tester) async {
+    final client = _Client(guide: _guide)..pickable.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: PickRoles(client: client, serverId: '!haven'),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.text('Pick your roles'), findsNothing);
   });
 
   testWidgets('a server invite shows its tagline', (tester) async {

@@ -12015,4 +12015,59 @@ class LEn extends L {
 
   @override
   String get coreNotAnInviteLink => 'That isn\'t an invite link.';
+
+  @override
+  String askToScanThisCode(Object name) {
+    return 'Ask $name to scan this code in Element on their phone, or compare emoji instead.';
+  }
+
+  @override
+  String scanThisCodeWithYourPhone(Object name) {
+    return 'Scan this code with $name, in Element on your phone, or compare emoji instead.';
+  }
+
+  @override
+  String get compareEmojiInstead => 'Compare emoji instead';
+
+  @override
+  String theCodeWasScannedDoesSay(Object name) {
+    return 'The code was scanned. Does $name say it worked?';
+  }
+
+  @override
+  String get itWorked => 'It worked';
+
+  @override
+  String get itDidnt => 'It didn\'t';
+
+  @override
+  String get scanTheCode => 'Scan the code';
+
+  @override
+  String get didItWork => 'Did it work?';
+
+  @override
+  String get pickYourRoles => 'Pick your roles';
+
+  @override
+  String get pickYourRolesAbout =>
+      'Tap a role to take it or drop it. Some open channels of their own.';
+
+  @override
+  String couldntChangeYourRole(Object error) {
+    return 'Couldn\'t change your role: $error';
+  }
+
+  @override
+  String get membersCanPickThisRole => 'Members can pick this role';
+
+  @override
+  String get membersCanPickThisRoleAbout =>
+      'It\'s offered in the server guide, and anyone in the server can take it or drop it. Its channels open at once; its colour and permissions follow once someone who manages roles has Miscord open.';
+
+  @override
+  String get coreRoleHasNoRoom => 'That role has no room to be picked by.';
+
+  @override
+  String get coreCantPickThatRole => 'You can\'t pick that role.';
 }

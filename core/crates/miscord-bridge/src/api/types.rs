@@ -1578,6 +1578,19 @@ pub struct ServerRole {
     /// The kind of Connection it's given for (`github`, `steam`…), when it's
     /// a linked role.
     pub linked: Option<String>,
+    /// Members may pick it for themselves.
+    pub pickable: bool,
+}
+
+/// A role members of a server may pick for themselves.
+#[derive(Debug, Clone)]
+pub struct PickableRole {
+    pub id: String,
+    pub name: String,
+    /// `#rrggbb`
+    pub color: Option<String>,
+    /// We picked it, or were given it.
+    pub picked: bool,
 }
 
 /// A server's roles, most senior first and `@everyone` last.
@@ -1599,6 +1612,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             everyone: false,
             mentionable: r.mentionable,
             linked: r.linked.clone(),
+            pickable: r.pickable,
         };
         let role = |r: &roles::Role| {
             let mut out = role(r);
@@ -1618,6 +1632,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             everyone: true,
             mentionable: false,
             linked: None,
+            pickable: false,
         });
         Self { roles: list, can_manage }
     }

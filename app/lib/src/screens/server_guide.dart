@@ -102,6 +102,7 @@ class _ServerGuideViewState extends State<ServerGuideView> {
                     look: look,
                     onOpenChannel: widget.onOpenChannel,
                     onEdit: widget.onEdit == null ? null : _edit,
+                    roles: PickRoles(client: widget.client, serverId: widget.server.spaceId),
                     counts: ServerCounts(
                       client: widget.client,
                       server: widget.server,
@@ -116,9 +117,19 @@ class _ServerGuideViewState extends State<ServerGuideView> {
 }
 
 class _GuideBody extends StatelessWidget {
-  const _GuideBody({required this.server, required this.look, required this.onOpenChannel, this.onEdit, this.counts});
+  const _GuideBody({
+    required this.server,
+    required this.look,
+    required this.onOpenChannel,
+    this.onEdit,
+    this.counts,
+    this.roles,
+  });
 
   final Widget? counts;
+
+  /// The roles to pick, which shows nothing when there are none.
+  final Widget? roles;
 
   final Server server;
   final ServerLook look;
@@ -207,6 +218,7 @@ class _GuideBody extends StatelessWidget {
                       },
                     ),
                   ],
+                  ?roles,
                   if (guide?.rules case final rules? when rules.isNotEmpty) ...[
                     _heading(c, 'Rules'),
                     for (final (i, rule) in rules.indexed)
@@ -634,6 +646,94 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// The roles a server's members may pick for themselves, each taken or
+/// dropped with a tap; nothing when there are none.
+class PickRoles extends StatefulWidget {
+  const PickRoles({super.key, required this.client, required this.serverId});
+
+  final MiscordClient client;
+  final String serverId;
+
+  @override
+  State<PickRoles> createState() => _PickRolesState();
+}
+
+class _PickRolesState extends State<PickRoles> {
+  List<PickableRole> _roles = const [];
+  final _busy = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(PickRoles old) {
+    super.didUpdateWidget(old);
+    if (old.serverId != widget.serverId) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final roles = await widget.client.pickableRoles(serverId: widget.serverId);
+      if (mounted) setState(() => _roles = roles);
+    } catch (e) {
+      debugPrint('roles to pick: $e');
+    }
+  }
+
+  Future<void> _toggle(PickableRole role) async {
+    setState(() => _busy.add(role.id));
+    try {
+      await widget.client.pickRole(serverId: widget.serverId, roleId: role.id, pick: !role.picked);
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(context.l.couldntChangeYourRole(errorText(e)))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy.remove(role.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_roles.isEmpty) return const SizedBox.shrink();
+    final c = context.colors;
+    return Column(
+      key: const ValueKey('pick roles'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 28, bottom: 4),
+          child: Text(
+            context.l.pickYourRoles,
+            style: TextStyle(color: c.text, fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(context.l.pickYourRolesAbout, style: TextStyle(color: c.textMuted)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final role in _roles)
+              FilterChip(
+                key: ValueKey('pick ${role.id}'),
+                avatar: CircleAvatar(radius: 6, backgroundColor: parseHexColor(role.color) ?? c.textMuted),
+                label: Text(role.name),
+                selected: role.picked,
+                onSelected: _busy.contains(role.id) ? null : (_) => _toggle(role),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

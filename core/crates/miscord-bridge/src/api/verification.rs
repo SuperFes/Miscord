@@ -1,4 +1,4 @@
-//! Verifying sessions by comparing emoji, for Dart.
+//! Verifying sessions by comparing emoji or showing a QR code, for Dart.
 
 use flutter_rust_bridge::frb;
 use miscord_core::verification::{Step, Verification};
@@ -23,6 +23,11 @@ pub enum VerificationStep {
     Incoming,
     /// Both ready; the emoji are on their way.
     Ready,
+    /// The other side can scan this: `width` modules a side, row by row,
+    /// dark where true. Comparing emoji is still there instead.
+    ShowQr { modules: Vec<bool>, width: u32 },
+    /// They scanned our code: confirm once their side says it worked.
+    QrScanned,
     /// Compare these with the other side's.
     Emojis(Vec<VerificationEmoji>),
     /// We said they match; waiting for the other side.
@@ -38,6 +43,8 @@ impl From<Step> for VerificationStep {
             Step::Waiting => Self::Waiting,
             Step::Incoming => Self::Incoming,
             Step::Ready => Self::Ready,
+            Step::ShowQr { modules, width } => Self::ShowQr { modules, width },
+            Step::QrScanned => Self::QrScanned,
             Step::Emojis(emoji) => Self::Emojis(
                 emoji
                     .into_iter()
@@ -105,14 +112,21 @@ impl SessionVerification {
         Ok(())
     }
 
-    /// The emoji match.
+    /// Compares emoji in place of the QR code shown.
+    pub async fn compare_emoji(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.compare_emoji().await }).await?;
+        Ok(())
+    }
+
+    /// The emoji match, or their side says it scanned our code.
     pub async fn confirm(&self) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         on_runtime(async move { inner.confirm().await }).await?;
         Ok(())
     }
 
-    /// The emoji don't match.
+    /// The emoji don't match, or their side didn't scan our code.
     pub async fn mismatch(&self) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         on_runtime(async move { inner.mismatch().await }).await?;

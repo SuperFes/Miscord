@@ -505,6 +505,7 @@ ServerRoles _withMember(ServerRoles roles, String roleId, String userId, bool ha
               members: has ? ({...r.members, userId}.toList()..sort()) : [...r.members.where((m) => m != userId)],
               everyone: r.everyone,
               mentionable: r.mentionable,
+              pickable: r.pickable,
             ),
   ],
 );

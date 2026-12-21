@@ -154,6 +154,7 @@ mod tests {
             mentionable: false,
             manage_events: false,
             linked: None,
+            pickable: false,
         });
         config.members.insert("@old:x".into(), vec!["mods".into()]);
         assert_eq!(role_level(&config, "@old:x"), 10);

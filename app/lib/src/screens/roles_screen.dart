@@ -356,6 +356,7 @@ class _RoleEditorState extends State<RoleEditor> {
   final _colorText = TextEditingController();
   String? _color;
   bool _mentionable = false;
+  bool _pickable = false;
   String? _linked;
   late Set<Permission> _permissions;
   bool _saving = false;
@@ -398,6 +399,7 @@ class _RoleEditorState extends State<RoleEditor> {
     _color = _saved.color;
     _colorText.text = _color ?? '';
     _mentionable = _saved.mentionable;
+    _pickable = _saved.pickable;
     _linked = _saved.linked;
     _permissions = _saved.permissions.toSet();
   }
@@ -410,6 +412,7 @@ class _RoleEditorState extends State<RoleEditor> {
       (!_everyone && _nameValue.isNotEmpty && _nameValue != _saved.name) ||
       (!_everyone && _color != _saved.color) ||
       (!_everyone && _mentionable != _saved.mentionable) ||
+      (!_everyone && _pickable != _saved.pickable) ||
       (!_everyone && _linked != _saved.linked) ||
       !_samePermissions;
   bool get _samePermissions =>
@@ -433,6 +436,9 @@ class _RoleEditorState extends State<RoleEditor> {
       if (!_everyone && _mentionable != _saved.mentionable) {
         await widget.client.setRoleMentionable(serverId: widget.serverId, roleId: _saved.id, mentionable: _mentionable);
       }
+      if (!_everyone && _pickable != _saved.pickable) {
+        await widget.client.setRolePickable(serverId: widget.serverId, roleId: _saved.id, pickable: _pickable);
+      }
       if (!_everyone && _linked != _saved.linked) {
         await widget.client.setRoleLinked(serverId: widget.serverId, roleId: _saved.id, linked: _linked);
       }
@@ -447,6 +453,7 @@ class _RoleEditorState extends State<RoleEditor> {
           everyone: _everyone,
           mentionable: _mentionable,
           linked: _everyone ? null : _linked,
+          pickable: !_everyone && _pickable,
         );
         _reset();
       });
@@ -480,6 +487,7 @@ class _RoleEditorState extends State<RoleEditor> {
     everyone: r.everyone,
     mentionable: r.mentionable,
     linked: r.linked,
+    pickable: r.pickable,
   );
 
   Future<void> _addMembers() async {
@@ -567,6 +575,14 @@ class _RoleEditorState extends State<RoleEditor> {
                         subtitle: context.l.mentioningItNotifiesEveryoneWhoHas,
                         value: _mentionable,
                         onChanged: edit ? (on) => setState(() => _mentionable = on) : null,
+                      ),
+                      const SizedBox(height: 20),
+                      _PermissionSwitch(
+                        key: const ValueKey('role-pickable'),
+                        title: context.l.membersCanPickThisRole,
+                        subtitle: context.l.membersCanPickThisRoleAbout,
+                        value: _pickable,
+                        onChanged: edit ? (on) => setState(() => _pickable = on) : null,
                       ),
                       const SizedBox(height: 20),
                       FieldLabel(context.l.linkedRole),
@@ -677,7 +693,13 @@ class _RoleEditorState extends State<RoleEditor> {
 }
 
 class _PermissionSwitch extends StatelessWidget {
-  const _PermissionSwitch({required this.title, required this.subtitle, required this.value, this.onChanged});
+  const _PermissionSwitch({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    this.onChanged,
+  });
 
   final String title;
   final String subtitle;

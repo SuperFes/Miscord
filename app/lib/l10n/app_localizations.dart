@@ -19143,6 +19143,96 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That isn\'t an invite link.'**
   String get coreNotAnInviteLink;
+
+  /// Verifying someone by QR code. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} to scan this code in Element on their phone, or compare emoji instead.'**
+  String askToScanThisCode(Object name);
+
+  /// Verifying another session of yours by QR code; name is "your other session" or its name. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code with {name}, in Element on your phone, or compare emoji instead.'**
+  String scanThisCodeWithYourPhone(Object name);
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare emoji instead'**
+  String get compareEmojiInstead;
+
+  /// After the other side scanned the verification QR code. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The code was scanned. Does {name} say it worked?'**
+  String theCodeWasScannedDoesSay(Object name);
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It worked'**
+  String get itWorked;
+
+  /// In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It didn\'t'**
+  String get itDidnt;
+
+  /// The verification dock while a QR code waits to be scanned. In lib/src/widgets/verification_dock.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get scanTheCode;
+
+  /// The verification dock once the QR code was scanned. In lib/src/widgets/verification_dock.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Did it work?'**
+  String get didItWork;
+
+  /// A section of the server guide. In lib/src/screens/server_guide.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your roles'**
+  String get pickYourRoles;
+
+  /// In lib/src/screens/server_guide.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a role to take it or drop it. Some open channels of their own.'**
+  String get pickYourRolesAbout;
+
+  /// In lib/src/screens/server_guide.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change your role: {error}'**
+  String couldntChangeYourRole(Object error);
+
+  /// A switch in the role editor. In lib/src/screens/roles_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can pick this role'**
+  String get membersCanPickThisRole;
+
+  /// In lib/src/screens/roles_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s offered in the server guide, and anyone in the server can take it or drop it. Its channels open at once; its colour and permissions follow once someone who manages roles has Miscord open.'**
+  String get membersCanPickThisRoleAbout;
+
+  /// An error from Miscord's core: making a role pickable that has no role room.
+  ///
+  /// In en, this message translates to:
+  /// **'That role has no room to be picked by.'**
+  String get coreRoleHasNoRoom;
+
+  /// An error from Miscord's core: picking a role that members can't pick.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t pick that role.'**
+  String get coreCantPickThatRole;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

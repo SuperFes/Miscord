@@ -3540,6 +3540,120 @@ impl Session {
         Ok(changed)
     }
 
+    /// Lets members pick a role for themselves, or stops it: its room opens
+    /// to everyone in the server, or closes to invites again. Whoever picked
+    /// it keeps it.
+    pub async fn set_role_pickable(&self, server_id: &str, role_id: &str, pickable: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let role = config
+            .roles
+            .iter_mut()
+            .find(|r| r.id == role_id && r.id != crate::model::roles::EVERYONE)
+            .ok_or_else(|| Error::Invalid(format!("no role {role_id}")))?;
+        let room = role.room.clone().ok_or_else(|| Error::Invalid("That role has no room to be picked by.".into()))?;
+        let room = self.joined_room(&room)?;
+        crate::roles::open_role_room(&room, server.room_id(), pickable).await?;
+        role.pickable = pickable;
+        crate::roles::save(&server, &config).await?;
+        self.roles.set(server_id, config);
+        Ok(())
+    }
+
+    /// The roles members of a server may pick for themselves, and whether
+    /// we have: in its room, or given it.
+    pub async fn pickable_roles(&self, server_id: &str) -> Result<Vec<(crate::model::roles::Role, bool)>> {
+        let server = self.joined_room(server_id)?;
+        let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        self.roles.set(server_id, config.clone());
+        let me = self.client.user_id().ok_or(Error::NotLoggedIn)?;
+        let mut roles: Vec<&crate::model::roles::Role> =
+            config.roles.iter().filter(|r| r.pickable && r.room.is_some()).collect();
+        roles.sort_by_key(|a| std::cmp::Reverse(a.position));
+        Ok(roles
+            .into_iter()
+            .map(|role| {
+                let in_room = role
+                    .room
+                    .as_deref()
+                    .and_then(|id| self.joined_room(id).ok())
+                    .is_some_and(|r| r.state() == matrix_sdk::RoomState::Joined);
+                (role.clone(), in_room || config.has_role(me.as_str(), &role.id))
+            })
+            .collect())
+    }
+
+    /// Picks a role for ourselves, joining its room and the channels it
+    /// opens, or drops it, leaving its room: a keyholder's Miscord then
+    /// gives or takes the role itself ([`Self::apply_picked_roles`]).
+    pub async fn pick_role(&self, server_id: &str, role_id: &str, pick: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let room_id = config
+            .role(role_id)
+            .filter(|r| r.pickable)
+            .and_then(|r| r.room.clone())
+            .ok_or_else(|| Error::Invalid("You can't pick that role.".into()))?;
+        let room_id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id.as_str())?;
+        if pick {
+            // Its room is on the keyholders' servers, which let us in.
+            let via: Vec<matrix_sdk::ruma::OwnedServerName> = crate::roles::keyholders(&server)
+                .await
+                .into_keys()
+                .filter_map(|u| OwnedUserId::try_from(u).ok())
+                .map(|u| u.server_name().to_owned())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            self.client.join_room_by_id_or_alias(<&matrix_sdk::ruma::RoomOrAliasId>::from(&*room_id), &via).await?;
+            crate::roles::join_opened(&self.client, server_id, room_id.as_str()).await?;
+        } else if let Some(room) = self.client.get_room(&room_id)
+            && room.state() == matrix_sdk::RoomState::Joined
+        {
+            room.leave().await?;
+        }
+        Ok(())
+    }
+
+    /// Gives each pickable role to whoever is in its room and takes it from
+    /// whoever left, in every server whose roles we may change. Returns how
+    /// many were given or taken.
+    pub async fn apply_picked_roles(&self) -> Result<u32> {
+        let servers: Vec<String> = self.servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
+        let mut changed = 0;
+        for server_id in servers {
+            let Ok((config, true)) = self.server_roles(&server_id).await else { continue };
+            let pickable: Vec<(String, String)> =
+                config.roles.iter().filter(|r| r.pickable).filter_map(|r| Some((r.id.clone(), r.room.clone()?))).collect();
+            if pickable.is_empty() {
+                continue;
+            }
+            let server = self.joined_room(&server_id)?;
+            let keyholders: std::collections::BTreeSet<String> =
+                crate::roles::keyholders(&server).await.into_keys().collect();
+            for (role_id, room_id) in pickable {
+                let Ok(room_id) = matrix_sdk::ruma::OwnedRoomId::try_from(room_id.as_str()) else { continue };
+                let in_room = match crate::roles::role_room_members(&self.client, &room_id).await {
+                    Ok(members) => members,
+                    Err(e) => {
+                        warn!(room = %room_id, "couldn't see who picked a role: {e}");
+                        continue;
+                    }
+                };
+                let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+                let (give, take) = config.picked_changes(&role_id, &in_room, &keyholders);
+                if !give.is_empty() {
+                    self.set_role_members(&server_id, &role_id, &give, true).await?;
+                }
+                if !take.is_empty() {
+                    self.set_role_members(&server_id, &role_id, &take, false).await?;
+                }
+                changed += (give.len() + take.len()) as u32;
+            }
+        }
+        Ok(changed)
+    }
+
     /// Saves a server's roles and writes them into the power levels of its
     /// categories, the channels we're in and its role rooms.
     async fn store_roles(&self, server_id: &str, config: &crate::model::roles::RolesConfig) -> Result<()> {
@@ -3612,6 +3726,7 @@ impl Session {
                     mentionable: false,
                     manage_events,
                     linked: None,
+                    pickable: false,
                 });
                 EVERYONE.to_owned()
             }
@@ -3632,6 +3747,7 @@ impl Session {
                     mentionable: false,
                     manage_events,
                     linked: None,
+                    pickable: false,
                 });
                 id
             }
@@ -3697,6 +3813,22 @@ impl Session {
         }
         // Storing them also invites them to the role's room, or takes them out.
         self.store_roles(server_id, &config).await?;
+        // A pickable role's room is who has it, which storing leaves alone:
+        // those handed it are let in, those it's taken from put out.
+        if role.pickable
+            && let Some(room) = role.room.as_deref().and_then(|id| self.joined_room(id).ok())
+        {
+            let in_room = crate::roles::role_room_members(&self.client, room.room_id()).await.unwrap_or_default();
+            // Keyholders stay in every role room, to hand roles out.
+            let keyholders = crate::roles::keyholders(&server).await;
+            for user in users.iter().filter(|u| in_room.contains(*u) != has && (has || !keyholders.contains_key(*u))) {
+                let Ok(user) = OwnedUserId::try_from(user.as_str()) else { continue };
+                let done = if has { room.invite_user_by_id(&user).await } else { room.kick_user(&user, None).await };
+                if let Err(e) = done {
+                    warn!(%user, room = %room.room_id(), "couldn't change who's in a pickable role's room: {e}");
+                }
+            }
+        }
         if !has && role.room.is_some() {
             // Admins can get into every role-locked room anyway.
             let keyholders = crate::roles::keyholders(&server).await;

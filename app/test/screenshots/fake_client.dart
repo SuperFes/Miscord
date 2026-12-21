@@ -355,6 +355,7 @@ const sampleRoles = ServerRoles(
       members: ['@kai:example.org', me],
       everyone: false,
       mentionable: true,
+      pickable: false,
     ),
     ServerRole(
       id: '!role-dev',
@@ -364,6 +365,7 @@ const sampleRoles = ServerRoles(
       members: ['@lena:example.org'],
       everyone: false,
       mentionable: false,
+      pickable: false,
     ),
     ServerRole(
       id: '!role-host',
@@ -373,6 +375,7 @@ const sampleRoles = ServerRoles(
       members: ['@theo:example.org', '@uma:example.org'],
       everyone: false,
       mentionable: false,
+      pickable: false,
     ),
     ServerRole(
       id: 'everyone',
@@ -381,6 +384,7 @@ const sampleRoles = ServerRoles(
       members: [],
       everyone: true,
       mentionable: false,
+      pickable: false,
     ),
   ],
   canManage: true,
@@ -2621,6 +2625,27 @@ class FakeClient implements MiscordClient {
     required String roleId,
     required bool mentionable,
   }) async => serverCalls.add('mentionable $roleId $mentionable');
+
+  @override
+  Future<void> setRolePickable({required String serverId, required String roleId, required bool pickable}) async {
+    serverCalls.add('pickable $roleId $pickable');
+  }
+
+  /// Roles members may pick, and those picked.
+  final pickable = <String, String>{'!role-gamers': 'Gamers', '!role-artists': 'Artists'};
+  final picked = <String>{};
+
+  @override
+  Future<List<PickableRole>> pickableRoles({required String serverId}) async => [
+    for (final MapEntry(key: id, value: name) in pickable.entries)
+      PickableRole(id: id, name: name, color: '#5865f2', picked: picked.contains(id)),
+  ];
+
+  @override
+  Future<void> pickRole({required String serverId, required String roleId, required bool pick}) async {
+    serverCalls.add('${pick ? 'pick' : 'drop'} $roleId');
+    pick ? picked.add(roleId) : picked.remove(roleId);
+  }
 
   @override
   Future<String> saveRole({

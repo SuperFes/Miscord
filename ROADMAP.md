@@ -50,12 +50,22 @@ fake Discord, never a real one:
       Discord bridge and maubot's bots, which can't (their keys made and
       kept by it, every session signed as it appears), tested against the
       test homeserver. Left: seen on miscord.me for the application
-      service bots, then Miscord's default turned on
-- [ ] **Roles members pick for themselves**, in the server guide
-      (members can't give themselves roles: a role room anyone may join,
-      or the box's bot), as Discord servers do with reaction roles
-- [ ] **Verifying by QR code**, beside the emoji, as Element shows and
-      scans one
+      service bots, then Miscord's default turned on. Seen working on
+      miscord.me (2026-12-21). Held back: with it on, the crypto library
+      also refuses to send from a session that isn't verified itself
+      (`SendingFromUnverifiedDevice`), as Element's does, and nothing goes
+      to accounts without cross-signing; the owner to decide
+- [x] **Roles members pick for themselves**, in the server guide, as
+      Discord servers do with reaction roles: a pickable role's room lets
+      anyone in the server join (restricted to the server), joining opens
+      its channels at once, and a keyholder's Miscord gives the role to
+      whoever's in its room and takes it from whoever left (every two
+      minutes while open). Handing it out by hand invites them in
+- [x] **Verifying by QR code**, beside the emoji: shown when the other
+      side can scan one (Element on a phone), with emoji still to pick;
+      confirmed once they say the scan worked. Miscord doesn't scan codes
+      itself: that needs the camera, which nothing in Miscord uses yet
+- [ ] **Scanning a QR code to verify**, on phones, with the camera
 - [ ] **GlitchTip in the box**, to collect the crash reports people
       choose to send (0.33 sends them to any Sentry-protocol collector)
 - [ ] From 0.46: winget accepting the installer now the C++ runtime

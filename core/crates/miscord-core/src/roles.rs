@@ -281,13 +281,17 @@ pub async fn keyholders(server: &Room) -> BTreeMap<String, i64> {
 
 /// Puts the right people in each role room: the role's holders and the
 /// server's keyholders. Invites who's missing and takes out the rest, as
-/// far as we may; failures are logged.
+/// far as we may; failures are logged. A pickable role's room is left to
+/// who picked it, keyholders aside: being there is how a member picks it.
 pub async fn sync_role_rooms(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, role_rooms: &[Room]) {
     for room in role_rooms {
         let Some(role) = config.role_by_room(room.room_id().as_str()) else {
             continue;
         };
-        let want: BTreeSet<String> = keyholders.keys().cloned().chain(config.holders(&role.id)).collect();
+        // A pickable role's room is who picked it: only keyholders are
+        // brought in, and nobody is taken out.
+        let holders = if role.pickable { Vec::new() } else { config.holders(&role.id) };
+        let want: BTreeSet<String> = keyholders.keys().cloned().chain(holders).collect();
         let members = match room.members(RoomMemberships::JOIN | RoomMemberships::INVITE).await {
             Ok(members) => members,
             Err(e) => {
@@ -302,6 +306,9 @@ pub async fn sync_role_rooms(config: &RolesConfig, keyholders: &BTreeMap<String,
             if let Err(e) = room.invite_user_by_id(&user).await {
                 warn!(%user, room = %room.room_id(), "couldn't add them to the role room: {e}");
             }
+        }
+        if role.pickable {
+            continue;
         }
         for user in have.difference(&want).filter(|u| *u != me) {
             let Ok(user) = OwnedUserId::try_from(user.as_str()) else { continue };
@@ -606,6 +613,36 @@ pub fn lost_rooms(config: &RolesConfig, user: &str, rooms: &[(String, Vec<String
     lost.into_iter().filter(|id| !role_rooms.contains(id)).collect()
 }
 
+/// Who's in a role room, joined or invited, as its homeserver has it now:
+/// role rooms are hidden, so the store's list may be behind.
+pub async fn role_room_members(client: &Client, room: &RoomId) -> Result<BTreeSet<String>> {
+    use matrix_sdk::ruma::api::client::membership::get_member_events::v3::Request;
+    use matrix_sdk::ruma::events::room::member::MembershipState;
+    let response = client.send(Request::new(room.to_owned())).await?;
+    Ok(response
+        .chunk
+        .iter()
+        .filter_map(|event| event.deserialize().ok())
+        .filter(|event| matches!(event.membership(), MembershipState::Join | MembershipState::Invite))
+        .map(|event| event.state_key().to_string())
+        .collect())
+}
+
+/// Opens a pickable role's room to everyone in `server`, or closes it to
+/// invites again.
+pub async fn open_role_room(room: &Room, server: &RoomId, open: bool) -> Result<()> {
+    use matrix_sdk::ruma::events::room::join_rules::{AllowRule, JoinRule, RoomJoinRulesEventContent};
+    let rule = if open {
+        JoinRule::Restricted(matrix_sdk::ruma::events::room::join_rules::Restricted::new(vec![
+            AllowRule::room_membership(server.to_owned()),
+        ]))
+    } else {
+        JoinRule::Invite
+    };
+    room.send_state_event(RoomJoinRulesEventContent::new(rule)).await?;
+    Ok(())
+}
+
 /// Joins what a role we were given opens: rooms in `server` restricted to
 /// `role_room`, a category's suggested channels with it. Only when we hold
 /// the role, not when we're in its room as an admin.
@@ -621,6 +658,12 @@ pub async fn take_role(client: &Client, server: &str, role_room: &str) -> Result
     {
         return Ok(());
     }
+    join_opened(client, server, role_room).await
+}
+
+/// Joins the rooms in `server` that being in `role_room` opens, which we
+/// aren't in yet.
+pub async fn join_opened(client: &Client, server: &str, role_room: &str) -> Result<()> {
     let (rooms, _) = crate::snapshot::hierarchy(client, server).await?;
     let via = |id: &str| -> Vec<String> {
         rooms
@@ -678,6 +721,7 @@ mod tests {
             mentionable: false,
             manage_events: false,
             linked: None,
+            pickable: false,
         }
     }
 

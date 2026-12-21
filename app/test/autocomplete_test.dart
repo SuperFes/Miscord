@@ -134,6 +134,7 @@ void main() {
       members: ['@kai:example.org', '@mira:example.org'],
       everyone: false,
       mentionable: true,
+      pickable: false,
     );
     final found = suggestionsFor(const Trigger(TriggerKind.user, 0, 'mo'), members: _members, roles: const [mods]);
     expect((found.first as RoleSuggestion).role.id, '!mods');
@@ -202,6 +203,7 @@ void main() {
       members: ['@kai:example.org', '@mira:example.org'],
       everyone: false,
       mentionable: true,
+      pickable: false,
     );
 
     Future<void> pump(WidgetTester tester, {bool canPost = true, int slowMode = 0}) async {

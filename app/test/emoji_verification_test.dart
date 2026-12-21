@@ -26,6 +26,9 @@ class _FakeFlow implements VerificationFlow {
   Future<void> mismatch() async => log.add('mismatch');
 
   @override
+  Future<void> compareEmoji() async => log.add('compareEmoji');
+
+  @override
   Future<void> cancel() async => log.add('cancel');
 }
 
@@ -120,6 +123,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(EmojiVerificationDialog), findsNothing);
     expect(flow.log, ['accept', 'confirm'], reason: 'nothing cancelled after it was done');
+  });
+
+  testWidgets('a QR code for their phone to scan: confirmed once scanned, or emoji instead', (tester) async {
+    final flow = await _open(tester);
+    flow.controller.add(VerificationStep.showQr(modules: List.generate(21 * 21, (i) => i.isEven), width: 21));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('verification qr')), findsOneWidget);
+    expect(find.textContaining('Scan this code with Pixel'), findsOneWidget);
+    await tester.tap(find.text('Compare emoji instead'));
+    await tester.pump();
+    expect(flow.log, ['compareEmoji']);
+
+    flow.controller.add(const VerificationStep.qrScanned());
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Does Pixel say it worked?'), findsOneWidget);
+    await tester.tap(find.text('It worked'));
+    await tester.pump();
+    expect(flow.log, ['compareEmoji', 'confirm']);
+  });
+
+  testWidgets('a scan that didn\'t work stops it', (tester) async {
+    final flow = await _open(tester);
+    flow.controller.add(const VerificationStep.qrScanned());
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('It didn\'t'));
+    await tester.pump();
+    expect(flow.log, ['mismatch']);
   });
 
   testWidgets('emoji that don\'t match stop it', (tester) async {

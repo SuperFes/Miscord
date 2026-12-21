@@ -155,6 +155,8 @@ const Map<String, String Function(L)> coreErrors = {
   "Your server can't make invite links.": _coreInvitesUnavailable,
   "You're not in that server.": _coreInvitesNotInServer,
   "That isn't an invite link.": _coreNotAnInviteLink,
+  "That role has no room to be picked by.": _coreRoleHasNoRoom,
+  "You can't pick that role.": _coreCantPickThatRole,
 };
 
 String _coreAPatternCanBe500Characters(L l) => l.coreAPatternCanBe500Characters;
@@ -303,3 +305,5 @@ String _coreJellyfinAddressBroken(L l) => l.coreJellyfinAddressBroken;
 String _coreInvitesUnavailable(L l) => l.coreInvitesUnavailable;
 String _coreInvitesNotInServer(L l) => l.coreInvitesNotInServer;
 String _coreNotAnInviteLink(L l) => l.coreNotAnInviteLink;
+String _coreRoleHasNoRoom(L l) => l.coreRoleHasNoRoom;
+String _coreCantPickThatRole(L l) => l.coreCantPickThatRole;

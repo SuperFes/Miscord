@@ -1661,6 +1661,37 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_role_linked(&server_id, &role_id, linked.as_deref()).await }).await?)
     }
 
+    /// Lets members pick a role for themselves, or stops it.
+    pub async fn set_role_pickable(&self, server_id: String, role_id: String, pickable: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_role_pickable(&server_id, &role_id, pickable).await }).await?)
+    }
+
+    /// The roles members of a server may pick for themselves, most senior
+    /// first, and whether we have.
+    pub async fn pickable_roles(&self, server_id: String) -> anyhow::Result<Vec<crate::api::types::PickableRole>> {
+        let session = self.session.clone();
+        let roles = on_runtime(async move { session.pickable_roles(&server_id).await }).await?;
+        Ok(roles
+            .into_iter()
+            .map(|(r, picked)| crate::api::types::PickableRole { id: r.id, name: r.name, color: r.color, picked })
+            .collect())
+    }
+
+    /// Picks a role for ourselves, or drops it.
+    pub async fn pick_role(&self, server_id: String, role_id: String, pick: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.pick_role(&server_id, &role_id, pick).await }).await?)
+    }
+
+    /// Gives pickable roles to whoever picked them and takes them from
+    /// whoever dropped them, in the servers whose roles we may change; how
+    /// many were given or taken.
+    pub async fn apply_picked_roles(&self) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.apply_picked_roles().await }).await?)
+    }
+
     /// Gives and takes linked roles in the servers whose roles we may change,
     /// asking the members' sites; how many were given or taken.
     pub async fn apply_linked_roles(&self) -> anyhow::Result<u32> {

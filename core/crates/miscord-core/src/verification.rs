@@ -1,8 +1,10 @@
 //! Verifying interactively: both sides compare seven emoji (SAS), as
-//! Element does, and each marks the other trusted when they match. Between
+//! Element does, and each marks the other trusted when they match; or,
+//! when the other side can scan one (Element on a phone), we show a QR
+//! code for it to scan, with comparing emoji still there to pick. Between
 //! our own sessions requests go to-device; with someone else, into our DM
-//! with them. [`Verification`] walks either through to the end. Only emoji
-//! are offered: we don't show or scan QR codes yet.
+//! with them. [`Verification`] walks either through to the end. We don't
+//! scan QR codes ourselves.
 //!
 //! Two requests with the same person at once cancel each other (the crypto
 //! library's rule), which happens when both ask before either sees the
@@ -20,7 +22,8 @@ use std::time::{Duration, Instant};
 use futures_util::StreamExt;
 use matrix_sdk::Client;
 use matrix_sdk::encryption::verification::{
-    SasState, SasVerification, Verification as Flow, VerificationRequest, VerificationRequestState,
+    QrVerification, QrVerificationState, SasState, SasVerification, Verification as Flow, VerificationRequest,
+    VerificationRequestState,
 };
 use matrix_sdk::ruma::events::key::verification::VerificationMethod;
 use matrix_sdk::ruma::events::key::verification::cancel::CancelCode;
@@ -39,6 +42,11 @@ pub enum Step {
     Incoming,
     /// Both ready; the emoji are on their way.
     Ready,
+    /// The other side can scan this: a square of `width` modules a side,
+    /// row by row, dark where true. Comparing emoji is still there instead.
+    ShowQr { modules: Vec<bool>, width: u32 },
+    /// They scanned our code: confirm once their side says it worked.
+    QrScanned,
     /// Compare these with the other side's: (symbol, name).
     Emojis(Vec<(String, String)>),
     /// We said they match; waiting for the other side to say so too.
@@ -66,6 +74,8 @@ pub struct Verification {
     /// We're stopping it ourselves, so a cancel is ours, not the library's.
     cancelling: Arc<std::sync::atomic::AtomicBool>,
     sas: Arc<Mutex<Option<SasVerification>>>,
+    /// The QR code we show, until they scan it or emoji are picked.
+    qr: Arc<Mutex<Option<QrVerification>>>,
     /// Counts the comparisons followed, so a replaced one stops.
     generation: Arc<AtomicU64>,
     step: watch::Sender<Step>,
@@ -104,6 +114,7 @@ impl Verification {
             request_generation: watch::Sender::new(0),
             cancelling: Arc::default(),
             sas: Arc::default(),
+            qr: Arc::default(),
             generation: Arc::default(),
             step: watch::Sender::new(first),
         };
@@ -122,6 +133,7 @@ impl Verification {
         FOLLOWED.lock().unwrap().insert(followed_key(&self.client, &request), self.clone());
         *self.request.lock().unwrap() = request.clone();
         *self.sas.lock().unwrap() = None;
+        *self.qr.lock().unwrap() = None;
         self.cancelling.store(false, Ordering::SeqCst);
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.request_generation.send_modify(|g| *g += 1);
@@ -130,7 +142,7 @@ impl Verification {
         self.set(Step::Waiting);
         tokio::spawn(self.clone().drive(generation));
         if !request.we_started()
-            && let Err(e) = request.accept_with_methods(emoji_only()).await
+            && let Err(e) = request.accept_with_methods(our_methods()).await
         {
             warn!(flow = request.flow_id(), "couldn't accept their request: {e}");
         }
@@ -162,19 +174,22 @@ impl Verification {
 
     /// Accepts a request that came in.
     pub async fn accept(&self) -> Result<()> {
-        self.request().accept_with_methods(emoji_only()).await.map_err(failed)
+        self.request().accept_with_methods(our_methods()).await.map_err(failed)
     }
 
-    /// The emoji match.
+    /// The emoji match, or their side says it scanned our code.
     pub async fn confirm(&self) -> Result<()> {
         let sas = self.sas.lock().unwrap().clone();
-        match sas {
-            Some(sas) => sas.confirm().await.map_err(failed),
-            None => Err(Error::Timeline("nothing to confirm yet".into())),
+        let qr = self.qr.lock().unwrap().clone();
+        match (sas, qr) {
+            (Some(sas), _) => sas.confirm().await.map_err(failed),
+            (None, Some(qr)) if qr.has_been_scanned() => qr.confirm().await.map_err(failed),
+            _ => Err(Error::Timeline("nothing to confirm yet".into())),
         }
     }
 
-    /// The emoji don't match: someone may be listening in.
+    /// The emoji don't match, or their side didn't scan our code: someone
+    /// may be listening in.
     pub async fn mismatch(&self) -> Result<()> {
         let sas = self.sas.lock().unwrap().clone();
         match sas {
@@ -186,13 +201,23 @@ impl Verification {
         }
     }
 
+    /// Compares emoji in place of the QR code we're showing.
+    pub async fn compare_emoji(&self) -> Result<()> {
+        match self.request().start_sas().await.map_err(failed)? {
+            Some(_) => Ok(()),
+            None => Err(Error::Timeline("the other side can't compare emoji".into())),
+        }
+    }
+
     /// Stops, or declines one that came in.
     pub async fn cancel(&self) -> Result<()> {
         self.cancelling.store(true, Ordering::SeqCst);
         let sas = self.sas.lock().unwrap().clone();
-        match sas {
-            Some(sas) => sas.cancel().await.map_err(failed),
-            None => self.request().cancel().await.map_err(failed),
+        let qr = self.qr.lock().unwrap().clone();
+        match (sas, qr) {
+            (Some(sas), _) => sas.cancel().await.map_err(failed),
+            (None, Some(qr)) => qr.cancel().await.map_err(failed),
+            (None, None) => self.request().cancel().await.map_err(failed),
         }
     }
 
@@ -250,6 +275,11 @@ impl Verification {
                 }
                 VerificationRequestState::Ready { .. } => {
                     self.set(Step::Ready);
+                    // A QR code when they can scan one: the request moves on
+                    // to it, and emoji wait for one side to pick them.
+                    if self.show_qr().await {
+                        continue;
+                    }
                     // The asker starts comparing, as Element's does; if it
                     // doesn't, we do.
                     if !request.we_started() {
@@ -267,11 +297,13 @@ impl Verification {
                     }
                 }
                 VerificationRequestState::Transitioned { verification } => {
-                    if let Flow::SasV1(sas) = verification {
-                        self.follow_sas(sas).await;
-                    } else {
-                        // A QR code: we don't show or scan those yet.
-                        let _ = request.cancel().await;
+                    match verification {
+                        Flow::SasV1(sas) => self.follow_sas(sas).await,
+                        Flow::QrV1(qr) => self.follow_qr(qr).await,
+                        // Nothing else is offered.
+                        _ => {
+                            let _ = request.cancel().await;
+                        }
                     }
                 }
                 VerificationRequestState::Done => self.set(Step::Done),
@@ -296,6 +328,69 @@ impl Verification {
         }
     }
 
+    /// Shows a QR code when the other side can scan one: whether it did.
+    async fn show_qr(&self) -> bool {
+        match self.request().generate_qr_code().await {
+            Ok(Some(_)) => true,
+            Ok(None) => false,
+            Err(e) => {
+                warn!(flow = self.request().flow_id(), "couldn't make a QR code: {e}");
+                false
+            }
+        }
+    }
+
+    /// Follows the QR code we show, until they scan it and we confirm, or
+    /// emoji take its place.
+    async fn follow_qr(&self, qr: QrVerification) {
+        let generation = {
+            *self.qr.lock().unwrap() = Some(qr.clone());
+            self.generation.fetch_add(1, Ordering::SeqCst) + 1
+        };
+        let this = self.clone();
+        tokio::spawn(async move {
+            let mut changes = qr.changes();
+            let mut state = Some(qr.state());
+            loop {
+                let Some(now) = state.take() else {
+                    match changes.next().await {
+                        Some(next) => state = Some(next),
+                        None => break,
+                    }
+                    continue;
+                };
+                // Emoji were picked: they're followed now.
+                if this.generation.load(Ordering::SeqCst) != generation {
+                    break;
+                }
+                match now {
+                    QrVerificationState::Started => {
+                        match qr.to_bytes().ok().and_then(|data| crate::auth::qr_modules(&data)) {
+                            Some((modules, width)) => this.set(Step::ShowQr { modules, width }),
+                            None => {
+                                warn!(flow = this.request().flow_id(), "couldn't draw the QR code: comparing emoji");
+                                this.start_sas().await;
+                            }
+                        }
+                    }
+                    QrVerificationState::Scanned => this.set(Step::QrScanned),
+                    QrVerificationState::Confirmed => this.set(Step::Confirmed),
+                    // Only the side that scans gets here.
+                    QrVerificationState::Reciprocated => {}
+                    QrVerificationState::Done { .. } => {
+                        info!(flow = this.request().flow_id(), "QR code scanned and confirmed");
+                        this.set(Step::Done);
+                        break;
+                    }
+                    QrVerificationState::Cancelled(info) => {
+                        this.set(Step::Cancelled(info.reason().to_owned()));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
     async fn start_sas(&self) {
         // The request moves on to it, and `drive` follows it from there.
         match self.request().start_sas().await {
@@ -313,6 +408,7 @@ impl Verification {
         let generation = {
             let mut ours = self.sas.lock().unwrap();
             *ours = Some(sas.clone());
+            *self.qr.lock().unwrap() = None;
             self.generation.fetch_add(1, Ordering::SeqCst) + 1
         };
         // They started it: it waits for us to agree.
@@ -382,9 +478,10 @@ impl Verification {
     }
 }
 
-/// What we offer: comparing emoji.
-fn emoji_only() -> Vec<VerificationMethod> {
-    vec![VerificationMethod::SasV1]
+/// What we offer: comparing emoji, and showing a QR code for the other
+/// side to scan.
+fn our_methods() -> Vec<VerificationMethod> {
+    vec![VerificationMethod::SasV1, VerificationMethod::QrCodeShowV1, VerificationMethod::ReciprocateV1]
 }
 
 fn failed(e: impl std::fmt::Display) -> Error {
@@ -420,7 +517,7 @@ pub async fn verify_this_session(client: &Client) -> Result<Verification> {
         .await
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("this account has no cross-signing yet".into()))?;
-    let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
+    let request = identity.request_verification_with_methods(our_methods()).await.map_err(failed)?;
     Ok(Verification::follow(client, request))
 }
 
@@ -459,7 +556,7 @@ async fn ask(client: &Client, user: &UserId) -> Result<VerificationRequest> {
         .await
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("they haven't set up verification yet".into()))?;
-    let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
+    let request = identity.request_verification_with_methods(our_methods()).await.map_err(failed)?;
     info!(flow = request.flow_id(), "asked to verify");
     seen(client, user, request.flow_id());
     Ok(request)
@@ -702,7 +799,7 @@ pub async fn verify_device(client: &Client, device_id: &str) -> Result<Verificat
         .await
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("no such session".into()))?;
-    let request = device.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
+    let request = device.request_verification_with_methods(our_methods()).await.map_err(failed)?;
     Ok(Verification::follow(client, request))
 }
 

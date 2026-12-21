@@ -3085,6 +3085,9 @@ class _StepsFlow implements VerificationFlow {
   Future<void> mismatch() async {}
 
   @override
+  Future<void> compareEmoji() async {}
+
+  @override
   Future<void> cancel() async {}
 }
 
@@ -3295,6 +3298,9 @@ class _StillFlow implements VerificationFlow {
 
   @override
   Future<void> mismatch() async {}
+
+  @override
+  Future<void> compareEmoji() async {}
 
   @override
   Future<void> cancel() async {}
