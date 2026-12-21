@@ -1067,7 +1067,8 @@ async def arrive_whole(http: aiohttp.ClientSession, db: sqlite3.Connection, owne
             continue
         code = e.get("name") or "emoji"
         if mxc := await reupload(http, emoji_url(e), f"{code}.{'gif' if e.get('animated') else 'png'}"):
-            emoji.append((code, {"url": mxc, "body": f":{code}:", DISCORD_ID: e["id"]}))
+            mimetype = "image/gif" if e.get("animated") else "image/png"
+            emoji.append((code, {"url": mxc, "body": f":{code}:", "info": {"mimetype": mimetype}, DISCORD_ID: e["id"]}))
     if (pack := merged_pack(existing, f"{name} emoji", "emoticon", emoji)) is not None:
         await put_state(http, space, PACK_EVENT, pack)
 

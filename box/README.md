@@ -151,7 +151,12 @@ brought the server over included. Upstream mautrix-discord sends that
 person's messages as the bot, so the box builds the bridge from its release
 with one change (`discord/owner-through-webhook.patch`, on top of
 `DISCORD_IMAGE`); a newer `DISCORD_IMAGE` needs `DISCORD_VERSION` in
-`discord/Dockerfile` to match. Reactions still come from the bot, and a
+`discord/Dockerfile` to match. A second change (`discord/custom-emoji.patch`)
+sends custom emoji to Discord as Discord's own, in messages and reactions:
+upstream drops them from messages (one that's only an emoji is refused as
+empty), and knows the server's emoji brought over only by the Discord ID the
+guide puts beside each in the server's pack. An emoji Discord hasn't goes as
+its name. Reactions still come from the bot, and a
 thread can't be started on Discord from here, as webhooks can't do either;
 nor can they type, so typing here isn't shown there (it would be the bot's).
 The pictures are served from `matrix.<domain>/mautrix-discord/avatar/`.

@@ -1,0 +1,247 @@
+diff --git a/formatter.go b/formatter.go
+index 2112b04..51dd176 100644
+--- a/formatter.go
++++ b/formatter.go
+@@ -253,7 +253,9 @@ func (portal *Portal) parseMatrixHTML(content *event.MessageEventContent, allowe
+ 		if content.Mentions != nil {
+ 			ctx.ReturnData[formatterContextInputAllowedMentionsKey] = content.Mentions.UserIDs
+ 		}
+-		return variationselector.FullyQualify(matrixHTMLParser.Parse(content.FormattedBody, ctx)), allowedMentions
++		// Miscord: custom emoji as Discord's own (miscord_emoji.go).
++		body, images := miscordTakeImages(content.FormattedBody, portal.miscordEmojiText)
++		return variationselector.FullyQualify(miscordPutImages(matrixHTMLParser.Parse(body, ctx), images)), allowedMentions
+ 	} else {
+ 		return variationselector.FullyQualify(escapeDiscordMarkdown(content.Body)), allowedMentions
+ 	}
+diff --git a/miscord_emoji.go b/miscord_emoji.go
+new file mode 100644
+index 0000000..b9b5a2f
+--- /dev/null
++++ b/miscord_emoji.go
+@@ -0,0 +1,155 @@
++package main
++
++// Miscord: custom emoji sent from Matrix reach Discord as Discord's own.
++//
++// The bridge's HTML reader has no case for <img>, so a message that was
++// only a custom emoji went to Discord empty (and was refused), and one in a
++// sentence was dropped. Each <img data-mx-emoticon> becomes <:name:id> when
++// the emoji is Discord's, else its alt text. An emoji is known to be
++// Discord's by the bridge's own media (direct media or its re-uploads), or,
++// for the server's emoji Miscord's guide brought over, by the Discord ID the
++// guide put beside each in the server's pack (com.miscord.discord_id).
++
++import (
++	"html"
++	"regexp"
++	"strconv"
++	"strings"
++	"sync"
++	"time"
++
++	"maunium.net/go/mautrix/event"
++	"maunium.net/go/mautrix/id"
++)
++
++const miscordPackFresh = 10 * time.Minute
++
++var (
++	miscordImgTag   = regexp.MustCompile(`(?i)<img\b[^>]*>`)
++	miscordAttr     = regexp.MustCompile(`(?i)\b(src|alt|title)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
++	miscordNameChar = regexp.MustCompile(`[^A-Za-z0-9_]+`)
++	miscordPackType = event.Type{Type: "im.ponies.room_emotes", Class: event.StateEventType}
++
++	miscordPacksLock sync.Mutex
++	miscordPacks     = map[id.RoomID]miscordPackEntry{}
++)
++
++type miscordPackImage struct {
++	URL       id.ContentURIString `json:"url"`
++	DiscordID string              `json:"com.miscord.discord_id"`
++	Info      *struct {
++		MimeType string `json:"mimetype"`
++	} `json:"info,omitempty"`
++}
++
++type miscordPack struct {
++	Images map[string]miscordPackImage `json:"images"`
++}
++
++type miscordPackEntry struct {
++	at   time.Time
++	pack miscordPack
++}
++
++// miscordPlaceholder marks where the n-th image was, in characters the
++// formatter leaves be.
++func miscordPlaceholder(n int) string {
++	return "" + strconv.Itoa(n) + ""
++}
++
++var miscordPlaceholderRegex = regexp.MustCompile("([0-9]+)")
++
++// miscordTakeImages swaps each <img> in body for a placeholder, returning
++// what each becomes on Discord, as discordText(src, alt) says.
++func miscordTakeImages(body string, discordText func(src, alt string) string) (string, []string) {
++	var texts []string
++	body = miscordImgTag.ReplaceAllStringFunc(body, func(tag string) string {
++		attrs := map[string]string{}
++		for _, m := range miscordAttr.FindAllStringSubmatch(tag, -1) {
++			attrs[strings.ToLower(m[1])] = html.UnescapeString(m[2] + m[3])
++		}
++		alt := attrs["alt"]
++		if alt == "" {
++			alt = attrs["title"]
++		}
++		texts = append(texts, discordText(attrs["src"], alt))
++		return miscordPlaceholder(len(texts) - 1)
++	})
++	return body, texts
++}
++
++// miscordPutImages puts what each image became where its placeholder is.
++func miscordPutImages(text string, texts []string) string {
++	if len(texts) == 0 {
++		return text
++	}
++	return miscordPlaceholderRegex.ReplaceAllStringFunc(text, func(m string) string {
++		n, err := strconv.Atoi(m[len("") : len(m)-len("")])
++		if err != nil || n >= len(texts) {
++			return ""
++		}
++		return texts[n]
++	})
++}
++
++func (portal *Portal) miscordEmojiText(src, alt string) string {
++	if uri, err := id.ParseContentURI(src); err == nil {
++		if name, emojiID, animated := portal.miscordDiscordEmoji(uri); emojiID != "" {
++			return miscordEmojiTag(name, emojiID, animated)
++		}
++	}
++	return escapeDiscordMarkdown(alt)
++}
++
++// miscordEmojiTag is Discord's way of writing an emoji, with a name it takes.
++func miscordEmojiTag(name, emojiID string, animated bool) string {
++	name = strings.Trim(miscordNameChar.ReplaceAllString(strings.Trim(name, ":"), "_"), "_")
++	if len(name) < 2 {
++		name = "emoji"
++	} else if len(name) > 32 {
++		name = name[:32]
++	}
++	if animated {
++		return "<a:" + name + ":" + emojiID + ">"
++	}
++	return "<:" + name + ":" + emojiID + ">"
++}
++
++// miscordDiscordEmoji is the Discord emoji uri is, if it's one: its name,
++// ID ("" if not) and whether it moves.
++func (portal *Portal) miscordDiscordEmoji(uri id.ContentURI) (string, string, bool) {
++	if info := portal.bridge.DMA.GetEmojiInfo(uri); info != nil {
++		return info.Name, strconv.FormatUint(info.EmojiID, 10), info.Animated
++	}
++	if file := portal.bridge.DB.File.GetEmojiByMXC(uri); file != nil && file.ID != "" && file.EmojiName != "" {
++		return file.EmojiName, file.ID, file.MimeType == "image/gif"
++	}
++	if portal.Guild == nil || portal.Guild.MXID == "" {
++		return "", "", false
++	}
++	want := uri.String()
++	for code, image := range portal.miscordPackOf(portal.Guild.MXID).Images {
++		if string(image.URL) == want && image.DiscordID != "" {
++			return code, image.DiscordID, image.Info != nil && image.Info.MimeType == "image/gif"
++		}
++	}
++	return "", "", false
++}
++
++// miscordPackOf is the server's emoji pack, kept ten minutes.
++func (portal *Portal) miscordPackOf(space id.RoomID) miscordPack {
++	miscordPacksLock.Lock()
++	entry, ok := miscordPacks[space]
++	miscordPacksLock.Unlock()
++	if ok && time.Since(entry.at) < miscordPackFresh {
++		return entry.pack
++	}
++	var pack miscordPack
++	if err := portal.bridge.Bot.StateEvent(space, miscordPackType, "", &pack); err != nil {
++		portal.log.Debug().Err(err).Str("space", space.String()).Msg("Miscord: no emoji pack in the server")
++	}
++	miscordPacksLock.Lock()
++	miscordPacks[space] = miscordPackEntry{at: time.Now(), pack: pack}
++	miscordPacksLock.Unlock()
++	return pack
++}
+diff --git a/miscord_emoji_test.go b/miscord_emoji_test.go
+new file mode 100644
+index 0000000..f1ead0f
+--- /dev/null
++++ b/miscord_emoji_test.go
+@@ -0,0 +1,51 @@
++package main
++
++import (
++	"testing"
++
++	"maunium.net/go/mautrix/format"
++)
++
++func miscordConvert(body string) string {
++	known := map[string]string{"mxc://x/banana": "<:banana:42>"}
++	taken, images := miscordTakeImages(body, func(src, alt string) string {
++		if tag, ok := known[src]; ok {
++			return tag
++		}
++		return escapeDiscordMarkdown(alt)
++	})
++	ctx := format.NewContext()
++	ctx.ReturnData[formatterContextInputAllowedLinkPreviewsKey] = []string(nil)
++	return miscordPutImages(matrixHTMLParser.Parse(taken, ctx), images)
++}
++
++func TestMiscordEmojiAlone(t *testing.T) {
++	got := miscordConvert(`<img data-mx-emoticon height="32" src="mxc://x/banana" alt=":banana:" title=":banana:" />`)
++	if got != "<:banana:42>" {
++		t.Fatalf("got %q", got)
++	}
++}
++
++func TestMiscordEmojiInASentence(t *testing.T) {
++	got := miscordConvert(`I am a <b>big</b> <img data-mx-emoticon src="mxc://x/banana" alt=":banana:"> and <img data-mx-emoticon src='mxc://y/other' alt=":other_one:">`)
++	if got != `I am a **big** <:banana:42> and :other\_one:` {
++		t.Fatalf("got %q", got)
++	}
++}
++
++func TestMiscordEmojiTag(t *testing.T) {
++	for _, c := range []struct {
++		name     string
++		animated bool
++		want     string
++	}{
++		{":party:", false, "<:party:7>"},
++		{"dance", true, "<a:dance:7>"},
++		{"é", false, "<:emoji:7>"},
++		{"two words", false, "<:two_words:7>"},
++	} {
++		if got := miscordEmojiTag(c.name, "7", c.animated); got != c.want {
++			t.Errorf("%q: got %q, want %q", c.name, got, c.want)
++		}
++	}
++}
+diff --git a/portal.go b/portal.go
+index 73bd31f..aeac451 100644
+--- a/portal.go
++++ b/portal.go
+@@ -2002,6 +2002,9 @@ func (portal *Portal) handleMatrixReaction(sender *User, evt *event.Event) {
+ 			emojiID = fmt.Sprintf("%s:%d", emojiInfo.Name, emojiInfo.EmojiID)
+ 		} else if emojiFile := portal.bridge.DB.File.GetEmojiByMXC(uri); emojiFile != nil && emojiFile.ID != "" && emojiFile.EmojiName != "" {
+ 			emojiID = fmt.Sprintf("%s:%s", emojiFile.EmojiName, emojiFile.ID)
++		} else if name, packID, _ := portal.miscordDiscordEmoji(uri); packID != "" {
++			// Miscord: the server's emoji the guide brought over.
++			emojiID = fmt.Sprintf("%s:%s", name, packID)
+ 		} else {
+ 			go portal.sendMessageMetrics(evt, fmt.Errorf("%w %s", errUnknownEmoji, emojiID), "Ignoring")
+ 			return
