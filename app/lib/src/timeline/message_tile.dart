@@ -1511,20 +1511,38 @@ class _Content extends StatelessWidget {
       if (lead != null) ...[md.Element.text('em', lead), md.Text(' ')],
     ]);
     final styleSheet = _markdownStyle(context, style);
+    final emotes = EmoteBuilder(
+      size: doc.onlyEmotes ? 48 : 22,
+      onTap: switch (actions.onEmote) {
+        null => null,
+        final open => (url, alt) => open(context, emoteImage(actions.packs, url: url, alt: alt)),
+      },
+    );
+    // Only custom emoji: big, like jumbo emoji, and outside the Markdown
+    // renderer, which holds every line to the text's height.
+    if (doc.onlyEmotes && lead == null) {
+      if (doc.blocks.single case md.Element(tag: 'p', :final children?)) {
+        return Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final node in children)
+              if (node case md.Element(tag: 'emote'))
+                emotes.emote(node)
+              else if (node.textContent.trim() case final text when text.isNotEmpty)
+                Text(text, style: const TextStyle(fontSize: 40, height: 1.2)),
+          ],
+        );
+      }
+    }
     final builders = <String, MarkdownElementBuilder>{
       'pre': CodeBlockBuilder(
         style: styleSheet.code ?? const TextStyle(fontFamily: 'monospace'),
         padding: styleSheet.codeblockPadding ?? const EdgeInsets.all(10),
         selectable: !touchPlatform(context),
       ),
-      // Only custom emoji: big, like jumbo emoji.
-      'emote': EmoteBuilder(
-        size: doc.onlyEmotes ? 48 : 22,
-        onTap: switch (actions.onEmote) {
-          null => null,
-          final open => (url, alt) => open(context, emoteImage(actions.packs, url: url, alt: alt)),
-        },
-      ),
+      'emote': emotes,
       'math': MathBuilder(code: styleSheet.code ?? const TextStyle(fontFamily: 'monospace')),
       'mention': MentionBuilder(
         colors: c,

@@ -23,23 +23,23 @@ class EmoteBuilder extends MarkdownElementBuilder {
     TextStyle? preferredStyle,
     TextStyle? parentStyle,
   ) {
+    return Text.rich(WidgetSpan(alignment: PlaceholderAlignment.middle, child: emote(element)));
+  }
+
+  /// The picture of an `emote` element, opening its card when tapped.
+  Widget emote(md.Element element) {
     final alt = element.attributes['alt'] ?? '';
     final url = element.attributes['src'] ?? '';
     final image = EmoteImage(url: url, alt: alt, size: size);
-    return Text.rich(
-      WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: switch (onTap) {
-          final tap? when url.startsWith('mxc://') => MouseRegion(
-            cursor: SystemMouseCursors.click,
-            // Read as its shortcode, in the text's flow; its card is a
-            // pointer's extra, not a stop for Tab on every emoji.
-            child: GestureDetector(excludeFromSemantics: true, onTap: () => tap(url, alt), child: image),
-          ),
-          _ => image,
-        },
+    return switch (onTap) {
+      final tap? when url.startsWith('mxc://') => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        // Read as its shortcode, in the text's flow; its card is a
+        // pointer's extra, not a stop for Tab on every emoji.
+        child: GestureDetector(excludeFromSemantics: true, onTap: () => tap(url, alt), child: image),
       ),
-    );
+      _ => image,
+    };
   }
 }
 
