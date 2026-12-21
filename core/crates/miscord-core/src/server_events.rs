@@ -628,6 +628,35 @@ mod tests {
     }
 
     #[test]
+    fn an_event_brought_over_from_discord_is_shown() {
+        // As the box's guide writes one (discordsetup.server_event).
+        let content = json!({
+            "@type": "Event",
+            "uid": "discord-77",
+            "title": "It's Christmas!",
+            "start": "2026-12-25T16:00:00",
+            "timeZone": "Etc/UTC",
+            "updated": "2026-12-21T19:00:00Z",
+            "sequence": 0,
+            "status": "confirmed",
+            "duration": "PT9000S",
+            "recurrenceRules": [{"@type": "RecurrenceRule", "frequency": "weekly", "interval": 2,
+                                 "byDay": [{"@type": "NDay", "day": "fr"}], "until": "2027-06-01T16:00:00"}],
+            "virtualLocations": {"voice": {"@type": "VirtualLocation", "uri": "matrix:roomid/voice:x?action=join",
+                                           "features": ["audio", "video", "screen"]}},
+            "com.miscord.event": {"com.miscord.discord_id": "77", "channel": "!voice:x", "cover": "mxc://x/c"},
+        });
+        let start = 1_798_214_400_000; // 2026-12-25T16:00:00Z
+        let event = parse("!s:x", "discord-77", &content, "@discordbot:x", "$e", start - 1).unwrap();
+        assert_eq!(event.title, "It's Christmas!");
+        assert_eq!(event.start_ms, start);
+        assert_eq!(event.end_ms, Some(start + 9_000_000));
+        assert_eq!(event.place, Some(Place::Channel("!voice:x".to_owned())));
+        assert_eq!(event.cover.as_deref(), Some("mxc://x/c"));
+        assert!(event.repeat.is_some());
+    }
+
+    #[test]
     fn an_event_goes_out_as_jscalendar_and_comes_back_the_same() {
         // 8 PM in Denver on 12 December 2026 is 03:00 UTC on the 13th.
         let start = 1_797_130_800_000;

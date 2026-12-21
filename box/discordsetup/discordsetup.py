@@ -21,7 +21,8 @@ Then, as the bridge brings only the channels, their names, topics and
 icons, it brings the rest over itself (in the background, with the bot's
 token, from Discord's API): the channels in Discord's order, the server's
 banner and description, its custom emoji and stickers as the server's packs,
-and its roles, with their colours, what they may do and who has them (the
+its scheduled events still to come as the server's events, and its roles,
+with their colours, what they may do and who has them (the
 Discord people's ghosts). What the server has already is kept: an order,
 pack image, banner or roles set on our side aren't overwritten.
 
@@ -81,6 +82,7 @@ icon an mxc:// URI or "", space the server's room ID once brought over.
 """
 
 import asyncio
+import datetime
 import json
 import logging
 import re
@@ -762,6 +764,118 @@ def merged_pack(existing: dict | None, display_name: str, usage: str, images: li
     return pack
 
 
+# Miscord's server events: MSC4569's JSCalendar event as state in the space,
+# under its uid, with what the MSC leaves out in com.miscord.event
+# (server_events.rs).
+SERVER_EVENT_TYPE = "de.connect2x.msc4569.jscalendar.event"
+SERVER_EVENT_EXTRA = "com.miscord.event"
+# Discord's scheduled event statuses still to come or on now.
+EVENT_LIVE = {1, 2}
+# Discord's recurrence frequencies, and its weekdays from Monday.
+EVENT_FREQUENCIES = {0: "yearly", 1: "monthly", 2: "weekly", 3: "daily"}
+DAY_CODES = ["mo", "tu", "we", "th", "fr", "sa", "su"]
+
+
+def event_key(event: dict) -> str:
+    return f"discord-{event['id']}"
+
+
+def event_cover_url(event: dict) -> str | None:
+    image = event.get("image")
+    return f"{DISCORD_CDN}/guild-events/{event['id']}/{image}.png?size=1024" if image else None
+
+
+def utc_time(iso: str | None) -> tuple[str, int] | None:
+    """A Discord time as JSCalendar's in UTC, and in seconds since the epoch."""
+    if not iso:
+        return None
+    try:
+        at = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(datetime.timezone.utc)
+    except ValueError:
+        return None
+    return at.strftime("%Y-%m-%dT%H:%M:%S"), int(at.timestamp())
+
+
+def jscalendar_rule(rule: dict | None) -> dict | None:
+    """Discord's recurrence rule as JSCalendar's, if Miscord can follow it."""
+    if not isinstance(rule, dict) or (frequency := EVENT_FREQUENCIES.get(rule.get("frequency"))) is None:
+        return None
+    out = {"@type": "RecurrenceRule", "frequency": frequency, "interval": max(int(rule.get("interval") or 1), 1)}
+    days = [{"@type": "NDay", "day": DAY_CODES[d]} for d in rule.get("by_weekday") or [] if d in range(7)]
+    days += [{"@type": "NDay", "day": DAY_CODES[n["day"]], "nthOfPeriod": n["n"]}
+             for n in rule.get("by_n_weekday") or [] if n.get("day") in range(7) and n.get("n")]
+    if days:
+        out["byDay"] = days
+    if months := [str(m) for m in rule.get("by_month") or [] if m in range(1, 13)]:
+        out["byMonth"] = months
+    if month_days := [d for d in rule.get("by_month_day") or [] if isinstance(d, int) and 1 <= abs(d) <= 31]:
+        out["byMonthDay"] = month_days
+    if rule.get("count"):
+        out["count"] = int(rule["count"])
+    if until := utc_time(rule.get("end")):
+        out["until"] = until[0]
+    return out
+
+
+def server_event(event: dict, rooms: dict[str, str], cover: str | None) -> dict | None:
+    """A Discord scheduled event as a Miscord server event's content; None
+    when it's over, cancelled or has no time."""
+    if event.get("status") not in EVENT_LIVE or not (title := (event.get("name") or "").strip()):
+        return None
+    if (start := utc_time(event.get("scheduled_start_time"))) is None:
+        return None
+    content = {
+        "@type": "Event",
+        "uid": event_key(event),
+        "title": title,
+        "start": start[0],
+        "timeZone": "Etc/UTC",
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sequence": 0,
+        "status": "confirmed",
+    }
+    if (end := utc_time(event.get("scheduled_end_time"))) and end[1] > start[1]:
+        content["duration"] = f"PT{end[1] - start[1]}S"
+    if description := (event.get("description") or "").strip():
+        content["description"] = description
+    if rule := jscalendar_rule(event.get("recurrence_rule")):
+        content["recurrenceRules"] = [rule]
+    extra = {DISCORD_ID: event["id"]}
+    location = ((event.get("entity_metadata") or {}).get("location") or "").strip()
+    if (room := rooms.get(str(event.get("channel_id")))) and event.get("entity_type") in (1, 2):
+        content["virtualLocations"] = {"voice": {
+            "@type": "VirtualLocation",
+            "uri": f"matrix:roomid/{room.lstrip('!')}?action=join",
+            "features": ["audio", "video", "screen"],
+        }}
+        extra["channel"] = room
+    elif re.match(r"https?://", location):
+        content["virtualLocations"] = {"link": {"@type": "VirtualLocation", "uri": location}}
+    elif location:
+        content["locations"] = {"place": {"@type": "Location", "name": location}}
+    if cover:
+        extra["cover"] = cover
+    content[SERVER_EVENT_EXTRA] = extra
+    return content
+
+
+async def bring_events(http: aiohttp.ClientSession, token: str, guild_id: str, space: str, rooms: dict[str, str]) -> int:
+    """Discord's scheduled events still to come, as the server's events; one
+    already here is left as it is. How many came."""
+    brought = 0
+    for event in await discord_get(http, token, f"/guilds/{guild_id}/scheduled-events") or []:
+        if not isinstance(event, dict) or not event.get("id") or server_event(event, rooms, None) is None:
+            continue
+        if await state_of(http, space, SERVER_EVENT_TYPE, event_key(event)) is not None:
+            continue
+        cover = None
+        if url := event_cover_url(event):
+            cover = await reupload(http, url, "cover.png")
+        if await put_state(http, space, SERVER_EVENT_TYPE, server_event(event, rooms, cover), event_key(event)):
+            brought += 1
+    return brought
+
+
 async def discord_get(http: aiohttp.ClientSession, token: str, path: str):
     """GET from Discord's API as the bot; None when it doesn't answer."""
     try:
@@ -1092,7 +1206,8 @@ async def arrive_whole(http: aiohttp.ClientSession, db: sqlite3.Connection, owne
     names = {ghost(u["id"]): u.get("global_name") or u.get("username") or ""
              for m in members if (u := m.get("user") or {}).get("id")}
     await open_private(http, db, owner, guild_id, space, names)
-    log.info("guild %s arrived whole: %d emoji, %d stickers", guild_id, len(emoji), len(stickers))
+    events = await bring_events(http, token, guild_id, space, rooms)
+    log.info("guild %s arrived whole: %d emoji, %d stickers, %d events", guild_id, len(emoji), len(stickers), events)
 
 
 async def sweep(app: web.Application):
@@ -1118,6 +1233,8 @@ async def go_over(app: web.Application, owner: str, guild_id: str, space: str, t
     if not tidy:
         await bring_overrides(http, guild_id, channels, roles, rooms)
         await open_private(http, db, owner, guild_id, space)
+        if (token := bot_token_of(owner)) and (events := await bring_events(http, token, guild_id, space, rooms)):
+            log.info("guild %s: %d events brought over", guild_id, events)
 
 
 def in_background(app: web.Application, work) -> None:

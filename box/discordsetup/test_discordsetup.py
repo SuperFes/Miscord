@@ -399,3 +399,48 @@ class Moving(unittest.TestCase):
         self.assertIn("<code>abc</code>", page)
         self.assertIn("Join a server", page)
         self.assertIn("has been used", discordsetup.join_page({**info, "claimed": True}, "x"))
+
+
+class Events(unittest.TestCase):
+    VOICE_ROOM = "!voice:example.org"
+
+    def event(self, **fields):
+        return {"id": "77", "name": "It's Christmas!", "status": 1, "entity_type": 2, "channel_id": "5",
+                "scheduled_start_time": "2026-12-25T16:00:00+00:00", **fields}
+
+    def test_one_in_a_voice_channel(self):
+        content = discordsetup.server_event(
+            self.event(scheduled_end_time="2026-12-25T18:30:00+00:00", description=" presents "),
+            {"5": self.VOICE_ROOM}, "mxc://example.org/cover")
+        self.assertEqual(content["uid"], "discord-77")
+        self.assertEqual(content["title"], "It's Christmas!")
+        self.assertEqual((content["start"], content["timeZone"]), ("2026-12-25T16:00:00", "Etc/UTC"))
+        self.assertEqual(content["duration"], "PT9000S")
+        self.assertEqual(content["description"], "presents")
+        self.assertEqual(content["virtualLocations"]["voice"]["uri"], "matrix:roomid/voice:example.org?action=join")
+        self.assertEqual(content["com.miscord.event"],
+                         {"com.miscord.discord_id": "77", "channel": self.VOICE_ROOM, "cover": "mxc://example.org/cover"})
+
+    def test_somewhere_or_a_link(self):
+        place = discordsetup.server_event(
+            self.event(entity_type=3, channel_id=None, entity_metadata={"location": "The pub"}), {}, None)
+        self.assertEqual(place["locations"]["place"]["name"], "The pub")
+        link = discordsetup.server_event(
+            self.event(entity_type=3, channel_id=None, entity_metadata={"location": "https://twitch.tv/x"}), {}, None)
+        self.assertEqual(link["virtualLocations"]["link"]["uri"], "https://twitch.tv/x")
+        self.assertNotIn("channel", link["com.miscord.event"])
+
+    def test_over_or_cancelled_ones_stay_behind(self):
+        for status in (3, 4):
+            self.assertIsNone(discordsetup.server_event(self.event(status=status), {}, None))
+        self.assertIsNone(discordsetup.server_event(self.event(scheduled_start_time=None), {}, None))
+
+    def test_repeating(self):
+        content = discordsetup.server_event(self.event(recurrence_rule={
+            "frequency": 2, "interval": 2, "by_weekday": [4], "end": "2027-06-01T16:00:00+00:00"}), {}, None)
+        self.assertEqual(content["recurrenceRules"], [{"@type": "RecurrenceRule", "frequency": "weekly", "interval": 2,
+                                                       "byDay": [{"@type": "NDay", "day": "fr"}],
+                                                       "until": "2027-06-01T16:00:00"}])
+        monthly = discordsetup.jscalendar_rule({"frequency": 1, "by_n_weekday": [{"n": 2, "day": 0}]})
+        self.assertEqual(monthly["byDay"], [{"@type": "NDay", "day": "mo", "nthOfPeriod": 2}])
+        self.assertIsNone(discordsetup.jscalendar_rule({"frequency": 9}))

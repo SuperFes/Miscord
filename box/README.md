@@ -128,7 +128,9 @@ The bridge brings only channels, so the guide brings the rest, with the
 bot's token from Discord's API, in the background after the server arrives:
 the channels in Discord's order, the server's banner and description, its
 custom emoji and stickers as the server's packs (Lottie stickers aside), and
-its roles with their colours and what they may do, with who has them
+its scheduled events still to come as the server's events (in its voice
+channel, somewhere or at a link, repeating as on Discord, with their
+cover), and its roles with their colours and what they may do, with who has them
 (Discord's people's ghosts, as far as fits in one event). Whatever the
 server has already, such as an order or roles set here, is kept.
 
