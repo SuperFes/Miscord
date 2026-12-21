@@ -53,6 +53,7 @@ pub mod vip;
 pub mod calls;
 pub mod code_links;
 pub mod discord_bridge;
+pub mod invites;
 pub mod social_posts;
 pub mod compose;
 pub mod account_export;

@@ -4,7 +4,7 @@
 # for calls, advertised as its MatrixRTC focus, and the box's counter for
 # anonymous polls (localhost:8090), and AutoMod's bot (in Synapse's network,
 # so each reaches the other on localhost), and call links (localhost:8092),
-# and mautrix's WhatsApp bridge, its sign-in API on localhost:29318, and
+# invite links (localhost:8094), and mautrix's WhatsApp bridge, its sign-in API on localhost:29318, and
 # hookshot (webhooks and feeds), its webhooks and widget API on localhost:9002.
 #
 #   scripts/test-homeserver.sh start   # then: MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test
@@ -24,6 +24,7 @@ POLLS_TOKEN=test-polls-as-token
 AUTOMOD=miscord-test-automod
 WORKFLOWS=miscord-test-workflows
 CALLLINKS=miscord-test-calllinks
+INVITES=miscord-test-invites
 WHATSAPP=miscord-test-whatsapp
 WHATSAPP_IMAGE=dock.mau.dev/mautrix/whatsapp:v0.2611.0
 HOOKSHOT=miscord-test-hookshot
@@ -89,9 +90,10 @@ extra_well_known_client_content:
   org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
   com.miscord.polls: {url: "http://localhost:8090/polls"}
   com.miscord.call_links: {url: "http://localhost:8092/calllinks"}
+  com.miscord.invites: {url: "http://localhost:8094/invites"}
   com.miscord.bridges: {whatsapp: {url: "http://localhost:29318/_matrix/provision"}}
 # The polls counter checks who's in a room through Synapse (MSC4502).
-app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/workflows.yaml, /data/calllinks.yaml, /data/whatsapp.yaml, /data/hookshot.yaml]
+app_service_config_files: [/data/polls.yaml, /data/automod.yaml, /data/workflows.yaml, /data/calllinks.yaml, /data/invites.yaml, /data/whatsapp.yaml, /data/hookshot.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
 experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true, msc3814_enabled: true, msc3381_polls_enabled: true}
@@ -134,6 +136,15 @@ namespaces: {users: [], rooms: [], aliases: []}
 url: null
 rate_limited: false
 io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+YAML
+    docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/invites.yaml' <<'YAML'
+id: miscord-invites
+as_token: test-invites-as-token
+hs_token: test-invites-hs-token
+sender_localpart: _miscord_invites
+namespaces: {users: [{exclusive: true, regex: '@_miscord_invites:localhost'}], rooms: [], aliases: []}
+url: null
+rate_limited: false
 YAML
     # The WhatsApp bridge, as the box has it (box/setup.sh), without
     # encryption or double puppeting: signing in is what's tested.
@@ -242,6 +253,13 @@ YAML
         -e LIVEKIT_KEY=devkey -e LIVEKIT_SECRET=secret -e LIVEKIT_PUBLIC_URL=ws://localhost:7880 \
         -e CALLLINKS_PUBLIC_URL=http://localhost:8092 -e CALLLINKS_PORT=8092 -e CALLLINKS_DB=/tmp/calllinks.db \
         miscord-calllinks:local >/dev/null
+    # Invite links, without MAS: links let people in but sign no one up.
+    docker rm -f "$INVITES" >/dev/null 2>&1 || true
+    docker build -q -t miscord-invites:local "$(dirname "$0")/../box/invites" >/dev/null
+    docker run -d --name "$INVITES" --network host -e MISCORD_DOMAIN=localhost \
+        -e INVITES_AS_TOKEN=test-invites-as-token -e SYNAPSE_URL="http://localhost:$PORT" \
+        -e INVITES_PUBLIC_URL=http://localhost:8094 -e INVITES_PORT=8094 -e INVITES_DB=/tmp/invites.db \
+        miscord-invites:local >/dev/null
     printf 'waiting for synapse'
     for _ in $(seq 60); do
         if curl -fs "http://localhost:$PORT/_matrix/client/versions" >/dev/null 2>&1; then
@@ -254,7 +272,7 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$AUTOMOD" "$WORKFLOWS" "$CALLLINKS" "$WHATSAPP" "$HOOKSHOT" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
+    docker rm -f "$AUTOMOD" "$WORKFLOWS" "$CALLLINKS" "$INVITES" "$WHATSAPP" "$HOOKSHOT" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
     docker volume rm "$NAME" "$WHATSAPP" "$HOOKSHOT" >/dev/null 2>&1 || true
     ;;
 *)

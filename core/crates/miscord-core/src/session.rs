@@ -5313,6 +5313,40 @@ impl Session {
         Ok((space, guild))
     }
 
+    /// Whether our homeserver makes invite links.
+    pub async fn can_make_invite_links(&self) -> bool {
+        crate::invites::service_url(&self.client).await.is_some()
+    }
+
+    /// Makes an invite link to `space`; see [`crate::invites::create`].
+    pub async fn create_invite_link(&self, space: &str, max_uses: u32, expires_in: u32) -> Result<crate::invites::InviteLink> {
+        crate::invites::create(&self.client, space, max_uses, expires_in).await
+    }
+
+    /// The live invite links to `space` we may see, and whether we may end
+    /// others'.
+    pub async fn invite_links(&self, space: &str) -> Result<(Vec<crate::invites::InviteLink>, bool)> {
+        crate::invites::list(&self.client, space).await
+    }
+
+    /// Ends an invite link.
+    pub async fn revoke_invite_link(&self, code: &str) -> Result<()> {
+        crate::invites::revoke(&self.client, code).await
+    }
+
+    /// Uses an invite link and joins its server: the space we're in, and
+    /// its name.
+    pub async fn use_invite_link(&self, link: &str) -> Result<(String, String)> {
+        let (space, name, mut via) = crate::invites::claim(&self.client, link).await?;
+        if let Some(server) = matrix_sdk::ruma::RoomId::parse(&space)?.server_name().map(|s| s.to_string())
+            && !via.contains(&server)
+        {
+            via.push(server);
+        }
+        let space = self.join_server(&space, &via).await?;
+        Ok((space, name))
+    }
+
     /// Gives the channels of a Discord server we brought over the relay
     /// webhooks they're still without: how many are left without one.
     pub async fn set_up_discord_relays(&self, space: &str) -> Result<u32> {

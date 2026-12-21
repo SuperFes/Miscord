@@ -12596,3 +12596,48 @@ async fn a_discord_person_who_moved_is_known_by_who_they_are_now() {
     assert_eq!(session.discord_now_known_as(&server, &other).await.unwrap(), None);
     assert_eq!(session.discord_now_known_as(&server, &ann).await.unwrap(), None, "not a Discord person");
 }
+
+/// An invite link lets people into a private server: the link service's bot
+/// is let in the first time, the link reads before signing in, using it
+/// joins the server, a one-use link lets one person in, and an ended link
+/// nobody.
+#[tokio::test(flavor = "multi_thread")]
+async fn invite_links_let_people_into_a_private_server() {
+    use miscord_core::servers::Access;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "inviter").await;
+    let owning = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    if !owning.can_make_invite_links().await {
+        eprintln!("no invite-link service on this test server (scripts/test-homeserver.sh starts one); skipping");
+        return;
+    }
+    let space = owning.create_server("Hideout", None, Access::Invite, false).await.unwrap();
+    let link = owning.create_invite_link(&space, 1, 86_400).await.unwrap();
+    assert!(link.url.ends_with(&format!("/invite/{}", link.code)));
+    assert_eq!((link.max_uses, link.uses, link.signs_up), (1, 0, false), "no MAS here: nobody signs up by it");
+    assert!(link.expires_at_ms.is_some());
+
+    let info = miscord_core::invites::info(&link.url).await.unwrap().unwrap();
+    assert_eq!((info.name.as_str(), info.space.as_str(), info.members), ("Hideout", space.as_str(), 1));
+    assert_eq!(info.registration_token, None);
+
+    let guest = register(&hs, "invitee").await;
+    let joining = start(&hs, &localpart(&guest), &scratch_dir(), false).await;
+    let (joined, name) = joining.use_invite_link(&link.url).await.unwrap();
+    assert_eq!((joined.as_str(), name.as_str()), (space.as_str(), "Hideout"));
+    wait_for(&joining, "the server joined", |list| list.servers.iter().any(|s| s.space_id == space)).await;
+
+    let late = register(&hs, "toolate").await;
+    let late = start(&hs, &localpart(&late), &scratch_dir(), false).await;
+    assert!(late.use_invite_link(&link.url).await.is_err(), "a one-use link is used up");
+    assert!(miscord_core::invites::info(&link.url).await.is_err(), "and says so");
+
+    let again = owning.create_invite_link(&space, 0, 0).await.unwrap();
+    let (links, may_manage) = owning.invite_links(&space).await.unwrap();
+    assert!(may_manage);
+    assert_eq!(links.iter().map(|l| l.code.as_str()).collect::<Vec<_>>(), [again.code.as_str()], "the used-up one gone");
+    assert_eq!(again.expires_at_ms, None);
+    owning.revoke_invite_link(&again.code).await.unwrap();
+    assert!(late.use_invite_link(&again.url).await.is_err(), "an ended link lets nobody in");
+}
