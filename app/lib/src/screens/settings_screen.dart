@@ -102,6 +102,8 @@ import 'voice_settings.dart';
 import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../errors.dart';
+import '../problem_reports.dart';
+import '../widgets/problem_reports_view.dart' show showLogReport;
 import 'account_data.dart';
 import 'handover.dart';
 import 'linked_accounts.dart';
@@ -2711,10 +2713,17 @@ String logFileName(String platform, DateTime now) {
 }
 
 class LogSection extends StatelessWidget {
-  const LogSection({super.key, this.path});
+  const LogSection({super.key, this.path, this.dsn = problemsDsn, this.send});
 
   /// Where the log is; by default, where Miscord keeps it.
   final String? path;
+
+  /// Miscord's collector: with one, the log is sent there; without (builds
+  /// that aren't releases), in a message.
+  final String dsn;
+
+  /// Sends to the collector, for tests.
+  final Future<bool> Function(String text, String version)? send;
 
   /// The log as a file to attach, named for the device and the moment, so
   /// saved logs don't replace each other: `miscord-log-android-2026-12-01-114512.txt`.
@@ -2770,11 +2779,22 @@ class LogSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton.icon(
-              onPressed: () => _sendInMessage(log).catchError(failed),
-              icon: const Icon(Icons.send_rounded, size: 18),
-              label: Text(context.l.sendInAMessage),
-            ),
+            if (dsn.isNotEmpty)
+              FilledButton.icon(
+                onPressed: () => showLogReport(
+                  context,
+                  reports: this.path == null ? null : ProblemReports(logPath: () => log),
+                  send: send,
+                ).catchError(failed),
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: Text(context.l.sendToMiscord),
+              )
+            else
+              FilledButton.icon(
+                onPressed: () => _sendInMessage(log).catchError(failed),
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: Text(context.l.sendInAMessage),
+              ),
             if (phone)
               OutlinedButton.icon(
                 onPressed: () => _share(log).catchError(failed),

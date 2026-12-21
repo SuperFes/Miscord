@@ -1821,7 +1821,7 @@ class FakeClient implements MiscordClient {
 
   final identityWarnings = StreamController<List<IdentityWarning>>.broadcast();
   final acknowledged = <String>[];
-  var verifiedOnly = false;
+  var verifiedOnly = true;
 
   @override
   Stream<List<IdentityWarning>> watchIdentityWarnings({required String roomId}) => identityWarnings.stream;

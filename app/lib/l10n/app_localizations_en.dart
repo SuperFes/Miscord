@@ -9730,6 +9730,28 @@ class LEn extends L {
   String get sendToMiscord => 'Send to Miscord';
 
   @override
+  String get sendTheLogToMiscord => 'Send the log to Miscord';
+
+  @override
+  String get whatWentWrongOptional => 'What went wrong? (if you like)';
+
+  @override
+  String get logNotSent =>
+      'Couldn\'t send it. Try again, or send it in a message.';
+
+  @override
+  String get coreSendUnverified =>
+      'Verify this session to send: messages go only between verified sessions, and this one isn\'t yet.';
+
+  @override
+  String get coreSendNoCrossSigning =>
+      'Set up verification for your account to send: messages go only between verified sessions.';
+
+  @override
+  String get coreSendVerifiedChanged =>
+      'Someone you verified has a new identity: acknowledge it above the message box, then send again.';
+
+  @override
   String get problemReports => 'Problem reports';
 
   @override

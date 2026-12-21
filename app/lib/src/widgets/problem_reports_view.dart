@@ -148,6 +148,110 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 }
 
+/// Settings → Troubleshooting: the log's end, scrubbed, to look over and
+/// change, with what went wrong in the person's words, then sent to
+/// Miscord's collector. [send] is the collector, for tests.
+Future<void> showLogReport(
+  BuildContext context, {
+  ProblemReports? reports,
+  Future<bool> Function(String text, String version)? send,
+}) async {
+  final kept = reports ?? problemReports;
+  final version = (await AppVersion.current()).report;
+  final log = await kept.recentLog();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialog) => _LogDialog(
+      log: log,
+      version: version,
+      send: send ?? (text, version) => sendToCollector(text, version: version, log: true),
+    ),
+  );
+}
+
+class _LogDialog extends StatefulWidget {
+  const _LogDialog({required this.log, required this.version, required this.send});
+
+  final String log;
+  final String version;
+  final Future<bool> Function(String text, String version) send;
+
+  @override
+  State<_LogDialog> createState() => _LogDialogState();
+}
+
+class _LogDialogState extends State<_LogDialog> {
+  final _said = TextEditingController();
+  late final _log = TextEditingController(text: widget.log);
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _said.dispose();
+    _log.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() => _sending = true);
+    final text = logReportText(version: widget.version, said: _said.text, log: _log.text);
+    final sent = await widget.send(text, widget.version);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (!sent) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l.logNotSent)));
+      return;
+    }
+    Navigator.pop(context);
+    tellApp(words.reportSentThankYou);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AlertDialog(
+      title: Text(context.l.sendTheLogToMiscord),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('log-said'),
+              controller: _said,
+              autofocus: true,
+              maxLines: 3,
+              minLines: 1,
+              decoration: InputDecoration(hintText: context.l.whatWentWrongOptional),
+            ),
+            const SizedBox(height: 12),
+            Text(context.l.problemReportHelp, style: TextStyle(color: c.textMuted, height: 1.35)),
+            const SizedBox(height: 8),
+            Flexible(
+              child: TextField(
+                key: const ValueKey('log-text'),
+                controller: _log,
+                maxLines: null,
+                minLines: 8,
+                style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _sending ? null : () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(onPressed: _sending ? null : _send, child: Text(context.l.sendToMiscord)),
+      ],
+    );
+  }
+}
+
 /// Settings → About: what's kept, and whether it's sent by itself.
 class ProblemReportsSection extends StatefulWidget {
   const ProblemReportsSection({super.key, this.reports});

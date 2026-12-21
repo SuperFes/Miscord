@@ -193,6 +193,31 @@ class ProblemReports extends ChangeNotifier {
     }
   }
 
+  /// The log's end, everything in it and not only warnings, scrubbed and
+  /// cut to the last [chars] characters (whole lines): what's sent from
+  /// Troubleshooting. Lines said over and over are kept once, with a count.
+  Future<String> recentLog({int chars = 100000}) async {
+    try {
+      final path = _logPath();
+      if (path == null) return '';
+      final all = [
+        for (final file in [File('$path.1'), File(path)])
+          if (await file.exists()) ...await file.readAsLines(),
+      ];
+      final kept = <String>[];
+      var size = 0;
+      for (final line in collapseRepeats(all).reversed) {
+        final clean = scrub(line);
+        if (size + clean.length + 1 > chars) break;
+        kept.add(clean);
+        size += clean.length + 1;
+      }
+      return kept.reversed.join('\n');
+    } catch (_) {
+      return '';
+    }
+  }
+
   static Future<bool> sendsAutomatically() async {
     try {
       return (await SharedPreferences.getInstance()).getBool(_autoKey) ?? false;
@@ -270,6 +295,11 @@ String reportText(ProblemReport report, {required String version, String log = '
   ].join('\n');
 }
 
+/// What's shown, and sent, from Troubleshooting: what went wrong in the
+/// person's words, the version, and the log.
+String logReportText({required String version, required String said, required String log}) =>
+    ['Log from Troubleshooting${said.trim().isEmpty ? '' : ': ${said.trim()}'}', version, '', log].join('\n');
+
 /// A GitHub issue with [text] in it, for the person to look over and post.
 Uri githubIssue(String text, {String title = 'Problem report'}) {
   // Addresses that long are cut off by browsers; the start says the most.
@@ -280,7 +310,11 @@ Uri githubIssue(String text, {String title = 'Problem report'}) {
 
 /// Sends [text] to the collector [dsn] as a Sentry event; true if it took
 /// it.
-Future<bool> sendToCollector(String text, {required String version, String dsn = problemsDsn}) async {
+///
+/// A [log] sent from Troubleshooting goes as information rather than an
+/// error, tagged `log`, and each is a problem of its own rather than grouped
+/// with others that read alike.
+Future<bool> sendToCollector(String text, {required String version, String dsn = problemsDsn, bool log = false}) async {
   final parsed = Uri.tryParse(dsn);
   if (dsn.isEmpty || parsed == null || parsed.userInfo.isEmpty || parsed.pathSegments.isEmpty) return false;
   final key = parsed.userInfo.split(':').first;
@@ -291,9 +325,13 @@ Future<bool> sendToCollector(String text, {required String version, String dsn =
     'event_id': id,
     'timestamp': clock().toUtc().toIso8601String(),
     'platform': 'other',
-    'level': 'error',
+    'level': log ? 'info' : 'error',
     'release': version,
     'message': {'formatted': text},
+    if (log) ...{
+      'tags': {'kind': 'log'},
+      'fingerprint': ['log', id],
+    },
   };
   final envelope = [
     jsonEncode({'event_id': id, 'dsn': dsn}),

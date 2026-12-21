@@ -15437,6 +15437,42 @@ abstract class L {
   /// **'Send to Miscord'**
   String get sendToMiscord;
 
+  /// A dialog's title, from Troubleshooting: the log, to look over and send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the log to Miscord'**
+  String get sendTheLogToMiscord;
+
+  /// A field above the log being sent: the person's own words about the problem.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong? (if you like)'**
+  String get whatWentWrongOptional;
+
+  /// The log, sent from Troubleshooting, didn't go.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it. Try again, or send it in a message.'**
+  String get logNotSent;
+
+  /// A message didn't send: only verified sessions get messages, and this session isn't verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify this session to send: messages go only between verified sessions, and this one isn\'t yet.'**
+  String get coreSendUnverified;
+
+  /// A message didn't send: the account has never set up verification (cross-signing).
+  ///
+  /// In en, this message translates to:
+  /// **'Set up verification for your account to send: messages go only between verified sessions.'**
+  String get coreSendNoCrossSigning;
+
+  /// A message didn't send: someone verified has a new identity that hasn't been acknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone you verified has a new identity: acknowledge it above the message box, then send again.'**
+  String get coreSendVerifiedChanged;
+
   /// Settings → About: a heading.
   ///
   /// In en, this message translates to:

@@ -12876,6 +12876,30 @@
   "@sendToMiscord": {
     "description": "A button: send the problem report."
   },
+  "sendTheLogToMiscord": "Send the log to Miscord",
+  "@sendTheLogToMiscord": {
+    "description": "A dialog's title, from Troubleshooting: the log, to look over and send."
+  },
+  "whatWentWrongOptional": "What went wrong? (if you like)",
+  "@whatWentWrongOptional": {
+    "description": "A field above the log being sent: the person's own words about the problem."
+  },
+  "logNotSent": "Couldn't send it. Try again, or send it in a message.",
+  "@logNotSent": {
+    "description": "The log, sent from Troubleshooting, didn't go."
+  },
+  "coreSendUnverified": "Verify this session to send: messages go only between verified sessions, and this one isn't yet.",
+  "@coreSendUnverified": {
+    "description": "A message didn't send: only verified sessions get messages, and this session isn't verified."
+  },
+  "coreSendNoCrossSigning": "Set up verification for your account to send: messages go only between verified sessions.",
+  "@coreSendNoCrossSigning": {
+    "description": "A message didn't send: the account has never set up verification (cross-signing)."
+  },
+  "coreSendVerifiedChanged": "Someone you verified has a new identity: acknowledge it above the message box, then send again.",
+  "@coreSendVerifiedChanged": {
+    "description": "A message didn't send: someone verified has a new identity that hasn't been acknowledged."
+  },
   "problemReports": "Problem reports",
   "@problemReports": {
     "description": "Settings → About: a heading."

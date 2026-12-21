@@ -71,6 +71,17 @@ fn scratch_dir() -> PathBuf {
     dir
 }
 
+/// A folder whose session shares keys with, and reads from, sessions nobody
+/// verified, as with "Only sessions their owners verified" turned off: for
+/// tests about other things whose other sessions are plain clients or second
+/// sign-ins left unverified.
+fn trusting_dir() -> PathBuf {
+    let dir = scratch_dir();
+    let choices = miscord_core::identity_warnings::CryptoChoices { verified_sessions_only: false };
+    miscord_core::identity_warnings::set_choices(&dir, choices).unwrap();
+    dir
+}
+
 /// A new account, signed in with a plain matrix-sdk client for setting things up.
 async fn register(hs: &str, prefix: &str) -> Client {
     let client = Client::builder().homeserver_url(hs).build().await.unwrap();
@@ -1646,7 +1657,7 @@ async fn mentions_reach_the_inbox() {
     friend.sync_once(Default::default()).await.unwrap();
     friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
 
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), false).await;
     wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
     friend.sync_once(Default::default()).await.unwrap();
 
@@ -1905,7 +1916,7 @@ async fn search_finds_messages_encrypted_or_not() {
     let open = friend.get_room(&plain).unwrap();
     open.send(RoomMessageEventContent::text_plain("an old purple elephant")).await.unwrap();
 
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), false).await;
     wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
     friend.sync_once(Default::default()).await.unwrap();
     friend.get_room(&secret).unwrap().send(RoomMessageEventContent::text_plain("a purple elephant, encrypted")).await.unwrap();
@@ -1952,7 +1963,7 @@ async fn search_filters_and_edits() {
     let open = friend.get_room(&plain).unwrap();
     open.send(RoomMessageEventContent::text_plain("old otter news")).await.unwrap();
 
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), false).await;
     wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
     friend.sync_once(Default::default()).await.unwrap();
     tokio::time::sleep(Duration::from_millis(1100)).await;
@@ -2350,7 +2361,7 @@ async fn dms_close_rename_leave_and_share_servers() {
     let friend = register(&hs, "pal").await;
     let third = register(&hs, "other").await;
     let friend_id = friend.user_id().unwrap().to_string();
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), false).await;
 
     let dm = session.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
     friend.sync_once(Default::default()).await.unwrap();
@@ -6149,8 +6160,8 @@ async fn a_ring_while_closed_stops_when_the_call_does() {
     let alice = register(&hs, "hangupper").await;
     let bob = register(&hs, "hungupon").await;
     let bob_id = bob.user_id().unwrap().to_string();
-    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
-    let dir = scratch_dir();
+    let a = start(&hs, &localpart(&alice), &trusting_dir(), false).await;
+    let dir = trusting_dir();
     let (b, secret) = Session::login(&dir, &hs, &localpart(&bob), PASSWORD, None).await.unwrap();
     let b = Arc::new(b);
     let syncing = b.clone();
@@ -6173,7 +6184,7 @@ async fn a_ring_while_closed_stops_when_the_call_does() {
     // Bob's phone, closed, and his laptop, open.
     let phone = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
     phone.background_check(Duration::from_secs(20)).await.unwrap();
-    let laptop = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    let laptop = start(&hs, &localpart(&bob), &trusting_dir(), false).await;
     wait_for(&laptop, "the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
 
     // Alice hangs up while it rings.
@@ -7648,7 +7659,7 @@ async fn edits_show(sliding: bool, encrypted: bool) {
         room.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
     }
 
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), sliding).await;
     wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
     friend.sync_once(Default::default()).await.unwrap();
@@ -7749,7 +7760,7 @@ async fn encrypted_notifications(sliding: bool) {
     friend.sync_once(Default::default()).await.unwrap();
     friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
 
-    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    let session = start(&hs, &localpart(&owner), &trusting_dir(), sliding).await;
     let mut notifications = session.notifications();
     wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == secret.as_str())).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
@@ -9616,10 +9627,10 @@ async fn linked_accounts_and_the_dm_handoff() {
     let (old_id, new_id, work_id) =
         (old.user_id().unwrap().to_string(), new.user_id().unwrap().to_string(), work.user_id().unwrap().to_string());
     let friend_id = friend.user_id().unwrap().to_string();
-    let old_session = start(&hs, &localpart(&old), &scratch_dir(), false).await;
-    let new_session = start(&hs, &localpart(&new), &scratch_dir(), false).await;
-    let work_session = start(&hs, &localpart(&work), &scratch_dir(), false).await;
-    let friend_session = start(&hs, &localpart(&friend), &scratch_dir(), false).await;
+    let old_session = start(&hs, &localpart(&old), &trusting_dir(), false).await;
+    let new_session = start(&hs, &localpart(&new), &trusting_dir(), false).await;
+    let work_session = start(&hs, &localpart(&work), &trusting_dir(), false).await;
+    let friend_session = start(&hs, &localpart(&friend), &trusting_dir(), false).await;
 
     let key = new_key();
     old_session.link_identity(&key, std::slice::from_ref(&new_id)).await.unwrap();
@@ -11143,7 +11154,7 @@ async fn messages_sent_while_away_open_on_a_new_sign_in() {
         .unwrap_or_else(|_| panic!("{what}"));
     };
 
-    let first = start(&hs, &name, &scratch_dir(), false).await;
+    let first = start(&hs, &name, &trusting_dir(), false).await;
     until(first.clone(), |s| s.verified && s.recovery == Recovery::Disabled, "no backup yet").await;
     let key = first.enable_recovery(None).await.unwrap();
 
@@ -11177,7 +11188,7 @@ async fn messages_sent_while_away_open_on_a_new_sign_in() {
     friend.sync_once(Default::default()).await.unwrap();
     friend.get_room(&room).unwrap().send(RoomMessageEventContent::text_plain("sent while you slept")).await.unwrap();
 
-    let second = start(&hs, &name, &scratch_dir(), false).await;
+    let second = start(&hs, &name, &trusting_dir(), false).await;
     assert_ne!(second.device_id().unwrap(), first_device);
     until(second.clone(), |s| s.recovery == Recovery::Incomplete, "a new session, locked out").await;
     second.recover(&key).await.unwrap();

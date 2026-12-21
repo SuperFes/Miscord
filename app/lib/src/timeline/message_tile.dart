@@ -68,6 +68,7 @@ import '../share_origin.dart';
 import 'message_speech.dart';
 import '../widgets/pressable.dart';
 import '../l10n.dart';
+import '../errors.dart' show friendlyText;
 import '../widgets/hover_tip.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
@@ -1132,7 +1133,10 @@ class _MessageTileState extends State<MessageTile> {
         if (e.sendState case SendState_Failed(:final message))
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(context.l.failedToSend(message), style: TextStyle(color: c.mention, fontSize: 12)),
+            child: Text(
+              context.l.failedToSend(friendlyText(message)),
+              style: TextStyle(color: c.mention, fontSize: 12),
+            ),
           ),
         if (e.reactions.isNotEmpty)
           Padding(

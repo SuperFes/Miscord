@@ -9,6 +9,11 @@ library;
 import 'l10n.dart';
 
 const Map<String, String Function(L)> coreErrors = {
+  "Verify this session to send: messages go only between verified sessions, and this one isn't yet.":
+      _coreSendUnverified,
+  'Set up verification for your account to send: messages go only between verified sessions.': _coreSendNoCrossSigning,
+  'Someone you verified has a new identity: acknowledge it above the message box, then send again.':
+      _coreSendVerifiedChanged,
   "That isn't a server's address.": _coreJellyfinNotAnAddress,
   "A Jellyfin server's address starts with https:// or http://.": _coreJellyfinAddressScheme,
   "That doesn't look like a Jellyfin server: it didn't say which it is.": _coreJellyfinNotAServer,
@@ -307,3 +312,6 @@ String _coreInvitesNotInServer(L l) => l.coreInvitesNotInServer;
 String _coreNotAnInviteLink(L l) => l.coreNotAnInviteLink;
 String _coreRoleHasNoRoom(L l) => l.coreRoleHasNoRoom;
 String _coreCantPickThatRole(L l) => l.coreCantPickThatRole;
+String _coreSendUnverified(L l) => l.coreSendUnverified;
+String _coreSendNoCrossSigning(L l) => l.coreSendNoCrossSigning;
+String _coreSendVerifiedChanged(L l) => l.coreSendVerifiedChanged;

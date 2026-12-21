@@ -4,11 +4,12 @@
 //!   in each room with them, until it's acknowledged: the new one is then
 //!   trusted as the old was ("pinned"), or, for someone we'd verified, our
 //!   verification of them is withdrawn, since it was of the old one.
-//! - Room keys can go only to sessions their owners have verified (signed
-//!   with their identity), so a stranger's session added to someone's
-//!   account can't read along. It's a choice, kept with this device's copy
-//!   of the account, and taken as Miscord starts: accounts that never set
-//!   up verification (some bots and bridges) can't read what's sent then.
+//! - Room keys go only to sessions their owners have verified (signed with
+//!   their identity), so a stranger's session added to someone's account
+//!   can't read along; and this session sends only once it's verified
+//!   itself. On unless turned off: a choice kept with this device's copy of
+//!   the account, and taken as Miscord starts. Accounts that never set up
+//!   verification (some bots and bridges) can't read what's sent then.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -105,11 +106,48 @@ pub async fn acknowledge(client: &Client, user: &UserId) -> Result<()> {
 const SETTINGS: &str = "crypto.json";
 
 /// This device's choices about whom room keys go to.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CryptoChoices {
-    /// Room keys only to sessions their owners verified (MSC4153).
-    #[serde(default)]
+    /// Room keys only to sessions their owners verified (MSC4153); on
+    /// until turned off.
+    #[serde(default = "on")]
     pub verified_sessions_only: bool,
+}
+
+impl Default for CryptoChoices {
+    fn default() -> Self {
+        Self { verified_sessions_only: true }
+    }
+}
+
+fn on() -> bool {
+    true
+}
+
+/// Said when a message couldn't go because verified sessions only is on
+/// and this session isn't verified.
+pub const SEND_UNVERIFIED: &str =
+    "Verify this session to send: messages go only between verified sessions, and this one isn't yet.";
+/// Said when it couldn't go because the account has never set up
+/// verification.
+pub const SEND_NO_CROSS_SIGNING: &str =
+    "Set up verification for your account to send: messages go only between verified sessions.";
+/// Said when someone verified has a new identity not yet acknowledged.
+pub const SEND_VERIFIED_CHANGED: &str =
+    "Someone you verified has a new identity: acknowledge it above the message box, then send again.";
+
+/// What to say for a message that couldn't go because of whom its keys
+/// could go to; none for other failures.
+pub fn send_failure(error: &matrix_sdk::Error) -> Option<&'static str> {
+    use matrix_sdk_base::crypto::{OlmError, SessionRecipientCollectionError as Why};
+    let matrix_sdk::Error::OlmError(e) = error else { return None };
+    let OlmError::SessionRecipientCollectionError(why) = &**e else { return None };
+    Some(match why {
+        Why::SendingFromUnverifiedDevice => SEND_UNVERIFIED,
+        Why::CrossSigningNotSetup => SEND_NO_CROSS_SIGNING,
+        Why::VerifiedUserChangedIdentity(_) => SEND_VERIFIED_CHANGED,
+        _ => return None,
+    })
 }
 
 pub fn choices(data_dir: &Path) -> CryptoChoices {
@@ -151,20 +189,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn choices_are_kept_and_off_until_made() {
+    fn choices_are_kept_and_on_until_turned_off() {
         let dir = std::env::temp_dir().join(format!("miscord-crypto-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert!(!choices(&dir).verified_sessions_only);
-        assert_eq!(strategy(choices(&dir)), CollectStrategy::AllDevices);
+        assert!(choices(&dir).verified_sessions_only);
+        assert_eq!(strategy(choices(&dir)), CollectStrategy::IdentityBasedStrategy);
         set_choices(
             &dir,
             CryptoChoices {
-                verified_sessions_only: true,
+                verified_sessions_only: false,
             },
         )
         .unwrap();
+        assert!(!choices(&dir).verified_sessions_only);
+        assert_eq!(strategy(choices(&dir)), CollectStrategy::AllDevices);
+        // A file from before there was anything in it: on.
+        std::fs::write(dir.join(SETTINGS), b"{}").unwrap();
         assert!(choices(&dir).verified_sessions_only);
-        assert_eq!(strategy(choices(&dir)), CollectStrategy::IdentityBasedStrategy);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn refused_sends_are_worded() {
+        use matrix_sdk_base::crypto::{OlmError, SessionRecipientCollectionError as Why};
+        let refused = |why| matrix_sdk::Error::OlmError(Box::new(OlmError::SessionRecipientCollectionError(why)));
+        assert_eq!(send_failure(&refused(Why::SendingFromUnverifiedDevice)), Some(SEND_UNVERIFIED));
+        assert_eq!(send_failure(&refused(Why::CrossSigningNotSetup)), Some(SEND_NO_CROSS_SIGNING));
+        assert_eq!(send_failure(&matrix_sdk::Error::InsufficientData), None);
     }
 }

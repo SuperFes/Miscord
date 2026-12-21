@@ -825,7 +825,9 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
                 }
             }
             Some(EventSendState::SendingFailed { error, is_recoverable }) => {
-                SendState::Failed { message: error.to_string(), recoverable: *is_recoverable }
+                let message = crate::identity_warnings::send_failure(error)
+                    .map_or_else(|| error.to_string(), str::to_owned);
+                SendState::Failed { message, recoverable: *is_recoverable }
             }
         },
         read_by: read_by(event, me),

@@ -131,7 +131,7 @@ class _VerifiedSessionsOnlyTileState extends State<VerifiedSessionsOnlyTile> {
       return widget.client.verifiedSessionsOnly();
     } catch (e) {
       debugPrint('verified sessions: $e');
-      return false;
+      return true;
     }
   }
 

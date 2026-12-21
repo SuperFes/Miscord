@@ -35,13 +35,16 @@ void main() {
     expect(find.textContaining('identity changed'), findsNothing);
   });
 
-  testWidgets('sending only to verified sessions is kept, from the next start', (tester) async {
+  testWidgets('sending only to verified sessions is on, and turning it off is kept, from the next start', (
+    tester,
+  ) async {
     final client = FakeClient();
     await tester.pumpWidget(_app(VerifiedSessionsOnlyTile(client: client)));
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('verified-sessions-only'))).value, isTrue);
     expect(find.textContaining('next starts'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('verified-sessions-only')));
     await tester.pump();
-    expect(client.verifiedOnly, isTrue);
+    expect(client.verifiedOnly, isFalse);
     expect(find.textContaining('next starts'), findsOneWidget);
   });
 }
