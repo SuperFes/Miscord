@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// A swipe faster than this (logical pixels a second) goes all the way.
 const _flingVelocity = 700.0;
 
@@ -119,7 +121,12 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
                               if (t < 1) BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 12),
                             ],
                           ),
-                          child: Focus(focusNode: _chatFocus, child: chat),
+                          // A backing of its own: a theme whose panes are veils
+                          // over its wash would otherwise show the list through
+                          // the conversation as it slides.
+                          child: ScreenWash(
+                            child: Focus(focusNode: _chatFocus, child: chat),
+                          ),
                         ),
                       ),
                     ),

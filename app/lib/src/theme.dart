@@ -3,6 +3,7 @@ import 'emoji_style.dart';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -225,8 +226,10 @@ class WashPainter extends CustomPainter {
   final List<Color> colors;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
+  void paint(Canvas canvas, Size size) => paintWash(canvas, Offset.zero & size, colors);
+
+  /// Paints [colors] as a wash across [rect].
+  static void paintWash(Canvas canvas, Rect rect, List<Color> colors) {
     if (colors.length == 1) {
       canvas.drawRect(rect, Paint()..color = colors.first);
       return;
@@ -262,6 +265,66 @@ class ThemeWash extends StatelessWidget {
     final wash? => CustomPaint(painter: WashPainter(wash.colors), child: child),
     null => child,
   };
+}
+
+/// The theme's wash behind [child] as though seen through it from the
+/// screen's: laid across the whole screen and kept still while the child
+/// moves, so a sliding pane is opaque yet matches the wash around it. With
+/// no wash, the theme's rail colour.
+class ScreenWash extends SingleChildRenderObjectWidget {
+  const ScreenWash({super.key, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderScreenWash(context.colors.wash?.colors, context.colors.rail, MediaQuery.sizeOf(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderScreenWash renderObject) => renderObject
+    ..colors = context.colors.wash?.colors
+    ..rail = context.colors.rail
+    ..screen = MediaQuery.sizeOf(context);
+}
+
+class RenderScreenWash extends RenderProxyBox {
+  RenderScreenWash(this._colors, this._rail, this._screen);
+
+  List<Color>? _colors;
+  set colors(List<Color>? value) {
+    if (listEquals(value, _colors)) return;
+    _colors = value;
+    markNeedsPaint();
+  }
+
+  Color _rail;
+  set rail(Color value) {
+    if (value == _rail) return;
+    _rail = value;
+    markNeedsPaint();
+  }
+
+  Size _screen;
+  set screen(Size value) {
+    if (value == _screen) return;
+    _screen = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final canvas = context.canvas;
+    final box = offset & size;
+    canvas.drawRect(box, Paint()..color = _rail);
+    if (_colors case final colors?) {
+      canvas
+        ..save()
+        ..clipRect(box);
+      // Where the screen's corner lies from here, so the wash stays put.
+      final corner = offset - localToGlobal(Offset.zero);
+      WashPainter.paintWash(canvas, corner & _screen, colors);
+      canvas.restore();
+    }
+    super.paint(context, offset);
+  }
 }
 
 /// How corners look across the app: Element's circles, Discord's rounded
