@@ -41,7 +41,7 @@ fake Discord, never a real one:
       their own (the guide's links, fetched from the server's state and
       kept ten minutes; one kept under another's Discord ID counts for no
       one)
-- [~] **The box's bridges and bots cross-sign their own devices**, so
+- [x] **The box's bridges and bots cross-sign their own devices**, so
       "send keys only to verified sessions" can be on by default, as
       Element's is, without bridged rooms going unreadable. Element has
       sent keys only to verified sessions since April 2026, so unsigned
@@ -51,10 +51,9 @@ fake Discord, never a real one:
       kept by it, every session signed as it appears), tested against the
       test homeserver. Left: seen on miscord.me for the application
       service bots, then Miscord's default turned on. Seen working on
-      miscord.me (2026-12-21). Held back: with it on, the crypto library
-      also refuses to send from a session that isn't verified itself
-      (`SendingFromUnverifiedDevice`), as Element's does, and nothing goes
-      to accounts without cross-signing; the owner to decide
+      miscord.me (2026-12-21). Miscord's default turned on (6fb1a12):
+      a session not verified itself can't send until it is, and the
+      message says so, as Element's does
 - [x] **Roles members pick for themselves**, in the server guide, as
       Discord servers do with reaction roles: a pickable role's room lets
       anyone in the server join (restricted to the server), joining opens
