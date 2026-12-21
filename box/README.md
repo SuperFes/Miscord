@@ -17,6 +17,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | AutoMod | a server's rules enforced: blocked words, links, invites, mass mentions, a join gate |
 | Workflows | a server's automations with no code: a post when someone joins, on a schedule, a form's answers |
 | Call links | guests in a voice channel's call from a browser, without an account |
+| Invite links | links to a server, as Discord's, that let anyone in and let newcomers sign up |
 | mautrix-discord + its guide (optional) | Discord servers brought over, still talking with Discord |
 | Key signer | cross-signs hookshot, the Discord bridge and maubot's bots, so apps send them keys in encrypted rooms |
 
@@ -341,6 +342,35 @@ account: they pick a name and come in as a guest, with their microphone and
 camera. A link lasts a day; whoever made it can end it sooner. Guests can't
 take part in end-to-end encrypted calls, so links are only for channels that
 aren't encrypted.
+
+## Invite links
+
+On unless `INVITE_LINKS=false` in `.env`. In Miscord, **Invite people** makes
+a link to a server, as Discord's: `https://matrix.MISCORD_DOMAIN/invite/Ab3dEf9h`,
+running out after 30 minutes to 30 days or never, after 1 to 100 uses or none.
+Anyone the server lets invite people can make one, and the server's settings
+list the links still going, for ending them.
+
+- **Someone with an account**, here or on another Matrix server, pastes the
+  link into **+** → **Join a server** and is in.
+- **Someone without one** pastes it into Miscord's sign-in screen: it picks
+  this server and carries an invite code of its own, so they sign up even
+  with `REGISTRATION=token`, without asking you for a code, and land in the
+  server. With `SIGNUP=true` the link's page also offers the web sign-up form,
+  the code filled in.
+- **Opening the link in a browser** shows the server, who invited them, and
+  those steps.
+
+A link's code makes at most `INVITE_SIGNUPS_PER_LINK` accounts (25), for at
+most a month, whatever the link is set to, so a link posted somewhere public
+can't fill the server with accounts; ending the link ends its code. Set it to
+0 for links that let people in but sign nobody up. With `REGISTRATION=closed`
+links sign nobody up either.
+
+The links are made by a bot, **Invite links** (`@_miscord_invites`). Miscord
+lets it into a server when its first link is made, able to invite people, and
+it invites whoever uses a link to a server not open to all. Its links are
+kept in `data/invites`.
 
 ## Signing up with an invite
 

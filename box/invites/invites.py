@@ -54,6 +54,8 @@ MAS_URL = os.environ.get("MAS_URL", "http://mas:8080")
 MAS_ADMIN_URL = os.environ.get("MAS_ADMIN_URL", "http://mas:8081")
 MAS_CLIENT_ID = os.environ.get("MAS_CLIENT_ID", "")
 MAS_CLIENT_SECRET = os.environ.get("MAS_CLIENT_SECRET", "")
+# The box's sign-up page, when it has one: newcomers make their account there.
+SIGNUP_URL = os.environ.get("SIGNUP_URL", "")
 DOWNLOAD_URL = os.environ.get("DOWNLOAD_URL", "https://github.com/SuperFes/Miscord/releases/latest")
 
 # Discord's choices.
@@ -460,6 +462,11 @@ def page(details: dict) -> str:
     icon = f'<img class="icon" src="{e(details["icon_url"])}" alt="">' if details["icon_url"] else ""
     token = details["registration_token"]
     code = f'<p>Your invite code, if Miscord asks for one: <code>{e(token)}</code></p>' if token else ""
+    web = ""
+    if token and SIGNUP_URL:
+        signup = f"{SIGNUP_URL}?{urllib.parse.urlencode({'code': token})}"
+        web = f'<li>Or <a href="{e(signup)}">make your account on the web</a> first, with your invite code filled in.</li>'
+
     if details["registration"] == "closed" or (details["registration"] == "token" and not token):
         new = f"Ask the server's admin for an account on <b>{e(details['server'])}</b>, then"
     else:
@@ -491,6 +498,7 @@ code {{ word-break: break-all; }} .link {{ color: var(--muted); font-size: .9em;
 <ol>
   <li><a class="button" href="{e(details['download_url'])}">Get Miscord</a></li>
   <li>{new} takes you to {e(details['name'])}.</li>
+  {web}
   <li>Already on Miscord, here or on another server? Paste this link into <b>+</b> → <b>Join a server</b>.</li>
 </ol>
 {code}

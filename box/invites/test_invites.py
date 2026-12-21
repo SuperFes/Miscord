@@ -137,6 +137,16 @@ class Page(unittest.TestCase):
         html = invites.page(self.details(registration_token=None))
         self.assertIn("Ask the server's admin", html)
 
+    def test_the_web_sign_up_is_offered_with_the_code_filled_in(self):
+        self.assertNotIn("on the web", invites.page(self.details()))
+        try:
+            invites.SIGNUP_URL = "https://example.org/signup"
+            html = invites.page(self.details(registration_token="a b&c"))
+            self.assertIn('href="https://example.org/signup?code=a+b%26c"', html)
+            self.assertNotIn("on the web", invites.page(self.details(registration_token=None)))
+        finally:
+            invites.SIGNUP_URL = ""
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -182,6 +182,21 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Invite links: links to a server that let anyone in and sign up
+  # (invites/invites.py).
+  invites:
+    image: miscord-invites:local
+    build: ./invites
+    profiles: [invites]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/invites/invites.env
+    volumes:
+      - ./data/invites:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+      mas: {condition: service_started}
+
   # The Discord bridge: Discord servers brought over, kept talking both ways.
   discord:
     image: miscord-discord:local

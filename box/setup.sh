@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS INVITE_LINKS INVITE_SIGNUPS_PER_LINK DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
     BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
@@ -43,6 +43,8 @@ case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exi
 case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
 case "$WORKFLOWS" in true | false) ;; *) echo "WORKFLOWS must be true or false" >&2; exit 1 ;; esac
 case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
+case "$INVITE_LINKS" in true | false) ;; *) echo "INVITE_LINKS must be true or false" >&2; exit 1 ;; esac
+printf '%s' "$INVITE_SIGNUPS_PER_LINK" | grep -Eqx '[0-9]{1,4}' || { echo "INVITE_SIGNUPS_PER_LINK must be a number (0: links sign nobody up)" >&2; exit 1; }
 case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
 case "$CALENDAR" in true | false) ;; *) echo "CALENDAR must be true or false" >&2; exit 1 ;; esac
@@ -82,6 +84,7 @@ PROFILES=
 [ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
 [ "$WORKFLOWS" = false ] || PROFILES=${PROFILES:+$PROFILES,}workflows
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
+[ "$INVITE_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}invites
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 [ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
 [ "$CALENDAR" = false ] || PROFILES=${PROFILES:+$PROFILES,}calendar
@@ -93,7 +96,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/discord data/discordsetup data/keysigner data/signup data/calendar
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/invites data/discord data/discordsetup data/keysigner data/signup data/calendar
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do mkdir -p "data/$bridge"; done
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
@@ -124,6 +127,9 @@ WORKFLOWS_AS_TOKEN=$(random)
 WORKFLOWS_HS_TOKEN=$(random)
 CALLLINKS_AS_TOKEN=$(random)
 CALLLINKS_HS_TOKEN=$(random)
+INVITES_AS_TOKEN=$(random)
+INVITES_HS_TOKEN=$(random)
+INVITES_MAS_SECRET=$(random)
 DISCORD_AS_TOKEN=$(random)
 DISCORD_HS_TOKEN=$(random)
 DISCORD_PROVISIONING_SECRET=$(random)
@@ -138,7 +144,7 @@ fi
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
-    WORKFLOWS_AS_TOKEN WORKFLOWS_HS_TOKEN CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
+    WORKFLOWS_AS_TOKEN WORKFLOWS_HS_TOKEN CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN INVITES_AS_TOKEN INVITES_HS_TOKEN INVITES_MAS_SECRET DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
     DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY CALENDAR_MAS_SECRET DOUBLEPUPPET_AS_TOKEN \
     WHATSAPP_AS_TOKEN WHATSAPP_HS_TOKEN WHATSAPP_PROVISIONING_SECRET WHATSAPP_PICKLE_KEY \
     SIGNAL_AS_TOKEN SIGNAL_HS_TOKEN SIGNAL_PROVISIONING_SECRET SIGNAL_PICKLE_KEY \
@@ -269,7 +275,7 @@ limit_profile_requests_to_users_who_share_rooms: $([ "$PROFILE_LOOKUP" = rooms ]
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$WORKFLOWS" = false ] || echo ', /data/workflows.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')$(for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do printf ', /data/%s.yaml' "$b"; done)$([ -z "$BRIDGES" ] || echo ', /data/doublepuppet.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$WORKFLOWS" = false ] || echo ', /data/workflows.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$INVITE_LINKS" = false ] || echo ', /data/invites.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')$(for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do printf ', /data/%s.yaml' "$b"; done)$([ -z "$BRIDGES" ] || echo ', /data/doublepuppet.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -350,8 +356,10 @@ DISCORDSETUP_MAS_CLIENT=0000000000000000000D1SC0RD
 SIGNUP_MAS_CLIENT=0000000000000000000000S1GN
 # The calendar feeds, the same way.
 CALENDAR_MAS_CLIENT=000000000000000000000CA1EN
+# Invite links, the same way: each link's own registration token.
+INVITES_MAS_CLIENT=00000000000000000000NV1TES
 ADMIN_API=false
-{ [ "$DISCORD" = false ] && [ "$SIGNUP" = false ] && [ "$CALENDAR" = false ]; } || ADMIN_API=true
+{ [ "$DISCORD" = false ] && [ "$SIGNUP" = false ] && [ "$CALENDAR" = false ] && [ "$INVITE_LINKS" = false ]; } || ADMIN_API=true
 FROM=${SMTP_FROM:-noreply@$D}
 # The SMTP password in a file of its own, out of the config.
 printf '%s' "$SMTP_PASSWORD" >data/mas/smtp-password
@@ -438,6 +446,13 @@ EOF
     client_secret: "$CALENDAR_MAS_SECRET"
 EOF
         fi
+        if [ "$INVITE_LINKS" = true ]; then
+            cat <<EOF
+  - client_id: $INVITES_MAS_CLIENT
+    client_auth_method: client_secret_basic
+    client_secret: "$INVITES_MAS_SECRET"
+EOF
+        fi
         if [ "$SIGNUP" = true ]; then
             cat <<EOF
   - client_id: $SIGNUP_MAS_CLIENT
@@ -449,6 +464,7 @@ EOF
         [ "$DISCORD" = false ] || ADMINS=$DISCORDSETUP_MAS_CLIENT
         [ "$SIGNUP" = false ] || ADMINS=${ADMINS:+$ADMINS, }$SIGNUP_MAS_CLIENT
         [ "$CALENDAR" = false ] || ADMINS=${ADMINS:+$ADMINS, }$CALENDAR_MAS_CLIENT
+        [ "$INVITE_LINKS" = false ] || ADMINS=${ADMINS:+$ADMINS, }$INVITES_MAS_CLIENT
         cat <<EOF
 policy:
   data:
@@ -642,6 +658,38 @@ EOF
 else
     rm -f data/synapse/calllinks.yaml
 fi
+
+# Invite links (invites/invites.py): links to a server that let anyone in,
+# each with a registration token of its own from MAS's admin API. Its bot
+# joins a server when its first link is made, and invites whoever uses one.
+if [ "$INVITE_LINKS" = true ]; then
+    cat >data/invites/invites.env <<EOF
+MISCORD_DOMAIN=$D
+INVITES_AS_TOKEN=$INVITES_AS_TOKEN
+INVITES_BOT=@_miscord_invites:$D
+INVITES_PUBLIC_URL=$HOMESERVER
+REGISTRATION=$REGISTRATION
+INVITE_SIGNUPS_PER_LINK=$INVITE_SIGNUPS_PER_LINK
+SIGNUP_URL=$([ "$SIGNUP" = false ] || printf 'https://%s%s/signup' "${SITE_DOMAIN:-$D}" "$PORT")
+MAS_URL=http://mas:8080
+MAS_ADMIN_URL=http://mas:8081
+MAS_CLIENT_ID=$INVITES_MAS_CLIENT
+MAS_CLIENT_SECRET=$INVITES_MAS_SECRET
+EOF
+    chmod 600 data/invites/invites.env
+    cat >data/synapse/invites.yaml <<EOF
+id: miscord-invites
+as_token: "$INVITES_AS_TOKEN"
+hs_token: "$INVITES_HS_TOKEN"
+sender_localpart: _miscord_invites
+namespaces: {users: [], rooms: [], aliases: []}
+url: null
+rate_limited: false
+EOF
+    docker compose build -q invites >/dev/null 2>&1 || { echo "couldn't build invite links: docker compose build invites" >&2; exit 1; }
+else
+    rm -f data/synapse/invites.yaml
+fi
 {
     cat <<EOF
 LIVEKIT_URL=wss://rtc.$D$PORT/livekit/sfu
@@ -759,6 +807,15 @@ for b in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
 		reverse_proxy $b:$(bridge_port "$b")
 	}"
 done
+INVITES_ROUTE=
+if [ "$INVITE_LINKS" = true ]; then
+    INVITES_ROUTE='
+	# Invite links: making them, and their pages.
+	@invites path /invites/* /invite/*
+	handle @invites {
+		reverse_proxy invites:8080
+	}'
+fi
 DISCORD_ROUTE=
 if [ "$DISCORD" = true ]; then
     DISCORD_ROUTE='
@@ -786,6 +843,9 @@ WORKFLOWS_WELL_KNOWN=
 # Calendar feeds: Miscord finds where they're made here.
 CALENDAR_WELL_KNOWN=
 [ "$CALENDAR" = false ] || CALENDAR_WELL_KNOWN=$(printf ',"com.miscord.calendar":{"url":"https://matrix.%s%s/calendar"}' "$D" "$PORT")
+# Invite links: Miscord finds where they're made here.
+INVITES_WELL_KNOWN=
+[ "$INVITE_LINKS" = false ] || INVITES_WELL_KNOWN=$(printf ',"com.miscord.invites":{"url":"https://matrix.%s%s/invites"}' "$D" "$PORT")
 # Bringing Discord servers over: Miscord finds the guide here.
 DISCORD_WELL_KNOWN=
 [ "$DISCORD" = false ] || DISCORD_WELL_KNOWN=$(printf ',"com.miscord.discord_bridge":{"url":"https://matrix.%s%s/discord"}' "$D" "$PORT")
@@ -806,7 +866,7 @@ fi
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN$WORKFLOWS_WELL_KNOWN")
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN$WORKFLOWS_WELL_KNOWN$INVITES_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -892,7 +952,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}$HOOKSHOT_ROUTE$POLLS_ROUTE$WORKFLOWS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE$BRIDGES_ROUTE
+	}$HOOKSHOT_ROUTE$POLLS_ROUTE$WORKFLOWS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE$INVITES_ROUTE$BRIDGES_ROUTE
 	handle {
 		respond 404
 	}
@@ -1478,7 +1538,7 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod workflows calllinks discord discordsetup signup calendar; do
+for svc in draupnir hookshot redis maubot ingress live polls automod workflows calllinks invites discord discordsetup signup calendar; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;
