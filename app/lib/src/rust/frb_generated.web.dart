@@ -690,6 +690,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   IncomingCall dco_decode_box_autoadd_incoming_call(dynamic raw);
 
   @protected
+  InviteInfo dco_decode_box_autoadd_invite_info(dynamic raw);
+
+  @protected
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
 
   @protected
@@ -1146,6 +1149,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Invite dco_decode_invite(dynamic raw);
 
   @protected
+  InviteInfo dco_decode_invite_info(dynamic raw);
+
+  @protected
+  InviteJoined dco_decode_invite_joined(dynamic raw);
+
+  @protected
+  InviteLink dco_decode_invite_link(dynamic raw);
+
+  @protected
+  InviteLinks dco_decode_invite_links(dynamic raw);
+
+  @protected
   InviteMode dco_decode_invite_mode(dynamic raw);
 
   @protected
@@ -1345,6 +1360,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> dco_decode_list_invite(dynamic raw);
+
+  @protected
+  List<InviteLink> dco_decode_list_invite_link(dynamic raw);
 
   @protected
   List<JellyfinItem> dco_decode_list_jellyfin_item(dynamic raw);
@@ -1719,6 +1737,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack? dco_decode_opt_box_autoadd_image_pack(dynamic raw);
+
+  @protected
+  InviteInfo? dco_decode_opt_box_autoadd_invite_info(dynamic raw);
 
   @protected
   JellyfinSource? dco_decode_opt_box_autoadd_jellyfin_source(dynamic raw);
@@ -2891,6 +2912,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  InviteInfo sse_decode_box_autoadd_invite_info(SseDeserializer deserializer);
+
+  @protected
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
 
   @protected
@@ -3395,6 +3419,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Invite sse_decode_invite(SseDeserializer deserializer);
 
   @protected
+  InviteInfo sse_decode_invite_info(SseDeserializer deserializer);
+
+  @protected
+  InviteJoined sse_decode_invite_joined(SseDeserializer deserializer);
+
+  @protected
+  InviteLink sse_decode_invite_link(SseDeserializer deserializer);
+
+  @protected
+  InviteLinks sse_decode_invite_links(SseDeserializer deserializer);
+
+  @protected
   InviteMode sse_decode_invite_mode(SseDeserializer deserializer);
 
   @protected
@@ -3636,6 +3672,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
+
+  @protected
+  List<InviteLink> sse_decode_list_invite_link(SseDeserializer deserializer);
 
   @protected
   List<JellyfinItem> sse_decode_list_jellyfin_item(
@@ -4084,6 +4123,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack? sse_decode_opt_box_autoadd_image_pack(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  InviteInfo? sse_decode_opt_box_autoadd_invite_info(
     SseDeserializer deserializer,
   );
 
@@ -5471,6 +5515,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_invite_info(
+    InviteInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
@@ -6137,6 +6187,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_invite(Invite self, SseSerializer serializer);
 
   @protected
+  void sse_encode_invite_info(InviteInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invite_joined(InviteJoined self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invite_link(InviteLink self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invite_links(InviteLinks self, SseSerializer serializer);
+
+  @protected
   void sse_encode_invite_mode(InviteMode self, SseSerializer serializer);
 
   @protected
@@ -6459,6 +6521,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_invite_link(
+    List<InviteLink> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_jellyfin_item(
@@ -7074,6 +7142,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_image_pack(
     ImagePack? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_invite_info(
+    InviteInfo? self,
     SseSerializer serializer,
   );
 

@@ -11851,4 +11851,168 @@ class LEn extends L {
 
   @override
   String get clipSaved => 'Clip saved.';
+
+  @override
+  String get inviteNeverExpires => 'Never';
+
+  @override
+  String inviteMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteNoUseLimit => 'No limit';
+
+  @override
+  String inviteUses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uses',
+      one: '1 use',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String couldntMakeAnInviteLink(Object error) {
+    return 'Couldn\'t make an invite link: $error';
+  }
+
+  @override
+  String get createInviteLink => 'Create invite link';
+
+  @override
+  String get yourInviteLinkNeverExpires => 'Your invite link never expires';
+
+  @override
+  String yourInviteLinkExpiresIn(Object when) {
+    return 'Your invite link expires in $when';
+  }
+
+  @override
+  String get newcomersCanSignUpWithIt => 'newcomers can sign up with it';
+
+  @override
+  String get inviteLinkSettings => 'Invite link settings';
+
+  @override
+  String get editInviteLink => 'Edit invite link';
+
+  @override
+  String get expireAfter => 'Expire after';
+
+  @override
+  String get maxNumberOfUses => 'Max number of uses';
+
+  @override
+  String get generateANewLink => 'Make link';
+
+  @override
+  String couldntLoadTheInviteLinks(Object error) {
+    return 'Couldn\'t load the invite links: $error';
+  }
+
+  @override
+  String get inviteLinks => 'Invite links';
+
+  @override
+  String get inviteLinksSubtitle =>
+      'Links people join the server with, who made them, and ending them';
+
+  @override
+  String get onlyYourOwnInviteLinks =>
+      'Only your own links: you can\'t change the server\'s settings.';
+
+  @override
+  String noInviteLinksGoing(Object name) {
+    return 'No invite links to $name are going. Make one from Invite people.';
+  }
+
+  @override
+  String madeBy(Object name) {
+    return 'Made by $name';
+  }
+
+  @override
+  String inviteUsedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Used $count times',
+      one: 'Used once',
+      zero: 'Not used yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteUsedOf(int uses, int max) {
+    return 'Used $uses of $max';
+  }
+
+  @override
+  String inviteExpiresOn(Object when) {
+    return 'Expires $when';
+  }
+
+  @override
+  String get endInviteLink => 'End';
+
+  @override
+  String joiningServer(Object name) {
+    return 'Joining $name';
+  }
+
+  @override
+  String invitedYouSignInOrMake(Object inviter, Object name) {
+    return '$inviter invited you. Sign in, or make an account, and you\'ll be in $name.';
+  }
+
+  @override
+  String inviteSignInOrMake(Object name) {
+    return 'Sign in, or make an account, and you\'ll be in $name.';
+  }
+
+  @override
+  String couldntJoinWithThatInviteLink(Object error) {
+    return 'Couldn\'t join with that invite link: $error';
+  }
+
+  @override
+  String get coreInvitesUnavailable => 'Your server can\'t make invite links.';
+
+  @override
+  String get coreInvitesNotInServer => 'You\'re not in that server.';
+
+  @override
+  String get coreNotAnInviteLink => 'That isn\'t an invite link.';
 }

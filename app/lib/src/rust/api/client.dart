@@ -33,12 +33,16 @@ import 'upgrades.dart';
 import 'verification.dart';
 import 'workflows.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `invite_link`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Reads a Discord person's link to a server; None when `link` isn't one.
 Future<DiscordJoinInfo?> discordJoinInfo({required String link}) =>
     RustLib.instance.api.crateApiClientDiscordJoinInfo(link: link);
+
+/// Reads an invite link, signed in or not; None when `link` isn't one.
+Future<InviteInfo?> inviteLinkInfo({required String link}) =>
+    RustLib.instance.api.crateApiClientInviteLinkInfo(link: link);
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -381,6 +385,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether our server makes call links.
   Future<bool> canMakeCallLinks();
 
+  /// Whether our homeserver makes invite links.
+  Future<bool> canMakeInviteLinks();
+
   /// Whether we may notify everyone in a room with `@room`.
   Future<bool> canMentionRoom({required String roomId});
 
@@ -510,6 +517,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String roomId,
     required String url,
     required String label,
+  });
+
+  /// Makes an invite link to `space`: up to `max_uses` uses (0: no
+  /// limit), for `expires_in` seconds (0: forever). Lets the link
+  /// service's bot into the server the first time.
+  Future<InviteLink> createInviteLink({
+    required String space,
+    required int maxUses,
+    required int expiresIn,
   });
 
   /// Creates a server, with Discord's starter channels when `starter` is
@@ -778,6 +794,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether we're in the call in `room_id` on another of our devices, as
   /// when the phone took over the call while the desktop restarted.
   Future<bool> inCallElsewhere({required String roomId});
+
+  /// The live invite links to `space` we may see.
+  Future<InviteLinks> inviteLinks({required String space});
 
   /// Who may invite us, as kept where the homeserver looks.
   Future<InviteRules> inviteRules();
@@ -1228,6 +1247,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Ends our calendar feed of a server's events.
   Future<void> revokeCalendarFeed({required String serverId});
+
+  /// Ends an invite link.
+  Future<void> revokeInviteLink({required String code});
 
   /// A room's (or server's) own packs, for managing them.
   Future<RoomPacks> roomPacks({required String roomId});
@@ -1991,6 +2013,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// returns the list as it now stands.
   Future<List<RecentEmoji>> useEmoji({required String emoji});
 
+  /// Uses an invite link, from any server, and joins its server.
+  Future<InviteJoined> useInviteLink({required String link});
+
   /// Someone's profile card, fetched from their server.
   Future<UserCard> userCard({required String userId});
 
@@ -2433,6 +2458,173 @@ class DiscordTokenCheck {
           bot == other.bot &&
           missing == other.missing &&
           inviteUrl == other.inviteUrl;
+}
+
+/// What an invite link says, read before signing in.
+class InviteInfo {
+  final String code;
+
+  /// The link itself, for using it once signed in.
+  final String link;
+
+  /// The homeserver to sign up on.
+  final String server;
+  final String space;
+  final String name;
+  final String topic;
+  final int members;
+  final String inviterName;
+  final String? iconUrl;
+
+  /// The invite code for signing up, when the link has one.
+  final String? registrationToken;
+  final BigInt? expiresAtMs;
+
+  const InviteInfo({
+    required this.code,
+    required this.link,
+    required this.server,
+    required this.space,
+    required this.name,
+    required this.topic,
+    required this.members,
+    required this.inviterName,
+    this.iconUrl,
+    this.registrationToken,
+    this.expiresAtMs,
+  });
+
+  @override
+  int get hashCode =>
+      code.hashCode ^
+      link.hashCode ^
+      server.hashCode ^
+      space.hashCode ^
+      name.hashCode ^
+      topic.hashCode ^
+      members.hashCode ^
+      inviterName.hashCode ^
+      iconUrl.hashCode ^
+      registrationToken.hashCode ^
+      expiresAtMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InviteInfo &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          link == other.link &&
+          server == other.server &&
+          space == other.space &&
+          name == other.name &&
+          topic == other.topic &&
+          members == other.members &&
+          inviterName == other.inviterName &&
+          iconUrl == other.iconUrl &&
+          registrationToken == other.registrationToken &&
+          expiresAtMs == other.expiresAtMs;
+}
+
+/// A server joined by an invite link: its space and name.
+class InviteJoined {
+  final String space;
+  final String name;
+
+  const InviteJoined({required this.space, required this.name});
+
+  @override
+  int get hashCode => space.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InviteJoined &&
+          runtimeType == other.runtimeType &&
+          space == other.space &&
+          name == other.name;
+}
+
+/// An invite link to a server.
+class InviteLink {
+  final String code;
+  final String url;
+  final String space;
+
+  /// Who made it.
+  final String creator;
+
+  /// Milliseconds since the epoch.
+  final BigInt createdMs;
+  final int uses;
+
+  /// 0: no limit.
+  final int maxUses;
+
+  /// Milliseconds since the epoch; None: never.
+  final BigInt? expiresAtMs;
+
+  /// Someone without an account can sign up with it.
+  final bool signsUp;
+
+  const InviteLink({
+    required this.code,
+    required this.url,
+    required this.space,
+    required this.creator,
+    required this.createdMs,
+    required this.uses,
+    required this.maxUses,
+    this.expiresAtMs,
+    required this.signsUp,
+  });
+
+  @override
+  int get hashCode =>
+      code.hashCode ^
+      url.hashCode ^
+      space.hashCode ^
+      creator.hashCode ^
+      createdMs.hashCode ^
+      uses.hashCode ^
+      maxUses.hashCode ^
+      expiresAtMs.hashCode ^
+      signsUp.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InviteLink &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          url == other.url &&
+          space == other.space &&
+          creator == other.creator &&
+          createdMs == other.createdMs &&
+          uses == other.uses &&
+          maxUses == other.maxUses &&
+          expiresAtMs == other.expiresAtMs &&
+          signsUp == other.signsUp;
+}
+
+/// The invite links to a server we may see, and whether we may end
+/// others'.
+class InviteLinks {
+  final List<InviteLink> links;
+  final bool mayManage;
+
+  const InviteLinks({required this.links, required this.mayManage});
+
+  @override
+  int get hashCode => links.hashCode ^ mayManage.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InviteLinks &&
+          runtimeType == other.runtimeType &&
+          links == other.links &&
+          mayManage == other.mayManage;
 }
 
 /// How talking to OBS on this computer goes, for the Live mark.

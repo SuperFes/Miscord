@@ -15,6 +15,7 @@ import '../errors.dart';
 import '../proxy.dart' show proxyInUse;
 import '../widgets/proxy_settings.dart';
 import '../widgets/discord_moving.dart';
+import '../widgets/invite_links.dart';
 import '../l10n.dart';
 
 /// Waits for the browser to send the app back after signing in; null on
@@ -39,6 +40,7 @@ class LoginScreen extends StatefulWidget {
     Future<bool> Function(Uri url)? openUrl,
     this.probeDelay = const Duration(milliseconds: 600),
     this.readDiscordLink = discordJoinInfo,
+    this.readInviteLink = inviteLinkInfo,
   }) : redirects = redirects ?? _platformRedirects,
        openUrl = openUrl ?? _openExternally;
 
@@ -62,6 +64,9 @@ class LoginScreen extends StatefulWidget {
   /// Reads a Discord person's link to a server, pasted as the homeserver.
   final Future<DiscordJoinInfo?> Function({required String link}) readDiscordLink;
 
+  /// Reads an invite link pasted as the homeserver.
+  final Future<InviteInfo?> Function({required String link}) readInviteLink;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -84,6 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// The Discord server a link pasted as the homeserver joins, once in.
   DiscordJoinInfo? _discordJoin;
+  InviteInfo? _inviteJoin;
 
   /// The user chose a password over the browser.
   bool _usePassword = false;
@@ -122,6 +128,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _discordJoin = null;
       pendingDiscordClaim.value = null;
     }
+    if (_inviteJoin case final join? when _server != join.server) {
+      _inviteJoin = null;
+      pendingInviteLink.value = null;
+    }
     setState(() {
       _options = null;
       _probeError = null;
@@ -154,6 +164,28 @@ class _LoginScreenState extends State<LoginScreen> {
           unawaited(Clipboard.setData(ClipboardData(text: token)));
         }
         setState(() => _discordJoin = info);
+        return await _probeNow();
+      } catch (e) {
+        if (!mounted || probe != _probe) return;
+        setState(() {
+          _probing = false;
+          _probeError = 'Couldn\'t read that link: ${errorText(e)}';
+        });
+        return;
+      }
+    }
+    // An invite link: its server to sign in on, and the server it joins.
+    if (inviteLinkCode(server) != null) {
+      try {
+        final info = await widget.readInviteLink(link: server);
+        if (!mounted || probe != _probe) return;
+        if (info == null) throw StateError('it isn\'t an invite link');
+        _homeserver.text = info.server;
+        pendingInviteLink.value = info.link;
+        if (info.registrationToken case final token?) {
+          unawaited(Clipboard.setData(ClipboardData(text: token)));
+        }
+        setState(() => _inviteJoin = info);
         return await _probeNow();
       } catch (e) {
         if (!mounted || probe != _probe) return;
@@ -411,6 +443,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     return [
       if (_discordJoin case final join?) ...[DiscordJoinCard(info: join), const SizedBox(height: 12)],
+      if (_inviteJoin case final join?) ...[InviteJoinCard(info: join), const SizedBox(height: 12)],
       TextField(
         controller: _homeserver,
         enabled: !_busy,

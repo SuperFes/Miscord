@@ -64,6 +64,7 @@ import '../timeline/room_view.dart';
 import '../timeline/search.dart';
 import '../widgets/panel_sizes.dart';
 import '../widgets/discord_moving.dart';
+import '../widgets/invite_links.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/follow_channel.dart';
@@ -584,6 +585,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (pendingDiscordClaim.value case final code?) {
       pendingDiscordClaim.value = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _claimDiscordLink(code));
+    }
+    // Signed in with an invite link: the server it's for.
+    if (pendingInviteLink.value case final link?) {
+      pendingInviteLink.value = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _useInviteLink(link));
     }
     try {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
@@ -2764,6 +2770,18 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l.couldntJoinFromYourDiscordLink(errorText(e)))));
+    }
+  }
+
+  /// Joins the server an invite link is for.
+  Future<void> _useInviteLink(String link) async {
+    try {
+      final joined = await widget.client.useInviteLink(link: link);
+      if (mounted) _openJoinedServer(joined.space);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l.couldntJoinWithThatInviteLink(errorText(e)))));
     }
   }
 

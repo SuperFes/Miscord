@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'discord_bring_over.dart';
 import 'discord_moving.dart';
+import 'invite_links.dart';
 import 'new_message_dialog.dart';
 import '../errors.dart';
 import '../share_origin.dart';
@@ -240,6 +241,11 @@ class _AddServerDialogState extends State<AddServerDialog> {
   void _join() {
     final address = _address.text.trim();
     if (address.isEmpty) return;
+    // An invite link, from this homeserver or another.
+    if (inviteLinkCode(address) != null) {
+      _run(() async => (await widget.client.useInviteLink(link: address)).space, context.l.couldntJoin4);
+      return;
+    }
     // A Discord person's own link, from a Discord server that moved here.
     if (discordJoinCode(address) case final code?) {
       _run(() async => (await widget.client.claimDiscordLink(code: code)).space, context.l.couldntJoin4);
@@ -790,6 +796,7 @@ class InviteDialog extends StatefulWidget {
     this.roomName,
     this.channel = false,
     this.debounce = const Duration(milliseconds: 300),
+    this.inviteLinkCalls,
   }) : assert(server != null || roomId != null),
        assert(!channel || (server != null && roomId != null));
 
@@ -808,6 +815,9 @@ class InviteDialog extends StatefulWidget {
   /// private one to add them to.
   final bool channel;
   final Duration debounce;
+
+  /// The homeserver's invite links for a space, for tests.
+  final InviteLinkCalls Function(String space)? inviteLinkCalls;
 
   @override
   State<InviteDialog> createState() => _InviteDialogState();
@@ -894,75 +904,86 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: c.border),
           ),
-          FutureBuilder<String?>(
-            future: _link,
-            builder: (context, snapshot) {
-              final link = snapshot.data;
-              if (snapshot.connectionState != ConnectionState.done) return const SizedBox(height: 40);
-              if (link == null) {
-                return Row(
-                  children: [
-                    Icon(Icons.lock_outline_rounded, size: 16, color: c.textFaint),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        adding ? context.l.onlyPeopleYouAddCanSee(name) : context.l.onlyPeopleYouInviteCanJoin(name),
-                        style: TextStyle(color: c.textMuted, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FieldLabel(
-                    widget.server == null
-                        ? context.l.orSendItsLink
-                        : widget.channel
-                        ? context.l.orSendALinkTo(name)
-                        : context.l.orSendAServerInviteLink,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.only(left: 12),
-                    decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.field()),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
-                        ),
-                        if (sharesLinks(context))
-                          IconButton(
-                            tooltip: context.l.share,
-                            onPressed: () => shareLink(context, link, name: name),
-                            icon: Icon(Icons.share_rounded, color: c.textMuted, size: 20),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(80, 36),
-                              backgroundColor: _copied ? c.online : null,
-                            ),
-                            onPressed: () async {
-                              await Clipboard.setData(ClipboardData(text: link));
-                              if (mounted) setState(() => _copied = true);
-                            },
-                            child: Text(_copied ? context.l.copied : context.l.copy),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+          if (widget.server != null && !adding)
+            InviteLinkSection(
+              calls: widget.inviteLinkCalls?.call(_target) ?? InviteLinkCalls.of(widget.client, _target),
+              name: widget.server!.name ?? name,
+              fallback: _matrixLink(c, adding, name),
+            )
+          else
+            _matrixLink(c, adding, name),
         ],
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.done))],
     );
   }
+
+  /// The server's or room's own link, for anyone to join it with when it's
+  /// open to them.
+  Widget _matrixLink(MiscordColors c, bool adding, String name) => FutureBuilder<String?>(
+    future: _link,
+    builder: (context, snapshot) {
+      final link = snapshot.data;
+      if (snapshot.connectionState != ConnectionState.done) return const SizedBox(height: 40);
+      if (link == null) {
+        return Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 16, color: c.textFaint),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                adding ? context.l.onlyPeopleYouAddCanSee(name) : context.l.onlyPeopleYouInviteCanJoin(name),
+                style: TextStyle(color: c.textMuted, fontSize: 13),
+              ),
+            ),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FieldLabel(
+            widget.server == null
+                ? context.l.orSendItsLink
+                : widget.channel
+                ? context.l.orSendALinkTo(name)
+                : context.l.orSendAServerInviteLink,
+          ),
+          Container(
+            padding: const EdgeInsets.only(left: 12),
+            decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.field()),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                ),
+                if (sharesLinks(context))
+                  IconButton(
+                    tooltip: context.l.share,
+                    onPressed: () => shareLink(context, link, name: name),
+                    icon: Icon(Icons.share_rounded, color: c.textMuted, size: 20),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(80, 36),
+                      backgroundColor: _copied ? c.online : null,
+                    ),
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: link));
+                      if (mounted) setState(() => _copied = true);
+                    },
+                    child: Text(_copied ? context.l.copied : context.l.copy),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _results(MiscordColors c) {
     final term = query.text.trim();

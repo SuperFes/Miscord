@@ -18,6 +18,7 @@ import '../widgets/workflows.dart' show WorkflowsDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
 import '../widgets/discord_moving.dart';
+import '../widgets/invite_links.dart';
 import '../widgets/lockdown.dart';
 import '../widgets/moderation.dart';
 import '../widgets/ownership.dart';
@@ -251,6 +252,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// We brought this server over from Discord: it has a moving page.
   bool _fromDiscord = false;
 
+  /// The homeserver makes invite links: the server has a page of them.
+  bool _inviteLinks = false;
+
   bool get _server => widget.kind == SettingsKind.server;
   bool get _channel => widget.kind == SettingsKind.textChannel || widget.kind == SettingsKind.voiceChannel;
 
@@ -363,17 +367,28 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       final bots = _server ? await offeredBots(widget.client, widget.roomId) : const <ServerBot>[];
       final fromDiscord =
           _server && settings.canChangeLook && await broughtOverFromDiscord(widget.client, widget.roomId);
+      final inviteLinks = _server && await _canMakeInviteLinks();
       if (!mounted) return;
       setState(() {
         _saved = settings;
         _bots = bots;
         _fromDiscord = fromDiscord;
+        _inviteLinks = inviteLinks;
         _overrides = overrides;
         _serverRoles = [...?roles?.roles.where((r) => !r.everyone)];
         _reset();
       });
     } catch (e) {
       if (mounted) setState(() => _loadError = e);
+    }
+  }
+
+  /// Whether the homeserver makes invite links; a failure only leaves the page out.
+  Future<bool> _canMakeInviteLinks() async {
+    try {
+      return await widget.client.canMakeInviteLinks();
+    } catch (_) {
+      return false;
     }
   }
 
@@ -1484,6 +1499,29 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                 client: widget.client,
                 serverId: widget.roomId,
                 serverName: _saved?.name ?? 'the server',
+              ),
+            ),
+          ),
+        ],
+        if (_inviteLinks) ...[
+          gap(),
+          ListTile(
+            key: const ValueKey('invite links'),
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.link_rounded, color: c.textMuted),
+            title: Text(context.l.inviteLinks, style: TextStyle(color: c.text)),
+            subtitle: Text(context.l.inviteLinksSubtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => InviteLinksDialog(
+                serverName: _saved?.name ?? 'the server',
+                calls: InviteLinksCalls(
+                  list: () => widget.client.inviteLinks(space: widget.roomId),
+                  revoke: (code) => widget.client.revokeInviteLink(code: code),
+                  nameOf: (id) => displayName(id, ProfileScope.maybeOf(context)?.of(id)?.displayName),
+                ),
               ),
             ),
           ),

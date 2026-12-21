@@ -147,7 +147,7 @@ fn parse_link_json(json: &Value) -> Option<InviteLink> {
 /// it that: what the service asks the first time.
 async fn let_bot_in(client: &Client, space: &str, bot: &str) -> Result<()> {
     let room =
-        client.get_room(&RoomId::parse(space)?).ok_or_else(|| Error::Invalid("You're not in that server".into()))?;
+        client.get_room(&RoomId::parse(space)?).ok_or_else(|| Error::Invalid("You're not in that server.".into()))?;
     let bot: OwnedUserId = UserId::parse(bot)?;
     room.invite_user_by_id(&bot).await?;
     let levels = room.power_levels().await.map_err(|e| Error::Timeline(format!("power levels: {e}")))?;
@@ -236,7 +236,7 @@ pub async fn info(link: &str) -> Result<Option<InviteInfo>> {
 /// server when it isn't open to all. Its space, name, and servers to join
 /// through.
 pub async fn claim(client: &Client, link: &str) -> Result<(String, String, Vec<String>)> {
-    let (service, code) = parse_link(link).ok_or_else(|| Error::Invalid("That isn't an invite link".into()))?;
+    let (service, code) = parse_link(link).ok_or_else(|| Error::Invalid("That isn't an invite link.".into()))?;
     let (status, json) = ask_at(client, &service, "claim", json!({ "code": code })).await?;
     if status != 200 {
         return Err(refused(status, &json));

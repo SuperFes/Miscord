@@ -152,6 +152,9 @@ const Map<String, String Function(L)> coreErrors = {
   "That isn't a message ID or a link to one.": _coreNotAMessageId,
   "That isn't a server name.": _coreNotAServerName,
   "That isn't a link to a message.": _coreNotAMessageLink,
+  "Your server can't make invite links.": _coreInvitesUnavailable,
+  "You're not in that server.": _coreInvitesNotInServer,
+  "That isn't an invite link.": _coreNotAnInviteLink,
 };
 
 String _coreAPatternCanBe500Characters(L l) => l.coreAPatternCanBe500Characters;
@@ -297,3 +300,6 @@ String _coreJellyfinNotAServer(L l) => l.coreJellyfinNotAServer;
 String _coreJellyfinDidntSignIn(L l) => l.coreJellyfinDidntSignIn;
 String _coreJellyfinNotSignedIn(L l) => l.coreJellyfinNotSignedIn;
 String _coreJellyfinAddressBroken(L l) => l.coreJellyfinAddressBroken;
+String _coreInvitesUnavailable(L l) => l.coreInvitesUnavailable;
+String _coreInvitesNotInServer(L l) => l.coreInvitesNotInServer;
+String _coreNotAnInviteLink(L l) => l.coreNotAnInviteLink;

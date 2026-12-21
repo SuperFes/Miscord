@@ -134,6 +134,91 @@ pub async fn discord_join_info(link: String) -> anyhow::Result<Option<DiscordJoi
     }))
 }
 
+/// An invite link to a server.
+#[derive(Debug, Clone)]
+pub struct InviteLink {
+    pub code: String,
+    pub url: String,
+    pub space: String,
+    /// Who made it.
+    pub creator: String,
+    /// Milliseconds since the epoch.
+    pub created_ms: u64,
+    pub uses: u32,
+    /// 0: no limit.
+    pub max_uses: u32,
+    /// Milliseconds since the epoch; None: never.
+    pub expires_at_ms: Option<u64>,
+    /// Someone without an account can sign up with it.
+    pub signs_up: bool,
+}
+
+/// The invite links to a server we may see, and whether we may end
+/// others'.
+#[derive(Debug, Clone)]
+pub struct InviteLinks {
+    pub links: Vec<InviteLink>,
+    pub may_manage: bool,
+}
+
+/// What an invite link says, read before signing in.
+#[derive(Debug, Clone)]
+pub struct InviteInfo {
+    pub code: String,
+    /// The link itself, for using it once signed in.
+    pub link: String,
+    /// The homeserver to sign up on.
+    pub server: String,
+    pub space: String,
+    pub name: String,
+    pub topic: String,
+    pub members: u32,
+    pub inviter_name: String,
+    pub icon_url: Option<String>,
+    /// The invite code for signing up, when the link has one.
+    pub registration_token: Option<String>,
+    pub expires_at_ms: Option<u64>,
+}
+
+/// A server joined by an invite link: its space and name.
+#[derive(Debug, Clone)]
+pub struct InviteJoined {
+    pub space: String,
+    pub name: String,
+}
+
+fn invite_link(l: miscord_core::invites::InviteLink) -> InviteLink {
+    InviteLink {
+        code: l.code,
+        url: l.url,
+        space: l.space,
+        creator: l.creator,
+        created_ms: l.created_ms,
+        uses: l.uses,
+        max_uses: l.max_uses,
+        expires_at_ms: l.expires_at_ms,
+        signs_up: l.signs_up,
+    }
+}
+
+/// Reads an invite link, signed in or not; None when `link` isn't one.
+pub async fn invite_link_info(link: String) -> anyhow::Result<Option<InviteInfo>> {
+    let info = on_runtime(async move { miscord_core::invites::info(&link).await }).await?;
+    Ok(info.map(|i| InviteInfo {
+        code: i.code,
+        link: i.link,
+        server: i.server,
+        space: i.space,
+        name: i.name,
+        topic: i.topic,
+        members: i.members,
+        inviter_name: i.inviter_name,
+        icon_url: i.icon_url,
+        registration_token: i.registration_token,
+        expires_at_ms: i.expires_at_ms,
+    }))
+}
+
 fn discord_bot(bot: miscord_core::discord_bridge::DiscordBot) -> DiscordBot {
     DiscordBot { id: bot.id, name: bot.name }
 }
@@ -2207,6 +2292,40 @@ impl MiscordClient {
         let session = self.session.clone();
         let (space, guild) = on_runtime(async move { session.claim_discord_link(&code).await }).await?;
         Ok(DiscordClaimed { space, guild })
+    }
+
+    /// Whether our homeserver makes invite links.
+    pub async fn can_make_invite_links(&self) -> bool {
+        let session = self.session.clone();
+        on_runtime(async move { session.can_make_invite_links().await }).await
+    }
+
+    /// Makes an invite link to `space`: up to `max_uses` uses (0: no
+    /// limit), for `expires_in` seconds (0: forever). Lets the link
+    /// service's bot into the server the first time.
+    pub async fn create_invite_link(&self, space: String, max_uses: u32, expires_in: u32) -> anyhow::Result<InviteLink> {
+        let session = self.session.clone();
+        Ok(invite_link(on_runtime(async move { session.create_invite_link(&space, max_uses, expires_in).await }).await?))
+    }
+
+    /// The live invite links to `space` we may see.
+    pub async fn invite_links(&self, space: String) -> anyhow::Result<InviteLinks> {
+        let session = self.session.clone();
+        let (links, may_manage) = on_runtime(async move { session.invite_links(&space).await }).await?;
+        Ok(InviteLinks { links: links.into_iter().map(invite_link).collect(), may_manage })
+    }
+
+    /// Ends an invite link.
+    pub async fn revoke_invite_link(&self, code: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.revoke_invite_link(&code).await }).await?)
+    }
+
+    /// Uses an invite link, from any server, and joins its server.
+    pub async fn use_invite_link(&self, link: String) -> anyhow::Result<InviteJoined> {
+        let session = self.session.clone();
+        let (space, name) = on_runtime(async move { session.use_invite_link(&link).await }).await?;
+        Ok(InviteJoined { space, name })
     }
 
     /// Whether the server takes streams from OBS into calls (going live).

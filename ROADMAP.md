@@ -17,9 +17,24 @@ What's left before 1.0 is mostly miscord.me opening, with a Discord
 server brought over working. Its pieces are built and tested against a
 fake Discord, never a real one:
 
-- [ ] **A real Discord test server brought over** to miscord.me, the
+- [~] **A real Discord test server brought over** to miscord.me, the
       whole guide end to end, and whatever breaks fixed (the Discord
-      bot made in the Developer Portal is the owner's one step)
+      bot made in the Developer Portal is the owner's one step). Done
+      (2026-12-21): channels, categories, roles, emoji, stickers and old
+      messages came over; custom emoji sent from Miscord reach Discord
+      (custom-emoji.patch); Discord's scheduled events come over. Left:
+      someone moving over with their link
+- [x] **Invite links, as Discord's**, that also sign people up: no email
+      registration until there's an email sender, so a link carries a
+      registration token of its own (at most `INVITE_SIGNUPS_PER_LINK`
+      accounts, 25, for at most a month). `box/invites`, on by default;
+      Invite people makes and reuses one (7 days, no use limit, or as
+      set), server settings list and end them, the sign-in screen reads
+      one and lands the newcomer in the server, Join a server takes one
+      from anywhere
+- [ ] **Invite links tried on miscord.me**: one made, opened in a
+      browser, used by someone signing up and by someone from another
+      server
 - [x] **Old messages say who people are now**: once someone claims
       their Discord ghost, its messages say "now" and their name beside
       Discord's mark, and its profile has "Now on Miscord", each opening

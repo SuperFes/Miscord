@@ -18945,6 +18945,204 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Clip saved.'**
   String get clipSaved;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get inviteNeverExpires;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String inviteMinutes(int count);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String inviteHours(int count);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String inviteDays(int count);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get inviteNoUseLimit;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 use} other{{count} uses}}'**
+  String inviteUses(int count);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make an invite link: {error}'**
+  String couldntMakeAnInviteLink(Object error);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create invite link'**
+  String get createInviteLink;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite link never expires'**
+  String get yourInviteLinkNeverExpires;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite link expires in {when}'**
+  String yourInviteLinkExpiresIn(Object when);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'newcomers can sign up with it'**
+  String get newcomersCanSignUpWithIt;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link settings'**
+  String get inviteLinkSettings;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit invite link'**
+  String get editInviteLink;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Expire after'**
+  String get expireAfter;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Max number of uses'**
+  String get maxNumberOfUses;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Make link'**
+  String get generateANewLink;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the invite links: {error}'**
+  String couldntLoadTheInviteLinks(Object error);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite links'**
+  String get inviteLinks;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Links people join the server with, who made them, and ending them'**
+  String get inviteLinksSubtitle;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your own links: you can\'t change the server\'s settings.'**
+  String get onlyYourOwnInviteLinks;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No invite links to {name} are going. Make one from Invite people.'**
+  String noInviteLinksGoing(Object name);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by {name}'**
+  String madeBy(Object name);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Not used yet} =1{Used once} other{Used {count} times}}'**
+  String inviteUsedTimes(int count);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {uses} of {max}'**
+  String inviteUsedOf(int uses, int max);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {when}'**
+  String inviteExpiresOn(Object when);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get endInviteLink;
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining {name}'**
+  String joiningServer(Object name);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} invited you. Sign in, or make an account, and you\'ll be in {name}.'**
+  String invitedYouSignInOrMake(Object inviter, Object name);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in, or make an account, and you\'ll be in {name}.'**
+  String inviteSignInOrMake(Object name);
+
+  /// In lib/src/widgets/invite_links.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t join with that invite link: {error}'**
+  String couldntJoinWithThatInviteLink(Object error);
+
+  /// An error from Miscord's core: the homeserver has no invite-link service.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server can\'t make invite links.'**
+  String get coreInvitesUnavailable;
+
+  /// An error from Miscord's core: making an invite link for a server you haven't joined.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not in that server.'**
+  String get coreInvitesNotInServer;
+
+  /// An error from Miscord's core: the text given isn't an invite link.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t an invite link.'**
+  String get coreNotAnInviteLink;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

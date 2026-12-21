@@ -10,6 +10,7 @@ import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/discord_moving.dart';
+import 'package:miscord/src/widgets/invite_links.dart';
 
 class _Client implements MiscordClient {
   @override
@@ -133,6 +134,7 @@ void main() {
     Map<String, LoginOptions> options, {
     RedirectWaiter? redirects,
     Future<DiscordJoinInfo?> Function({required String link})? readDiscordLink,
+    Future<InviteInfo?> Function({required String link})? readInviteLink,
   }) async {
     opened = [];
     loggedIn = [];
@@ -150,6 +152,7 @@ void main() {
           },
           probeDelay: const Duration(milliseconds: 10),
           readDiscordLink: readDiscordLink ?? ({required link}) async => null,
+          readInviteLink: readInviteLink ?? ({required link}) async => null,
         ),
       ),
     );
@@ -194,6 +197,36 @@ void main() {
     await server(tester, 'matrix.org');
     expect(find.text('Joining The Den as Mira'), findsNothing);
     expect(pendingDiscordClaim.value, isNull, reason: 'another server: not that link any more');
+  });
+
+  testWidgets('an invite link fills in its server and is used once in', (tester) async {
+    await pump(
+      tester,
+      {'matrix.org': _oauth, 'den.example.org': _both},
+      readInviteLink: ({required link}) async => InviteInfo(
+        code: 'AbCdEf2345',
+        link: link.trim(),
+        server: 'den.example.org',
+        space: '!den:den.example.org',
+        name: 'The Den',
+        topic: '',
+        members: 4,
+        inviterName: 'Mira',
+        registrationToken: 'tok3n',
+      ),
+    );
+    addTearDown(() => pendingInviteLink.value = null);
+    await server(tester, 'https://matrix.den.example.org/invite/AbCdEf2345');
+    expect(find.widgetWithText(TextField, 'den.example.org'), findsOneWidget);
+    expect(find.text('Joining The Den'), findsOneWidget);
+    expect(find.textContaining('Mira invited you'), findsOneWidget);
+    expect(find.textContaining('tok3n', findRichText: true), findsOneWidget);
+    expect(find.text('Continue in browser'), findsOneWidget);
+    expect(pendingInviteLink.value, 'https://matrix.den.example.org/invite/AbCdEf2345');
+
+    await server(tester, 'matrix.org');
+    expect(find.text('Joining The Den'), findsNothing);
+    expect(pendingInviteLink.value, isNull, reason: 'another server: not that link any more');
   });
 
   testWidgets('an OAuth server signs in through the browser (desktop)', (tester) async {
