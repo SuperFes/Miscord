@@ -11,31 +11,57 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.46 (proposed 2026-12-20)
+## Next release: 0.46, releases that hold (agreed 2026-12-20)
 
-Proposed after 0.45, not yet agreed:
+0.44 and 0.45 went out closing themselves on Android, and winget has
+turned every release away, so this one is about what reaches people
+working:
 
-- [ ] **Android closing itself on start** (2026-12-20, a Samsung phone
-      opened from the Snow icon): found from the phone's crash log and
-      fixed, before anything else
+- [x] **Android closing itself on start** (0.45.1): OpenH264's C++
+      runtime is linked into the Rust core, and the release build checks
+      every native library in the APKs needs only what's in them or in
+      Android
+- [ ] **Android started in the release build**: each release's APK
+      installed on an emulator in CI and opened, and the release stopped
+      if Miscord closes itself or never draws
+- [ ] **Why winget turns the installer away**: Microsoft's validation ran
+      the 0.37 installer and couldn't start Miscord
+      (Validation-Executable-Error). Found: Miscord and most of its plugins
+      need Microsoft's C++ runtime, which the build machine has and a
+      clean Windows doesn't; it now goes in beside miscord.exe, and the
+      release build checks every DLL Miscord loads is in the folder or
+      Windows. Done when a release's winget submission passes
+- [x] **A Flatpak repository of our own** (1.0): built each release from
+      its bundles, signed with the apt repository's key, on GitHub Pages
+      beside it (`miscord.flatpakref` installs it and Miscord in one go),
+      so `flatpak update` and Discover on Bazzite keep Miscord up to date;
+      and a bundle installed by hand updates from it too
+- [x] **AppImage updates in pieces**: each AppImage carries its update
+      info and has a `.zsync` beside it in the release, so Gear Lever and
+      AppImageUpdate fetch only what changed, and so does Miscord's own
+      updater (zsync.rs: the running AppImage gives what it has, the rest
+      comes by range; whole if that fails). 0.44 to 0.45 would have been
+      62 MB of 154, 0.45.0 to 0.45.1 under one
+- [x] **Releases signed**: SHA256SUMS signed with Miscord's own Ed25519
+      key (the UPDATE_SIGNING_KEY secret), and no update put in place,
+      AppImage or Windows, without that signature over its checksums
+- [~] **Call tokens through the homeserver** (MSC4195, merged
+      2026-11-16; Synapse 1.167 has it). Done: the JWT service is found
+      through MSC4143's transports endpoint first (Synapse's now), then the
+      well-known. Waiting: the homeserver's `get_token` and
+      `delegate_delayed_leave` belong to the new membership (`m.rtc.member`
+      in slots, a LiveKit room and identity hashed from them), which puts
+      people in a different LiveKit room from today's calls. Element Call
+      still joins the old way unless set to "Matrix 2.0", so Miscord
+      moves when Element Call's default does, both at once (the delegated
+      leave would end the dropouts from a stalled keep-alive too)
 - [ ] Whatever "To try on real devices" below turns up
-- [ ] **A Flatpak repository of our own** (1.0): signed, on GitHub Pages
-      beside the apt repository, so `flatpak update` and Discover on
-      Bazzite keep Miscord up to date
-- [ ] **AppImage updates in pieces**: update info and `.zsync` files from
-      appimagetool, so only what changed is downloaded (Gear Lever and
-      AppImageUpdate follow them too), and our own signature checked as
-      well as the checksum
-- [ ] **Call tokens through the homeserver**, from MSC4195's stable
-      endpoint (`/_matrix/client/v1/rtc/livekit/…`), falling back to the
-      JWT service's `/sfu/get`, which calls itself deprecated
-- [ ] **GlitchTip in the box**, to collect the crash reports people choose
-      to send (0.33 sends them to any Sentry-protocol collector)
-- [ ] **Verifying by QR code**, as Element shows and scans one, beside the
-      emoji
-- [ ] **Roles members pick for themselves** in the server guide (members
-      can't give themselves roles: a role room anyone may join, or the
-      box's bot)
+
+Then, for 0.47: **verifying by QR code**, as Element shows and scans one,
+beside the emoji; **roles members pick for themselves** in the server
+guide (members can't give themselves roles: a role room anyone may join,
+or the box's bot); **GlitchTip in the box**, to collect the crash reports
+people choose to send (0.33 sends them to any Sentry-protocol collector).
 
 ## To try on real devices
 
@@ -195,7 +221,7 @@ to install. Everything not listed here comes after.
       processes); music is
   - [ ] Tried on a real Bazzite: signing in (the keychain through KWallet),
         the tray, a call, starting at login
-  - [ ] A Flatpak repository of our own, or Flathub, so `flatpak update`
+  - [x] A Flatpak repository of our own (0.46), so `flatpak update`
         and the software stores update it
 - [x] A Windows installer, so Windows can update itself the way the
       AppImage does (0.33)
