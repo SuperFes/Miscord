@@ -18,6 +18,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | Workflows | a server's automations with no code: a post when someone joins, on a schedule, a form's answers |
 | Call links | guests in a voice channel's call from a browser, without an account |
 | mautrix-discord + its guide (optional) | Discord servers brought over, still talking with Discord |
+| Key signer | cross-signs hookshot, the Discord bridge and maubot's bots, so apps send them keys in encrypted rooms |
 
 Still to come: recording and streaming out (LiveKit Egress).
 
@@ -231,7 +232,8 @@ Set `MAUBOT=true` in `.env`, run `./setup.sh`, then
    its user ID, access token and device ID.
 2. **A client:** on maubot's page, under Clients, add one with those three
    and the homeserver `http://synapse:8008`. With the device ID, the bot works
-   in encrypted rooms too.
+   in encrypted rooms too: the key signer (below) cross-signs it within five
+   minutes of its first start.
 3. **A plugin and an instance:** download a plugin's `.mbp` (they're listed
    at [plugins.mau.bot](https://plugins.mau.bot)), upload it under Plugins,
    then under Instances make one of it with your bot as its client.
@@ -398,6 +400,19 @@ on Linux and Android trusts only a list of roots built into it, and that
 list has no Let's Encrypt root. It does have Sectigo's, which ZeroSSL's
 certificates chain to. ZeroSSL is free and works over ACME too, and Caddy
 sets up its account with your email.
+
+## Bots in encrypted rooms
+
+Element, and Miscord with "only verified sessions" on, send a room's keys only
+to sessions their owners have verified. A bot whose session isn't verified
+can't read what they send, even though it's in the room. The WhatsApp,
+Signal, Telegram and Slack bridges verify themselves (`self_sign`). For the
+bots that can't, hookshot, the Discord bridge and maubot's, the key signer
+(`keysigner/`) does it for them: every five minutes it gives each one
+cross-signing keys if it has none and signs any session it hasn't yet. It
+starts with any of them on. The keys it makes stay in
+`data/keysigner/keys.json`; keep that file with your backups. A bot whose
+cross-signing keys were made somewhere else is left alone (the log says so).
 
 ## Running it
 

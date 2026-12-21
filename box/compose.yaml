@@ -216,6 +216,24 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Cross-signs the bots that can't themselves (keysigner/keysigner.py):
+  # hookshot, the Discord bridge and maubot's, so clients that send keys only
+  # to verified sessions still send them theirs.
+  keysigner:
+    image: miscord-keysigner:local
+    build: ./keysigner
+    profiles: [hookshot, discord, maubot]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/keysigner/keysigner.env
+    volumes:
+      - ./data/keysigner:/data
+      # maubot's database, only read (its clients' tokens), but SQLite wants
+      # the folder writable for its lock files even so.
+      - ./data/maubot:/maubot
+    depends_on:
+      synapse: {condition: service_healthy}
+
   # WhatsApp, bridged in: each person signs in to their own from Miscord
   # (BRIDGES in .env).
   whatsapp:

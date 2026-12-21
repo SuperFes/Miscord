@@ -26,9 +26,16 @@ fake Discord, never a real one:
       their own (the guide's links, fetched from the server's state and
       kept ten minutes; one kept under another's Discord ID counts for no
       one)
-- [ ] **The box's bridges and bots cross-sign their own devices**, so
+- [~] **The box's bridges and bots cross-sign their own devices**, so
       "send keys only to verified sessions" can be on by default, as
-      Element's is, without bridged rooms going unreadable
+      Element's is, without bridged rooms going unreadable. Element has
+      sent keys only to verified sessions since April 2026, so unsigned
+      bots already miss its messages. Done: the bridgev2 bridges with
+      `self_sign`; the key signer (`box/keysigner`) for hookshot, the
+      Discord bridge and maubot's bots, which can't (their keys made and
+      kept by it, every session signed as it appears), tested against the
+      test homeserver. Left: seen on miscord.me for the application
+      service bots, then Miscord's default turned on
 - [ ] **Roles members pick for themselves**, in the server guide
       (members can't give themselves roles: a role room anyone may join,
       or the box's bot), as Discord servers do with reaction roles

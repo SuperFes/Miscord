@@ -93,7 +93,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/discord data/discordsetup data/signup data/calendar
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/discord data/discordsetup data/keysigner data/signup data/calendar
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do mkdir -p "data/$bridge"; done
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
@@ -1288,6 +1288,9 @@ encryption:
     default: true
     appservice: true
     msc4190: true
+    # Cross-signs its own device, as clients now send keys only to devices
+    # their owners verified (Element's default since April 2026).
+    self_sign: true
     require: false
     allow_key_sharing: true
     pickle_key: "$PICKLE"
@@ -1416,6 +1419,23 @@ logging:
     level: INFO
     handlers: [console]
 EOF
+fi
+
+# The key signer (keysigner/keysigner.py): cross-signs hookshot, the Discord
+# bridge and maubot's bots, which can't themselves (the bridgev2 bridges
+# do, with self_sign). Their cross-signing keys stay in data/keysigner.
+if [ "$HOOKSHOT" = true ] || [ "$DISCORD" = true ] || [ "$MAUBOT" = true ]; then
+    SIGNED=
+    [ "$HOOKSHOT" = false ] || SIGNED="@hookshot:$D $HOOKSHOT_AS_TOKEN"
+    [ "$DISCORD" = false ] || SIGNED="${SIGNED:+$SIGNED,}@discordbot:$D $DISCORD_AS_TOKEN"
+    MAUBOT_DB=
+    [ "$MAUBOT" = false ] || MAUBOT_DB=/maubot/maubot.db
+    cat >data/keysigner/keysigner.env <<EOF
+KEYSIGNER_AS_BOTS=$SIGNED
+MAUBOT_DB=$MAUBOT_DB
+EOF
+    chmod 600 data/keysigner/keysigner.env
+    docker compose build -q keysigner >/dev/null 2>&1 || { echo "couldn't build the key signer: docker compose build keysigner" >&2; exit 1; }
 fi
 
 # Calendar feeds (calendar/): a server's events as a link calendar apps
