@@ -78,6 +78,11 @@ export LINUXDEPLOY_OUTPUT_VERSION=$version
 # linuxdeploy looks for plugins on PATH.
 export PATH=$PWD/$work:$PATH
 export LDAI_OUTPUT=$out
+# Where updates come from, for Gear Lever, AppImageUpdate and Miscord's own
+# updater: the latest release's .zsync beside its AppImage, which lets them
+# fetch only the pieces that changed. appimagetool embeds this and writes
+# the .zsync beside the AppImage.
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|SuperFes|Miscord|latest|Miscord-*-$arch$suffix.AppImage.zsync"
 
 # Never bundled: what sits beside the GPU's drivers has to be the system's.
 # An old libva, say, breaks the system's FFmpeg, which PipeWire's video
@@ -160,5 +165,10 @@ bundled_system_libs | xargs -r rm -f
 
 "$linuxdeploy" --appdir "$appdir" "${exclude[@]}" --output appimage
 if [[ -n $(bundled_system_libs) ]]; then echo "still bundled: $(bundled_system_libs)" >&2; exit 1; fi
+if [[ ! -f $out.zsync ]]; then
+  # appimagetool names it after the AppImage, wherever it was run.
+  zsync=$(find . -maxdepth 3 -name "$(basename "$out").zsync" -not -path "./$out.zsync" -print -quit)
+  if [[ -n $zsync ]]; then mv "$zsync" "$out.zsync"; else echo "no .zsync written for $out" >&2; exit 1; fi
+fi
 
 echo "$out"

@@ -1,10 +1,16 @@
-/// Updating in place. On Windows, installed by the installer: the new
+/// Updating in place. Nothing is put in place unless the release's
+/// SHA256SUMS carries Miscord's own signature (SHA256SUMS.sig, made by the
+/// release workflow) and the download matches it.
+///
+/// On Windows, installed by the installer: the new
 /// release's installer is downloaded, checked against SHA256SUMS, and run
 /// quietly on restart, which closes Miscord, puts the new one in place and
 /// opens it (windows/installer/miscord.iss).
 ///
 /// The AppImage: the new release's AppImage is
-/// downloaded beside the one running, checked against the release's
+/// downloaded beside the one running (by its changed pieces where the
+/// release has a `.zsync` for it, the running one giving the rest; whole
+/// if that fails), checked against the release's
 /// SHA256SUMS, and renamed over it (the running copy keeps its own file
 /// open, so nothing breaks); a restart then opens the new one. One still
 /// named as the releases are (Miscord-0.20.0-x86_64.AppImage) takes the new
@@ -24,6 +30,7 @@ import 'package:flutter/foundation.dart';
 import 'appimage_entry.dart';
 import 'flatpak.dart';
 import 'resuming.dart';
+import 'rust/api/self_update.dart' as bridge;
 import 'updates.dart';
 import 'l10n.dart';
 
@@ -71,6 +78,20 @@ typedef Download = Future<void> Function(
 /// Fetches a small text file (SHA256SUMS).
 typedef FetchText = Future<String> Function(Uri url);
 
+/// Whether [signature] is Miscord's own over [sums].
+typedef Signed = bool Function(String sums, String signature);
+
+/// Writes the file the `.zsync` at [control] describes to [out], from
+/// [seed] and the pieces it lacks, telling [progress] how far it's got;
+/// throws if it can't, [DownloadCancelled] once [cancel] stops it.
+typedef Pieces = Future<void> Function(
+  Uri control,
+  String seed,
+  String out,
+  void Function(int got, int? total) progress,
+  DownloadCancel cancel,
+);
+
 class SelfUpdate extends ChangeNotifier {
   SelfUpdate({
     String? appImage,
@@ -78,6 +99,8 @@ class SelfUpdate extends ChangeNotifier {
     String? arch,
     Download? download,
     FetchText? fetch,
+    Pieces? pieces,
+    Signed? signed,
     this.restarter,
     this.installer,
     Future<void> Function(String placed)? renamed,
@@ -86,6 +109,8 @@ class SelfUpdate extends ChangeNotifier {
        arch = arch ?? _arch(),
        _download = download ?? _httpDownload,
        _fetch = fetch ?? _httpText,
+       _pieces = pieces ?? _rustPieces,
+       _signed = signed ?? ((sums, signature) => bridge.releaseSigned(sums: sums, signature: signature)),
        _renamed = renamed ?? _followRename;
 
   /// The AppImage running, or null when this isn't one.
@@ -104,6 +129,8 @@ class SelfUpdate extends ChangeNotifier {
 
   final Download _download;
   final FetchText _fetch;
+  final Pieces _pieces;
+  final Signed _signed;
 
   /// Told where the new AppImage went when it took a new name, for the
   /// menu entry and starting at login to follow it.
@@ -173,21 +200,49 @@ class SelfUpdate extends ChangeNotifier {
         final u? => await _fetch(Uri.parse(u)),
         null => throw const _Unverifiable(),
       };
+      final signature = switch (update.assets['SHA256SUMS.sig']) {
+        final u? => await _fetch(Uri.parse(u)),
+        null => throw const _Unsigned(),
+      };
+      if (!_signed(sums, signature)) throw const _Unsigned();
       final expected = expectedSum(sums, name);
       if (expected == null) throw const _Unverifiable();
       if (cancel.cancelled) throw const DownloadCancelled();
-      final sink = FileDownload(part);
       var last = -1.0;
-      try {
-        await _download(url, sink, (got, total) {
-          final p = total == null || total == 0 ? null : got / total;
-          // A notification a percent, not a chunk.
-          if (p != null && p - last < 0.01 && p < 1) return;
-          last = p ?? last;
-          _to = SelfUpdateDownloading(update.version, p);
-        }, cancel);
-      } finally {
-        await sink.close();
+      void progress(int got, int? total) {
+        final p = total == null || total == 0 ? null : got / total;
+        // A notification a percent, not a chunk.
+        if (p != null && p - last < 0.01 && p < 1) return;
+        last = p ?? last;
+        _to = SelfUpdateDownloading(update.version, p);
+      }
+
+      // By its pieces, where the release has a list of them: only what
+      // changed since this one is downloaded. Whole if that fails.
+      var whole = true;
+      final control = windows ? null : update.assets['$name.zsync'];
+      if (control != null) {
+        try {
+          await _pieces(Uri.parse(control), real, part.path, progress, cancel);
+          whole = false;
+        } on DownloadCancelled {
+          rethrow;
+        } catch (e) {
+          debugPrint('self update: by pieces failed, downloading it whole: $e');
+          last = -1;
+          _to = SelfUpdateDownloading(update.version, null);
+          try {
+            if (await part.exists()) await part.delete();
+          } catch (_) {}
+        }
+      }
+      if (whole) {
+        final sink = FileDownload(part);
+        try {
+          await _download(url, sink, progress, cancel);
+        } finally {
+          await sink.close();
+        }
       }
       _cancel = null;
       final got = (await sha256.bind(part.openRead()).first).toString();
@@ -227,6 +282,7 @@ class SelfUpdate extends ChangeNotifier {
       }
       _to = SelfUpdateFailed(update.version, switch (e) {
         _Unverifiable() => 'the release has no checksum to check it against',
+        _Unsigned() => 'the release isn\'t signed as Miscord\'s releases are',
         _Corrupt() => 'the download didn\'t match its checksum',
         FileSystemException(:final osError?) when osError.errorCode == 13 => words.miscordsFolderCantBeWrittenTo,
         _ => 'the download failed',
@@ -291,6 +347,11 @@ String? expectedSum(String sums, String name) {
 
 class _Unverifiable implements Exception {
   const _Unverifiable();
+}
+
+/// No SHA256SUMS.sig, or not Miscord's signature.
+class _Unsigned implements Exception {
+  const _Unsigned();
 }
 
 class _Corrupt implements Exception {
@@ -367,6 +428,33 @@ Future<void> _httpDownload(
   void Function(int got, int? total) progress,
   DownloadCancel cancel,
 ) => downloadResuming(url, sink, progress: progress, cancel: cancel, userAgent: words.miscordUpdate);
+
+/// [Pieces] by the Rust core (zsync.rs).
+Future<void> _rustPieces(
+  Uri control,
+  String seed,
+  String out,
+  void Function(int got, int? total) progress,
+  DownloadCancel cancel,
+) async {
+  await for (final event in bridge.updateByPieces(controlUrl: control.toString(), seed: seed, out: out)) {
+    switch (event) {
+      case bridge.PieceUpdate_Progress(:final got, :final total):
+        if (cancel.cancelled) {
+          bridge.stopUpdateByPieces();
+        } else {
+          progress(got, total);
+        }
+      case bridge.PieceUpdate_Done(:final fetched, :final length):
+        debugPrint('self update: ${fetched >> 20} of ${length >> 20} MB downloaded, the rest from this one');
+        return;
+      case bridge.PieceUpdate_Failed(:final reason):
+        if (cancel.cancelled) throw const DownloadCancelled();
+        throw Exception(reason);
+    }
+  }
+  throw Exception('the update by pieces ended early');
+}
 
 Future<String> _httpText(Uri url) async {
   final client = HttpClient()..userAgent = words.miscordUpdate;

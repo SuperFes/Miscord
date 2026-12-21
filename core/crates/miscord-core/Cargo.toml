@@ -80,6 +80,13 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 # app's own requests and the media player's.
 reqwest = { version = "0.13", default-features = false, features = ["socks"] }
 tokio-socks = "0.5"
+# Updating the AppImage by its changed pieces (zsync.rs): zsync's block
+# checksums are MD4, its whole-file one SHA-1.
+md4 = "0.11"
+sha1 = "0.11"
+# Releases' own signature over their checksums (update_signature.rs); the
+# version vodozemac already brings.
+ed25519-dalek = "3"
 
 # AVIF through rav1d, everywhere but iOS: rav1d exports dav1d's C API by
 # its names, which the WebRTC build for calls has inside it too, and iOS

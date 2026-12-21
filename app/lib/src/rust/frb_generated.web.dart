@@ -30,6 +30,7 @@ import 'api/pictures.dart';
 import 'api/scheduled.dart';
 import 'api/screen.dart';
 import 'api/search.dart';
+import 'api/self_update.dart';
 import 'api/server_events.dart';
 import 'api/spelling.dart';
 import 'api/timeline.dart';
@@ -451,6 +452,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<OwnSounds> dco_decode_StreamSink_own_sounds_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<PieceUpdate> dco_decode_StreamSink_piece_update_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<QrStep> dco_decode_StreamSink_qr_step_Sse(dynamic raw);
@@ -1861,6 +1867,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonVolume dco_decode_person_volume(dynamic raw);
 
   @protected
+  PieceUpdate dco_decode_piece_update(dynamic raw);
+
+  @protected
   PlayingNow dco_decode_playing_now(dynamic raw);
 
   @protected
@@ -2604,6 +2613,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<OwnSounds> sse_decode_StreamSink_own_sounds_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<PieceUpdate> sse_decode_StreamSink_piece_update_Sse(
     SseDeserializer deserializer,
   );
 
@@ -4272,6 +4286,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonVolume sse_decode_person_volume(SseDeserializer deserializer);
 
   @protected
+  PieceUpdate sse_decode_piece_update(SseDeserializer deserializer);
+
+  @protected
   PlayingNow sse_decode_playing_now(SseDeserializer deserializer);
 
   @protected
@@ -5094,6 +5111,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_own_sounds_Sse(
     RustStreamSink<OwnSounds> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_piece_update_Sse(
+    RustStreamSink<PieceUpdate> self,
     SseSerializer serializer,
   );
 
@@ -7302,6 +7325,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_person_volume(PersonVolume self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_piece_update(PieceUpdate self, SseSerializer serializer);
 
   @protected
   void sse_encode_playing_now(PlayingNow self, SseSerializer serializer);

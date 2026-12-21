@@ -19,6 +19,7 @@ pub mod camera;
 pub mod client;
 pub mod desktop;
 pub mod pictures;
+pub mod self_update;
 pub mod scheduled;
 pub mod screen;
 pub mod search;

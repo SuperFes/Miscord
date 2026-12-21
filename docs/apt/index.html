@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Miscord for Debian</title>
+<title>Miscord for Linux</title>
 <style>
   :root { --bg: #ffffff; --fg: #16171d; --muted: #555a6b; --code: #f0f1f5; --accent: #6a47f5; }
   @media (prefers-color-scheme: dark) {
@@ -13,15 +13,18 @@
   main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
   h1 { font-size: 1.6rem; margin-bottom: .25rem; }
   p.lead { color: var(--muted); margin-top: 0; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
   pre { background: var(--code); padding: .9rem 1rem; border-radius: 8px; overflow-x: auto; font-size: .9rem; }
   a { color: var(--accent); }
 </style>
 </head>
 <body>
 <main>
-<h1>Miscord for Debian</h1>
-<p class="lead">A Matrix client with Discord-style servers. This is its apt repository: add it once, and
-<code>apt upgrade</code> brings each new release.</p>
+<h1>Miscord for Linux</h1>
+<p class="lead">A Matrix client with Discord-style servers. These are its apt and Flatpak repositories: add one once, and
+each new release comes with your system's other updates.</p>
+
+<h2>Debian and Ubuntu</h2>
 
 <p>For Debian 13 (trixie) and later, and Ubuntu 25.04 and later, on amd64 and arm64:</p>
 <pre>sudo install -d -m 0755 /etc/apt/keyrings
@@ -34,7 +37,14 @@ sudo apt install miscord</pre>
 <p>The players of YouTube and other sites inside Miscord need Qt WebEngine, which is large, so it isn't
 installed unless you ask: <code>sudo apt install libqt6webenginequick6</code>.</p>
 
-<p>The key the repository is signed with is also <a href="miscord.asc">here, armoured</a>.
+<h2>Flatpak</h2>
+<p>For Bazzite, Fedora Atomic, SteamOS and anywhere else with Flatpak, on x86_64 and aarch64. Discover,
+GNOME Software and <code>flatpak update</code> then keep it up to date:</p>
+<pre>flatpak install --user https://superfes.github.io/Miscord/miscord.flatpakref</pre>
+<p>Or add just the repository, to install Miscord from your software centre:
+<a href="miscord.flatpakrepo">miscord.flatpakrepo</a>. Its runtime, GNOME's, comes from Flathub.</p>
+
+<p>The key the repositories are signed with is also <a href="miscord.asc">here, armoured</a>.
 Miscord's source and other downloads are on <a href="https://github.com/SuperFes/Miscord">GitHub</a>.</p>
 </main>
 </body>

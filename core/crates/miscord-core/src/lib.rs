@@ -97,6 +97,8 @@ pub mod location;
 pub mod lockdown;
 pub mod mentions;
 pub mod net;
+pub mod zsync;
+pub mod update_signature;
 pub mod resume_sends;
 pub mod message_status;
 pub mod message_lang;

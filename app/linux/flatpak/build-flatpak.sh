@@ -102,5 +102,12 @@ cp "$here/$id.yml" "$work/"
 
 flatpak-builder --user --force-clean --disable-rofiles-fuse --default-branch=stable --repo="$work/repo" "$work/build" "$work/$id.yml"
 rm -f "$out"
-flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "$work/repo" "$out" "$id" stable
+# Installed from the bundle, Miscord is then updated from our own
+# repository (on GitHub Pages, signed with the apt repository's key) like
+# any other Flatpak, when that key's file is given as REPO_KEY.
+repo=()
+if [[ -n ${REPO_KEY:-} ]]; then
+  repo=(--repo-url=https://superfes.github.io/Miscord/flatpak/ --gpg-keys="$REPO_KEY")
+fi
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "${repo[@]}" "$work/repo" "$out" "$id" stable
 echo "$out"

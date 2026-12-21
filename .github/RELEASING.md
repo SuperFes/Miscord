@@ -34,6 +34,30 @@ To get the files without releasing, run **Release** from the Actions tab
 (*Run workflow*); they show up as artifacts on the run, versioned
 `dev-<commit>`.
 
+## Update signing key
+
+Miscord puts no update in place (the AppImage, Windows) unless the
+release's `SHA256SUMS` carries its signature, `SHA256SUMS.sig`, made by
+the release workflow with an Ed25519 key. The public half is built into
+Miscord (`core/crates/miscord-core/src/update_signature.rs`); tag builds
+refuse to run without the private half, or with another key.
+
+It's in the maintainer's keyring, made once with:
+
+```sh
+openssl genpkey -algorithm ed25519 | secret-tool store \
+  --label='Miscord update signing key (Ed25519)' service miscord key update-signing
+```
+
+and given to GitHub, from the keyring, as the `UPDATE_SIGNING_KEY` secret:
+
+```sh
+secret-tool lookup service miscord key update-signing | gh secret set UPDATE_SIGNING_KEY
+```
+
+Back it up as the Android key is. Losing it means a new key, built into
+a release people download by hand once; a leaked one means the same, soon.
+
 ## Android signing key
 
 Android only installs an update signed with the same key as the installed

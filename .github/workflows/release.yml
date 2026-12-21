@@ -163,7 +163,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: appimage-${{ matrix.arch }}
-          path: app/build/Miscord-*.AppImage
+          path: |
+            app/build/Miscord-*.AppImage
+            app/build/Miscord-*.AppImage.zsync
           if-no-files-found: error
 
   # The AppImage's build again, as a Flatpak bundle (linux/flatpak), for
@@ -194,8 +196,10 @@ jobs:
           image=$(ls app/build/appimage/Miscord-*-${{ matrix.arch }}.AppImage)
           version=${image##*/Miscord-}
           version=${version%-${{ matrix.arch }}.AppImage}
+          # The repository's public key, for the bundle to update from it.
+          curl -fsSL --retry 3 -o app/build/miscord.gpg https://superfes.github.io/Miscord/miscord.gpg
           # Privileged: flatpak-builder sandboxes each step with bubblewrap.
-          docker run --rm --privileged -v "$PWD:/w" -w /w/app fedora:45 bash -euc "
+          docker run --rm --privileged -v "$PWD:/w" -w /w/app -e REPO_KEY=build/miscord.gpg fedora:45 bash -euc "
             dnf -y -q install flatpak flatpak-builder squashfs-tools binutils > /dev/null
             linux/flatpak/build-flatpak.sh '${image#app/}' '$version'
           "
@@ -279,10 +283,14 @@ jobs:
   # private key without a passphrase), for `apt upgrade` to bring new
   # releases. Pages has to be on, built by GitHub Actions. See
   # docs/debian.md.
+  # The site on GitHub Pages: the apt repository and the Flatpak one,
+  # built afresh each release (Flatpak's storage goes by content, so
+  # `flatpak update` still fetches only files that changed). Without a
+  # Flatpak build the apt repository still goes out.
   apt:
-    name: apt repository
-    needs: deb
-    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    name: apt and Flatpak repositories
+    needs: [deb, flatpak]
+    if: always() && github.ref_type == 'tag' && !contains(github.ref_name, '-') && needs.deb.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
@@ -298,6 +306,12 @@ jobs:
         with:
           pattern: deb-*
           path: debs
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        if: needs.flatpak.result == 'success'
+        with:
+          pattern: flatpak-*
+          path: flatpaks
           merge-multiple: true
       - name: Repository
         env:
@@ -331,6 +345,50 @@ jobs:
           gpg --export > miscord.gpg
           gpg --armor --export > miscord.asc
           cp ../docs/apt/index.html .
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+      # The release's Flatpak bundles, in a repository signed with the same
+      # key, and the files that add it: miscord.flatpakrepo (the remote) and
+      # miscord.flatpakref (the remote and Miscord, in one go; the GNOME
+      # runtime comes from Flathub).
+      - name: Flatpak repository
+        if: needs.flatpak.result == 'success'
+        run: |
+          sudo apt-get install -y -qq flatpak ostree > /dev/null
+          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/ { print $5; exit }')
+          url=https://superfes.github.io/Miscord/flatpak/
+          repo=site/flatpak
+          ostree init --repo="$repo" --mode=archive-z2
+          for bundle in flatpaks/*.flatpak; do
+            flatpak build-import-bundle --gpg-sign="$key" --gpg-homedir="$GNUPGHOME" "$repo" "$bundle"
+          done
+          flatpak build-update-repo --gpg-sign="$key" --gpg-homedir="$GNUPGHOME" \
+            --title=Miscord --default-branch=stable --prune "$repo"
+          gpgkey=$(gpg --export "$key" | base64 -w0)
+          cat > site/miscord.flatpakrepo <<EOF
+          [Flatpak Repo]
+          Title=Miscord
+          Url=$url
+          Homepage=https://github.com/SuperFes/Miscord
+          Comment=Miscord, a Matrix client with Discord-style servers
+          GPGKey=$gpgkey
+          EOF
+          cat > site/miscord.flatpakref <<EOF
+          [Flatpak Ref]
+          Title=Miscord
+          Name=app.miscord.miscord
+          Branch=stable
+          Url=$url
+          SuggestRemoteName=miscord
+          RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          IsRuntime=false
+          GPGKey=$gpgkey
+          EOF
+          sed -i 's/^ *//' site/miscord.flatpakrepo site/miscord.flatpakref
+          # Each architecture is in it, signed.
+          for arch in x86_64 aarch64; do
+            ostree --repo="$repo" show "app/app.miscord.miscord/$arch/stable" > /dev/null
+          done
+          du -sh site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
@@ -478,6 +536,32 @@ jobs:
           done
           exit $bad
 
+      # The x86_64 APK opened on an emulator, as from the launcher: the
+      # release stops if Miscord closes itself or never draws. The runner
+      # lets the emulator use KVM once its device node is opened up.
+      - name: Emulator access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: app
+          script: bash ../.github/android-start-check.sh build/apk/Miscord-${{ steps.version.outputs.version }}-android-x86_64.apk ${{ runner.temp }}/android-start
+      - name: Keep what the emulator showed
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-start
+          path: ${{ runner.temp }}/android-start
+          if-no-files-found: ignore
+
       - name: Save Gradle cache
         if: always()
         uses: actions/cache/save@v6
@@ -612,6 +696,15 @@ jobs:
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
 
+      # Every DLL Miscord loads is in the folder or part of Windows, and
+      # Microsoft's C++ runtime is in the folder: 0.45.1 and before left it
+      # out, so Miscord couldn't start on a Windows without it (winget's
+      # validation turned it away).
+      - name: Check DLLs
+        run: |
+          python -m pip install --disable-pip-version-check -q pefile
+          python ../.github/windows-dll-check.py build/windows/x64/runner/Release
+
       # The folder Flutter builds, zipped: unzip anywhere and run
       # miscord.exe.
       - name: Package
@@ -732,6 +825,28 @@ jobs:
           sparse-checkout: app/assets/notes
       # The website's Pages bundle comes down with the rest; it isn't for the release.
       - run: rm -f dist/artifact.tar && cd dist && sha256sum * > SHA256SUMS
+      # The checksums signed with Miscord's update key: Miscord puts no
+      # update in place without this signature over them
+      # (miscord-core's update_signature.rs has the public half).
+      - name: Sign the checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [[ -z $UPDATE_SIGNING_KEY ]]; then
+            echo "::error::Releases need the UPDATE_SIGNING_KEY secret (Ed25519, PEM); see .github/RELEASING.md"
+            exit 1
+          fi
+          key=$RUNNER_TEMP/update-key.pem
+          (umask 077; printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key")
+          openssl pkeyutl -sign -inkey "$key" -rawin -in dist/SHA256SUMS | base64 -w0 > dist/SHA256SUMS.sig
+          rm -f "$key"
+          # Checked as Miscord will: against the public key it carries.
+          want=bcd2a38aa81f144b0d73ebd69f3aaadd5c2c30cbe643aeb528614173acd5ef77
+          have=$(printf '%s\n' "$UPDATE_SIGNING_KEY" | openssl pkey -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')
+          if [[ $have != "$want" ]]; then
+            echo "::error::UPDATE_SIGNING_KEY isn't the key Miscord checks updates against"
+            exit 1
+          fi
       # The notes bundled with the app for What's new; a prerelease without
       # them gets GitHub's list of merged changes.
       - env:

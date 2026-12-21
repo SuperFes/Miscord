@@ -20,6 +20,7 @@ Update _update({bool sums = true, String arch = 'x86_64'}) => Update(
     'Miscord-0.20.0-$arch.AppImage': '$_url/Miscord-0.20.0-$arch.AppImage',
     'Miscord-0.20.0-windows-x64.zip': '$_url/Miscord-0.20.0-windows-x64.zip',
     if (sums) 'SHA256SUMS': '$_url/SHA256SUMS',
+    if (sums) 'SHA256SUMS.sig': '$_url/SHA256SUMS.sig',
   },
 );
 
@@ -33,6 +34,7 @@ Update _update({bool sums = true, String arch = 'x86_64'}) => Update(
   final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
   final restarted = <String>[];
   final self = SelfUpdate(
+    signed: (sums, signature) => true,
     appImage: running.path,
     arch: 'x86_64',
     fetch: (url) async => '${sum ?? sha256.convert(fresh)}  Miscord-0.20.0-x86_64.AppImage\nabc  other.apk\n',
@@ -105,6 +107,7 @@ void main() {
     var downloads = 0;
     final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
     final self = SelfUpdate(
+      signed: (sums, signature) => true,
       appImage: running.path,
       arch: 'x86_64',
       fetch: (url) async => '${sha256.convert([1, 2])}  Miscord-0.20.0-x86_64.AppImage\n',
@@ -125,6 +128,7 @@ void main() {
     final restarted = <String>[];
     final renamed = <String>[];
     final self = SelfUpdate(
+      signed: (sums, signature) => true,
       appImage: old.path,
       arch: 'x86_64',
       fetch: (url) async => '${sha256.convert([1, 2])}  Miscord-0.20.0-x86_64.AppImage\n',
@@ -148,6 +152,7 @@ void main() {
     final ran = <String>[];
     var quit = 0;
     final self = SelfUpdate(
+      signed: (sums, signature) => true,
       appImage: null,
       windowsApp: r'C:\Users\sam\AppData\Local\Programs\Miscord',
       fetch: (url) async => '${sha256.convert(fresh)}  Miscord-0.20.0-windows-x64-setup.exe\n',
@@ -164,6 +169,7 @@ void main() {
       assets: {
         'Miscord-0.20.0-windows-x64-setup.exe': '$_url/Miscord-0.20.0-windows-x64-setup.exe',
         'SHA256SUMS': '$_url/SHA256SUMS',
+        'SHA256SUMS.sig': '$_url/SHA256SUMS.sig',
       },
     );
     expect(self.canUpdate(update), isTrue);
@@ -192,6 +198,156 @@ void main() {
       placeFor('/a/Miscord-0.20.0-rc1-aarch64.AppImage', 'Miscord-0.20.0-aarch64.AppImage'),
       '/a/Miscord-0.20.0-aarch64.AppImage',
     );
+  });
+
+  group('signed', () {
+    SelfUpdate make(File running, {required Signed signed, required List<String> fetched}) => SelfUpdate(
+      appImage: running.path,
+      arch: 'x86_64',
+      fetch: (url) async {
+        fetched.add(url.pathSegments.last);
+        return url.path.endsWith('.sig')
+            ? 'c2lnbmF0dXJl\n'
+            : '${sha256.convert(const [1, 2, 3, 4])}  Miscord-0.20.0-x86_64.AppImage\n';
+      },
+      download: (url, sink, progress, cancel) async => sink.add(const [1, 2, 3, 4]),
+      signed: signed,
+      restarter: (_) async {},
+      renamed: (_) async {},
+    );
+
+    test('the checksums are checked against the release\'s signature first', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      final seen = <(String, String)>[];
+      final fetched = <String>[];
+      final self = make(
+        running,
+        fetched: fetched,
+        signed: (sums, signature) {
+          seen.add((sums, signature));
+          return true;
+        },
+      );
+      await self.start(_update());
+      expect(self.state, isA<SelfUpdateReady>());
+      expect(fetched, ['SHA256SUMS', 'SHA256SUMS.sig']);
+      expect(seen.single.$1, contains('Miscord-0.20.0-x86_64.AppImage'));
+      expect(seen.single.$2, 'c2lnbmF0dXJl\n');
+    });
+
+    test('a release whose signature isn\'t ours isn\'t put in place', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      final self = make(running, fetched: [], signed: (sums, signature) => false);
+      await self.start(_update());
+      expect(self.state, isA<SelfUpdateFailed>());
+      expect(running.readAsBytesSync(), [9, 9]);
+    });
+
+    test('nor is one without a signature', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      final u = _update();
+      final self = make(running, fetched: [], signed: (sums, signature) => fail('nothing to check'));
+      await self.start(
+        Update(version: u.version, page: u.page, notes: u.notes, assets: {...u.assets}..remove('SHA256SUMS.sig')),
+      );
+      expect(self.state, isA<SelfUpdateFailed>());
+      expect(running.readAsBytesSync(), [9, 9]);
+    });
+  });
+
+  group('by its pieces', () {
+    Update withPieces() {
+      final u = _update();
+      return Update(
+        version: u.version,
+        page: u.page,
+        notes: u.notes,
+        assets: {...u.assets, 'Miscord-0.20.0-x86_64.AppImage.zsync': '$_url/Miscord-0.20.0-x86_64.AppImage.zsync'},
+      );
+    }
+
+    SelfUpdate make(File running, List<int> fresh, {required Pieces pieces, required List<String> whole}) => SelfUpdate(
+      appImage: running.path,
+      arch: 'x86_64',
+      fetch: (url) async => '${sha256.convert(fresh)}  Miscord-0.20.0-x86_64.AppImage\n',
+      download: (url, sink, progress, cancel) async {
+        whole.add(url.toString());
+        sink.add(fresh);
+      },
+      pieces: pieces,
+      signed: (sums, signature) => true,
+      restarter: (_) async {},
+      renamed: (_) async {},
+    );
+
+    test('the running AppImage gives what it has, only the rest is downloaded', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      const fresh = [1, 2, 3, 4];
+      final whole = <String>[];
+      final asked = <(String, String)>[];
+      final self = make(
+        running,
+        fresh,
+        whole: whole,
+        pieces: (control, seed, out, progress, cancel) async {
+          asked.add((control.toString(), seed));
+          progress(1, 2);
+          File(out).writeAsBytesSync(fresh);
+          progress(2, 2);
+        },
+      );
+      await self.start(withPieces());
+      expect(self.state, isA<SelfUpdateReady>());
+      expect(asked, [('$_url/Miscord-0.20.0-x86_64.AppImage.zsync', running.resolveSymbolicLinksSync())]);
+      expect(whole, isEmpty);
+      expect(running.readAsBytesSync(), fresh);
+    });
+
+    test('when pieces fail, it\'s downloaded whole', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      const fresh = [1, 2, 3, 4];
+      final whole = <String>[];
+      final self = make(
+        running,
+        fresh,
+        whole: whole,
+        pieces: (control, seed, out, progress, cancel) async {
+          File(out).writeAsBytesSync([7]);
+          throw Exception('no ranges');
+        },
+      );
+      await self.start(withPieces());
+      expect(self.state, isA<SelfUpdateReady>());
+      expect(whole, ['$_url/Miscord-0.20.0-x86_64.AppImage']);
+      expect(running.readAsBytesSync(), fresh);
+    });
+
+    test('what pieces put together is still checked against the release\'s checksum', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      final self = make(
+        running,
+        const [1, 2, 3, 4],
+        whole: [],
+        pieces: (control, seed, out, progress, cancel) async => File(out).writeAsBytesSync([6, 6, 6]),
+      );
+      await self.start(withPieces());
+      expect(self.state, isA<SelfUpdateFailed>());
+      expect(running.readAsBytesSync(), [9, 9]);
+    });
+
+    test('without a piece list, pieces aren\'t tried', () async {
+      final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+      final whole = <String>[];
+      final self = make(
+        running,
+        const [1, 2, 3, 4],
+        whole: whole,
+        pieces: (control, seed, out, progress, cancel) async => fail('no .zsync in the release'),
+      );
+      await self.start(_update());
+      expect(self.state, isA<SelfUpdateReady>());
+      expect(whole, hasLength(1));
+    });
   });
 
   test('a download that doesn\'t match its checksum is thrown away', () async {
