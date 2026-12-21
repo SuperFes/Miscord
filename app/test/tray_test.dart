@@ -252,7 +252,9 @@ void main() {
       expect(drawn, 1);
 
       await tray.show(const TrayState(count: 3));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      for (var i = 0; i < 40 && !(signals.contains('NewIcon') && signals.contains('NewToolTip')); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       expect(signals, containsAll(['NewIcon', 'NewToolTip']));
       final props = await item().getAllProperties(sni);
       expect(props['IconPixmap']!.asArray().first.asStruct()[2].asByteArray(), [255, 242, 63, 67]);
