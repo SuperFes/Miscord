@@ -12040,16 +12040,37 @@ class LEn extends L {
 
   @override
   String askToScanThisCode(Object name) {
-    return 'Ask $name to scan this code in Element on their phone, or compare emoji instead.';
+    return 'Ask $name to scan this code with their phone, in Miscord or Element, or compare emoji instead.';
   }
 
   @override
   String scanThisCodeWithYourPhone(Object name) {
-    return 'Scan this code with $name, in Element on your phone, or compare emoji instead.';
+    return 'Scan this code with $name, in Miscord or Element on your phone, or compare emoji instead.';
   }
 
   @override
   String get compareEmojiInstead => 'Compare emoji instead';
+
+  @override
+  String get scanTheirCode => 'Scan their code';
+
+  @override
+  String get switchCamera => 'Switch camera';
+
+  @override
+  String pointYourCameraAtTheCode(Object name) {
+    return 'Point your camera at the code $name shows.';
+  }
+
+  @override
+  String canShowACodeScanIt(Object name) {
+    return '$name can show a QR code. Scan it with your camera, or compare emoji instead.';
+  }
+
+  @override
+  String codeScannedWaitingFor(Object name) {
+    return 'Code scanned. Waiting for $name to confirm…';
+  }
 
   @override
   String theCodeWasScannedDoesSay(Object name) {

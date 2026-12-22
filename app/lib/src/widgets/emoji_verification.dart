@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,8 @@ import '../theme.dart';
 import '../errors.dart';
 import '../l10n.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
+import '../voice.dart';
+import 'qr_scanner.dart';
 
 /// A verification under way, as the dialog needs it; a fake in tests.
 abstract interface class VerificationFlow {
@@ -19,6 +22,9 @@ abstract interface class VerificationFlow {
 
   /// Emoji in place of the QR code shown.
   Future<void> compareEmoji();
+
+  /// The code the other side shows, as the camera read it.
+  Future<void> scanQr(Uint8List code);
   Future<void> cancel();
 }
 
@@ -44,6 +50,9 @@ class RustVerificationFlow implements VerificationFlow {
 
   @override
   Future<void> compareEmoji() => _inner.compareEmoji();
+
+  @override
+  Future<void> scanQr(Uint8List code) => _inner.scanQr(code: code);
 
   @override
   Future<void> cancel() => _inner.cancel();
@@ -79,6 +88,8 @@ class EmojiVerificationDialog extends StatelessWidget {
     canVouch: canVouch,
     onClose: () => Navigator.pop(context),
     frame: (context, body, actions) => AlertDialog(
+      // A short screen, or the buttons stacked, scrolls rather than cuts off.
+      scrollable: true,
       backgroundColor: context.colors.sidebar,
       title: Text(context.l.verifyByComparingEmoji),
       content: SizedBox(width: 440, child: body),
@@ -144,6 +155,13 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
   StreamSubscription<VerificationStep>? _sub;
   String? _error;
   bool _busy = false;
+
+  /// The camera's up, reading the code they show.
+  bool _scanning = false;
+
+  /// Why the last code read wasn't taken: scanning goes on, unless it
+  /// stopped verifying, which then says this.
+  String? _scanError;
 
   /// After a match: this session became trusted, or didn't in time; none
   /// while waiting.
@@ -220,6 +238,25 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
     }
   }
 
+  /// A code the camera read: taken, or why not, and scanning goes on.
+  Future<void> _scanned(Uint8List code) async {
+    final flow = _flow;
+    if (flow == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await flow.scanQr(code);
+      if (!mounted) return;
+      setState(() {
+        _scanning = false;
+        _scanError = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _scanError = errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// Closing before it's over cancels it, so the other side knows.
   void _close() {
     if (!_over) unawaited(_flow?.cancel().catchError((_) {}));
@@ -231,6 +268,8 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
     final c = context.colors;
     final person = widget.person;
     final other = widget.other ?? (person ? context.l.they : context.l.yourOtherSession);
+    // The camera's, for scanning their code; not before signing in.
+    final voice = VoiceScope.read(context);
     Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
     Widget waiting(String s) => Row(
       children: [
@@ -263,7 +302,51 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         waiting(context.l.gettingTheEmoji),
         [TextButton(onPressed: _close, child: Text(context.l.cancel))],
       ),
-      (_, VerificationStep_ShowQr(:final modules, :final width)) => (
+      (_, VerificationStep_ShowQr(canScan: true) || VerificationStep_ScanQr()) when _scanning && voice != null => (
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            text(context.l.pointYourCameraAtTheCode(other)),
+            const SizedBox(height: 16),
+            QrScanner(voice: voice, onCode: _scanned),
+            if (_scanError case final error?) ...[
+              const SizedBox(height: 12),
+              Text(error, style: TextStyle(color: c.mention, height: 1.4)),
+            ],
+          ],
+        ),
+        [
+          TextButton(
+            onPressed: () => setState(() {
+              _scanning = false;
+              _scanError = null;
+            }),
+            child: Text(context.l.back),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _do((f) => f.compareEmoji()),
+            child: Text(context.l.compareEmojiInstead),
+          ),
+        ],
+      ),
+      (_, VerificationStep_ScanQr()) => (
+        text(context.l.canShowACodeScanIt(other)),
+        [
+          TextButton(onPressed: _close, child: Text(context.l.cancel)),
+          TextButton(
+            onPressed: _busy ? null : () => _do((f) => f.compareEmoji()),
+            child: Text(context.l.compareEmojiInstead),
+          ),
+          if (voice != null)
+            FilledButton(onPressed: () => setState(() => _scanning = true), child: Text(context.l.scanTheirCode)),
+        ],
+      ),
+      (_, VerificationStep_QrReciprocated()) => (
+        waiting(context.l.codeScannedWaitingFor(other)),
+        [TextButton(onPressed: _close, child: Text(context.l.cancel))],
+      ),
+      (_, VerificationStep_ShowQr(:final modules, :final width, :final canScan)) => (
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -291,6 +374,8 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
             onPressed: _busy ? null : () => _do((f) => f.compareEmoji()),
             child: Text(context.l.compareEmojiInstead),
           ),
+          if (canScan && voice != null)
+            TextButton(onPressed: () => setState(() => _scanning = true), child: Text(context.l.scanTheirCode)),
         ],
       ),
       (_, VerificationStep_QrScanned()) => (
@@ -355,6 +440,10 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
           ],
         ),
         [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.done))],
+      ),
+      (_, VerificationStep_Cancelled()) when _scanError != null => (
+        Text(context.l.couldntVerify(_scanError!), style: TextStyle(color: c.mention)),
+        [FilledButton(onPressed: () => widget.onClose(), child: Text(context.l.close))],
       ),
       (_, VerificationStep_Cancelled(:final field0)) => (
         text(field0.isEmpty ? context.l.verificationStoppedCancelled : context.l.verificationStoppedBecause(field0)),

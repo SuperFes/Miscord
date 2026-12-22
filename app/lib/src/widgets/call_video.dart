@@ -64,10 +64,12 @@ class CallVideoView extends StatefulWidget {
     required String this.trackSid,
     this.textures = const VideoTextures(),
     this.overlay,
-  }) : screen = false;
+  }) : screen = false,
+       mirror = false;
 
-  /// Our own camera, mirrored as we'd see ourselves in a mirror.
-  const CallVideoView.own({super.key, required this.voice, this.textures = const VideoTextures()})
+  /// Our own camera, mirrored as we'd see ourselves in a mirror, unless
+  /// not [mirror]: for reading a code, which is the right way round.
+  const CallVideoView.own({super.key, required this.voice, this.textures = const VideoTextures(), this.mirror = true})
     : trackSid = null,
       screen = false,
       overlay = null;
@@ -75,7 +77,8 @@ class CallVideoView extends StatefulWidget {
   /// The screen we're sharing.
   const CallVideoView.ownScreen({super.key, required this.voice, this.textures = const VideoTextures(), this.overlay})
     : trackSid = null,
-      screen = true;
+      screen = true,
+      mirror = false;
 
   final Voice voice;
 
@@ -84,6 +87,9 @@ class CallVideoView extends StatefulWidget {
 
   /// Our own: the screen rather than the camera.
   final bool screen;
+
+  /// Drawn as in a mirror: our own camera, as we're used to seeing ourselves.
+  final bool mirror;
   final VideoTextures textures;
 
   /// Over the picture, exactly as big as it shows: what's drawn on a
@@ -179,7 +185,7 @@ class _CallVideoViewState extends State<CallVideoView> {
       quarterTurns: turns,
       child: Texture(textureId: texture.texture),
     );
-    final shown = widget.trackSid == null && !widget.screen ? Transform.flip(flipX: true, child: picture) : picture;
+    final shown = widget.mirror ? Transform.flip(flipX: true, child: picture) : picture;
     final video = Center(
       child: AspectRatio(
         aspectRatio: upright,

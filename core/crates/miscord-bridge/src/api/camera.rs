@@ -126,3 +126,24 @@ pub async fn camera_background_preview(name: String) -> Option<Vec<u8>> {
         .ok()
         .flatten()
 }
+
+/// Reading QR codes from the camera, while [watch_qr_codes] goes on.
+static SCANNING: std::sync::LazyLock<std::sync::Mutex<Option<miscord_core::camera::FeedWatch>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// Reads QR codes from what the camera films, once it's on: `codes` hears
+/// each code read, as its bytes, once until another's read. Until
+/// [stop_watching_qr_codes].
+#[frb(sync)]
+pub fn watch_qr_codes(codes: StreamSink<Vec<u8>>) {
+    let watch = miscord_core::qr_scan::watch(&CAMERA, move |code| {
+        let _ = codes.add(code);
+    });
+    *SCANNING.lock().unwrap() = Some(watch);
+}
+
+#[frb(sync)]
+pub fn stop_watching_qr_codes() {
+    let old = SCANNING.lock().unwrap().take();
+    drop(old);
+}

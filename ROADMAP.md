@@ -15,9 +15,13 @@ built but not yet seen working on a real device.
 
 Finishing what 0.47 left, and polishing what's there in part:
 
-- [ ] **Scanning a QR code to verify**, on phones, with the camera: the
-      core already captures the camera for calls, so frames are decoded
-      there
+- [x] **Scanning a QR code to verify**, with the camera, wherever
+      there's one: offered when the other side shows a code (Element on a
+      computer, another Miscord), beside comparing emoji; the core reads
+      the camera's frames (rqrr, the picture's brightness only, without the
+      background put behind us), starting on a phone's back camera with
+      the other a tap away. Tested against the test homeserver and in
+      widget tests; not yet on a real phone (in "To try on real devices")
 - [ ] **GlitchTip in the box**, to collect the crash reports people
       choose to send (0.33 sends them to any Sentry-protocol collector),
       rather than app.glitchtip.com
@@ -63,6 +67,8 @@ the next release.
       UnifiedPush; a quieted channel set to high importance not peeking;
       event reminders reaching a closed phone
 - [ ] App lock: the fingerprint prompt, and locking on leaving
+- [ ] Scanning a verification QR code with the back camera, from Element
+      on a computer and from another Miscord
 - [ ] Voice message transcripts on a phone (time and memory)
 - [ ] Recent photos and the camera in the "+" panel
 - [ ] More than one account on a phone
@@ -1766,8 +1772,8 @@ Element Call's in the same rooms, encryption included.
   - [x] A request in a chat is a card, not "your client does not support
         in-chat key verification": who asked whom, Verify to pick it up
         while it's going (or anew after), or that they're verified
-  - [~] QR codes: shown beside the emoji when the other side can scan
-        (0.47); scanning one with the camera is left (0.48)
+  - [x] QR codes: shown beside the emoji when the other side can scan
+        (0.47); scanning theirs with the camera (0.48)
   - [x] Verifying is one request at a time with someone; Message and Add
         friend take up the DM already there; someone asking to join a server
         can't be missed; marking read reaches rooms not opened since starting (0.34)

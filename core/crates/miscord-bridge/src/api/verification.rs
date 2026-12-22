@@ -24,8 +24,13 @@ pub enum VerificationStep {
     /// Both ready; the emoji are on their way.
     Ready,
     /// The other side can scan this: `width` modules a side, row by row,
-    /// dark where true. Comparing emoji is still there instead.
-    ShowQr { modules: Vec<bool>, width: u32 },
+    /// dark where true. Comparing emoji is still there instead, and, where
+    /// `can_scan`, scanning the code they show.
+    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool },
+    /// They can show a code for us to scan, or we compare emoji.
+    ScanQr,
+    /// We scanned their code: waiting for their side to say it worked.
+    QrReciprocated,
     /// They scanned our code: confirm once their side says it worked.
     QrScanned,
     /// Compare these with the other side's.
@@ -43,7 +48,9 @@ impl From<Step> for VerificationStep {
             Step::Waiting => Self::Waiting,
             Step::Incoming => Self::Incoming,
             Step::Ready => Self::Ready,
-            Step::ShowQr { modules, width } => Self::ShowQr { modules, width },
+            Step::ShowQr { modules, width, can_scan } => Self::ShowQr { modules, width, can_scan },
+            Step::ScanQr => Self::ScanQr,
+            Step::QrReciprocated => Self::QrReciprocated,
             Step::QrScanned => Self::QrScanned,
             Step::Emojis(emoji) => Self::Emojis(
                 emoji
@@ -116,6 +123,15 @@ impl SessionVerification {
     pub async fn compare_emoji(&self) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         on_runtime(async move { inner.compare_emoji().await }).await?;
+        Ok(())
+    }
+
+    /// The code the other side shows, as the camera read it: an error when
+    /// it isn't theirs (scanning goes on), or, said so, when its keys aren't
+    /// theirs and verifying stopped.
+    pub async fn scan_qr(&self, code: Vec<u8>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.scan_qr(code).await }).await?;
         Ok(())
     }
 
@@ -240,4 +256,11 @@ impl MiscordClient {
             }
         });
     }
+}
+
+/// Whether this device has a camera to scan QR codes with: verifications
+/// from now on offer to scan the other side's.
+#[frb(sync)]
+pub fn set_can_scan_qr(can: bool) {
+    miscord_core::verification::set_can_scan(can);
 }

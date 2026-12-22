@@ -21,6 +21,8 @@ type Watcher = Box<dyn FnMut(&CameraFrame) + Send>;
 #[derive(Default)]
 struct Shared {
     watchers: Mutex<Vec<(u64, Watcher)>>,
+    /// Those that want the camera's own picture, without the backdrop.
+    raw: Mutex<Vec<(u64, Watcher)>>,
     next: AtomicU64,
     /// The latest frame's size.
     size: Mutex<Option<(u32, u32)>>,
@@ -42,6 +44,7 @@ pub struct FeedWatch {
 impl Drop for FeedWatch {
     fn drop(&mut self) {
         self.feed.0.watchers.lock().unwrap().retain(|(id, _)| *id != self.id);
+        self.feed.0.raw.lock().unwrap().retain(|(id, _)| *id != self.id);
     }
 }
 
@@ -55,6 +58,9 @@ impl Feed {
     /// those who start watching get a picture.
     pub fn push_ref(&self, frame: &CameraFrame) {
         *self.0.size.lock().unwrap() = Some((frame.buffer.width(), frame.buffer.height()));
+        for (_, watcher) in self.0.raw.lock().unwrap().iter_mut() {
+            watcher(frame);
+        }
         let changed = self.0.backdrop.lock().unwrap().as_mut().and_then(|b| b.apply(frame));
         let frame = changed.as_ref().unwrap_or(frame);
         for (_, watcher) in self.0.watchers.lock().unwrap().iter_mut() {
@@ -72,6 +78,14 @@ impl Feed {
     pub fn watch(&self, on_frame: impl FnMut(&CameraFrame) + Send + 'static) -> FeedWatch {
         let id = self.0.next.fetch_add(1, Ordering::Relaxed);
         self.0.watchers.lock().unwrap().push((id, Box::new(on_frame)));
+        FeedWatch { feed: self.clone(), id }
+    }
+
+    /// As [Feed::watch], but with what the camera sees, nothing put behind
+    /// it: a QR code held up isn't blurred away as background.
+    pub fn watch_raw(&self, on_frame: impl FnMut(&CameraFrame) + Send + 'static) -> FeedWatch {
+        let id = self.0.next.fetch_add(1, Ordering::Relaxed);
+        self.0.raw.lock().unwrap().push((id, Box::new(on_frame)));
         FeedWatch { feed: self.clone(), id }
     }
 }

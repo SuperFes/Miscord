@@ -3,8 +3,10 @@
 //! when the other side can scan one (Element on a phone), we show a QR
 //! code for it to scan, with comparing emoji still there to pick. Between
 //! our own sessions requests go to-device; with someone else, into our DM
-//! with them. [`Verification`] walks either through to the end. We don't
-//! scan QR codes ourselves.
+//! with them. [`Verification`] walks either through to the end. Where
+//! there's a camera (the app says so with [set_can_scan]) we scan the code
+//! the other side shows, too: the app reads it and hands it to
+//! [`Verification::scan_qr`].
 //!
 //! Two requests with the same person at once cancel each other (the crypto
 //! library's rule), which happens when both ask before either sees the
@@ -15,14 +17,14 @@
 //! up by itself, in the same verification.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use matrix_sdk::Client;
 use matrix_sdk::encryption::verification::{
-    QrVerification, QrVerificationState, SasState, SasVerification, Verification as Flow, VerificationRequest,
+    QrVerification, QrVerificationData, QrVerificationState, SasState, SasVerification, Verification as Flow, VerificationRequest,
     VerificationRequestState,
 };
 use matrix_sdk::ruma::events::key::verification::VerificationMethod;
@@ -43,8 +45,14 @@ pub enum Step {
     /// Both ready; the emoji are on their way.
     Ready,
     /// The other side can scan this: a square of `width` modules a side,
-    /// row by row, dark where true. Comparing emoji is still there instead.
-    ShowQr { modules: Vec<bool>, width: u32 },
+    /// row by row, dark where true. Comparing emoji is still there instead,
+    /// and, where `can_scan`, scanning the code they show.
+    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool },
+    /// They can show a code for us to scan ([`Verification::scan_qr`]), or
+    /// we compare emoji.
+    ScanQr,
+    /// We scanned their code: waiting for their side to say it worked.
+    QrReciprocated,
     /// They scanned our code: confirm once their side says it worked.
     QrScanned,
     /// Compare these with the other side's: (symbol, name).
@@ -201,6 +209,47 @@ impl Verification {
         }
     }
 
+    /// Whether the other side shows a code we can scan.
+    fn they_show(&self) -> bool {
+        CAN_SCAN.load(Ordering::Relaxed)
+            && self
+                .request()
+                .their_supported_methods()
+                .is_some_and(|methods| methods.contains(&VerificationMethod::QrCodeShowV1))
+    }
+
+    /// The code the other side shows, as the camera read it. An error when
+    /// it isn't a verification's code, or another one's: scanning goes on.
+    /// When its keys aren't theirs, the verification's stopped, as someone
+    /// may be listening in.
+    pub async fn scan_qr(&self, code: Vec<u8>) -> Result<()> {
+        let data =
+            QrVerificationData::from_bytes(code).map_err(|_| Error::Timeline("that isn't a verification code".into()))?;
+        match self.request().scan_qr_code(data).await {
+            Ok(Some(qr)) => {
+                info!(flow = self.request().flow_id(), "scanned their QR code");
+                self.follow_qr(qr).await;
+                Ok(())
+            }
+            Ok(None) => Err(Error::Timeline("this verification can't take a code now".into())),
+            Err(matrix_sdk::Error::QrCodeScanError(e)) => match *e {
+                matrix_sdk::encryption::verification::ScanError::KeyMismatch { .. } => {
+                    warn!(flow = self.request().flow_id(), "their QR code's keys aren't theirs");
+                    let _ = self.cancel().await;
+                    Err(Error::Timeline(
+                        "the keys in that code aren't theirs, so verifying stopped: someone may be listening in"
+                            .into(),
+                    ))
+                }
+                matrix_sdk::encryption::verification::ScanError::FlowIdMismatch { .. } => {
+                    Err(Error::Timeline("that code is for another verification".into()))
+                }
+                e => Err(failed(e)),
+            },
+            Err(e) => Err(failed(e)),
+        }
+    }
+
     /// Compares emoji in place of the QR code we're showing.
     pub async fn compare_emoji(&self) -> Result<()> {
         match self.request().start_sas().await.map_err(failed)? {
@@ -278,6 +327,11 @@ impl Verification {
                     // A QR code when they can scan one: the request moves on
                     // to it, and emoji wait for one side to pick them.
                     if self.show_qr().await {
+                        continue;
+                    }
+                    // Theirs to scan: nothing starts until we pick that or emoji.
+                    if self.they_show() {
+                        self.set(Step::ScanQr);
                         continue;
                     }
                     // The asker starts comparing, as Element's does; if it
@@ -366,7 +420,9 @@ impl Verification {
                 match now {
                     QrVerificationState::Started => {
                         match qr.to_bytes().ok().and_then(|data| crate::auth::qr_modules(&data)) {
-                            Some((modules, width)) => this.set(Step::ShowQr { modules, width }),
+                            Some((modules, width)) => {
+                                this.set(Step::ShowQr { modules, width, can_scan: this.they_show() })
+                            }
                             None => {
                                 warn!(flow = this.request().flow_id(), "couldn't draw the QR code: comparing emoji");
                                 this.start_sas().await;
@@ -376,7 +432,7 @@ impl Verification {
                     QrVerificationState::Scanned => this.set(Step::QrScanned),
                     QrVerificationState::Confirmed => this.set(Step::Confirmed),
                     // Only the side that scans gets here.
-                    QrVerificationState::Reciprocated => {}
+                    QrVerificationState::Reciprocated => this.set(Step::QrReciprocated),
                     QrVerificationState::Done { .. } => {
                         info!(flow = this.request().flow_id(), "QR code scanned and confirmed");
                         this.set(Step::Done);
@@ -478,10 +534,22 @@ impl Verification {
     }
 }
 
-/// What we offer: comparing emoji, and showing a QR code for the other
-/// side to scan.
+/// Whether this device has a camera to scan codes with, as the app says.
+static CAN_SCAN: AtomicBool = AtomicBool::new(false);
+
+/// Whether this device can scan QR codes: requests from now on offer it.
+pub fn set_can_scan(can: bool) {
+    CAN_SCAN.store(can, Ordering::Relaxed);
+}
+
+/// What we offer: comparing emoji, showing a QR code for the other side to
+/// scan, and scanning theirs where there's a camera.
 fn our_methods() -> Vec<VerificationMethod> {
-    vec![VerificationMethod::SasV1, VerificationMethod::QrCodeShowV1, VerificationMethod::ReciprocateV1]
+    let mut methods = vec![VerificationMethod::SasV1, VerificationMethod::QrCodeShowV1, VerificationMethod::ReciprocateV1];
+    if CAN_SCAN.load(Ordering::Relaxed) {
+        methods.push(VerificationMethod::QrCodeScanV1);
+    }
+    methods
 }
 
 fn failed(e: impl std::fmt::Display) -> Error {

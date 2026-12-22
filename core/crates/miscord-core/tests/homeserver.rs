@@ -6992,7 +6992,7 @@ async fn a_new_session_is_verified_by_a_phone_scanning_its_code() {
         .expect("a QR code")
         .unwrap()
         .clone();
-    let Step::ShowQr { modules, width } = step else { panic!("{step:?}") };
+    let Step::ShowQr { modules, width, .. } = step else { panic!("{step:?}") };
     assert_eq!(modules.len(), (width * width) as usize);
 
     // The camera: the code Miscord drew, read from its side.

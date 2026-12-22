@@ -581,6 +581,13 @@ class _HomeScreenState extends State<HomeScreen> {
     _pickedRolesTick = Timer.periodic(const Duration(minutes: 2), (_) => _applyPickedRoles());
     EmojiGlyph.warmUp();
     loadSkinTone();
+    // Verifying offers to scan the other side's code where there's a camera.
+    unawaited(
+      // Future.sync: where it can't even ask (tests), it just can't scan.
+      Future.sync(_voice.cameras)
+          .then((cameras) => setCanScanQr(can: cameras.isNotEmpty))
+          .catchError((Object e) => debugPrint('cameras: $e')),
+    );
     // Future.sync: a client that can't say (throwing at once) just can't.
     Future.sync(widget.client.canGoLive).then((can) {
       if (can && mounted) setState(() => _canGoLive = true);

@@ -157,6 +157,7 @@ class DockedVerification {
       (step is VerificationStep_Incoming ||
           step is VerificationStep_Emojis ||
           step is VerificationStep_ShowQr ||
+          step is VerificationStep_ScanQr ||
           step is VerificationStep_QrScanned);
 }
 
@@ -310,6 +311,8 @@ class VerificationPill extends StatelessWidget {
       VerificationStep_Emojis() => (context.l.compareTheEmoji, c.accent),
       VerificationStep_ShowQr() => (context.l.scanTheCode, c.accent),
       VerificationStep_QrScanned() => (context.l.didItWork, c.accent),
+      VerificationStep_ScanQr() => (context.l.scanTheirCode, c.accent),
+      VerificationStep_QrReciprocated() => (context.l.waitingForThem, c.textMuted),
       VerificationStep_Ready() => (context.l.gettingTheEmoji, c.textMuted),
       VerificationStep_Confirmed() => (context.l.waitingForThem, c.textMuted),
       _ => (context.l.waitingToAccept, c.textMuted),

@@ -47,6 +47,7 @@ pub mod jellyfin;
 pub mod clips;
 pub mod camera;
 pub mod camera_backdrop;
+pub mod qr_scan;
 pub mod screen;
 pub mod cadence;
 pub mod vip;

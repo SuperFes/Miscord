@@ -45,6 +45,15 @@ Future<void> setCameraBackground({required CameraBackground background}) =>
 Future<Uint8List?> cameraBackgroundPreview({required String name}) =>
     RustLib.instance.api.crateApiCameraCameraBackgroundPreview(name: name);
 
+/// Reads QR codes from what the camera films, once it's on: `codes` hears
+/// each code read, as its bytes, once until another's read. Until
+/// [stop_watching_qr_codes].
+Stream<Uint8List> watchQrCodes() =>
+    RustLib.instance.api.crateApiCameraWatchQrCodes();
+
+void stopWatchingQrCodes() =>
+    RustLib.instance.api.crateApiCameraStopWatchingQrCodes();
+
 @freezed
 sealed class CameraBackground with _$CameraBackground {
   const CameraBackground._();

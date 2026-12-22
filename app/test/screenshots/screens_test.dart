@@ -3088,6 +3088,9 @@ class _StepsFlow implements VerificationFlow {
   Future<void> compareEmoji() async {}
 
   @override
+  Future<void> scanQr(Uint8List code) async {}
+
+  @override
   Future<void> cancel() async {}
 }
 
@@ -3301,6 +3304,9 @@ class _StillFlow implements VerificationFlow {
 
   @override
   Future<void> compareEmoji() async {}
+
+  @override
+  Future<void> scanQr(Uint8List code) async {}
 
   @override
   Future<void> cancel() async {}

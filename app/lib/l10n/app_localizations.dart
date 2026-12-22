@@ -19183,13 +19183,13 @@ abstract class L {
   /// Verifying someone by QR code. In lib/src/widgets/emoji_verification.dart.
   ///
   /// In en, this message translates to:
-  /// **'Ask {name} to scan this code in Element on their phone, or compare emoji instead.'**
+  /// **'Ask {name} to scan this code with their phone, in Miscord or Element, or compare emoji instead.'**
   String askToScanThisCode(Object name);
 
   /// Verifying another session of yours by QR code; name is "your other session" or its name. In lib/src/widgets/emoji_verification.dart.
   ///
   /// In en, this message translates to:
-  /// **'Scan this code with {name}, in Element on your phone, or compare emoji instead.'**
+  /// **'Scan this code with {name}, in Miscord or Element on your phone, or compare emoji instead.'**
   String scanThisCodeWithYourPhone(Object name);
 
   /// In lib/src/widgets/emoji_verification.dart.
@@ -19197,6 +19197,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Compare emoji instead'**
   String get compareEmojiInstead;
+
+  /// Verifying: opens the camera to read the QR code the other side shows. In lib/src/widgets/emoji_verification.dart and the verification dock.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan their code'**
+  String get scanTheirCode;
+
+  /// A button over the camera's picture while scanning a QR code: films with the next camera. In lib/src/widgets/qr_scanner.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch camera'**
+  String get switchCamera;
+
+  /// Verifying, while the camera reads the other side's QR code; name is a person, "your other session" or its name. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at the code {name} shows.'**
+  String pointYourCameraAtTheCode(Object name);
+
+  /// Verifying, when the other side shows a QR code for us to scan. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can show a QR code. Scan it with your camera, or compare emoji instead.'**
+  String canShowACodeScanIt(Object name);
+
+  /// Verifying, after we scanned the other side's QR code. In lib/src/widgets/emoji_verification.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Code scanned. Waiting for {name} to confirm…'**
+  String codeScannedWaitingFor(Object name);
 
   /// After the other side scanned the verification QR code. In lib/src/widgets/emoji_verification.dart.
   ///

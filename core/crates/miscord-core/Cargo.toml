@@ -63,6 +63,8 @@ md5 = { package = "md-5", version = "0.10" }
 base64 = "0.22"
 # The code a new device shows for signing in from one already signed in.
 qrcode = { version = "0.15", default-features = false }
+# Reading QR codes from the camera, for verifying by scanning one.
+rqrr = "0.11"
 jiff = "1"
 # OBS's WebSocket server, on this computer, for the Live mark (plain ws://, no TLS).
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }

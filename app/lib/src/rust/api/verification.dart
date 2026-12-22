@@ -11,6 +11,11 @@ part 'verification.freezed.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
+/// Whether this device has a camera to scan QR codes with: verifications
+/// from now on offer to scan the other side's.
+void setCanScanQr({required bool can}) =>
+    RustLib.instance.api.crateApiVerificationSetCanScanQr(can: can);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessionVerification>>
 abstract class SessionVerification implements RustOpaqueInterface {
   Future<void> accept();
@@ -35,6 +40,11 @@ abstract class SessionVerification implements RustOpaqueInterface {
 
   /// Who's on the other side.
   String otherUser();
+
+  /// The code the other side shows, as the camera read it: an error when
+  /// it isn't theirs (scanning goes on), or, said so, when its keys aren't
+  /// theirs and verifying stopped.
+  Future<void> scanQr({required List<int> code});
 
   /// Stream its steps: now, then every change, until it's over.
   Stream<VerificationStep> steps();
@@ -96,11 +106,20 @@ sealed class VerificationStep with _$VerificationStep {
   const factory VerificationStep.ready() = VerificationStep_Ready;
 
   /// The other side can scan this: `width` modules a side, row by row,
-  /// dark where true. Comparing emoji is still there instead.
+  /// dark where true. Comparing emoji is still there instead, and, where
+  /// `can_scan`, scanning the code they show.
   const factory VerificationStep.showQr({
     required List<bool> modules,
     required int width,
+    required bool canScan,
   }) = VerificationStep_ShowQr;
+
+  /// They can show a code for us to scan, or we compare emoji.
+  const factory VerificationStep.scanQr() = VerificationStep_ScanQr;
+
+  /// We scanned their code: waiting for their side to say it worked.
+  const factory VerificationStep.qrReciprocated() =
+      VerificationStep_QrReciprocated;
 
   /// They scanned our code: confirm once their side says it worked.
   const factory VerificationStep.qrScanned() = VerificationStep_QrScanned;

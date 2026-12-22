@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,9 @@ class _FakeFlow implements VerificationFlow {
 
   @override
   Future<void> compareEmoji() async => log.add('compareEmoji');
+
+  @override
+  Future<void> scanQr(Uint8List code) async => log.add('scanQr');
 
   @override
   Future<void> cancel() async => log.add('cancel');

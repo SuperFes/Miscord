@@ -1576,10 +1576,11 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Films with the chosen camera; false, with [cameraError], when it can't.
-  Future<bool> _film() async {
+  /// Films with the chosen camera, or [camera]; false, with [cameraError],
+  /// when it can't.
+  Future<bool> _film([String? camera]) async {
     try {
-      await _backend.startCamera(_prefs.camera);
+      await _backend.startCamera(camera ?? _prefs.camera);
       _cameraError = null;
       return true;
     } catch (e) {
@@ -1590,12 +1591,14 @@ class Voice extends ChangeNotifier {
 
   static String _reason(Object e) => errorText(e);
 
-  /// Films for [user] until [releaseCamera]; false when the camera can't be used.
-  Future<bool> useCamera(Object user) async {
+  /// Films for [user] until [releaseCamera]; false when the camera can't be
+  /// used. With [camera], that one rather than the chosen one, unless
+  /// something's filming already.
+  Future<bool> useCamera(Object user, {String? camera}) async {
     final first = _cameraUsers.isEmpty;
     _cameraUsers.add(user);
     if (!first) return true;
-    final filming = await _film();
+    final filming = await _film(camera);
     if (!filming) {
       _cameraUsers.remove(user);
     } else if (_cameraUsers.isEmpty) {
@@ -1604,6 +1607,16 @@ class Voice extends ChangeNotifier {
     }
     notifyListeners();
     return filming && _cameraUsers.contains(user);
+  }
+
+  /// Films with [camera] for now, while [user] is all that's using it: a
+  /// scanner turning to the back camera. False when it can't, or isn't
+  /// alone.
+  Future<bool> switchCamera(Object user, String camera) async {
+    if (_cameraUsers.length != 1 || !_cameraUsers.contains(user)) return false;
+    final filming = await _film(camera);
+    notifyListeners();
+    return filming;
   }
 
   void releaseCamera(Object user) {
