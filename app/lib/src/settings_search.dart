@@ -58,6 +58,7 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.activity, (l) => l.hearGamesWhileDiscordIsOpen),
   SettingsEntry(SettingsPlace.activity, (l) => l.serversYouChoose),
   SettingsEntry(SettingsPlace.activity, (l) => l.addAGame),
+  SettingsEntry(SettingsPlace.activity, (l) => l.underYourName),
   SettingsEntry(SettingsPlace.activity, (l) => l.listenbrainz),
   SettingsEntry(SettingsPlace.activity, (l) => l.lastFm),
   SettingsEntry(SettingsPlace.activity, (l) => l.showWhatYourScrobblerSays),

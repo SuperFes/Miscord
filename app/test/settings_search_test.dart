@@ -115,6 +115,7 @@ void main() {
       'languageSystem', 'languageTranslate', 'lock', 'chooseAPin', 'pin', 'again', 'yourPin', 'addMyFriends',
       'everyoneOn', 'playThemInMiscord', 'picturesAndVideoThroughFxtwitter', 'scriptsAndShortcuts', 'doNotDisturb',
       'systemTray', 'voiceProcessing', 'outOfOffice', 'whatTheyreTold', 'otherChatApps',
+      'underNamePlaying', 'underNameStatus', 'underNameStatusOnly',
     };
     const files = [
       'lib/src/screens/settings_screen.dart',
