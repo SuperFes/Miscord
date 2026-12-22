@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/notify_cadence.dart';
 import 'package:miscord/src/quiet_hours.dart';
@@ -16,7 +17,7 @@ void main() {
     final alerts = <bool>[];
     for (var i = 0; i < 5; i++) {
       alerts.add(gate.alerts('room', NotifyCadence.everyMessage, showing: i > 0, mention: false));
-      now = now.add(const Duration(seconds: 1));
+      now = now.add(CadenceGate.alertGap);
     }
     expect(alerts, everyElement(isTrue));
   });
@@ -26,11 +27,13 @@ void main() {
     expect(gate.alerts('room', NotifyCadence.onceUntilLook, showing: true, mention: false), isFalse);
     expect(gate.alerts('room', NotifyCadence.onceUntilLook, showing: true, mention: false), isFalse);
     // Read: the next alerts again.
+    now = now.add(CadenceGate.alertGap);
     expect(gate.alerts('room', NotifyCadence.onceUntilLook, showing: false, mention: false), isTrue);
   });
 
   test('a mention gets through a quieted conversation', () {
     gate.alerts('room', NotifyCadence.onceUntilLook, showing: false, mention: false);
+    now = now.add(CadenceGate.alertGap);
     expect(gate.alerts('room', NotifyCadence.onceUntilLook, showing: true, mention: true), isTrue);
   });
 
@@ -61,7 +64,88 @@ void main() {
     for (var i = 0; i < 6; i++) {
       gate.alerts('busy', NotifyCadence.automatic, showing: i > 0, mention: false);
     }
+    now = now.add(CadenceGate.alertGap);
     expect(gate.alerts('quiet', NotifyCadence.automatic, showing: false, mention: false), isTrue);
+  });
+
+  test('one ping for a rush across conversations, mentions too', () {
+    expect(gate.alerts('a', NotifyCadence.everyMessage, showing: false, mention: false), isTrue);
+    now = now.add(const Duration(seconds: 1));
+    expect(gate.alerts('b', NotifyCadence.everyMessage, showing: false, mention: false), isFalse);
+    expect(gate.alerts('c', NotifyCadence.automatic, showing: false, mention: true), isFalse);
+    // Two hundred mentions a minute: one ping each gap, not two hundred.
+    var pings = 0;
+    for (var i = 0; i < 200; i++) {
+      if (gate.alerts('raid', NotifyCadence.automatic, showing: i > 0, mention: true)) pings++;
+      now = now.add(const Duration(milliseconds: 300));
+    }
+    expect(pings, 20);
+  });
+
+  test('a conversation the gap kept quiet pings with its next message', () {
+    gate.alerts('a', NotifyCadence.everyMessage, showing: false, mention: false);
+    // Held back: once until I look, and it's now showing.
+    expect(gate.alerts('b', NotifyCadence.onceUntilLook, showing: false, mention: false), isFalse);
+    now = now.add(CadenceGate.alertGap);
+    expect(gate.alerts('b', NotifyCadence.onceUntilLook, showing: true, mention: false), isTrue);
+    // Given: quiet again until it's read.
+    now = now.add(CadenceGate.alertGap);
+    expect(gate.alerts('b', NotifyCadence.onceUntilLook, showing: true, mention: false), isFalse);
+  });
+
+  group('quiet updates', () {
+    late UpdatePacer pacer;
+    late List<String> posted;
+    Future<void> Function() say(String what) =>
+        () async => posted.add(what);
+
+    setUp(() {
+      pacer = UpdatePacer(clock: () => now);
+      posted = [];
+    });
+
+    test('a rush posts the first, then the last once the gap is up', () {
+      fakeAsync((async) {
+        for (var i = 0; i < 50; i++) {
+          pacer.post('room', say('$i'), quiet: i > 0);
+          now = now.add(const Duration(milliseconds: 10));
+          async.elapse(const Duration(milliseconds: 10));
+        }
+        expect(posted, ['0']);
+        now = now.add(pacer.gap);
+        async.elapse(pacer.gap);
+        expect(posted, ['0', '49']);
+      });
+    });
+
+    test('an alert goes at once, taking what was held with it', () {
+      fakeAsync((async) {
+        pacer.post('room', say('first'), quiet: false);
+        pacer.post('room', say('held'), quiet: true);
+        pacer.post('room', say('alert'), quiet: false);
+        async.elapse(pacer.gap * 2);
+        expect(posted, ['first', 'alert']);
+      });
+    });
+
+    test('a conversation taken down drops what was held for it', () {
+      fakeAsync((async) {
+        pacer.post('room', say('first'), quiet: true);
+        pacer.post('room', say('held'), quiet: true);
+        pacer.drop('room');
+        async.elapse(pacer.gap * 2);
+        expect(posted, ['first']);
+      });
+    });
+
+    test('conversations wait apart, and a background check sends what\'s held', () async {
+      await pacer.post('a', say('a1'), quiet: true);
+      await pacer.post('b', say('b1'), quiet: true);
+      await pacer.post('a', say('a2'), quiet: true);
+      expect(posted, ['a1', 'b1']);
+      await pacer.flush();
+      expect(posted, ['a1', 'b1', 'a2']);
+    });
   });
 
   test('a later run carries on from what an earlier one remembered', () {

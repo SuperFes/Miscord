@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 
 import 'rust/api/types.dart';
 
@@ -17,6 +20,16 @@ class CadenceGate {
 
   /// A busy conversation alerts at most this often.
   static const quietGap = Duration(minutes: 2);
+
+  /// Nothing alerts within this long of the last alert, from any
+  /// conversation, whatever its cadence: chatter across channels, or a
+  /// flood of mentions, pings once, and the rest only update what's shown.
+  static const alertGap = Duration(seconds: 3);
+
+  DateTime? _lastAny;
+
+  /// Conversations whose ping [alertGap] held back.
+  final _owed = <String>{};
 
   final _lastAlert = <String, DateTime>{};
   final _times = <String, List<DateTime>>{};
@@ -59,16 +72,88 @@ class CadenceGate {
       ..add(now)
       ..removeWhere((t) => now.difference(t) > busyWindow);
     final last = _lastAlert[key];
-    final alert =
+    // What the conversation's cadence says, and a ping the gap held back
+    // last time, which this one gives instead.
+    final wants =
         !talking &&
         (mention ||
+            _owed.contains(key) ||
             switch (cadence ?? NotifyCadence.automatic) {
               NotifyCadence.everyMessage => true,
               NotifyCadence.onceUntilLook => !showing,
               NotifyCadence.automatic =>
                 times.length < busyCount || (!showing && (last == null || now.difference(last) >= quietGap)),
             });
-    if (alert) _lastAlert[key] = now;
+    final lastAny = _lastAny;
+    final alert = wants && (lastAny == null || now.difference(lastAny) >= alertGap);
+    if (wants && !alert) _owed.add(key);
+    if (alert) {
+      _owed.remove(key);
+      _lastAlert[key] = now;
+      _lastAny = now;
+    }
     return alert;
+  }
+}
+
+/// Holds back a conversation's quiet updates (a message that doesn't alert
+/// only changes what its notification says) to one per [gap]: a busy
+/// conversation would otherwise post its notification again for every
+/// message, which desktops refuse in a rush and phones drop. The last one
+/// held goes out when the gap's up, with everything before it.
+class UpdatePacer {
+  UpdatePacer({DateTime Function()? clock, this.gap = const Duration(seconds: 2)}) : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+  final Duration gap;
+
+  final _posted = <String, DateTime>{};
+  final _held = <String, Future<void> Function()>{};
+  final _timers = <String, Timer>{};
+
+  /// Posts [post] for [key] now, or, if [quiet] and [key] posted within
+  /// [gap], when the gap's up, unless a later one takes its place first.
+  /// What's held for [key] goes with an alert, which says it all.
+  Future<void> post(String key, Future<void> Function() post, {required bool quiet}) async {
+    final last = _posted[key];
+    final now = _clock();
+    if (quiet && last != null && now.difference(last) < gap) {
+      _held[key] = post;
+      _timers[key] ??= Timer(gap - now.difference(last), () => unawaited(_release(key).catchError(_lost)));
+      return;
+    }
+    _forget(key);
+    _posted[key] = now;
+    await post();
+  }
+
+  Future<void> _release(String key) async {
+    _timers.remove(key);
+    final post = _held.remove(key);
+    if (post == null) return;
+    _posted[key] = _clock();
+    await post();
+  }
+
+  // Nothing waits on a held one: what went wrong is only said.
+  static void _lost(Object e) => debugPrint('held notification: $e');
+
+  /// Anything held for [key] doesn't go: its notification was taken down.
+  void drop(String key) {
+    _forget(key);
+    _posted.remove(key);
+  }
+
+  void _forget(String key) {
+    _timers.remove(key)?.cancel();
+    _held.remove(key);
+  }
+
+  /// Everything held goes now: a background check is about to end.
+  Future<void> flush() async {
+    for (final key in [..._held.keys]) {
+      _timers.remove(key)?.cancel();
+      await _release(key);
+    }
   }
 }

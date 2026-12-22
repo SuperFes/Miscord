@@ -315,6 +315,10 @@ class SystemNotifier implements Notifier {
   /// Recent messages per room, for Android's conversation style.
   final _recent = <String, List<Message>>{};
   final _cadence = CadenceGate(clock: () => clock());
+  final _pacer = UpdatePacer(clock: () => clock());
+
+  /// Quiet updates still held back go now, before a background check ends.
+  Future<void> flush() => _pacer.flush();
   static const _keep = 6;
 
   /// Null where notifications aren't set up (web, tests) or the system
@@ -547,160 +551,169 @@ class SystemNotifier implements Notifier {
       content: content,
     );
 
-    final channel = asks
-        ? _invites
-        : vip
-        ? _vip
-        : n.isDirect
-        ? _direct
-        : n.highlight
-        ? _mentions
-        : _messages;
-    final payload = _firstPayload.putIfAbsent(key, () => encodeTarget(n, account: account));
-    final id = notificationId(n.roomId, account: account);
-    final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
-    // Windows pops up whatever it's shown again, so its text is bound: a
-    // quiet update changes the words of the one showing, which doesn't.
-    final windowsText = {_windowsTitle: desktopTitle, _windowsBody: desktop.body};
-    if (Platform.isWindows && !alert && await _updateWindows(id, windowsText)) return;
-    final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
-    final linuxSound = Platform.isLinux ? await notificationSound(mention: n.highlight) : null;
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        channel.id,
-        channel.name,
-        channelDescription: channel.description,
-        importance: channel.importance,
-        priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
-        category: AndroidNotificationCategory.message,
-        visibility: privacy.hideOnLockScreen ? NotificationVisibility.secret : null,
-        // A quiet update: the conversation's notification changes, without
-        // a sound, a buzz or peeking in again.
-        silent: !alert,
-        onlyAlertOnce: !alert,
-        // A channel's picture, which Android shows for the conversation,
-        // with who wrote beside it; without one, a blank stand-in.
-        largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
-        groupKey: _groupKey(account),
-        subText: label,
-        when: n.timestamp.toInt(),
-        actions: asks
-            ? null
-            : [
-                AndroidNotificationAction(
-                  replyAction,
-                  'Reply',
-                  inputs: [AndroidNotificationActionInput(label: 'Message')],
-                  semanticAction: SemanticAction.reply,
+    // A quiet update waits its turn behind the last of its conversation.
+    Future<void> post() async {
+      final channel = asks
+          ? _invites
+          : vip
+          ? _vip
+          : n.isDirect
+          ? _direct
+          : n.highlight
+          ? _mentions
+          : _messages;
+      final payload = _firstPayload.putIfAbsent(key, () => encodeTarget(n, account: account));
+      final id = notificationId(n.roomId, account: account);
+      final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
+      // Windows pops up whatever it's shown again, so its text is bound: a
+      // quiet update changes the words of the one showing, which doesn't.
+      final windowsText = {_windowsTitle: desktopTitle, _windowsBody: desktop.body};
+      if (Platform.isWindows && !alert && await _updateWindows(id, windowsText)) return;
+      final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
+      final linuxSound = Platform.isLinux ? await notificationSound(mention: n.highlight) : null;
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          channel.id,
+          channel.name,
+          channelDescription: channel.description,
+          importance: channel.importance,
+          priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
+          category: AndroidNotificationCategory.message,
+          visibility: privacy.hideOnLockScreen ? NotificationVisibility.secret : null,
+          // A quiet update: the conversation's notification changes, without
+          // a sound, a buzz or peeking in again.
+          silent: !alert,
+          onlyAlertOnce: !alert,
+          // A channel's picture, which Android shows for the conversation,
+          // with who wrote beside it; without one, a blank stand-in.
+          largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
+          groupKey: _groupKey(account),
+          subText: label,
+          when: n.timestamp.toInt(),
+          actions: asks
+              ? null
+              : [
+                  AndroidNotificationAction(
+                    replyAction,
+                    'Reply',
+                    inputs: [AndroidNotificationActionInput(label: 'Message')],
+                    semanticAction: SemanticAction.reply,
+                  ),
+                  AndroidNotificationAction(
+                    markReadAction,
+                    words.markAsRead,
+                    semanticAction: SemanticAction.markAsRead,
+                  ),
+                ],
+          styleInformation: asks
+              ? null
+              : MessagingStyleInformation(
+                  const Person(name: 'You'),
+                  conversationTitle: conversation,
+                  groupConversation: conversation != null,
+                  messages: List.of(recent),
                 ),
-                AndroidNotificationAction(markReadAction, words.markAsRead, semanticAction: SemanticAction.markAsRead),
-              ],
-        styleInformation: asks
-            ? null
-            : MessagingStyleInformation(
-                const Person(name: 'You'),
-                conversationTitle: conversation,
-                groupConversation: conversation != null,
-                messages: List.of(recent),
-              ),
-      ),
-      iOS: DarwinNotificationDetails(
-        // A conversation's notifications together.
-        threadIdentifier: key,
-        subtitle: label,
-        categoryIdentifier: asks ? null : _darwinMessage,
-        presentBanner: alert,
-        presentList: true,
-        presentSound: alert,
-        interruptionLevel: vip ? InterruptionLevel.timeSensitive : null,
-      ),
-      linux: LinuxNotificationDetails(
-        category: LinuxNotificationCategory.imReceived,
-        icon: avatar == null ? null : await linuxIcon(avatar),
-        // Channel chatter waits its turn; DMs, mentions and invites don't.
-        urgency: channel == _messages || !alert ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
-        // The sound scheme's, a file of the user's own, or the desktop's.
-        sound: switch (linuxSound?.file) {
-          final file? => AssetsLinuxSound(file),
-          null => ThemeLinuxSound('message-new-instant'),
-        },
-        suppressSound: !alert || (linuxSound?.silent ?? false),
-        customHints: [
-          LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
-          if (_inlineReply && !asks)
-            LinuxNotificationCustomHint(
-              name: 'x-kde-reply-placeholder-text',
-              value: LinuxHintStringValue(
-                content == NotificationContent.nothing ? words.reply : words.replyTo(n.senderName),
-              ),
-            ),
-        ],
-        actions: asks
-            ? const []
-            : [
-                LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: words.reply),
-                LinuxNotificationAction(key: markReadAction, label: words.markAsRead),
-              ],
-      ),
-      windows: WindowsNotificationDetails(
-        bindings: windowsText,
-        images: [
-          if (windowsAvatar != null)
-            WindowsImage(
-              Uri.file(windowsAvatar),
-              altText: content == NotificationContent.nothing ? '' : n.senderName,
-              placement: WindowsImagePlacement.appLogoOverride,
-              crop: WindowsImageCrop.circle,
-            ),
-        ],
-        // A conversation's notifications together in the Action Center.
-        header: WindowsHeader(
-          id: key.hashCode.toString(),
-          title: conversation ?? (content == NotificationContent.nothing ? title : n.senderName),
-          arguments: payload,
         ),
-        audio: alert ? null : WindowsNotificationAudio.silent(),
-        timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
-        inputs: asks ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: words.message2)],
-        actions: asks
-            ? const []
-            : [
-                WindowsAction(
-                  content: 'Reply',
-                  arguments: windowsButton(replyAction, payload),
-                  inputId: windowsReplyInput,
+        iOS: DarwinNotificationDetails(
+          // A conversation's notifications together.
+          threadIdentifier: key,
+          subtitle: label,
+          categoryIdentifier: asks ? null : _darwinMessage,
+          presentBanner: alert,
+          presentList: true,
+          presentSound: alert,
+          interruptionLevel: vip ? InterruptionLevel.timeSensitive : null,
+        ),
+        linux: LinuxNotificationDetails(
+          category: LinuxNotificationCategory.imReceived,
+          icon: avatar == null ? null : await linuxIcon(avatar),
+          // Channel chatter waits its turn; DMs, mentions and invites don't.
+          urgency: channel == _messages || !alert ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
+          // The sound scheme's, a file of the user's own, or the desktop's.
+          sound: switch (linuxSound?.file) {
+            final file? => AssetsLinuxSound(file),
+            null => ThemeLinuxSound('message-new-instant'),
+          },
+          suppressSound: !alert || (linuxSound?.silent ?? false),
+          customHints: [
+            LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
+            if (_inlineReply && !asks)
+              LinuxNotificationCustomHint(
+                name: 'x-kde-reply-placeholder-text',
+                value: LinuxHintStringValue(
+                  content == NotificationContent.nothing ? words.reply : words.replyTo(n.senderName),
                 ),
-                WindowsAction(content: words.markAsRead, arguments: windowsButton(markReadAction, payload)),
-              ],
-      ),
-    );
-    try {
-      await _plugin.show(
-        id: id,
-        // Android and iOS say which account under the title; elsewhere, the title does.
-        title: Platform.isAndroid || Platform.isIOS
-            ? title
-            : Platform.isWindows
-            ? '{$_windowsTitle}'
-            : Platform.isLinux
-            ? desktopTitle
-            : (label == null ? title : '$title · $label'),
-        body: switch (Platform.operatingSystem) {
-          'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
-          'windows' => '{$_windowsBody}',
-          _ => body,
-        },
-        notificationDetails: details,
-        payload: payload,
+              ),
+          ],
+          actions: asks
+              ? const []
+              : [
+                  LinuxNotificationAction(key: _inlineReply ? inlineReplyAction : replyAction, label: words.reply),
+                  LinuxNotificationAction(key: markReadAction, label: words.markAsRead),
+                ],
+        ),
+        windows: WindowsNotificationDetails(
+          bindings: windowsText,
+          images: [
+            if (windowsAvatar != null)
+              WindowsImage(
+                Uri.file(windowsAvatar),
+                altText: content == NotificationContent.nothing ? '' : n.senderName,
+                placement: WindowsImagePlacement.appLogoOverride,
+                crop: WindowsImageCrop.circle,
+              ),
+          ],
+          // A conversation's notifications together in the Action Center.
+          header: WindowsHeader(
+            id: key.hashCode.toString(),
+            title: conversation ?? (content == NotificationContent.nothing ? title : n.senderName),
+            arguments: payload,
+          ),
+          audio: alert ? null : WindowsNotificationAudio.silent(),
+          timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
+          inputs: asks ? const [] : [WindowsTextInput(id: windowsReplyInput, placeHolderContent: words.message2)],
+          actions: asks
+              ? const []
+              : [
+                  WindowsAction(
+                    content: 'Reply',
+                    arguments: windowsButton(replyAction, payload),
+                    inputId: windowsReplyInput,
+                  ),
+                  WindowsAction(content: words.markAsRead, arguments: windowsButton(markReadAction, payload)),
+                ],
+        ),
       );
-    } on DBusMethodResponseException catch (e) {
-      // The desktop may turn one away: Plasma refuses one the same as the
-      // last within a second, as two hidden messages from one person are.
-      // The first is up, so it's no error of ours.
-      debugPrint('notification refused: $e');
-      return;
+      try {
+        await _plugin.show(
+          id: id,
+          // Android and iOS say which account under the title; elsewhere, the title does.
+          title: Platform.isAndroid || Platform.isIOS
+              ? title
+              : Platform.isWindows
+              ? '{$_windowsTitle}'
+              : Platform.isLinux
+              ? desktopTitle
+              : (label == null ? title : '$title · $label'),
+          body: switch (Platform.operatingSystem) {
+            'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
+            'windows' => '{$_windowsBody}',
+            _ => body,
+          },
+          notificationDetails: details,
+          payload: payload,
+        );
+      } on DBusMethodResponseException catch (e) {
+        // The desktop may turn one away: Plasma refuses one the same as the
+        // last within a second, as two hidden messages from one person are.
+        // The first is up, so it's no error of ours.
+        debugPrint('notification refused: $e');
+        return;
+      }
+      if (Platform.isAndroid) await _showSummary(account, label);
     }
-    if (Platform.isAndroid) await _showSummary(account, label);
+
+    await _pacer.post(key, post, quiet: !alert);
   }
 
   static String _groupKey(String account) =>
@@ -945,6 +958,7 @@ class SystemNotifier implements Notifier {
 
   /// [clear], [account]'s.
   Future<void> clearFor(String roomId, String account) async {
+    _pacer.drop(_recentKey(roomId, account));
     _recent.remove(_recentKey(roomId, account));
     _counts.remove(_recentKey(roomId, account));
     _firstPayload.remove(_recentKey(roomId, account));

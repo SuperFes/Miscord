@@ -294,6 +294,7 @@ Future<void> _check(String account, String? label) async {
     for (final n in found.notifications) {
       await notifier?.showFor(n, (channel: null, server: null), account: account, label: label);
     }
+    await notifier?.flush();
     if (found.rings.isEmpty || notifier == null) return;
     // Taken down as soon as the caller hangs up, or we answer or decline
     // on another device, rather than ringing out. If Android freezes us
