@@ -674,24 +674,32 @@ class SystemNotifier implements Notifier {
               ],
       ),
     );
-    await _plugin.show(
-      id: id,
-      // Android and iOS say which account under the title; elsewhere, the title does.
-      title: Platform.isAndroid || Platform.isIOS
-          ? title
-          : Platform.isWindows
-          ? '{$_windowsTitle}'
-          : Platform.isLinux
-          ? desktopTitle
-          : (label == null ? title : '$title · $label'),
-      body: switch (Platform.operatingSystem) {
-        'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
-        'windows' => '{$_windowsBody}',
-        _ => body,
-      },
-      notificationDetails: details,
-      payload: payload,
-    );
+    try {
+      await _plugin.show(
+        id: id,
+        // Android and iOS say which account under the title; elsewhere, the title does.
+        title: Platform.isAndroid || Platform.isIOS
+            ? title
+            : Platform.isWindows
+            ? '{$_windowsTitle}'
+            : Platform.isLinux
+            ? desktopTitle
+            : (label == null ? title : '$title · $label'),
+        body: switch (Platform.operatingSystem) {
+          'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
+          'windows' => '{$_windowsBody}',
+          _ => body,
+        },
+        notificationDetails: details,
+        payload: payload,
+      );
+    } on DBusMethodResponseException catch (e) {
+      // The desktop may turn one away: Plasma refuses one the same as the
+      // last within a second, as two hidden messages from one person are.
+      // The first is up, so it's no error of ours.
+      debugPrint('notification refused: $e');
+      return;
+    }
     if (Platform.isAndroid) await _showSummary(account, label);
   }
 
