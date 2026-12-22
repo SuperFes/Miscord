@@ -275,7 +275,7 @@ impl Presences {
         if state.as_str() == BUSY {
             set_busy(client, &self.no_busy).await?;
         } else {
-            client.set_presence(state, None, true).await?;
+            say(client, state).await?;
         }
         // Hear our own back: online here means the server keeps presence.
         if let Some(me) = client.user_id().map(|u| u.to_owned()) {
@@ -389,24 +389,42 @@ impl Presences {
     }
 }
 
+/// Tries a presence request once. A homeserver limits how often an account
+/// may say its presence (Synapse: once every ten seconds, across all its
+/// devices), and the SDK otherwise tries a limited request again and
+/// again for as long as it's refused, holding up whoever waits on it:
+/// one turned away is said again when it's next due instead.
+fn once() -> matrix_sdk::config::RequestConfig {
+    matrix_sdk::config::RequestConfig::new().retry_limit(0)
+}
+
+/// Says `state` straight away, tried once, and in every sync request from
+/// now on.
+async fn say(client: &Client, state: PresenceState) -> matrix_sdk::Result<()> {
+    client.set_presence(state.clone(), None, false).await?;
+    let me = client.user_id().ok_or(matrix_sdk::Error::AuthenticationRequired)?.to_owned();
+    client.send(set_presence_status::v3::Request::new(me, state)).with_request_config(once()).await?;
+    Ok(())
+}
+
 /// Busy where the homeserver takes it, online where it doesn't. Syncs say
 /// online either way, which a homeserver with busy doesn't let override it.
 async fn set_busy(client: &Client, no_busy: &AtomicBool) -> matrix_sdk::Result<()> {
     client.set_presence(PresenceState::Online, None, false).await?;
     if no_busy.load(Ordering::SeqCst) {
-        return client.set_presence(PresenceState::Online, None, true).await;
+        return say(client, PresenceState::Online).await;
     }
     let Some(me) = client.user_id().map(|u| u.to_owned()) else {
         return Err(matrix_sdk::Error::AuthenticationRequired);
     };
     let request = set_presence_status::v3::Request::new(me, PresenceState::from(BUSY));
-    match client.send(request).await {
+    match client.send(request).with_request_config(once()).await {
         Ok(_) => Ok(()),
         // Refused as a bad request: this homeserver has no busy.
         Err(e) if e.as_client_api_error().is_some_and(|e| e.status_code == 400) => {
             debug!("homeserver has no busy presence ({e}); showing online");
             no_busy.store(true, Ordering::SeqCst);
-            client.set_presence(PresenceState::Online, None, true).await
+            say(client, PresenceState::Online).await
         }
         Err(e) => Err(e.into()),
     }
@@ -483,6 +501,58 @@ mod tests {
         .unwrap();
         assert_eq!(json, r#"{"status":"invisible"}"#);
         assert_eq!(serde_json::from_str::<Content>("{}").unwrap().status, Status::Online);
+    }
+
+    /// A homeserver that turns away every request as too many, counting
+    /// those saying our presence.
+    async fn refusing_homeserver() -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = asked.clone();
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = [0u8; 4096];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                if String::from_utf8_lossy(&request[..read]).starts_with("PUT /_matrix/client/v3/presence/") {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                }
+                let body = r#"{"errcode":"M_LIMIT_EXCEEDED","error":"Too many requests","retry_after_ms":100}"#;
+                let response = format!(
+                    "HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+            }
+        });
+        (url, asked)
+    }
+
+    #[tokio::test]
+    async fn presence_turned_away_is_given_up_on_at_once() {
+        use matrix_sdk::authentication::matrix::MatrixSession;
+        use matrix_sdk::ruma::api::MatrixVersion;
+        use matrix_sdk::{SessionMeta, SessionTokens};
+        let (url, asked) = refusing_homeserver().await;
+        let client = Client::builder().homeserver_url(&url).server_versions([MatrixVersion::V1_11]).build().await.unwrap();
+        client
+            .restore_session(MatrixSession {
+                meta: SessionMeta {
+                    user_id: "@me:example.org".try_into().unwrap(),
+                    device_id: "DEVICE".into(),
+                },
+                tokens: SessionTokens { access_token: "token".into(), refresh_token: None },
+            })
+            .await
+            .unwrap();
+        // Tried again for as long as it's refused, it would never end.
+        let said = tokio::time::timeout(Duration::from_secs(5), say(&client, PresenceState::Online))
+            .await
+            .expect("a refused presence doesn't hold up whoever waits on it");
+        assert!(said.is_err());
+        assert_eq!(asked.load(Ordering::SeqCst), 1, "asked once, not again and again");
     }
 
     #[test]

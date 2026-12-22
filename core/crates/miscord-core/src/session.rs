@@ -2229,10 +2229,15 @@ impl Session {
         crate::notifications::follow_server_levels(&self.client, self.notification_settings().await, &mut list, &levels)
             .await;
 
-        // Follow a status chosen on another device.
-        if let Err(e) = self.presence.apply(&self.client).await {
-            debug!("couldn't set presence: {e}");
-        }
+        // Follow a status chosen on another device: on the side, as the
+        // homeserver may hold it up (it limits how often presence is said),
+        // and the list mustn't wait for it.
+        let (presence, client) = (self.presence.clone(), self.client.clone());
+        tokio::spawn(async move {
+            if let Err(e) = presence.apply(&client).await {
+                debug!("couldn't set presence: {e}");
+            }
+        });
         list.invites = invites(&self.client).await;
         self.let_in(&all, &mut list);
         self.apply_pins(&mut list).await;
