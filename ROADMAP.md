@@ -11,62 +11,34 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.47, ready for miscord.me (agreed 2026-12-21)
+## Next release: 0.48, miscord.me ready for people (agreed 2026-12-22)
 
-What's left before 1.0 is mostly miscord.me opening, with a Discord
-server brought over working. Its pieces are built and tested against a
-fake Discord, never a real one:
+Finishing what 0.47 left, and polishing what's there in part:
 
-- [~] **A real Discord test server brought over** to miscord.me, the
-      whole guide end to end, and whatever breaks fixed (the Discord
-      bot made in the Developer Portal is the owner's one step). Done
-      (2026-12-21): channels, categories, roles, emoji, stickers and old
-      messages came over; custom emoji sent from Miscord reach Discord
-      (custom-emoji.patch); Discord's scheduled events come over. Left:
+- [ ] **Scanning a QR code to verify**, on phones, with the camera: the
+      core already captures the camera for calls, so frames are decoded
+      there
+- [ ] **GlitchTip in the box**, to collect the crash reports people
+      choose to send (0.33 sends them to any Sentry-protocol collector),
+      rather than app.glitchtip.com
+- [ ] **The website finished**: the box's front page (`box/signup`) has
+      what Miscord is, screenshots, signing up with an invite and the
+      download for the visitor's device. Left: the changelog from
+      `app/assets/notes`, an invite link opened in a browser landing on
+      it ("Get Miscord, or sign up"), and a polish pass
+- [ ] **The homeserver's limits shown as such**: upload size, message
+      length and stream quality, said as the server's, never a paywall
+- [x] **Notifications paced** (1433de0): nothing pings within three
+      seconds of the last ping from any conversation, and a
+      conversation's quiet updates go out at most every two seconds,
+      rather than once a message (Plasma turned the rush away)
+- [~] **A real Discord test server brought over** to miscord.me (from
+      0.47): channels, categories, roles, emoji, stickers, old messages,
+      custom emoji both ways and scheduled events seen working. Left:
       someone moving over with their link
-- [x] **Invite links, as Discord's**, that also sign people up: no email
-      registration until there's an email sender, so a link carries a
-      registration token of its own (at most `INVITE_SIGNUPS_PER_LINK`
-      accounts, 25, for at most a month). `box/invites`, on by default;
-      Invite people makes and reuses one (7 days, no use limit, or as
-      set), server settings list and end them, the sign-in screen reads
-      one and lands the newcomer in the server, Join a server takes one
-      from anywhere
 - [ ] **Invite links tried on miscord.me**: one made, opened in a
       browser, used by someone signing up and by someone from another
       server
-- [x] **Old messages say who people are now**: once someone claims
-      their Discord ghost, its messages say "now" and their name beside
-      Discord's mark, and its profile has "Now on Miscord", each opening
-      their own (the guide's links, fetched from the server's state and
-      kept ten minutes; one kept under another's Discord ID counts for no
-      one)
-- [x] **The box's bridges and bots cross-sign their own devices**, so
-      "send keys only to verified sessions" can be on by default, as
-      Element's is, without bridged rooms going unreadable. Element has
-      sent keys only to verified sessions since April 2026, so unsigned
-      bots already miss its messages. Done: the bridgev2 bridges with
-      `self_sign`; the key signer (`box/keysigner`) for hookshot, the
-      Discord bridge and maubot's bots, which can't (their keys made and
-      kept by it, every session signed as it appears), tested against the
-      test homeserver. Left: seen on miscord.me for the application
-      service bots, then Miscord's default turned on. Seen working on
-      miscord.me (2026-12-21). Miscord's default turned on (6fb1a12):
-      a session not verified itself can't send until it is, and the
-      message says so, as Element's does
-- [x] **Roles members pick for themselves**, in the server guide, as
-      Discord servers do with reaction roles: a pickable role's room lets
-      anyone in the server join (restricted to the server), joining opens
-      its channels at once, and a keyholder's Miscord gives the role to
-      whoever's in its room and takes it from whoever left (every two
-      minutes while open). Handing it out by hand invites them in
-- [x] **Verifying by QR code**, beside the emoji: shown when the other
-      side can scan one (Element on a phone), with emoji still to pick;
-      confirmed once they say the scan worked. Miscord doesn't scan codes
-      itself: that needs the camera, which nothing in Miscord uses yet
-- [ ] **Scanning a QR code to verify**, on phones, with the camera
-- [ ] **GlitchTip in the box**, to collect the crash reports people
-      choose to send (0.33 sends them to any Sentry-protocol collector)
 - [ ] From 0.46: winget accepting the installer now the C++ runtime
       ships with it
 - [ ] Whatever "To try on real devices" below turns up
@@ -202,7 +174,9 @@ to install. Everything not listed here comes after.
       opens nothing from the rest (off by default for now, as Element's
       "exclude insecure devices": bots and bridges without cross-signing
       would stop reading; taken as Miscord starts)
-  - [ ] Make it the default once the box's bridges and bots cross-sign
+  - [x] Made the default once the box's bridges and bots cross-sign
+        (0.47): bridgev2's `self_sign`, and the key signer (`box/keysigner`)
+        for hookshot, the Discord bridge and maubot's bots
 - [x] MSC4155's invite filtering (from section 7, 0.32): invites only
       from people or servers you allow, where the homeserver has it.
       Settings → Privacy → Who can invite you: anyone, people and servers
@@ -1132,8 +1106,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         channels with a line each, kept in `com.miscord.server` so any
         Miscord sees it; a row atop the channel list, where newcomers land,
         set up from the server menu
-  - [ ] Roles to pick in the guide (members can't give themselves roles:
-        needs a bot, or a role room anyone may join)
+  - [x] Roles to pick in the guide (0.47): a pickable role's room anyone
+        in the server may join, and a keyholder's Miscord giving the role
+        to whoever's in it and taking it from whoever left
 - [ ] **Apps in servers, Root-style**: Root ships built-in apps (Raid
       Planner, Task Tracker, a sticker wall) and lets communities write their
       own in JavaScript. Matrix widgets (MSC2762/MSC2764, what Element Call
@@ -1476,6 +1451,11 @@ gets as close as it can and says what's different.
         `com.miscord.channel`, since a channel only its server's members
         may join can't be previewed or joined from its own link; other
         clients open the server)
+  - [x] Invite links, as Discord's (0.47), that also sign people up: a
+        link carries a registration token of its own (`box/invites`, at
+        most 25 accounts for at most a month); Invite people makes and
+        reuses one, server settings list and end them, the sign-in screen
+        reads one and lands the newcomer in the server
 - [x] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log
@@ -1786,7 +1766,8 @@ Element Call's in the same rooms, encryption included.
   - [x] A request in a chat is a card, not "your client does not support
         in-chat key verification": who asked whom, Verify to pick it up
         while it's going (or anew after), or that they're verified
-  - [ ] QR codes
+  - [~] QR codes: shown beside the emoji when the other side can scan
+        (0.47); scanning one with the camera is left (0.48)
   - [x] Verifying is one request at a time with someone; Message and Add
         friend take up the DM already there; someone asking to join a server
         can't be missed; marking read reaches rooms not opened since starting (0.34)
