@@ -646,13 +646,14 @@ class _DropZoneState extends State<_DropZone> {
   );
 }
 
+// Made once: initials are worked out for every avatar built.
+final _wordGap = RegExp(r'[\s:]+');
+final _leadingMarks = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
+
 /// Up to three initials, from words that start with a letter or digit, so
 /// "Nieminen (Joseph, he/him)" gives "NJ" rather than "N(".
 String initials(String name) {
-  final words = name
-      .split(RegExp(r'[\s:]+'))
-      .map((w) => w.replaceAll(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), ''))
-      .where((w) => w.isNotEmpty);
+  final words = name.split(_wordGap).map((w) => w.replaceAll(_leadingMarks, '')).where((w) => w.isNotEmpty);
   return words.take(3).map((w) => w.characters.first).join().toUpperCase();
 }
 

@@ -8,6 +8,7 @@ import '../profiles.dart';
 import '../theme.dart';
 import 'decorations.dart';
 import '../l10n.dart';
+import '../calm_ticker.dart';
 
 /// One of the built-in pictures drawn behind a name in the member list,
 /// Miscord's free take on Discord's nameplates.
@@ -63,7 +64,7 @@ class NameplateBackdrop extends StatefulWidget {
   State<NameplateBackdrop> createState() => _NameplateBackdropState();
 }
 
-class _NameplateBackdropState extends State<NameplateBackdrop> with SingleTickerProviderStateMixin {
+class _NameplateBackdropState extends State<NameplateBackdrop> with CalmTickerProviderStateMixin {
   late final _loop = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   bool _shown = false;
 
@@ -109,17 +110,21 @@ class _NameplateBackdropState extends State<NameplateBackdrop> with SingleTicker
     return MouseRegion(
       onEnter: (_) => _start(),
       onExit: (_) => _settle(),
-      child: ClipPath(
-        clipper: ShapeBorderClipper(shape: shape, textDirection: Directionality.maybeOf(context)),
-        child: CustomPaint(
-          painter: NameplatePainter(
-            plate.id,
-            progress: _loop,
-            colors: widget.colors,
-            dark: context.colors.chat.computeLuminance() <= 0.4,
-            opacity: widget.opacity,
+      // Its own layer, with the row's text in another, so a frame of the
+      // picture repaints neither the list nor the name over it.
+      child: RepaintBoundary(
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: shape, textDirection: Directionality.maybeOf(context)),
+          child: CustomPaint(
+            painter: NameplatePainter(
+              plate.id,
+              progress: _loop,
+              colors: widget.colors,
+              dark: context.colors.chat.computeLuminance() <= 0.4,
+              opacity: widget.opacity,
+            ),
+            child: RepaintBoundary(child: widget.child),
           ),
-          child: widget.child,
         ),
       ),
     );

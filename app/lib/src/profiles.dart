@@ -45,6 +45,9 @@ class ProfileStore extends ChangeNotifier {
 
   final _cards = <String, ({UserCard? card, DateTime at})>{};
   final _queue = Queue<String>();
+
+  /// Who's in [_queue], to look up without going through it.
+  final _queued = <String>{};
   final _asking = <String>{};
   Timer? _notifySoon;
   StreamSubscription<String>? _changes;
@@ -85,6 +88,10 @@ class ProfileStore extends ChangeNotifier {
     return known?.card;
   }
 
+  /// [userId]'s card if it's been fetched, without asking for it: for
+  /// looking over a list too long to fetch everyone in.
+  UserCard? peek(String userId) => _cards[userId]?.card;
+
   /// Whether what [card] says they're playing has run out since: it's
   /// renewed every minute or so while it's on, so asked again to see.
   bool _activityRanOut(UserCard? card) {
@@ -105,7 +112,7 @@ class ProfileStore extends ChangeNotifier {
 
   void _want(String userId) {
     if (client == null) return;
-    if (_asking.contains(userId) || _queue.contains(userId)) return;
+    if (_asking.contains(userId) || !_queued.add(userId)) return;
     _queue.add(userId);
     // Lists build many rows in one frame; start after it.
     scheduleMicrotask(_pump);
@@ -114,6 +121,7 @@ class ProfileStore extends ChangeNotifier {
   void _pump() {
     while (!_disposed && _asking.length < _atOnce && _queue.isNotEmpty) {
       final userId = _queue.removeFirst();
+      _queued.remove(userId);
       _asking.add(userId);
       client!
           .userCard(userId: userId)

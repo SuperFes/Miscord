@@ -641,7 +641,17 @@ class RustVoiceBackend implements VoiceBackend {
 /// leaves it, so it asks first.
 final callInProgress = ValueNotifier(false);
 
+/// A [ChangeNotifier] anyone holding it may set off.
+class _Pulse extends ChangeNotifier {
+  void pulse() => notifyListeners();
+}
+
 class Voice extends ChangeNotifier {
+  /// Who's speaking changed, and nothing else: the speaking rings and the
+  /// call's tiles follow it, not everything that listens to the call.
+  Listenable get speakingChanged => _speaking;
+  final _speaking = _Pulse();
+
   Voice(
     this._backend, {
     required this.ownId,
@@ -663,7 +673,7 @@ class Voice extends ChangeNotifier {
       }, onError: (Object e) => debugPrint('calls: $e'));
       _speakersSub = _backend.watchSpeakers().listen((speakers) {
         _speakers = {for (final call in speakers) call.roomId: call.userIds};
-        notifyListeners();
+        _speaking.pulse();
       }, onError: (Object e) => debugPrint('speakers: $e'));
       _ringsSub = _backend.watchRings().listen((rings) {
         _rings = rings;
@@ -992,7 +1002,7 @@ class Voice extends ChangeNotifier {
       muted: _muted,
       deafened: _deafened,
       speaking: false,
-      level: -100,
+      speakingOnly: false,
       participants: const [],
       videos: const [],
       camera: false,
@@ -1044,6 +1054,12 @@ class Voice extends ChangeNotifier {
           (state) {
             // A previous call's goodbye.
             if (state.roomId != roomId) return;
+            // Someone started or stopped speaking, and that's all.
+            if (state.speakingOnly && _state?.phase == state.phase) {
+              _state = state;
+              _speaking.pulse();
+              return;
+            }
             final earlier = _state;
             final was = earlier?.phase;
             _state = state;
@@ -1219,7 +1235,7 @@ class Voice extends ChangeNotifier {
     muted: false,
     deafened: false,
     speaking: false,
-    level: -100,
+    speakingOnly: false,
     participants: const [],
     videos: const [],
     camera: false,
@@ -1821,6 +1837,7 @@ class Voice extends ChangeNotifier {
 
   @override
   void dispose() {
+    _speaking.dispose();
     AppWindow.beforeQuit.remove(_leaveOnQuit);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _ringsSub?.cancel();

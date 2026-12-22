@@ -1004,6 +1004,10 @@ impl LookCache {
     /// Follows a banner or `com.miscord.server` event that sync brought,
     /// once the server's look is known.
     pub fn handle_event(&self, room_id: &RoomId, json: &str) {
+        // Every event in every room comes here: most aren't parsed at all.
+        if !LOOK_EVENTS.iter().any(|t| json.contains(t)) {
+            return;
+        }
         let Ok(event) = serde_json::from_str::<serde_json::Value>(json) else { return };
         let Some(event_type) = event.get("type").and_then(|t| t.as_str()) else { return };
         let Some(event_type) = LOOK_EVENTS.into_iter().find(|t| *t == event_type) else { return };

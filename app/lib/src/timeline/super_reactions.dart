@@ -150,6 +150,10 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
     Widget piece(double size) => custom
         ? EmoteImage(url: widget.emoji, alt: '', size: size)
         : Text(widget.emoji, style: TextStyle(fontSize: size * 0.85, height: 1));
+    // Each piece is built once, at its full size, and only moved, turned
+    // and scaled from frame to frame: laying an emoji out again at a new
+    // size every frame was most of the burst's cost.
+    final pieces = [for (final (_, _, size, _) in _pieces) piece(22 * size)];
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -165,35 +169,54 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
                   : all;
               final out = Curves.easeOutCubic.transform(t);
               final fade = t < 0.6 ? 1.0 : 1 - (t - 0.6) / 0.4;
+              final glow = (1 - t * 2).clamp(0.0, 1.0) * 0.7;
               return Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
                   if (widget.upgrade && up < 1) ..._levelUpPieces(up),
-                  // A glow where it starts.
-                  Opacity(
-                    opacity: (1 - t * 2).clamp(0, 1) * 0.7,
-                    child: Container(
+                  // A glow where it starts, faded in its colours rather
+                  // than through a layer of its own.
+                  if (glow > 0)
+                    Container(
                       width: 40 + 80 * out,
                       height: 40 + 80 * out,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [superColors[0], superColors[1].withValues(alpha: 0)]),
-                      ),
-                    ),
-                  ),
-                  if (t > 0)
-                    for (final (angle, distance, size, spin) in _pieces)
-                      Transform.translate(
-                        offset:
-                            Offset(math.cos(angle), math.sin(angle) * 0.6) * reach * distance * out +
-                            // A little fall as they fade.
-                            Offset(0, 30 * t * t),
-                        child: Transform.rotate(
-                          angle: spin * t * math.pi,
-                          child: Opacity(opacity: fade.clamp(0, 1), child: piece(22 * size * (0.6 + 0.4 * out))),
+                        gradient: RadialGradient(
+                          colors: [
+                            superColors[0].withValues(alpha: superColors[0].a * glow),
+                            superColors[1].withValues(alpha: 0),
+                          ],
                         ),
                       ),
+                    ),
+                  if (t > 0 && fade > 0)
+                    // One layer fades them all, as they fade together.
+                    Opacity(
+                      opacity: fade.clamp(0.0, 1.0),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          for (final (i, (angle, distance, _, spin)) in _pieces.indexed)
+                            Transform(
+                              alignment: Alignment.center,
+                              transform:
+                                  Matrix4.translationValues(
+                                      math.cos(angle) * reach * distance * out,
+                                      math.sin(angle) * 0.6 * reach * distance * out +
+                                          // A little fall as they fade.
+                                          30 * t * t,
+                                      0,
+                                    )
+                                    ..rotateZ(spin * t * math.pi)
+                                    ..multiply(Matrix4.diagonal3Values(0.6 + 0.4 * out, 0.6 + 0.4 * out, 1)),
+                              child: pieces[i],
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               );
             },
@@ -207,25 +230,27 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
   /// sparks rising and fading, at [up] of the way.
   List<Widget> _levelUpPieces(double up) {
     final ring = Curves.easeOutCubic.transform(up);
+    final fade = (1 - up).clamp(0.0, 1.0);
     return [
       for (final (i, color) in [superColors[0], superColors[2]].indexed)
-        Opacity(
-          opacity: (1 - up) * 0.9,
-          child: Container(
-            width: 24 + (70 + i * 30) * ring,
-            height: 24 + (70 + i * 30) * ring,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: color, width: 3 - 2 * up),
+        Container(
+          width: 24 + (70 + i * 30) * ring,
+          height: 24 + (70 + i * 30) * ring,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: color.withValues(alpha: color.a * fade * 0.9),
+              width: 3 - 2 * up,
             ),
           ),
         ),
       for (final (dx, speed, size, color) in _sparks)
         Transform.translate(
           offset: Offset(dx * ring, -90 * speed * ring),
-          child: Opacity(
-            opacity: (1 - up).clamp(0, 1),
-            child: Icon(Icons.auto_awesome, size: size, color: color),
+          child: Icon(
+            Icons.auto_awesome,
+            size: size,
+            color: color.withValues(alpha: color.a * fade),
           ),
         ),
     ];

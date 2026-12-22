@@ -46,6 +46,33 @@ Finishing what 0.47 left, and polishing what's there in part:
 - [ ] From 0.46: winget accepting the installer now the C++ runtime
       ships with it
 - [ ] Whatever "To try on real devices" below turns up
+- [x] **Lighter on the processor** (measured with `tools/anim_bench`):
+      decorative animations (typing dots, decorations, nameplates, profile
+      effects, the recording dot) at 30 frames a second on shared frames,
+      paused while the window is out of focus or hidden, each in its own
+      layer; the typing dots painted rather than rebuilt; a super
+      reaction's pieces built once; screens on the graphics card. Around
+      the app: the server list built once for a burst of changes, not
+      twice a message; hierarchies not asked about every second while
+      they're being asked about; the call's state sent to the UI without
+      the mic level nobody read (ten times a second); the mic test's meter
+      only when it moves, building only itself; presence not asked again
+      every 20 seconds of someone it can't be had for, nor ours read back
+      each time it's said again; call leftovers looked for every 5
+      minutes, not 30 seconds; events parsed only by the handlers they're
+      for; the scrobbler idle without a scrobbler; typing kept off the
+      message list; the chat text size put on the list once, not on each
+      message; pictures decoded at the size they're shown (avatars, emoji,
+      encrypted photos and link previews had been decoded whole); the
+      member list built as it scrolls, and past 200 members not every
+      profile fetched; one clock for "minutes ago"; the server list
+      reading again only the rooms sync brought something for (each build
+      had read every room's state; all of them still at least once a
+      minute, and after anything done here); someone starting or stopping
+      speaking rebuilding the speaking rings and the call, not the channel
+      and DM lists
+  - [ ] Next: the DM and channel lists built as they scroll; Active Now
+        following sync rather than asking every minute
 
 ## To try on real devices
 

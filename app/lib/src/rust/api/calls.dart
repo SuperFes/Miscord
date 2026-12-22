@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
+// These functions are ignored because they are not marked as `pub`: `active_call`, `attenuate`, `connect`, `differs_only_in_speaking`, `ended`, `hang_up_as`, `hang_up`, `input`, `keep`, `let_go`, `marked`, `no_microphone`, `pump`, `rejoin`, `set_deafened`, `set_muted`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
@@ -247,9 +247,6 @@ class CallState {
 
   /// We're speaking, as far as the gate is concerned.
   final bool speaking;
-
-  /// Our microphone's level after processing, dBFS.
-  final double level;
   final List<CallParticipant> participants;
 
   /// Cameras and screens shared in the call.
@@ -273,6 +270,10 @@ class CallState {
   /// The stage, when the call's channel is a stage channel.
   final StageState? stage;
 
+  /// All that changed since the last state is who's speaking: only what
+  /// shows that needs building again, not every list a call is in.
+  final bool speakingOnly;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -282,7 +283,6 @@ class CallState {
     required this.muted,
     required this.deafened,
     required this.speaking,
-    required this.level,
     required this.participants,
     required this.videos,
     required this.camera,
@@ -291,6 +291,7 @@ class CallState {
     required this.reactions,
     required this.handRaised,
     this.stage,
+    required this.speakingOnly,
   });
 
   @override
@@ -303,7 +304,6 @@ class CallState {
       muted.hashCode ^
       deafened.hashCode ^
       speaking.hashCode ^
-      level.hashCode ^
       participants.hashCode ^
       videos.hashCode ^
       camera.hashCode ^
@@ -311,7 +311,8 @@ class CallState {
       hands.hashCode ^
       reactions.hashCode ^
       handRaised.hashCode ^
-      stage.hashCode;
+      stage.hashCode ^
+      speakingOnly.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -326,7 +327,6 @@ class CallState {
           muted == other.muted &&
           deafened == other.deafened &&
           speaking == other.speaking &&
-          level == other.level &&
           participants == other.participants &&
           videos == other.videos &&
           camera == other.camera &&
@@ -334,7 +334,8 @@ class CallState {
           hands == other.hands &&
           reactions == other.reactions &&
           handRaised == other.handRaised &&
-          stage == other.stage;
+          stage == other.stage &&
+          speakingOnly == other.speakingOnly;
 }
 
 /// A camera or screen someone shares in the call.

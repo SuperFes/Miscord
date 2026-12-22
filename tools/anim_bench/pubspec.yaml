@@ -1,0 +1,24 @@
+name: anim_bench
+description: "Measures what Miscord's animations cost: each shown alone in a real window, with the process's CPU, the GPU's time and Flutter's frame timings recorded."
+publish_to: 'none'
+version: 0.1.0+1
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  miscord:
+    path: ../../app
+# As the app's: its vendored plugins.
+dependency_overrides:
+  desktop_drop:
+    path: ../../app/vendor/desktop_drop
+  flutter_local_notifications_linux:
+    path: ../../app/vendor/flutter_local_notifications_linux
+dev_dependencies:
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/animated.gif

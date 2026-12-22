@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../calm_ticker.dart';
+
 /// One of the built-in effects played across a whole profile card, Miscord's
 /// free take on Discord's profile effects.
 class ProfileEffect {
@@ -58,7 +60,7 @@ class ProfileEffectLayer extends StatefulWidget {
   State<ProfileEffectLayer> createState() => _ProfileEffectLayerState();
 }
 
-class _ProfileEffectLayerState extends State<ProfileEffectLayer> with SingleTickerProviderStateMixin {
+class _ProfileEffectLayerState extends State<ProfileEffectLayer> with CalmTickerProviderStateMixin {
   late final _time = AnimationController(vsync: this, duration: ProfileEffectLayer.length);
   bool _shown = false;
 

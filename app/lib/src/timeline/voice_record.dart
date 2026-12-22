@@ -7,6 +7,7 @@ import '../rust/api/voice_messages.dart';
 import '../theme.dart';
 import 'attachments.dart' show formatDuration;
 import '../l10n.dart';
+import '../calm_ticker.dart';
 
 /// A voice message being recorded.
 abstract interface class VoiceRecording {
@@ -178,9 +179,10 @@ class _RecordingDot extends StatefulWidget {
   State<_RecordingDot> createState() => _RecordingDotState();
 }
 
-class _RecordingDotState extends State<_RecordingDot> with SingleTickerProviderStateMixin {
+class _RecordingDotState extends State<_RecordingDot> with CalmTickerProviderStateMixin {
   late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
     ..repeat(reverse: true);
+  late final _fade = Tween(begin: 1.0, end: 0.3).animate(_pulse);
 
   @override
   void dispose() {
@@ -189,12 +191,14 @@ class _RecordingDotState extends State<_RecordingDot> with SingleTickerProviderS
   }
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: Tween(begin: 1.0, end: 0.3).animate(_pulse),
-    child: Container(
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: FadeTransition(
+      opacity: _fade,
+      child: Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+      ),
     ),
   );
 }

@@ -166,7 +166,10 @@ class MediaCache {
   /// on the future alone shows its placeholder for a frame first.
   final _loaded = <String, ImageProvider>{};
 
-  Future<ImageProvider?> _get(String key, Future<Uint8List> Function() fetch) {
+  /// [decodeTo]: the picture is decoded to fit in that many pixels square,
+  /// not at whatever size the server sent (a stock thumbnail larger than
+  /// asked for, or the original where it makes none).
+  Future<ImageProvider?> _get(String key, Future<Uint8List> Function() fetch, {int? decodeTo}) {
     final hit = _images.remove(key);
     if (hit != null) {
       _images[key] = hit;
@@ -174,7 +177,9 @@ class MediaCache {
     }
     final future = fetch()
         .then<ImageProvider?>((bytes) {
-          final image = MemoryImage(bytes);
+          final ImageProvider image = decodeTo == null
+              ? MemoryImage(bytes)
+              : ResizeImage(MemoryImage(bytes), width: decodeTo, height: decodeTo, policy: ResizeImagePolicy.fit);
           if (_images.containsKey(key)) _loaded[key] = image;
           return image;
         })
@@ -203,14 +208,19 @@ class MediaCache {
   static String _thumbnailKey(String mxc, int size, bool animated) => 't:$size:${animated ? 'a:' : ''}$mxc';
 
   Future<ImageProvider?> thumbnail(String mxc, int size, {bool animated = false}) =>
-      _get(_thumbnailKey(mxc, size, animated), () => loader.thumbnail(mxc, size, animated: animated));
+      _get(_thumbnailKey(mxc, size, animated), () => loader.thumbnail(mxc, size, animated: animated), decodeTo: size);
 
   /// The thumbnail if it's already come in, else null.
   ImageProvider? loadedThumbnail(String mxc, int size, {bool animated = false}) =>
       _loaded[_thumbnailKey(mxc, size, animated)];
 
-  Future<ImageProvider?> attachment(String sourceJson, int? maxSize) =>
-      _get('a:$maxSize:$sourceJson', () => loader.attachment(sourceJson, maxSize));
+  /// [decodeTo]: decoded to fit in that many pixels square, for showing in
+  /// a message; the viewer leaves it out, for the whole picture.
+  Future<ImageProvider?> attachment(String sourceJson, int? maxSize, {int? decodeTo}) => _get(
+    'a:$maxSize:${decodeTo ?? ''}:$sourceJson',
+    () => loader.attachment(sourceJson, maxSize),
+    decodeTo: decodeTo,
+  );
 
   /// A picture from the web, whole: a GIF from the GIF search. Held in
   /// memory, as the rest are, so a GIF's frames can be counted.

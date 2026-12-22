@@ -164,6 +164,10 @@ impl RolesCache {
 
     /// Follows a `com.miscord.roles` event that sync brought.
     pub fn handle_event(&self, room_id: &RoomId, json: &str) {
+        // Every event in every room comes here: most aren't parsed at all.
+        if !json.contains(ROLES_EVENT_TYPE) {
+            return;
+        }
         let Ok(event) = serde_json::from_str::<Value>(json) else {
             return;
         };
@@ -182,6 +186,9 @@ impl RolesCache {
     /// The server's roles when `json` is a new change to the power levels
     /// of a server with role rooms, whose keyholders may have changed.
     pub fn power_levels_changed(&self, room_id: &RoomId, json: &str) -> Option<RolesConfig> {
+        if !json.contains("m.room.power_levels") {
+            return None;
+        }
         let event = serde_json::from_str::<Value>(json).ok()?;
         if event.get("type")?.as_str()? != "m.room.power_levels" || !event.get("state_key")?.as_str()?.is_empty() {
             return None;
@@ -195,6 +202,9 @@ impl RolesCache {
     /// bridge wrote (marked [`FROM_BRIDGE`]), for its keyholders to write
     /// into power levels.
     pub fn from_bridge(&self, json: &str) -> Option<RolesConfig> {
+        if !json.contains(ROLES_EVENT_TYPE) || !json.contains(FROM_BRIDGE) {
+            return None;
+        }
         let event = serde_json::from_str::<Value>(json).ok()?;
         if event.get("type")?.as_str()? != ROLES_EVENT_TYPE
             || !event.get("state_key")?.as_str()?.is_empty()

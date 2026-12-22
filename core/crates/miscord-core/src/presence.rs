@@ -52,6 +52,10 @@ pub const REFRESH_EVERY: Duration = Duration::from_secs(20);
 /// sliding sync, unlike `/sync`, doesn't count as hearing from us.
 const SAY_AGAIN_EVERY: Duration = Duration::from_secs(15);
 
+/// Someone whose presence couldn't be had (no room shared, say) is left
+/// this long before being asked again, rather than every few seconds.
+const FAILED_WAIT: Duration = Duration::from_secs(600);
+
 /// At most this many people are followed at once; a huge member list
 /// would otherwise mean hundreds of requests a minute.
 const MAX_TRACKED: usize = 150;
@@ -164,6 +168,8 @@ impl UserPresence {
 /// Presence for a session: our status, and what we've heard of others.
 pub struct Presences {
     heard: Mutex<HashMap<String, (UserPresence, Instant)>>,
+    /// Who couldn't be asked about, and when.
+    failed: Mutex<HashMap<String, Instant>>,
     tracked: Mutex<Vec<OwnedUserId>>,
     changes: broadcast::Sender<Vec<UserPresence>>,
     written: Mutex<Option<(Status, Instant)>>,
@@ -184,6 +190,7 @@ impl Default for Presences {
     fn default() -> Self {
         Self {
             heard: Mutex::default(),
+            failed: Mutex::default(),
             tracked: Mutex::default(),
             changes: broadcast::Sender::new(64),
             written: Mutex::default(),
@@ -271,6 +278,7 @@ impl Presences {
         // it. A failed one stays remembered too, and is tried again when
         // it's next due rather than after every sync: a rate-limited
         // request repeated at once only gets limited again.
+        let changed = self.applied.lock().unwrap().as_ref().is_none_or(|(sent, _)| *sent != state);
         *self.applied.lock().unwrap() = Some((state.clone(), Instant::now()));
         if state.as_str() == BUSY {
             set_busy(client, &self.no_busy).await?;
@@ -278,7 +286,8 @@ impl Presences {
             say(client, state).await?;
         }
         // Hear our own back: online here means the server keeps presence.
-        if let Some(me) = client.user_id().map(|u| u.to_owned()) {
+        // Once a change, not each time it's only said again.
+        if changed && let Some(me) = client.user_id().map(|u| u.to_owned()) {
             self.fetch(client, vec![me]).await;
         }
         Ok(())
@@ -318,11 +327,14 @@ impl Presences {
     pub async fn refresh(&self, client: &Client) {
         let stale: Vec<OwnedUserId> = {
             let heard = self.heard.lock().unwrap();
+            let mut failed = self.failed.lock().unwrap();
+            failed.retain(|_, at| at.elapsed() < FAILED_WAIT);
             self.tracked
                 .lock()
                 .unwrap()
                 .iter()
                 .filter(|id| heard.get(id.as_str()).is_none_or(|(_, at)| at.elapsed() >= FRESH_FOR))
+                .filter(|id| !failed.contains_key(id.as_str()))
                 .cloned()
                 .collect()
         };
@@ -342,9 +354,11 @@ impl Presences {
                         r.currently_active,
                         r.status_msg,
                     )),
-                    // Not sharing a room with them, say; leave them unknown.
+                    // Not sharing a room with them, say; leave them unknown,
+                    // and unasked for a while.
                     Err(e) => {
                         debug!(%id, "presence unavailable: {e}");
+                        self.failed.lock().unwrap().insert(id.to_string(), Instant::now());
                         None
                     }
                 }
@@ -362,11 +376,13 @@ impl Presences {
         let now = Instant::now();
         let changed: Vec<UserPresence> = {
             let mut heard = self.heard.lock().unwrap();
+            let mut failed = self.failed.lock().unwrap();
             presences
                 .into_iter()
                 .filter(|p| {
                     let changed = heard.get(&p.user_id).is_none_or(|(old, _)| !old.same(p));
                     heard.insert(p.user_id.clone(), (p.clone(), now));
+                    failed.remove(&p.user_id);
                     changed
                 })
                 .collect()

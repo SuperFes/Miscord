@@ -27444,15 +27444,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       muted: dco_decode_bool(arr[5]),
       deafened: dco_decode_bool(arr[6]),
       speaking: dco_decode_bool(arr[7]),
-      level: dco_decode_f_32(arr[8]),
-      participants: dco_decode_list_call_participant(arr[9]),
-      videos: dco_decode_list_call_video(arr[10]),
-      camera: dco_decode_bool(arr[11]),
-      screen: dco_decode_bool(arr[12]),
-      hands: dco_decode_list_raised_hand(arr[13]),
-      reactions: dco_decode_list_call_reaction(arr[14]),
-      handRaised: dco_decode_bool(arr[15]),
-      stage: dco_decode_opt_box_autoadd_stage_state(arr[16]),
+      participants: dco_decode_list_call_participant(arr[8]),
+      videos: dco_decode_list_call_video(arr[9]),
+      camera: dco_decode_bool(arr[10]),
+      screen: dco_decode_bool(arr[11]),
+      hands: dco_decode_list_raised_hand(arr[12]),
+      reactions: dco_decode_list_call_reaction(arr[13]),
+      handRaised: dco_decode_bool(arr[14]),
+      stage: dco_decode_opt_box_autoadd_stage_state(arr[15]),
+      speakingOnly: dco_decode_bool(arr[16]),
     );
   }
 
@@ -34530,7 +34530,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_muted = sse_decode_bool(deserializer);
     var var_deafened = sse_decode_bool(deserializer);
     var var_speaking = sse_decode_bool(deserializer);
-    var var_level = sse_decode_f_32(deserializer);
     var var_participants = sse_decode_list_call_participant(deserializer);
     var var_videos = sse_decode_list_call_video(deserializer);
     var var_camera = sse_decode_bool(deserializer);
@@ -34539,6 +34538,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_reactions = sse_decode_list_call_reaction(deserializer);
     var var_handRaised = sse_decode_bool(deserializer);
     var var_stage = sse_decode_opt_box_autoadd_stage_state(deserializer);
+    var var_speakingOnly = sse_decode_bool(deserializer);
     return CallState(
       roomId: var_roomId,
       phase: var_phase,
@@ -34548,7 +34548,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       muted: var_muted,
       deafened: var_deafened,
       speaking: var_speaking,
-      level: var_level,
       participants: var_participants,
       videos: var_videos,
       camera: var_camera,
@@ -34557,6 +34556,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       reactions: var_reactions,
       handRaised: var_handRaised,
       stage: var_stage,
+      speakingOnly: var_speakingOnly,
     );
   }
 
@@ -43590,7 +43590,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.muted, serializer);
     sse_encode_bool(self.deafened, serializer);
     sse_encode_bool(self.speaking, serializer);
-    sse_encode_f_32(self.level, serializer);
     sse_encode_list_call_participant(self.participants, serializer);
     sse_encode_list_call_video(self.videos, serializer);
     sse_encode_bool(self.camera, serializer);
@@ -43599,6 +43598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_call_reaction(self.reactions, serializer);
     sse_encode_bool(self.handRaised, serializer);
     sse_encode_opt_box_autoadd_stage_state(self.stage, serializer);
+    sse_encode_bool(self.speakingOnly, serializer);
   }
 
   @protected

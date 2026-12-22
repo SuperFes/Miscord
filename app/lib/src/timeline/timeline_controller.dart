@@ -188,8 +188,11 @@ class TimelineController extends ChangeNotifier {
   late final StreamSubscription<List<TimelineDiff>> _sub;
   late final StreamSubscription<List<String>> _typingSub;
 
-  /// Who else is typing, as user IDs.
-  List<String> typing = const [];
+  /// Who else is typing, as user IDs: on its own notifier, so someone
+  /// starting or stopping builds the typing line again, not the messages.
+  final typingNow = ValueNotifier<List<String>>(const []);
+
+  List<String> get typing => typingNow.value;
 
   /// When each user the server says is typing started.
   final Map<String, DateTime> _typingSince = {};
@@ -217,8 +220,7 @@ class TimelineController extends ChangeNotifier {
     final due = [for (final id in shown) _typingSince[id]!.add(typingShownFor).difference(now)];
     if (due.isNotEmpty) _typingExpiry = Timer(due.reduce((a, b) => a < b ? a : b), _showTyping);
     if (listEquals(shown, typing)) return;
-    typing = shown;
-    notifyListeners();
+    typingNow.value = shown;
   }
 
   bool _composing = false;
@@ -600,6 +602,7 @@ class TimelineController extends ChangeNotifier {
     _scheduledDue?.cancel();
     _sub.cancel();
     _typingSub.cancel();
+    typingNow.dispose();
     effects.dispose();
     if (_sending == 0) timeline.dispose();
     super.dispose();

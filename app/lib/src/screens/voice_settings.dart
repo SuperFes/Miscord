@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,7 +77,9 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   /// The meter, always on while the page is open; [_loopback] plays it back.
   MicListener? _mic;
   StreamSubscription<MicLevel>? _levelSub;
-  MicLevel _level = const MicLevel(dbfs: -100, speaking: false);
+  // Its own notifier: the meter moves twenty times a second, the page
+  // around it shouldn't be built again each time.
+  final _level = ValueNotifier(const MicLevel(dbfs: -100, speaking: false));
   bool _loopback = false;
 
   /// Android's microphone permission, refused.
@@ -128,7 +131,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
       final mic = widget.listen(widget.voice.prefs.settings, loopback: _loopback);
       _mic = mic;
       _levelSub = mic.levels.listen((level) {
-        if (mounted) setState(() => _level = level);
+        if (mounted) _level.value = level;
       }, onError: (Object e) => debugPrint('mic test: $e'));
     } catch (e) {
       debugPrint('mic test: $e');
@@ -140,7 +143,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
     _levelSub = null;
     _mic?.stop();
     _mic = null;
-    _level = const MicLevel(dbfs: -100, speaking: false);
+    _level.value = const MicLevel(dbfs: -100, speaking: false);
   }
 
   Future<void> _set(VoicePrefs prefs, {bool restartMic = false}) async {
@@ -156,6 +159,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   void dispose() {
     widget.voice.removeListener(_changed);
     _stopMic();
+    _level.dispose();
     super.dispose();
   }
 
@@ -240,7 +244,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                           child: Text(_loopback ? context.l.stopHearingMyself : context.l.hearMyself),
                         ),
                         const SizedBox(width: 16),
-                        Expanded(child: MicMeter(level: _level)),
+                        Expanded(child: _Meter(_level)),
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -271,7 +275,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       if (!prefs.autoSensitivity) ...[
                         Text(context.l.youreHeardWhenTheMeterPasses, style: TextStyle(color: c.textMuted, height: 1.4)),
                         const SizedBox(height: 12),
-                        MicMeter(level: _level, threshold: prefs.threshold),
+                        _Meter(_level, threshold: prefs.threshold),
                         // Lined up with the meter, so the line follows the thumb.
                         Slider(
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -770,6 +774,20 @@ class VolumeSlider extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [MicMeter] following [level].
+class _Meter extends StatelessWidget {
+  const _Meter(this.level, {this.threshold});
+
+  final ValueListenable<MicLevel> level;
+  final double? threshold;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: level,
+    builder: (context, level, _) => MicMeter(level: level, threshold: threshold),
+  );
 }
 
 /// The microphone's level as a bar, green while it would be heard, with

@@ -1992,7 +1992,7 @@ class FakeClient implements MiscordClient {
         muted: muted,
         deafened: deafened,
         speaking: false,
-        level: -60,
+        speakingOnly: false,
         participants: const [
           CallParticipant(
             userId: '@kai:example.org',

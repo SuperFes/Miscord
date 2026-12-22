@@ -159,7 +159,11 @@ class LinkPreviewCard extends StatelessWidget {
               child: switch (preview.imageSource) {
                 // Encrypted, bundled by the sender: downloaded and decrypted.
                 final source? => FutureBuilder<ImageProvider?>(
-                  future: MediaScope.maybeOf(context)?.attachment(source, null),
+                  future: MediaScope.maybeOf(context)?.attachment(
+                    source,
+                    null,
+                    decodeTo: _decodeTo(size.longestSide * MediaQuery.devicePixelRatioOf(context)),
+                  ),
                   builder: (context, snap) => snap.data == null
                       ? ColoredBox(color: c.panel)
                       : Image(image: snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
@@ -224,3 +228,6 @@ class LinkPreviewCard extends StatelessWidget {
     );
   }
 }
+
+/// Pixels to decode a picture to for [shown] of them, in steps so sizes share.
+int _decodeTo(double shown) => ((shown / 200).ceil() * 200).clamp(200, 1600);

@@ -1,5 +1,7 @@
 //! Reads the matrix-sdk room store into [`RoomSnapshot`]s for the space model.
 
+use std::collections::{HashMap, HashSet};
+
 use matrix_sdk::deserialized_responses::{MemberEvent, RawSyncOrStrippedState};
 use matrix_sdk::ruma::api::client::space::get_hierarchy;
 use matrix_sdk::ruma::events::{StateEventType, SyncStateEvent};
@@ -202,6 +204,52 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     let partner = if dm { partner(room) } else { None };
     let space_powers = if kind == RoomKind::Space && joined { space_powers(room).await } else { (false, false) };
     let look = if kind == RoomKind::Space { crate::servers::look(room).await } else { Default::default() };
+    let mut snapshot = RoomSnapshot {
+        room_id: room.room_id().to_string(),
+        // DMs and small rooms often have no explicit name; use the computed one.
+        name: match room.display_name().await {
+            Ok(name) => Some(name.to_string()),
+            Err(_) => room.name(),
+        },
+        topic: None,
+        avatar_url: match room.avatar_url() {
+            Some(url) => Some(url.to_string()),
+            None => match &partner {
+                Some(id) => partner_avatar(room, id).await,
+                None => None,
+            },
+        },
+        kind,
+        joined,
+        is_direct,
+        join_rule: JoinRule::Invite,
+        children: if kind == RoomKind::Space { children(room).await } else { Vec::new() },
+        unread: UnreadCounts::default(),
+        notify: crate::notifications::room_level(settings, room).await,
+        last_message: if dm { last_message(room).await } else { None },
+        member_count: 0,
+        dm_partner: partner.map(|id| id.to_string()),
+        pinned: false,
+        can_manage: space_powers.0,
+        can_invite: space_powers.1,
+        join_requests: if space_powers.1 && kind == RoomKind::Space { join_requests(room).await } else { 0 },
+        banner_url: look.banner_url,
+        accent_color: look.accent_color,
+        announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
+        forum: joined && kind == RoomKind::Text && !is_direct && crate::forum::stored(room).await,
+        space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
+        successor: None,
+    };
+    refresh_live(&mut snapshot, room);
+    snapshot
+}
+
+/// The parts of [snapshot] that are in memory, so cheap to read again: the
+/// unread counts above all, which change with nearly every sync. The rest
+/// read the store, and are kept from one build of the list to the next
+/// until something in the room changes ([`local_snapshots_kept`]).
+pub fn refresh_live(snapshot: &mut RoomSnapshot, room: &Room) {
+    let joined = room.state() == RoomState::Joined;
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
     // Elsewhere the server's counts win, except that Synapse's sliding sync
@@ -219,46 +267,17 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     // Read here a moment ago, before sync's caught up with it.
     let read_here = crate::read_here::is_read(room);
     let (notifications, highlights) = if read_here { (0, 0) } else { (notifications, highlights) };
-    RoomSnapshot {
-        room_id: room.room_id().to_string(),
-        // DMs and small rooms often have no explicit name; use the computed one.
-        name: match room.display_name().await {
-            Ok(name) => Some(name.to_string()),
-            Err(_) => room.name(),
-        },
-        topic: room.topic(),
-        avatar_url: match room.avatar_url() {
-            Some(url) => Some(url.to_string()),
-            None => match &partner {
-                Some(id) => partner_avatar(room, id).await,
-                None => None,
-            },
-        },
-        kind,
-        joined,
-        is_direct,
-        join_rule: join_rule(room),
-        children: if kind == RoomKind::Space { children(room).await } else { Vec::new() },
-        unread: UnreadCounts {
-            notifications,
-            highlights,
-            has_unread: !read_here && (room.num_unread_messages() > 0 || room.is_marked_unread()),
-        },
-        notify: crate::notifications::room_level(settings, room).await,
-        last_message: if dm { last_message(room).await } else { None },
-        member_count: room.joined_members_count(),
-        dm_partner: partner.map(|id| id.to_string()),
-        pinned: dm && room.is_favourite(),
-        can_manage: space_powers.0,
-        can_invite: space_powers.1,
-        join_requests: if space_powers.1 && kind == RoomKind::Space { join_requests(room).await } else { 0 },
-        banner_url: look.banner_url,
-        accent_color: look.accent_color,
-        announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
-        forum: joined && kind == RoomKind::Text && !is_direct && crate::forum::stored(room).await,
-        space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
-        successor: room.successor_room().map(|s| s.room_id.to_string()),
-    }
+    snapshot.joined = joined;
+    snapshot.topic = room.topic();
+    snapshot.join_rule = join_rule(room);
+    snapshot.unread = UnreadCounts {
+        notifications,
+        highlights,
+        has_unread: !read_here && (room.num_unread_messages() > 0 || room.is_marked_unread()),
+    };
+    snapshot.member_count = room.joined_members_count();
+    snapshot.pinned = joined && snapshot.is_direct && room.is_favourite();
+    snapshot.successor = room.successor_room().map(|s| s.room_id.to_string());
 }
 
 /// A pinned DM's place among the others: its favourite tag's order, 0 to 1,
@@ -429,11 +448,36 @@ pub async fn invites(client: &Client) -> Vec<Invite> {
 
 /// Snapshots of every room the client has state for.
 pub async fn local_snapshots(client: &Client, settings: &NotificationSettings) -> Vec<RoomSnapshot> {
+    local_snapshots_kept(client, settings, &mut HashMap::new(), None).await
+}
+
+/// [local_snapshots], taking from `kept` (and leaving there) each room's
+/// snapshot as last read, only its in-memory parts read again, except for
+/// the rooms in `changed` (all of them when it's `None`), which are read
+/// whole. Rooms gone since are dropped from `kept`.
+pub async fn local_snapshots_kept(
+    client: &Client,
+    settings: &NotificationSettings,
+    kept: &mut HashMap<String, RoomSnapshot>,
+    changed: Option<&HashSet<String>>,
+) -> Vec<RoomSnapshot> {
     let mut snapshots = Vec::new();
+    let mut now = HashMap::new();
     // Role rooms only say who has a role; nobody opens them.
     for room in client.rooms().into_iter().filter(|r| !crate::roles::is_role_room(r)) {
-        snapshots.push(snapshot(&room, settings).await);
+        let id = room.room_id().to_string();
+        let reuse = changed.is_some_and(|c| !c.contains(&id));
+        let snapshot = match kept.remove(&id).filter(|_| reuse) {
+            Some(mut kept) => {
+                refresh_live(&mut kept, &room);
+                kept
+            }
+            None => snapshot(&room, settings).await,
+        };
+        now.insert(id, snapshot.clone());
+        snapshots.push(snapshot);
     }
+    *kept = now;
     snapshots
 }
 

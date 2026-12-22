@@ -34713,7 +34713,6 @@ impl SseDecode for crate::api::calls::CallState {
         let mut var_muted = <bool>::sse_decode(deserializer);
         let mut var_deafened = <bool>::sse_decode(deserializer);
         let mut var_speaking = <bool>::sse_decode(deserializer);
-        let mut var_level = <f32>::sse_decode(deserializer);
         let mut var_participants =
             <Vec<crate::api::calls::CallParticipant>>::sse_decode(deserializer);
         let mut var_videos = <Vec<crate::api::calls::CallVideo>>::sse_decode(deserializer);
@@ -34723,6 +34722,7 @@ impl SseDecode for crate::api::calls::CallState {
         let mut var_reactions = <Vec<crate::api::calls::CallReaction>>::sse_decode(deserializer);
         let mut var_handRaised = <bool>::sse_decode(deserializer);
         let mut var_stage = <Option<crate::api::calls::StageState>>::sse_decode(deserializer);
+        let mut var_speakingOnly = <bool>::sse_decode(deserializer);
         return crate::api::calls::CallState {
             room_id: var_roomId,
             phase: var_phase,
@@ -34732,7 +34732,6 @@ impl SseDecode for crate::api::calls::CallState {
             muted: var_muted,
             deafened: var_deafened,
             speaking: var_speaking,
-            level: var_level,
             participants: var_participants,
             videos: var_videos,
             camera: var_camera,
@@ -34741,6 +34740,7 @@ impl SseDecode for crate::api::calls::CallState {
             reactions: var_reactions,
             hand_raised: var_handRaised,
             stage: var_stage,
+            speaking_only: var_speakingOnly,
         };
     }
 }
@@ -46276,7 +46276,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::CallState {
             self.muted.into_into_dart().into_dart(),
             self.deafened.into_into_dart().into_dart(),
             self.speaking.into_into_dart().into_dart(),
-            self.level.into_into_dart().into_dart(),
             self.participants.into_into_dart().into_dart(),
             self.videos.into_into_dart().into_dart(),
             self.camera.into_into_dart().into_dart(),
@@ -46285,6 +46284,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::CallState {
             self.reactions.into_into_dart().into_dart(),
             self.hand_raised.into_into_dart().into_dart(),
             self.stage.into_into_dart().into_dart(),
+            self.speaking_only.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -53763,7 +53763,6 @@ impl SseEncode for crate::api::calls::CallState {
         <bool>::sse_encode(self.muted, serializer);
         <bool>::sse_encode(self.deafened, serializer);
         <bool>::sse_encode(self.speaking, serializer);
-        <f32>::sse_encode(self.level, serializer);
         <Vec<crate::api::calls::CallParticipant>>::sse_encode(self.participants, serializer);
         <Vec<crate::api::calls::CallVideo>>::sse_encode(self.videos, serializer);
         <bool>::sse_encode(self.camera, serializer);
@@ -53772,6 +53771,7 @@ impl SseEncode for crate::api::calls::CallState {
         <Vec<crate::api::calls::CallReaction>>::sse_encode(self.reactions, serializer);
         <bool>::sse_encode(self.hand_raised, serializer);
         <Option<crate::api::calls::StageState>>::sse_encode(self.stage, serializer);
+        <bool>::sse_encode(self.speaking_only, serializer);
     }
 }
 

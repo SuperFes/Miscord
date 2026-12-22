@@ -34,7 +34,7 @@ static DM_STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
 use crate::notifications::MessageNotification;
-use crate::snapshot::{ServerList, build_list, hierarchy, invites, local_snapshots};
+use crate::snapshot::{ServerList, build_list, hierarchy, invites, local_snapshots_kept};
 use crate::search::Search;
 use crate::timeline::{RoomTimeline, TimelineKind};
 use matrix_sdk::event_cache::SearchBackfillStrategy;
@@ -338,6 +338,16 @@ pub struct Session {
     hierarchy: Arc<Mutex<HashMap<String, Hierarchy>>>,
     /// Hierarchies are being asked for, in the background.
     hierarchy_fetching: Arc<AtomicBool>,
+    /// Asks for the server list to be built again, numbered, and the last
+    /// of them a finished build covers; builds go one at a time.
+    refresh_asked: AtomicU64,
+    refresh_covered: watch::Sender<u64>,
+    refreshing: tokio::sync::Mutex<()>,
+    /// Each room's snapshot as the last build read it, and which rooms
+    /// have changed since: a build reads only those again (see
+    /// [`crate::snapshot::local_snapshots_kept`]).
+    snapshots_kept: Mutex<HashMap<String, RoomSnapshot>>,
+    snapshots_changed: Arc<Mutex<Changed>>,
     /// DMs made here, by who with, until the server lists them as DMs.
     dms_made: Arc<Mutex<HashMap<OwnedUserId, matrix_sdk::ruma::OwnedRoomId>>>,
     /// Some came: the list is built again with them.
@@ -618,6 +628,18 @@ const HIERARCHY_RETRIES: [Duration; 6] = [
     Duration::from_secs(300),
 ];
 
+/// Which rooms sync has brought something for since the server list was
+/// last built, or that all of them may have changed.
+#[derive(Default)]
+struct Changed {
+    all: bool,
+    rooms: HashSet<String>,
+    whole_at: Option<std::time::Instant>,
+}
+
+/// Every room is read again for the server list at least this often.
+const READ_ALL_ROOMS_EVERY: Duration = Duration::from_secs(60);
+
 /// Asked again this often regardless, for changes to how channels are
 /// listed in categories we haven't joined.
 const HIERARCHY_MAX_AGE: Duration = Duration::from_secs(300);
@@ -844,6 +866,11 @@ impl Session {
             servers: watch::Sender::new(ServerList::default()),
             hierarchy: Arc::new(Mutex::new(HashMap::new())),
             hierarchy_fetching: Arc::new(AtomicBool::new(false)),
+            refresh_asked: AtomicU64::new(0),
+            refresh_covered: watch::Sender::new(0),
+            refreshing: tokio::sync::Mutex::const_new(()),
+            snapshots_kept: Mutex::default(),
+            snapshots_changed: Arc::new(Mutex::new(Changed { all: true, ..Default::default() })),
             dms_made: Arc::default(),
             hierarchy_ready: Arc::new(tokio::sync::Notify::new()),
             letting_in: Default::default(),
@@ -2037,9 +2064,15 @@ impl Session {
     async fn retry_hierarchies(&self) {
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
+            // Not while they're being asked: each stays due until its own
+            // answer comes, and the whole list was built again every second
+            // for as long as the slowest took.
+            if self.hierarchy_fetching.load(Ordering::SeqCst) {
+                continue;
+            }
             let due = self.hierarchy.lock().unwrap().values().any(|h| h.stale(&h.signature));
             if due {
-                self.refresh_servers().await;
+                self.refresh_changed_servers().await;
             }
         }
     }
@@ -2129,8 +2162,93 @@ impl Session {
         }
     }
 
+    /// Builds the server list again, reading every room, and waits till
+    /// the list shown has it: for things done here, which may have changed
+    /// any room and whose callers go on to look at the list.
+    ///
+    /// Everything that changes the list asks for a build (each sync
+    /// response, room updates, joins…), often several at once, and builds
+    /// go one at a time: asks that pile up while one runs are built once
+    /// more, together, not once each.
     async fn refresh_servers(&self) {
-        let local = local_snapshots(&self.client, self.notification_settings().await).await;
+        self.snapshots_changed.lock().unwrap().all = true;
+        let ticket = self.refresh_ticket();
+        self.drive_refreshes().await;
+        let mut covered = self.refresh_covered.subscribe();
+        // Built by whoever was building when this asked; it goes on till
+        // every ask is covered.
+        let _ = covered.wait_for(|covered| *covered >= ticket).await;
+    }
+
+    /// [`Session::refresh_servers`] without waiting for a build that's
+    /// already under way elsewhere: for sync and what follows it, which
+    /// mustn't hold up on a build that may itself be waiting on sync.
+    async fn refresh_all_servers_soon(&self) {
+        self.snapshots_changed.lock().unwrap().all = true;
+        self.refresh_ticket();
+        self.drive_refreshes().await;
+    }
+
+    /// As [`Session::refresh_all_servers_soon`], reading again only the
+    /// rooms sync has brought something for since the last build.
+    async fn refresh_changed_servers(&self) {
+        self.refresh_ticket();
+        self.drive_refreshes().await;
+    }
+
+    /// Numbers an ask for a build; a build that starts after this covers it.
+    fn refresh_ticket(&self) -> u64 {
+        self.refresh_asked.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    /// Builds till every ask so far is covered, unless a build is already
+    /// running, whose builder then does it. Nobody waits for the lock: a
+    /// builder can be waiting on the store or on sync, and those asking may
+    /// be what it waits on.
+    async fn drive_refreshes(&self) {
+        loop {
+            let Ok(_one) = self.refreshing.try_lock() else { return };
+            loop {
+                let covers = self.refresh_asked.load(Ordering::SeqCst);
+                if *self.refresh_covered.borrow() >= covers {
+                    break;
+                }
+                self.build_servers().await;
+                self.refresh_covered.send_modify(|covered| *covered = (*covered).max(covers));
+            }
+            drop(_one);
+            // An ask that came as the last build finished, while its
+            // builder still held the lock, is built for here.
+            if *self.refresh_covered.borrow() >= self.refresh_asked.load(Ordering::SeqCst) {
+                return;
+            }
+        }
+    }
+
+    async fn build_servers(&self) {
+        let changed = {
+            let mut changed = self.snapshots_changed.lock().unwrap();
+            // Everything now and then regardless, in case something that
+            // matters came in a way not followed.
+            let whole = changed.all || changed.whole_at.is_none_or(|at| at.elapsed() >= READ_ALL_ROOMS_EVERY);
+            let rooms = std::mem::take(&mut changed.rooms);
+            changed.all = false;
+            if whole {
+                changed.whole_at = Some(std::time::Instant::now());
+            }
+            (!whole).then_some(rooms)
+        };
+        let mut kept = std::mem::take(&mut *self.snapshots_kept.lock().unwrap());
+        let settings = self.notification_settings().await;
+        let started = std::time::Instant::now();
+        let local = local_snapshots_kept(&self.client, settings, &mut kept, changed.as_ref()).await;
+        *self.snapshots_kept.lock().unwrap() = kept;
+        debug!(
+            rooms = local.len(),
+            read = changed.as_ref().map_or(local.len(), |c| c.len().min(local.len())),
+            took = ?started.elapsed(),
+            "rooms read for the server list"
+        );
         // Hidden rooms count towards noticing a change, or a new channel
         // nobody's told us about yet would never be looked up.
         let all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
@@ -2319,7 +2437,8 @@ impl Session {
     async fn follow_hierarchies(&self) {
         loop {
             self.hierarchy_ready.notified().await;
-            self.refresh_servers().await;
+            // What changed is the hierarchies, not the rooms we're in.
+            self.refresh_changed_servers().await;
         }
     }
 
@@ -2366,6 +2485,38 @@ impl Session {
             let presence = presence.clone();
             async move { presence.handle_sync(&event) }
         });
+        // What sync brings a room marks it changed for the server list,
+        // which reads only those rooms again; account data that isn't a
+        // room's (push rules, which rooms are DMs) may change any of them.
+        let changed = self.snapshots_changed.clone();
+        self.client.add_event_handler(move |_: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
+            changed.lock().unwrap().rooms.insert(room.room_id().to_string());
+            async {}
+        });
+        let changed = self.snapshots_changed.clone();
+        self.client.add_event_handler(move |_: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
+            changed.lock().unwrap().rooms.insert(room.room_id().to_string());
+            async {}
+        });
+        let changed = self.snapshots_changed.clone();
+        self.client.add_event_handler(
+            move |_: Raw<matrix_sdk::ruma::events::AnyStrippedStateEvent>, room: matrix_sdk::Room| {
+                changed.lock().unwrap().rooms.insert(room.room_id().to_string());
+                async {}
+            },
+        );
+        let changed = self.snapshots_changed.clone();
+        self.client.add_event_handler(
+            move |_: Raw<matrix_sdk::ruma::events::AnyRoomAccountDataEvent>, room: matrix_sdk::Room| {
+                changed.lock().unwrap().rooms.insert(room.room_id().to_string());
+                async {}
+            },
+        );
+        let changed = self.snapshots_changed.clone();
+        self.client.add_event_handler(move |_: Raw<matrix_sdk::ruma::events::AnyGlobalAccountDataEvent>| {
+            changed.lock().unwrap().all = true;
+            async {}
+        });
         // Servers' looks and roles, whichever part of a sync response they
         // come in, and changes to who their admins are.
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
@@ -2407,6 +2558,11 @@ impl Session {
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
             let answered = answered.clone();
             async move {
+                // Only messages are answered: the rest aren't parsed, nor
+                // given a task each.
+                if !event.json().get().contains("m.room.message") {
+                    return;
+                }
                 if let Ok(json) = serde_json::from_str::<serde_json::Value>(event.json().get()) {
                     tokio::spawn(crate::out_of_office::handle(room, json, answered));
                 }
@@ -2614,7 +2770,7 @@ impl Session {
                         // The first response caught up on what happened while
                         // we were away; only notify from here on.
                         self.notify.live.store(true, Ordering::SeqCst);
-                        self.refresh_servers().await;
+                        self.refresh_changed_servers().await;
                         self.start_search_sweep();
                     }
                 }
@@ -2649,7 +2805,7 @@ impl Session {
             on_state(SyncState::Connected);
         }
         self.notify.live.store(true, Ordering::SeqCst);
-        self.refresh_servers().await;
+        self.refresh_all_servers_soon().await;
         self.start_search_sweep();
 
         let sync = self.client.sync_with_result_callback(settings, |result| async move {
@@ -2658,7 +2814,7 @@ impl Session {
                     if backoff.reset() {
                         on_state(SyncState::Connected);
                     }
-                    self.refresh_servers().await;
+                    self.refresh_changed_servers().await;
                 }
                 Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e),
                 Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
@@ -2698,7 +2854,7 @@ impl Session {
     async fn read_here(&self) {
         loop {
             crate::read_here::CHANGED.notified().await;
-            self.refresh_servers().await;
+            self.refresh_all_servers_soon().await;
         }
     }
 
@@ -2706,7 +2862,7 @@ impl Session {
     async fn room_state_filled(&self) {
         loop {
             self.room_state.filled().await;
-            self.refresh_servers().await;
+            self.refresh_all_servers_soon().await;
         }
     }
 
@@ -2717,11 +2873,14 @@ impl Session {
                 // Updates without a reason are bookkeeping, some of it caused
                 // by reading rooms for the refresh itself.
                 Ok(update) if update.reasons.is_empty() => {}
-                Ok(_) => {
+                Ok(update) => {
+                    self.snapshots_changed.lock().unwrap().rooms.insert(update.room_id.to_string());
                     // Let a burst of them settle into one refresh.
                     tokio::time::sleep(Duration::from_millis(150)).await;
-                    while updates.try_recv().is_ok() {}
-                    self.refresh_servers().await;
+                    while let Ok(update) = updates.try_recv() {
+                        self.snapshots_changed.lock().unwrap().rooms.insert(update.room_id.to_string());
+                    }
+                    self.refresh_changed_servers().await;
                 }
                 Err(broadcast::error::RecvError::Lagged(_)) => {}
                 Err(broadcast::error::RecvError::Closed) => return,

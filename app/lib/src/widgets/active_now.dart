@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../presence.dart';
@@ -106,7 +107,8 @@ class _ActiveNowState extends State<ActiveNow> {
         final userId = queue.removeFirst();
         try {
           final card = await widget.card(userId);
-          if (mounted) setState(() => _cards[userId] = card);
+          // Most minutes nothing's changed: nothing's built again.
+          if (mounted && !_sameCard(_cards[userId], card)) setState(() => _cards[userId] = card);
         } catch (e) {
           debugPrint('active now, $userId: $e');
         }
@@ -266,3 +268,27 @@ class _Card extends StatelessWidget {
     );
   }
 }
+
+/// [UserCard]'s own `==` with its lists compared by what's in them, not by
+/// being the same list: a card fetched again never is.
+bool _sameCard(UserCard? a, UserCard b) =>
+    a != null &&
+    a.userId == b.userId &&
+    a.displayName == b.displayName &&
+    a.avatarUrl == b.avatarUrl &&
+    a.pronouns == b.pronouns &&
+    a.bio == b.bio &&
+    a.label == b.label &&
+    a.bannerUrl == b.bannerUrl &&
+    a.accentColor == b.accentColor &&
+    listEquals(a.themeColors, b.themeColors) &&
+    a.avatarDecoration == b.avatarDecoration &&
+    a.nameplate == b.nameplate &&
+    a.profileEffect == b.profileEffect &&
+    a.serverTag == b.serverTag &&
+    a.nameColor == b.nameColor &&
+    a.status == b.status &&
+    a.timeZone == b.timeZone &&
+    a.utcOffsetMinutes == b.utcOffsetMinutes &&
+    listEquals(a.playing, b.playing) &&
+    listEquals(a.links, b.links);

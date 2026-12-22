@@ -102,14 +102,19 @@ class _VoiceChannelMembers extends StatelessWidget {
           if (status != null || ours)
             VoiceStatusLine(status: status, onEdit: ours ? () => editVoiceStatus(context, voice, roomId) : null),
           for (final userId in people)
-            VoiceMemberRow(
-              userId: userId,
-              speaking: voice.speakingIn(roomId, userId),
-              micOff: ours && voice.micOff(userId),
-              deafened: userId == ownId && ours && voice.deafened,
-              handRaised: ours && voice.handOf(userId) != null,
-              mutedForUs: userId != ownId && voice.person(userId).muted,
-              onMenu: userId == ownId ? null : (position) => showPersonVolume(context, voice, userId, position),
+            // Its own listener: someone speaking builds their ring again,
+            // not the channel list.
+            ListenableBuilder(
+              listenable: voice.speakingChanged,
+              builder: (context, _) => VoiceMemberRow(
+                userId: userId,
+                speaking: voice.speakingIn(roomId, userId),
+                micOff: ours && voice.micOff(userId),
+                deafened: userId == ownId && ours && voice.deafened,
+                handRaised: ours && voice.handOf(userId) != null,
+                mutedForUs: userId != ownId && voice.person(userId).muted,
+                onMenu: userId == ownId ? null : (position) => showPersonVolume(context, voice, userId, position),
+              ),
             ),
         ],
       ),

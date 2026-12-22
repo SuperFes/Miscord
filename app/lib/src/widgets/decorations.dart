@@ -10,6 +10,7 @@ import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import '../calm_ticker.dart';
 
 /// One of the built-in frames drawn around an avatar, Miscord's free take
 /// on Discord's avatar decorations.
@@ -82,7 +83,7 @@ class DecoratedAvatar extends StatefulWidget {
   State<DecoratedAvatar> createState() => _DecoratedAvatarState();
 }
 
-class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProviderStateMixin {
+class _DecoratedAvatarState extends State<DecoratedAvatar> with CalmTickerProviderStateMixin {
   late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
   bool _shown = false;
 
@@ -125,14 +126,20 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
     final decoration = decorationById(widget.decoration);
     if (decoration == null) return widget.child;
     final size = widget.size;
-    final framed = CustomPaint(
-      foregroundPainter: DecorationPainter(
-        decoration.id,
-        progress: _loop,
-        colors: widget.colors,
-        shape: (s) => context.shapes.avatar(s),
+    // Its own layer, with the picture in another, so a frame of the
+    // decoration repaints neither the list nor the avatar.
+    final framed = RepaintBoundary(
+      child: CustomPaint(
+        foregroundPainter: DecorationPainter(
+          decoration.id,
+          progress: _loop,
+          colors: widget.colors,
+          shape: (s) => context.shapes.avatar(s),
+        ),
+        child: RepaintBoundary(
+          child: SizedBox.square(dimension: size, child: widget.child),
+        ),
       ),
-      child: SizedBox.square(dimension: size, child: widget.child),
     );
     final dot = widget.dot;
     return MouseRegion(

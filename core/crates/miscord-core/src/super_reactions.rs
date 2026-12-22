@@ -34,6 +34,10 @@ pub struct SuperReaction {
 /// The super reaction in a raw timeline event, if it is one and is fresh
 /// at `now_ms`.
 pub fn parse(room_id: &str, json: &str, now_ms: u64) -> Option<SuperReaction> {
+    // Every event in every room comes here: most aren't parsed at all.
+    if !json.contains(SUPER) {
+        return None;
+    }
     let event: Value = serde_json::from_str(json).ok()?;
     let sent = event["origin_server_ts"].as_u64()?;
     if now_ms.saturating_sub(sent) > FRESH_MS {

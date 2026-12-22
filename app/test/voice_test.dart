@@ -309,6 +309,7 @@ CallState _connected(
   String roomId, {
   List<CallParticipant> participants = const [],
   bool speaking = false,
+  bool speakingOnly = false,
   List<RaisedHand> hands = const [],
   List<CallReaction> reactions = const [],
   List<CallVideo> videos = const [],
@@ -320,7 +321,7 @@ CallState _connected(
   muted: false,
   deafened: false,
   speaking: speaking,
-  level: -40,
+  speakingOnly: speakingOnly,
   participants: participants,
   videos: videos,
   camera: false,
@@ -411,6 +412,37 @@ void main() {
     expect(backend.log.last, 'leave');
   });
 
+  test('someone only starting to speak tells the speaking listeners, not every listener', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.join('!a');
+    const kai = CallParticipant(userId: '@kai:x', participant: '@kai:x:D', speaking: false, muted: false);
+    backend.states['!a']!.add(_connected('!a', participants: const [kai]));
+    await pumpEventQueue();
+    var all = 0, spoke = 0;
+    voice.addListener(() => all++);
+    voice.speakingChanged.addListener(() => spoke++);
+    backend.states['!a']!.add(
+      _connected(
+        '!a',
+        speakingOnly: true,
+        participants: const [CallParticipant(userId: '@kai:x', participant: '@kai:x:D', speaking: true, muted: false)],
+      ),
+    );
+    await pumpEventQueue();
+    expect(voice.speaking('@kai:x'), isTrue);
+    expect((all, spoke), (0, 1));
+    // Anything more goes to everyone.
+    backend.states['!a']!.add(_connected('!a', participants: const [kai], hands: const []));
+    backend.states['!a']!.add(_connected('!a', participants: const []));
+    await pumpEventQueue();
+    expect(all, greaterThan(0));
+    expect(voice.speaking('@kai:x'), isFalse);
+    await voice.leave();
+    voice.dispose();
+  });
+
   test('behind a proxy, calls wait for a yes: they\'d go around it', () async {
     addTearDown(() => proxyInUse = const ProxySettings());
     final backend = _FakeBackend();
@@ -479,7 +511,7 @@ void main() {
         muted: false,
         deafened: false,
         speaking: false,
-        level: -100,
+        speakingOnly: false,
         participants: [],
         videos: [],
         camera: false,
@@ -889,7 +921,7 @@ void main() {
         muted: false,
         deafened: false,
         speaking: false,
-        level: -100,
+        speakingOnly: false,
         participants: [],
         videos: [],
         camera: false,
@@ -1355,7 +1387,7 @@ void main() {
           muted: false,
           deafened: false,
           speaking: false,
-          level: -100,
+          speakingOnly: false,
           participants: [],
           videos: [],
           camera: false,
@@ -1408,7 +1440,7 @@ extension on CallState {
     muted: muted,
     deafened: deafened,
     speaking: speaking,
-    level: level,
+    speakingOnly: false,
     participants: participants,
     videos: videos,
     camera: camera,

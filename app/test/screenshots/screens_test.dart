@@ -3462,7 +3462,7 @@ class _InCall extends _NoVoice {
       muted: false,
       deafened: false,
       speaking: false,
-      level: -60,
+      speakingOnly: false,
       participants: const [
         CallParticipant(
           userId: '@ann:example.org',

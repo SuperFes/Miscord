@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../screen_security.dart';
 import '../disappearing.dart';
 import '../sensitive.dart';
-import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
+import '../appearance.dart' show AppearanceSettings, ChatFont, MessageDensity, chatLook, chatTextSizes;
 import '../blocking.dart';
 import '../message_header.dart';
 import '../profiles.dart';
@@ -1387,16 +1387,47 @@ class _MessageTileState extends State<MessageTile> {
         child: tile,
       );
     }
-    if (look.chatTextSize == chatTextSizes.standard) return tile;
-    // Text in the message, its name and times, scaled together, over the
-    // system's own text scale.
-    final scale = look.chatTextSize / chatTextSizes.standard;
-    final system = MediaQuery.textScalerOf(context);
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: _Scaled(system, scale)),
-      child: tile,
-    );
+    // Scaled over the whole list already, where it's in one.
+    if (look.chatTextSize == chatTextSizes.standard || context.getInheritedWidgetOfExactType<_ChatScaled>() != null) {
+      return tile;
+    }
+    return _scaledText(context, look, tile);
   }
+}
+
+/// Text in the message, its name and times, scaled together to the chat
+/// text size, over the system's own text scale.
+Widget _scaledText(BuildContext context, AppearanceSettings look, Widget child) {
+  final scale = look.chatTextSize / chatTextSizes.standard;
+  final system = MediaQuery.textScalerOf(context);
+  return MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: _Scaled(system, scale)),
+    child: child,
+  );
+}
+
+/// The chat text size put on a whole list of messages at once, rather than
+/// on each: a tile that copies the screen's MediaQuery is built again
+/// whenever any of it changes, as each frame of a phone's keyboard opening.
+class ChatTextScale extends StatelessWidget {
+  const ChatTextScale({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = chatLook(context);
+    final marked = _ChatScaled(child: child);
+    if (look.chatTextSize == chatTextSizes.standard) return marked;
+    return _scaledText(context, look, marked);
+  }
+}
+
+class _ChatScaled extends InheritedWidget {
+  const _ChatScaled({required super.child});
+
+  @override
+  bool updateShouldNotify(_ChatScaled old) => false;
 }
 
 /// [base] then a linear [factor].
@@ -2319,11 +2350,18 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
     final media = MediaScope.maybeOf(context);
     if (media == null || _image != null) return;
     final original = widget.whole ? null : 800;
+    // Decoded to the most the box shows, in steps so sizes share: an
+    // encrypted photo (no server thumbnail) was decoded whole, thousands of
+    // pixels across, for a box a few hundred wide.
+    final shown = widget.max.longestSide * MediaQuery.devicePixelRatioOf(context);
+    final decodeTo = widget.whole ? null : ((shown / 200).ceil() * 200).clamp(200, 1600);
     _image = switch (widget.thumbnailJson) {
       // A failure comes back as null: then the picture itself.
       final thumbnail? when !widget.whole =>
-        media.attachment(thumbnail, null).then((t) => t ?? media.attachment(widget.sourceJson, original)),
-      _ => media.attachment(widget.sourceJson, original),
+        media
+            .attachment(thumbnail, null, decodeTo: decodeTo)
+            .then((t) => t ?? media.attachment(widget.sourceJson, original, decodeTo: decodeTo)),
+      _ => media.attachment(widget.sourceJson, original, decodeTo: decodeTo),
     };
   }
 
@@ -2738,8 +2776,32 @@ class MessageStamp extends StatefulWidget {
   State<MessageStamp> createState() => _MessageStampState();
 }
 
+/// One clock for every stamp written as how long ago, ticking while any
+/// is shown: they move on together, in one frame a minute, rather than each
+/// on its own timer.
+class _Minutes extends ChangeNotifier {
+  Timer? _timer;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _timer ??= Timer.periodic(const Duration(minutes: 1), (_) => notifyListeners());
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+}
+
+final _minutes = _Minutes();
+
 class _MessageStampState extends State<MessageStamp> {
-  Timer? _tick;
+  bool _following = false;
 
   @override
   void initState() {
@@ -2754,15 +2816,17 @@ class _MessageStampState extends State<MessageStamp> {
   }
 
   void _follow() {
-    _tick?.cancel();
-    _tick = widget.style == StampStyle.relative
-        ? Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}))
-        : null;
+    final follow = widget.style == StampStyle.relative;
+    if (follow == _following) return;
+    _following = follow;
+    follow ? _minutes.addListener(_moved) : _minutes.removeListener(_moved);
   }
+
+  void _moved() => setState(() {});
 
   @override
   void dispose() {
-    _tick?.cancel();
+    if (_following) _minutes.removeListener(_moved);
     super.dispose();
   }
 

@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import 'timeline_controller.dart';
 import '../l10n.dart';
+import '../calm_ticker.dart';
 
 /// Height of the strip under the message box. Kept when nobody is typing so
 /// the box doesn't jump.
@@ -27,10 +28,10 @@ class TypingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: typingStripHeight,
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final names = [for (final id in controller.typing) displayName(id, memberOf?.call(id)?.name)];
+      child: ValueListenableBuilder(
+        valueListenable: controller.typingNow,
+        builder: (context, typing, _) {
+          final names = [for (final id in typing) displayName(id, memberOf?.call(id)?.name)];
           if (names.isEmpty) return const SizedBox.shrink();
           final line = Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 16, 0),
@@ -100,7 +101,7 @@ class TypingDots extends StatefulWidget {
   State<TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
+class _TypingDotsState extends State<TypingDots> with CalmTickerProviderStateMixin {
   late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
 
   @override
@@ -109,36 +110,34 @@ class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  // Painted, not rebuilt: a frame of the dots lays nothing out, and
+  // repaints only their own layer.
   @override
-  Widget build(BuildContext context) {
-    final color = context.colors.text;
-    return AnimatedBuilder(
-      animation: _anim,
-      builder: (context, _) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [for (var i = 0; i < 3; i++) _dot(color, (_anim.value - i * 0.15) % 1.0)],
-      ),
-    );
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: const Size(27, 6), painter: _DotsPainter(_anim, context.colors.text)),
+  );
+}
+
+/// Three dots at points of their cycle, each 6 across with 1.5 either side:
+/// a dot swells and brightens in the first half of its turn and rests in
+/// the second.
+class _DotsPainter extends CustomPainter {
+  _DotsPainter(this.time, this.color) : super(repaint: time);
+
+  final Animation<double> time;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (var i = 0; i < 3; i++) {
+      final phase = (time.value - i * 0.15) % 1.0;
+      final lift = (phase < 0.5 ? math.sin(phase * 2 * math.pi) : 0.0).clamp(0.0, 1.0);
+      paint.color = color.withValues(alpha: 0.35 + 0.65 * lift);
+      canvas.drawCircle(Offset(4.5 + i * 9, size.height / 2), 3 * (0.8 + 0.25 * lift), paint);
+    }
   }
 
-  /// A dot at [phase] (0–1) of its cycle: it swells and brightens in the
-  /// first half and rests in the second.
-  Widget _dot(Color color, double phase) {
-    final t = phase < 0.5 ? math.sin(phase * 2 * math.pi) : 0.0;
-    final lift = t.clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1.5),
-      child: Transform.scale(
-        scale: 0.8 + 0.25 * lift,
-        child: Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.35 + 0.65 * lift),
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(_DotsPainter old) => old.color != color || old.time != time;
 }

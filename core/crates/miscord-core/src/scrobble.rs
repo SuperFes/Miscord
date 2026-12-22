@@ -814,7 +814,10 @@ impl Scrobbling {
                 let heard = self.heard(lb.as_ref(), lf.as_ref()).await;
                 hub.set_heard(hearing.seen(heard, crate::activity_players::now_ms()));
             }
-            tokio::time::sleep(EVERY).await;
+            // Nothing to scrobble to: nothing to do until the settings are
+            // next read, which is when one being set up would be noticed.
+            let idle = lb.is_none() && lf.is_none();
+            tokio::time::sleep(if idle { Duration::from_secs(30) } else { EVERY }).await;
         }
     }
 

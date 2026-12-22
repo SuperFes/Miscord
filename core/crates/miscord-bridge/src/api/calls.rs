@@ -278,8 +278,6 @@ pub struct CallState {
     pub deafened: bool,
     /// We're speaking, as far as the gate is concerned.
     pub speaking: bool,
-    /// Our microphone's level after processing, dBFS.
-    pub level: f32,
     pub participants: Vec<CallParticipant>,
     /// Cameras and screens shared in the call.
     pub videos: Vec<CallVideo>,
@@ -295,6 +293,25 @@ pub struct CallState {
     pub hand_raised: bool,
     /// The stage, when the call's channel is a stage channel.
     pub stage: Option<StageState>,
+    /// All that changed since the last state is who's speaking: only what
+    /// shows that needs building again, not every list a call is in.
+    pub speaking_only: bool,
+}
+
+impl CallState {
+    /// Whether `other` differs from this only in who's speaking.
+    fn differs_only_in_speaking(&self, other: &CallState) -> bool {
+        let quiet = |s: &CallState| {
+            let mut s = s.clone();
+            s.speaking = false;
+            s.speaking_only = false;
+            for p in &mut s.participants {
+                p.speaking = false;
+            }
+            s
+        };
+        quiet(self) == quiet(other)
+    }
 }
 
 /// What the microphone sounds like, for a meter.
@@ -401,7 +418,6 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         muted: false,
         deafened: false,
         speaking: false,
-        level: -100.0,
         participants: Vec::new(),
         videos: Vec::new(),
         camera: false,
@@ -410,6 +426,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         reactions: Vec::new(),
         hand_raised: false,
         stage: None,
+        speaking_only: false,
     });
 }
 
@@ -596,8 +613,6 @@ fn state_of(active: &Active) -> CallState {
         muted: active.muted,
         deafened: active.deafened,
         speaking: !muted && level.speaking,
-        // Whole decibels: the meter doesn't need more, and the UI hears less.
-        level: level.dbfs.round(),
         participants,
         videos: active
             .call
@@ -640,6 +655,7 @@ fn state_of(active: &Active) -> CallState {
             speakers: s.speakers,
             moderator: s.moderator,
         }),
+        speaking_only: false,
     }
 }
 
@@ -702,7 +718,8 @@ fn pump() -> tokio::task::JoinHandle<()> {
                     }
                     break;
                 }
-                if sink.add(state.clone()).is_err() {
+                let speaking_only = last.as_ref().is_some_and(|l| l.differs_only_in_speaking(&state));
+                if sink.add(CallState { speaking_only, ..state.clone() }).is_err() {
                     break;
                 }
                 last = Some(state);
@@ -802,7 +819,6 @@ async fn rejoin(lost: Active) {
         muted,
         deafened,
         speaking: false,
-        level: -100.0,
         participants: Vec::new(),
         videos: Vec::new(),
         camera: false,
@@ -811,6 +827,7 @@ async fn rejoin(lost: Active) {
         reactions: Vec::new(),
         hand_raised: false,
         stage: None,
+        speaking_only: false,
     });
     let_go(lost).await;
     let started = tokio::time::Instant::now();
@@ -1212,7 +1229,6 @@ impl MiscordClient {
                 muted,
                 deafened,
                 speaking: false,
-                level: -100.0,
                 participants: Vec::new(),
                 videos: Vec::new(),
                 camera: false,
@@ -1221,6 +1237,7 @@ impl MiscordClient {
                 reactions: Vec::new(),
                 hand_raised: false,
                 stage: None,
+                speaking_only: false,
             });
             let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
             let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video).await {
@@ -1595,12 +1612,20 @@ impl MicTest {
             let mut level = test.level.clone();
             RUNTIME.spawn(async move {
                 let mut tick = tokio::time::interval(Duration::from_millis(50));
+                let mut sent: Option<(f32, bool)> = None;
                 loop {
                     tick.tick().await;
                     if level.has_changed().is_err() {
                         break;
                     }
-                    let now: MicLevel = (*level.borrow_and_update()).into();
+                    let mut now: MicLevel = (*level.borrow_and_update()).into();
+                    // Whole decibels, and only when they've moved: the meter
+                    // shows no more, and the settings don't hear of silence.
+                    now.dbfs = now.dbfs.round();
+                    if sent == Some((now.dbfs, now.speaking)) {
+                        continue;
+                    }
+                    sent = Some((now.dbfs, now.speaking));
                     if sink.add(now).is_err() {
                         break;
                     }

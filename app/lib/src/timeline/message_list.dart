@@ -956,7 +956,7 @@ class _MessageListState extends State<MessageList> {
             },
             child: Stack(
               children: [
-                list,
+                ChatTextScale(child: list),
                 Positioned(
                   left: 16,
                   right: 16,

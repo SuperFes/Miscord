@@ -666,6 +666,9 @@ async fn open_voice_to_everyone(room: &Room) -> Result<()> {
 /// without anyone saying so.
 const CALLS_SWEEP: Duration = Duration::from_secs(30);
 
+/// Leftover memberships are looked for every this many sweeps (5 minutes).
+const LEFTOVERS_EVERY: u64 = 10;
+
 /// The people in `room`'s call, each once, from memberships that haven't
 /// expired.
 pub fn participants(room: &Room) -> Vec<String> {
@@ -813,13 +816,20 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>, rings: Ar
     }
     let _remove = Remove(client.clone(), Some(handler));
     let _remove_rings = Remove(client.clone(), Some(ring_handler));
+    let mut sweep = 0u64;
     loop {
         let joined = client.joined_rooms();
         let ids: HashSet<String> = joined.iter().map(|r| r.room_id().to_string()).collect();
         for room in &joined {
             refresh(&calls, &rings, room);
         }
-        clear_leftovers(&client, &joined).await;
+        // Leftovers come of a crash or a device signed out, so they're
+        // looked for at the start and now and then, not every sweep: it
+        // reads every room's call memberships from the store.
+        if sweep.is_multiple_of(LEFTOVERS_EVERY) {
+            clear_leftovers(&client, &joined).await;
+        }
+        sweep += 1;
         // Rooms we left.
         calls.send_if_modified(|calls| {
             let before = calls.len();

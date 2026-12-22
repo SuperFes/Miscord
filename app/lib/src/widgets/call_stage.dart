@@ -157,8 +157,13 @@ class _CallStageState extends State<CallStage> {
     ];
   }
 
+  // Who's speaking lights tiles and picks the one shown large, so the
+  // stage follows it too, beside the rest of the call.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.voice.speakingChanged, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final voice = widget.voice;
     if (voice.roomId != widget.roomId) return const SizedBox.shrink();
     _watchDrawing();

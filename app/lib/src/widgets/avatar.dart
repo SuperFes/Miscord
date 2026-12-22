@@ -26,9 +26,11 @@ Color userColor(String userId) {
   return _userPalette[hash % _userPalette.length];
 }
 
+final _hexColor = RegExp(r'^#[0-9a-fA-F]{6}$');
+
 /// Parses a role's `#rrggbb` colour.
 Color? parseHexColor(String? hex) {
-  if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
+  if (hex == null || !_hexColor.hasMatch(hex)) return null;
   return Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
 }
 

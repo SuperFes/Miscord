@@ -300,6 +300,9 @@ class MemberList extends StatefulWidget {
   /// Members it takes before the list gets a search.
   static const searchFrom = 15;
 
+  /// Members up to which everyone's profile is fetched, to find who's live.
+  static const fetchAllUpTo = 200;
+
   @override
   State<MemberList> createState() => _MemberListState();
 }
@@ -326,10 +329,13 @@ class _MemberListState extends State<MemberList> {
       final groups? when presence != null => splitByPresence(groups, presence),
       final groups => groups,
     };
+    // Everyone's profile is asked for to find who's live, up to a size;
+    // past it, those fetched already (rows ask for their own as they show).
+    final everyone = split?.fold(0, (n, g) => n + g.members.length) ?? 0;
     final all = switch (split) {
       final groups? when profiles != null => liveFirst(
         groups,
-        (id) => isLive(profiles.of(id), now: now),
+        (id) => isLive(everyone <= MemberList.fetchAllUpTo ? profiles.of(id) : profiles.peek(id), now: now),
         context.l.membersLive,
       ),
       final groups => groups,
@@ -343,6 +349,11 @@ class _MemberListState extends State<MemberList> {
               if (g.members.where((m) => matchesMember(m, query)).toList() case final found when found.isNotEmpty)
                 MemberGroup(name: g.name, color: g.color, members: found),
           ];
+    final items = <_Item>[
+      if (searchable) const _Search(),
+      if (query.isNotEmpty && groups != null && groups.isEmpty) const _Nobody(),
+      for (final g in groups ?? const <MemberGroup>[]) ...[_Heading(g), for (final m in g.members) _Row(m)],
+    ];
     return Container(
       width: fill ? null : 248,
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
@@ -355,74 +366,92 @@ class _MemberListState extends State<MemberList> {
       ),
       child: groups == null
           ? const Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-          : ListView(
+          // Built as it scrolls into view: a server's list can run to
+          // thousands, and every row was made on every presence change.
+          : ListView.builder(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-              children: [
-                if (searchable)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (q) => setState(() => _query = q),
-                      style: TextStyle(color: c.text, fontSize: 14),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: context.l.searchMembers,
-                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.textMuted),
-                        prefixIconConstraints: const BoxConstraints(minWidth: 34),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: context.l.clear,
-                                visualDensity: VisualDensity.compact,
-                                icon: Icon(Icons.close_rounded, size: 16, color: c.textMuted),
-                                onPressed: () => setState(() {
-                                  _search.clear();
-                                  _query = '';
-                                }),
-                              ),
-                      ),
+              itemCount: items.length,
+              itemBuilder: (context, i) => switch (items[i]) {
+                _Search() => Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (q) => setState(() => _query = q),
+                    style: TextStyle(color: c.text, fontSize: 14),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: context.l.searchMembers,
+                      prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.textMuted),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 34),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: context.l.clear,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(Icons.close_rounded, size: 16, color: c.textMuted),
+                              onPressed: () => setState(() {
+                                _search.clear();
+                                _query = '';
+                              }),
+                            ),
                     ),
                   ),
-                if (query.isNotEmpty && groups.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
-                    child: Text(
-                      context.l.nobodyHereGoesBy(_query.trim()),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.textFaint, fontSize: 13),
-                    ),
+                ),
+                _Nobody() => Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
+                  child: Text(
+                    context.l.nobodyHereGoesBy(_query.trim()),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.textFaint, fontSize: 13),
                   ),
-                for (final g in groups) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                    child: Text(
-                      '${g.name.toUpperCase()} — ${g.members.length}',
-                      style: TextStyle(
-                        color: c.textFaint,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
+                ),
+                _Heading(group: final g) => Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                  child: Text(
+                    '${g.name.toUpperCase()} — ${g.members.length}',
+                    style: TextStyle(color: c.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5),
                   ),
-                  for (final m in g.members)
-                    _MemberRow(
-                      member: m,
-                      offline: presence?.of(m.userId)?.activity == Activity.offline,
-                      onMessage: m.userId == me || onMessage == null ? null : () => onMessage(m),
-                      onShowProfile: onShowProfile == null ? null : (at) => onShowProfile(m, at),
-                      roles: managing ? roles : null,
-                      onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
-                      onKick: m.canKick && onRemove != null ? () => onRemove(m, ban: false) : null,
-                      onBan: m.canBan && onRemove != null ? () => onRemove(m, ban: true) : null,
-                      onTimeout: m.canTimeout && onTimeout != null ? () => onTimeout(m) : null,
-                    ),
-                ],
-              ],
+                ),
+                _Row(member: final m) => _MemberRow(
+                  member: m,
+                  offline: presence?.of(m.userId)?.activity == Activity.offline,
+                  onMessage: m.userId == me || onMessage == null ? null : () => onMessage(m),
+                  onShowProfile: onShowProfile == null ? null : (at) => onShowProfile(m, at),
+                  roles: managing ? roles : null,
+                  onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
+                  onKick: m.canKick && onRemove != null ? () => onRemove(m, ban: false) : null,
+                  onBan: m.canBan && onRemove != null ? () => onRemove(m, ban: true) : null,
+                  onTimeout: m.canTimeout && onTimeout != null ? () => onTimeout(m) : null,
+                ),
+              },
             ),
     );
   }
+}
+
+/// What a line of the member list is.
+sealed class _Item {
+  const _Item();
+}
+
+class _Search extends _Item {
+  const _Search();
+}
+
+class _Nobody extends _Item {
+  const _Nobody();
+}
+
+class _Heading extends _Item {
+  const _Heading(this.group);
+
+  final MemberGroup group;
+}
+
+class _Row extends _Item {
+  const _Row(this.member);
+
+  final Member member;
 }
 
 /// Whether [m] goes by [query] (lower case): in their name or Matrix ID,
