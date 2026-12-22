@@ -1771,6 +1771,12 @@ class FakeClient implements MiscordClient {
 
   /// New accounts asking back into our DMs.
   List<Handoff> handoffs = const [];
+
+  /// What all our devices say we're playing.
+  List<PlayingNow> playing = const [];
+
+  @override
+  Stream<List<PlayingNow>> watchPlaying() => Stream.value(playing);
   final answeredHandoffs = <(String, String, bool)>[];
 
   @override

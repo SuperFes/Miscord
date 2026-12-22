@@ -19269,6 +19269,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You can\'t pick that role.'**
   String get coreCantPickThatRole;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Under your name'**
+  String get underYourName;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'The line under your name at the foot of the channel list. Only you see it there.'**
+  String get underYourNameExplained;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s playing'**
+  String get underNamePlaying;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'What you\'re playing, or your custom status while nothing is.'**
+  String get underNamePlayingExplained;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Status first'**
+  String get underNameStatus;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Your custom status, or what you\'re playing while you haven\'t set one.'**
+  String get underNameStatusExplained;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Status only'**
+  String get underNameStatusOnly;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Your custom status, never what you\'re playing.'**
+  String get underNameStatusOnlyExplained;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get underNameGames;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get underNameMusic;
+
+  /// In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get underNameStreaming;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

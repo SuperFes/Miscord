@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../appearance_sync.dart' show AccountSettings;
 import '../errors.dart';
 import '../rust/api/client.dart';
+import '../rust/api/types.dart' show PlayingNow;
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog, WorkingButton;
 import '../l10n.dart';
@@ -43,6 +44,28 @@ String programKey(String program) {
   return (file.endsWith('.exe') ? file.substring(0, file.length - 4) : file).trim();
 }
 
+/// What the line under our name in the panel shows first.
+enum UnderName {
+  /// What we're playing, else our custom status.
+  playing,
+
+  /// Our custom status, else what we're playing.
+  status,
+
+  /// Our custom status only, never what we're playing.
+  statusOnly,
+}
+
+/// The kinds of playing the line under our name can show.
+enum PlayingKind { game, music, live }
+
+/// Which kind [p] is.
+PlayingKind playingKind(PlayingNow p) => p.live
+    ? PlayingKind.live
+    : p.game
+    ? PlayingKind.game
+    : PlayingKind.music;
+
 @immutable
 class ActivityChoices {
   const ActivityChoices({
@@ -60,6 +83,8 @@ class ActivityChoices {
     this.newServers = false,
     this.live = false,
     this.liveLink,
+    this.underName = UnderName.playing,
+    this.underNameHides = const {},
   });
 
   final bool enabled;
@@ -97,6 +122,12 @@ class ActivityChoices {
 
   /// Where the stream's watched, shown with it.
   final String? liveLink;
+
+  /// What the line under our name in the panel shows first.
+  final UnderName underName;
+
+  /// Kinds of playing never shown under our name, though shared.
+  final Set<PlayingKind> underNameHides;
 
   /// Whether it's shown in the server [spaceId].
   bool shownIn(String spaceId) => !byServer || (servers[spaceId] ?? newServers);
@@ -147,6 +178,15 @@ class ActivityChoices {
             if (g is Map && g['program'] is String && g['name'] is String)
               OwnGame(program: (g['program'] as String).trim(), name: (g['name'] as String).trim()),
         ],
+        underName: switch (d['under_name']) {
+          'status' => UnderName.status,
+          'status_only' => UnderName.statusOnly,
+          _ => UnderName.playing,
+        },
+        underNameHides: {
+          for (final k in d['under_name_hides'] is List ? d['under_name_hides'] as List : const [])
+            ?PlayingKind.values.where((v) => v.name == k).firstOrNull,
+        },
       );
     } on FormatException {
       return const ActivityChoices();
@@ -168,6 +208,15 @@ class ActivityChoices {
     'new_servers': newServers,
     'live': live,
     'live_link': ?liveLink,
+    'under_name': switch (underName) {
+      UnderName.playing => 'playing',
+      UnderName.status => 'status',
+      UnderName.statusOnly => 'status_only',
+    },
+    'under_name_hides': [
+      for (final k in PlayingKind.values)
+        if (underNameHides.contains(k)) k.name,
+    ],
   });
 
   ActivityChoices copyWith({
@@ -185,6 +234,8 @@ class ActivityChoices {
     bool? newServers,
     bool? live,
     String? Function()? liveLink,
+    UnderName? underName,
+    Set<PlayingKind>? underNameHides,
   }) => ActivityChoices(
     enabled: enabled ?? this.enabled,
     music: music ?? this.music,
@@ -200,7 +251,17 @@ class ActivityChoices {
     newServers: newServers ?? this.newServers,
     live: live ?? this.live,
     liveLink: liveLink == null ? this.liveLink : liveLink(),
+    underName: underName ?? this.underName,
+    underNameHides: underNameHides ?? this.underNameHides,
   );
+
+  /// What of [playing] (streaming first, then the game, then music) the
+  /// line under our name shows, given whether we've a custom status;
+  /// null for the status, or how we're set when there's none.
+  PlayingNow? underNameOf(List<PlayingNow> playing, {required bool hasStatus}) {
+    if (underName == UnderName.statusOnly || (underName == UnderName.status && hasStatus)) return null;
+    return playing.where((p) => !underNameHides.contains(playingKind(p))).firstOrNull;
+  }
 
   @override
   bool operator ==(Object other) => other is ActivityChoices && other.toJson() == toJson();
@@ -483,6 +544,53 @@ class _ActivitySettingsState extends State<ActivitySettings> {
           _choices.messages,
           (v) => _choices.copyWith(messages: v),
         ),
+        const SizedBox(height: 16),
+        title(context.l.underYourName),
+        const SizedBox(height: 4),
+        detail(context.l.underYourNameExplained),
+        const SizedBox(height: 8),
+        SegmentedButton<UnderName>(
+          segments: [
+            ButtonSegment(value: UnderName.playing, label: Text(context.l.underNamePlaying)),
+            ButtonSegment(value: UnderName.status, label: Text(context.l.underNameStatus)),
+            ButtonSegment(value: UnderName.statusOnly, label: Text(context.l.underNameStatusOnly)),
+          ],
+          selected: {_choices.underName},
+          onSelectionChanged: on ? (v) => _set(_choices.copyWith(underName: v.first)) : null,
+        ),
+        const SizedBox(height: 6),
+        detail(switch (_choices.underName) {
+          UnderName.playing => context.l.underNamePlayingExplained,
+          UnderName.status => context.l.underNameStatusExplained,
+          UnderName.statusOnly => context.l.underNameStatusOnlyExplained,
+        }),
+        if (_choices.underName != UnderName.statusOnly) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (kind, label) in [
+                (PlayingKind.game, context.l.underNameGames),
+                (PlayingKind.music, context.l.underNameMusic),
+                (PlayingKind.live, context.l.underNameStreaming),
+              ])
+                FilterChip(
+                  key: ValueKey('under-name-${kind.name}'),
+                  label: Text(label),
+                  selected: !_choices.underNameHides.contains(kind),
+                  onSelected: on
+                      ? (show) => _set(
+                          _choices.copyWith(
+                            underNameHides: show
+                                ? (_choices.underNameHides.toSet()..remove(kind))
+                                : {..._choices.underNameHides, kind},
+                          ),
+                        )
+                      : null,
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         title(context.l.whereItsShown),
         const SizedBox(height: 8),

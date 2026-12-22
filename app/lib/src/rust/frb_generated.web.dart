@@ -421,6 +421,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<List<PlayingNow>> dco_decode_StreamSink_list_playing_now_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(
     dynamic raw,
   );
@@ -2603,6 +2608,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<NewSession>> sse_decode_StreamSink_list_new_session_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<List<PlayingNow>> sse_decode_StreamSink_list_playing_now_Sse(
     SseDeserializer deserializer,
   );
 
@@ -5121,6 +5131,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_list_new_session_Sse(
     RustStreamSink<List<NewSession>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_list_playing_now_Sse(
+    RustStreamSink<List<PlayingNow>> self,
     SseSerializer serializer,
   );
 

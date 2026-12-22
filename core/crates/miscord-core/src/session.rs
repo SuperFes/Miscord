@@ -6789,6 +6789,12 @@ impl Session {
             .map_err(|e| Error::Invalid(format!("Couldn't keep the password: {e}")))
     }
 
+    /// What all our devices together say we're playing: now, then each
+    /// change; see [`crate::activity::merge`].
+    pub fn watch_playing(&self) -> tokio::sync::watch::Receiver<crate::activity::Shown> {
+        self.activity.watch_shown()
+    }
+
     /// What a program on this computer says we're playing, through our
     /// API; see [`crate::activity::ActivityHub::set_told`].
     pub fn set_told_playing(&self, activity: Option<crate::activity::Activity>) {

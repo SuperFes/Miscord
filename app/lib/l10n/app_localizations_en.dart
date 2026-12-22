@@ -12092,4 +12092,41 @@ class LEn extends L {
 
   @override
   String get coreCantPickThatRole => 'You can\'t pick that role.';
+
+  @override
+  String get underYourName => 'Under your name';
+
+  @override
+  String get underYourNameExplained =>
+      'The line under your name at the foot of the channel list. Only you see it there.';
+
+  @override
+  String get underNamePlaying => 'What\'s playing';
+
+  @override
+  String get underNamePlayingExplained =>
+      'What you\'re playing, or your custom status while nothing is.';
+
+  @override
+  String get underNameStatus => 'Status first';
+
+  @override
+  String get underNameStatusExplained =>
+      'Your custom status, or what you\'re playing while you haven\'t set one.';
+
+  @override
+  String get underNameStatusOnly => 'Status only';
+
+  @override
+  String get underNameStatusOnlyExplained =>
+      'Your custom status, never what you\'re playing.';
+
+  @override
+  String get underNameGames => 'Games';
+
+  @override
+  String get underNameMusic => 'Music';
+
+  @override
+  String get underNameStreaming => 'Streaming';
 }

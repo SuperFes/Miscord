@@ -2147,6 +2147,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream a room's pinned event IDs: the current ones first, then each change.
   Stream<List<String>> watchPins({required String roomId});
 
+  /// What all our devices together say we're playing, as others see it:
+  /// now, then each change. Streaming first, then the game, then music.
+  Stream<List<PlayingNow>> watchPlaying();
+
   Stream<List<UserPresence>> watchPresence();
 
   /// The people whose name or avatar sync shows has changed, by user id.

@@ -7,6 +7,7 @@ import '../rust/api/types.dart';
 import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
+import 'playing_now.dart' show playingLine;
 import 'pressable.dart';
 import '../timeline/send_later.dart' show formatSendAt, pickDayAndTime;
 import '../background_accounts.dart' show Waiting;
@@ -29,6 +30,7 @@ class UserPanel extends StatelessWidget {
     required this.onLogout,
     this.onSettings,
     this.status,
+    this.playing,
     this.onShowProfile,
     this.onEditProfile,
     this.onSetStatus,
@@ -55,6 +57,10 @@ class UserPanel extends StatelessWidget {
 
   /// Our custom status, shown instead of "Online".
   final UserStatus? status;
+
+  /// What we're playing, shown instead of the status, as chosen; see
+  /// [ActivityChoices.underNameOf].
+  final PlayingNow? playing;
 
   /// Opens our own profile card, from the avatar and name; given the
   /// panel's context, which is under the app's pictures and presence.
@@ -166,18 +172,21 @@ class UserPanel extends StatelessWidget {
                         ),
                         _StatusLine(
                           onTap: verified ? onSetStatus : null,
-                          child: Text(
-                            !verified
-                                ? context.l.sessionNotVerified
-                                : pausedUntil != null && status == null
-                                ? context.l.pausedUntil(formatSendAt(context, pausedUntil!))
-                                : status == null
-                                ? statusLabel(presence)
-                                : statusLine(status!),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
-                          ),
+                          child: switch (playing) {
+                            final p? when verified => _PlayingLine(playing: p),
+                            _ => Text(
+                              !verified
+                                  ? context.l.sessionNotVerified
+                                  : pausedUntil != null && status == null
+                                  ? context.l.pausedUntil(formatSendAt(context, pausedUntil!))
+                                  : status == null
+                                  ? statusLabel(presence)
+                                  : statusLine(status!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
+                            ),
+                          },
                         ),
                       ],
                     ),
@@ -325,6 +334,41 @@ class _StatusLine extends StatelessWidget {
     return Pressable(
       onTap: () => onTap(context),
       child: Tooltip(message: context.l.setACustomStatus, child: child),
+    );
+  }
+}
+
+/// What we're playing, in the line under our name: what kind as an icon,
+/// then "Playing HOG".
+class _PlayingLine extends StatelessWidget {
+  const _PlayingLine({required this.playing});
+
+  final PlayingNow playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Icon(
+          playing.live
+              ? Icons.sensors_rounded
+              : playing.game
+              ? Icons.sports_esports_rounded
+              : Icons.music_note_rounded,
+          size: 13,
+          color: playing.live ? c.mention : c.textMuted,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            playingLine(playing),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -28,7 +28,7 @@ import '../server_folders.dart';
 import '../share_accounts.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
-import '../widgets/activity_settings.dart' show ServerActivityDialog, activitySettingsKind;
+import '../widgets/activity_settings.dart' show ActivityChoices, ServerActivityDialog, activitySettingsKind;
 import '../widgets/account_switcher.dart';
 import '../widgets/verification_dock.dart';
 import '../widgets/server_counts.dart';
@@ -452,6 +452,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Our profile card, for the status in the user panel.
   UserCard? _card;
+
+  /// What all our devices say we're playing, and what of it the line under
+  /// our name shows.
+  List<PlayingNow> _playing = const [];
+  ActivityChoices _activityChoices = const ActivityChoices();
+  StreamSubscription<List<PlayingNow>>? _playingSub;
+  StreamSubscription<String>? _activityChoicesSub;
   late final PresenceStore _presence = PresenceStore(widget.client);
   late final ProfileStore _profiles = ProfileStore(widget.client);
   late final RecentEmojiStore _recentEmoji = RecentEmojiStore.client(widget.client);
@@ -606,6 +613,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _followed = FollowedThreads(widget.client, ClientAccountSettings(widget.client, FollowedThreads.kind));
     } catch (e) {
       debugPrint('followed threads: $e');
+    }
+    try {
+      _playingSub = widget.client.watchPlaying().listen((playing) {
+        if (mounted) setState(() => _playing = playing);
+      }, onError: (Object e) => debugPrint('playing: $e'));
+      _activityChoicesSub = widget.client.watchAccountSettings(kind: activitySettingsKind).listen((json) {
+        final choices = ActivityChoices.of(json);
+        if (mounted && choices != _activityChoices) setState(() => _activityChoices = choices);
+      }, onError: (Object e) => debugPrint('activity settings: $e'));
+    } catch (e) {
+      debugPrint('playing: $e');
     }
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
@@ -1685,6 +1703,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();
     _handoffSub?.cancel();
+    _playingSub?.cancel();
+    _activityChoicesSub?.cancel();
     _historyAskSub?.cancel();
     blocking.detach(widget.client);
     vips.detach(widget.client);
@@ -3344,6 +3364,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                               null => Waiting.none,
                                             },
                                             status: _card?.status,
+                                            playing: _activityChoices.underNameOf(
+                                              _playing,
+                                              hasStatus: _card?.status != null,
+                                            ),
                                             presence: _presence.status,
                                             onPresence: _presence.setStatus,
                                             presenceUnshared: _presence.unshared,

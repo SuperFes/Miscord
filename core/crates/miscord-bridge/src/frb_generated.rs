@@ -48,7 +48,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1025978618;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1143011256;
 
 // Section: executor
 
@@ -26304,6 +26304,58 @@ fn wire__crate__api__client__MiscordClient_watch_pins_impl(
         },
     )
 }
+fn wire__crate__api__client__MiscordClient_watch_playing_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_watch_playing",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                Vec<crate::api::types::PlayingNow>,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::watch_playing(&*api_that_guard, api_sink);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__client__MiscordClient_watch_presence_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -33545,6 +33597,16 @@ impl SseDecode
         Vec<crate::api::verification::NewSession>,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<Vec<crate::api::types::PlayingNow>, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -44244,342 +44306,342 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        439 => wire__crate__api__client__MiscordClient_watch_presence_impl(
+        440 => wire__crate__api__client__MiscordClient_watch_presence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        442 => wire__crate__api__client__MiscordClient_watch_scrobbling_impl(
+        443 => wire__crate__api__client__MiscordClient_watch_scrobbling_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        447 => wire__crate__api__client__MiscordClient_watch_user_tags_impl(
+        448 => wire__crate__api__client__MiscordClient_watch_user_tags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        450 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
+        451 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        451 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
+        452 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        452 => wire__crate__api__client__MiscordClient_workflow_keys_impl(
+        453 => wire__crate__api__client__MiscordClient_workflow_keys_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        455 => wire__crate__api__auth__PendingLink_send_check_code_impl(
+        456 => wire__crate__api__auth__PendingLink_send_check_code_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        456 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
-        457 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
-        462 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
+        457 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
+        458 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
+        463 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        463 => wire__crate__api__timeline__RoomTimeline_answer_prompt_impl(
+        464 => wire__crate__api__timeline__RoomTimeline_answer_prompt_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        464 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
+        465 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        465 => {
+        466 => {
             wire__crate__api__timeline__RoomTimeline_edit_impl(port, ptr, rust_vec_len, data_len)
         }
-        466 => wire__crate__api__timeline__RoomTimeline_edit_history_impl(
+        467 => wire__crate__api__timeline__RoomTimeline_edit_history_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        467 => wire__crate__api__timeline__RoomTimeline_end_poll_impl(
+        468 => wire__crate__api__timeline__RoomTimeline_end_poll_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        468 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
+        469 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        469 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
+        470 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        470 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
+        471 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        471 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
+        472 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        472 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
+        473 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        473 => {
+        474 => {
             wire__crate__api__timeline__RoomTimeline_redact_impl(port, ptr, rust_vec_len, data_len)
         }
-        474 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
+        475 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        475 => {
+        476 => {
             wire__crate__api__timeline__RoomTimeline_report_impl(port, ptr, rust_vec_len, data_len)
         }
-        476 => {
+        477 => {
             wire__crate__api__timeline__RoomTimeline_send_impl(port, ptr, rust_vec_len, data_len)
         }
-        477 => wire__crate__api__timeline__RoomTimeline_send_bot_command_impl(
+        478 => wire__crate__api__timeline__RoomTimeline_send_bot_command_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        478 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
+        479 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        479 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
+        480 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        480 => wire__crate__api__timeline__RoomTimeline_send_gif_impl(
+        481 => wire__crate__api__timeline__RoomTimeline_send_gif_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        481 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
+        482 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        482 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
+        483 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        483 => wire__crate__api__timeline__RoomTimeline_send_voice_impl(
+        484 => wire__crate__api__timeline__RoomTimeline_send_voice_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        484 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
+        485 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        485 => wire__crate__api__timeline__RoomTimeline_super_reactions_impl(
+        486 => wire__crate__api__timeline__RoomTimeline_super_reactions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        486 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
+        487 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        487 => {
+        488 => {
             wire__crate__api__timeline__RoomTimeline_vote_impl(port, ptr, rust_vec_len, data_len)
         }
-        490 => wire__crate__api__verification__SessionVerification_accept_impl(
+        491 => wire__crate__api__verification__SessionVerification_accept_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        491 => wire__crate__api__verification__SessionVerification_cancel_impl(
+        492 => wire__crate__api__verification__SessionVerification_cancel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        492 => wire__crate__api__verification__SessionVerification_compare_emoji_impl(
+        493 => wire__crate__api__verification__SessionVerification_compare_emoji_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        493 => wire__crate__api__verification__SessionVerification_confirm_impl(
+        494 => wire__crate__api__verification__SessionVerification_confirm_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        496 => wire__crate__api__verification__SessionVerification_mismatch_impl(
+        497 => wire__crate__api__verification__SessionVerification_mismatch_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        499 => {
+        500 => {
             wire__crate__api__timeline__ThreadList_paginate_impl(port, ptr, rust_vec_len, data_len)
         }
-        503 => wire__crate__api__voice_messages__VoiceRecorder_finish_impl(
+        504 => wire__crate__api__voice_messages__VoiceRecorder_finish_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        506 => {
+        507 => {
             wire__crate__api__spelling__add_spelling_words_impl(port, ptr, rust_vec_len, data_len)
         }
-        507 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
-        508 => {
+        508 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
+        509 => {
             wire__crate__api__calls__audio_devices_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        509 => wire__crate__api__spelling__best_spelling_language_impl(
+        510 => wire__crate__api__spelling__best_spelling_language_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        510 => wire__crate__api__away__calendar_busy_impl(port, ptr, rust_vec_len, data_len),
-        511 => wire__crate__api__camera__camera_background_preview_impl(
+        511 => wire__crate__api__away__calendar_busy_impl(port, ptr, rust_vec_len, data_len),
+        512 => wire__crate__api__camera__camera_background_preview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        513 => wire__crate__api__camera__cameras_impl(port, ptr, rust_vec_len, data_len),
-        516 => {
+        514 => wire__crate__api__camera__cameras_impl(port, ptr, rust_vec_len, data_len),
+        517 => {
             wire__crate__api__client__check_linked_account_impl(port, ptr, rust_vec_len, data_len)
         }
-        517 => wire__crate__api__net__check_proxy_impl(port, ptr, rust_vec_len, data_len),
-        518 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
-        519 => wire__crate__api__desktop__desktop_settings_default_impl(
+        518 => wire__crate__api__net__check_proxy_impl(port, ptr, rust_vec_len, data_len),
+        519 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
+        520 => wire__crate__api__desktop__desktop_settings_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        520 => {
+        521 => {
             wire__crate__api__desktop__desktop_state_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        523 => wire__crate__api__client__discord_join_info_impl(port, ptr, rust_vec_len, data_len),
-        524 => {
+        524 => wire__crate__api__client__discord_join_info_impl(port, ptr, rust_vec_len, data_len),
+        525 => {
             wire__crate__api__timeline_types__draft_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        525 => wire__crate__api__pictures__drawable_picture_impl(port, ptr, rust_vec_len, data_len),
-        526 => wire__crate__api__pictures__encode_edited_picture_impl(
+        526 => wire__crate__api__pictures__drawable_picture_impl(port, ptr, rust_vec_len, data_len),
+        527 => wire__crate__api__pictures__encode_edited_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        527 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        528 => {
+        528 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        529 => {
             wire__crate__api__spelling__grammar_available_impl(port, ptr, rust_vec_len, data_len)
         }
-        530 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        531 => wire__crate__api__client__invite_link_info_impl(port, ptr, rust_vec_len, data_len),
-        534 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        535 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        536 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        538 => {
+        531 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        532 => wire__crate__api__client__invite_link_info_impl(port, ptr, rust_vec_len, data_len),
+        535 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        536 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        537 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        539 => {
             wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        539 => wire__crate__api__account_export__open_account_export_impl(
+        540 => wire__crate__api__account_export__open_account_export_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        540 => wire__crate__api__calls__own_sound_file_impl(port, ptr, rust_vec_len, data_len),
-        541 => wire__crate__api__pictures__picture_web_copy_impl(port, ptr, rust_vec_len, data_len),
-        544 => wire__crate__api__net__proxy_relay_impl(port, ptr, rust_vec_len, data_len),
-        545 => wire__crate__api__timeline__read_pack_file_impl(port, ptr, rust_vec_len, data_len),
-        546 => wire__crate__api__net__read_proxy_impl(port, ptr, rust_vec_len, data_len),
-        547 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        548 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        550 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        551 => wire__crate__api__timeline_types__role_mention_default_impl(
+        541 => wire__crate__api__calls__own_sound_file_impl(port, ptr, rust_vec_len, data_len),
+        542 => wire__crate__api__pictures__picture_web_copy_impl(port, ptr, rust_vec_len, data_len),
+        545 => wire__crate__api__net__proxy_relay_impl(port, ptr, rust_vec_len, data_len),
+        546 => wire__crate__api__timeline__read_pack_file_impl(port, ptr, rust_vec_len, data_len),
+        547 => wire__crate__api__net__read_proxy_impl(port, ptr, rust_vec_len, data_len),
+        548 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        549 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        551 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        552 => wire__crate__api__timeline_types__role_mention_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        552 => wire__crate__api__activity__running_programs_impl(port, ptr, rust_vec_len, data_len),
-        553 => {
+        553 => wire__crate__api__activity__running_programs_impl(port, ptr, rust_vec_len, data_len),
+        554 => {
             wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        554 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        555 => {
+        555 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        556 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        557 => {
+        558 => {
             wire__crate__api__camera__set_camera_background_impl(port, ptr, rust_vec_len, data_len)
         }
-        565 => wire__crate__api__net__set_proxy_impl(port, ptr, rust_vec_len, data_len),
-        568 => {
+        566 => wire__crate__api__net__set_proxy_impl(port, ptr, rust_vec_len, data_len),
+        569 => {
             wire__crate__api__screen__share_source_picture_impl(port, ptr, rust_vec_len, data_len)
         }
-        569 => wire__crate__api__screen__share_sources_impl(port, ptr, rust_vec_len, data_len),
-        572 => wire__crate__api__types__site_keys_default_impl(port, ptr, rust_vec_len, data_len),
-        573 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
-        575 => {
+        570 => wire__crate__api__screen__share_sources_impl(port, ptr, rust_vec_len, data_len),
+        573 => wire__crate__api__types__site_keys_default_impl(port, ptr, rust_vec_len, data_len),
+        574 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
+        576 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        576 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
-        577 => wire__crate__api__desktop__start_desktop_impl(port, ptr, rust_vec_len, data_len),
-        578 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        579 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        580 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        587 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        589 => wire__crate__api__timeline_types__upload_options_default_impl(
+        577 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
+        578 => wire__crate__api__desktop__start_desktop_impl(port, ptr, rust_vec_len, data_len),
+        579 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        580 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        581 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        588 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        590 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        590 => wire__crate__api__timeline_types__video_details_default_impl(
+        591 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -44847,117 +44909,120 @@ fn pde_ffi_dispatcher_sync_impl(
             data_len,
         ),
         438 => wire__crate__api__client__MiscordClient_watch_pins_impl(ptr, rust_vec_len, data_len),
-        440 => wire__crate__api__client__MiscordClient_watch_profile_changes_impl(
+        439 => {
+            wire__crate__api__client__MiscordClient_watch_playing_impl(ptr, rust_vec_len, data_len)
+        }
+        441 => wire__crate__api__client__MiscordClient_watch_profile_changes_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        441 => {
+        442 => {
             wire__crate__api__client__MiscordClient_watch_rings_impl(ptr, rust_vec_len, data_len)
         }
-        443 => {
+        444 => {
             wire__crate__api__client__MiscordClient_watch_security_impl(ptr, rust_vec_len, data_len)
         }
-        444 => {
+        445 => {
             wire__crate__api__client__MiscordClient_watch_servers_impl(ptr, rust_vec_len, data_len)
         }
-        445 => {
+        446 => {
             wire__crate__api__client__MiscordClient_watch_session_impl(ptr, rust_vec_len, data_len)
         }
-        446 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
+        447 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        448 => wire__crate__api__client__MiscordClient_watch_verification_requests_impl(
+        449 => wire__crate__api__client__MiscordClient_watch_verification_requests_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        449 => wire__crate__api__client__MiscordClient_watch_voice_statuses_impl(
+        450 => wire__crate__api__client__MiscordClient_watch_voice_statuses_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        453 => wire__crate__api__auth__PendingLink_cancel_impl(ptr, rust_vec_len, data_len),
-        454 => wire__crate__api__auth__PendingLink_run_impl(ptr, rust_vec_len, data_len),
-        458 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
-        459 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
-        460 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
-        461 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
-        488 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
-        489 => {
+        454 => wire__crate__api__auth__PendingLink_cancel_impl(ptr, rust_vec_len, data_len),
+        455 => wire__crate__api__auth__PendingLink_run_impl(ptr, rust_vec_len, data_len),
+        459 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
+        460 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
+        461 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
+        462 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
+        489 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
+        490 => {
             wire__crate__api__timeline__RoomTimeline_watch_typing_impl(ptr, rust_vec_len, data_len)
         }
-        494 => wire__crate__api__verification__SessionVerification_flow_id_impl(
+        495 => wire__crate__api__verification__SessionVerification_flow_id_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        495 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
+        496 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        497 => wire__crate__api__verification__SessionVerification_other_user_impl(
+        498 => wire__crate__api__verification__SessionVerification_other_user_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        498 => wire__crate__api__verification__SessionVerification_steps_impl(
+        499 => wire__crate__api__verification__SessionVerification_steps_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        500 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
-        501 => {
+        501 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
+        502 => {
             wire__crate__api__voice_messages__VoiceRecorder_cancel_impl(ptr, rust_vec_len, data_len)
         }
-        502 => wire__crate__api__voice_messages__VoiceRecorder_elapsed_ms_impl(
+        503 => wire__crate__api__voice_messages__VoiceRecorder_elapsed_ms_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        504 => {
+        505 => {
             wire__crate__api__voice_messages__VoiceRecorder_level_impl(ptr, rust_vec_len, data_len)
         }
-        505 => {
+        506 => {
             wire__crate__api__voice_messages__VoiceRecorder_start_impl(ptr, rust_vec_len, data_len)
         }
-        512 => wire__crate__api__camera__camera_backgrounds_impl(ptr, rust_vec_len, data_len),
-        514 => wire__crate__api__voice_messages__can_record_voice_impl(ptr, rust_vec_len, data_len),
-        515 => wire__crate__api__screen__capture_screen_impl(ptr, rust_vec_len, data_len),
-        521 => wire__crate__api__workflows__device_time_zone_impl(ptr, rust_vec_len, data_len),
-        522 => wire__crate__api__client__disappearing_choices_impl(ptr, rust_vec_len, data_len),
-        529 => wire__crate__api__identity__identity_public_of_impl(ptr, rust_vec_len, data_len),
-        532 => wire__crate__api__client__log_app_impl(ptr, rust_vec_len, data_len),
-        533 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
-        537 => wire__crate__api__identity__new_identity_key_impl(ptr, rust_vec_len, data_len),
-        542 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
-        543 => wire__crate__api__calls__preview_sound_impl(ptr, rust_vec_len, data_len),
-        549 => wire__crate__api__self_update__release_signed_impl(ptr, rust_vec_len, data_len),
-        556 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        558 => wire__crate__api__desktop__set_desktop_media_impl(ptr, rust_vec_len, data_len),
-        559 => wire__crate__api__desktop__set_desktop_rooms_impl(ptr, rust_vec_len, data_len),
-        560 => wire__crate__api__desktop__set_desktop_settings_impl(ptr, rust_vec_len, data_len),
-        561 => wire__crate__api__desktop__set_desktop_state_impl(ptr, rust_vec_len, data_len),
-        562 => wire__crate__api__screen__set_go_live_impl(ptr, rust_vec_len, data_len),
-        563 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
-        564 => wire__crate__api__calls__set_own_sound_impl(ptr, rust_vec_len, data_len),
-        566 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
-        567 => wire__crate__api__calls__set_sound_scheme_impl(ptr, rust_vec_len, data_len),
-        570 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
-        571 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
-        574 => wire__crate__api__calls__sound_wav_impl(ptr, rust_vec_len, data_len),
-        581 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
-        582 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
-        583 => wire__crate__api__desktop__stop_desktop_impl(ptr, rust_vec_len, data_len),
-        584 => {
+        513 => wire__crate__api__camera__camera_backgrounds_impl(ptr, rust_vec_len, data_len),
+        515 => wire__crate__api__voice_messages__can_record_voice_impl(ptr, rust_vec_len, data_len),
+        516 => wire__crate__api__screen__capture_screen_impl(ptr, rust_vec_len, data_len),
+        522 => wire__crate__api__workflows__device_time_zone_impl(ptr, rust_vec_len, data_len),
+        523 => wire__crate__api__client__disappearing_choices_impl(ptr, rust_vec_len, data_len),
+        530 => wire__crate__api__identity__identity_public_of_impl(ptr, rust_vec_len, data_len),
+        533 => wire__crate__api__client__log_app_impl(ptr, rust_vec_len, data_len),
+        534 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
+        538 => wire__crate__api__identity__new_identity_key_impl(ptr, rust_vec_len, data_len),
+        543 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
+        544 => wire__crate__api__calls__preview_sound_impl(ptr, rust_vec_len, data_len),
+        550 => wire__crate__api__self_update__release_signed_impl(ptr, rust_vec_len, data_len),
+        557 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        559 => wire__crate__api__desktop__set_desktop_media_impl(ptr, rust_vec_len, data_len),
+        560 => wire__crate__api__desktop__set_desktop_rooms_impl(ptr, rust_vec_len, data_len),
+        561 => wire__crate__api__desktop__set_desktop_settings_impl(ptr, rust_vec_len, data_len),
+        562 => wire__crate__api__desktop__set_desktop_state_impl(ptr, rust_vec_len, data_len),
+        563 => wire__crate__api__screen__set_go_live_impl(ptr, rust_vec_len, data_len),
+        564 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
+        565 => wire__crate__api__calls__set_own_sound_impl(ptr, rust_vec_len, data_len),
+        567 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        568 => wire__crate__api__calls__set_sound_scheme_impl(ptr, rust_vec_len, data_len),
+        571 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
+        572 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
+        575 => wire__crate__api__calls__sound_wav_impl(ptr, rust_vec_len, data_len),
+        582 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
+        583 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
+        584 => wire__crate__api__desktop__stop_desktop_impl(ptr, rust_vec_len, data_len),
+        585 => {
             wire__crate__api__self_update__stop_update_by_pieces_impl(ptr, rust_vec_len, data_len)
         }
-        585 => wire__crate__api__desktop__tell_desktop_impl(ptr, rust_vec_len, data_len),
-        586 => wire__crate__api__client__tidy_linked_account_impl(ptr, rust_vec_len, data_len),
-        588 => wire__crate__api__self_update__update_by_pieces_impl(ptr, rust_vec_len, data_len),
+        586 => wire__crate__api__desktop__tell_desktop_impl(ptr, rust_vec_len, data_len),
+        587 => wire__crate__api__client__tidy_linked_account_impl(ptr, rust_vec_len, data_len),
+        589 => wire__crate__api__self_update__update_by_pieces_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -52732,6 +52797,15 @@ impl SseEncode
         Vec<crate::api::verification::NewSession>,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<Vec<crate::api::types::PlayingNow>, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {

@@ -958,6 +958,24 @@ impl MiscordClient {
         Ok(self.session.set_obs_password(password.as_deref())?)
     }
 
+    /// What all our devices together say we're playing, as others see it:
+    /// now, then each change. Streaming first, then the game, then music.
+    #[frb(sync)]
+    pub fn watch_playing(&self, sink: StreamSink<Vec<crate::api::types::PlayingNow>>) {
+        let mut rx = self.session.watch_playing();
+        RUNTIME.spawn(async move {
+            loop {
+                let now: Vec<crate::api::types::PlayingNow> = {
+                    let shown = rx.borrow_and_update();
+                    [&shown.live, &shown.game, &shown.music].into_iter().flatten().cloned().map(Into::into).collect()
+                };
+                if sink.add(now).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
     /// What a program on this computer says we're playing, through our API:
     /// shown as a game while no game's seen here (and games are shared);
     /// `None` takes it off.

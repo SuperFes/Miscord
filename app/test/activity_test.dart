@@ -13,6 +13,7 @@ import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/activity_settings.dart';
 import 'package:miscord/src/widgets/playing_now.dart';
 import 'package:miscord/src/widgets/profile_card.dart' show UntilGone;
+import 'package:miscord/src/widgets/user_panel.dart';
 
 class _Account implements AccountSettings {
   final incoming = StreamController<String>.broadcast();
@@ -353,7 +354,7 @@ void main() {
     expect(find.textContaining('has a password'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('obs-password')), 'hunter2');
     await tester.ensureVisible(find.byKey(const ValueKey('obs-password-save')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('obs-password-save')));
     await tester.pump();
     expect(password, 'hunter2');
@@ -363,5 +364,98 @@ void main() {
     status = ObsStatus.live;
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining("you're shown as live"), findsOneWidget);
+  });
+
+  group('under our name', () {
+    const game = PlayingNow(game: true, live: false, name: 'HOG');
+    const song = PlayingNow(game: false, live: false, name: 'Song', artist: 'Artist');
+    const live = PlayingNow(game: false, live: true, name: 'Live');
+
+    test('what\'s playing first, else the status; or the status first; or only the status', () {
+      const playing = ActivityChoices();
+      expect(playing.underNameOf(const [game, song], hasStatus: true), game);
+      expect(playing.underNameOf(const [], hasStatus: true), isNull);
+      const status = ActivityChoices(underName: UnderName.status);
+      expect(status.underNameOf(const [game], hasStatus: true), isNull);
+      expect(status.underNameOf(const [game], hasStatus: false), game);
+      const only = ActivityChoices(underName: UnderName.statusOnly);
+      expect(only.underNameOf(const [game], hasStatus: false), isNull);
+    });
+
+    test('a kind left out goes to the next playing, or to the status', () {
+      const noGames = ActivityChoices(underNameHides: {PlayingKind.game});
+      expect(noGames.underNameOf(const [game, song], hasStatus: false), song);
+      const noMusic = ActivityChoices(underNameHides: {PlayingKind.music, PlayingKind.live});
+      expect(noMusic.underNameOf(const [live, song], hasStatus: false), isNull);
+    });
+
+    test('the choice is kept with the rest, and read back', () {
+      const choices = ActivityChoices(underName: UnderName.statusOnly, underNameHides: {PlayingKind.music});
+      final json = jsonDecode(choices.toJson()) as Map<String, Object?>;
+      expect(json['under_name'], 'status_only');
+      expect(json['under_name_hides'], ['music']);
+      expect(ActivityChoices.of(choices.toJson()), choices);
+      final old = ActivityChoices.of('{"enabled": true, "under_name": "?", "under_name_hides": ["x", 3]}');
+      expect(old.underName, UnderName.playing);
+      expect(old.underNameHides, isEmpty);
+    });
+
+    testWidgets('chosen in the settings, once sharing is on', (tester) async {
+      final account = _Account();
+      await tester.pumpWidget(_app(ActivitySettings(account: account)));
+      account.incoming.add('{"enabled": true}');
+      await tester.pump();
+      await tester.ensureVisible(find.text('Status first'));
+      await tester.tap(find.text('Status first'));
+      await tester.pump();
+      expect(account.saved.last['under_name'], 'status');
+
+      account.incoming.add(jsonEncode(account.saved.last));
+      await tester.pump();
+      final music = find.byKey(const ValueKey('under-name-music'));
+      await tester.ensureVisible(music);
+      await tester.tap(music);
+      await tester.pump();
+      expect(account.saved.last['under_name_hides'], ['music']);
+
+      account.incoming.add(jsonEncode({...account.saved.last, 'under_name': 'status_only'}));
+      await tester.pump();
+      expect(music, findsNothing, reason: 'no kinds to pick when it never shows');
+    });
+
+    Widget panel({PlayingNow? playing, UserStatus? status}) => _app(
+      UserPanel(
+        userId: '@me:example.org',
+        profile: const Profile(userId: '@me:example.org', displayName: 'Me'),
+        verified: true,
+        onVerify: () {},
+        onLogout: () {},
+        status: status,
+        playing: playing,
+      ),
+    );
+
+    testWidgets('the panel says what\'s playing, with its kind, or else the status', (tester) async {
+      await tester.pumpWidget(
+        panel(
+          playing: game,
+          status: const UserStatus(emoji: '', text: 'Busy'),
+        ),
+      );
+      expect(find.text('Playing HOG'), findsOneWidget);
+      expect(find.byIcon(Icons.sports_esports_rounded), findsOneWidget);
+      expect(find.text('Busy'), findsNothing);
+
+      await tester.pumpWidget(panel(playing: song));
+      expect(find.text('Listening to Song by Artist'), findsOneWidget);
+      expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+
+      await tester.pumpWidget(
+        panel(
+          status: const UserStatus(emoji: '', text: 'Busy'),
+        ),
+      );
+      expect(find.text('Busy'), findsOneWidget);
+    });
   });
 }

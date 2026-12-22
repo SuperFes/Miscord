@@ -728,6 +728,9 @@ pub struct ActivityHub {
     obs: Mutex<crate::activity_obs::ObsState>,
     /// Told when the settings or OBS's password change.
     changed: Notify,
+    /// What all our devices together say we're playing, as last worked
+    /// out, for our own panel.
+    shown: tokio::sync::watch::Sender<Shown>,
 }
 
 impl ActivityHub {
@@ -909,6 +912,12 @@ impl ActivityHub {
         self.settings.lock().unwrap().on_messages_in(server)
     }
 
+    /// What all our devices together say we're playing: now, then each
+    /// change.
+    pub fn watch_shown(&self) -> tokio::sync::watch::Receiver<Shown> {
+        self.shown.subscribe()
+    }
+
     /// Looks again now: the settings changed, or another device's record.
     pub fn wake(&self) {
         self.wake.notify_one();
@@ -1021,6 +1030,14 @@ impl ActivityHub {
             .map(|s| s.activity.clone())
             .collect();
         let shown = merge(&records, now);
+        self.shown.send_if_modified(|was| {
+            // Renewals move only `until`, which nobody here shows.
+            let same = was.game == shown.game && was.music == shown.music && was.live == shown.live;
+            if !same {
+                *was = shown.clone();
+            }
+            !same
+        });
         let nothing = shown.is_empty();
         *self.for_messages.lock().unwrap() = (settings.enabled && settings.messages).then(|| shown.clone());
 
