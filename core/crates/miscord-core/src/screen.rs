@@ -93,14 +93,20 @@ pub struct Encoder {
     pub scalability: Option<&'static str>,
 }
 
-/// How screens are encoded: VP9, sharper than VP8 for the same bits, in
-/// three frame rates in one stream (L1T3), so a viewer whose connection
-/// can't take them all gets fewer frames rather than a blur. Not three
-/// sizes too, as VP9 makes those of a screen only in a mode WebRTC
-/// doesn't use, nor H.264 on the graphics card, as LiveKit's VA-API
-/// encoder brings the app down on AMD's driver (seen 2026-12-17).
+/// How screens are encoded. On the graphics card where it makes H.264
+/// (VA-API on AMD and Intel): the processor's left alone, which matters
+/// most for a game being streamed, though without layers. Elsewhere VP9,
+/// sharper than VP8 for the same bits, in three frame rates in one stream
+/// (L1T3), so a viewer whose connection can't take them all gets fewer
+/// frames rather than a blur; not three sizes too, as VP9 makes those of a
+/// screen only in a mode WebRTC doesn't use. (LiveKit's VA-API encoder
+/// brought the app down on AMD until vendor/webrtc-sys's fix.)
 pub fn encoder() -> Encoder {
-    Encoder { codec: livekit::options::VideoCodec::VP9, scalability: Some("L1T3") }
+    if crate::hw_video::h264_encoder() {
+        Encoder { codec: livekit::options::VideoCodec::H264, scalability: None }
+    } else {
+        Encoder { codec: livekit::options::VideoCodec::VP9, scalability: Some("L1T3") }
+    }
 }
 
 impl Call {

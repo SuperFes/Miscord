@@ -12122,9 +12122,10 @@ async fn whatever_counts_as_unread_is_in_catch_up() {
     assert!(session.unreads().await.iter().all(|u| u.room_id != shared.as_str()));
 }
 
-/// A screen sent as Miscord encodes one, VP9 in layers, in an encrypted
-/// call: the viewer gets it in VP9 and sees it, so the layers and the codec
-/// both come through the server and the call's encryption.
+/// A screen sent as Miscord encodes one, VP9 in layers, and H.264 on the
+/// graphics card where it makes it, in an encrypted call: the viewer gets it
+/// in that codec and sees it, so the layers and the codec both come through
+/// the server and the call's encryption.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_screen_is_seen_in_vp9_layers() {
     use livekit::options::{TrackPublishOptions, VideoCodec, VideoEncoding};
@@ -12171,10 +12172,19 @@ async fn a_screen_is_seen_in_vp9_layers() {
     let call_b = Call::join(&room(&b)).await.unwrap();
     assert!(call_a.encrypted() && call_b.encrypted());
 
-    let vp9 = screen::encoder();
-    assert_eq!((vp9.codec, vp9.scalability), (VideoCodec::VP9, Some("L1T3")));
-
-    for (encoder, mime) in [(vp9, "video/vp9")] {
+    // VP9 in layers, and H.264 where the graphics card makes it (as
+    // Miscord sends a screen there): the card's encoder brought the app
+    // down on AMD before vendor/webrtc-sys's fix.
+    let vp9 = screen::Encoder { codec: VideoCodec::VP9, scalability: Some("L1T3") };
+    let h264 = screen::Encoder { codec: VideoCodec::H264, scalability: None };
+    let chosen = screen::encoder();
+    assert!(chosen == vp9 || chosen == h264, "{chosen:?}");
+    let tries: Vec<_> = if miscord_core::hw_video::h264_encoder() {
+        vec![(h264, "video/h264"), (vp9, "video/vp9")]
+    } else {
+        vec![(vp9, "video/vp9")]
+    };
+    for (encoder, mime) in tries {
         let (width, height) = (1280, 720);
         let source = NativeVideoSource::new(VideoResolution { width, height }, true);
         let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));

@@ -1705,9 +1705,17 @@ Element Call's in the same rooms, encryption included.
         sharper than VP8 at the same bitrate, three frame rates in one
         stream (L1T3), so a slow connection gets fewer frames, not a blur.
         Not three sizes, which libvpx makes of a screen only in a mode
-        WebRTC doesn't use; and not yet hardware H.264, as LiveKit's VA-API
-        encoder aborts the app on AMD's radeonsi driver (seen 2026-12-17),
-        and NVENC needs CUDA's headers where the app is built (0.38)
+        WebRTC doesn't use (0.38)
+  - [x] **Screens on the graphics card**, as H.264 through VA-API where the
+        card encodes it (AMD and Intel), VP9 elsewhere (0.48). LiveKit's
+        VA-API encoder had aborted the app on AMD (seen 2026-12-17): its
+        bit writer shifted a 32-bit word by 32, so clang left the start
+        code `00 00 00 00`, and radeonsi overflowed a copy looking for it;
+        fixed in vendor/webrtc-sys. `MISCORD_SCREEN_CODEC=vp9|h264` to compare
+  - [ ] NVIDIA's encoder and decoder (NVENC/NVDEC): LiveKit builds them
+        only with CUDA's headers where the app is built
+  - [ ] Decoding on the graphics card on Linux and Windows: LiveKit's
+        WebRTC decodes in software there (phones use theirs already)
   - [x] **Cameras at several sizes at once** (simulcast), each tile asking
         for the size it's shown at: a small tile gets about 180 lines, a
         middling one 360, a big one the camera's own, the tallest showing

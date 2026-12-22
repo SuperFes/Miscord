@@ -43,3 +43,5 @@ codegen-units = 1
 # LiveKit's Rust SDK, patched to send stereo (vendor/livekit/MISCORD.md).
 [patch.crates-io]
 livekit = { path = "vendor/livekit" }
+# LiveKit's WebRTC bindings, patched so the graphics card's H.264 encoder works (vendor/webrtc-sys/MISCORD.md).
+webrtc-sys = { path = "vendor/webrtc-sys" }
