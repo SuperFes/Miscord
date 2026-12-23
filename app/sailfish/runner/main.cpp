@@ -248,6 +248,12 @@ class FlutterWindow : public QWindow {
   void resizeEvent(QResizeEvent*) override { sendMetrics(); }
 
   bool event(QEvent* e) override {
+    // Closing the app's tile in the switcher closes this window; the cover
+    // would otherwise keep the app running.
+    if (e->type() == QEvent::Close) {
+      qInfo("window closed by the home screen");
+      QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+    }
     if (e->type() == TaskEvent::kind()) {
       auto* t = static_cast<TaskEvent*>(e);
       const uint64_t now = FlutterEngineGetCurrentTime();

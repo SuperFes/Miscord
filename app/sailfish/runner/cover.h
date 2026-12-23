@@ -1,11 +1,14 @@
 // The app's tile in Sailfish's home screen (its "cover").
 //
-// Sailfish shows a minimised app as a tile. Silica apps draw their own: a
-// second, small window the home screen never shows by itself, marked with
-// the window property CATEGORY=silica-cover, given an id of the app's
-// choosing in WINID, which the main window's SAILFISH_COVER_WINDOW names
-// as "__winref:<id>" (lipstick's compositor/windowproperty.cpp). TRANSPARENT asks
-// the home screen to put its own themed backdrop behind the cover.
+// Sailfish shows a minimised app as a tile, which can be a second, small
+// window the home screen never shows by itself. It's marked CATEGORY=cover
+// and given an id of the app's choosing in WINID, which the main window's
+// SAILFISH_COVER_WINDOW names as "__winref:<id>" (lipstick's
+// compositor/windowproperty.cpp). Not "silica-cover": the switcher lists
+// those as tiles of their own, for Silica apps whose main window it leaves
+// out (marked CATEGORY=silica); ours has no category, so it's the tile and
+// the cover is drawn in it. TRANSPARENT asks for the home screen's own
+// backdrop behind the cover.
 //
 // What it shows comes from Dart over the miscord/cover channel, as a title,
 // up to a few lines and a count, drawn here with QPainter.
@@ -62,7 +65,7 @@ class CoverWindow : public QRasterWindow {
       native->setWindowProperty(app_->handle(), QStringLiteral("SAILFISH_HAVE_COVER"), true);
       native->setWindowProperty(app_->handle(), QStringLiteral("SAILFISH_COVER_WINDOW"), QStringLiteral("__winref:%1").arg(id));
     }
-    native->setWindowProperty(handle(), QStringLiteral("CATEGORY"), QStringLiteral("silica-cover"));
+    native->setWindowProperty(handle(), QStringLiteral("CATEGORY"), QStringLiteral("cover"));
     native->setWindowProperty(handle(), QStringLiteral("TRANSPARENT"), true);
     native->setWindowProperty(handle(), QStringLiteral("WINID"), id);
     show();
@@ -77,8 +80,7 @@ class CoverWindow : public QRasterWindow {
   }
 
  protected:
-  // Closing an app's tile in the switcher closes a Silica cover, not the
-  // app's window; the app goes with it.
+  // Should the home screen close the cover, the app goes with it.
   bool event(QEvent* e) override {
     if (e->type() == QEvent::Close) {
       log_(QStringLiteral("cover closed by the home screen"));

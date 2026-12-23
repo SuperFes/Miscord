@@ -3,7 +3,7 @@
 # bundle and engine are prepared on the host into sailfish/stage/.
 Name:       miscord-sfprobe
 Summary:    Miscord's Sailfish runner test
-Version:    0.6
+Version:    0.7
 Release:    1
 License:    GPL-3.0-or-later
 URL:        https://github.com/SuperFes/Miscord
