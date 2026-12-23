@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Miscord probe
+Icon=miscord-sfprobe
+Exec=/usr/bin/miscord-sfprobe
+X-Nemo-Application-Type=generic
+
+[X-Sailjail]
+Sandboxing=Disabled

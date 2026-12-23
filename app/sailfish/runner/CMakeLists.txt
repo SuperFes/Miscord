@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.10)
+project(miscord-sailfish-runner CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC OFF)
+
+# APP_NAME: the binary's name, which is also /usr/share/<name>, where the
+# engine (lib/), the app's AOT code, its assets and ICU data live.
+set(APP_NAME "harbour-miscord" CACHE STRING "Binary and share directory name")
+# ENGINE_DIR: holds libflutter_engine.so and flutter_embedder.h.
+set(ENGINE_DIR "" CACHE PATH "Flutter engine for aarch64 Linux")
+
+find_package(Qt5 5.6 REQUIRED COMPONENTS Gui)
+
+add_executable(${APP_NAME} main.cpp)
+target_include_directories(${APP_NAME} PRIVATE ${ENGINE_DIR} ${Qt5Gui_PRIVATE_INCLUDE_DIRS})
+target_link_libraries(${APP_NAME} PRIVATE Qt5::Gui ${ENGINE_DIR}/libflutter_engine.so dl)
+set_target_properties(${APP_NAME} PROPERTIES
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "/usr/share/${APP_NAME}/lib")
+install(TARGETS ${APP_NAME} RUNTIME DESTINATION bin)

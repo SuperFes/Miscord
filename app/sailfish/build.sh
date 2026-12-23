@@ -1,0 +1,52 @@
+#!/bin/bash
+# Builds a Sailfish OS RPM of a Flutter app with Miscord's runner.
+#
+#   build.sh <spec name> <flutter app dir> <engine dir> <out dir> [debug|release]
+#
+# <engine dir> holds libflutter_engine.so, flutter_embedder.h and icudtl.dat
+# for aarch64 Linux (for release, also gen_snapshot able to run here).
+# Uses Jolla's Sailfish SDK in Docker (SFOS_SDK_IMAGE, SFOS_TARGET).
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+spec=$1
+app=$(realpath "$2")
+engine=$(realpath "$3")
+out=$(realpath -m "$4")
+mode=${5:-debug}
+image=${SFOS_SDK_IMAGE:-coderus/sailfishos-platform-sdk-aarch64:5.0.0.43}
+target=${SFOS_TARGET:-SailfishOS-5.0.0.43-aarch64}
+flutter=${FLUTTER:-flutter}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+src=$work/src
+mkdir -p "$src/stage/engine" "$src/stage/bundle" "$out"
+chmod a+rwx "$out"
+cp -r "$here/runner" "$here/rpm" "$src/"
+cp "$engine/libflutter_engine.so" "$engine/flutter_embedder.h" "$src/stage/engine/"
+cp "$engine/icudtl.dat" "$src/stage/bundle/"
+
+# The Dart side: assets (and, in debug, the kernel the engine compiles as it runs).
+(cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/flutter_assets" ${DART_DEFINES:-})
+if [ "$mode" = release ]; then
+  F=$(dirname "$(dirname "$(command -v "$flutter")")")/bin/cache
+  name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
+  (cd "$app" && "$F/dart-sdk/bin/dartaotruntime" "$F/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot" \
+    --sdk-root "$F/artifacts/engine/common/flutter_patched_sdk_product/" --target=flutter --aot --tfa \
+    --no-print-incremental-dependencies -Ddart.vm.product=true -Ddart.vm.profile=false ${DART_DEFINES:-} \
+    --packages .dart_tool/package_config.json --output-dill "$work/app.dill" "package:$name/main.dart")
+  "$engine/gen_snapshot" --deterministic --snapshot_kind=app-aot-elf --elf="$src/stage/bundle/app.so" --strip "$work/app.dill"
+  rm -f "$src/stage/bundle/flutter_assets/kernel_blob.bin"
+fi
+
+icon=${ICON:-$here/../assets/app-icons/default.png}
+magick "$icon" -resize 172x172 "$src/stage/icon.png"
+
+chmod -R a+rwX "$work"
+docker run --rm -v "$src:/src:ro" -v "$out:/out" "$image" bash -lc "
+  set -e
+  cp -r /src ~/b && cd ~/b
+  mb2 -t $target --specfile rpm/$spec.spec build >/tmp/mb2.log 2>&1 || { tail -60 /tmp/mb2.log; exit 1; }
+  cp RPMS/*.rpm /out/
+"
+ls -la "$out"
