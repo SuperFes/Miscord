@@ -50,14 +50,17 @@ class SignupController extends Controller
         ]);
     }
 
-    public function welcome(Request $request): Response|RedirectResponse
+    public function welcome(Request $request, Releases $releases): Response|RedirectResponse
     {
         $username = $request->session()->get('made');
         if (! is_string($username)) {
             return redirect('/');
         }
 
-        return Inertia::render('Welcome', $this->site() + ['username' => $username]);
+        return Inertia::render('Welcome', $this->site() + [
+            'username' => $username,
+            'downloads' => $releases->latest()['downloads'] ?? [],
+        ]);
     }
 
     /** A proof-of-work challenge for the form's check. */
@@ -202,15 +205,5 @@ class SignupController extends Controller
         $key = config('miscord.altcha_key');
 
         return new Altcha(hmacSignatureSecret: $key, hmacKeySignatureSecret: $key.':keys');
-    }
-
-    /** What every page knows. */
-    private function site(): array
-    {
-        return [
-            'domain' => config('miscord.domain'),
-            'releases' => config('miscord.releases'),
-            'rulesUrl' => config('miscord.rules_url'),
-        ];
     }
 }

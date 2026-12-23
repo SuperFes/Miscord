@@ -26,6 +26,10 @@ return [
     // Whether this box brings Discord servers over (the FAQ says so).
     'discord' => (bool) env('MISCORD_DISCORD', false),
 
+    // The invites service (invites/invites.py) on the box's network, when
+    // invite links are on: what an invite link opened in a browser shows.
+    'invites_url' => env('INVITES_URL', ''),
+
     // The server's rules, linked from the form when there are some.
     'rules_url' => env('SIGNUP_RULES_URL', ''),
 ];

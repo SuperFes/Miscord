@@ -1,21 +1,16 @@
 <script>
     import { onMount } from 'svelte';
     import Layout from '../components/Layout.svelte';
+    import { deviceOf, downloadFor } from '../device.js';
 
-    let { domain, releases, rulesUrl, username } = $props();
+    let { domain, releases, rulesUrl, username, downloads = {} } = $props();
 
     const address = $derived(`@${username}:${domain}`);
     let copied = $state(false);
     // The download for this device, from what the browser says it is.
     let device = $state(null);
 
-    onMount(() => {
-        const ua = navigator.userAgent;
-        if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) device = 'iPhone and iPad';
-        else if (/Android/.test(ua)) device = 'Android';
-        else if (/Windows/.test(ua)) device = 'Windows';
-        else if (/Linux|X11/.test(ua)) device = 'Linux';
-    });
+    onMount(() => (device = deviceOf()));
 
     async function copy() {
         try {
@@ -55,7 +50,7 @@
                     <span class="n">1</span>
                     <div class="body">
                         <div><div class="title">Get Miscord</div><div class="muted">{device ? 'This one is for your device. ' : ''}Every download is on the release page.</div></div>
-                        <a class="btn primary" href={releases}>
+                        <a class="btn primary" href={downloadFor(device, downloads, releases)}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
                             {device ? `Download for ${device}` : 'Download Miscord'}
                         </a>

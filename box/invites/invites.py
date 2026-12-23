@@ -56,6 +56,8 @@ MAS_CLIENT_ID = os.environ.get("MAS_CLIENT_ID", "")
 MAS_CLIENT_SECRET = os.environ.get("MAS_CLIENT_SECRET", "")
 # The box's sign-up page, when it has one: newcomers make their account there.
 SIGNUP_URL = os.environ.get("SIGNUP_URL", "")
+# The site (signup/), when the box has one: a link opened in a browser goes to its page.
+SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
 DOWNLOAD_URL = os.environ.get("DOWNLOAD_URL", "https://github.com/SuperFes/Miscord/releases/latest")
 
 # Discord's choices.
@@ -449,7 +451,7 @@ async def info(app: web.Application, code: str) -> tuple[dict, dict]:
     icon = ((await state(http, space, "m.room.avatar")) or {}).get("url")
     signs_up = bool(link["signup_token"]) and REGISTRATION == "token"
     return link, {
-        "code": link["code"], "server": DOMAIN, "space": space, "name": name, "topic": topic,
+        "code": link["code"], "url": link_url(link["code"]), "server": DOMAIN, "space": space, "name": name, "topic": topic,
         "members": max(members, 0), "inviter": link["creator"], "inviter_name": inviter,
         "icon_url": f"{link_url(link['code'])}/icon" if isinstance(icon, str) and icon.startswith("mxc://") else None,
         "registration": REGISTRATION, "registration_token": link["signup_token"] if signs_up else None,
@@ -528,6 +530,8 @@ async def handle(request: web.Request, action) -> web.Response:
 async def invite_page(request: web.Request) -> web.Response:
     code = request.match_info["code"]
     as_json = code.endswith(".json")
+    if SITE_URL and not as_json:
+        raise web.HTTPFound(f"{SITE_URL}/invite/{urllib.parse.quote(code, safe='')}")
     try:
         _, details = await info(request.app, code.removesuffix(".json"))
     except Refused as e:

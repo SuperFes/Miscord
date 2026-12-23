@@ -18,6 +18,7 @@
     <footer>
         <div class="wrap foot">
             <span>{domain} runs on Miscord's server in a box. No ads, no analytics, no tracking.</span>
+            <a href="/changelog">What's new</a>
             {#if rulesUrl}<a href={rulesUrl}>Rules</a>{/if}
             <a href="https://github.com/SuperFes/Miscord">Source code</a>
         </div>

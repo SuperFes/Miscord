@@ -70,6 +70,7 @@
         <nav aria-label="Main" class="nav">
             <a class="link" href="#look">Take a look</a>
             <a class="link" href="#get">Get the app</a>
+            <a class="link" href="/changelog">What's new</a>
             <a class="btn primary" href="/signup">Sign up</a>
         </nav>
     {/snippet}
@@ -101,7 +102,7 @@
 
     {#if latest}
         <section class="wrap">
-            <a class="news cut" href={latest.url}>
+            <a class="news cut" href={`/changelog#v${latest.version}`}>
                 <span class="tag">New in {latest.version}</span>
                 <span class="news-text">{latest.summary || 'See what changed.'}</span>
                 <span class="news-more">Release notes
@@ -157,9 +158,9 @@
     <section id="get" class="wrap get" aria-labelledby="get-h">
         <h2 id="get-h" class="section-h">Get Miscord</h2>
         <p class="muted section-p">
-            Free, and the same account on all of them.{#if latest} The latest is <a href={latest.url}>{latest.version}</a>{latest.date ? `, from ${when(latest.date)}` : ''}.{/if}
+            Free, and the same account on all of them.{#if latest}{' '}The latest is <a href={`/changelog#v${latest.version}`}>{latest.version}</a>{latest.date ? `, from ${when(latest.date)}` : ''}.{/if}
         </p>
-        <Platforms {releases} />
+        <Platforms {releases} downloads={latest?.downloads ?? {}} />
     </section>
 
     <section class="wrap faq" aria-labelledby="faq-h">

@@ -385,7 +385,10 @@ registration tokens you already hand out:
 ```
 
 Send people `https://MISCORD_DOMAIN/signup?code=THE-CODE` and the code is
-filled in for them. Each account made takes a use off its code (by lowering
+filled in for them. With invite links on too, a link opened in a browser
+lands on the site's page for it: the server, the download for the visitor's
+device, making an account with the link's own code, and how to join.
+`/changelog` is every release's notes. Each account made takes a use off its code (by lowering
 its usage limit, as MAS counts only sign-ups through its own pages).
 
 Bots are kept out by the codes themselves, a moment's proof-of-work in the

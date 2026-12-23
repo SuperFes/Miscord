@@ -31,11 +31,15 @@ Finishing what 0.47 left, and polishing what's there in part:
       in Docker: a report from the app's own sender arrived as an issue.
       Left for miscord.me: turning it on, DNS for problems.miscord.me, a
       project, and its DSN as the release builds' `PROBLEMS_DSN`
-- [ ] **The website finished**: the box's front page (`box/signup`) has
+- [x] **The website finished**: the box's front page (`box/signup`) has
       what Miscord is, screenshots, signing up with an invite and the
-      download for the visitor's device. Left: the changelog from
-      `app/assets/notes`, an invite link opened in a browser landing on
-      it ("Get Miscord, or sign up"), and a polish pass
+      download for the visitor's device. Now each device's button is its
+      own file from the latest release (the x86_64 AppImage, the Windows
+      installer, the universal APK, the .ipa), with the others beside it;
+      What's new (`/changelog`) shows every release's notes, made safe;
+      and an invite link opened in a browser lands on the site's page for
+      it: the server, who invited, the download, making an account with
+      the link's own code, and the link to paste into Miscord
 - [x] **The homeserver's limits shown as such**: upload size, message
       length and stream quality, said as the server's, never a paywall.
       Uploads: the server's `m.upload.size`, in Settings → Uploads and on
@@ -2294,7 +2298,8 @@ Element Call's in the same rooms, encryption included.
 - [ ] **A website for Miscord**: what it is, screenshots, downloads (from
       the GitHub release, with the right file picked for the visitor's
       system), the changelog from `app/assets/notes`, and signing up for an
-      account on a Miscord homeserver
+      account on a Miscord homeserver. All but the email sign-up below are
+      done (0.48, in `box/signup`)
   - [ ] Signing up starts with an email address and nothing else: a
         confirmation code goes to it, and only once the code is entered
         does the visitor pick a username and set their own password. No

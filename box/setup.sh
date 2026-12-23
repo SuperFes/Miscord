@@ -676,6 +676,7 @@ INVITES_PUBLIC_URL=$HOMESERVER
 REGISTRATION=$REGISTRATION
 INVITE_SIGNUPS_PER_LINK=$INVITE_SIGNUPS_PER_LINK
 SIGNUP_URL=$([ "$SIGNUP" = false ] || printf 'https://%s%s/signup' "${SITE_DOMAIN:-$D}" "$PORT")
+SITE_URL=$([ "$SIGNUP" = false ] || printf 'https://%s%s' "${SITE_DOMAIN:-$D}" "$PORT")
 MAS_URL=http://mas:8080
 MAS_ADMIN_URL=http://mas:8081
 MAS_CLIENT_ID=$INVITES_MAS_CLIENT
@@ -1552,6 +1553,7 @@ MAS_CLIENT_ID=$SIGNUP_MAS_CLIENT
 MAS_CLIENT_SECRET=$SIGNUP_MAS_SECRET
 ALTCHA_KEY=$SIGNUP_ALTCHA_KEY
 SIGNUP_RULES_URL=$SIGNUP_RULES_URL
+INVITES_URL=$([ "$INVITE_LINKS" = false ] || echo http://invites:8080)
 EOF
     docker compose build -q signup >/dev/null 2>&1 || { echo "couldn't build the sign-up page: docker compose build signup" >&2; exit 1; }
 fi

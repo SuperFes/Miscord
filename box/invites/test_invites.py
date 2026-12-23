@@ -148,5 +148,29 @@ class Page(unittest.TestCase):
             invites.SIGNUP_URL = ""
 
 
+
+class ToTheSite(unittest.IsolatedAsyncioTestCase):
+    async def test_a_browser_goes_to_the_sites_page_and_the_app_still_gets_json(self):
+        from aiohttp import web
+        from aiohttp.test_utils import make_mocked_request
+
+        invites.SITE_URL = "https://example.org"
+        try:
+            request = make_mocked_request("GET", "/invite/AbCdEf2345", match_info={"code": "AbCdEf2345"})
+            with self.assertRaises(web.HTTPFound) as sent:
+                await invites.invite_page(request)
+            self.assertEqual(sent.exception.location, "https://example.org/invite/AbCdEf2345")
+
+            async def gone(app, code):
+                raise Refused(404, "M_NOT_FOUND", "gone")
+            real, invites.info = invites.info, gone
+            try:
+                as_json = make_mocked_request("GET", "/invite/AbCdEf2345.json", match_info={"code": "AbCdEf2345.json"})
+                self.assertEqual((await invites.invite_page(as_json)).status, 404)
+            finally:
+                invites.info = real
+        finally:
+            invites.SITE_URL = ""
+
 if __name__ == "__main__":
     unittest.main()
