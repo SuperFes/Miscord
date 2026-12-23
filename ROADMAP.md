@@ -205,6 +205,14 @@ to install. Everything not listed here comes after.
       too, with the newest place and how long it's shared. No map drawn,
       so no tile server learns where anyone is. Sharing our own, and live
       location, come later (section 7)
+- [ ] **Approve a new device by scanning its code**: "Link a new device"
+      (Settings → Sessions) only shows a code for the new device to scan.
+      A device that signs in by showing a code ("Sign in with a QR code",
+      as Miscord's own login, Element X's and a Sailfish phone without a
+      camera do) waits for one signed in to scan it, and Miscord can't.
+      Add "Scan a code instead" there, with the verification scanner
+      (qr_scanner.dart) and matrix-sdk's `GrantLoginWithScannedQrCode`.
+      Found 2026-12-23 signing the Sailfish build in from Android
 
 **Matrix's newer pieces**
 
