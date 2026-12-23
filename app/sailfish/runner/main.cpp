@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -31,6 +32,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QTouchEvent>
+#include <QUrl>
 #include <QWindow>
 
 #include <dlfcn.h>
@@ -527,6 +529,8 @@ class FlutterWindow : public QWindow {
       reply = onPlatform(QJsonDocument::fromJson(body).object());
     } else if (channel == "flutter/textinput") {
       reply = onTextInput(QJsonDocument::fromJson(body).object());
+    } else if (channel == "miscord/sailfish") {
+      reply = onSailfish(QJsonDocument::fromJson(body).object());
     } else if (channel == "miscord/cover") {
       const QJsonObject call = QJsonDocument::fromJson(body).object();
       if (cover_ && call["method"].toString() == "Cover.set") {
@@ -566,6 +570,14 @@ class FlutterWindow : public QWindow {
     }
     // Haptics, system chrome, sounds: nothing to do, but not an error.
     return jsonSuccess(QJsonValue::Null);
+  }
+
+  // What the app's Sailfish stand-ins (app/lib/src/sailfish.dart) ask of the phone.
+  QByteArray onSailfish(const QJsonObject& call) {
+    const QString method = call["method"].toString();
+    const QJsonValue args = call["args"];
+    if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
+    return QByteArray();
   }
 
   QByteArray onTextInput(const QJsonObject& call) {
@@ -698,6 +710,10 @@ int main(int argc, char** argv) {
   QGuiApplication app(argc, argv);
   if (const char* name = std::getenv("MISCORD_APP_NAME")) QCoreApplication::setApplicationName(QString::fromLocal8Bit(name));
   startLog();
+  // For the app: it's on Sailfish (lib/src/sailfish.dart), and where its
+  // Rust core is (flutter_rust_bridge reads this before dlopen's own search).
+  qputenv("MISCORD_SAILFISH", "1");
+  qputenv("FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR", QDir(bundleDir()).filePath("lib/").toLocal8Bit());
   FlutterWindow window;
   window.setTitle(QCoreApplication::applicationName());
   window.showFullScreen();

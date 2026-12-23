@@ -3,9 +3,9 @@
 # bundle and engine are prepared on the host into sailfish/stage/.
 Name:       miscord-sfprobe
 Summary:    Miscord's Sailfish runner test
-Version:    0.7
+Version:    0.8
 Release:    1
-License:    GPL-3.0-or-later
+License:    MIT
 URL:        https://github.com/SuperFes/Miscord
 Source0:    %{name}-%{version}.tar.gz
 BuildRequires: cmake
@@ -28,7 +28,7 @@ cmake --build build -j4
 %install
 DESTDIR=%{buildroot} cmake --install build
 mkdir -p %{buildroot}%{_datadir}/%{name}/lib
-install -m 755 stage/engine/libflutter_engine.so %{buildroot}%{_datadir}/%{name}/lib/
+install -m 755 stage/lib/*.so %{buildroot}%{_datadir}/%{name}/lib/
 cp -r stage/bundle/. %{buildroot}%{_datadir}/%{name}/
 install -D -m 644 rpm/%{name}.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
 install -D -m 644 stage/icon.png %{buildroot}%{_datadir}/icons/hicolor/172x172/apps/%{name}.png

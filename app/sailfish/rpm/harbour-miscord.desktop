@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Miscord
+Icon=harbour-miscord
+Exec=/usr/bin/harbour-miscord
+X-Nemo-Application-Type=generic
+
+[X-Sailjail]
+Sandboxing=Disabled

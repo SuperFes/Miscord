@@ -3,3 +3,4 @@
 .DS_Store
 /docs/media/frames/
 __pycache__/
+/core/target-sailfish/

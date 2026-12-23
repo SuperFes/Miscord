@@ -3,6 +3,7 @@
 #
 #   build.sh <spec name> <flutter app dir> <engine dir> <out dir> [debug|release]
 #
+# EXTRA_LIBS: more .so files for /usr/share/<name>/lib.
 # <engine dir> holds libflutter_engine.so, flutter_embedder.h and icudtl.dat
 # for aarch64 Linux (for release, also gen_snapshot able to run here).
 # Uses Jolla's Sailfish SDK in Docker (SFOS_SDK_IMAGE, SFOS_TARGET).
@@ -23,7 +24,12 @@ src=$work/src
 mkdir -p "$src/stage/engine" "$src/stage/bundle" "$out"
 chmod a+rwx "$out"
 cp -r "$here/runner" "$here/rpm" "$src/"
+[ -n "${VERSION:-}" ] && sed -i "s/^%define miscord_version .*/%define miscord_version $VERSION/" "$src/rpm/$spec.spec"
 cp "$engine/libflutter_engine.so" "$engine/flutter_embedder.h" "$src/stage/engine/"
+# Libraries the app loads itself (EXTRA_LIBS, e.g. the Rust core) go beside the engine.
+mkdir -p "$src/stage/lib"
+cp "$engine/libflutter_engine.so" "$src/stage/lib/"
+for lib in ${EXTRA_LIBS:-}; do cp "$lib" "$src/stage/lib/"; done
 cp "$engine/icudtl.dat" "$src/stage/bundle/"
 
 # The Dart side: assets (and, in debug, the kernel the engine compiles as it runs).

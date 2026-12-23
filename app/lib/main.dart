@@ -42,6 +42,7 @@ import 'src/widgets/account_switcher.dart';
 import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
+import 'src/sailfish.dart' show isSailfish, setUpSailfish;
 import 'src/timeline/now_playing.dart' show mediaPlayersReady;
 import 'src/site_keys.dart' show loadSiteKeys;
 import 'src/timeline/post_cards.dart' show loadPostCardSettings;
@@ -87,8 +88,12 @@ Future<void> main(List<String> args) async {
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
-  MediaKit.ensureInitialized();
-  mediaPlayersReady = true;
+  setUpSailfish();
+  // Sailfish has no libmpv; video waits for a player of its own there.
+  if (!isSailfish) {
+    MediaKit.ensureInitialized();
+    mediaPlayersReady = true;
+  }
   registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());

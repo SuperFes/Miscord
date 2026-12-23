@@ -1,0 +1,44 @@
+# Miscord for Sailfish OS: the app, its Rust core and Flutter's engine,
+# drawn by app/sailfish/runner.
+# Built by app/sailfish/build.sh in Jolla's Sailfish SDK; the Flutter
+# bundle and engine are prepared on the host into sailfish/stage/.
+# build.sh sets the version from VERSION.
+%define miscord_version 0.0.0
+Name:       harbour-miscord
+Summary:    Chat, voice and video on Matrix, with servers and channels
+Version:    %{miscord_version}
+Release:    1
+License:    MIT
+URL:        https://github.com/SuperFes/Miscord
+Source0:    %{name}-%{version}.tar.gz
+BuildRequires: cmake
+BuildRequires: pkgconfig(Qt5Gui)
+# The engine bundles its own C++ library and needs nothing more; nothing in
+# lib/ is offered to other packages.
+%define __provides_exclude_from ^%{_datadir}/%{name}/lib/.*$
+%define __requires_exclude ^(libflutter_engine|libmiscord_bridge).*$
+
+%description
+Miscord is a Matrix client shaped like the chat apps people already know:
+servers with channels, voice and video calls, and end-to-end encryption.
+
+%prep
+%setup -q -n %{name}-%{version}
+
+%build
+cmake -S runner -B build -DCMAKE_BUILD_TYPE=Release -DAPP_NAME=%{name} -DENGINE_DIR=$PWD/stage/engine -DCMAKE_INSTALL_PREFIX=%{_prefix}
+cmake --build build -j4
+
+%install
+DESTDIR=%{buildroot} cmake --install build
+mkdir -p %{buildroot}%{_datadir}/%{name}/lib
+install -m 755 stage/lib/*.so %{buildroot}%{_datadir}/%{name}/lib/
+cp -r stage/bundle/. %{buildroot}%{_datadir}/%{name}/
+install -D -m 644 rpm/%{name}.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
+install -D -m 644 stage/icon.png %{buildroot}%{_datadir}/icons/hicolor/172x172/apps/%{name}.png
+
+%files
+%{_bindir}/%{name}
+%{_datadir}/%{name}
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/icons/hicolor/172x172/apps/%{name}.png
