@@ -73,11 +73,13 @@ void main() {
     expect(find.text('Changelog'), findsOneWidget);
     expect(find.byKey(ValueKey('version-$newest')), findsOneWidget);
     expect(find.text('This version'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('version-0.4.0')),
-      2000,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // To the end of the page's own list: its height is an estimate until
+    // it's built, and drags can land on the notes' own scrolling parts.
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    for (var i = 0; i < 50 && find.byKey(const ValueKey('version-0.4.0')).evaluate().isEmpty; i++) {
+      list.jumpTo(list.maxScrollExtent);
+      await tester.pump();
+    }
     expect(find.byKey(const ValueKey('version-0.4.0')), findsOneWidget);
   });
 
