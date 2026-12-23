@@ -1,0 +1,129 @@
+# Flutter's engine for Sailfish OS (aarch64 Linux, release mode), built
+# from Google's source: Google publishes only a debug engine for embedders on
+# ARM64 Linux. Produces libflutter_engine.so, flutter_embedder.h, icudtl.dat
+# and an x64 gen_snapshot that compiles Dart for aarch64, cached by the
+# engine's commit so it's built once per Flutter upgrade.
+#
+# Run it by hand after changing FLUTTER_VERSION; the release workflow reads
+# the cache (and the artifact) it leaves.
+name: Sailfish engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter-version:
+        description: Flutter release to build the engine for
+        default: 3.50.1
+  workflow_call:
+    inputs:
+      flutter-version:
+        type: string
+        required: true
+    outputs:
+      engine-hash:
+        value: ${{ jobs.engine.outputs.engine-hash }}
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      engine-hash: ${{ steps.version.outputs.hash }}
+    steps:
+      - name: Engine commit for this Flutter
+        id: version
+        env:
+          FLUTTER_VERSION: ${{ inputs.flutter-version }}
+        run: |
+          hash=$(curl -sfL "https://raw.githubusercontent.com/flutter/flutter/$FLUTTER_VERSION/bin/internal/engine.version")
+          [[ "$hash" =~ ^[0-9a-f]{40}$ ]] || { echo "No engine version for $FLUTTER_VERSION"; exit 1; }
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          echo "Flutter $FLUTTER_VERSION uses engine $hash"
+
+      - name: Already built?
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: sailfish-engine
+          key: sailfish-engine-aarch64-release-${{ steps.version.outputs.hash }}
+
+      - name: Make room
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null
+          df -h /
+
+      - name: depot_tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
+          echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH"
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build
+
+      - name: Engine source
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          HASH: ${{ steps.version.outputs.hash }}
+        run: |
+          mkdir flutter && cd flutter
+          cat > .gclient <<'EOF'
+          solutions = [{
+            "managed": False,
+            "name": ".",
+            "url": "https://github.com/flutter/flutter.git",
+            "deps_file": "DEPS",
+            "custom_vars": {
+              "download_android_deps": False,
+              "download_esbuild": False,
+              "download_fuchsia_deps": False,
+            },
+          }]
+          EOF
+          gclient sync --no-history --shallow --revision ".@$HASH" -R -D
+          engine/src/build/linux/sysroot_scripts/install-sysroot.py --arch=arm64
+          rm -rf engine/src/fuchsia
+          df -h /
+
+      - name: Configure
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}/flutter/engine/src
+        run: |
+          ./flutter/tools/gn \
+            --runtime-mode release \
+            --target-os linux --linux-cpu arm64 \
+            --target-dir sailfish \
+            --embedder-for-target \
+            --disable-desktop-embeddings \
+            --no-build-glfw-shell \
+            --no-build-embedder-examples \
+            --no-enable-unittests \
+            --enable-minimal-linux \
+            --no-goma --no-rbe
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}/flutter/engine/src/out/sailfish
+        run: ninja libflutter_engine.so clang_x64/gen_snapshot flutter_embedder.h icudtl.dat
+
+      - name: Collect
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          OUT: ${{ runner.temp }}/flutter/engine/src/out/sailfish
+        run: |
+          mkdir -p sailfish-engine
+          cp "$OUT/libflutter_engine.so" "$OUT/flutter_embedder.h" "$OUT/icudtl.dat" sailfish-engine/
+          cp "$OUT/clang_x64/gen_snapshot" sailfish-engine/
+          file sailfish-engine/*
+          # Sailfish 5 has glibc 2.30.
+          objdump -T sailfish-engine/libflutter_engine.so | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sailfish-engine-${{ steps.version.outputs.hash }}
+          path: sailfish-engine
+          retention-days: 90
