@@ -346,6 +346,42 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # GlitchTip's database and user in the box's Postgres, made if missing
+  # (postgres-init.sh ran when the volume was first made).
+  glitchtip-db:
+    image: ${POSTGRES_IMAGE}
+    profiles: [glitchtip]
+    restart: "no"
+    env_file: data/secrets.env
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        export PGPASSWORD="$$POSTGRES_PASSWORD"
+        psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'glitchtip'" | grep -q 1 ||
+          psql -v ON_ERROR_STOP=1 -c "CREATE USER glitchtip"
+        psql -v ON_ERROR_STOP=1 -c "ALTER USER glitchtip WITH PASSWORD '$$GLITCHTIP_DB_PASSWORD'"
+        psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'glitchtip'" | grep -q 1 ||
+          psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE glitchtip OWNER glitchtip"
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # GlitchTip (problems.<domain>): the problem reports people send from
+  # Miscord. One container, its worker inside, Postgres for its queue.
+  glitchtip:
+    image: ${GLITCHTIP_IMAGE}
+    profiles: [glitchtip]
+    restart: unless-stopped
+    env_file: data/glitchtip/glitchtip.env
+    volumes:
+      - ./data/glitchtip/uploads:/code/uploads
+    depends_on:
+      glitchtip-db: {condition: service_completed_successfully}
+
   caddy:
     # With caddy-l4 (caddy/Dockerfile), for TURN over TLS on 443.
     image: miscord-caddy:local

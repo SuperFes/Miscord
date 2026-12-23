@@ -22,6 +22,11 @@
 # and the power level it needs there: 0 to chat, 50 to moderate or keep
 # state). ./manage.sh unoffer echobot stops offering it. hookshot and
 # AutoMod and Workflows are offered by themselves when they're on.
+#
+#   ./manage.sh glitchtip-admin
+#
+# makes an admin for GlitchTip (GLITCHTIP=true), at https://problems.<domain>:
+# there, make an organization and a project, whose DSN apps send reports to.
 set -eu
 cd "$(dirname "$0")"
 
@@ -91,6 +96,10 @@ unoffer)
     exit
     ;;
 bot) ;;
+glitchtip-admin)
+    # GlitchTip's first admin (or another), by email; asks for a password.
+    exec docker compose exec glitchtip ./manage.py createsuperuser
+    ;;
 set-password)
     # With only a name, asks for the password, kept out of the shell's history.
     if [ $# -eq 2 ]; then

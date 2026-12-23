@@ -22,9 +22,15 @@ Finishing what 0.47 left, and polishing what's there in part:
       background put behind us), starting on a phone's back camera with
       the other a tap away. Tested against the test homeserver and in
       widget tests; not yet on a real phone (in "To try on real devices")
-- [ ] **GlitchTip in the box**, to collect the crash reports people
-      choose to send (0.33 sends them to any Sentry-protocol collector),
-      rather than app.glitchtip.com
+- [x] **GlitchTip in the box** (`GLITCHTIP=true`), to collect the crash
+      reports people choose to send (0.33 sends them to any
+      Sentry-protocol collector), rather than app.glitchtip.com: at
+      `problems.<domain>`, one container (GlitchTip 7, its worker inside,
+      Postgres for its queue), its database made in the box's Postgres,
+      no open sign-up, `./manage.sh glitchtip-admin` for its admin. Tested
+      in Docker: a report from the app's own sender arrived as an issue.
+      Left for miscord.me: turning it on, DNS for problems.miscord.me, a
+      project, and its DSN as the release builds' `PROBLEMS_DSN`
 - [ ] **The website finished**: the box's front page (`box/signup`) has
       what Miscord is, screenshots, signing up with an invite and the
       download for the visitor's device. Left: the changelog from

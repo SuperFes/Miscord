@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS INVITE_LINKS INVITE_SIGNUPS_PER_LINK DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD STREAM_MAX LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS INVITE_LINKS INVITE_SIGNUPS_PER_LINK DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD STREAM_MAX GLITCHTIP GLITCHTIP_KEEP_DAYS GLITCHTIP_IMAGE LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
     BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
@@ -53,6 +53,8 @@ case "$LINK_PREVIEWS" in true | false) ;; *) echo "LINK_PREVIEWS must be true or
 case "$POLL_NOTIFICATIONS" in true | false) ;; *) echo "POLL_NOTIFICATIONS must be true or false" >&2; exit 1 ;; esac
 case "$DISAPPEARING_MESSAGES" in true | false) ;; *) echo "DISAPPEARING_MESSAGES must be true or false" >&2; exit 1 ;; esac
 printf '%s' "$MAX_UPLOAD" | grep -Eqx '[1-9][0-9]{0,5}[KMG]' || { echo "MAX_UPLOAD must be a size such as 100M or 2G" >&2; exit 1; }
+case "$GLITCHTIP" in true | false) ;; *) echo "GLITCHTIP must be true or false" >&2; exit 1 ;; esac
+printf '%s' "$GLITCHTIP_KEEP_DAYS" | grep -Eqx '[1-9][0-9]{0,4}' || { echo "GLITCHTIP_KEEP_DAYS must be a number of days" >&2; exit 1; }
 [ -z "$STREAM_MAX" ] || printf '%s' "$STREAM_MAX" | grep -Eqx '[1-9][0-9]{2,3}p[1-9][0-9]{0,2}' ||
     { echo "STREAM_MAX must be empty or a quality such as 1080p60 or 720p30" >&2; exit 1; }
 for var in LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP; do
@@ -87,6 +89,7 @@ PROFILES=
 [ "$WORKFLOWS" = false ] || PROFILES=${PROFILES:+$PROFILES,}workflows
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
 [ "$INVITE_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}invites
+[ "$GLITCHTIP" != true ] || PROFILES=${PROFILES:+$PROFILES,}glitchtip
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 [ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
 [ "$CALENDAR" = false ] || PROFILES=${PROFILES:+$PROFILES,}calendar
@@ -98,7 +101,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/invites data/discord data/discordsetup data/keysigner data/signup data/calendar
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/workflows data/calllinks data/invites data/discord data/discordsetup data/keysigner data/signup data/calendar data/glitchtip/uploads
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do mkdir -p "data/$bridge"; done
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
@@ -151,7 +154,7 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     WHATSAPP_AS_TOKEN WHATSAPP_HS_TOKEN WHATSAPP_PROVISIONING_SECRET WHATSAPP_PICKLE_KEY \
     SIGNAL_AS_TOKEN SIGNAL_HS_TOKEN SIGNAL_PROVISIONING_SECRET SIGNAL_PICKLE_KEY \
     TELEGRAM_AS_TOKEN TELEGRAM_HS_TOKEN TELEGRAM_PROVISIONING_SECRET TELEGRAM_PICKLE_KEY \
-    SLACK_AS_TOKEN SLACK_HS_TOKEN SLACK_PROVISIONING_SECRET SLACK_PICKLE_KEY; do
+    SLACK_AS_TOKEN SLACK_HS_TOKEN SLACK_PROVISIONING_SECRET SLACK_PICKLE_KEY GLITCHTIP_DB_PASSWORD GLITCHTIP_SECRET_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -988,6 +991,18 @@ EOF
     # not Let's Encrypt: WebRTC checks TURN's certificate against roots of
     # its own (on Linux and Android, where it has no OS store to ask), and
     # Let's Encrypt's aren't among them; ZeroSSL's (Sectigo's USERTrust) are.
+    # GlitchTip: reports up to 40 MB, as its docs proxy them.
+    if [ "$GLITCHTIP" = true ]; then
+        cat <<EOF
+
+problems.$D {
+	request_body {
+		max_size 40MB
+	}
+	reverse_proxy glitchtip:8000
+}
+EOF
+    fi
     if [ "$TURN" = true ]; then
         TURN_TLS=
         [ "$TLS" = internal ] || TURN_TLS="
@@ -1541,13 +1556,50 @@ EOF
     docker compose build -q signup >/dev/null 2>&1 || { echo "couldn't build the sign-up page: docker compose build signup" >&2; exit 1; }
 fi
 
+# GlitchTip: problem reports from Miscord. No open sign-up; mail as MAS's.
+if [ "$GLITCHTIP" = true ]; then
+    urlencode() {
+        rest=$1
+        while [ -n "$rest" ]; do
+            tail=${rest#?}
+            c=${rest%"$tail"}
+            rest=$tail
+            case $c in
+                [A-Za-z0-9._~-]) printf '%s' "$c" ;;
+                *) printf '%%%02X' "'$c" ;;
+            esac
+        done
+    }
+    if [ -n "$SMTP_HOST" ]; then
+        case "$SMTP_MODE" in tls) scheme=smtp+ssl ;; starttls) scheme=smtp+tls ;; *) scheme=smtp ;; esac
+        login=
+        [ -z "$SMTP_USER" ] || login="$(urlencode "$SMTP_USER"):$(urlencode "$SMTP_PASSWORD")@"
+        EMAIL_URL="$scheme://$login$SMTP_HOST:$SMTP_PORT"
+    else
+        EMAIL_URL=consolemail://
+    fi
+    cat >data/glitchtip/glitchtip.env <<EOF
+DATABASE_URL=postgres://glitchtip:$GLITCHTIP_DB_PASSWORD@postgres:5432/glitchtip
+VALKEY_URL=
+SECRET_KEY=$GLITCHTIP_SECRET_KEY
+GLITCHTIP_DOMAIN=https://problems.$D$PORT
+DEFAULT_FROM_EMAIL=$FROM
+EMAIL_URL=$EMAIL_URL
+SERVER_ROLE=all_in_one
+ENABLE_USER_REGISTRATION=False
+ENABLE_ORGANIZATION_CREATION=False
+GLITCHTIP_RETENTION_DAYS=$GLITCHTIP_KEEP_DAYS
+EOF
+fi
+
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod workflows calllinks invites discord discordsetup signup calendar; do
+for svc in draupnir hookshot redis maubot ingress live polls automod workflows calllinks invites discord discordsetup signup calendar glitchtip glitchtip-db; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;
         discord | discordsetup) wanted=discord ;;
+        glitchtip-db) wanted=glitchtip ;;
         *) wanted=$svc ;;
     esac
     keep=false

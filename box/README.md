@@ -417,6 +417,30 @@ they're going to or interested in, read from their answers. The service reads th
 events through Synapse's admin API, with an hour's token MAS issues it for
 an account of its own, `miscord-calendar`; it's in `calendar/`.
 
+## Problem reports (GlitchTip)
+
+Off unless `GLITCHTIP=true` in `.env`. Miscord can send a problem report when
+something goes wrong, if the person chooses to (Settings → About, Problem reports); a
+build sends them to the collector it was built with (`PROBLEMS_DSN`, Sentry's
+protocol). With this on, the box runs GlitchTip at `problems.<domain>` (which
+needs DNS pointed here) to be that collector: one container, its worker
+inside, its database in the box's Postgres, and nobody can sign up to it.
+
+    ./manage.sh glitchtip-admin
+
+makes its admin. Signed in there, make an organization and a project; the
+project's DSN is what a build of Miscord is given as `PROBLEMS_DSN`. Reports
+are kept `GLITCHTIP_KEEP_DAYS` (90). Mail (its alerts) goes out as MAS's does,
+through the SMTP settings, or to its log without them.
+
+## Limits
+
+`MAX_UPLOAD` is the biggest file people can send; Miscord reads it from the
+server and says it as the server's. `STREAM_MAX` (empty: none) is the sharpest
+stream Miscord offers people here, as `1080p60` or `720p30`: sharper choices
+show greyed, beside "This server streams up to…". It isn't enforced by LiveKit,
+only offered.
+
 ## Calls from strict networks (TURN)
 
 Calls go straight to LiveKit's media ports, UDP 7882 or else TCP 7881. Some

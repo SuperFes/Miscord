@@ -137,6 +137,11 @@ if [ "${POLLS:-true}" = true ]; then
     fi
 fi
 
+if [ "${GLITCHTIP:-false}" = true ]; then
+    echo "Problem reports"
+    check "GlitchTip answers, through Caddy" sh -c "$CURL https://problems.$D$PORT/_health/"
+fi
+
 echo "Push"
 check "ntfy's Matrix gateway" sh -c "$CURL -X POST -H 'Content-Type: application/json' https://push.$D$PORT/_matrix/push/v1/notify \
     -d '{\"notification\":{\"devices\":[{\"pushkey\":\"https://push.$D$PORT/upsmoke$user?up=1\"}]}}' | jq -e .rejected"
