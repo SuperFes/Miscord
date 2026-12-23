@@ -116,6 +116,7 @@ import '../window_title.dart';
 import '../timeline/transcripts.dart';
 import '../connections.dart';
 import '../limits.dart';
+import '../sailfish.dart' show isSailfish;
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -1141,7 +1142,8 @@ class _NotificationPrivacySettingState extends State<_NotificationPrivacySetting
             ],
           ),
         ),
-        if (platform == TargetPlatform.android)
+        // Android's own lock screen setting; Sailfish (themed as Android) hasn't it.
+        if (platform == TargetPlatform.android && !isSailfish)
           SwitchListTile(
             key: const ValueKey('notification-lock-screen'),
             contentPadding: EdgeInsets.zero,
@@ -1957,7 +1959,7 @@ class _PrivacySectionState extends State<PrivacySection> {
       children: [
         _sectionHeading(context, 'Privacy'),
         AppLockSettings(),
-        if (Theme.of(context).platform == TargetPlatform.android)
+        if (Theme.of(context).platform == TargetPlatform.android && !isSailfish)
           ValueListenableBuilder(
             valueListenable: secureScreen,
             builder: (context, on, _) => SwitchListTile(
@@ -1969,7 +1971,7 @@ class _PrivacySectionState extends State<PrivacySection> {
               subtitle: detail(context.l.noScreenshotsOrScreenRecordingsOf),
             ),
           ),
-        if (Theme.of(context).platform case TargetPlatform.android || TargetPlatform.iOS)
+        if (Theme.of(context).platform case TargetPlatform.android || TargetPlatform.iOS when !isSailfish)
           ValueListenableBuilder(
             valueListenable: incognitoKeyboard,
             builder: (context, on, _) => SwitchListTile(

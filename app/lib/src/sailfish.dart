@@ -8,7 +8,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
+import 'package:package_info_plus_platform_interface/package_info_data.dart';
+import 'package:package_info_plus_platform_interface/package_info_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -19,11 +22,53 @@ final bool isSailfish = Platform.isLinux && Platform.environment['MISCORD_SAILFI
 
 const sailfishChannel = MethodChannel('miscord/sailfish', JSONMethodCodec());
 
+/// Where the camera's notch ends, in the screen's pixels, as the runner read
+/// it from Sailfish's settings; 0 without one.
+final double sailfishCutoutBottom = double.tryParse(Platform.environment['MISCORD_CUTOUT_BOTTOM'] ?? '') ?? 0;
+
+/// [data] with the notch as top padding, which SafeArea and app bars keep
+/// clear: Flutter's embedder API can't say padding, only insets.
+MediaQueryData withSailfishCutout(MediaQueryData data, {double? cutoutBottom}) {
+  final bottom = cutoutBottom ?? (isSailfish ? sailfishCutoutBottom : 0);
+  if (bottom <= 0) return data;
+  final top = bottom / data.devicePixelRatio;
+  if (data.padding.top >= top) return data;
+  return data.copyWith(
+    padding: data.padding.copyWith(top: top),
+    viewPadding: data.viewPadding.copyWith(top: top),
+  );
+}
+
 /// Puts the stand-ins in place; call before anything uses those plugins.
 void setUpSailfish() {
   if (!isSailfish) return;
   FlutterSecureStoragePlatform.instance = SailfishSecrets();
   UrlLauncherPlatform.instance = SailfishUrlLauncher();
+  PackageInfoPlatform.instance = SailfishPackageInfo();
+}
+
+/// The app's name and version from version.json in its bundle, which the
+/// runner names; package_info's Linux code looks beside the executable.
+class SailfishPackageInfo extends PackageInfoPlatform {
+  SailfishPackageInfo({String? bundleDir}) : _dir = bundleDir ?? Platform.environment['MISCORD_BUNDLE_DIR'] ?? '';
+
+  final String _dir;
+
+  @override
+  Future<PackageInfoData> getAll({String? baseUrl}) async {
+    Map<String, dynamic> json = {};
+    try {
+      json = jsonDecode(await File('$_dir/flutter_assets/version.json').readAsString()) as Map<String, dynamic>;
+    } catch (_) {}
+    String field(String key) => json[key] is String ? json[key] as String : '';
+    return PackageInfoData(
+      appName: field('app_name'),
+      packageName: field('package_name'),
+      version: field('version'),
+      buildNumber: field('build_number'),
+      buildSignature: '',
+    );
+  }
 }
 
 /// Sign-in secrets in a file only this user can read, in the app's own data

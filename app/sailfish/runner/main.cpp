@@ -12,7 +12,9 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDateTime>
+#include <MGConfItem>
 #include <QDesktopServices>
+#include <QRegularExpression>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -36,6 +38,15 @@
 #include <QWindow>
 
 #include <dlfcn.h>
+#include <execinfo.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <signal.h>
+#include <unistd.h>
+
+#include <atomic>
+#include <chrono>
+#include <thread>
 
 #include <cmath>
 #include <cstdlib>
@@ -64,27 +75,114 @@ QByteArray jsonSuccess(const QJsonValue& result) {
 // Everything the runner says goes to stderr and to
 // ~/.cache/<app>/runner.log, as apps started from the home screen have no
 // terminal to read.
-QFile* logFile = nullptr;
 
+// The log is the process's stderr, so what the engine, the Dart VM and the
+// Rust core print there (panics, fatal errors) lands in it too.
 void logLine(QtMsgType, const QMessageLogContext&, const QString& msg) {
   const QByteArray line = (QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")) + msg + '\n').toUtf8();
-  fwrite(line.constData(), 1, static_cast<size_t>(line.size()), stderr);
-  if (logFile) {
-    logFile->write(line);
-    logFile->flush();
+  if (write(STDERR_FILENO, line.constData(), static_cast<size_t>(line.size())) < 0) return;
+}
+
+void writeRaw(const char* text) {
+  if (write(STDERR_FILENO, text, strlen(text)) < 0) return;
+}
+
+// A crash writes where it happened before the process goes (async-signal-safe
+// calls only), then dies of the same signal.
+void onCrash(int sig) {
+  writeRaw(sig == SIGUSR2 ? "--- main thread's stack:\n" : "--- crashed with signal ");
+  if (sig != SIGUSR2) {
+    char n[8];
+    int i = 0;
+    for (int v = sig; v > 0 && i < 6; v /= 10) n[i++] = static_cast<char>('0' + v % 10);
+    while (i > 0) {
+      const char c = n[--i];
+      if (write(STDERR_FILENO, &c, 1) < 0) break;
+    }
+    writeRaw(" ---\n");
   }
+  void* frames[64];
+  backtrace_symbols_fd(frames, backtrace(frames, 64), STDERR_FILENO);
+  if (sig == SIGUSR2) return;
+  signal(sig, SIG_DFL);
+  raise(sig);
+}
+
+void catchCrashes() {
+  void* warm[1];
+  backtrace(warm, 1);  // loads libgcc's unwinder now, not inside the handler
+  static char altStack[64 * 1024];
+  stack_t ss{};
+  ss.ss_sp = altStack;
+  ss.ss_size = sizeof altStack;
+  sigaltstack(&ss, nullptr);
+  struct sigaction sa{};
+  sa.sa_handler = onCrash;
+  sa.sa_flags = SA_ONSTACK;
+  sigemptyset(&sa.sa_mask);
+  for (int sig : {SIGSEGV, SIGBUS, SIGILL, SIGABRT, SIGFPE, SIGTRAP, SIGUSR2}) sigaction(sig, &sa, nullptr);
+}
+
+// If Qt's main thread (which also runs the engine's platform and raster work)
+// stops for 5 s, log its stack once per stall.
+std::atomic<qint64> mainBeat{0};
+void watchMainThread() {
+  const pthread_t main = pthread_self();
+  auto* beat = new QTimer();
+  QObject::connect(beat, &QTimer::timeout, [] { mainBeat = QDateTime::currentMSecsSinceEpoch(); });
+  beat->start(500);
+  mainBeat = QDateTime::currentMSecsSinceEpoch();
+  std::thread([main] {
+    qint64 reported = 0;
+    for (;;) {
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+      const qint64 last = mainBeat.load();
+      if (QDateTime::currentMSecsSinceEpoch() - last > 5000 && reported != last) {
+        reported = last;
+        qWarning("main thread has been stuck for over 5 s");
+        pthread_kill(main, SIGUSR2);
+      }
+    }
+  }).detach();
 }
 
 void startLog() {
   const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/" +
                       QCoreApplication::applicationName();
   QDir().mkpath(dir);
-  logFile = new QFile(dir + "/runner.log");
-  if (!logFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-    delete logFile;
-    logFile = nullptr;
+  const int fd = open(QFile::encodeName(dir + "/runner.log").constData(), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600);
+  if (fd >= 0) {
+    dup2(fd, STDOUT_FILENO);
+    dup2(fd, STDERR_FILENO);
+    close(fd);
   }
+  setvbuf(stdout, nullptr, _IONBF, 0);
   qInstallMessageHandler(logLine);
+  catchCrashes();
+}
+
+// Numbers in a dconf value however it's shaped: a list of lists, a list, or text.
+void collectNumbers(const QVariant& v, QList<int>* out) {
+  if (v.type() == QVariant::List) {
+    for (const QVariant& item : v.toList()) collectNumbers(item, out);
+  } else if (v.type() == QVariant::String) {
+    auto it = QRegularExpression(QStringLiteral("-?\\d+")).globalMatch(v.toString());
+    while (it.hasNext()) out->append(it.next().captured().toInt());
+  } else if (v.canConvert<int>()) {
+    out->append(v.toInt());
+  }
+}
+
+// The camera's notch at the top in the screen's pixels, as Silica learns it
+// (Screen.topCutout): the first rectangle (x, y, width, height) of
+// /desktop/sailfish/silica/cutouts, which each phone's adaptation sets.
+QRect topCutout() {
+  const QVariant v = MGConfItem(QStringLiteral("/desktop/sailfish/silica/cutouts")).value();
+  QList<int> n;
+  collectNumbers(v, &n);
+  qInfo("cutouts setting: %s (%d numbers)", qPrintable(v.toString()), n.size());
+  if (n.size() < 4 || n[2] <= 0 || n[3] <= 0) return QRect();
+  return QRect(n[0], n[1], n[2], n[3]);
 }
 
 }  // namespace
@@ -397,9 +495,11 @@ class FlutterWindow : public QWindow {
       args.aot_data = aot_;
     }
 
+    qInfo("starting the engine (%s)", aot_ ? "release" : "debug");
     const FlutterEngineResult r = FlutterEngineRun(FLUTTER_ENGINE_VERSION, &renderer, &args, this, &engine_);
     if (r != kSuccess || !engine_) qFatal("The Flutter engine didn't start (%d) from %s", r, dir.toLocal8Bit().constData());
 
+    qInfo("engine running");
     sendLocales();
     sendSettings();
     sendLifecycle("AppLifecycleState.resumed");
@@ -710,9 +810,16 @@ int main(int argc, char** argv) {
   QGuiApplication app(argc, argv);
   if (const char* name = std::getenv("MISCORD_APP_NAME")) QCoreApplication::setApplicationName(QString::fromLocal8Bit(name));
   startLog();
+  watchMainThread();
+  qInfo("%s starting", qPrintable(QCoreApplication::applicationName()));
   // For the app: it's on Sailfish (lib/src/sailfish.dart), and where its
   // Rust core is (flutter_rust_bridge reads this before dlopen's own search).
   qputenv("MISCORD_SAILFISH", "1");
+  qputenv("MISCORD_BUNDLE_DIR", bundleDir().toLocal8Bit());
+  // Where the camera's notch ends, in the screen's pixels: the embedder API
+  // has no padding to say it with, so the app adds it (lib/src/sailfish.dart).
+  const QRect cutout = topCutout();
+  if (!cutout.isNull() && cutout.top() < 200) qputenv("MISCORD_CUTOUT_BOTTOM", QByteArray::number(cutout.bottom() + 1));
   qputenv("FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR", QDir(bundleDir()).filePath("lib/").toLocal8Bit());
   FlutterWindow window;
   window.setTitle(QCoreApplication::applicationName());

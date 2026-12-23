@@ -42,7 +42,7 @@ import 'src/widgets/account_switcher.dart';
 import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
-import 'src/sailfish.dart' show isSailfish, setUpSailfish;
+import 'src/sailfish.dart' show isSailfish, setUpSailfish, withSailfishCutout;
 import 'src/timeline/now_playing.dart' show mediaPlayersReady;
 import 'src/site_keys.dart' show loadSiteKeys;
 import 'src/timeline/post_cards.dart' show loadPostCardSettings;
@@ -69,6 +69,8 @@ Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
   CallWindow.enable();
   WidgetsFlutterBinding.ensureInitialized();
+  // Before anything uses the plugins it stands in for.
+  setUpSailfish();
   await RustLib.init();
   // Before anything is sent.
   await startProxy();
@@ -88,7 +90,6 @@ Future<void> main(List<String> args) async {
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
-  setUpSailfish();
   // Sailfish has no libmpv; video waits for a player of its own there.
   if (!isSailfish) {
     MediaKit.ensureInitialized();
@@ -184,9 +185,12 @@ class MiscordApp extends StatelessWidget {
                   ],
                 ),
               );
-              // Asking for less motion here does what the system's setting does.
-              if (s.reduceMotion) {
-                app = MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);
+              // Asking for less motion here does what the system's setting does;
+              // on Sailfish, the runner's notch is kept clear as padding.
+              if (s.reduceMotion || isSailfish) {
+                var data = withSailfishCutout(MediaQuery.of(context));
+                if (s.reduceMotion) data = data.copyWith(disableAnimations: true);
+                app = MediaQuery(data: data, child: app);
               }
               if (s.saturation < 1) app = ColorFiltered(colorFilter: saturationFilter(s.saturation), child: app);
               return app;

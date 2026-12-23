@@ -102,6 +102,7 @@ void main() {
     expect(CallWindow.wanted('linux', {'WAYLAND_DISPLAY': 'wayland-0'}), isTrue);
     expect(CallWindow.wanted('linux', {'WAYLAND_DISPLAY': 'wayland-0', 'GDK_BACKEND': 'x11'}), isFalse);
     expect(CallWindow.wanted('linux', {'DISPLAY': ':0'}), isFalse);
+    expect(CallWindow.wanted('linux', {'WAYLAND_DISPLAY': 'wayland-0', 'MISCORD_SAILFISH': '1'}), isFalse);
     expect(CallWindow.wanted('linux', {'DISPLAY': ':0', CallWindow.triedHere: '1'}), isTrue);
     expect(CallWindow.wanted('windows', {}), isFalse);
     expect(CallWindow.wanted('windows', {CallWindow.triedHere: '1'}), isTrue);

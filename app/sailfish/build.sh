@@ -3,7 +3,7 @@
 #
 #   build.sh <spec name> <flutter app dir> <engine dir> <out dir> [debug|release]
 #
-# EXTRA_LIBS: more .so files for /usr/share/<name>/lib.
+# EXTRA_LIBS: more .so files for /usr/share/<name>/lib. VERSION, BUILD_NUMBER: the app's.
 # <engine dir> holds libflutter_engine.so, flutter_embedder.h and icudtl.dat
 # for aarch64 Linux (for release, also gen_snapshot able to run here).
 # Uses Jolla's Sailfish SDK in Docker (SFOS_SDK_IMAGE, SFOS_TARGET).
@@ -25,6 +25,7 @@ mkdir -p "$src/stage/engine" "$src/stage/bundle" "$out"
 chmod a+rwx "$out"
 cp -r "$here/runner" "$here/rpm" "$src/"
 [ -n "${VERSION:-}" ] && sed -i "s/^%define miscord_version .*/%define miscord_version $VERSION/" "$src/rpm/$spec.spec"
+[ -n "${BUILD_NUMBER:-}" ] && sed -i "s/^Release: .*/Release:    $BUILD_NUMBER/" "$src/rpm/$spec.spec"
 cp "$engine/libflutter_engine.so" "$engine/flutter_embedder.h" "$src/stage/engine/"
 # Libraries the app loads itself (EXTRA_LIBS, e.g. the Rust core) go beside the engine.
 mkdir -p "$src/stage/lib"
@@ -34,12 +35,20 @@ cp "$engine/icudtl.dat" "$src/stage/bundle/"
 
 # The Dart side: assets (and, in debug, the kernel the engine compiles as it runs).
 (cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/flutter_assets" ${DART_DEFINES:-})
+name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
+# What package_info reads on Linux (the app's Sailfish stand-in finds it in the bundle).
+printf '{"app_name":"%s","version":"%s","build_number":"%s","package_name":"%s"}\n' \
+  "$name" "${VERSION:-0.0.0}" "${BUILD_NUMBER:-1}" "$spec" > "$src/stage/bundle/flutter_assets/version.json"
 if [ "$mode" = release ]; then
   F=$(dirname "$(dirname "$(command -v "$flutter")")")/bin/cache
-  name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
+  # Dart-only plugins (path_provider, shared_preferences...) register here,
+  # as flutter's own builds do; `flutter build bundle` has just written it.
+  registrant=$app/.dart_tool/flutter_build/dart_plugin_registrant.dart
+  [ -f "$registrant" ] || registrant=
   (cd "$app" && "$F/dart-sdk/bin/dartaotruntime" "$F/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot" \
     --sdk-root "$F/artifacts/engine/common/flutter_patched_sdk_product/" --target=flutter --aot --tfa \
     --no-print-incremental-dependencies -Ddart.vm.product=true -Ddart.vm.profile=false ${DART_DEFINES:-} \
+    ${registrant:+--source "file://$registrant" --source package:flutter/src/dart_plugin_registrant.dart -Dflutter.dart_plugin_registrant="file://$registrant"} \
     --packages .dart_tool/package_config.json --output-dill "$work/app.dill" "package:$name/main.dart")
   "$engine/gen_snapshot" --deterministic --snapshot_kind=app-aot-elf --elf="$src/stage/bundle/app.so" --strip "$work/app.dill"
   rm -f "$src/stage/bundle/flutter_assets/kernel_blob.bin"

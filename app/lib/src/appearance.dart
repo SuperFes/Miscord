@@ -13,6 +13,7 @@ import 'themes.dart';
 import 'l10n.dart';
 import 'widgets/avatar.dart' show parseHexColor;
 import 'window_title.dart';
+import 'sailfish.dart' show isSailfish;
 
 const _shapeKey = 'appearance.shape';
 const _themeKey = 'appearance.theme';
@@ -206,7 +207,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
   /// Whether this is a phone. Phones and computers each keep their own
   /// message headers in the account, as a line laid out for a wide window
   /// is too much for a phone's.
-  bool phone = Platform.isAndroid || Platform.isIOS;
+  bool phone = Platform.isAndroid || Platform.isIOS || isSailfish;
 
   String get _headersHere => phone ? 'phone' : 'desktop';
   String get _headersThere => phone ? 'desktop' : 'phone';

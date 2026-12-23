@@ -36,6 +36,8 @@ class CallWindow extends ChangeNotifier {
   /// Whether [enable] turns windowing on for [os] with [env].
   static bool wanted(String os, Map<String, String> env) {
     final asked = env[triedHere] == '1';
+    // Sailfish's runner is our own, without the GTK shell windowing calls into.
+    if (env['MISCORD_SAILFISH'] == '1') return false;
     return switch (os) {
       'linux' => ((env['WAYLAND_DISPLAY'] ?? '').isNotEmpty && env['GDK_BACKEND'] != 'x11') || asked,
       'windows' => asked,

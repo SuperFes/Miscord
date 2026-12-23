@@ -18,6 +18,7 @@ import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
 import '../l10n.dart';
+import '../sailfish.dart' show isSailfish;
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -707,9 +708,10 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
   );
 }
 
-/// Phones share links through the system's share sheet; desktops copy them.
+/// Phones share links through the system's share sheet; desktops (and
+/// Sailfish, until it has one hooked up) copy them.
 bool sharesLinks(BuildContext context) => switch (Theme.of(context).platform) {
-  TargetPlatform.android || TargetPlatform.iOS => true,
+  TargetPlatform.android || TargetPlatform.iOS => !isSailfish,
   _ => false,
 };
 

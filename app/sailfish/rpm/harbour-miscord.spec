@@ -13,6 +13,7 @@ URL:        https://github.com/SuperFes/Miscord
 Source0:    %{name}-%{version}.tar.gz
 BuildRequires: cmake
 BuildRequires: pkgconfig(Qt5Gui)
+BuildRequires: pkgconfig(mlite5)
 # The engine bundles its own C++ library and needs nothing more; nothing in
 # lib/ is offered to other packages.
 %define __provides_exclude_from ^%{_datadir}/%{name}/lib/.*$

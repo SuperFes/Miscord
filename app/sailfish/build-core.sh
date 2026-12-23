@@ -33,4 +33,9 @@ cd "$here/../../core"
 cargo build --release --locked -p miscord_bridge --target $triple
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/$triple/release/libmiscord_bridge.so" "$out/"
+# WebRTC calls GLib, GObject and GIO without saying so; on the desktop GTK has
+# loaded them already, on Sailfish nothing has. Name them, and strip.
+patchelf --add-needed libgio-2.0.so.0 --add-needed libgobject-2.0.so.0 --add-needed libglib-2.0.so.0 \
+  "$out/libmiscord_bridge.so"
+"${STRIP:-llvm-strip}" --strip-unneeded "$out/libmiscord_bridge.so"
 ls -la "$out/libmiscord_bridge.so"

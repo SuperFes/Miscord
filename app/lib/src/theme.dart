@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 
 import 'themes.dart' show legibleAccent, legibleColors, underWhite;
+import 'sailfish.dart' show isSailfish;
 
 /// Miscord's colour tokens. Surfaces get darker the further they sit from
 /// the conversation: rail < sidebar < chat.
@@ -590,6 +591,8 @@ ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.round
     error: c.mention,
   );
   return ThemeData(
+    // Sailfish is a touch phone that Dart takes for Linux: behave as on Android.
+    platform: isSailfish ? TargetPlatform.android : null,
     fontFamily: 'Inter',
     fontFamilyFallback: emojiFonts,
     colorScheme: scheme,
