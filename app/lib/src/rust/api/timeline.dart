@@ -52,6 +52,10 @@ abstract class RoomTimeline implements RustOpaqueInterface {
 
   Future<void> markRead();
 
+  /// How many bytes `text`, sent here, would be over the server's limit
+  /// on a message; 0 when it fits.
+  BigInt messageOver({required String text});
+
   /// Load older messages. Returns `true` once the start of the room is reached.
   Future<bool> paginateBack({required int count});
 

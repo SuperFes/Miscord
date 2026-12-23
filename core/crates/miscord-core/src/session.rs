@@ -1779,6 +1779,11 @@ impl Session {
         Ok(())
     }
 
+    /// The homeserver's limits: uploads, messages and streams.
+    pub async fn limits(&self) -> crate::limits::Limits {
+        crate::limits::fetch(&self.client).await
+    }
+
     /// What DMs and group rooms notify for by default, and keywords; see
     /// [`crate::notifications::NotifyDefaults`].
     pub async fn notify_defaults(&self) -> crate::notifications::NotifyDefaults {

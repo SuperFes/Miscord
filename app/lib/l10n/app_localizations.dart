@@ -19365,6 +19365,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Streaming'**
   String get underNameStreaming;
+
+  /// No description provided for @streamsUpToOnThisServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server streams up to {quality}.'**
+  String streamsUpToOnThisServer(String quality);
+
+  /// No description provided for @messageTooLongForServer.
+  ///
+  /// In en, this message translates to:
+  /// **'{over} too long: your server takes messages up to {max}.'**
+  String messageTooLongForServer(String over, String max);
+
+  /// No description provided for @yourServerTakesFilesUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server takes files up to {size}.'**
+  String yourServerTakesFilesUpTo(String size);
+
+  /// No description provided for @overYourServersLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Over your server\'s {size} limit'**
+  String overYourServersLimit(String size);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

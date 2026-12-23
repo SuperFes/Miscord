@@ -115,6 +115,7 @@ import '../widgets/invite_rules.dart';
 import '../window_title.dart';
 import '../timeline/transcripts.dart';
 import '../connections.dart';
+import '../limits.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -2507,6 +2508,19 @@ class _UploadSectionState extends State<UploadSection> {
             style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
           ),
           subtitle: Text(context.l.bigPhotosGoAsASmaller, style: TextStyle(color: c.textMuted, height: 1.3)),
+        ),
+        ValueListenableBuilder(
+          valueListenable: serverLimits,
+          builder: (context, limits, _) => switch (limits?.upload) {
+            null => const SizedBox.shrink(),
+            final upload => Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                context.l.yourServerTakesFilesUpTo(sizeText(upload.toInt())),
+                style: TextStyle(color: c.textMuted, height: 1.3),
+              ),
+            ),
+          },
         ),
       ],
     );

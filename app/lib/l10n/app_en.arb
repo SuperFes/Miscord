@@ -15700,5 +15700,40 @@
   "underNameMusic": "Music",
   "@underNameMusic": {"description": "In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows."},
   "underNameStreaming": "Streaming",
-  "@underNameStreaming": {"description": "In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows."}
+  "@underNameStreaming": {"description": "In lib/src/widgets/activity_settings.dart: what the line under your name, at the foot of the channel list, shows."},
+  "streamsUpToOnThisServer": "This server streams up to {quality}.",
+  "@streamsUpToOnThisServer": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "messageTooLongForServer": "{over} too long: your server takes messages up to {max}.",
+  "@messageTooLongForServer": {
+    "placeholders": {
+      "over": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "yourServerTakesFilesUpTo": "Your server takes files up to {size}.",
+  "@yourServerTakesFilesUpTo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "overYourServersLimit": "Over your server's {size} limit",
+  "@overYourServersLimit": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

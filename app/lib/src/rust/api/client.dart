@@ -1454,6 +1454,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId});
 
+  /// The homeserver's limits: uploads, messages and streams.
+  Future<ServerLimits> serverLimits();
+
   /// A server's lockdown during a raid, and whether we may change it.
   Future<ServerLockdown> serverLockdown({required String serverId});
 

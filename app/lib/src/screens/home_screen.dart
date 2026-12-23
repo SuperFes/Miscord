@@ -128,6 +128,7 @@ import '../favourite_gifs.dart';
 import '../errors.dart';
 import '../channel_backgrounds.dart';
 import '../l10n.dart';
+import '../limits.dart';
 import '../timeline/transcripts.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
@@ -581,6 +582,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _pickedRolesTick = Timer.periodic(const Duration(minutes: 2), (_) => _applyPickedRoles());
     EmojiGlyph.warmUp();
     loadSkinTone();
+    // The server's limits, said as its own where they're met.
+    unawaited(Future.sync(() => learnServerLimits(widget.client)).catchError((Object e) => debugPrint('limits: $e')));
     // Verifying offers to scan the other side's code where there's a camera.
     unawaited(
       // Future.sync: where it can't even ask (tests), it just can't scan.

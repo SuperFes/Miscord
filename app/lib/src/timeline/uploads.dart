@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
+import '../limits.dart';
 import '../theme.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
@@ -409,6 +410,13 @@ class _AttachmentCardState extends State<_AttachmentCard> {
                   style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 if (size != null) Text(formatBytes(size), style: TextStyle(color: c.textFaint, fontSize: 11.5)),
+                // Pictures may go smaller; anything else goes as it is.
+                if (serverLimits.value?.upload case final max? when size != null && !file.isImage && size > max.toInt())
+                  Text(
+                    context.l.overYourServersLimit(sizeText(max.toInt())),
+                    maxLines: 2,
+                    style: TextStyle(color: c.warning, fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
                 if (file.viewOnce)
                   Text(
                     context.l.viewOnce,

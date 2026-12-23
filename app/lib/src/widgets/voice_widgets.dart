@@ -8,6 +8,7 @@ import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../rust/api/screen.dart' show ScreenSound, ShareSource, SoundApp;
 import 'screen_picker.dart';
+import '../limits.dart';
 import '../theme.dart';
 import 'pressable.dart';
 import '../voice.dart';
@@ -625,7 +626,7 @@ class _ScreenButtonState extends State<ScreenButton> {
     if (!mounted) return;
     setState(() {
       _apps = apps;
-      _goLive = voice.prefs.goLive;
+      _goLive = allowedGoLive(voice.prefs.goLive, serverLimits.value);
     });
     _menu.open();
   }
@@ -664,13 +665,24 @@ class _ScreenButtonState extends State<ScreenButton> {
             for (final preset in goLivePresets)
               MenuItemButton(
                 closeOnActivate: false,
+                // Sharper than the server streams: shown, as its limit.
                 leadingIcon: Icon(
                   preset == _goLive ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
                   size: 18,
                   color: preset == _goLive ? c.accent : c.textMuted,
                 ),
-                onPressed: () => setState(() => _goLive = preset),
-                child: Text(goLiveName(context, preset), style: TextStyle(color: c.text)),
+                onPressed: streamAllowed(preset.height, preset.fps, serverLimits.value)
+                    ? () => setState(() => _goLive = preset)
+                    : null,
+                child: Text(
+                  goLiveName(context, preset),
+                  style: streamAllowed(preset.height, preset.fps, serverLimits.value) ? TextStyle(color: c.text) : null,
+                ),
+              ),
+            if (goLiveLimitNote(context, serverLimits.value) case final note?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: Text(note, style: TextStyle(color: c.textMuted, fontSize: 12)),
               ),
           ],
           child: Text(

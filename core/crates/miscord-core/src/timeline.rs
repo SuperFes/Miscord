@@ -1480,6 +1480,12 @@ async fn follow_late_edits(room: &Room) -> Result<(Arc<LateEdits>, AbortOnDrop)>
 }
 
 impl RoomTimeline {
+    /// How many bytes `text`, sent here, would be over the server's limit
+    /// on a message; 0 when it fits. See [`crate::limits::message_over`].
+    pub fn message_over(&self, text: &str) -> u64 {
+        crate::limits::message_over(text, self.timeline.room().encryption_state().is_encrypted())
+    }
+
     /// The room's live timeline, or with `thread` (a root event ID) that
     /// thread's. Replies in threads stay out of the live timeline; their
     /// root shows a [`ThreadSummary`] instead.

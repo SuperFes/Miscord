@@ -30,8 +30,14 @@ Finishing what 0.47 left, and polishing what's there in part:
       download for the visitor's device. Left: the changelog from
       `app/assets/notes`, an invite link opened in a browser landing on
       it ("Get Miscord, or sign up"), and a polish pass
-- [ ] **The homeserver's limits shown as such**: upload size, message
-      length and stream quality, said as the server's, never a paywall
+- [x] **The homeserver's limits shown as such**: upload size, message
+      length and stream quality, said as the server's, never a paywall.
+      Uploads: the server's `m.upload.size`, in Settings → Uploads and on
+      a file in the tray that's over it. Messages: measured as they'd go
+      (formatted, and as ciphertext where encrypted) against the spec's
+      64 KB event, saying how far over before sending. Streams: the box's
+      `STREAM_MAX` (`com.miscord.limits` in the client well-known), with
+      sharper presets shown greyed beside "This server streams up to…"
 - [x] **Notifications paced** (1433de0): nothing pings within three
       seconds of the last ping from any conversation, and a
       conversation's quiet updates go out at most every two seconds,
@@ -1318,8 +1324,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           Discord's is: on the soundboard's own track, so the microphone stays
           shut; with someone on Element Call in the call (where clips go out
           in the voice) it isn't, rather than opening the microphone for it (0.38)
-  - [ ] Upload size, message length and stream quality are the
-        homeserver's limits, shown as such, never a paywall
+  - [x] Upload size, message length and stream quality are the
+        homeserver's limits, shown as such, never a paywall (0.48)
 
 ## 3. Full server management
 

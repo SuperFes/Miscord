@@ -1044,6 +1044,12 @@ class FakeTimeline implements RoomTimeline {
 
   final List<TimelineEntry> entries;
 
+  /// Bytes a message would be over the server's limit, by its text.
+  int Function(String text) over = (_) => 0;
+
+  @override
+  BigInt messageOver({required String text}) => BigInt.from(over(text));
+
   @override
   Stream<List<TimelineDiff>> watch() => Stream.value([TimelineDiff.reset(values: entries)]);
 

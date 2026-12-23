@@ -12150,4 +12150,24 @@ class LEn extends L {
 
   @override
   String get underNameStreaming => 'Streaming';
+
+  @override
+  String streamsUpToOnThisServer(String quality) {
+    return 'This server streams up to $quality.';
+  }
+
+  @override
+  String messageTooLongForServer(String over, String max) {
+    return '$over too long: your server takes messages up to $max.';
+  }
+
+  @override
+  String yourServerTakesFilesUpTo(String size) {
+    return 'Your server takes files up to $size.';
+  }
+
+  @override
+  String overYourServersLimit(String size) {
+    return 'Over your server\'s $size limit';
+  }
 }

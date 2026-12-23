@@ -361,6 +361,13 @@ impl ThreadList {
 }
 
 impl RoomTimeline {
+    /// How many bytes `text`, sent here, would be over the server's limit
+    /// on a message; 0 when it fits.
+    #[frb(sync)]
+    pub fn message_over(&self, text: String) -> u64 {
+        self.inner.message_over(&text)
+    }
+
     /// Stream of diffs; the first is always a `Reset` with the current entries.
     #[frb(sync)]
     pub fn watch(&self, sink: StreamSink<Vec<TimelineDiff>>) {

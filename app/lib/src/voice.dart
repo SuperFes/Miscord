@@ -32,6 +32,7 @@ import 'rust/api/client.dart';
 import 'rust/api/timeline_types.dart' show TimelineKind, UploadOptions;
 import 'errors.dart';
 import 'l10n.dart';
+import 'limits.dart';
 import 'proxy.dart' show callsAllowed, callsBlockedByProxy;
 
 const _prefsKey = 'voice.settings';
@@ -1755,7 +1756,10 @@ class Voice extends ChangeNotifier {
       return;
     }
     if (goLive != null && goLive != prefs.goLive) await setPrefs(prefs.copyWith(goLive: goLive));
-    _backend.setGoLive(goLive ?? prefs.goLive);
+    // No sharper than the server streams.
+    final wanted = goLive ?? prefs.goLive;
+    final (height, fps) = streamWithin(wanted.height, wanted.fps, serverLimits.value);
+    _backend.setGoLive((height: height, fps: fps));
     _screenOn = true;
     _screenError = null;
     _screenSound = sound;

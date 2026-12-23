@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{Hook, ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, ServerLimits, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -560,6 +560,12 @@ impl MiscordClient {
     pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_notify_level(&space_id, level.into()).await }).await?)
+    }
+
+    /// The homeserver's limits: uploads, messages and streams.
+    pub async fn server_limits(&self) -> ServerLimits {
+        let session = self.session.clone();
+        on_runtime(async move { session.limits().await }).await.into()
     }
 
     /// What DMs and group rooms notify for by default, and keywords.

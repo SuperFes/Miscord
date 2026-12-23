@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS INVITE_LINKS INVITE_SIGNUPS_PER_LINK DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD WORKFLOWS CALL_LINKS INVITE_LINKS INVITE_SIGNUPS_PER_LINK DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR PROFILE_LOOKUP LINK_PREVIEWS POLL_NOTIFICATIONS DISAPPEARING_MESSAGES MAX_UPLOAD STREAM_MAX LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP \
     BRIDGES BRIDGES_VERSION TELEGRAM_API_ID TELEGRAM_API_HASH; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
@@ -53,6 +53,8 @@ case "$LINK_PREVIEWS" in true | false) ;; *) echo "LINK_PREVIEWS must be true or
 case "$POLL_NOTIFICATIONS" in true | false) ;; *) echo "POLL_NOTIFICATIONS must be true or false" >&2; exit 1 ;; esac
 case "$DISAPPEARING_MESSAGES" in true | false) ;; *) echo "DISAPPEARING_MESSAGES must be true or false" >&2; exit 1 ;; esac
 printf '%s' "$MAX_UPLOAD" | grep -Eqx '[1-9][0-9]{0,5}[KMG]' || { echo "MAX_UPLOAD must be a size such as 100M or 2G" >&2; exit 1; }
+[ -z "$STREAM_MAX" ] || printf '%s' "$STREAM_MAX" | grep -Eqx '[1-9][0-9]{2,3}p[1-9][0-9]{0,2}' ||
+    { echo "STREAM_MAX must be empty or a quality such as 1080p60 or 720p30" >&2; exit 1; }
 for var in LOCAL_MEDIA_KEEP REMOTE_MEDIA_KEEP; do
     eval "value=\$$var"
     [ -z "$value" ] || printf '%s' "$value" | grep -Eqx '[1-9][0-9]{0,4}[dwy]' ||
@@ -849,6 +851,9 @@ INVITES_WELL_KNOWN=
 # Bringing Discord servers over: Miscord finds the guide here.
 DISCORD_WELL_KNOWN=
 [ "$DISCORD" = false ] || DISCORD_WELL_KNOWN=$(printf ',"com.miscord.discord_bridge":{"url":"https://matrix.%s%s/discord"}' "$D" "$PORT")
+# The server's limits that aren't in the spec: the sharpest stream.
+LIMITS_WELL_KNOWN=
+[ -z "$STREAM_MAX" ] || LIMITS_WELL_KNOWN=$(printf ',"com.miscord.limits":{"stream":{"height":%s,"fps":%s}}' "${STREAM_MAX%p*}" "${STREAM_MAX#*p}")
 # Chat apps bridged in: Miscord signs each person in to theirs here.
 BRIDGES_WELL_KNOWN=
 if [ -n "$BRIDGES" ]; then
@@ -866,7 +871,7 @@ fi
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN$WORKFLOWS_WELL_KNOWN$INVITES_WELL_KNOWN")
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN$BRIDGES_WELL_KNOWN$WORKFLOWS_WELL_KNOWN$INVITES_WELL_KNOWN$LIMITS_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"

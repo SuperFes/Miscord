@@ -58,6 +58,30 @@ pub struct NotifyDefaults {
     pub keywords: Vec<String>,
 }
 
+/// The homeserver's limits; see [`miscord_core::limits`]. Unknown ones are
+/// none.
+#[derive(Debug, Clone)]
+pub struct ServerLimits {
+    /// The biggest upload, in bytes.
+    pub upload: Option<u64>,
+    /// The biggest message, in bytes.
+    pub message: u64,
+    /// The sharpest stream: lines high and frames a second.
+    pub stream_height: Option<u32>,
+    pub stream_fps: Option<u32>,
+}
+
+impl From<miscord_core::limits::Limits> for ServerLimits {
+    fn from(l: miscord_core::limits::Limits) -> Self {
+        Self {
+            upload: l.upload,
+            message: l.message,
+            stream_height: l.stream.map(|s| s.height),
+            stream_fps: l.stream.map(|s| s.fps),
+        }
+    }
+}
+
 impl From<miscord_core::notifications::NotifyDefaults> for NotifyDefaults {
     fn from(d: miscord_core::notifications::NotifyDefaults) -> Self {
         Self { direct: d.direct.into(), group: d.group.into(), keywords: d.keywords }

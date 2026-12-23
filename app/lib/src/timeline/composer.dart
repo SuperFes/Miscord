@@ -41,6 +41,7 @@ import 'uploads.dart';
 import 'voice_record.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../limits.dart';
 
 /// Message box. Enter sends and Shift+Enter adds a line on desktop; on
 /// touch devices Enter adds a line and the send button sends. Up arrow in an
@@ -310,6 +311,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   void _onTextChange() {
     _c.composing(_text.text.trim().isNotEmpty && _c.editing == null);
+    _over = _overLimit(_text.text);
     if (_expandShortcode()) return;
     _updateSuggestions();
     setState(() {});
@@ -475,7 +477,24 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   bool get _canSend =>
       (_text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty || _command != null) &&
-      (_c.editing != null || _slowWait == 0);
+      (_c.editing != null || _slowWait == 0) &&
+      _over == 0;
+
+  /// Bytes the text is over the server's limit on a message, as sent here.
+  int _over = 0;
+
+  /// Text shorter than this fits whatever it is: four bytes a character,
+  /// twice over when formatted, a third more encrypted.
+  static const _surelyFits = 4000;
+
+  int _overLimit(String text) {
+    if (text.length < _surelyFits) return 0;
+    try {
+      return _c.timeline.messageOver(text: text).toInt();
+    } catch (_) {
+      return 0;
+    }
+  }
 
   /// A voice message being recorded, in the box's place.
   VoiceRecording? _voice;
@@ -1822,6 +1841,31 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
               ],
             ),
           ),
+        ),
+      );
+    }
+    if (banner == null && _over > 0) {
+      banner = Container(
+        key: const ValueKey('too-long'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        decoration: ShapeDecoration(
+          color: c.elevated,
+          shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(11))),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.short_text_rounded, size: 16, color: c.warning),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l.messageTooLongForServer(
+                  sizeText(_over),
+                  sizeText((serverLimits.value?.message ?? BigInt.from(65536)).toInt()),
+                ),
+                style: TextStyle(color: c.textMuted, fontSize: 13),
+              ),
+            ),
+          ],
         ),
       );
     }

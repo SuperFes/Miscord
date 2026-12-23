@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../limits.dart';
 import '../rust/api/screen.dart' show ScreenSound, ShareSource, SoundApp;
+import '../rust/api/types.dart' show ServerLimits;
 import '../theme.dart';
 import '../voice.dart' show GoLive, goLivePresets;
 
@@ -14,6 +16,20 @@ typedef ScreenPick = ({ShareSource source, ScreenSound sound, GoLive goLive});
 /// [goLive] as it's picked: "1080p, 60 fps", "Source, 60 fps".
 String goLiveName(BuildContext context, GoLive goLive) =>
     goLive.height == 0 ? context.l.goLiveSource(goLive.fps) : context.l.goLiveResolution(goLive.height, goLive.fps);
+
+/// [wanted], or where the server streams less sharply, the sharpest preset
+/// it allows.
+GoLive allowedGoLive(GoLive wanted, ServerLimits? limits) {
+  if (streamAllowed(wanted.height, wanted.fps, limits)) return wanted;
+  return goLivePresets.lastWhere((p) => streamAllowed(p.height, p.fps, limits), orElse: () => goLivePresets.first);
+}
+
+/// "This server streams up to 1080p, 60 fps.", where it says a limit.
+String? goLiveLimitNote(BuildContext context, ServerLimits? limits) {
+  final (height, fps) = (limits?.streamHeight, limits?.streamFps);
+  if (height == null || fps == null) return null;
+  return context.l.streamsUpToOnThisServer(goLiveName(context, (height: height, fps: fps)));
+}
 
 /// Asks which screen or window to share, as Discord's picker does, where
 /// the desktop doesn't ask itself (X11 and Windows): a tab each for screens
@@ -57,7 +73,7 @@ class _ScreenPickerState extends State<ScreenPicker> {
   ShareSource? _picked;
   bool _windows = false;
   ScreenSound _sound = const ScreenSound.none();
-  late GoLive _goLive = widget.goLive;
+  late GoLive _goLive = allowedGoLive(widget.goLive, serverLimits.value);
 
   List<ShareSource> get _screens => [
     for (final s in widget.sources)
@@ -189,12 +205,14 @@ class _ScreenPickerState extends State<ScreenPicker> {
 
   Widget _goLiveChoice(BuildContext context) {
     final c = context.colors;
+    final limits = serverLimits.value;
     return DropdownButtonFormField<GoLive>(
-      initialValue: goLivePresets.contains(_goLive) ? _goLive : goLivePresets[1],
+      initialValue: goLivePresets.contains(_goLive) ? _goLive : allowedGoLive(goLivePresets[1], limits),
       dropdownColor: c.elevated,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: context.l.goLiveQuality,
+        helperText: goLiveLimitNote(context, limits),
         filled: true,
         fillColor: c.panel,
         isDense: true,
@@ -204,6 +222,7 @@ class _ScreenPickerState extends State<ScreenPicker> {
         for (final preset in goLivePresets)
           DropdownMenuItem(
             value: preset,
+            enabled: streamAllowed(preset.height, preset.fps, limits),
             child: Text(goLiveName(context, preset), overflow: TextOverflow.ellipsis),
           ),
       ],
