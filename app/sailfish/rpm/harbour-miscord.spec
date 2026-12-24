@@ -32,9 +32,12 @@ cmake --build build -j4
 
 %install
 DESTDIR=%{buildroot} cmake --install build
+mkdir -p %{buildroot}%{_bindir}
+ln -s ../share/%{name}/%{name} %{buildroot}%{_bindir}/%{name}
 mkdir -p %{buildroot}%{_datadir}/%{name}/lib
 install -m 755 stage/lib/*.so %{buildroot}%{_datadir}/%{name}/lib/
 cp -r stage/bundle/. %{buildroot}%{_datadir}/%{name}/
+install -D -m 644 rpm/%{name}.service %{buildroot}%{_datadir}/dbus-1/services/app.miscord.harbour_miscord.service
 install -D -m 644 rpm/%{name}.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
 install -D -m 644 stage/icon.png %{buildroot}%{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 
@@ -42,4 +45,5 @@ install -D -m 644 stage/icon.png %{buildroot}%{_datadir}/icons/hicolor/172x172/a
 %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/dbus-1/services/app.miscord.harbour_miscord.service
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png

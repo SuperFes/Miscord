@@ -1,0 +1,5 @@
+# A tapped notification calls the runner's name (app/sailfish/runner,
+# busName()), which starts Miscord when it's closed.
+[D-BUS Service]
+Name=app.miscord.harbour_miscord
+Exec=/usr/bin/harbour-miscord

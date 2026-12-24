@@ -6,12 +6,11 @@
 // miscord/sailfish channel where it needs the phone.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
-import 'package:package_info_plus_platform_interface/package_info_data.dart';
-import 'package:package_info_plus_platform_interface/package_info_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -44,30 +43,65 @@ void setUpSailfish() {
   if (!isSailfish) return;
   FlutterSecureStoragePlatform.instance = SailfishSecrets();
   UrlLauncherPlatform.instance = SailfishUrlLauncher();
-  PackageInfoPlatform.instance = SailfishPackageInfo();
+  sailfishChannel.setMethodCallHandler((call) async {
+    if (call.method == 'notification') _tapped(call.arguments);
+    return null;
+  });
 }
 
-/// The app's name and version from version.json in its bundle, which the
-/// runner names; package_info's Linux code looks beside the executable.
-class SailfishPackageInfo extends PackageInfoPlatform {
-  SailfishPackageInfo({String? bundleDir}) : _dir = bundleDir ?? Platform.environment['MISCORD_BUNDLE_DIR'] ?? '';
+/// The runner's D-Bus name, which a tapped notification calls.
+final String _busName = Platform.environment['MISCORD_DBUS_NAME'] ?? '';
 
-  final String _dir;
+/// Lipstick's hints for a notification's [actions] (its keys, `default` the
+/// tap on the notification itself): each one also calls the runner over
+/// D-Bus, which brings Miscord forward, or starts it when it's closed, and
+/// hands the action to [onSailfishNotification]. Written as lipstick reads
+/// them: service, path, interface, method, then each argument a QVariant in
+/// QDataStream's form, base64.
+Map<String, String> sailfishRemoteActions(List<String> actions, String payload) => {
+  if (_busName.isNotEmpty)
+    for (final action in actions)
+      'x-nemo-remote-action-$action':
+          '$_busName / app.miscord.Notifications open ${qVariantString(action)} ${qVariantString(payload)}',
+};
 
-  @override
-  Future<PackageInfoData> getAll({String? baseUrl}) async {
-    Map<String, dynamic> json = {};
-    try {
-      json = jsonDecode(await File('$_dir/flutter_assets/version.json').readAsString()) as Map<String, dynamic>;
-    } catch (_) {}
-    String field(String key) => json[key] is String ? json[key] as String : '';
-    return PackageInfoData(
-      appName: field('app_name'),
-      packageName: field('package_name'),
-      version: field('version'),
-      buildNumber: field('build_number'),
-      buildSignature: '',
-    );
+/// A QString in a QVariant as QDataStream writes it, base64: the type (10),
+/// not null, then the length in bytes and the text in UTF-16, big-endian.
+String qVariantString(String text) {
+  final bytes = BytesBuilder()
+    ..add([0, 0, 0, 10, 0])
+    ..add(_uint32(text.length * 2));
+  for (final unit in text.codeUnits) {
+    bytes.add([unit >> 8, unit & 0xff]);
+  }
+  return base64.encode(bytes.takeBytes());
+}
+
+List<int> _uint32(int n) => [n >> 24 & 0xff, n >> 16 & 0xff, n >> 8 & 0xff, n & 0xff];
+
+/// Called with a tapped notification's action (null for the tap itself) and
+/// payload. Taps that came before anyone listened wait for the first.
+set onSailfishNotification(void Function(String? action, String payload)? handler) {
+  _onNotification = handler;
+  if (handler == null) return;
+  for (final (action, payload) in _waiting) {
+    handler(action, payload);
+  }
+  _waiting.clear();
+}
+
+void Function(String? action, String payload)? _onNotification;
+final _waiting = <(String?, String)>[];
+
+void _tapped(Object? args) {
+  if (args is! Map) return;
+  final action = args['action'] is String && args['action'] != 'default' ? args['action'] as String : null;
+  final payload = args['payload'] is String ? args['payload'] as String : '';
+  final handler = _onNotification;
+  if (handler == null) {
+    _waiting.add((action, payload));
+  } else {
+    handler(action, payload);
   }
 }
 

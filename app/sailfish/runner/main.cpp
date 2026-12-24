@@ -10,6 +10,9 @@
 
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusVirtualObject>
 #include <QDebug>
 #include <QDateTime>
 #include <MGConfItem>
@@ -51,6 +54,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -59,11 +63,65 @@
 
 namespace {
 
+// Laid out as Flutter's Linux bundles are, which the Linux plugins expect
+// beside the executable: data/flutter_assets, data/icudtl.dat, lib/. The
+// executable is /usr/share/<name>/<name>, and /usr/bin/<name> links to it.
 QString bundleDir() {
   const QByteArray env = qgetenv("MISCORD_BUNDLE");
   if (!env.isEmpty()) return QString::fromLocal8Bit(env);
-  return QCoreApplication::applicationDirPath() + "/../share/" + QCoreApplication::applicationName();
+  return QCoreApplication::applicationDirPath();
 }
+
+// The runner's D-Bus name: a tapped notification calls it, which starts
+// Miscord first when it's closed (the package's D-Bus service file).
+QString busName() {
+  return "app.miscord." + QCoreApplication::applicationName().replace('-', '_');
+}
+
+// What a tapped notification calls (lib/src/sailfish.dart writes the call
+// into the notification), without moc: open(action, payload).
+class NotificationBus : public QDBusVirtualObject {
+ public:
+  explicit NotificationBus(std::function<void(const QString&, const QString&)> open) : open_(std::move(open)) {}
+
+  QString introspect(const QString&) const override {
+    return QStringLiteral(
+        "<interface name=\"app.miscord.Notifications\"><method name=\"open\">"
+        "<arg name=\"action\" type=\"s\" direction=\"in\"/><arg name=\"payload\" type=\"s\" direction=\"in\"/>"
+        "</method></interface>");
+  }
+
+  bool handleMessage(const QDBusMessage& m, const QDBusConnection& bus) override {
+    if (m.interface() != QLatin1String("app.miscord.Notifications") || m.member() != QLatin1String("open")) return false;
+    const QList<QVariant> args = m.arguments();
+    open_(args.value(0).toString(), args.value(1).toString());
+    bus.send(m.createReply());
+    return true;
+  }
+
+ private:
+  std::function<void(const QString&, const QString&)> open_;
+};
+
+// Flutter's standard method codec, as much as miscord/window needs: a
+// method's name in (its argument isn't needed here), null or a bool out.
+QString standardMethodName(const QByteArray& b) {
+  if (b.size() < 2 || b[0] != 7) return QString();
+  int pos = 1;
+  quint32 size = static_cast<uchar>(b[pos++]);
+  if (size == 254 && b.size() >= pos + 2) {
+    size = static_cast<uchar>(b[pos]) | static_cast<uchar>(b[pos + 1]) << 8;
+    pos += 2;
+  } else if (size == 255 && b.size() >= pos + 4) {
+    size = 0;
+    for (int i = 3; i >= 0; i--) size = size << 8 | static_cast<uchar>(b[pos + i]);
+    pos += 4;
+  }
+  return QString::fromUtf8(b.mid(pos, static_cast<int>(size)));
+}
+
+QByteArray standardSuccess() { return QByteArray("\x00\x00", 2); }
+QByteArray standardSuccess(bool value) { return QByteArray(value ? "\x00\x01" : "\x00\x02", 2); }
 
 // Flutter's JSON method codec: {"method": ..., "args": ...} in, [result] out.
 QByteArray jsonSuccess(const QJsonValue& result) {
@@ -474,8 +532,8 @@ class FlutterWindow : public QWindow {
     runners_.render_task_runner = &taskRunner_;
 
     const QString dir = bundleDir();
-    assets_ = QDir(dir).filePath("flutter_assets").toLocal8Bit();
-    icu_ = QDir(dir).filePath("icudtl.dat").toLocal8Bit();
+    assets_ = QDir(dir).filePath("data/flutter_assets").toLocal8Bit();
+    icu_ = QDir(dir).filePath("data/icudtl.dat").toLocal8Bit();
 
     FlutterProjectArgs args{};
     args.struct_size = sizeof(FlutterProjectArgs);
@@ -487,7 +545,7 @@ class FlutterWindow : public QWindow {
     args.shutdown_dart_vm_when_done = true;
 
     if (FlutterEngineRunsAOTCompiledDartCode()) {
-      elf_ = QDir(dir).filePath("app.so").toLocal8Bit();
+      elf_ = QDir(dir).filePath("lib/libapp.so").toLocal8Bit();
       FlutterEngineAOTDataSource source{};
       source.type = kFlutterEngineAOTDataSourceTypeElfPath;
       source.elf_path = elf_.constData();
@@ -631,6 +689,8 @@ class FlutterWindow : public QWindow {
       reply = onTextInput(QJsonDocument::fromJson(body).object());
     } else if (channel == "miscord/sailfish") {
       reply = onSailfish(QJsonDocument::fromJson(body).object());
+    } else if (channel == "miscord/window") {
+      reply = onWindow(standardMethodName(body));
     } else if (channel == "miscord/cover") {
       const QJsonObject call = QJsonDocument::fromJson(body).object();
       if (cover_ && call["method"].toString() == "Cover.set") {
@@ -677,6 +737,61 @@ class FlutterWindow : public QWindow {
     const QString method = call["method"].toString();
     const QJsonValue args = call["args"];
     if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
+    if (method == "listen") {
+      // The app's ready for tapped notifications; any from before it was
+      // (the tap that started it) go now.
+      listening_ = true;
+      const QList<QJsonObject> waiting = tapped_;
+      tapped_.clear();
+      for (const QJsonObject& tap : waiting) sendTap(tap);
+      return jsonSuccess(QJsonValue::Null);
+    }
+    return QByteArray();
+  }
+
+ public:
+  // A notification tapped, over D-Bus: Miscord comes forward, and the app
+  // hears which and what for.
+  void notificationTapped(const QString& action, const QString& payload) {
+    qInfo("notification tapped: %s", qPrintable(action));
+    bringForward();
+    QJsonObject tap;
+    tap["action"] = action;
+    tap["payload"] = payload;
+    if (listening_)
+      sendTap(tap);
+    else
+      tapped_ << tap;
+  }
+
+ private:
+
+  void sendTap(const QJsonObject& tap) {
+    QJsonObject call;
+    call["method"] = QStringLiteral("notification");
+    call["args"] = tap;
+    send("miscord/sailfish", QJsonDocument(call).toJson(QJsonDocument::Compact));
+  }
+
+  void bringForward() {
+    showFullScreen();
+    raise();
+    requestActivate();
+  }
+
+  // Miscord's window channel (lib/src/tray.dart), which the desktop runner
+  // also answers: shown when a notification's opened, and quitting.
+  QByteArray onWindow(const QString& method) {
+    if (method == "show") {
+      bringForward();
+      return standardSuccess();
+    }
+    if (method == "visible") return standardSuccess(lifecycle_ == "AppLifecycleState.resumed");
+    if (method == "hide") return standardSuccess();
+    if (method == "quit") {
+      QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+      return standardSuccess();
+    }
     return QByteArray();
   }
 
@@ -728,6 +843,8 @@ class FlutterWindow : public QWindow {
 
  private:
   CoverWindow* cover_ = nullptr;
+  bool listening_ = false;
+  QList<QJsonObject> tapped_;
   QByteArray lifecycle_ = "AppLifecycleState.resumed";
 
   FlutterEngine engine_ = nullptr;
@@ -815,7 +932,7 @@ int main(int argc, char** argv) {
   // For the app: it's on Sailfish (lib/src/sailfish.dart), and where its
   // Rust core is (flutter_rust_bridge reads this before dlopen's own search).
   qputenv("MISCORD_SAILFISH", "1");
-  qputenv("MISCORD_BUNDLE_DIR", bundleDir().toLocal8Bit());
+  qputenv("MISCORD_DBUS_NAME", busName().toLocal8Bit());
   // Where the camera's notch ends, in the screen's pixels: the embedder API
   // has no padding to say it with, so the app adds it (lib/src/sailfish.dart).
   const QRect cutout = topCutout();
@@ -826,6 +943,12 @@ int main(int argc, char** argv) {
   window.showFullScreen();
   CoverWindow cover(&window, [](const QString& line) { qInfo("%s", qPrintable(line)); });
   window.setCover(&cover);
+  NotificationBus bus([&window](const QString& action, const QString& payload) {
+    window.notificationTapped(action, payload);
+  });
+  QDBusConnection session = QDBusConnection::sessionBus();
+  if (!session.registerVirtualObject("/", &bus, QDBusConnection::SingleNode) || !session.registerService(busName()))
+    qWarning("couldn't take %s on D-Bus: %s", qPrintable(busName()), qPrintable(session.lastError().message()));
   cover.start();
   const int rc = app.exec();
   // Leaving without shutting the engine down: its raster work runs on this

@@ -17,6 +17,7 @@ import 'clock.dart';
 import 'dirs.dart';
 import 'notify_cadence.dart';
 import 'quiet_hours.dart';
+import 'sailfish.dart';
 import 'rust/api/calls.dart' show IncomingCall;
 import 'rust/api/client.dart' as rust;
 import 'rust/api/timeline_types.dart' show Draft, TimelineKind;
@@ -367,6 +368,8 @@ class SystemNotifier implements Notifier {
     // take the taps from the app's, or tapping a notification only brought
     // Miscord forward.
     if (!takeTaps && _answering) return SystemNotifier._(plugin, markup: false, inlineReply: false);
+    void respond(String? actionId, String? payload, String? input) =>
+        _respond(actionId, payload, input, onOpen: onOpen, onMarkRead: onMarkRead, onReply: onReply, onRing: onRing);
     try {
       final ok = await plugin.initialize(
         settings: InitializationSettings(
@@ -397,31 +400,16 @@ class SystemNotifier implements Notifier {
             actionId = windows.action;
             input = response.data[windowsReplyInput]?.toString();
           }
-          final account = payloadAccount(payload);
-          if (decodeRing(payload) case final call?) {
-            onRing?.call((call: call, action: ringAction(actionId)), account);
-            return;
-          }
-          final target = decodeTarget(payload);
-          if (target == null) return;
-          // Android's and Windows' Reply carry the text typed in the
-          // notification, and so does Plasma's reply field (inline-reply).
-          final text = input?.trim() ?? '';
-          if (actionId == markReadAction && onMarkRead != null) {
-            onMarkRead(target, account);
-          } else if ((actionId == replyAction || actionId == inlineReplyAction) && text.isNotEmpty && onReply != null) {
-            onReply(target, account, text);
-          } else if (actionId == inlineReplyAction) {
-            // Sent empty: nothing to do.
-          } else {
-            onOpen(target, account);
-          }
+          respond(actionId, payload, input);
         },
         // With the app closed, Android wakes it in the background for these.
         onDidReceiveBackgroundNotificationResponse: answerInBackground,
       );
       if (ok == false) return null;
       if (takeTaps) _answering = true;
+      // Sailfish calls the runner for a tap as well as telling the plugin,
+      // so it reaches Miscord when it was closed too (lib/src/sailfish.dart).
+      if (takeTaps && isSailfish) onSailfishNotification = (action, payload) => respond(action, payload, null);
       // Android 13+ asks the user; earlier versions allow it by default.
       if (askPermission) {
         await plugin
@@ -447,6 +435,50 @@ class SystemNotifier implements Notifier {
       _listenForActivation();
     }
     return SystemNotifier._(plugin, markup: markup, inlineReply: inlineReply);
+  }
+
+  /// The last tap answered, for [_seenTap].
+  static ({String key, DateTime at})? _lastTap;
+
+  /// Whether this tap was just answered: on Sailfish one tap comes twice
+  /// while Miscord is open, from the plugin and from the runner.
+  static bool _seenTap(String? action, String? payload) {
+    final key = '$action|$payload';
+    final now = clock();
+    final last = _lastTap;
+    _lastTap = (key: key, at: now);
+    return last != null && last.key == key && now.difference(last.at) < const Duration(seconds: 5);
+  }
+
+  static void _respond(
+    String? actionId,
+    String? payload,
+    String? input, {
+    required void Function(NotificationTarget target, String account) onOpen,
+    void Function(NotificationTarget target, String account)? onMarkRead,
+    void Function(NotificationTarget target, String account, String text)? onReply,
+    void Function(RingResponse ring, String account)? onRing,
+  }) {
+    if (isSailfish && _seenTap(actionId, payload)) return;
+    final account = payloadAccount(payload);
+    if (decodeRing(payload) case final call?) {
+      onRing?.call((call: call, action: ringAction(actionId)), account);
+      return;
+    }
+    final target = decodeTarget(payload);
+    if (target == null) return;
+    // Android's and Windows' Reply carry the text typed in the
+    // notification, and so does Plasma's reply field (inline-reply).
+    final text = input?.trim() ?? '';
+    if (actionId == markReadAction && onMarkRead != null) {
+      onMarkRead(target, account);
+    } else if ((actionId == replyAction || actionId == inlineReplyAction) && text.isNotEmpty && onReply != null) {
+      onReply(target, account, text);
+    } else if (actionId == inlineReplyAction) {
+      // Sent empty: nothing to do.
+    } else {
+      onOpen(target, account);
+    }
   }
 
   @override
@@ -637,6 +669,15 @@ class SystemNotifier implements Notifier {
           suppressSound: !alert || (linuxSound?.silent ?? false),
           customHints: [
             LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
+            if (isSailfish) ...[
+              // The phone's own message tone and buzz, as its profile says.
+              if (alert) LinuxNotificationCustomHint(name: 'x-nemo-feedback', value: LinuxHintStringValue('chat')),
+              for (final MapEntry(:key, :value) in sailfishRemoteActions([
+                'default',
+                if (!asks) ...[replyAction, markReadAction],
+              ], payload).entries)
+                LinuxNotificationCustomHint(name: key, value: LinuxHintStringValue(value)),
+            ],
             if (_inlineReply && !asks)
               LinuxNotificationCustomHint(
                 name: 'x-kde-reply-placeholder-text',
@@ -853,7 +894,22 @@ class SystemNotifier implements Notifier {
         timeout: LinuxNotificationTimeout.fromDuration(Duration(milliseconds: left)),
         sound: quiet ? null : ThemeLinuxSound('phone-incoming-call'),
         suppressSound: quiet,
-        customHints: [LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry))],
+        customHints: [
+          LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
+          if (isSailfish) ...[
+            // The phone's call ringtone, until the notification goes; and
+            // the screen on, as for a phone call.
+            if (!quiet)
+              LinuxNotificationCustomHint(name: 'x-nemo-feedback', value: LinuxHintStringValue('voip_ringtone')),
+            LinuxNotificationCustomHint(name: 'x-nemo-display-on', value: LinuxHintBoolValue(true)),
+            for (final MapEntry(:key, :value) in sailfishRemoteActions([
+              'default',
+              declineCallAction,
+              answerCallAction,
+            ], payload).entries)
+              LinuxNotificationCustomHint(name: key, value: LinuxHintStringValue(value)),
+          ],
+        ],
         actions: [
           LinuxNotificationAction(key: declineCallAction, label: 'Decline'),
           LinuxNotificationAction(key: answerCallAction, label: 'Accept'),

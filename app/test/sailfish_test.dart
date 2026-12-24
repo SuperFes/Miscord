@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -15,19 +16,10 @@ void main() {
     expect(withSailfishCutout(more, cutoutBottom: 100), same(more));
   });
 
-  test('the version comes from version.json in the bundle the runner names', () async {
-    final dir = await Directory.systemTemp.createTemp('sailfish-bundle');
-    addTearDown(() => dir.delete(recursive: true));
-    await Directory('${dir.path}/flutter_assets').create();
-    await File('${dir.path}/flutter_assets/version.json')
-        .writeAsString('{"app_name":"miscord","version":"0.48.0","build_number":"4","package_name":"harbour-miscord"}');
-    final info = await SailfishPackageInfo(bundleDir: dir.path).getAll();
-    expect(
-      (info.appName, info.version, info.buildNumber, info.packageName),
-      ('miscord', '0.48.0', '4', 'harbour-miscord'),
-    );
-    final none = await SailfishPackageInfo(bundleDir: '${dir.path}/missing').getAll();
-    expect(none.version, '');
+  test("a remote action's argument is a QString QVariant as QDataStream writes it", () {
+    // QDataStream << QVariant(QString("hé")) in Qt 5.
+    expect(base64.decode(qVariantString('hé')), [0, 0, 0, 10, 0, 0, 0, 0, 4, 0, 0x68, 0, 0xe9]);
+    expect(base64.decode(qVariantString('')), [0, 0, 0, 10, 0, 0, 0, 0, 0]);
   });
 
   test('secrets are kept in a file only this user can read, and come back', () async {

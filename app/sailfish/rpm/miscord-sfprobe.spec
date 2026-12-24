@@ -28,6 +28,8 @@ cmake --build build -j4
 
 %install
 DESTDIR=%{buildroot} cmake --install build
+mkdir -p %{buildroot}%{_bindir}
+ln -s ../share/%{name}/%{name} %{buildroot}%{_bindir}/%{name}
 mkdir -p %{buildroot}%{_datadir}/%{name}/lib
 install -m 755 stage/lib/*.so %{buildroot}%{_datadir}/%{name}/lib/
 cp -r stage/bundle/. %{buildroot}%{_datadir}/%{name}/

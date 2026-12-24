@@ -21,7 +21,7 @@ flutter=${FLUTTER:-flutter}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 src=$work/src
-mkdir -p "$src/stage/engine" "$src/stage/bundle" "$out"
+mkdir -p "$src/stage/engine" "$src/stage/bundle/data" "$out"
 chmod a+rwx "$out"
 cp -r "$here/runner" "$here/rpm" "$src/"
 [ -n "${VERSION:-}" ] && sed -i "s/^%define miscord_version .*/%define miscord_version $VERSION/" "$src/rpm/$spec.spec"
@@ -31,14 +31,18 @@ cp "$engine/libflutter_engine.so" "$engine/flutter_embedder.h" "$src/stage/engin
 mkdir -p "$src/stage/lib"
 cp "$engine/libflutter_engine.so" "$src/stage/lib/"
 for lib in ${EXTRA_LIBS:-}; do cp "$lib" "$src/stage/lib/"; done
-cp "$engine/icudtl.dat" "$src/stage/bundle/"
+# Laid out as Flutter's Linux bundles are (data/, lib/), which the Linux
+# plugins look for beside the executable.
+cp "$engine/icudtl.dat" "$src/stage/bundle/data/"
 
 # The Dart side: assets (and, in debug, the kernel the engine compiles as it runs).
-(cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/flutter_assets" ${DART_DEFINES:-})
+(cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/data/flutter_assets" ${DART_DEFINES:-})
 name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
-# What package_info reads on Linux (the app's Sailfish stand-in finds it in the bundle).
+# What package_info and the notifications plugin read on Linux; the app's
+# name as the phone shows it, from the .desktop file.
+title=$(sed -n 's/^Name=//p' "$here/rpm/$spec.desktop" 2>/dev/null | head -1)
 printf '{"app_name":"%s","version":"%s","build_number":"%s","package_name":"%s"}\n' \
-  "$name" "${VERSION:-0.0.0}" "${BUILD_NUMBER:-1}" "$spec" > "$src/stage/bundle/flutter_assets/version.json"
+  "${title:-$name}" "${VERSION:-0.0.0}" "${BUILD_NUMBER:-1}" "$spec" > "$src/stage/bundle/data/flutter_assets/version.json"
 if [ "$mode" = release ]; then
   F=$(dirname "$(dirname "$(command -v "$flutter")")")/bin/cache
   # Dart-only plugins (path_provider, shared_preferences...) register here,
@@ -50,8 +54,8 @@ if [ "$mode" = release ]; then
     --no-print-incremental-dependencies -Ddart.vm.product=true -Ddart.vm.profile=false ${DART_DEFINES:-} \
     ${registrant:+--source "file://$registrant" --source package:flutter/src/dart_plugin_registrant.dart -Dflutter.dart_plugin_registrant="file://$registrant"} \
     --packages .dart_tool/package_config.json --output-dill "$work/app.dill" "package:$name/main.dart")
-  "$engine/gen_snapshot" --deterministic --snapshot_kind=app-aot-elf --elf="$src/stage/bundle/app.so" --strip "$work/app.dill"
-  rm -f "$src/stage/bundle/flutter_assets/kernel_blob.bin"
+  "$engine/gen_snapshot" --deterministic --snapshot_kind=app-aot-elf --elf="$src/stage/lib/libapp.so" --strip "$work/app.dill"
+  rm -f "$src/stage/bundle/data/flutter_assets/kernel_blob.bin"
 fi
 
 icon=${ICON:-$here/../assets/app-icons/default.png}
