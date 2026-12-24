@@ -15,6 +15,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'rust/api/types.dart';
+
 /// Whether Miscord is running under the Sailfish runner, which says so in
 /// the environment it starts the engine with.
 final bool isSailfish = Platform.isLinux && Platform.environment['MISCORD_SAILFISH'] == '1';
@@ -194,3 +196,35 @@ class SailfishUrlLauncher extends UrlLauncherPlatform {
     String? webOnlyWindowName,
   }) async => await sailfishChannel.invokeMethod<bool>('openUrl', url) ?? false;
 }
+
+/// Miscord's tile in Sailfish's switcher, which the runner draws
+/// (app/sailfish/runner/cover.h): a big count, a title and a few lines.
+abstract final class SailfishCover {
+  static const _channel = MethodChannel('miscord/cover', JSONMethodCodec());
+  static String? _shown;
+
+  static Future<void> show({required int count, required String title, List<String> lines = const []}) async {
+    if (!isSailfish) return;
+    final shown = jsonEncode([count, title, lines]);
+    if (shown == _shown) return;
+    _shown = shown;
+    try {
+      await _channel.invokeMethod<void>('Cover.set', {'title': title, 'lines': lines, 'count': count});
+    } catch (e) {
+      debugPrint('cover: $e');
+    }
+  }
+}
+
+/// Who and where want us, for the tile: DMs with unreads (as the badge
+/// counts them, muted ones left out), then servers with mentions, then
+/// rooms outside servers with mentions; [max] at most.
+List<String> coverLines(ServerList list, {int max = 4}) => [
+  for (final dm in list.directMessages)
+    if (dm.notify != NotifyLevel.mute && (dm.unread.notifications > BigInt.zero || dm.unread.highlights > BigInt.zero))
+      ?dm.name,
+  for (final s in list.servers)
+    if (s.unread.highlights > BigInt.zero) ?s.name,
+  for (final r in list.orphans)
+    if (r.unread.highlights > BigInt.zero) ?r.name,
+].take(max).toList();

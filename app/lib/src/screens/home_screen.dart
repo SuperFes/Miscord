@@ -9,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../connections.dart' show linkChecksEnabled;
 import '../disappearing.dart';
+import '../app_lock.dart';
 import '../blocking.dart';
 import '../vip.dart';
 import '../away.dart';
 import '../call_drawing.dart';
 import '../call_window.dart';
 import '../room_windows.dart';
+import '../sailfish.dart' show SailfishCover, coverLines, isSailfish;
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../appearance.dart' show AppearanceScope;
@@ -1906,6 +1908,21 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     final call = _voice.roomId;
     final accounts = widget.accounts;
+    if (isSailfish) {
+      // The tile: the count, the call if there's one, and who wants us; no
+      // names while the app's locked.
+      final hide = AppLock.instance.on;
+      unawaited(
+        SailfishCover.show(
+          count: count,
+          title: call == null ? words.miscord : (hide ? words.inACall : _callChannel(call)),
+          lines: [
+            if (call != null && _voice.deafened) words.deafened else if (call != null && _voice.muted) words.muted,
+            if (!hide && list != null) ...coverLines(list),
+          ],
+        ),
+      );
+    }
     _badge.show(
       count,
       title: windowTitle(

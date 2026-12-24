@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/sailfish.dart';
 
 void main() {
@@ -20,6 +21,33 @@ void main() {
     // QDataStream << QVariant(QString("hé")) in Qt 5.
     expect(base64.decode(qVariantString('hé')), [0, 0, 0, 10, 0, 0, 0, 0, 4, 0, 0x68, 0, 0xe9]);
     expect(base64.decode(qVariantString('')), [0, 0, 0, 10, 0, 0, 0, 0, 0]);
+  });
+
+  test("the tile names DMs with unreads, then rooms with mentions, muted DMs left out", () {
+    Unread unread(int n, int h) => Unread(notifications: BigInt.from(n), highlights: BigInt.from(h), hasUnread: n > 0);
+    RoomSummary room(String name, Unread u, {bool muted = false}) => RoomSummary(
+      roomId: '!$name',
+      name: name,
+      unread: u,
+      notify: muted ? NotifyLevel.mute : NotifyLevel.all,
+      pinned: false,
+      memberCount: BigInt.two,
+    );
+    final list = ServerList(
+      servers: const [],
+      orphans: [room('lounge', unread(3, 0)), room('ops', unread(1, 1))],
+      directMessages: [
+        room('mira', unread(2, 0)),
+        room('quiet', unread(5, 0), muted: true),
+        room('read', unread(0, 0)),
+      ],
+      closedDirectMessages: const [],
+      pinnedDms: const [],
+      friends: const [],
+      invites: const [],
+    );
+    expect(coverLines(list), ['mira', 'ops']);
+    expect(coverLines(list, max: 1), ['mira']);
   });
 
   test('secrets are kept in a file only this user can read, and come back', () async {
