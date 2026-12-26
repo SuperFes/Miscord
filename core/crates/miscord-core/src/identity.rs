@@ -142,38 +142,6 @@ pub async fn same_person(client: &Client, a: &UserId, b: &UserId) -> bool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_claim_checks_out_for_its_account_only() {
-        let key = new_key();
-        let claim = claim(&key, "@sam:a", &["@sam:b".into(), "@sam:a".into()], 7).unwrap();
-        assert_eq!(claim.others, ["@sam:b"], "not itself");
-        assert_eq!(claim.key, public_of(&key).unwrap());
-        let value = serde_json::to_value(&claim).unwrap();
-        assert!(verified(&value, "@sam:a").is_some());
-        assert!(verified(&value, "@mallory:a").is_none(), "copied into another profile, it's no claim");
-    }
-
-    #[test]
-    fn a_claim_cant_be_changed_or_made_without_the_key() {
-        let key = new_key();
-        let mut tampered = serde_json::to_value(claim(&key, "@sam:a", &[], 7).unwrap()).unwrap();
-        tampered["account"] = "@mallory:a".into();
-        assert!(verified(&tampered, "@mallory:a").is_none());
-        // Someone else's key can't sign for ours.
-        let mut forged = claim(&new_key(), "@mallory:a", &[], 7).unwrap();
-        forged.key = public_of(&key).unwrap();
-        assert!(verified(&serde_json::to_value(forged).unwrap(), "@mallory:a").is_none());
-        // Others aren't signed, so they can change; they're each checked.
-        let mut others = serde_json::to_value(claim(&key, "@sam:a", &[], 7).unwrap()).unwrap();
-        others["others"] = serde_json::json!(["@sam:c"]);
-        assert!(verified(&others, "@sam:a").is_some());
-    }
-}
-
 /// What the new account sends the person on the other side of a direct
 /// message, to their devices, encrypted.
 pub const HANDOFF_EVENT: &str = "com.miscord.handoff";
@@ -292,5 +260,37 @@ pub async fn let_back_in(client: &Client, room_id: &str, old: &str, new: &str) -
         crate::account_handover::Reach::Invited | crate::account_handover::Reach::AlreadyIn => Ok(()),
         crate::account_handover::Reach::NoPower => Err(Error::Invalid("you may not invite anyone into it".into())),
         crate::account_handover::Reach::Failed(e) => Err(Error::Invalid(e)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_claim_checks_out_for_its_account_only() {
+        let key = new_key();
+        let claim = claim(&key, "@sam:a", &["@sam:b".into(), "@sam:a".into()], 7).unwrap();
+        assert_eq!(claim.others, ["@sam:b"], "not itself");
+        assert_eq!(claim.key, public_of(&key).unwrap());
+        let value = serde_json::to_value(&claim).unwrap();
+        assert!(verified(&value, "@sam:a").is_some());
+        assert!(verified(&value, "@mallory:a").is_none(), "copied into another profile, it's no claim");
+    }
+
+    #[test]
+    fn a_claim_cant_be_changed_or_made_without_the_key() {
+        let key = new_key();
+        let mut tampered = serde_json::to_value(claim(&key, "@sam:a", &[], 7).unwrap()).unwrap();
+        tampered["account"] = "@mallory:a".into();
+        assert!(verified(&tampered, "@mallory:a").is_none());
+        // Someone else's key can't sign for ours.
+        let mut forged = claim(&new_key(), "@mallory:a", &[], 7).unwrap();
+        forged.key = public_of(&key).unwrap();
+        assert!(verified(&serde_json::to_value(forged).unwrap(), "@mallory:a").is_none());
+        // Others aren't signed, so they can change; they're each checked.
+        let mut others = serde_json::to_value(claim(&key, "@sam:a", &[], 7).unwrap()).unwrap();
+        others["others"] = serde_json::json!(["@sam:c"]);
+        assert!(verified(&others, "@sam:a").is_some());
     }
 }
