@@ -461,6 +461,24 @@ void main() {
     expect(voice.roomId, '!a');
   });
 
+  test('the screen stays on while the call has video, and goes back to normal after', () async {
+    final awake = <bool>[];
+    final before = Voice.keepScreenAwake;
+    Voice.keepScreenAwake = (on) async => awake.add(on);
+    addTearDown(() => Voice.keepScreenAwake = before);
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.join('!a');
+    await pumpEventQueue();
+    expect(awake, isEmpty, reason: 'a voice call alone lets the screen go off');
+    await voice.setCamera(true);
+    expect(awake, [true]);
+    await voice.leave();
+    expect(awake, [true, false]);
+    voice.dispose();
+  });
+
   test('soundboard clips play while connected and heard, never muted or deafened', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final backend = _FakeBackend();

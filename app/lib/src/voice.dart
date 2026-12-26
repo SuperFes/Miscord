@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'call_platform.dart';
 import 'call_drawing.dart';
@@ -664,6 +665,7 @@ class Voice extends ChangeNotifier {
     this.watchPlayer,
   }) {
     addListener(_tellInProgress);
+    addListener(_keepAwake);
     platform?.onControls(muted: setMuted, deafened: setDeafened);
     HardwareKeyboard.instance.addHandler(_onKey);
     try {
@@ -1841,6 +1843,7 @@ class Voice extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_awake) unawaited(keepScreenAwake(false));
     _speaking.dispose();
     AppWindow.beforeQuit.remove(_leaveOnQuit);
     HardwareKeyboard.instance.removeHandler(_onKey);
@@ -1871,6 +1874,28 @@ class Voice extends ChangeNotifier {
   }
 
   void _tellInProgress() => callInProgress.value = roomId != null;
+
+  /// The screen stays on while there's video in the call, ours or anyone's:
+  /// a video call outlasts a phone's screen timeout, and a desktop's.
+  bool get keepsScreenOn => roomId != null && (cameraOn || screenOn || videos.isNotEmpty);
+  bool _awake = false;
+
+  void _keepAwake() {
+    final want = keepsScreenOn;
+    if (want == _awake) return;
+    _awake = want;
+    unawaited(keepScreenAwake(want));
+  }
+
+  /// Keeps the screen from going off, or lets it again.
+  @visibleForTesting
+  static Future<void> Function(bool on) keepScreenAwake = (on) async {
+    try {
+      await WakelockPlus.toggle(enable: on);
+    } catch (e) {
+      debugPrint('keep the screen on: $e');
+    }
+  };
 }
 
 /// Hands [Voice] down the tree.
