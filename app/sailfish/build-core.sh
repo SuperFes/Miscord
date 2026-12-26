@@ -24,6 +24,9 @@ export CFLAGS_aarch64_unknown_linux_gnu="$flags"
 export CXXFLAGS_aarch64_unknown_linux_gnu="$flags"
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="$CLANG"
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C link-arg=--target=aarch64-linux-gnu -C link-arg=--sysroot=$sr -C link-arg=--gcc-install-dir=$gcc_dir -C link-arg=-fuse-ld=lld"
+# bindgen (the camera's V4L2 bindings) parses headers with clang too: the
+# phone's, not the build machine's.
+export BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_gnu="$flags"
 export PKG_CONFIG_ALLOW_CROSS=1
 export PKG_CONFIG_SYSROOT_DIR="$sr"
 export PKG_CONFIG_LIBDIR="$sr/usr/lib64/pkgconfig:$sr/usr/share/pkgconfig"
