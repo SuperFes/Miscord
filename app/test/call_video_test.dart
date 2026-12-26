@@ -426,6 +426,77 @@ void main() {
     );
   });
 
+  test('tiles are as big as lets them all fit, with no scrolling', () {
+    expect(fittedTileWidth(1, const Size(800, 400), gap: 6), closeTo(400 * 16 / 9, 0.01), reason: 'as tall as it goes');
+    expect(fittedTileWidth(1, const Size(300, 400), gap: 6), 300, reason: 'as wide as it goes');
+    expect(
+      fittedTileWidth(4, const Size(800, 400), gap: 6),
+      closeTo((400 - 6) / 2 * 16 / 9, 0.01),
+      reason: 'two by two',
+    );
+    expect(fittedTileWidth(0, const Size(800, 400)), 0);
+  });
+
+  testWidgets('a phone turned sideways in a video call shows only the call; left, or upright, the app is back', (
+    tester,
+  ) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera]));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 400);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: SidewaysCall(voice: voice, phone: true, child: const Text('the app')),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('the app'), findsNothing);
+    expect(find.byType(CallStage), findsOneWidget);
+    await tester.tap(find.byTooltip('Leave full screen'));
+    await tester.pump();
+    expect(find.text('the app'), findsOneWidget);
+    expect(find.byType(CallStage), findsNothing);
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pump();
+    expect(find.text('the app'), findsOneWidget, reason: 'upright, the app as ever');
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pump();
+    expect(find.text('the app'), findsNothing, reason: 'sideways again, the call again');
+
+    callFullScreen.value = true;
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pump();
+    expect(find.byType(CallStage), findsOneWidget, reason: 'asked for, upright too');
+    await voice.leave();
+    await tester.pump();
+    expect(callFullScreen.value, isFalse, reason: 'over with the call');
+    expect(find.text('the app'), findsOneWidget);
+  });
+
+  testWidgets('a computer\'s window doesn\'t go to the call when it\'s wider than tall', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera]));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 400);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SidewaysCall(voice: voice, phone: false, child: const Text('the app')),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('the app'), findsOneWidget);
+  });
+
   testWidgets('our own camera is a tile of its own, mirrored, while it\'s on', (tester) async {
     final semantics = tester.ensureSemantics();
     final backend = _Backend();

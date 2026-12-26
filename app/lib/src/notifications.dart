@@ -751,6 +751,8 @@ class SystemNotifier implements Notifier {
         debugPrint('notification refused: $e');
         return;
       }
+      // Sailfish's is new ground: what went up, without what it says.
+      if (isSailfish) debugPrint('notification up: $id alert=$alert direct=${n.isDirect} mention=${n.highlight}');
       if (Platform.isAndroid) await _showSummary(account, label);
     }
 

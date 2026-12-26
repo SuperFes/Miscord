@@ -4,6 +4,7 @@
 // behind our plugins are: no GTK, no desktop keyring, no libmpv, no portals.
 // Each that matters gets a stand-in here, backed by the runner over the
 // miscord/sailfish channel where it needs the phone.
+import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data' show BytesBuilder;
@@ -49,6 +50,9 @@ void setUpSailfish() {
     if (call.method == 'notification') _tapped(call.arguments);
     return null;
   });
+  // The runner holds taps until it's told someone's listening: one that
+  // started the app came before this.
+  unawaited(sailfishChannel.invokeMethod<void>('listen'));
 }
 
 /// The runner's D-Bus name, which a tapped notification calls.

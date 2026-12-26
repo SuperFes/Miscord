@@ -439,11 +439,9 @@ mod v4l2 {
     /// The cameras there are: every device that films in something we read,
     /// in the order the system numbers them.
     pub fn cameras() -> Vec<CameraDevice> {
-        let mut nodes = v4l::context::enum_devices();
-        nodes.sort_by_key(|n| n.index());
         let mut cameras: Vec<CameraDevice> = Vec::new();
-        for node in nodes {
-            let Ok(device) = Device::with_path(node.path()) else { continue };
+        for path in video_nodes() {
+            let Ok(device) = Device::with_path(&path) else { continue };
             let Ok(caps) = device.query_caps() else { continue };
             if !caps.capabilities.contains(Flags::VIDEO_CAPTURE) {
                 continue;
@@ -452,7 +450,7 @@ mod v4l2 {
             if modes.is_empty() {
                 continue;
             }
-            let mut name = name(node.path()).unwrap_or_else(|| caps.card.trim().to_owned());
+            let mut name = name(&path).unwrap_or_else(|| caps.card.trim().to_owned());
             // Laptops' face-unlock cameras, grey only.
             let lower = name.to_lowercase();
             let infrared = infrared(&name, &modes);
@@ -463,9 +461,24 @@ mod v4l2 {
             if taken > 0 && !name.ends_with(')') {
                 name = format!("{name} ({})", taken + 1);
             }
-            cameras.push(CameraDevice { id: node.path().to_string_lossy().into_owned(), name, infrared });
+            cameras.push(CameraDevice { id: path.to_string_lossy().into_owned(), name, infrared });
         }
         cameras
+    }
+
+    /// /dev/video0, /dev/video1 and on, in order. v4l's own listing panics
+    /// on a node named only "video", as a Sailfish phone has.
+    fn video_nodes() -> Vec<std::path::PathBuf> {
+        let Ok(dir) = std::fs::read_dir("/dev") else { return Vec::new() };
+        let mut nodes: Vec<(u32, std::path::PathBuf)> = dir
+            .flatten()
+            .filter_map(|e| {
+                let index = e.file_name().to_str()?.strip_prefix("video")?.parse().ok()?;
+                Some((index, e.path()))
+            })
+            .collect();
+        nodes.sort();
+        nodes.into_iter().map(|(_, path)| path).collect()
     }
 
     /// Whether a camera is a laptop's face-unlock one: grey only, or named so.

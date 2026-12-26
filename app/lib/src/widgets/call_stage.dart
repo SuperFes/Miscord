@@ -4,12 +4,17 @@
 /// went wrong said there rather than only in a tooltip.
 library;
 
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'clip_dialog.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../call_drawing.dart';
 import '../call_window.dart';
+import '../sailfish.dart' show isSailfish;
 import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../theme.dart';
@@ -56,8 +61,17 @@ class CallStage extends StatefulWidget {
     this.sizes,
     this.inWindow = false,
     this.pictureInPicture = false,
+    this.fullScreen = false,
+    this.onLeaveFullScreen,
     this.place,
   });
+
+  /// A phone turned sideways: the call takes the whole screen, its video
+  /// as big as it'll go, with the controls under it.
+  final bool fullScreen;
+
+  /// Back to the app around it, from [fullScreen].
+  final VoidCallback? onLeaveFullScreen;
 
   /// Shrunk into a window over other apps: only what's being watched
   /// (a screen first, then a camera), with no controls, filling it.
@@ -170,6 +184,7 @@ class _CallStageState extends State<CallStage> {
     final c = context.colors;
     final window = CallWindow.instance;
     if (widget.pictureInPicture) return _shrunk(context);
+    if (widget.fullScreen) return _whole(context);
     final fill = widget.inWindow;
     if (!fill && window.isOpen) return _PoppedOut(voice: voice, onShow: _popOut);
     // Typing on a phone: the keyboard takes half the screen, and the call
@@ -240,6 +255,8 @@ class _CallStageState extends State<CallStage> {
             voice: voice,
             canDraw: _surfaces(tiles).isNotEmpty,
             onPopOut: fill || !window.supported ? null : _popOut,
+            // A phone has no windows to pop out to: the whole screen instead.
+            onFullScreen: fill || !onPhone ? null : () => callFullScreen.value = true,
             onBringBack: fill ? window.bringBack : null,
           ),
           if (errors.isNotEmpty)
@@ -263,6 +280,71 @@ class _CallStageState extends State<CallStage> {
       ),
     );
   }
+
+  /// [CallStage.fullScreen]'s: what's watched together, or the one picked,
+  /// or everyone, as big as fits, and the controls.
+  Widget _whole(BuildContext context) {
+    final voice = widget.voice;
+    final tiles = _tiles();
+    final focused = tiles.where((t) => t.key == _focused).firstOrNull;
+    final Widget shown;
+    if (focused != null) {
+      shown = Center(
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: _tile(context, focused, onTap: () => setState(() => _focused = null)),
+        ),
+      );
+    } else if (voice.together case final watch? when watch.state != null) {
+      shown = Center(
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: WatchTile(watch: watch),
+        ),
+      );
+    } else {
+      shown = _fitted(context, tiles);
+    }
+    return ColoredBox(
+      color: Colors.black,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Padding(padding: const EdgeInsets.all(4), child: shown),
+          ),
+          if (voice.drawing case final drawing?) DrawTools(drawing: drawing, surfaces: _surfaces(tiles)),
+          _Controls(voice: voice, canDraw: _surfaces(tiles).isNotEmpty, onLeaveFullScreen: widget.onLeaveFullScreen),
+        ],
+      ),
+    );
+  }
+
+  /// Every tile, the same size and as big as lets them all fit, with no
+  /// scrolling: the columns are whichever many give the biggest.
+  Widget _fitted(BuildContext context, List<_Tile> tiles) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 6.0;
+      final width = fittedTileWidth(tiles.length, constraints.biggest, gap: gap);
+      return Center(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          runAlignment: WrapAlignment.center,
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final tile in tiles)
+              SizedBox(
+                key: ValueKey(tile.key),
+                width: width,
+                height: width * 9 / 16,
+                child: _tile(context, tile, onTap: () => setState(() => _focused = tile.key)),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 
   /// [CallStage.pictureInPicture]'s: the one picked, else whoever's there.
   Widget _shrunk(BuildContext context) {
@@ -655,7 +737,14 @@ class _Audience extends StatelessWidget {
 }
 
 class _Controls extends StatelessWidget {
-  const _Controls({required this.voice, this.canDraw = false, this.onPopOut, this.onBringBack});
+  const _Controls({
+    required this.voice,
+    this.canDraw = false,
+    this.onPopOut,
+    this.onBringBack,
+    this.onLeaveFullScreen,
+    this.onFullScreen,
+  });
 
   final Voice voice;
 
@@ -667,6 +756,12 @@ class _Controls extends StatelessWidget {
 
   /// From its window back into Miscord.
   final VoidCallback? onBringBack;
+
+  /// From the whole screen back to the app around the call.
+  final VoidCallback? onLeaveFullScreen;
+
+  /// Onto the whole screen, on a phone.
+  final VoidCallback? onFullScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -760,6 +855,22 @@ class _Controls extends StatelessWidget {
                 tooltip: context.l.popOut,
                 onPressed: popOut,
                 icon: Icon(Icons.open_in_new_rounded, color: c.text),
+              ),
+            ),
+          if (onFullScreen case final full?)
+            round(
+              IconButton(
+                tooltip: context.l.fullScreen,
+                onPressed: full,
+                icon: Icon(Icons.fullscreen_rounded, color: c.text),
+              ),
+            ),
+          if (onLeaveFullScreen case final leave?)
+            round(
+              IconButton(
+                tooltip: context.l.leaveFullScreen,
+                onPressed: leave,
+                icon: Icon(Icons.fullscreen_exit_rounded, color: c.text),
               ),
             ),
           if (onBringBack case final back?)
@@ -1185,6 +1296,114 @@ class _CallPopOutState extends State<CallPopOut> {
         );
         return Stack(
           children: [Positioned(left: at.dx, top: at.dy, child: card)],
+        );
+      },
+    );
+  }
+}
+
+/// Whether this is a phone, with no windows to pop a call out to.
+bool get onPhone => Platform.isAndroid || Platform.isIOS || isSailfish;
+
+/// The call's asked onto the whole screen, with its Full screen button.
+final callFullScreen = ValueNotifier<bool>(false);
+
+/// The width of each of [count] 16:9 tiles, as big as lets all of them fit
+/// in [space] [gap] apart.
+double fittedTileWidth(int count, Size space, {double gap = 6}) {
+  if (count == 0) return 0;
+  var best = 0.0;
+  for (var columns = 1; columns <= count; columns++) {
+    final rows = (count + columns - 1) ~/ columns;
+    final byWidth = (space.width - gap * (columns - 1)) / columns;
+    final byHeight = (space.height - gap * (rows - 1)) / rows * 16 / 9;
+    final width = byWidth < byHeight ? byWidth : byHeight;
+    if (width > best) best = width;
+  }
+  return best < 0 ? 0 : best;
+}
+
+/// The app, or, on a phone turned sideways in a call with video, the call
+/// over all of it: a phone's width is all a call has, and sideways it's
+/// the height too. Turned back upright, or left, the app's back as it was.
+class SidewaysCall extends StatefulWidget {
+  const SidewaysCall({super.key, required this.voice, required this.phone, required this.child});
+
+  final Voice voice;
+
+  /// A phone's screen, not a tablet's or a computer's.
+  final bool phone;
+  final Widget child;
+
+  @override
+  State<SidewaysCall> createState() => _SidewaysCallState();
+}
+
+class _SidewaysCallState extends State<SidewaysCall> {
+  /// Left with its button: the app, until the phone's upright again.
+  bool _left = false;
+  bool _whole = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.voice.addListener(_callOver);
+  }
+
+  @override
+  void dispose() {
+    widget.voice.removeListener(_callOver);
+    if (_whole) _systemBars(true);
+    super.dispose();
+  }
+
+  /// Asked onto the whole screen lasts as long as the call.
+  void _callOver() {
+    if (widget.voice.roomId == null) callFullScreen.value = false;
+  }
+
+  void _systemBars(bool shown) {
+    if (!Platform.isAndroid) return;
+    unawaited(SystemChrome.setEnabledSystemUIMode(shown ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final sideways = widget.phone && size.width > size.height && size.shortestSide < 600;
+    if (!sideways) _left = false;
+    return ListenableBuilder(
+      listenable: Listenable.merge([widget.voice, callFullScreen]),
+      child: widget.child,
+      builder: (context, app) {
+        final voice = widget.voice;
+        final roomId = voice.roomId;
+        final whole = roomId != null && (callFullScreen.value || (sideways && !_left && voice.keepsScreenOn));
+        if (whole != _whole) {
+          _whole = whole;
+          _systemBars(!whole);
+        }
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Kept, as it was, under the call.
+            Offstage(
+              offstage: whole,
+              child: TickerMode(enabled: !whole, child: app!),
+            ),
+            if (whole)
+              SafeArea(
+                child: CallStage(
+                  voice: voice,
+                  roomId: roomId,
+                  fullScreen: true,
+                  onLeaveFullScreen: () {
+                    callFullScreen.value = false;
+                    setState(() => _left = sideways);
+                  },
+                ),
+              ),
+          ],
         );
       },
     );
