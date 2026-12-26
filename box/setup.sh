@@ -290,6 +290,10 @@ rc_message: {per_second: 0.5, burst_count: 30}
 # of its; Synapse's own default (10, then one a minute) stops either part way.
 rc_room_creation: {per_second: 0.5, burst_count: 60}
 rc_delayed_event_mgmt: {per_second: 1, burst_count: 20}
+# Presence is limited per person, not per device: Synapse's default (one
+# every ten seconds) turns away a phone saying "away" when a desktop just
+# said "online", and each device repeats it as it comes and goes.
+rc_presence: {per_user: {per_second: 1, burst_count: 10}}
 
 experimental_features:
   msc4140_enabled: true   # delayed events

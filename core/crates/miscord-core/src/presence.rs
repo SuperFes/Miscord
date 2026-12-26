@@ -279,6 +279,13 @@ impl Presences {
         // it's next due rather than after every sync: a rate-limited
         // request repeated at once only gets limited again.
         let changed = self.applied.lock().unwrap().as_ref().is_none_or(|(sent, _)| *sent != state);
+        // Saying away again only keeps this device from timing out, and the
+        // homeserver shows the most present of an account's devices: while
+        // another says online, this one's word changes nothing, and would
+        // only use up the account's presence requests.
+        if !changed && state == PresenceState::Unavailable && another_device_present(client).await {
+            return Ok(());
+        }
         *self.applied.lock().unwrap() = Some((state.clone(), Instant::now()));
         if state.as_str() == BUSY {
             set_busy(client, &self.no_busy).await?;
@@ -412,6 +419,16 @@ impl Presences {
 /// one turned away is said again when it's next due instead.
 fn once() -> matrix_sdk::config::RequestConfig {
     matrix_sdk::config::RequestConfig::new().retry_limit(0)
+}
+
+/// Whether the homeserver has the account online or busy: with this
+/// device away, another device is saying so.
+async fn another_device_present(client: &Client) -> bool {
+    let Some(me) = client.user_id().map(|u| u.to_owned()) else { return false };
+    match client.send(get_presence::v3::Request::new(me)).with_request_config(once()).await {
+        Ok(r) => r.presence == PresenceState::Online || r.presence.as_str() == BUSY,
+        Err(_) => false,
+    }
 }
 
 /// Says `state` straight away, tried once, and in every sync request from
@@ -569,6 +586,77 @@ mod tests {
             .expect("a refused presence doesn't hold up whoever waits on it");
         assert!(said.is_err());
         assert_eq!(asked.load(Ordering::SeqCst), 1, "asked once, not again and again");
+    }
+
+    /// A homeserver that has the account `online` (or not) from another
+    /// device, counting those saying our presence.
+    async fn homeserver_with_another_device(
+        online: std::sync::Arc<AtomicBool>,
+    ) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let said = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = said.clone();
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = [0u8; 4096];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let (status, body) = if request.starts_with("PUT /_matrix/client/v3/presence/") {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    ("200 OK", "{}".to_owned())
+                } else if request.starts_with("GET /_matrix/client/v3/presence/") {
+                    let state = if online.load(Ordering::SeqCst) { "online" } else { "unavailable" };
+                    ("200 OK", format!(r#"{{"presence":"{state}"}}"#))
+                } else {
+                    ("404 Not Found", r#"{"errcode":"M_NOT_FOUND","error":"Not found"}"#.to_owned())
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+            }
+        });
+        (url, said)
+    }
+
+    #[tokio::test]
+    async fn away_is_said_again_only_with_no_other_device_online() {
+        use matrix_sdk::authentication::matrix::MatrixSession;
+        use matrix_sdk::ruma::api::MatrixVersion;
+        use matrix_sdk::{SessionMeta, SessionTokens};
+        let online = std::sync::Arc::new(AtomicBool::new(true));
+        let (url, said) = homeserver_with_another_device(online.clone()).await;
+        let client = Client::builder().homeserver_url(&url).server_versions([MatrixVersion::V1_11]).build().await.unwrap();
+        client
+            .restore_session(MatrixSession {
+                meta: SessionMeta {
+                    user_id: "@me:example.org".try_into().unwrap(),
+                    device_id: "PHONE".into(),
+                },
+                tokens: SessionTokens { access_token: "token".into(), refresh_token: None },
+            })
+            .await
+            .unwrap();
+        let presences = Presences::default();
+        presences.set_away(&client, true).await.unwrap();
+        assert_eq!(said.load(Ordering::SeqCst), 1, "going away is a change, so it's said");
+        let due = || {
+            *presences.applied.lock().unwrap() =
+                Some((PresenceState::Unavailable, Instant::now() - SAY_AGAIN_EVERY - Duration::from_secs(1)));
+        };
+        due();
+        presences.apply(&client).await.unwrap();
+        assert_eq!(said.load(Ordering::SeqCst), 1, "the desktop's online: nothing to keep up");
+        online.store(false, Ordering::SeqCst);
+        presences.apply(&client).await.unwrap();
+        assert_eq!(said.load(Ordering::SeqCst), 2, "no one else is: away is kept from timing out");
+        online.store(true, Ordering::SeqCst);
+        presences.set_away(&client, false).await.unwrap();
+        assert_eq!(said.load(Ordering::SeqCst), 3, "back online is said, whoever else is");
     }
 
     #[test]
