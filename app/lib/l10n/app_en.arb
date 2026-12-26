@@ -15767,5 +15767,58 @@
   "hearingAid": "Hearing aid",
   "@hearingAid": {
     "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "chooseFiles": "Choose files",
+  "@chooseFiles": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "pictures": "Pictures",
+  "@pictures": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "videos": "Videos",
+  "@videos": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "documents": "Documents",
+  "@documents": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "downloads": "Downloads",
+  "@downloads": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "music": "Music",
+  "@music": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "memoryCard": "Memory card",
+  "@memoryCard": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "homeFolder": "Home",
+  "@homeFolder": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "chooseAFolder": "Choose a folder",
+  "@chooseAFolder": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "chooseThisFolder": "Choose this folder",
+  "@chooseThisFolder": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "nothingHere": "Nothing here",
+  "@nothingHere": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart."
+  },
+  "chooseCount": "Choose {count}",
+  "@chooseCount": {
+    "description": "On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -11,12 +11,15 @@ import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'jobs.dart' show appNavigator;
 import 'rust/api/types.dart';
+import 'sailfish_files.dart';
 
 /// Whether Miscord is running under the Sailfish runner, which says so in
 /// the environment it starts the engine with.
@@ -46,6 +49,7 @@ void setUpSailfish() {
   if (!isSailfish) return;
   FlutterSecureStoragePlatform.instance = SailfishSecrets();
   UrlLauncherPlatform.instance = SailfishUrlLauncher();
+  FileSelectorPlatform.instance = SailfishFiles(navigator: () => appNavigator.currentState);
   sailfishChannel.setMethodCallHandler((call) async {
     if (call.method == 'notification') _tapped(call.arguments);
     return null;

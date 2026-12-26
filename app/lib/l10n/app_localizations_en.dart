@@ -12195,4 +12195,42 @@ class LEn extends L {
 
   @override
   String get hearingAid => 'Hearing aid';
+
+  @override
+  String get chooseFiles => 'Choose files';
+
+  @override
+  String get pictures => 'Pictures';
+
+  @override
+  String get videos => 'Videos';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get music => 'Music';
+
+  @override
+  String get memoryCard => 'Memory card';
+
+  @override
+  String get homeFolder => 'Home';
+
+  @override
+  String get chooseAFolder => 'Choose a folder';
+
+  @override
+  String get chooseThisFolder => 'Choose this folder';
+
+  @override
+  String get nothingHere => 'Nothing here';
+
+  @override
+  String chooseCount(int count) {
+    return 'Choose $count';
+  }
 }

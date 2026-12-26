@@ -19437,6 +19437,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hearing aid'**
   String get hearingAid;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files'**
+  String get chooseFiles;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get pictures;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get videos;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloads;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory card'**
+  String get memoryCard;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeFolder;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get chooseAFolder;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this folder'**
+  String get chooseThisFolder;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get nothingHere;
+
+  /// On a Sailfish phone, Miscord's own file picker, in lib/src/sailfish_files.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {count}'**
+  String chooseCount(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
