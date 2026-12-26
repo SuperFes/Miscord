@@ -43,6 +43,14 @@ void main() {
     final url = githubIssue('it broke');
     expect(url.queryParameters['body'], '```\nit broke\n```');
     expect(url.path, '/SuperFes/Miscord/issues/new');
+
+    // A log, whose spaces and punctuation grow threefold in an address.
+    final log = List.generate(400, (i) => '2026-12-26T20:44:19Z INFO miscord: line $i [done] (ok)').join('\n');
+    final long = githubIssue(log);
+    expect(long.toString().length, lessThanOrEqualTo(githubIssueMax));
+    expect(long.toString().length, greaterThan(githubIssueMax * 0.8), reason: 'as much as fits');
+    expect(long.queryParameters['body'], startsWith('```\n2026-12-26T20:44:19Z INFO miscord: line 0 '));
+    expect(long.queryParameters['body'], endsWith('\n…\n```'));
   });
 
   test('sent to the collector as a Sentry event', () async {

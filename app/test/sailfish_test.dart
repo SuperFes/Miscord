@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/sailfish.dart';
 
 void main() {
+  fontTests();
   test('the notch becomes top padding in logical pixels, never less than there was', () {
     const data = MediaQueryData(devicePixelRatio: 2.5, padding: EdgeInsets.only(bottom: 4));
     final kept = withSailfishCutout(data, cutoutBottom: 100);
@@ -63,5 +65,32 @@ void main() {
     expect(await again.read(key: 'a', options: const {}), '1');
     expect(await again.containsKey(key: 'b', options: const {}), isFalse);
     expect(await again.readAll(options: const {}), {'a': '1'});
+  });
+}
+
+class _Loader extends FontLoader {
+  _Loader(super.family, this.loaded);
+  final Map<String, int> loaded;
+  int _added = 0;
+
+  @override
+  void addFont(Future<ByteData> bytes) => _added++;
+
+  @override
+  Future<void> load() async => loaded[family] = _added;
+}
+
+void fontTests() {
+  test('the generic font names get the phone\'s fonts, those it has', () async {
+    final root = Directory.systemTemp.createTempSync('fonts');
+    addTearDown(() => root.deleteSync(recursive: true));
+    for (final f in ['dejavu/DejaVuSansMono', 'dejavu/DejaVuSansMono-Bold', 'dejavu/DejaVuSerif']) {
+      File('${root.path}/$f.ttf')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0]);
+    }
+    final loaded = <String, int>{};
+    await loadSailfishFonts(root: root.path, loader: (family) => _Loader(family, loaded));
+    expect(loaded, {'monospace': 2, 'serif': 1}, reason: 'no Sail Sans Pro here, so sans-serif is left alone');
   });
 }

@@ -300,12 +300,25 @@ String reportText(ProblemReport report, {required String version, String log = '
 String logReportText({required String version, required String said, required String log}) =>
     ['Log from Troubleshooting${said.trim().isEmpty ? '' : ': ${said.trim()}'}', version, '', log].join('\n');
 
+/// The longest address [githubIssue] makes: GitHub answers a longer one
+/// with an error page.
+const githubIssueMax = 8000;
+
 /// A GitHub issue with [text] in it, for the person to look over and post.
+/// A long one is cut to fit in an address, keeping its start, which says
+/// the most; the address is measured as sent, since a log's spaces and
+/// punctuation each take three characters there.
 Uri githubIssue(String text, {String title = 'Problem report'}) {
-  // Addresses that long are cut off by browsers; the start says the most.
-  final body = text.length > 6000 ? '${text.substring(0, 6000)}\n…' : text;
-  return Uri.parse('$repository/issues/new')
-      .replace(queryParameters: {'title': title, 'body': '```\n$body\n```', 'labels': 'problem report'});
+  Uri issue(String body) =>
+      Uri.parse('$repository/issues/new')
+          .replace(queryParameters: {'title': title, 'body': '```\n$body\n```', 'labels': 'problem report'});
+  var url = issue(text);
+  var keep = text.length;
+  while (url.toString().length > githubIssueMax && keep > 0) {
+    keep = (keep * githubIssueMax / url.toString().length * 0.95).floor();
+    url = issue('${text.substring(0, keep)}\n…');
+  }
+  return url;
 }
 
 /// The longest message GlitchTip keeps; it cuts the rest off.

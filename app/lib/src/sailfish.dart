@@ -53,6 +53,7 @@ void setUpSailfish() {
   UrlLauncherPlatform.instance = SailfishUrlLauncher();
   FileSelectorPlatform.instance = SailfishFiles(navigator: () => appNavigator.currentState);
   SharePlatform.instance = SailfishShare();
+  unawaited(loadSailfishFonts());
   sailfishChannel.setMethodCallHandler((call) async {
     if (call.method == 'notification') _tapped(call.arguments);
     return null;
@@ -322,5 +323,47 @@ class SailfishShare extends SharePlatform {
     if (types.toSet().length == 1) return types.first!;
     final kinds = {for (final t in types) t!.split('/').first};
     return kinds.length == 1 ? '${kinds.first}/*' : 'application/octet-stream';
+  }
+}
+
+/// The phone's fonts behind the generic names Miscord asks for, as
+/// [ChatFont] and code use. Our engine is built without fontconfig, which
+/// is what turns "monospace" into a real font on Linux, so those names
+/// found nothing and drew boxes: they're given the fonts Sailfish's own
+/// fontconfig would have picked.
+const sailfishGenericFonts = {
+  'monospace': [
+    'dejavu/DejaVuSansMono',
+    'dejavu/DejaVuSansMono-Bold',
+    'dejavu/DejaVuSansMono-Oblique',
+    'dejavu/DejaVuSansMono-BoldOblique',
+  ],
+  'serif': [
+    'dejavu/DejaVuSerif',
+    'dejavu/DejaVuSerif-Bold',
+    'dejavu/DejaVuSerif-Italic',
+    'dejavu/DejaVuSerif-BoldItalic',
+  ],
+  // Sailfish's own typeface, as its apps are set in.
+  'sans-serif': ['sail-sans-pro/SailSansPro-Light', 'sail-sans-pro/SailSansPro-ExtraLight'],
+};
+
+Future<void> loadSailfishFonts({String root = '/usr/share/fonts', FontLoader Function(String family)? loader}) async {
+  for (final MapEntry(key: family, value: files) in sailfishGenericFonts.entries) {
+    final load = (loader ?? FontLoader.new)(family);
+    var any = false;
+    for (final file in files) {
+      final font = File('$root/$file.ttf');
+      if (!font.existsSync()) continue;
+      load.addFont(font.readAsBytes().then(ByteData.sublistView));
+      any = true;
+    }
+    if (any) {
+      try {
+        await load.load();
+      } catch (e) {
+        debugPrint('fonts: $family: $e');
+      }
+    }
   }
 }
