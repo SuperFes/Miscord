@@ -660,7 +660,10 @@ class SystemNotifier implements Notifier {
           category: LinuxNotificationCategory.imReceived,
           icon: avatar == null ? null : await linuxIcon(avatar),
           // Channel chatter waits its turn; DMs, mentions and invites don't.
-          urgency: channel == _messages || !alert ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
+          // Sailfish never pops up a low one, so there each that alerts is normal.
+          urgency: !alert || (channel == _messages && !isSailfish)
+              ? LinuxNotificationUrgency.low
+              : LinuxNotificationUrgency.normal,
           // The sound scheme's, a file of the user's own, or the desktop's.
           sound: switch (linuxSound?.file) {
             final file? => AssetsLinuxSound(file),
@@ -672,6 +675,16 @@ class SystemNotifier implements Notifier {
             if (isSailfish) ...[
               // The phone's own message tone and buzz, as its profile says.
               if (alert) LinuxNotificationCustomHint(name: 'x-nemo-feedback', value: LinuxHintStringValue('chat')),
+              // Above Sailfish's own default (50), as its messaging's are;
+              // DMs and mentions highest.
+              LinuxNotificationCustomHint(
+                name: 'x-nemo-priority',
+                value: LinuxHintInt32Value(channel == _messages ? 100 : 120),
+              ),
+              // A DM or mention wakes the screen and shows over the lock
+              // screen, as a text message does.
+              if (alert && channel != _messages)
+                LinuxNotificationCustomHint(name: 'x-nemo-display-on', value: LinuxHintBoolValue(true)),
               for (final MapEntry(:key, :value) in sailfishRemoteActions([
                 'default',
                 if (!asks) ...[replyAction, markReadAction],
