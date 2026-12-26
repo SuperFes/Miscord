@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +11,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
+import '../timeline/open_link.dart';
 
 /// Settings → Other chat apps: WhatsApp, Signal, Telegram and Slack, as the
 /// homeserver bridges them in (`com.miscord.bridges`), each signed in to
@@ -260,7 +264,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
     }
     _fields.clear();
     _choices.clear();
-    if (step.ask case BridgeAsk_Fields(:final fields)) {
+    if (_fieldsOf(step) case final fields?) {
       for (final f in fields) {
         if (f.kind == 'select') {
           _choices[f.id] = f.defaultValue.isNotEmpty ? f.defaultValue : (f.options.firstOrNull ?? '');
@@ -294,9 +298,57 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
     }
   }
 
+  /// What a step asks to be filled in, if it does.
+  static List<BridgeField>? _fieldsOf(BridgeLoginStep? step) => switch (step?.ask) {
+    BridgeAsk_Fields(:final fields) || BridgeAsk_Cookies(:final fields) => fields,
+    _ => null,
+  };
+
+  /// A value copied from a browser: without the quotes around it, and a
+  /// cookie as the site set it (browsers show them %-escaped).
+  static String _pasted(BridgeField f, String text) {
+    var v = text.trim();
+    if (v.length > 1 && (v.startsWith('"') && v.endsWith('"') || v.startsWith("'") && v.endsWith("'"))) {
+      v = v.substring(1, v.length - 1);
+    }
+    if (f.kind == 'cookie' && v.contains('%')) {
+      try {
+        v = Uri.decodeComponent(v);
+      } on ArgumentError {
+        // Not escaped after all.
+      }
+    }
+    return v;
+  }
+
+  /// The line the sign-in script prints, pasted into any box: each value
+  /// it found into its own.
+  void _spread(String text) {
+    if (!text.trimLeft().startsWith('{')) return;
+    try {
+      final found = jsonDecode(text.trim());
+      if (found is! Map) return;
+      for (final MapEntry(:key, :value) in found.entries) {
+        final box = _fields[key];
+        if (value is String && box != null) box.text = value;
+      }
+    } on FormatException {
+      // Still being typed, or not the script's.
+    }
+  }
+
+  /// The page's own script, made to print what it finds.
+  static String _consoleScript(String script) => '(${script.trim()}).then(found => console.log(JSON.stringify(found)))';
+
+  /// What a field's pattern says its value begins with (`xoxc-`).
+  static String? _prefixOf(String pattern) {
+    final m = RegExp(r'^\^([A-Za-z0-9_-]{2,})').firstMatch(pattern);
+    return m?.group(1);
+  }
+
   Future<void> _answer(BridgeLoginStep step, List<BridgeField> fields) async {
     final values = {
-      for (final f in fields) f.id: f.kind == 'select' ? (_choices[f.id] ?? '') : _fields[f.id]!.text.trim(),
+      for (final f in fields) f.id: f.kind == 'select' ? (_choices[f.id] ?? '') : _pasted(f, _fields[f.id]!.text),
     };
     for (final f in fields) {
       final value = values[f.id]!;
@@ -313,12 +365,19 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
       }
     }
     await _run(
-      () => widget.client.answerBridgeLogin(
-        bridge: widget.bridge.id,
-        process: step.process,
-        stepId: step.stepId,
-        values: values,
-      ),
+      () => step.ask is BridgeAsk_Cookies
+          ? widget.client.answerBridgeCookies(
+              bridge: widget.bridge.id,
+              process: step.process,
+              stepId: step.stepId,
+              values: values,
+            )
+          : widget.client.answerBridgeLogin(
+              bridge: widget.bridge.id,
+              process: step.process,
+              stepId: step.stepId,
+              values: values,
+            ),
     );
   }
 
@@ -356,7 +415,11 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
             ];
     } else {
       body = [
-        if (step.instructions.isNotEmpty) ...[Text(step.instructions, style: muted), const SizedBox(height: 12)],
+        // A web page's step speaks of the bridge's own chat; this is ours.
+        if (step.instructions.isNotEmpty && step.ask is! BridgeAsk_Cookies) ...[
+          Text(step.instructions, style: muted),
+          const SizedBox(height: 12),
+        ],
         ...switch (step.ask) {
           BridgeAsk_Fields(:final fields) => [
             for (final f in fields) ...[
@@ -391,6 +454,54 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
                   ),
                   onSubmitted: (_) => _answer(step, fields),
                 ),
+              const SizedBox(height: 12),
+            ],
+          ],
+          BridgeAsk_Cookies(:final url, :final script, :final fields) => [
+            Text(context.l.signInOnTheWebThenPaste(_app), style: muted),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: SelectableText(url, style: TextStyle(color: c.text)),
+                ),
+                TextButton(onPressed: () => openLink(context, url), child: Text(context.l.open)),
+              ],
+            ),
+            if (script.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(context.l.signInScriptHelp, style: muted),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('bridge-copy-script'),
+                  icon: const Icon(Icons.content_copy_rounded, size: 18),
+                  label: Text(context.l.copyTheScript),
+                  onPressed: () => Clipboard.setData(ClipboardData(text: _consoleScript(script))),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            for (final f in fields) ...[
+              TextField(
+                key: ValueKey('bridge-field-${f.id}'),
+                controller: _fields[f.id],
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: f.name,
+                  helperText: switch ([
+                    if (f.cookie.isNotEmpty) context.l.theCookieOnSite(f.cookie, f.cookieDomain),
+                    if (_prefixOf(f.pattern) case final p?) context.l.startsWithText(p),
+                  ]) {
+                    [] => null,
+                    final hints => hints.join('. '),
+                  },
+                  helperMaxLines: 3,
+                ),
+                onChanged: _spread,
+                onSubmitted: (_) => _answer(step, fields),
+              ),
               const SizedBox(height: 12),
             ],
           ],
@@ -436,10 +547,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
         },
       ];
     }
-    final fields = switch (step?.ask) {
-      BridgeAsk_Fields(:final fields) => fields,
-      _ => null,
-    };
+    final fields = _fieldsOf(step);
     return AlertDialog(
       backgroundColor: c.sidebar,
       scrollable: true,

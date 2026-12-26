@@ -3001,9 +3001,12 @@ pub enum BridgeAsk {
     /// Show this and wait: `qr` (to make a QR code of, `modules` and
     /// `width` as it's drawn), `code`, `emoji`, `nothing`.
     Show { kind: String, data: String, image_url: String, modules: Vec<bool>, width: u32 },
+    /// Sign in on this web page in a browser, then paste what it left
+    /// behind; `script`, run in the page's console, finds what it can.
+    Cookies { url: String, script: String, fields: Vec<BridgeField> },
     /// Signed in.
     Done { login_id: String },
-    /// A step Miscord can't do (a web page's cookies, a passkey).
+    /// A step Miscord can't do (a passkey).
     Unsupported { kind: String },
 }
 
@@ -3019,6 +3022,9 @@ pub struct BridgeField {
     pub optional: bool,
     pub pattern: String,
     pub options: Vec<String>,
+    /// A web page's cookie the value is (`d`), and its site.
+    pub cookie: String,
+    pub cookie_domain: String,
 }
 
 impl From<miscord_core::chat_bridges::Bridge> for ChatBridge {
@@ -3040,26 +3046,27 @@ impl From<miscord_core::chat_bridges::Bridge> for ChatBridge {
 impl From<miscord_core::chat_bridges::Step> for BridgeLoginStep {
     fn from(s: miscord_core::chat_bridges::Step) -> Self {
         use miscord_core::chat_bridges::Ask;
+        let field = |f: miscord_core::chat_bridges::Field| BridgeField {
+            id: f.id,
+            kind: f.kind,
+            name: f.name,
+            description: f.description,
+            default_value: f.default_value,
+            optional: f.optional,
+            pattern: f.pattern,
+            options: f.options,
+            cookie: f.cookie,
+            cookie_domain: f.cookie_domain,
+        };
         Self {
             process: s.process,
             step_id: s.step_id,
             instructions: s.instructions,
             ask: match s.ask {
-                Ask::Fields(fields) => BridgeAsk::Fields {
-                    fields: fields
-                        .into_iter()
-                        .map(|f| BridgeField {
-                            id: f.id,
-                            kind: f.kind,
-                            name: f.name,
-                            description: f.description,
-                            default_value: f.default_value,
-                            optional: f.optional,
-                            pattern: f.pattern,
-                            options: f.options,
-                        })
-                        .collect(),
-                },
+                Ask::Fields(fields) => BridgeAsk::Fields { fields: fields.into_iter().map(field).collect() },
+                Ask::Cookies { url, script, fields } => {
+                    BridgeAsk::Cookies { url, script, fields: fields.into_iter().map(field).collect() }
+                }
                 Ask::Show { kind, data, image_url } => {
                     let (modules, width) = (kind == "qr")
                         .then(|| miscord_core::auth::qr_modules(data.as_bytes()))

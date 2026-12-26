@@ -4,6 +4,16 @@ Name=Miscord
 Icon=harbour-miscord
 Exec=/usr/bin/harbour-miscord
 X-Nemo-Application-Type=generic
+X-Share-Methods=send;
 
 [X-Sailjail]
 Sandboxing=Disabled
+# The share menu calls <OrganizationName>.<ApplicationName> at
+# /share/<method>: the runner's D-Bus name (runner/main.cpp, busName()).
+OrganizationName=app.miscord
+ApplicationName=harbour_miscord
+
+[X-Share Method send]
+Description=Send in Miscord
+Capabilities=image/*;video/*;audio/*;text/*;application/*
+SupportsMultipleFiles=yes

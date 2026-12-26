@@ -56,12 +56,13 @@ extension BridgeAskPatterns on BridgeAsk {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BridgeAsk_Fields value)?  fields,TResult Function( BridgeAsk_Show value)?  show_,TResult Function( BridgeAsk_Done value)?  done,TResult Function( BridgeAsk_Unsupported value)?  unsupported,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BridgeAsk_Fields value)?  fields,TResult Function( BridgeAsk_Show value)?  show_,TResult Function( BridgeAsk_Cookies value)?  cookies,TResult Function( BridgeAsk_Done value)?  done,TResult Function( BridgeAsk_Unsupported value)?  unsupported,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case BridgeAsk_Fields() when fields != null:
 return fields(_that);case BridgeAsk_Show() when show_ != null:
-return show_(_that);case BridgeAsk_Done() when done != null:
+return show_(_that);case BridgeAsk_Cookies() when cookies != null:
+return cookies(_that);case BridgeAsk_Done() when done != null:
 return done(_that);case BridgeAsk_Unsupported() when unsupported != null:
 return unsupported(_that);case _:
   return orElse();
@@ -81,12 +82,13 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BridgeAsk_Fields value)  fields,required TResult Function( BridgeAsk_Show value)  show_,required TResult Function( BridgeAsk_Done value)  done,required TResult Function( BridgeAsk_Unsupported value)  unsupported,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BridgeAsk_Fields value)  fields,required TResult Function( BridgeAsk_Show value)  show_,required TResult Function( BridgeAsk_Cookies value)  cookies,required TResult Function( BridgeAsk_Done value)  done,required TResult Function( BridgeAsk_Unsupported value)  unsupported,}){
 final _that = this;
 switch (_that) {
 case BridgeAsk_Fields():
 return fields(_that);case BridgeAsk_Show():
-return show_(_that);case BridgeAsk_Done():
+return show_(_that);case BridgeAsk_Cookies():
+return cookies(_that);case BridgeAsk_Done():
 return done(_that);case BridgeAsk_Unsupported():
 return unsupported(_that);}
 }
@@ -102,12 +104,13 @@ return unsupported(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BridgeAsk_Fields value)?  fields,TResult? Function( BridgeAsk_Show value)?  show_,TResult? Function( BridgeAsk_Done value)?  done,TResult? Function( BridgeAsk_Unsupported value)?  unsupported,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BridgeAsk_Fields value)?  fields,TResult? Function( BridgeAsk_Show value)?  show_,TResult? Function( BridgeAsk_Cookies value)?  cookies,TResult? Function( BridgeAsk_Done value)?  done,TResult? Function( BridgeAsk_Unsupported value)?  unsupported,}){
 final _that = this;
 switch (_that) {
 case BridgeAsk_Fields() when fields != null:
 return fields(_that);case BridgeAsk_Show() when show_ != null:
-return show_(_that);case BridgeAsk_Done() when done != null:
+return show_(_that);case BridgeAsk_Cookies() when cookies != null:
+return cookies(_that);case BridgeAsk_Done() when done != null:
 return done(_that);case BridgeAsk_Unsupported() when unsupported != null:
 return unsupported(_that);case _:
   return null;
@@ -126,11 +129,12 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<BridgeField> fields)?  fields,TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult Function( String loginId)?  done,TResult Function( String kind)?  unsupported,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<BridgeField> fields)?  fields,TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult Function( String url,  String script,  List<BridgeField> fields)?  cookies,TResult Function( String loginId)?  done,TResult Function( String kind)?  unsupported,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case BridgeAsk_Fields() when fields != null:
 return fields(_that.fields);case BridgeAsk_Show() when show_ != null:
-return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done() when done != null:
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Cookies() when cookies != null:
+return cookies(_that.url,_that.script,_that.fields);case BridgeAsk_Done() when done != null:
 return done(_that.loginId);case BridgeAsk_Unsupported() when unsupported != null:
 return unsupported(_that.kind);case _:
   return orElse();
@@ -150,11 +154,12 @@ return unsupported(_that.kind);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<BridgeField> fields)  fields,required TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)  show_,required TResult Function( String loginId)  done,required TResult Function( String kind)  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<BridgeField> fields)  fields,required TResult Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)  show_,required TResult Function( String url,  String script,  List<BridgeField> fields)  cookies,required TResult Function( String loginId)  done,required TResult Function( String kind)  unsupported,}) {final _that = this;
 switch (_that) {
 case BridgeAsk_Fields():
 return fields(_that.fields);case BridgeAsk_Show():
-return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done():
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Cookies():
+return cookies(_that.url,_that.script,_that.fields);case BridgeAsk_Done():
 return done(_that.loginId);case BridgeAsk_Unsupported():
 return unsupported(_that.kind);}
 }
@@ -170,11 +175,12 @@ return unsupported(_that.kind);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<BridgeField> fields)?  fields,TResult? Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult? Function( String loginId)?  done,TResult? Function( String kind)?  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<BridgeField> fields)?  fields,TResult? Function( String kind,  String data,  String imageUrl,  List<bool> modules,  int width)?  show_,TResult? Function( String url,  String script,  List<BridgeField> fields)?  cookies,TResult? Function( String loginId)?  done,TResult? Function( String kind)?  unsupported,}) {final _that = this;
 switch (_that) {
 case BridgeAsk_Fields() when fields != null:
 return fields(_that.fields);case BridgeAsk_Show() when show_ != null:
-return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Done() when done != null:
+return show_(_that.kind,_that.data,_that.imageUrl,_that.modules,_that.width);case BridgeAsk_Cookies() when cookies != null:
+return cookies(_that.url,_that.script,_that.fields);case BridgeAsk_Done() when done != null:
 return done(_that.loginId);case BridgeAsk_Unsupported() when unsupported != null:
 return unsupported(_that.kind);case _:
   return null;
@@ -334,6 +340,84 @@ as String,imageUrl: null == imageUrl ? _self.imageUrl : imageUrl // ignore: cast
 as String,modules: null == modules ? _self._modules : modules // ignore: cast_nullable_to_non_nullable
 as List<bool>,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BridgeAsk_Cookies extends BridgeAsk {
+  const BridgeAsk_Cookies({required this.url, required this.script, required  List<BridgeField> fields}): _fields = fields,super._();
+  
+
+ final  String url;
+ final  String script;
+ final  List<BridgeField> _fields;
+ List<BridgeField> get fields {
+  if (_fields is EqualUnmodifiableListView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fields);
+}
+
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BridgeAsk_CookiesCopyWith<BridgeAsk_Cookies> get copyWith => _$BridgeAsk_CookiesCopyWithImpl<BridgeAsk_Cookies>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BridgeAsk_Cookies&&(identical(other.url, url) || other.url == url)&&(identical(other.script, script) || other.script == script)&&const DeepCollectionEquality().equals(other.fields, _fields));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url,script,const DeepCollectionEquality().hash(_fields));
+}
+
+@override
+String toString() {
+    return 'BridgeAsk.cookies(url: $url, script: $script, fields: $fields)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BridgeAsk_CookiesCopyWith<$Res> implements $BridgeAskCopyWith<$Res> {
+  factory $BridgeAsk_CookiesCopyWith(BridgeAsk_Cookies value, $Res Function(BridgeAsk_Cookies) _then) = _$BridgeAsk_CookiesCopyWithImpl;
+@useResult
+$Res call({
+ String url, String script, List<BridgeField> fields
+});
+
+
+
+
+}
+/// @nodoc
+class _$BridgeAsk_CookiesCopyWithImpl<$Res>
+    implements $BridgeAsk_CookiesCopyWith<$Res> {
+  _$BridgeAsk_CookiesCopyWithImpl(this._self, this._then);
+
+  final BridgeAsk_Cookies _self;
+  final $Res Function(BridgeAsk_Cookies) _then;
+
+/// Create a copy of BridgeAsk
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? url = null,Object? script = null,Object? fields = null,}) {
+  return _then(BridgeAsk_Cookies(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,script: null == script ? _self.script : script // ignore: cast_nullable_to_non_nullable
+as String,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as List<BridgeField>,
   ));
 }
 

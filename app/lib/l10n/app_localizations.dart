@@ -14663,6 +14663,12 @@ abstract class L {
   /// **'Light on battery. Android may wait longer while the phone is idle.'**
   String get lightOnBatteryAndroidMayWait;
 
+  /// On Sailfish OS, the detail under each 'Check every …' choice of what happens while Miscord is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing Miscord leaves it running out of sight, waking the phone briefly to check.'**
+  String get sailfishKeepsCheckingDetail;
+
   /// Delivery.hourly: its label.
   ///
   /// In en, this message translates to:
@@ -16534,6 +16540,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Signed in. Your {app} chats are on their way, as DMs and groups.'**
   String signedInYourAppChatsAreComing(Object app);
+
+  /// A bridged chat app's sign-in that happens on a web page, which the person does in their own browser
+  ///
+  /// In en, this message translates to:
+  /// **'Miscord can\'t open {app}\'s sign-in page itself yet. Sign in at this address in your browser, then copy these from the browser\'s developer tools (F12) and paste them here.'**
+  String signInOnTheWebThenPaste(String app);
+
+  /// Button: copies a short script to run in a browser's developer console
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the script'**
+  String get copyTheScript;
+
+  /// Explains the script that finds a bridged app's sign-in token on its web page
+  ///
+  /// In en, this message translates to:
+  /// **'Or, signed in on that page, paste this script into the developer tools\' Console. It prints a line to paste into the first box here, and Miscord fills in what it finds.'**
+  String get signInScriptHelp;
+
+  /// Where to find a cookie a bridged app's sign-in needs
+  ///
+  /// In en, this message translates to:
+  /// **'The “{name}” cookie for {site}: in the developer tools under Application or Storage, then Cookies'**
+  String theCookieOnSite(String name, String site);
+
+  /// Hint under a field: what its value begins with
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with {prefix}'**
+  String startsWithText(String prefix);
 
   /// A sign-in step for a bridged chat app that Miscord does not support
   ///

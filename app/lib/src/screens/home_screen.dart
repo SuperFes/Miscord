@@ -16,7 +16,7 @@ import '../away.dart';
 import '../call_drawing.dart';
 import '../call_window.dart';
 import '../room_windows.dart';
-import '../sailfish.dart' show SailfishCover, coverLines, isSailfish;
+import '../sailfish.dart' show SailfishCover, coverLines, isSailfish, sailfishWakers;
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../appearance.dart' show AppearanceScope;
@@ -562,6 +562,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// badge too.
   int get _othersMentions => widget.accounts?.othersMentions ?? 0;
 
+  /// The phone woke to check (Sailfish): sync asks the server afresh.
+  void _wakeSync() => widget.client.wakeSync();
+
   @override
   void didUpdateWidget(HomeScreen old) {
     super.didUpdateWidget(old);
@@ -575,6 +578,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    sailfishWakers.add(_wakeSync);
     RoomWindows.instance.opener = _openInWindow;
     _meetings.start();
     _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
@@ -1695,6 +1699,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    sailfishWakers.remove(_wakeSync);
     // This account's rooms go with it; they're opened again next time.
     RoomWindows.instance.closeAll();
     if (RoomWindows.instance.opener == _openInWindow) RoomWindows.instance.opener = null;

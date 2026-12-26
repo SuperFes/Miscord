@@ -2134,6 +2134,17 @@ class FakeClient implements MiscordClient {
   }
 
   @override
+  Future<BridgeLoginStep> answerBridgeCookies({
+    required String bridge,
+    required String process,
+    required String stepId,
+    required Map<String, String> values,
+  }) async {
+    bridgeLog.add('cookies $stepId ${values.entries.map((e) => '${e.key}=${e.value}').join(',')}');
+    return _nextBridgeStep();
+  }
+
+  @override
   Future<BridgeLoginStep> waitBridgeLogin({
     required String bridge,
     required String process,

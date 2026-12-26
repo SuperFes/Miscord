@@ -19,6 +19,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'incoming.dart' show IncomingHub, IncomingShare;
 import 'jobs.dart' show appNavigator;
 import 'rust/api/types.dart';
 import 'sailfish_files.dart';
@@ -55,12 +56,40 @@ void setUpSailfish() {
   SharePlatform.instance = SailfishShare();
   unawaited(loadSailfishFonts());
   sailfishChannel.setMethodCallHandler((call) async {
-    if (call.method == 'notification') _tapped(call.arguments);
+    switch (call.method) {
+      case 'notification':
+        _tapped(call.arguments);
+      case 'wake':
+        for (final wake in [...sailfishWakers]) {
+          wake();
+        }
+      case 'share':
+        if (call.arguments case final Map<Object?, Object?> map) {
+          final share = IncomingShare.fromMap(map);
+          if (!share.isEmpty) IncomingHub.instance.deliver(share);
+        }
+    }
     return null;
   });
   // The runner holds taps until it's told someone's listening: one that
   // started the app came before this.
   unawaited(sailfishChannel.invokeMethod<void>('listen'));
+}
+
+/// Called when the runner has woken the phone to check for messages (a
+/// Nemo keepalive wake-up, every so often while Miscord is out of sight):
+/// each signed-in session's sync asks the server afresh.
+final sailfishWakers = <void Function()>{};
+
+/// Whether closing Miscord leaves it running, and how often the phone
+/// wakes to check: [every] null quits on closing, as the "only while open"
+/// choice asks.
+Future<void> sailfishBackground(Duration? every) async {
+  try {
+    await sailfishChannel.invokeMethod<void>('background', {'every': every?.inSeconds ?? 0});
+  } catch (e) {
+    debugPrint('sailfish background: $e');
+  }
 }
 
 /// The runner's D-Bus name, which a tapped notification calls.

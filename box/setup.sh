@@ -1351,6 +1351,21 @@ bridge:
     permissions:
         "*": relay
         "$D": user
+    # Signing out takes its chats (and a Slack workspace's server) away
+    # with it: rooms only we were in are deleted, and we leave the rest.
+    # A sign-in that stopped working keeps them, to come back to.
+    cleanup_on_logout:
+        enabled: true
+        manual:
+            private: delete
+            relayed: kick
+            shared_no_users: delete
+            shared_has_users: kick
+        bad_credentials:
+            private: nothing
+            relayed: nothing
+            shared_no_users: nothing
+            shared_has_users: nothing
 matrix:
     message_status_events: false
     delivery_receipts: false

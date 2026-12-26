@@ -15,6 +15,7 @@ import 'rust/frb_generated.dart';
 import 'proxy.dart' show startProxy;
 import 'session_store.dart';
 import 'l10n.dart';
+import 'sailfish.dart' show isSailfish, sailfishBackground;
 
 /// How notifications reach an Android phone while Miscord is closed.
 /// Whichever is chosen, mute, levels and the account's rules still apply.
@@ -42,6 +43,9 @@ enum Delivery {
     Delivery.unifiedPush => words.instantlyWithUnifiedpush,
   };
   String get detail => switch (this) {
+    Delivery.every15Minutes ||
+    Delivery.hourly ||
+    Delivery.fewTimesADay when isSailfish => words.sailfishKeepsCheckingDetail,
     Delivery.whileOpen => words.noBackgroundActivityAtAll,
     Delivery.every15Minutes => words.lightOnBatteryAndroidMayWait,
     Delivery.hourly => words.lighterStill,
@@ -62,8 +66,19 @@ enum Delivery {
   }
 }
 
-/// Background delivery only exists on Android for now.
+/// Background delivery through Android's own (WorkManager, UnifiedPush).
 bool get backgroundDeliverySupported => !kIsWeb && Platform.isAndroid;
+
+/// Whether there's a choice of what happens while Miscord is closed: on
+/// Android, and on Sailfish OS, where it keeps running out of sight and
+/// the runner wakes the phone to check (no UnifiedPush there).
+bool get deliveryChoiceOffered => backgroundDeliverySupported || isSailfish;
+
+/// The choices [deliveryChoiceOffered] offers here.
+List<Delivery> get deliveryChoices => [
+  for (final d in Delivery.values)
+    if (!isSailfish || d != Delivery.unifiedPush) d,
+];
 
 const _checkTask = 'miscord-check';
 
@@ -99,6 +114,10 @@ const defaultMatrixGateway = 'https://matrix.gateway.unifiedpush.org/_matrix/pus
 Future<void> applyDelivery(Delivery delivery, {String? distributor}) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(Delivery.preferenceKey, delivery.name);
+  if (isSailfish) {
+    await sailfishBackground(delivery.every);
+    return;
+  }
   if (!backgroundDeliverySupported) return;
 
   if (delivery.every case final every?) {
@@ -166,6 +185,11 @@ Future<void> initBackgroundDelivery() async {
 /// periodic check on first run, and repeats the UnifiedPush registration
 /// the plugin asks for on every start.
 Future<void> resumeDelivery() async {
+  if (isSailfish) {
+    final delivery = await Delivery.load();
+    await applyDelivery(delivery == Delivery.unifiedPush ? Delivery.fallback : delivery);
+    return;
+  }
   if (!backgroundDeliverySupported) return;
   final delivery = await Delivery.load();
   if (delivery == Delivery.unifiedPush && await _push.getDistributor() == null) {

@@ -72,6 +72,12 @@ class CoverWindow : public QRasterWindow {
     log_(QStringLiteral("cover is window %1").arg(id));
   }
 
+  void setOnClose(std::function<void()> onClose) { onClose_ = std::move(onClose); }
+
+  // Gone with the app's window, while it's out of sight; start() again
+  // brings it back.
+  void stop() { destroy(); }
+
   void setContent(const QString& title, const QStringList& lines, int count) {
     title_ = title;
     lines_ = lines;
@@ -80,10 +86,15 @@ class CoverWindow : public QRasterWindow {
   }
 
  protected:
-  // Should the home screen close the cover, the app goes with it.
+  // Should the home screen close the cover, the app's told (it quits, or
+  // carries on out of sight); quits if no one's listening.
   bool event(QEvent* e) override {
     if (e->type() == QEvent::Close) {
       log_(QStringLiteral("cover closed by the home screen"));
+      if (onClose_) {
+        onClose_();
+        return true;
+      }
       QTimer::singleShot(0, qApp, &QCoreApplication::quit);
     }
     return QRasterWindow::event(e);
@@ -133,6 +144,7 @@ class CoverWindow : public QRasterWindow {
  private:
   QWindow* app_;
   std::function<void(const QString&)> log_;
+  std::function<void()> onClose_;
   QString title_ = QStringLiteral("Miscord");
   QStringList lines_;
   int count_ = 0;

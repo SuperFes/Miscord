@@ -72,6 +72,10 @@ pub struct Field {
     pub pattern: String,
     /// For `select`.
     pub options: Vec<String>,
+    /// For a step done on a web page: the cookie the value is, and its
+    /// site (`d`, `slack.com`), or empty.
+    pub cookie: String,
+    pub cookie_domain: String,
 }
 
 /// What signing in asks of us next.
@@ -86,6 +90,11 @@ pub enum Ask {
         data: String,
         image_url: String,
     },
+    /// Sign in on this web page, then hand over what it left behind (a
+    /// token, a cookie). Miscord can't open the page itself yet, so these are
+    /// copied from a browser's developer tools; `script`, run in the page's
+    /// console, finds what it can.
+    Cookies { url: String, script: String, fields: Vec<Field> },
     /// Signed in, as this login.
     Done { login_id: String },
     /// A step Miscord can't do here (a web page's cookies, a passkey): the
@@ -255,6 +264,34 @@ fn parse_step(json: &Value) -> Step {
             .flatten()
             .filter_map(|o| o.as_str().map(str::to_owned))
             .collect(),
+        cookie: String::new(),
+        cookie_domain: String::new(),
+    };
+    // A web page's: named only by ID, required unless it says not, and
+    // found where its sources say.
+    let cookie_field = |f: &Value| {
+        let id = text(f, "id");
+        let mut name = id.replace('_', " ");
+        if let Some(first) = name.get(..1) {
+            name = first.to_uppercase() + &name[1..];
+        }
+        let cookie = f["sources"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|s| s["type"] == "cookie");
+        Field {
+            kind: "cookie".into(),
+            name,
+            description: String::new(),
+            default_value: String::new(),
+            optional: !f["required"].as_bool().unwrap_or(false),
+            pattern: text(f, "pattern"),
+            options: vec![],
+            cookie: cookie.map(|c| text(c, "name")).unwrap_or_default(),
+            cookie_domain: cookie.map(|c| text(c, "cookie_domain")).unwrap_or_default(),
+            id,
+        }
     };
     let kind = text(json, "type");
     let ask = match kind.as_str() {
@@ -272,6 +309,14 @@ fn parse_step(json: &Value) -> Step {
                 kind: text(d, "type"),
                 data: text(d, "data"),
                 image_url: text(d, "image_url"),
+            }
+        }
+        "cookies" if json["cookies"]["fields"].as_array().is_some_and(|f| !f.is_empty()) => {
+            let c = &json["cookies"];
+            Ask::Cookies {
+                url: text(c, "url"),
+                script: text(c, "extract_js"),
+                fields: c["fields"].as_array().into_iter().flatten().map(cookie_field).collect(),
             }
         }
         "complete" => Ask::Done {
@@ -305,6 +350,19 @@ pub async fn start(client: &Client, bridge: &str, flow: &str) -> Result<Step> {
 /// Answers a step that asked for `values` (by field ID).
 pub async fn answer(client: &Client, bridge: &str, step: &Step, values: BTreeMap<String, String>) -> Result<Step> {
     let path = ["login", "step", &step.process, &step.step_id, "user_input"];
+    Ok(parse_step(
+        &ask(client, bridge, "POST", &path, Some(json!(values)), false).await?,
+    ))
+}
+
+/// Answers a web page's step with what it left behind, by field ID.
+pub async fn answer_cookies(
+    client: &Client,
+    bridge: &str,
+    step: &Step,
+    values: BTreeMap<String, String>,
+) -> Result<Step> {
+    let path = ["login", "step", &step.process, &step.step_id, "cookies"];
     Ok(parse_step(
         &ask(client, bridge, "POST", &path, Some(json!(values)), false).await?,
     ))
@@ -403,7 +461,24 @@ mod tests {
         );
         let done = parse_step(&json!({"login_id": "p1", "type": "complete", "complete": {"user_login_id": "123"}}));
         assert_eq!(done.ask, Ask::Done { login_id: "123".into() });
-        let cookies = parse_step(&json!({"login_id": "p3", "type": "cookies"}));
-        assert_eq!(cookies.ask, Ask::Unsupported { kind: "cookies".into() });
+        let empty = parse_step(&json!({"login_id": "p3", "type": "cookies"}));
+        assert_eq!(empty.ask, Ask::Unsupported { kind: "cookies".into() });
+        let slack = parse_step(&json!({
+            "login_id": "p4", "type": "cookies", "step_id": "fi.mau.slack.login.enter_auth_token",
+            "cookies": {"url": "https://slack.com/signin", "extract_js": "new Promise(r => r({}))", "fields": [
+                {"id": "auth_token", "pattern": "^xoxc-.+$", "required": true,
+                 "sources": [{"name": "fi.mau.slack.auth_token", "type": "special"}]},
+                {"id": "cookie_token", "pattern": "^xoxd-[a-zA-Z0-9/+=]+$", "required": true,
+                 "sources": [{"cookie_domain": "slack.com", "name": "d", "type": "cookie"}]},
+            ]},
+        }));
+        let Ask::Cookies { url, script, fields } = slack.ask else {
+            panic!("cookies")
+        };
+        assert_eq!((url.as_str(), script.as_str()), ("https://slack.com/signin", "new Promise(r => r({}))"));
+        assert_eq!(
+            fields.iter().map(|f| (f.name.as_str(), f.optional, f.cookie.as_str(), f.cookie_domain.as_str())).collect::<Vec<_>>(),
+            [("Auth token", false, "", ""), ("Cookie token", false, "d", "slack.com")]
+        );
     }
 }

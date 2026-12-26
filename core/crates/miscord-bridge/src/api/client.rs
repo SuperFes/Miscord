@@ -444,6 +444,13 @@ impl MiscordClient {
         self.session.retry_sync_now();
     }
 
+    /// After the device slept: sync drops the request it was waiting on and
+    /// asks again, so what came meanwhile arrives now (Sailfish's wake-ups).
+    #[frb(sync)]
+    pub fn wake_sync(&self) {
+        self.session.wake_sync();
+    }
+
     /// Stream the server tree: the current value immediately, then every change.
     #[frb(sync)]
     pub fn watch_servers(&self, sink: StreamSink<ServerList>) {
@@ -1032,6 +1039,21 @@ impl MiscordClient {
         let step = bridge_step(process, step_id);
         let values = values.into_iter().collect();
         Ok(on_runtime(async move { session.answer_bridge_login(&bridge, &step, values).await }).await?.into())
+    }
+
+    /// Answers a sign-in step done on a web page (a token, a cookie), by
+    /// field ID.
+    pub async fn answer_bridge_cookies(
+        &self,
+        bridge: String,
+        process: String,
+        step_id: String,
+        values: HashMap<String, String>,
+    ) -> anyhow::Result<BridgeLoginStep> {
+        let session = self.session.clone();
+        let step = bridge_step(process, step_id);
+        let values = values.into_iter().collect();
+        Ok(on_runtime(async move { session.answer_bridge_cookies(&bridge, &step, values).await }).await?.into())
     }
 
     /// Waits on a sign-in step that showed something (a code to scan), for

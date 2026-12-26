@@ -9254,6 +9254,10 @@ class LEn extends L {
       'Light on battery. Android may wait longer while the phone is idle.';
 
   @override
+  String get sailfishKeepsCheckingDetail =>
+      'Closing Miscord leaves it running out of sight, waking the phone briefly to check.';
+
+  @override
   String get checkEveryHour => 'Check every hour';
 
   @override
@@ -10398,6 +10402,28 @@ class LEn extends L {
   @override
   String signedInYourAppChatsAreComing(Object app) {
     return 'Signed in. Your $app chats are on their way, as DMs and groups.';
+  }
+
+  @override
+  String signInOnTheWebThenPaste(String app) {
+    return 'Miscord can\'t open $app\'s sign-in page itself yet. Sign in at this address in your browser, then copy these from the browser\'s developer tools (F12) and paste them here.';
+  }
+
+  @override
+  String get copyTheScript => 'Copy the script';
+
+  @override
+  String get signInScriptHelp =>
+      'Or, signed in on that page, paste this script into the developer tools\' Console. It prints a line to paste into the first box here, and Miscord fills in what it finds.';
+
+  @override
+  String theCookieOnSite(String name, String site) {
+    return 'The “$name” cookie for $site: in the developer tools under Application or Storage, then Cookies';
+  }
+
+  @override
+  String startsWithText(String prefix) {
+    return 'Starts with $prefix';
   }
 
   @override

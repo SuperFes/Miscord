@@ -10,8 +10,11 @@
 
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusVariant>
 #include <QDBusVirtualObject>
 #include <QDebug>
 #include <QDateTime>
@@ -45,7 +48,9 @@
 #include <QUrl>
 #include <QWindow>
 
+#include <EGL/egl.h>
 #include <dlfcn.h>
+#include <keepalive/backgroundactivity.h>
 #include <execinfo.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -83,29 +88,91 @@ QString busName() {
   return "app.miscord." + QCoreApplication::applicationName().replace('-', '_');
 }
 
-// What a tapped notification calls (lib/src/sailfish.dart writes the call
-// into the notification), without moc: open(action, payload).
-class NotificationBus : public QDBusVirtualObject {
- public:
-  explicit NotificationBus(std::function<void(const QString&, const QString&)> open) : open_(std::move(open)) {}
+// A D-Bus value as plain Qt values: a{sv}, arrays and variants come to a
+// virtual object as QDBusArguments to read.
+QVariant plainDBus(const QVariant& v) {
+  if (v.userType() == qMetaTypeId<QDBusVariant>()) return plainDBus(v.value<QDBusVariant>().variant());
+  if (v.userType() != qMetaTypeId<QDBusArgument>()) return v;
+  const QDBusArgument arg = v.value<QDBusArgument>();
+  switch (arg.currentType()) {
+    case QDBusArgument::MapType: {
+      QVariantMap map;
+      arg.beginMap();
+      while (!arg.atEnd()) {
+        arg.beginMapEntry();
+        const QVariant key = plainDBus(arg.asVariant());
+        const QVariant value = plainDBus(arg.asVariant());
+        arg.endMapEntry();
+        map.insert(key.toString(), value);
+      }
+      arg.endMap();
+      return map;
+    }
+    case QDBusArgument::ArrayType: {
+      QVariantList list;
+      arg.beginArray();
+      while (!arg.atEnd()) list << plainDBus(arg.asVariant());
+      arg.endArray();
+      return list;
+    }
+    case QDBusArgument::StructureType: {
+      QVariantList list;
+      arg.beginStructure();
+      while (!arg.atEnd()) list << plainDBus(arg.asVariant());
+      arg.endStructure();
+      return list;
+    }
+    default:
+      return plainDBus(arg.asVariant());
+  }
+}
 
-  QString introspect(const QString&) const override {
-    return QStringLiteral(
-        "<interface name=\"app.miscord.Notifications\"><method name=\"open\">"
-        "<arg name=\"action\" type=\"s\" direction=\"in\"/><arg name=\"payload\" type=\"s\" direction=\"in\"/>"
-        "</method></interface>");
+// The runner on D-Bus, without moc, under busName():
+// - at /, app.miscord.Notifications: open(action, payload), which a tapped
+//   notification calls (lib/src/sailfish.dart writes the call into it), and
+//   show(), which a second start of Miscord calls before leaving;
+// - at /share/<method>, org.sailfishos.share: share(a{sv}), which
+//   Sailfish's share menu calls when something's shared to Miscord (the
+//   desktop file's X-Share Method, named for the app's Sailjail ids).
+// The package's D-Bus service file starts Miscord first when it's closed.
+class RunnerBus : public QDBusVirtualObject {
+ public:
+  RunnerBus(std::function<void(const QString&, const QString&)> open, std::function<void()> show,
+            std::function<void(const QVariantMap&)> share)
+      : open_(std::move(open)), show_(std::move(show)), share_(std::move(share)) {}
+
+  QString introspect(const QString& path) const override {
+    if (path.startsWith(QLatin1String("/share/")))
+      return QStringLiteral(
+          "<interface name=\"org.sailfishos.share\"><method name=\"share\">"
+          "<arg name=\"shareConfiguration\" type=\"a{sv}\" direction=\"in\"/></method></interface>");
+    if (path == QLatin1String("/"))
+      return QStringLiteral(
+          "<interface name=\"app.miscord.Notifications\"><method name=\"open\">"
+          "<arg name=\"action\" type=\"s\" direction=\"in\"/><arg name=\"payload\" type=\"s\" direction=\"in\"/>"
+          "</method><method name=\"show\"/></interface><node name=\"share\"/>");
+    return QString();
   }
 
   bool handleMessage(const QDBusMessage& m, const QDBusConnection& bus) override {
-    if (m.interface() != QLatin1String("app.miscord.Notifications") || m.member() != QLatin1String("open")) return false;
     const QList<QVariant> args = m.arguments();
-    open_(args.value(0).toString(), args.value(1).toString());
+    if (m.interface() == QLatin1String("app.miscord.Notifications") && m.member() == QLatin1String("open")) {
+      open_(args.value(0).toString(), args.value(1).toString());
+    } else if (m.interface() == QLatin1String("app.miscord.Notifications") && m.member() == QLatin1String("show")) {
+      show_();
+    } else if (m.path().startsWith(QLatin1String("/share/")) && m.member() == QLatin1String("share")) {
+      share_(plainDBus(args.value(0)).toMap());
+    } else {
+      return false;
+    }
     bus.send(m.createReply());
     return true;
   }
 
  private:
   std::function<void(const QString&, const QString&)> open_;
+  std::function<void()> show_;
+  std::function<void(const QVariantMap&)> share_;
 };
 
 // Flutter's standard method codec, as much as miscord/window needs: a
@@ -188,19 +255,24 @@ void catchCrashes() {
 
 // If Qt's main thread (which also runs the engine's platform and raster work)
 // stops for 5 s, log its stack once per stall.
+// Timed on CLOCK_MONOTONIC, which stops while the phone sleeps: the wall
+// clock would call every wake-up a stall.
 std::atomic<qint64> mainBeat{0};
+qint64 monotonicMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 void watchMainThread() {
   const pthread_t main = pthread_self();
   auto* beat = new QTimer();
-  QObject::connect(beat, &QTimer::timeout, [] { mainBeat = QDateTime::currentMSecsSinceEpoch(); });
+  QObject::connect(beat, &QTimer::timeout, [] { mainBeat = monotonicMs(); });
   beat->start(500);
-  mainBeat = QDateTime::currentMSecsSinceEpoch();
+  mainBeat = monotonicMs();
   std::thread([main] {
     qint64 reported = 0;
     for (;;) {
       std::this_thread::sleep_for(std::chrono::seconds(1));
       const qint64 last = mainBeat.load();
-      if (QDateTime::currentMSecsSinceEpoch() - last > 5000 && reported != last) {
+      if (monotonicMs() - last > 5000 && reported != last) {
         reported = last;
         qWarning("main thread has been stuck for over 5 s");
         pthread_kill(main, SIGUSR2);
@@ -414,8 +486,8 @@ class FlutterWindow : public QWindow {
     // Closing the app's tile in the switcher closes this window; the cover
     // would otherwise keep the app running.
     if (e->type() == QEvent::Close) {
-      qInfo("window closed by the home screen");
-      QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+      closed("window");
+      return true;
     }
     if (e->type() == TaskEvent::kind()) {
       auto* t = static_cast<TaskEvent*>(e);
@@ -506,17 +578,26 @@ class FlutterWindow : public QWindow {
     FlutterRendererConfig renderer{};
     renderer.type = kOpenGL;
     renderer.open_gl.struct_size = sizeof(FlutterOpenGLRendererConfig);
-    renderer.open_gl.make_current = [](void* w) { return self(w)->context_->makeCurrent(self(w)); };
+    // Out of sight in the background, there's no window to draw into.
+    renderer.open_gl.make_current = [](void* w) { return self(w)->handle() && self(w)->context_->makeCurrent(self(w)); };
     renderer.open_gl.clear_current = [](void* w) {
       self(w)->context_->doneCurrent();
       return true;
     };
     renderer.open_gl.present = [](void* w) {
+      if (!self(w)->handle()) return false;
       self(w)->context_->swapBuffers(self(w));
       return true;
     };
     renderer.open_gl.fbo_callback = [](void* w) -> uint32_t { return self(w)->context_->defaultFramebufferObject(); };
-    renderer.open_gl.make_resource_current = [](void*) { return false; };
+    // Images are uploaded on the engine's IO thread, with a context of its
+    // own that shares the window's.
+    makeResourceContext();
+    renderer.open_gl.make_resource_current = [](void* w) {
+      FlutterWindow* me = self(w);
+      if (me->resourceContext_ == EGL_NO_CONTEXT) return false;
+      return eglMakeCurrent(me->eglDisplay_, me->resourceSurface_, me->resourceSurface_, me->resourceContext_) == EGL_TRUE;
+    };
     renderer.open_gl.gl_proc_resolver = [](void* w, const char* name) -> void* {
       FlutterWindow* me = self(w);
       if (me->glesLib_) {
@@ -569,6 +650,47 @@ class FlutterWindow : public QWindow {
   }
 
   static FlutterWindow* self(void* w) { return static_cast<FlutterWindow*>(w); }
+
+  // A second EGL context sharing the window's (current now), for the
+  // engine's IO thread: without one, Flutter uploads every image on the
+  // drawing thread. Surfaceless where the driver allows, else a 1x1 pbuffer.
+  void makeResourceContext() {
+    eglDisplay_ = eglGetCurrentDisplay();
+    const EGLContext main = eglGetCurrentContext();
+    if (eglDisplay_ == EGL_NO_DISPLAY || main == EGL_NO_CONTEXT) {
+      qWarning("resource context: no current EGL context to share");
+      return;
+    }
+    EGLint configId = 0, version = 2;
+    eglQueryContext(eglDisplay_, main, EGL_CONFIG_ID, &configId);
+    eglQueryContext(eglDisplay_, main, EGL_CONTEXT_CLIENT_VERSION, &version);
+    const EGLint want[] = {EGL_CONFIG_ID, configId, EGL_NONE};
+    EGLConfig config = nullptr;
+    EGLint found = 0;
+    if (!eglChooseConfig(eglDisplay_, want, &config, 1, &found) || found != 1) {
+      qWarning("resource context: no config %d", configId);
+      return;
+    }
+    const EGLint attrs[] = {EGL_CONTEXT_CLIENT_VERSION, version, EGL_NONE};
+    resourceContext_ = eglCreateContext(eglDisplay_, config, main, attrs);
+    if (resourceContext_ == EGL_NO_CONTEXT) {
+      qWarning("resource context: eglCreateContext failed (0x%x)", eglGetError());
+      return;
+    }
+    const char* extensions = eglQueryString(eglDisplay_, EGL_EXTENSIONS);
+    const bool surfaceless = extensions && std::strstr(extensions, "EGL_KHR_surfaceless_context");
+    if (!surfaceless) {
+      const EGLint size[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
+      resourceSurface_ = eglCreatePbufferSurface(eglDisplay_, config, size);
+      if (resourceSurface_ == EGL_NO_SURFACE) {
+        qWarning("resource context: no pbuffer (0x%x)", eglGetError());
+        eglDestroyContext(eglDisplay_, resourceContext_);
+        resourceContext_ = EGL_NO_CONTEXT;
+        return;
+      }
+    }
+    qInfo("resource context made (%s, GLES %d)", surfaceless ? "surfaceless" : "pbuffer", version);
+  }
 
   // Sailfish's Qt reports a device pixel ratio of 1, leaving the scale to
   // Silica; Flutter's logical pixel is Android's, 1/160 of an inch.
@@ -744,6 +866,10 @@ class FlutterWindow : public QWindow {
     if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
     if (method == "clipboardFiles") return jsonSuccess(clipboardFiles());
     if (method == "share") return jsonSuccess(share(args.toObject()));
+    if (method == "background") {
+      setBackground(args.toObject()["every"].toInt());
+      return jsonSuccess(QJsonValue::Null);
+    }
     if (method == "listen") {
       // The app's ready for tapped notifications; any from before it was
       // (the tap that started it) go now.
@@ -751,6 +877,9 @@ class FlutterWindow : public QWindow {
       const QList<QJsonObject> waiting = tapped_;
       tapped_.clear();
       for (const QJsonObject& tap : waiting) sendTap(tap);
+      const QList<QJsonObject> shares = shared_;
+      shared_.clear();
+      for (const QJsonObject& share : shares) sendCall("share", share);
       return jsonSuccess(QJsonValue::Null);
     }
     return QByteArray();
@@ -759,6 +888,76 @@ class FlutterWindow : public QWindow {
  public:
   // A notification tapped, over D-Bus: Miscord comes forward, and the app
   // hears which and what for.
+  // Something shared to Miscord from another app's share menu: Miscord
+  // comes forward and the app asks where to send it. The menu hands it as
+  // ShareAction's configuration, which ShareAction itself reads; the
+  // browser's links come as {type: text/x-url, status: the address,
+  // linkTitle}, which ShareProvider can't read, so they're read here.
+  void sharedToUs(const QVariantMap& config) {
+    {
+      QString seen = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(config)).toJson(QJsonDocument::Compact));
+      if (seen.size() > 600) seen = seen.left(600) + "…";
+      qInfo("shared to us: %s", qPrintable(seen));
+    }
+    QVariantList resources;
+    if (!qml_) qml_ = new QQmlEngine(this);
+    QQmlComponent component(qml_);
+    component.setData("import Sailfish.Share 1.0\nShareAction {}\n", QUrl());
+    if (QObject* action = component.create()) {
+      if (QMetaObject::invokeMethod(action, "loadConfiguration", Q_ARG(QVariantMap, config)) ||
+          QMetaObject::invokeMethod(action, "loadConfiguration", Q_ARG(QVariant, QVariant(config))))
+        resources = plainDBus(action->property("resources")).toList();
+      delete action;
+    } else {
+      qWarning("shared to us: %s", qPrintable(component.errorString()));
+    }
+    if (resources.isEmpty()) resources = config.value("resources").toList();
+
+    QJsonArray files;
+    QStringList texts;
+    QString subject;
+    auto addFile = [&](const QString& path, const QString& name) {
+      QJsonObject f;
+      f["path"] = path;
+      if (!name.isEmpty()) f["name"] = name;
+      files << f;
+    };
+    for (const QVariant& r : resources) {
+      const QVariant v = plainDBus(r);
+      if (v.type() == QVariant::Map) {
+        const QVariantMap m = v.toMap();
+        if (!m.value("filePath").toString().isEmpty()) {
+          addFile(m.value("filePath").toString(), m.value("name").toString());
+        } else if (m.contains("status")) {
+          texts << m.value("status").toString();
+          subject = m.value("linkTitle").toString();
+        } else if (!m.value("data").toString().isEmpty()) {
+          texts << m.value("data").toString();
+          if (subject.isEmpty()) subject = m.value("name").toString();
+        }
+      } else if (v.type() == QVariant::Url) {
+        const QUrl url = v.toUrl();
+        if (url.isLocalFile()) addFile(url.toLocalFile(), QString());
+        else texts << url.toString();
+      } else {
+        const QString text = v.toString();
+        const QString path = text.startsWith("file://") ? QUrl(text).toLocalFile() : text;
+        if (!path.isEmpty() && QFileInfo(path).isFile()) addFile(path, QString());
+        else if (!text.isEmpty()) texts << text;
+      }
+    }
+    QJsonObject share;
+    if (!texts.isEmpty()) share["text"] = texts.join("\n");
+    if (!subject.isEmpty()) share["subject"] = subject;
+    share["files"] = files;
+    qInfo("shared to us: %d file(s), %d text(s)", files.size(), texts.size());
+    bringForward();
+    if (listening_)
+      sendCall("share", share);
+    else
+      shared_ << share;
+  }
+
   void notificationTapped(const QString& action, const QString& payload) {
     qInfo("notification tapped: %s", qPrintable(action));
     bringForward();
@@ -830,17 +1029,84 @@ class FlutterWindow : public QWindow {
     return triggered;
   }
 
-  void sendTap(const QJsonObject& tap) {
+  void sendTap(const QJsonObject& tap) { sendCall("notification", tap); }
+
+  // A call to the app over miscord/sailfish (lib/src/sailfish.dart).
+  void sendCall(const char* method, const QJsonValue& args) {
     QJsonObject call;
-    call["method"] = QStringLiteral("notification");
-    call["args"] = tap;
+    call["method"] = QString::fromLatin1(method);
+    call["args"] = args;
     send("miscord/sailfish", QJsonDocument(call).toJson(QJsonDocument::Compact));
   }
 
+ public:
+  // ---- out of sight ----
+  // Closing Miscord (its window, or its tile) quits, unless the app's
+  // "when Miscord is closed" choice checks every so often: then the
+  // windows go, the process stays, and a Nemo keepalive wakes the phone
+  // every [every] seconds for the app's sync to catch up and notify.
+  void closed(const char* what) {
+    if (backgroundEvery_ <= 0) {
+      qInfo("%s closed by the home screen", what);
+      QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+      return;
+    }
+    if (hidden_) return;
+    qInfo("%s closed by the home screen: carrying on out of sight", what);
+    hidden_ = true;
+    lifecycle_ = "AppLifecycleState.paused";
+    sendLifecycle("AppLifecycleState.paused");
+    QTimer::singleShot(0, this, [this] {
+      if (cover_) cover_->stop();
+      if (context_) context_->doneCurrent();
+      destroy();
+    });
+  }
+
+  void setBackground(int every) {
+    backgroundEvery_ = every;
+    if (every <= 0) {
+      if (activity_) activity_->stop();
+      qInfo("background: off");
+      return;
+    }
+    if (!activity_) {
+      activity_ = new BackgroundActivity(this);
+      QObject::connect(activity_, &BackgroundActivity::running, this, [this] { woke(); });
+    }
+    // A range rather than a time, so the phone wakes for us together with
+    // other apps' wake-ups.
+    activity_->wait(every * 3 / 4, every);
+    qInfo("background: checking every %d s", every);
+  }
+
+  // Woken: while out of sight or in the switcher (not when in use, when
+  // sync's running anyway), the app's sync asks the server afresh, and
+  // again once the network's surely back; the phone stays up for 30 s.
+  void woke() {
+    if (lifecycle_ != "AppLifecycleState.resumed") {
+      qInfo("woken to check");
+      sendCall("wake", QJsonValue::Null);
+      QTimer::singleShot(12000, this, [this] { sendCall("wake", QJsonValue::Null); });
+    }
+    QTimer::singleShot(30000, this, [this] {
+      if (!activity_) return;
+      if (backgroundEvery_ > 0)
+        activity_->wait();
+      else
+        activity_->stop();
+    });
+  }
+
   void bringForward() {
+    const bool wasHidden = hidden_;
+    hidden_ = false;
     showFullScreen();
     raise();
     requestActivate();
+    // Out of sight, the cover went with the window; it names the window
+    // again, now it's a new one.
+    if (wasHidden && cover_) cover_->start();
   }
 
   // Miscord's window channel (lib/src/tray.dart), which the desktop runner
@@ -910,6 +1176,13 @@ class FlutterWindow : public QWindow {
   QQmlEngine* qml_ = nullptr;
   bool listening_ = false;
   QList<QJsonObject> tapped_;
+  QList<QJsonObject> shared_;
+  int backgroundEvery_ = 0;
+  bool hidden_ = false;
+  BackgroundActivity* activity_ = nullptr;
+  EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
+  EGLContext resourceContext_ = EGL_NO_CONTEXT;
+  EGLSurface resourceSurface_ = EGL_NO_SURFACE;
   QByteArray lifecycle_ = "AppLifecycleState.resumed";
 
   FlutterEngine engine_ = nullptr;
@@ -991,6 +1264,17 @@ bool TextInputClient::event(QEvent* e) {
 int main(int argc, char** argv) {
   QGuiApplication app(argc, argv);
   if (const char* name = std::getenv("MISCORD_APP_NAME")) QCoreApplication::setApplicationName(QString::fromLocal8Bit(name));
+  // Miscord already running, maybe out of sight after being closed: bring
+  // that one forward, and leave (before the log, which is that one's).
+  {
+    QDBusConnection session = QDBusConnection::sessionBus();
+    if (session.interface() && session.interface()->isServiceRegistered(busName())) {
+      const QDBusMessage reply = session.call(
+          QDBusMessage::createMethodCall(busName(), "/", "app.miscord.Notifications", "show"), QDBus::Block, 5000);
+      if (reply.type() == QDBusMessage::ReplyMessage) return 0;
+    }
+  }
+  app.setQuitOnLastWindowClosed(false);
   startLog();
   watchMainThread();
   qInfo("%s starting", qPrintable(QCoreApplication::applicationName()));
@@ -1007,12 +1291,12 @@ int main(int argc, char** argv) {
   window.setTitle(QCoreApplication::applicationName());
   window.showFullScreen();
   CoverWindow cover(&window, [](const QString& line) { qInfo("%s", qPrintable(line)); });
+  cover.setOnClose([&window] { window.closed("cover"); });
   window.setCover(&cover);
-  NotificationBus bus([&window](const QString& action, const QString& payload) {
-    window.notificationTapped(action, payload);
-  });
+  RunnerBus bus([&window](const QString& action, const QString& payload) { window.notificationTapped(action, payload); },
+                [&window] { window.bringForward(); }, [&window](const QVariantMap& config) { window.sharedToUs(config); });
   QDBusConnection session = QDBusConnection::sessionBus();
-  if (!session.registerVirtualObject("/", &bus, QDBusConnection::SingleNode) || !session.registerService(busName()))
+  if (!session.registerVirtualObject("/", &bus, QDBusConnection::SubPath) || !session.registerService(busName()))
     qWarning("couldn't take %s on D-Bus: %s", qPrintable(busName()), qPrintable(session.lastError().message()));
   cover.start();
   const int rc = app.exec();

@@ -284,10 +284,18 @@ sealed class BridgeAsk with _$BridgeAsk {
     required int width,
   }) = BridgeAsk_Show;
 
+  /// Sign in on this web page in a browser, then paste what it left
+  /// behind; `script`, run in the page's console, finds what it can.
+  const factory BridgeAsk.cookies({
+    required String url,
+    required String script,
+    required List<BridgeField> fields,
+  }) = BridgeAsk_Cookies;
+
   /// Signed in.
   const factory BridgeAsk.done({required String loginId}) = BridgeAsk_Done;
 
-  /// A step Miscord can't do (a web page's cookies, a passkey).
+  /// A step Miscord can't do (a passkey).
   const factory BridgeAsk.unsupported({required String kind}) =
       BridgeAsk_Unsupported;
 }
@@ -305,6 +313,10 @@ class BridgeField {
   final String pattern;
   final List<String> options;
 
+  /// A web page's cookie the value is (`d`), and its site.
+  final String cookie;
+  final String cookieDomain;
+
   const BridgeField({
     required this.id,
     required this.kind,
@@ -314,6 +326,8 @@ class BridgeField {
     required this.optional,
     required this.pattern,
     required this.options,
+    required this.cookie,
+    required this.cookieDomain,
   });
 
   @override
@@ -325,7 +339,9 @@ class BridgeField {
       defaultValue.hashCode ^
       optional.hashCode ^
       pattern.hashCode ^
-      options.hashCode;
+      options.hashCode ^
+      cookie.hashCode ^
+      cookieDomain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -339,7 +355,9 @@ class BridgeField {
           defaultValue == other.defaultValue &&
           optional == other.optional &&
           pattern == other.pattern &&
-          options == other.options;
+          options == other.options &&
+          cookie == other.cookie &&
+          cookieDomain == other.cookieDomain;
 }
 
 /// A way of signing in to a bridged app.

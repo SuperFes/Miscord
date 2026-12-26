@@ -587,7 +587,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
   // Back from Android's settings, perhaps having allowed it.
   late final _lifecycle = AppLifecycleListener(onResume: _checkFullScreenCalls);
 
-  bool get _supported => widget.supported ?? backgroundDeliverySupported;
+  bool get _supported => widget.supported ?? deliveryChoiceOffered;
 
   @override
   void initState() {
@@ -653,7 +653,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         _NotifyDefaults(client: widget.client),
         const SizedBox(height: 24),
         const _QuietHoursSetting(),
-        if (_supported) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
+        if (_supported && !isSailfish) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
         const SizedBox(height: 24),
         const _NotificationPrivacySetting(),
         const SizedBox(height: 24),
@@ -682,7 +682,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
             },
             child: Column(
               children: [
-                for (final d in Delivery.values)
+                for (final d in deliveryChoices)
                   RadioListTile<Delivery>(
                     value: d,
                     enabled: d != Delivery.unifiedPush || _distributors.isNotEmpty,

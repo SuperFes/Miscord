@@ -240,6 +240,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> answers,
   });
 
+  /// Answers a sign-in step done on a web page (a token, a cookie), by
+  /// field ID.
+  Future<BridgeLoginStep> answerBridgeCookies({
+    required String bridge,
+    required String process,
+    required String stepId,
+    required Map<String, String> values,
+  });
+
   /// Answers a sign-in step that asked for something, by field ID.
   Future<BridgeLoginStep> answerBridgeLogin({
     required String bridge,
@@ -2092,6 +2101,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String process,
     required String stepId,
   });
+
+  /// After the device slept: sync drops the request it was waiting on and
+  /// asks again, so what came meanwhile arrives now (Sailfish's wake-ups).
+  void wakeSync();
 
   /// Presence heard so far, then batches of changes as they come.
   /// Miscord's settings of type `kind` (`com.miscord.*`) in our account

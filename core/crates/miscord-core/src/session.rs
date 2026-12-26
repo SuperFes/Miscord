@@ -363,6 +363,9 @@ pub struct Session {
     following: AtomicBool,
     /// Cuts short the wait before the sync loop's next try.
     retry: tokio::sync::Notify,
+    /// Asks the running sync to drop the request it's waiting on and ask
+    /// again: after the phone slept, that request may be long dead.
+    wake: tokio::sync::Notify,
     /// Sliding sync, once we know the server offers it; `None` inside when
     /// it doesn't and the loop uses `/sync` instead.
     sliding: OnceCell<Option<Arc<SyncService>>>,
@@ -899,6 +902,7 @@ impl Session {
             syncing: AtomicBool::new(false),
             following: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
+            wake: tokio::sync::Notify::new(),
             sliding: OnceCell::new(),
             packs: Default::default(),
             code_cards: Default::default(),
@@ -1411,6 +1415,17 @@ impl Session {
     /// comes back to the foreground or the network returns.
     pub fn retry_sync_now(&self) {
         self.retry.notify_waiters();
+    }
+
+    /// After the device slept: the sync request in flight may never answer
+    /// (the connection died while asleep, and its timer doesn't count the
+    /// sleep), so ask afresh, which brings what came meanwhile at once.
+    /// Also retries now if sync was waiting to reconnect.
+    pub fn wake_sync(&self) {
+        self.retry.notify_waiters();
+        if self.is_syncing() {
+            self.wake.notify_one();
+        }
     }
 
     /// Whether the continuous sync loop is running.
@@ -2791,6 +2806,10 @@ impl Session {
                     ServiceState::Running | ServiceState::Offline => {}
                 },
                 () = &mut updates => {}
+                () = self.wake.notified() => {
+                    service.stop().await;
+                    service.start().await;
+                }
             }
         };
         service.stop().await;
@@ -2813,24 +2832,32 @@ impl Session {
         self.refresh_all_servers_soon().await;
         self.start_search_sweep();
 
-        let sync = self.client.sync_with_result_callback(settings, |result| async move {
-            match result {
-                Ok(_) => {
-                    if backoff.reset() {
-                        on_state(SyncState::Connected);
+        let updates = self.follow_room_updates();
+        tokio::pin!(updates);
+        loop {
+            let sync = self.client.sync_with_result_callback(settings.clone(), |result| async move {
+                match result {
+                    Ok(_) => {
+                        if backoff.reset() {
+                            on_state(SyncState::Connected);
+                        }
+                        self.refresh_changed_servers().await;
                     }
-                    self.refresh_changed_servers().await;
+                    Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e),
+                    Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
                 }
-                Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e),
-                Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
+                Ok(LoopCtrl::Continue)
+            });
+            tokio::select! {
+                result = sync => {
+                    result?;
+                    return Ok(());
+                }
+                () = &mut updates => return Ok(()),
+                // Dropping the request in flight, and asking again.
+                () = self.wake.notified() => {}
             }
-            Ok(LoopCtrl::Continue)
-        });
-        tokio::select! {
-            result = sync => result?,
-            () = self.follow_room_updates() => {}
         }
-        Ok(())
     }
 
     async fn wait_to_retry(&self, e: &(dyn std::fmt::Display + Sync), backoff: &Backoff, on_state: &impl Fn(SyncState)) {
@@ -6667,6 +6694,16 @@ impl Session {
         values: std::collections::BTreeMap<String, String>,
     ) -> Result<crate::chat_bridges::Step> {
         crate::chat_bridges::answer(&self.client, bridge, step, values).await
+    }
+
+    /// Answers a sign-in step done on a web page, with what it left behind.
+    pub async fn answer_bridge_cookies(
+        &self,
+        bridge: &str,
+        step: &crate::chat_bridges::Step,
+        values: std::collections::BTreeMap<String, String>,
+    ) -> Result<crate::chat_bridges::Step> {
+        crate::chat_bridges::answer_cookies(&self.client, bridge, step, values).await
     }
 
     /// Waits on a sign-in step that showed something (a code to scan).

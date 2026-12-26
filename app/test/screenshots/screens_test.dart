@@ -1892,6 +1892,8 @@ void main() {
               optional: false,
               pattern: r'^\w+$',
               options: [],
+              cookie: '',
+              cookieDomain: '',
             ),
           ],
         ),
@@ -1933,6 +1935,80 @@ void main() {
     await tester.tap(find.text('Sign out').first);
     await tester.pumpAndSettle();
     expect(client.bridgeLog.last, startsWith('log out '));
+  });
+
+  testWidgets('a bridge signed in to on a web page: its token and cookie pasted', (tester) async {
+    final client = FakeClient();
+    client.bridgeSteps.add(
+      const BridgeLoginStep(
+        process: 'p2',
+        stepId: 'fi.mau.slack.login.enter_auth_token',
+        instructions: 'Enter a JSON object with your auth token and cookie token, or a cURL command.',
+        ask: BridgeAsk.cookies(
+          url: 'https://slack.com/signin',
+          script: 'new Promise(r => r({}))',
+          fields: [
+            BridgeField(
+              id: 'auth_token',
+              kind: 'cookie',
+              name: 'Auth token',
+              description: '',
+              defaultValue: '',
+              optional: false,
+              pattern: r'^xoxc-.+$',
+              options: [],
+              cookie: '',
+              cookieDomain: '',
+            ),
+            BridgeField(
+              id: 'cookie_token',
+              kind: 'cookie',
+              name: 'Cookie token',
+              description: '',
+              defaultValue: '',
+              optional: false,
+              pattern: r'^xoxd-[a-zA-Z0-9/+=]+$',
+              options: [],
+              cookie: 'd',
+              cookieDomain: 'slack.com',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _theme(ShapeStyle.rounded),
+        home: Scaffold(
+          body: BridgeLoginDialog(
+            client: client,
+            bridge: const ChatBridge(
+              id: 'slack',
+              name: 'Slack',
+              icon: '',
+              flows: [BridgeFlow(id: 'token', name: 'Token', description: '')],
+              logins: [],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('JSON object'), findsNothing, reason: "the bridge's words are for its own chat");
+    expect(find.text('https://slack.com/signin'), findsOneWidget);
+    expect(find.textContaining('“d” cookie for slack.com'), findsOneWidget);
+    expect(find.textContaining('Starts with xoxc-'), findsOneWidget);
+    // The script's line, pasted, fills in the token; the cookie as the
+    // browser shows it, %-escaped and quoted.
+    await tester.enterText(find.byKey(const ValueKey('bridge-field-auth_token')), '{"auth_token":"xoxc-123"}');
+    await tester.enterText(find.byKey(const ValueKey('bridge-field-cookie_token')), '"xoxd-a%2Fb%3D"');
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog, [
+      'start slack token',
+      'cookies fi.mau.slack.login.enter_auth_token auth_token=xoxc-123,cookie_token=xoxd-a/b=',
+    ]);
+    expect(find.textContaining('Your Slack chats are on their way'), findsOneWidget);
   });
 
   testWidgets('settings: out of office, and meetings from the calendar', (tester) async {

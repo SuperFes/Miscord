@@ -15,10 +15,14 @@ find_package(Qt5 5.6 REQUIRED COMPONENTS Gui DBus Qml)
 find_package(PkgConfig REQUIRED)
 # MGConfItem, for Sailfish's dconf settings (the notch).
 pkg_check_modules(MLITE REQUIRED mlite5)
+# Nemo keepalive (waking the phone to check while out of sight), and EGL
+# for the engine's image-upload context.
+pkg_check_modules(KEEPALIVE REQUIRED keepalive)
+pkg_check_modules(EGL REQUIRED egl)
 
 add_executable(${APP_NAME} main.cpp)
-target_include_directories(${APP_NAME} PRIVATE ${ENGINE_DIR} ${Qt5Gui_PRIVATE_INCLUDE_DIRS} ${MLITE_INCLUDE_DIRS})
-target_link_libraries(${APP_NAME} PRIVATE Qt5::Gui Qt5::DBus Qt5::Qml ${MLITE_LIBRARIES} ${ENGINE_DIR}/libflutter_engine.so dl pthread)
+target_include_directories(${APP_NAME} PRIVATE ${ENGINE_DIR} ${Qt5Gui_PRIVATE_INCLUDE_DIRS} ${MLITE_INCLUDE_DIRS} ${KEEPALIVE_INCLUDE_DIRS} ${EGL_INCLUDE_DIRS})
+target_link_libraries(${APP_NAME} PRIVATE Qt5::Gui Qt5::DBus Qt5::Qml ${MLITE_LIBRARIES} ${KEEPALIVE_LIBRARIES} ${EGL_LIBRARIES} ${ENGINE_DIR}/libflutter_engine.so dl pthread)
 set_target_properties(${APP_NAME} PROPERTIES
   BUILD_WITH_INSTALL_RPATH ON
   INSTALL_RPATH "/usr/share/${APP_NAME}/lib")

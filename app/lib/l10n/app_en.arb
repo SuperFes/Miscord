@@ -12279,6 +12279,10 @@
   "@lightOnBatteryAndroidMayWait": {
     "description": "Delivery.every15Minutes: its detail."
   },
+  "sailfishKeepsCheckingDetail": "Closing Miscord leaves it running out of sight, waking the phone briefly to check.",
+  "@sailfishKeepsCheckingDetail": {
+    "description": "On Sailfish OS, the detail under each 'Check every …' choice of what happens while Miscord is closed."
+  },
   "checkEveryHour": "Check every hour",
   "@checkEveryHour": {
     "description": "Delivery.hourly: its label."
@@ -13792,6 +13796,16 @@
       }
     }
   },
+  "signInOnTheWebThenPaste": "Miscord can't open {app}'s sign-in page itself yet. Sign in at this address in your browser, then copy these from the browser's developer tools (F12) and paste them here.",
+  "@signInOnTheWebThenPaste": {"description": "A bridged chat app's sign-in that happens on a web page, which the person does in their own browser", "placeholders": {"app": {"type": "String"}}},
+  "copyTheScript": "Copy the script",
+  "@copyTheScript": {"description": "Button: copies a short script to run in a browser's developer console"},
+  "signInScriptHelp": "Or, signed in on that page, paste this script into the developer tools' Console. It prints a line to paste into the first box here, and Miscord fills in what it finds.",
+  "@signInScriptHelp": {"description": "Explains the script that finds a bridged app's sign-in token on its web page"},
+  "theCookieOnSite": "The “{name}” cookie for {site}: in the developer tools under Application or Storage, then Cookies",
+  "@theCookieOnSite": {"description": "Where to find a cookie a bridged app's sign-in needs", "placeholders": {"name": {"type": "String"}, "site": {"type": "String"}}},
+  "startsWithText": "Starts with {prefix}",
+  "@startsWithText": {"description": "Hint under a field: what its value begins with", "placeholders": {"prefix": {"type": "String"}}},
   "miscordCantSignInThisWayYet": "Miscord can't sign in this way yet. Cancel and pick another way.",
   "@miscordCantSignInThisWayYet": {
     "description": "A sign-in step for a bridged chat app that Miscord does not support"
