@@ -2341,6 +2341,23 @@ spec proposals named where Matrix already has one, so other clients see
 the same thing. Within each group, the most wanted first.
 
 **Messages**
+- [ ] **Media posted together, shown together** [C] (asked 2026-12-26):
+      thirty pictures in a row are one post, not thirty
+  - [ ] A mosaic: a person's pictures and videos sent close together,
+        with nothing else between, are one tile, laid out by how many
+        (two side by side, one large beside two, a grid, "+N" on the last
+        past about six). Each keeps its own reactions, replies and menu.
+        Works for anything that arrives that way: other Matrix apps'
+        batches, and Discord's several-attachment messages over the bridge
+  - [ ] A viewer that goes through them: swipe, or arrow keys, from one to
+        the next, "3 of 30", a strip of little previews, saving or sharing
+        the one shown, and on past the group to the channel's other media
+  - [ ] Each channel's media: every picture and video in it as a grid,
+        newest first, from its menu, opening into the same viewer
+  - [ ] Galleries from other apps (MSC4274, `dm.filament.gallery`, which
+        matrix-sdk reads and sends behind `unstable-msc4274`) shown the
+        same way. Miscord keeps sending one message each, which every app
+        shows, until the main apps show galleries
 - [x] **Polls** [C]: Matrix's own (`m.poll`, MSC3381, which Element and
       others already show), made from the + by the message box. Single or
       multiple choice, results hidden until it ends if asked, and an end
