@@ -44,6 +44,9 @@ for define in ${DART_DEFINES:-}; do
   bundle_defines+=("--dart-define=$define")
   aot_defines+=("-D$define")
 done
+# The app's words write what translators still owe to build/, which a fresh
+# checkout lacks.
+mkdir -p "$app/build"
 (cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/data/flutter_assets" "${bundle_defines[@]}")
 name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
 # What package_info and the notifications plugin read on Linux; the app's
