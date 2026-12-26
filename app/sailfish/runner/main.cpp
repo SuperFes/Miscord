@@ -20,10 +20,13 @@
 #include <QRegularExpression>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QImage>
+#include <QMimeData>
 #include <QInputMethod>
 #include <QInputMethodEvent>
 #include <QInputMethodQueryEvent>
@@ -737,6 +740,7 @@ class FlutterWindow : public QWindow {
     const QString method = call["method"].toString();
     const QJsonValue args = call["args"];
     if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
+    if (method == "clipboardFiles") return jsonSuccess(clipboardFiles());
     if (method == "listen") {
       // The app's ready for tapped notifications; any from before it was
       // (the tap that started it) go now.
@@ -765,6 +769,32 @@ class FlutterWindow : public QWindow {
   }
 
  private:
+
+  // What's on the clipboard to attach: copied files as their paths, or a
+  // copied image saved as a PNG for the app to send (Flutter's clipboard is
+  // text only). Pastes from earlier than a day ago are cleared away.
+  QJsonObject clipboardFiles() {
+    QJsonObject out;
+    QJsonArray files;
+    const QMimeData* data = QGuiApplication::clipboard()->mimeData();
+    if (data) {
+      for (const QUrl& url : data->urls())
+        if (url.isLocalFile()) files << url.toLocalFile();
+      if (files.isEmpty() && data->hasImage()) {
+        const QImage image = qvariant_cast<QImage>(data->imageData());
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/pasted";
+        QDir pasted(dir);
+        pasted.mkpath(".");
+        const QDateTime dayAgo = QDateTime::currentDateTime().addDays(-1);
+        for (const QFileInfo& old : pasted.entryInfoList(QDir::Files))
+          if (old.lastModified() < dayAgo) QFile::remove(old.absoluteFilePath());
+        const QString path = dir + "/image-" + QString::number(QDateTime::currentMSecsSinceEpoch()) + ".png";
+        if (!image.isNull() && image.save(path, "PNG")) out["image"] = path;
+      }
+    }
+    out["files"] = files;
+    return out;
+  }
 
   void sendTap(const QJsonObject& tap) {
     QJsonObject call;

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
 import '../limits.dart';
+import '../sailfish.dart' show isSailfish, sailfishClipboard;
 import '../theme.dart';
 import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
@@ -92,6 +93,16 @@ Future<List<PendingUpload>> pickUploads() async {
 /// neither (usually text, which the caller should paste instead).
 Future<List<PendingUpload>> clipboardUploads() async {
   try {
+    if (isSailfish) {
+      final got = await sailfishClipboard();
+      final local = [
+        for (final f in got.files)
+          if (File(f).existsSync()) PendingUpload.file(f),
+      ];
+      if (local.isNotEmpty) return local;
+      final image = got.image;
+      return image == null ? const [] : [PendingUpload.file(image, name: 'image.png')];
+    }
     final files = await Pasteboard.files();
     final local = [
       for (final f in files)

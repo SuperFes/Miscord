@@ -205,6 +205,13 @@ class SailfishUrlLauncher extends UrlLauncherPlatform {
   }) async => await sailfishChannel.invokeMethod<bool>('openUrl', url) ?? false;
 }
 
+/// What's on Sailfish's clipboard to attach, as the runner reads it: copied
+/// files' paths, or a copied image it saved as a PNG.
+Future<({List<String> files, String? image})> sailfishClipboard() async {
+  final got = await sailfishChannel.invokeMapMethod<String, Object?>('clipboardFiles') ?? const {};
+  return (files: [for (final f in got['files'] as List? ?? const []) f as String], image: got['image'] as String?);
+}
+
 /// Miscord's tile in Sailfish's switcher, which the runner draws
 /// (app/sailfish/runner/cover.h): a big count, a title and a few lines.
 abstract final class SailfishCover {
