@@ -2562,6 +2562,24 @@ the same thing. Within each group, the most wanted first.
       access token (`com.miscord.bridges` in the well-known); QR codes,
       codes to type and fields to fill in. Slack's web-page sign-in (the
       cookies step) is still to come (0.36)
+- [ ] **Texts (SMS and RCS) from an Android phone**, asked for by the
+      brothers (2026-12-26): mautrix-gmessages in the box
+      (`BRIDGES=gmessages`, bridgev2 like the others), each person pairing
+      their own phone's Google Messages from Settings → Other chat apps
+      (its QR code, or Google account sign-in with the emoji match). Texts
+      then reach every Miscord, desktop included, as any room does; the
+      phone needs Google Messages as its texting app and has to stay
+      online. Group texts too. Their own place on the rail: a Messages
+      icon, there once someone has paired, listing their text
+      conversations like the DM list (newest first, unread counts,
+      search, a new text to a number or a contact); any of them can be
+      pinned to the rail like a DM. Known by the bridge's `m.bridge` state
+      (MSC2346, protocol `gmessages`), not by name. Settings → Other chat
+      apps becomes the one place for every bridge: signing in and out, a
+      "Its own place on the rail" switch for each (on for texts; off for
+      the others, whose chats stay with the DMs), and each one's
+      notifications. Why not a bridge on the phone itself: Android lets no
+      other app at RCS, so one could only carry plain SMS
 
 **Ahead of its time**
 - [ ] **AI on the device, private by default and off until chosen**:
