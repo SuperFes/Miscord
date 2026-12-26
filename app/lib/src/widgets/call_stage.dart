@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../call_drawing.dart';
+import '../call_platform.dart';
 import '../call_window.dart';
 import '../sailfish.dart' show isSailfish;
 import '../profiles.dart';
@@ -806,6 +807,12 @@ class _Controls extends StatelessWidget {
               ),
             ),
           ),
+          // A phone's: the earpiece, the speaker, a headset or Bluetooth.
+          ValueListenableBuilder(
+            valueListenable: callOutputs,
+            builder: (context, outputs, _) =>
+                outputs.isEmpty ? const SizedBox.shrink() : round(OutputButton(outputs: outputs)),
+          ),
           if (connected) ...[round(CameraButton(voice: voice)), round(ScreenButton(voice: voice))],
           if (connected && voice.drawing != null) ...[
             round(BoardButton(drawing: voice.drawing!)),
@@ -1408,4 +1415,83 @@ class _SidewaysCallState extends State<SidewaysCall> {
       },
     );
   }
+}
+
+/// What the call plays through on a phone, and a choice of the others.
+class OutputButton extends StatelessWidget {
+  const OutputButton({super.key, required this.outputs});
+
+  final List<AudioOutput> outputs;
+
+  static IconData icon(AudioOutputKind kind) => switch (kind) {
+    AudioOutputKind.earpiece => Icons.phone_in_talk_rounded,
+    AudioOutputKind.speaker => Icons.volume_up_rounded,
+    AudioOutputKind.wired => Icons.headphones_rounded,
+    AudioOutputKind.usb => Icons.headset_rounded,
+    AudioOutputKind.bluetooth => Icons.bluetooth_audio_rounded,
+    AudioOutputKind.hearingAid => Icons.hearing_rounded,
+  };
+
+  static String name(BuildContext context, AudioOutput output) => switch (output.kind) {
+    AudioOutputKind.earpiece => context.l.phoneEarpiece,
+    AudioOutputKind.speaker => context.l.speaker,
+    AudioOutputKind.wired => context.l.headphones,
+    AudioOutputKind.usb => context.l.usbHeadset,
+    AudioOutputKind.bluetooth => output.name?.trim().isNotEmpty == true ? output.name!.trim() : context.l.bluetooth,
+    AudioOutputKind.hearingAid => context.l.hearingAid,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final playing = outputs.where((o) => o.playing).firstOrNull;
+    return IconButton(
+      tooltip: playing == null ? context.l.playCallThrough : '${context.l.playCallThrough}: ${name(context, playing)}',
+      onPressed: () => _choose(context),
+      icon: Icon(icon(playing?.kind ?? AudioOutputKind.speaker), color: c.text),
+    );
+  }
+
+  Future<void> _choose(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => ValueListenableBuilder(
+      valueListenable: callOutputs,
+      builder: (sheet, outputs, _) {
+        final chosen = outputs.any((o) => o.chosen);
+        Widget tick(bool on) => on ? Icon(Icons.check_rounded, color: sheet.colors.accent) : const SizedBox(width: 24);
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(sheet.l.playCallThrough, style: Theme.of(sheet).textTheme.titleMedium),
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_rounded),
+                title: Text(sheet.l.automaticOutput),
+                subtitle: Text(sheet.l.automaticOutputExplained),
+                trailing: tick(!chosen),
+                onTap: () {
+                  unawaited(chooseCallOutput(null));
+                  Navigator.pop(sheet);
+                },
+              ),
+              for (final output in outputs)
+                ListTile(
+                  leading: Icon(icon(output.kind)),
+                  title: Text(name(sheet, output)),
+                  trailing: tick(chosen ? output.chosen : output.playing),
+                  onTap: () {
+                    unawaited(chooseCallOutput(output.id));
+                    Navigator.pop(sheet);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }

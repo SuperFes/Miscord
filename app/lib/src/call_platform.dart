@@ -36,6 +36,62 @@ abstract interface class CallPlatform {
   void pictureInPicture(bool allowed);
 }
 
+/// Something a call on a phone can play through.
+@immutable
+class AudioOutput {
+  const AudioOutput({required this.id, required this.kind, this.name, this.playing = false, this.chosen = false});
+
+  /// From what Android says: see CallService.outputs.
+  factory AudioOutput.from(Map<Object?, Object?> map) => AudioOutput(
+    id: '${map['id']}',
+    kind: AudioOutputKind.values.asNameMap()[map['kind']] ?? AudioOutputKind.speaker,
+    name: map['name'] as String?,
+    playing: map['playing'] == true,
+    chosen: map['chosen'] == true,
+  );
+
+  final String id;
+  final AudioOutputKind kind;
+
+  /// A Bluetooth device's own name.
+  final String? name;
+
+  /// The call's playing through it.
+  final bool playing;
+
+  /// Picked, rather than the best there is.
+  final bool chosen;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AudioOutput &&
+      other.id == id &&
+      other.kind == kind &&
+      other.name == name &&
+      other.playing == playing &&
+      other.chosen == chosen;
+
+  @override
+  int get hashCode => Object.hash(id, kind, name, playing, chosen);
+}
+
+enum AudioOutputKind { earpiece, speaker, wired, usb, bluetooth, hearingAid }
+
+/// What the call can play through, on Android, as it changes; empty
+/// elsewhere, and out of a call.
+final callOutputs = ValueNotifier<List<AudioOutput>>(const []);
+
+/// Plays the call through output [id], or the best there is with null:
+/// a headset when there is one, else the speaker.
+Future<void> chooseCallOutput(String? id) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await AndroidCallPlatform._call.invokeMethod<void>('chooseOutput', id);
+  } catch (e) {
+    debugPrint('call output: $e');
+  }
+}
+
 /// True while the app's shrunk into a picture-in-picture window, which
 /// then shows only the call (HomeScreen); Android tells.
 final inPictureInPicture = ValueNotifier<bool>(false);
@@ -135,6 +191,11 @@ class AndroidCallPlatform implements CallPlatform {
           deafened(call.arguments == true);
         case 'pictureInPicture':
           inPictureInPicture.value = call.arguments == true;
+        case 'outputs':
+          callOutputs.value = [
+            for (final output in call.arguments as List<Object?>? ?? const [])
+              if (output is Map) AudioOutput.from(output),
+          ];
       }
     });
   }

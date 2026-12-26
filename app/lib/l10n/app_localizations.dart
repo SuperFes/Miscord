@@ -19389,6 +19389,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Over your server\'s {size} limit'**
   String overYourServersLimit(String size);
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the call through'**
+  String get playCallThrough;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get automaticOutput;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A headset when there\'s one, otherwise the speaker'**
+  String get automaticOutputExplained;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneEarpiece;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get headphones;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'USB headset'**
+  String get usbHeadset;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get bluetooth;
+
+  /// Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing aid'**
+  String get hearingAid;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -81,6 +81,12 @@ class CallService : Service() {
             }
             ACTION_SPEAKER -> {
                 speaker = intent.getBooleanExtra(EXTRA_ON, true)
+                // The notification's Speaker is a choice between the phone's own.
+                chosen = null
+                route()
+                show()
+            }
+            ACTION_ROUTE -> {
                 route()
                 show()
             }
@@ -159,6 +165,10 @@ class CallService : Service() {
         }
         stopRouting()
         speaker = true
+        chosen = null
+        playing = null
+        playingId = null
+        outputsToDart?.invoke(emptyList())
         super.onDestroy()
     }
 
@@ -214,7 +224,7 @@ class CallService : Service() {
         // The speaker with nothing else to listen through, as a phone's
         // call has; deafening otherwise. Android shows three buttons at most.
         val second = when {
-            !headset && speaker ->
+            !headset && playing == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ->
                 button(R.drawable.ic_call_speaker, label("speakerOff", "Speaker off"), action(3, ACTION_SPEAKER, false))
             !headset -> button(R.drawable.ic_call_speaker, label("speaker", "Speaker"), action(3, ACTION_SPEAKER, true))
             deafened ->
@@ -306,30 +316,34 @@ class CallService : Service() {
      */
     private fun route() {
         val wasHeadset = headset
+        val wasPlaying = playing
         routeNow()
-        earpiece(!headset && !speaker)
-        // The speaker button comes and goes with the headset.
-        if (wasHeadset != headset && routing != null) show()
+        earpiece(playing == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+        // The speaker button comes and goes with the headset, and says
+        // whether the speaker's on.
+        if ((wasHeadset != headset || wasPlaying != playing) && routing != null) show()
+        outputsToDart?.invoke(outputs(this))
     }
 
     private fun routeNow() {
+        val outputs = callOutputs(audio)
+        val external = PREFERRED_EXTERNAL.firstNotNullOfOrNull { type -> outputs.firstOrNull { it.type == type } }
+        headset = external != null
+        val builtIn = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        // What was chosen in the app, while it's there; else the best of
+        // what's plugged in.
+        val best = chosen?.let { id -> outputs.firstOrNull { it.id == id } }
+            ?: external
+            ?: outputs.firstOrNull { it.type == builtIn }
+        playing = best?.type
+        playingId = best?.id
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val devices = audio.availableCommunicationDevices
-            val external = PREFERRED_EXTERNAL.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
-            headset = external != null
-            val builtIn = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            val best = external ?: devices.firstOrNull { it.type == builtIn }
             if (best != null && audio.communicationDevice?.id != best.id) audio.setCommunicationDevice(best)
             return
         }
-        val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
-        val wired = outputs.any { it in WIRED }
-        val sco = outputs.contains(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
-        headset = wired || sco
         @Suppress("DEPRECATION")
-        when {
-            wired -> audio.isSpeakerphoneOn = false
-            sco -> {
+        when (best?.type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> {
                 audio.isSpeakerphoneOn = false
                 if (!bluetooth) {
                     audio.startBluetoothSco()
@@ -337,7 +351,14 @@ class CallService : Service() {
                     bluetooth = true
                 }
             }
-            else -> audio.isSpeakerphoneOn = speaker
+            else -> {
+                if (bluetooth) {
+                    audio.isBluetoothScoOn = false
+                    audio.stopBluetoothSco()
+                    bluetooth = false
+                }
+                audio.isSpeakerphoneOn = best?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
         }
     }
 
@@ -375,8 +396,9 @@ class CallService : Service() {
         private const val ACTION_MUTE = "app.miscord.miscord.MUTE"
         private const val ACTION_DEAFEN = "app.miscord.miscord.DEAFEN"
         private const val ACTION_SPEAKER = "app.miscord.miscord.SPEAKER"
+        private const val ACTION_ROUTE = "app.miscord.miscord.ROUTE"
         private const val EXTRA_ON = "on"
-        private val CONTROLS = setOf(ACTION_SHOW, ACTION_MUTE, ACTION_DEAFEN, ACTION_SPEAKER)
+        private val CONTROLS = setOf(ACTION_SHOW, ACTION_MUTE, ACTION_DEAFEN, ACTION_SPEAKER, ACTION_ROUTE)
 
         /** As Dart last said: muted, deafened, the words, when we got in. */
         @Volatile
@@ -397,6 +419,76 @@ class CallService : Service() {
          */
         @Volatile
         private var speaker = true
+
+        /** The output chosen in the app, by its id; null for the best there is. */
+        @Volatile
+        private var chosen: Int? = null
+
+        /** The kind of output the call plays through, and which. */
+        @Volatile
+        private var playing: Int? = null
+
+        @Volatile
+        private var playingId: Int? = null
+
+        /** Tells Dart the outputs as they change, while it's there. */
+        @Volatile
+        var outputsToDart: ((List<Map<String, Any?>>) -> Unit)? = null
+
+        /** Plays the call through output [id], or the best there is with null. */
+        fun choose(context: Context, id: Int?) {
+            chosen = id
+            if (!inCall) return
+            context.startService(Intent(context, CallService::class.java).setAction(ACTION_ROUTE))
+        }
+
+        /**
+         * What a call can play through, one of each: the phone's earpiece
+         * and speaker, headsets, and Bluetooth devices by their names.
+         */
+        private fun callOutputs(audio: AudioManager): List<AudioDeviceInfo> {
+            val all = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audio.availableCommunicationDevices
+            } else {
+                audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type in OLD_CALL_OUTPUTS }
+            }
+            return all.distinctBy { if (it.type in BLUETOOTH) "bt:${it.productName}" else "type:${it.type}" }
+        }
+
+        /** The call's outputs for Dart, in the call; none out of it. */
+        fun outputs(context: Context): List<Map<String, Any?>> {
+            if (!inCall) return emptyList()
+            val audio = context.getSystemService(AudioManager::class.java)
+            return callOutputs(audio).mapNotNull { device ->
+                val kind = when (device.type) {
+                    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+                    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "wired"
+                    AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
+                    in BLUETOOTH -> "bluetooth"
+                    AudioDeviceInfo.TYPE_HEARING_AID -> "hearingAid"
+                    else -> return@mapNotNull null
+                }
+                mapOf(
+                    "id" to device.id.toString(),
+                    "kind" to kind,
+                    "name" to device.productName?.toString(),
+                    "playing" to (device.id == playingId),
+                    "chosen" to (device.id == chosen),
+                )
+            }
+        }
+
+        private val BLUETOOTH = listOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET)
+
+        private val OLD_CALL_OUTPUTS = listOf(
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        )
 
         private fun label(key: String, otherwise: String) = labels[key]?.takeIf { it.isNotEmpty() } ?: otherwise
 

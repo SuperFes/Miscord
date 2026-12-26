@@ -102,6 +102,7 @@ class MainActivity : FlutterFragmentActivity() {
     // the core directly.
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         CallService.toDart = null
+        CallService.outputsToDart = null
         callChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -182,8 +183,15 @@ class MainActivity : FlutterFragmentActivity() {
             callChannel.invokeMethod(method, on)
             true
         }
+        // What the call plays through, as it changes.
+        CallService.outputsToDart = { outputs -> callChannel.invokeMethod("outputs", outputs) }
         callChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "outputs" -> result.success(CallService.outputs(this))
+                "chooseOutput" -> {
+                    CallService.choose(this, (call.arguments as? String)?.toIntOrNull())
+                    result.success(null)
+                }
                 "show" -> {
                     (call.arguments as? Map<*, *>)?.let { CallService.show(this, it) }
                     result.success(null)

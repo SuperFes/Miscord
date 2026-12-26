@@ -12170,4 +12170,29 @@ class LEn extends L {
   String overYourServersLimit(String size) {
     return 'Over your server\'s $size limit';
   }
+
+  @override
+  String get playCallThrough => 'Play the call through';
+
+  @override
+  String get automaticOutput => 'Automatic';
+
+  @override
+  String get automaticOutputExplained =>
+      'A headset when there\'s one, otherwise the speaker';
+
+  @override
+  String get phoneEarpiece => 'Phone';
+
+  @override
+  String get headphones => 'Headphones';
+
+  @override
+  String get usbHeadset => 'USB headset';
+
+  @override
+  String get bluetooth => 'Bluetooth';
+
+  @override
+  String get hearingAid => 'Hearing aid';
 }

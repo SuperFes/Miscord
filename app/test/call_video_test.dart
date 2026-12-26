@@ -10,6 +10,7 @@ import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
+import 'package:miscord/src/call_platform.dart';
 import 'package:miscord/src/widgets/call_stage.dart';
 import 'package:miscord/src/widgets/clip_dialog.dart';
 import 'package:miscord/src/widgets/call_video.dart';
@@ -477,6 +478,45 @@ void main() {
     await tester.pump();
     expect(callFullScreen.value, isFalse, reason: 'over with the call');
     expect(find.text('the app'), findsOneWidget);
+  });
+
+  testWidgets('a phone\'s call says what it plays through, and offers the others by name', (tester) async {
+    addTearDown(() => callOutputs.value = const []);
+    callOutputs.value = const [
+      AudioOutput(id: '1', kind: AudioOutputKind.earpiece),
+      AudioOutput(id: '2', kind: AudioOutputKind.speaker),
+      AudioOutput(id: '7', kind: AudioOutputKind.bluetooth, name: 'Pixel Buds', playing: true),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: Center(child: OutputButton(outputs: callOutputs.value)),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.bluetooth_audio_rounded), findsOneWidget);
+    expect(find.byTooltip('Play the call through: Pixel Buds'), findsOneWidget);
+    await tester.tap(find.byType(OutputButton));
+    await tester.pumpAndSettle();
+    for (final name in ['Automatic', 'Phone', 'Speaker', 'Pixel Buds']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(
+      find.descendant(of: find.widgetWithText(ListTile, 'Automatic'), matching: find.byIcon(Icons.check_rounded)),
+      findsOneWidget,
+      reason: 'nothing chosen: the best there is',
+    );
+    callOutputs.value = const [
+      AudioOutput(id: '1', kind: AudioOutputKind.earpiece),
+      AudioOutput(id: '2', kind: AudioOutputKind.speaker, playing: true, chosen: true),
+      AudioOutput(id: '7', kind: AudioOutputKind.bluetooth, name: 'Pixel Buds'),
+    ];
+    await tester.pump();
+    expect(
+      find.descendant(of: find.widgetWithText(ListTile, 'Speaker'), matching: find.byIcon(Icons.check_rounded)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a computer\'s window doesn\'t go to the call when it\'s wider than tall', (tester) async {

@@ -15735,5 +15735,37 @@
         "type": "String"
       }
     }
+  },
+  "playCallThrough": "Play the call through",
+  "@playCallThrough": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "automaticOutput": "Automatic",
+  "@automaticOutput": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "automaticOutputExplained": "A headset when there's one, otherwise the speaker",
+  "@automaticOutputExplained": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "phoneEarpiece": "Phone",
+  "@phoneEarpiece": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "headphones": "Headphones",
+  "@headphones": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "usbHeadset": "USB headset",
+  "@usbHeadset": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "bluetooth": "Bluetooth",
+  "@bluetooth": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
+  },
+  "hearingAid": "Hearing aid",
+  "@hearingAid": {
+    "description": "Choosing where a call's sound plays on a phone, in lib/src/widgets/call_stage.dart."
   }
 }
