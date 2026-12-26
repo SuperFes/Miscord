@@ -846,7 +846,16 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld llvm patchelf imagemagick rpm2cpio cpio
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends patchelf imagemagick rpm2cpio cpio
+
+      # LiveKit's WebRTC brings a libc++ that only clang 21 or later
+      # compiles; its tools go first on the PATH under their plain names
+      # (clang, clang++, ld.lld, llvm-ar, llvm-strip), as build-core.sh uses.
+      - name: Clang 21
+        run: |
+          wget -qO- https://apt.llvm.org/llvm.sh | sudo bash -s 21
+          sudo apt-get install -y --no-install-recommends llvm-21
+          echo /usr/lib/llvm-21/bin >> "$GITHUB_PATH"
 
       - name: Sailfish SDK
         run: docker pull coderus/sailfishos-platform-sdk-aarch64:5.0.0.43
