@@ -81,6 +81,8 @@ dependencies:
   unifiedpush_android: ^3.5.1
   unifiedpush_platform_interface: ^4.1.0
   share_plus: ^13.3.1
+  # Sailfish's share menu in share_plus's place (lib/src/sailfish.dart).
+  share_plus_platform_interface: ^7.2.0
   html: ^0.15.7
   highlight: ^0.7.0
   package_info_plus: ^10.2.2

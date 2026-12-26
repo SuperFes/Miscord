@@ -36,6 +36,8 @@
 #include <QKeyEvent>
 #include <QLocale>
 #include <QOpenGLContext>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QScreen>
 #include <QThread>
 #include <QTimer>
@@ -741,6 +743,7 @@ class FlutterWindow : public QWindow {
     const QJsonValue args = call["args"];
     if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
     if (method == "clipboardFiles") return jsonSuccess(clipboardFiles());
+    if (method == "share") return jsonSuccess(share(args.toObject()));
     if (method == "listen") {
       // The app's ready for tapped notifications; any from before it was
       // (the tap that started it) go now.
@@ -794,6 +797,37 @@ class FlutterWindow : public QWindow {
     }
     out["files"] = files;
     return out;
+  }
+
+  // Opens Sailfish's share menu (Sailfish.Share's ShareAction, the one
+  // Silica apps use) with files by their paths, or text as a named piece of
+  // content. False if the share module isn't there.
+  bool share(const QJsonObject& what) {
+    if (!qml_) qml_ = new QQmlEngine(this);
+    QQmlComponent component(qml_);
+    component.setData("import Sailfish.Share 1.0\nShareAction {}\n", QUrl());
+    QObject* action = component.create();
+    if (!action) {
+      qWarning("share: %s", qPrintable(component.errorString()));
+      return false;
+    }
+    QVariantList resources;
+    if (what.contains("files")) {
+      for (const QJsonValue& file : what["files"].toArray()) resources << file.toString();
+    } else {
+      QVariantMap content;
+      content["name"] = what["name"].toString();
+      content["data"] = what["text"].toString();
+      content["type"] = what["mimeType"].toString();
+      resources << content;
+    }
+    action->setProperty("resources", resources);
+    action->setProperty("mimeType", what["mimeType"].toString());
+    if (what.contains("title")) action->setProperty("title", what["title"].toString());
+    const bool triggered = QMetaObject::invokeMethod(action, "trigger");
+    // The menu's its own app; the action's done once it's asked for it.
+    action->deleteLater();
+    return triggered;
   }
 
   void sendTap(const QJsonObject& tap) {
@@ -873,6 +907,7 @@ class FlutterWindow : public QWindow {
 
  private:
   CoverWindow* cover_ = nullptr;
+  QQmlEngine* qml_ = nullptr;
   bool listening_ = false;
   QList<QJsonObject> tapped_;
   QByteArray lifecycle_ = "AppLifecycleState.resumed";

@@ -13,7 +13,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
+import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
@@ -50,6 +52,7 @@ void setUpSailfish() {
   FlutterSecureStoragePlatform.instance = SailfishSecrets();
   UrlLauncherPlatform.instance = SailfishUrlLauncher();
   FileSelectorPlatform.instance = SailfishFiles(navigator: () => appNavigator.currentState);
+  SharePlatform.instance = SailfishShare();
   sailfishChannel.setMethodCallHandler((call) async {
     if (call.method == 'notification') _tapped(call.arguments);
     return null;
@@ -243,3 +246,81 @@ List<String> coverLines(ServerList list, {int max = 4}) => [
   for (final r in list.orphans)
     if (r.unread.highlights > BigInt.zero) ?r.name,
 ].take(max).toList();
+
+/// Sharing through Sailfish's own share menu, which the runner opens with
+/// Sailfish.Share's ShareAction: files by their paths, or text.
+class SailfishShare extends SharePlatform {
+  SailfishShare({Future<Directory> Function()? temporary, this.channel = sailfishChannel})
+    : _temporary = temporary ?? getTemporaryDirectory;
+
+  final Future<Directory> Function() _temporary;
+  final MethodChannel channel;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    final shared = await shareRequest(params);
+    if (shared == null) return const ShareResult('', ShareResultStatus.unavailable);
+    final opened = await channel.invokeMethod<bool>('share', shared) ?? false;
+    // Sailfish doesn't say what was picked, only that its menu opened.
+    return ShareResult('', opened ? ShareResultStatus.success : ShareResultStatus.unavailable);
+  }
+
+  /// What the runner's given for [params]: files as paths, a file made for
+  /// each one given as bytes or to be shared under another name; otherwise
+  /// the text, or the link. Null with nothing to share.
+  @visibleForTesting
+  Future<Map<String, Object?>?> shareRequest(ShareParams params) async {
+    final files = params.files ?? const [];
+    if (files.isNotEmpty) {
+      final paths = <String>[];
+      final types = <String?>[];
+      for (final (i, file) in files.indexed) {
+        final name = params.fileNameOverrides?.elementAtOrNull(i) ?? file.name;
+        paths.add(await _onDisk(file, name));
+        types.add(file.mimeType ?? lookupMimeType(paths.last));
+      }
+      return {'files': paths, 'mimeType': _commonType(types), 'title': ?params.title ?? params.subject};
+    }
+    final text = params.text ?? params.uri?.toString();
+    if (text == null || text.isEmpty) return null;
+    return {
+      'text': text,
+      'name': params.subject ?? params.title ?? 'Miscord',
+      'mimeType': params.uri != null && params.text == null ? 'text/x-url' : 'text/plain',
+      'title': ?params.title ?? params.subject,
+    };
+  }
+
+  /// [file]'s path, or a copy named [name] (or written out, for bytes) in a
+  /// folder of its own under the temporary folder.
+  Future<String> _onDisk(XFile file, String name) async {
+    final path = file.path;
+    final safe = name.isEmpty ? 'file' : name.replaceAll('/', '_');
+    if (path.isNotEmpty && File(path).existsSync() && path.split('/').last == safe) return path;
+    final root = Directory('${(await _temporary()).path}/shared');
+    // Shares older than a day are long done.
+    if (root.existsSync()) {
+      final dayAgo = DateTime.now().subtract(const Duration(days: 1));
+      for (final old in root.listSync()) {
+        if (old.statSync().modified.isBefore(dayAgo)) old.deleteSync(recursive: true);
+      }
+    }
+    final dir = Directory('${root.path}/${DateTime.now().microsecondsSinceEpoch}')..createSync(recursive: true);
+    final out = '${dir.path}/$safe';
+    if (path.isNotEmpty && File(path).existsSync()) {
+      await File(path).copy(out);
+    } else {
+      await File(out).writeAsBytes(await file.readAsBytes());
+    }
+    return out;
+  }
+
+  /// One type for them all, as Sailfish's menu offers by: the same type, or
+  /// the same kind (image/*), or anything.
+  static String _commonType(List<String?> types) {
+    if (types.isEmpty || types.any((t) => t == null || t.isEmpty)) return 'application/octet-stream';
+    if (types.toSet().length == 1) return types.first!;
+    final kinds = {for (final t in types) t!.split('/').first};
+    return kinds.length == 1 ? '${kinds.first}/*' : 'application/octet-stream';
+  }
+}

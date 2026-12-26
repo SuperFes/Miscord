@@ -11,14 +11,14 @@ set(APP_NAME "harbour-miscord" CACHE STRING "Binary and share directory name")
 # ENGINE_DIR: holds libflutter_engine.so and flutter_embedder.h.
 set(ENGINE_DIR "" CACHE PATH "Flutter engine for aarch64 Linux")
 
-find_package(Qt5 5.6 REQUIRED COMPONENTS Gui DBus)
+find_package(Qt5 5.6 REQUIRED COMPONENTS Gui DBus Qml)
 find_package(PkgConfig REQUIRED)
 # MGConfItem, for Sailfish's dconf settings (the notch).
 pkg_check_modules(MLITE REQUIRED mlite5)
 
 add_executable(${APP_NAME} main.cpp)
 target_include_directories(${APP_NAME} PRIVATE ${ENGINE_DIR} ${Qt5Gui_PRIVATE_INCLUDE_DIRS} ${MLITE_INCLUDE_DIRS})
-target_link_libraries(${APP_NAME} PRIVATE Qt5::Gui Qt5::DBus ${MLITE_LIBRARIES} ${ENGINE_DIR}/libflutter_engine.so dl pthread)
+target_link_libraries(${APP_NAME} PRIVATE Qt5::Gui Qt5::DBus Qt5::Qml ${MLITE_LIBRARIES} ${ENGINE_DIR}/libflutter_engine.so dl pthread)
 set_target_properties(${APP_NAME} PROPERTIES
   BUILD_WITH_INSTALL_RPATH ON
   INSTALL_RPATH "/usr/share/${APP_NAME}/lib")
