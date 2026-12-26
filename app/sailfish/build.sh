@@ -3,7 +3,9 @@
 #
 #   build.sh <spec name> <flutter app dir> <engine dir> <out dir> [debug|release]
 #
-# EXTRA_LIBS: more .so files for /usr/share/<name>/lib. VERSION, BUILD_NUMBER: the app's.
+# EXTRA_LIBS: more .so files for /usr/share/<name>/lib. VERSION, BUILD_NUMBER: the
+# package's (VERSION digits and dots only, as RPM wants); APP_VERSION: what the
+# app says it is, VERSION if not given. DART_DEFINES: KEY=value pairs.
 # <engine dir> holds libflutter_engine.so, flutter_embedder.h and icudtl.dat
 # for aarch64 Linux (for release, also gen_snapshot able to run here).
 # Uses Jolla's Sailfish SDK in Docker (SFOS_SDK_IMAGE, SFOS_TARGET).
@@ -36,13 +38,19 @@ for lib in ${EXTRA_LIBS:-}; do cp "$lib" "$src/stage/lib/"; done
 cp "$engine/icudtl.dat" "$src/stage/bundle/data/"
 
 # The Dart side: assets (and, in debug, the kernel the engine compiles as it runs).
-(cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/data/flutter_assets" ${DART_DEFINES:-})
+# DART_DEFINES: KEY=value pairs, apart by spaces, for both of Dart's compilers.
+bundle_defines=() aot_defines=()
+for define in ${DART_DEFINES:-}; do
+  bundle_defines+=("--dart-define=$define")
+  aot_defines+=("-D$define")
+done
+(cd "$app" && "$flutter" build bundle --"$mode" --target-platform linux-arm64 --asset-dir "$src/stage/bundle/data/flutter_assets" "${bundle_defines[@]}")
 name=$(sed -n 's/^name: *//p' "$app/pubspec.yaml" | head -1)
 # What package_info and the notifications plugin read on Linux; the app's
 # name as the phone shows it, from the .desktop file.
 title=$(sed -n 's/^Name=//p' "$here/rpm/$spec.desktop" 2>/dev/null | head -1)
 printf '{"app_name":"%s","version":"%s","build_number":"%s","package_name":"%s"}\n' \
-  "${title:-$name}" "${VERSION:-0.0.0}" "${BUILD_NUMBER:-1}" "$spec" > "$src/stage/bundle/data/flutter_assets/version.json"
+  "${title:-$name}" "${APP_VERSION:-${VERSION:-0.0.0}}" "${BUILD_NUMBER:-1}" "$spec" > "$src/stage/bundle/data/flutter_assets/version.json"
 if [ "$mode" = release ]; then
   F=$(dirname "$(dirname "$(command -v "$flutter")")")/bin/cache
   # Dart-only plugins (path_provider, shared_preferences...) register here,
@@ -51,7 +59,7 @@ if [ "$mode" = release ]; then
   [ -f "$registrant" ] || registrant=
   (cd "$app" && "$F/dart-sdk/bin/dartaotruntime" "$F/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot" \
     --sdk-root "$F/artifacts/engine/common/flutter_patched_sdk_product/" --target=flutter --aot --tfa \
-    --no-print-incremental-dependencies -Ddart.vm.product=true -Ddart.vm.profile=false ${DART_DEFINES:-} \
+    --no-print-incremental-dependencies -Ddart.vm.product=true -Ddart.vm.profile=false "${aot_defines[@]}" \
     ${registrant:+--source "file://$registrant" --source package:flutter/src/dart_plugin_registrant.dart -Dflutter.dart_plugin_registrant="file://$registrant"} \
     --packages .dart_tool/package_config.json --output-dill "$work/app.dill" "package:$name/main.dart")
   "$engine/gen_snapshot" --deterministic --snapshot_kind=app-aot-elf --elf="$src/stage/lib/libapp.so" --strip "$work/app.dill"
@@ -59,7 +67,8 @@ if [ "$mode" = release ]; then
 fi
 
 icon=${ICON:-$here/../assets/app-icons/default.png}
-magick "$icon" -resize 172x172 "$src/stage/icon.png"
+# ImageMagick 7's magick, or 6's convert.
+$(command -v magick || echo convert) "$icon" -resize 172x172 "$src/stage/icon.png"
 
 chmod -R a+rwX "$work"
 docker run --rm -v "$src:/src:ro" -v "$out:/out" "$image" bash -lc "

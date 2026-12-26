@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Which to build (all, or one of appimage (with the Flatpak), deb, android, windows, ios)
+        description: Which to build (all, or one of appimage (with the Flatpak), deb, android, windows, ios, sailfish)
         default: all
       version:
         description: Build as this release (0.29.0) instead of a dev build, to add a platform to its draft
@@ -30,6 +30,9 @@ jobs:
   notes:
     name: Release notes
     runs-on: ubuntu-24.04
+    # For the Sailfish engine's workflow, which can't read env.
+    outputs:
+      flutter-version: ${{ env.FLUTTER_VERSION }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -803,14 +806,126 @@ jobs:
           path: app/build/Miscord-*-ios-unsigned.ipa
           if-no-files-found: error
 
+  # Flutter's engine for Sailfish, built from source once per Flutter and
+  # cached; see sailfish-engine.yml.
+  sailfish-engine:
+    name: Sailfish engine
+    needs: notes
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'sailfish'
+    uses: ./.github/workflows/sailfish-engine.yml
+    with:
+      flutter-version: ${{ needs.notes.outputs.flutter-version }}
+
+  # An RPM for Sailfish OS phones (aarch64, Sailfish 5): Miscord on our own
+  # Qt runner (app/sailfish), its Rust core cross-compiled against a sysroot
+  # from Jolla's SDK, packaged by the SDK itself.
+  sailfish:
+    name: Sailfish OS RPM
+    needs: [notes, sailfish-engine]
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'sailfish'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        run: .github/version.sh >> "$GITHUB_OUTPUT"
+
+      # Jolla's SDK image is 11.6 GB unpacked, and the core's build a few more.
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null
+          df -h /
+
+      - name: Engine
+        uses: actions/cache/restore@v4
+        with:
+          path: sailfish-engine
+          key: sailfish-engine-aarch64-release-${{ needs.sailfish-engine.outputs.engine-hash }}
+          fail-on-cache-miss: true
+
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld llvm patchelf imagemagick rpm2cpio cpio
+
+      - name: Sailfish SDK
+        run: docker pull coderus/sailfishos-platform-sdk-aarch64:5.0.0.43
+
+      - name: Sysroot
+        run: app/sailfish/sysroot.sh "$RUNNER_TEMP/sysroot"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - name: Rust build cache
+        uses: actions/cache@v6
+        with:
+          # Not the build itself: one more target's worth would crowd the
+          # repository's 10 GB of caches.
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: rust-sailfish-${{ hashFiles('core/Cargo.lock') }}
+          restore-keys: rust-sailfish-
+
+      - name: Core
+        env:
+          # As the Android build: fat LTO outgrows the runner.
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+        run: app/sailfish/build-core.sh "$RUNNER_TEMP/sysroot" "$RUNNER_TEMP/core"
+
+      - name: Package
+        env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
+          PROBLEMS_DSN: ${{ secrets.PROBLEMS_DSN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NAME: ${{ steps.version.outputs.build_name }}
+        run: |
+          clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
+          export DART_DEFINES="KLIPY_KEY=$(clean "$KLIPY_KEY") GIPHY_KEY=$(clean "$GIPHY_KEY") GIFBOX_KEY=$(clean "$GIFBOX_KEY") PROBLEMS_DSN=$(clean "$PROBLEMS_DSN")"
+          # RPM's version is digits and dots: a dev build's is 0.0.0.
+          [[ $BUILD_NAME =~ ^[0-9.]+$ ]] && rpm_version=$BUILD_NAME || rpm_version=0.0.0
+          VERSION=$rpm_version APP_VERSION=$BUILD_NAME BUILD_NUMBER=$GITHUB_RUN_NUMBER \
+            EXTRA_LIBS="$RUNNER_TEMP/core/libmiscord_bridge.so" \
+            app/sailfish/build.sh harbour-miscord app sailfish-engine "$RUNNER_TEMP/rpm" release
+          mkdir -p dist
+          cp "$RUNNER_TEMP"/rpm/harbour-miscord-*.aarch64.rpm "dist/Miscord-$VERSION-sailfish-aarch64.rpm"
+
+      # Nothing newer than Sailfish 5 has: glibc 2.30, GCC 10's C++ library.
+      - name: Check what it needs
+        run: |
+          dir=$(mktemp -d)
+          (cd "$dir" && rpm2cpio "$GITHUB_WORKSPACE"/dist/*.rpm | cpio -idm --quiet)
+          glibc=$(find "$dir" -name '*.so*' -o -type f -perm -u+x | xargs objdump -T 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          cxx=$(find "$dir" -name '*.so*' -o -type f -perm -u+x | xargs objdump -T 2>/dev/null | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1)
+          echo "needs $glibc, $cxx"
+          if [[ $(printf '%s\n' "$glibc" GLIBC_2.30 | sort -V | tail -1) != GLIBC_2.30 ]]; then
+            echo "::error::The RPM needs $glibc; Sailfish 5 has glibc 2.30"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sailfish
+          path: dist/*.rpm
+          if-no-files-found: error
+
   release:
     name: Draft release
-    # Windows, iOS, the Flatpak and the Debian package are new: a release
-    # goes out without them if their builds fail.
+    # Windows, iOS, the Flatpak, the Debian package and Sailfish are new: a
+    # release goes out without them if their builds fail.
     if: >-
       always() && github.ref_type == 'tag'
       && needs.appimage.result == 'success' && needs.android.result == 'success'
-    needs: [appimage, flatpak, deb, android, windows, ios]
+    needs: [appimage, flatpak, deb, android, windows, ios, sailfish]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
