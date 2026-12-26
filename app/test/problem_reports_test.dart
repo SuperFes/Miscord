@@ -70,6 +70,32 @@ void main() {
       reason: 'no collector, nothing sent',
     );
   });
+  test('a long log keeps its start and its latest in the message, and goes whole beside it', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final got = <String>[];
+    server.listen((request) async {
+      got.add(await utf8.decodeStream(request));
+      request.response.statusCode = 200;
+      await request.response.close();
+    });
+    final log = [
+      'Log from Troubleshooting: screen frozen',
+      'Miscord 0.48.0',
+      for (var i = 0; i < 2000; i++) 'line $i',
+      'camera froze',
+    ].join('\n');
+    expect(log.length, greaterThan(collectorMessageMax));
+    await sendToCollector(log, version: 'v', dsn: 'http://k@127.0.0.1:${server.port}/7', log: true);
+    final event = jsonDecode(got.single.split('\n')[2]) as Map<String, dynamic>;
+    final message = event['message']['formatted'] as String;
+    expect(message.length, lessThanOrEqualTo(collectorMessageMax), reason: 'GlitchTip cuts off the rest');
+    expect(message, startsWith('Log from Troubleshooting: screen frozen\nMiscord 0.48.0'));
+    expect(message, endsWith('camera froze'), reason: 'the latest is what happened');
+    expect(event['extra']['whole'], log);
+    expect(collectorMessage('short'), 'short');
+  });
+
   test('the same log line over and over is kept once, with how often', () {
     const e = 'ERROR matrix_sdk::http_client: Error while sending request: 404';
     expect(

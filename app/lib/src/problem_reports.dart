@@ -308,6 +308,21 @@ Uri githubIssue(String text, {String title = 'Problem report'}) {
       .replace(queryParameters: {'title': title, 'body': '```\n$body\n```', 'labels': 'problem report'});
 }
 
+/// The longest message GlitchTip keeps; it cuts the rest off.
+const collectorMessageMax = 8192;
+
+/// [text] as an event's message: whole if it fits, else its start (what
+/// went wrong, and where) and its end (a log's latest, as the problem
+/// happened). The whole goes along beside it.
+String collectorMessage(String text) {
+  if (text.length <= collectorMessageMax) return text;
+  const gap = '\n…\n';
+  const start = 2000;
+  return '${text.substring(0, start)}$gap${_lastOf(text, collectorMessageMax - start - gap.length)}';
+}
+
+String _lastOf(String text, int length) => text.length <= length ? text : text.substring(text.length - length);
+
 /// Sends [text] to the collector [dsn] as a Sentry event; true if it took
 /// it.
 ///
@@ -327,7 +342,9 @@ Future<bool> sendToCollector(String text, {required String version, String dsn =
     'platform': 'other',
     'level': log ? 'info' : 'error',
     'release': version,
-    'message': {'formatted': text},
+    'message': {'formatted': collectorMessage(text)},
+    // Whole, where the message can't be: see [collectorMessage].
+    if (text.length > collectorMessageMax) 'extra': {'whole': _lastOf(text, 1 << 20)},
     if (log) ...{
       'tags': {'kind': 'log'},
       'fingerprint': ['log', id],
