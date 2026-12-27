@@ -46,7 +46,8 @@ class ClientMediaLoader implements MediaLoader {
 
   final MiscordClient client;
 
-  // The core hands pictures over drawable, but for HEIC, which iOS draws.
+  // The core hands pictures over drawable, but for HEIC, which the system
+  // draws on iOS and Android.
   @override
   Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false}) async => systemDrawable(
     Uint8List.fromList(await client.thumbnail(mxc: mxc, size: size, animated: animated)),

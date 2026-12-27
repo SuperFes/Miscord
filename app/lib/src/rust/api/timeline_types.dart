@@ -1399,6 +1399,7 @@ enum Undecryptable {
   withheldUnverified,
   withheld,
   untrustedSender,
+  notFromSender,
 }
 
 /// How to send a file.

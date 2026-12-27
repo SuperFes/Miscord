@@ -41999,6 +41999,7 @@ impl SseDecode for crate::api::timeline_types::Undecryptable {
             8 => crate::api::timeline_types::Undecryptable::WithheldUnverified,
             9 => crate::api::timeline_types::Undecryptable::Withheld,
             10 => crate::api::timeline_types::Undecryptable::UntrustedSender,
+            11 => crate::api::timeline_types::Undecryptable::NotFromSender,
             _ => unreachable!("Invalid variant for Undecryptable: {}", inner),
         };
     }
@@ -52184,6 +52185,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Undecryptable
             Self::WithheldUnverified => 8.into_dart(),
             Self::Withheld => 9.into_dart(),
             Self::UntrustedSender => 10.into_dart(),
+            Self::NotFromSender => 11.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -59413,6 +59415,7 @@ impl SseEncode for crate::api::timeline_types::Undecryptable {
                 crate::api::timeline_types::Undecryptable::WithheldUnverified => 8,
                 crate::api::timeline_types::Undecryptable::Withheld => 9,
                 crate::api::timeline_types::Undecryptable::UntrustedSender => 10,
+                crate::api::timeline_types::Undecryptable::NotFromSender => 11,
                 _ => {
                     unimplemented!("");
                 }

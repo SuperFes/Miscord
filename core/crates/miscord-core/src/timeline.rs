@@ -235,6 +235,9 @@ pub enum Undecryptable {
     /// Hidden: from a device its owner hasn't vouched for, or someone whose
     /// identity changed.
     UntrustedSender,
+    /// Refused: its key isn't its sender's, or it's damaged. A bridge's
+    /// messages are this until the room's bridge is known.
+    NotFromSender,
 }
 
 /// A warning about who really sent a message, in an encrypted room.
@@ -313,6 +316,42 @@ fn note_locked(history: &Arc<crate::history_share::HistoryShare>, room: &Room, i
     }
 }
 
+/// Whether `item` is a message refused as not from its sender: a bridge's,
+/// keyed by its bot's device, if the room's bridge isn't known yet.
+fn refused(item: &TimelineItem) -> bool {
+    use matrix_sdk_base::crypto::types::events::UtdCause;
+    use matrix_sdk_ui::timeline::EncryptedMessage;
+    let Some(event) = item.as_event() else { return false };
+    let TimelineItemContent::MsgLike(m) = event.content() else { return false };
+    matches!(
+        &m.kind,
+        MsgLikeKind::UnableToDecrypt(EncryptedMessage::MegolmV1AesSha2 { cause: UtdCause::Malformed, .. })
+    )
+}
+
+/// Tries `timeline`'s locked messages again.
+fn retry_locked(timeline: Arc<Timeline>) {
+    use matrix_sdk_ui::timeline::EncryptedMessage;
+    tokio::spawn(async move {
+        let sessions: Vec<String> = timeline
+            .items()
+            .await
+            .iter()
+            .filter_map(|item| {
+                let TimelineItemContent::MsgLike(m) = item.as_event()?.content() else { return None };
+                let MsgLikeKind::UnableToDecrypt(EncryptedMessage::MegolmV1AesSha2 { session_id, .. }) = &m.kind
+                else {
+                    return None;
+                };
+                Some(session_id.clone())
+            })
+            .collect();
+        if !sessions.is_empty() {
+            timeline.retry_decryption(sessions).await;
+        }
+    });
+}
+
 /// A message sent before we joined, with why it stays locked if that's
 /// known.
 fn with_unsendable(entry: &mut TimelineEntry, history: &crate::history_share::HistoryShare, room: &matrix_sdk::ruma::RoomId) {
@@ -360,6 +399,7 @@ fn undecryptable(message: &matrix_sdk_ui::timeline::EncryptedMessage) -> Undecry
         UtdCause::VerificationViolation | UtdCause::UnsignedDevice | UtdCause::UnknownDevice => {
             Undecryptable::UntrustedSender
         }
+        UtdCause::Malformed => Undecryptable::NotFromSender,
         _ => Undecryptable::Waiting,
     }
 }
@@ -1384,7 +1424,7 @@ fn welcome_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules
 
 /// A room's live timeline.
 pub struct RoomTimeline {
-    timeline: Timeline,
+    timeline: Arc<Timeline>,
     me: OwnedUserId,
     /// The root of the thread this is the timeline of, rather than the channel's.
     thread: Option<OwnedEventId>,
@@ -1407,6 +1447,9 @@ pub struct RoomTimeline {
     activity: Option<Arc<crate::activity::ActivityHub>>,
     /// Told of messages sent before we joined, to ask for their keys.
     history: Option<Arc<crate::history_share::HistoryShare>>,
+    /// Asked to look for a room's bridge when a message is refused as not
+    /// from its sender.
+    bridges: Option<Arc<crate::bridged_rooms::BridgedRooms>>,
     /// Our state that sync doesn't bring: the room's disappearing timer.
     room_state: Arc<crate::room_state::RoomState>,
 }
@@ -1532,7 +1575,7 @@ impl RoomTimeline {
             TimelineKind::Standalone | TimelineKind::ServerActivity => builder.event_filter(shown),
         };
         Ok(Self {
-            timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
+            timeline: Arc::new(builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?),
             me: room.own_user_id().to_owned(),
             thread,
             focused,
@@ -1545,6 +1588,7 @@ impl RoomTimeline {
             own_status: Default::default(),
             activity: None,
             history: None,
+            bridges: None,
             room_state: Default::default(),
         })
     }
@@ -1579,6 +1623,13 @@ impl RoomTimeline {
         self
     }
 
+    /// Look for the room's bridge when its messages are refused as not from
+    /// their senders, and try them again once it's known.
+    pub fn with_bridges(mut self, bridges: Arc<crate::bridged_rooms::BridgedRooms>) -> Self {
+        self.bridges = Some(bridges);
+        self
+    }
+
     pub fn with_follows(mut self, follows: Arc<crate::thread_follows::ThreadFollows>) -> Self {
         self.follows = Some(follows);
         self
@@ -1591,6 +1642,9 @@ impl RoomTimeline {
             Edited(OwnedEventId),
             /// Why locked messages stay so, newly known.
             Unsendable,
+            /// The room's bridge, newly known: its refused messages can be
+            /// tried again.
+            Bridged,
         }
         let (items, stream) = self.timeline.subscribe().await;
         let me = self.me.clone();
@@ -1600,6 +1654,12 @@ impl RoomTimeline {
             for item in &items {
                 note_locked(history, room, item);
             }
+        }
+        let bridges = self.bridges.clone().map(|b| (b, self.timeline.room().clone()));
+        if let Some((bridges, room)) = &bridges
+            && items.iter().any(|item| refused(item))
+        {
+            bridges.look(room);
         }
         let fix = {
             let locked = locked.clone();
@@ -1625,6 +1685,20 @@ impl RoomTimeline {
                 }
             }
         });
+        let bridged = futures_util::stream::unfold(
+            bridges.as_ref().map(|(b, room)| (b.changes(), room.room_id().to_owned())),
+            |state| async move {
+                let (mut rx, room_id) = state?;
+                loop {
+                    match rx.recv().await {
+                        Ok(room) if room == room_id => return Some((Update::Bridged, Some((rx, room_id)))),
+                        Ok(_) | Err(RecvError::Lagged(_)) => continue,
+                        Err(RecvError::Closed) => return None,
+                    }
+                }
+            },
+        );
+        let timeline = self.timeline.clone();
         let keep_shown = late.is_some() || locked.is_some();
         // Edits to messages it has, as they come: the item it's at, again.
         let edited = futures_util::stream::unfold(late.as_ref().map(|l| l.changed.subscribe()), |rx| async move {
@@ -1639,6 +1713,7 @@ impl RoomTimeline {
         });
         let mut shown = items;
         let updates = futures_util::stream::select(stream.map(Update::Diffs), edited);
+        let unsendable = futures_util::stream::select(unsendable, bridged);
         let stream = futures_util::stream::select(updates, unsendable)
             .map(move |update| match update {
                 Update::Diffs(diffs) => diffs
@@ -1648,6 +1723,11 @@ impl RoomTimeline {
                             for item in added(&d) {
                                 note_locked(history, room, item);
                             }
+                        }
+                        if let Some((bridges, room)) = &bridges
+                            && added(&d).into_iter().any(|item| refused(item))
+                        {
+                            bridges.look(room);
                         }
                         if keep_shown {
                             d.clone().apply(&mut shown);
@@ -1667,6 +1747,10 @@ impl RoomTimeline {
                     })
                     .into_iter()
                     .collect(),
+                Update::Bridged => {
+                    retry_locked(timeline.clone());
+                    Vec::new()
+                }
                 // Each locked message again, with its reason.
                 Update::Unsendable => shown
                     .iter()

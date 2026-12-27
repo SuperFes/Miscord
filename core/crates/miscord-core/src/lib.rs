@@ -32,6 +32,7 @@ pub mod audio_devices;
 pub mod audio_devices;
 pub mod auth;
 pub mod bots;
+pub mod bridged_rooms;
 pub mod bot_commands;
 pub mod hookshot;
 pub mod calendar_busy;

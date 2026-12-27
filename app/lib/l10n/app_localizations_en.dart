@@ -6798,6 +6798,10 @@ class LEn extends L {
       'Hidden: sent from a device its owner hasn\'t verified';
 
   @override
+  String get hiddenNotFromItsSender =>
+      'Hidden: its key isn\'t its sender\'s, so it may not be from them';
+
+  @override
   String get loadingMessage => 'Loading message…';
 
   @override

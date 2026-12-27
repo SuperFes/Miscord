@@ -918,7 +918,7 @@ async fn admins(room: &Room) -> Vec<OwnedUserId> {
 
 /// Writes `data` to `path` through a temporary file, so a crash halfway
 /// never leaves half of it.
-fn write_atomically(path: &Path, data: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomically(path: &Path, data: &[u8]) -> std::io::Result<()> {
     let temporary = path.with_extension("json.new");
     std::fs::write(&temporary, data)?;
     std::fs::rename(&temporary, path)

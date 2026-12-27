@@ -11489,6 +11489,12 @@ abstract class L {
   /// **'Hidden: sent from a device its owner hasn\'t verified'**
   String get hiddenSentFromADeviceIts;
 
+  /// In lib/src/timeline/message_tile.dart. A message encrypted with a key that belongs to someone other than its sender (or damaged).
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden: its key isn\'t its sender\'s, so it may not be from them'**
+  String get hiddenNotFromItsSender;
+
   /// In lib/src/timeline/message_tile.dart.
   ///
   /// In en, this message translates to:

@@ -72,11 +72,13 @@ bool widelyShown(Uint8List data) {
 
 const _pictures = MethodChannel('miscord/pictures');
 
-/// On iOS, a HEIF-family picture the core couldn't decode (HEIC: its codec
-/// isn't ours to ship), drawn by ImageIO; [data] as it was elsewhere, or
-/// when ImageIO can't either. Android's Flutter decodes HEIC itself.
+/// On iOS and Android, a HEIF-family picture the core couldn't decode
+/// (HEIC: its codec isn't ours to ship), drawn by the system (ImageIO;
+/// Android's ImageDecoder, to 8 bits a channel, as Flutter shows 10-bit
+/// HEIC in false colours); [data] as it was elsewhere, or when the system
+/// can't either.
 Future<Uint8List> systemDrawable(Uint8List data, {int? maxSide}) async {
-  if (kIsWeb || !Platform.isIOS || !isHeifFamily(data)) return data;
+  if (kIsWeb || !(Platform.isIOS || Platform.isAndroid) || !isHeifFamily(data)) return data;
   try {
     return await _pictures.invokeMethod<Uint8List>('png', {'data': data, 'maxSide': ?maxSide}) ?? data;
   } catch (e) {

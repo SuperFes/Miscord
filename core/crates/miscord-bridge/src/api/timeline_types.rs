@@ -45,6 +45,7 @@ pub enum Undecryptable {
     WithheldUnverified,
     Withheld,
     UntrustedSender,
+    NotFromSender,
 }
 
 impl From<core::Undecryptable> for Undecryptable {
@@ -62,6 +63,7 @@ impl From<core::Undecryptable> for Undecryptable {
             U::WithheldUnverified => Self::WithheldUnverified,
             U::Withheld => Self::Withheld,
             U::UntrustedSender => Self::UntrustedSender,
+            U::NotFromSender => Self::NotFromSender,
         }
     }
 }

@@ -1892,6 +1892,7 @@ class _Content extends StatelessWidget {
           Undecryptable.withheldUnverified => (Icons.gpp_maybe_rounded, context.l.theSenderOnlySharesKeysWith),
           Undecryptable.withheld => (Icons.lock_rounded, context.l.theSenderDidntShareThisMessage),
           Undecryptable.untrustedSender => (Icons.gpp_bad_rounded, context.l.hiddenSentFromADeviceIts),
+          Undecryptable.notFromSender => (Icons.gpp_bad_rounded, context.l.hiddenNotFromItsSender),
         };
         return Row(
           mainAxisSize: MainAxisSize.min,

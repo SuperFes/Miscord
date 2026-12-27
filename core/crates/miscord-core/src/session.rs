@@ -383,6 +383,9 @@ pub struct Session {
     /// History for newcomers, both ways; see [`crate::history_share`].
     history: Arc<crate::history_share::HistoryShare>,
     history_handler: AtomicBool,
+    /// Rooms' bridges, trusted to send for their users; see
+    /// [`crate::bridged_rooms`].
+    bridged: Arc<crate::bridged_rooms::BridgedRooms>,
     /// The homeserver's version for new rooms, for upgrades.
     default_version: crate::upgrades::DefaultVersion,
     /// The threads we follow; see [`crate::thread_follows`].
@@ -912,6 +915,7 @@ impl Session {
             privacy: privacy.clone(),
             history: Arc::new(crate::history_share::HistoryShare::new(data_dir, privacy)),
             history_handler: AtomicBool::new(false),
+            bridged: Arc::new(crate::bridged_rooms::BridgedRooms::new(data_dir)),
             default_version: Default::default(),
             follows: Default::default(),
             own_status: Default::default(),
@@ -5866,7 +5870,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_bridges(self.bridged.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -5878,12 +5882,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_bridges(self.bridged.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_room_state(self.room_state.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()).with_own_status(self.own_status.clone(), self.activity.clone()).with_history(self.history.clone()).with_bridges(self.bridged.clone()).with_room_state(self.room_state.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].

@@ -45,3 +45,5 @@ codegen-units = 1
 livekit = { path = "vendor/livekit" }
 # LiveKit's WebRTC bindings, patched so the graphics card's H.264 encoder works (vendor/webrtc-sys/MISCORD.md).
 webrtc-sys = { path = "vendor/webrtc-sys" }
+# The Matrix SDK's crypto crate, patched so a room's bridge can send for its own users (vendor/matrix-sdk-crypto/MISCORD.md).
+matrix-sdk-crypto = { path = "vendor/matrix-sdk-crypto" }

@@ -112,6 +112,7 @@ class MainActivity : FlutterFragmentActivity() {
         VideoViews(flutterEngine)
         cameras = Cameras(this, flutterEngine)
         photos = Photos(this, flutterEngine)
+        Pictures(flutterEngine)
         screens = Screens(this, flutterEngine)
         downloads = Downloads(this, flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
