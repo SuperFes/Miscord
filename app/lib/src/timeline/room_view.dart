@@ -34,6 +34,7 @@ import 'message_list.dart';
 import 'pins.dart';
 import 'search.dart';
 import 'thread_reads.dart';
+import 'media_gallery.dart';
 import 'threads.dart';
 import 'effects.dart';
 import 'room_activity.dart';
@@ -1197,6 +1198,13 @@ class _RoomViewState extends State<RoomView> {
                         tooltip: context.l.followChannel,
                         icon: Icon(Icons.campaign_outlined, color: c.textMuted),
                         onPressed: widget.onFollow,
+                      ),
+                    if (!widget._activity && controller != null)
+                      IconButton(
+                        key: const ValueKey('channel media'),
+                        tooltip: context.l.picturesAndVideos,
+                        icon: Icon(Icons.photo_library_outlined, color: c.textMuted),
+                        onPressed: () => ChannelMediaPage.open(context, name: widget.name, history: controller),
                       ),
                     if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
                     if (column) const CatchUpButton(),

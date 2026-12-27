@@ -13,6 +13,7 @@ import '../rust/api/types.dart' show ServerRole;
 import 'autocomplete.dart' show roleLink;
 import 'emotes.dart';
 import 'uploads.dart';
+import 'media_gallery.dart' show ChannelHistory;
 import '../rust/api/voice_messages.dart' show VoiceClip;
 import '../errors.dart';
 import '../jobs.dart' show tellApp;
@@ -134,7 +135,7 @@ class UploadFailed implements Exception {
 final privacyVersion = ValueNotifier(0);
 
 /// Owns one room's timeline handle and the entries it streams.
-class TimelineController extends ChangeNotifier {
+class TimelineController extends ChangeNotifier implements ChannelHistory {
   TimelineController(this.timeline, {this.focused = false}) : reachedEnd = !focused {
     _sub = timeline.watch().listen((diffs) {
       applyDiffs(entries, diffs);
@@ -184,6 +185,7 @@ class TimelineController extends ChangeNotifier {
   bool bundledPreviewsAllowed = false;
 
   final RoomTimeline timeline;
+  @override
   final List<TimelineEntry> entries = [];
   late final StreamSubscription<List<TimelineDiff>> _sub;
   late final StreamSubscription<List<String>> _typingSub;
@@ -230,6 +232,7 @@ class TimelineController extends ChangeNotifier {
   Timer? _composingRenew;
 
   bool _paginating = false;
+  @override
   bool reachedStart = false;
 
   /// Opened around an older message instead of live: new messages don't
@@ -307,6 +310,7 @@ class TimelineController extends ChangeNotifier {
     timeline.setTyping(typing: active).catchError((Object e) => debugPrint('typing notice: $e'));
   }
 
+  @override
   Future<void> loadOlder() async {
     if (_paginating || reachedStart) return;
     _paginating = true;

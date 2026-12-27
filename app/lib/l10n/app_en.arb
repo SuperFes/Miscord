@@ -15854,5 +15854,30 @@
         "type": "int"
       }
     }
-  }
+  },
+  "galleryPosition": "{at} of {count}",
+  "@galleryPosition": {
+    "description": "Which picture or video of how many the media viewer shows, e.g. 3 of 30",
+    "placeholders": {"at": {"type": "int"}, "count": {"type": "int"}}
+  },
+  "previous": "Previous",
+  "@previous": {"description": "Button to go back to the previous picture in the media viewer"},
+  "videoNamed": "Video: {filename}",
+  "@videoNamed": {
+    "description": "Screen reader label for a video in a group of pictures and videos",
+    "placeholders": {"filename": {"type": "String"}}
+  },
+  "mediaInChannel": "Media in {name}",
+  "@mediaInChannel": {
+    "description": "Title of the page showing every picture and video in a channel",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "noPicturesOrVideosHereYet": "No pictures or videos here yet",
+  "@noPicturesOrVideosHereYet": {"description": "A channel's media page when nothing has been posted"},
+  "thatsEverything": "That's everything",
+  "@thatsEverything": {"description": "End of a channel's media page, once its whole history is loaded"},
+  "lookFurtherBack": "Look further back",
+  "@lookFurtherBack": {"description": "Button on a channel's media page to keep loading older messages after a long stretch without pictures"},
+  "picturesAndVideos": "Pictures and videos",
+  "@picturesAndVideos": {"description": "Tooltip of the channel header button opening its media page"}
 }

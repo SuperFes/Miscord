@@ -21,6 +21,7 @@ import '../widgets/avatar.dart' show displayName;
 import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'emotes.dart';
+import 'media_gallery.dart';
 import 'message_speech.dart';
 import 'checklists.dart' show checklistActions;
 import 'lfg.dart' show lfgActions;
@@ -885,6 +886,14 @@ class _MessageListState extends State<MessageList> {
             if (e case TimelineEntry_Event(:final field0) when isGone(field0.expiresMs)) i,
         };
         _lookAgainWhenGone(entries);
+        // Pictures sent one after another show together, in the first's place.
+        final runs = widget.inThread || _actions.blurMedia
+            ? const <int, List<EventEntry>>{}
+            : mediaRuns(entries, hidden);
+        final together = {
+          for (final MapEntry(:key, :value) in runs.entries)
+            for (var k = 1; k < value.length; k++) key + k,
+        };
         final list = ListView.builder(
           key: _viewport,
           controller: _scroll,
@@ -919,7 +928,7 @@ class _MessageListState extends State<MessageList> {
                     );
             }
             final index = entries.length - 1 - i;
-            if (hidden.contains(index)) return const SizedBox.shrink();
+            if (hidden.contains(index) || together.contains(index)) return const SizedBox.shrink();
             final entry = entries[index];
             var before = index - 1;
             while (before >= 0 && hidden.contains(before)) {
@@ -927,7 +936,13 @@ class _MessageListState extends State<MessageList> {
             }
             final previous = before >= 0 ? entries[before] : null;
             return switch (entry) {
-              TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c, marks),
+              TimelineEntry_Event(:final field0) => _tile(
+                field0,
+                continuesGroup(previous, entry),
+                c,
+                marks,
+                mosaic: runs[index]?.map(GalleryItem.of).nonNulls.toList(),
+              ),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
               TimelineEntry_TimelineStart() =>
@@ -956,7 +971,15 @@ class _MessageListState extends State<MessageList> {
             },
             child: Stack(
               children: [
-                ChatTextScale(child: list),
+                ChatTextScale(
+                  child: ChannelMediaScope(
+                    items: channelMedia([
+                      for (final (i, e) in entries.indexed)
+                        if (!hidden.contains(i)) e,
+                    ]),
+                    child: list,
+                  ),
+                ),
                 Positioned(
                   left: 16,
                   right: 16,
@@ -975,7 +998,7 @@ class _MessageListState extends State<MessageList> {
     );
   }
 
-  Widget _tile(EventEntry event, bool grouped, MiscordColors c, DmMarks? marks) {
+  Widget _tile(EventEntry event, bool grouped, MiscordColors c, DmMarks? marks, {List<GalleryItem>? mosaic}) {
     final id = switch (event.id) {
       ItemId_Event(:final field0) => field0,
       ItemId_Transaction() => null,
@@ -986,6 +1009,7 @@ class _MessageListState extends State<MessageList> {
       grouped: grouped,
       actions: _actions,
       sentTick: marks != null && marks.sent.contains(id),
+      mosaic: mosaic,
     );
     // In a DM with one person, what they've seen last stands out.
     final seen = marks != null && id != null && marks.seen == id;

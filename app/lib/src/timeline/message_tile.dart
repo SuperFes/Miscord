@@ -39,6 +39,7 @@ import '../favourite_gifs.dart';
 import 'attachments.dart';
 import 'edit_history.dart';
 import 'emotes.dart';
+import 'media_gallery.dart';
 import 'swipe_to_reply.dart';
 import 'code_block.dart';
 import 'message_body.dart';
@@ -410,9 +411,14 @@ class MessageTile extends StatefulWidget {
     required this.actions,
     this.menu = true,
     this.sentTick = false,
+    this.mosaic,
   });
 
   final EventEntry event;
+
+  /// Pictures and videos sent with this one, shown together in its place
+  /// (see [mediaRuns]); this one's menu is the group's.
+  final List<GalleryItem>? mosaic;
 
   /// Our message in a DM with one person that's gone out but isn't seen
   /// yet. (There, receipts show only on what they've seen last.)
@@ -1110,7 +1116,13 @@ class _MessageTileState extends State<MessageTile> {
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
           child: switch (MessageShield.shown(e.shield)) {
-            null => _Content(event: e, name: name, actions: widget.actions, selectionMenu: _selectionMenu),
+            null => _Content(
+              event: e,
+              name: name,
+              actions: widget.actions,
+              selectionMenu: _selectionMenu,
+              mosaic: widget.mosaic,
+            ),
             // In one place on every message, at the right beside its first
             // line, so a column of them reads at a glance rather than
             // following each message's length.
@@ -1118,7 +1130,13 @@ class _MessageTileState extends State<MessageTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: _Content(event: e, name: name, actions: widget.actions, selectionMenu: _selectionMenu),
+                  child: _Content(
+                    event: e,
+                    name: name,
+                    actions: widget.actions,
+                    selectionMenu: _selectionMenu,
+                    mosaic: widget.mosaic,
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 8, top: 3),
@@ -1524,9 +1542,19 @@ class MessageVersion extends StatelessWidget {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.name, required this.actions, this.selectionMenu, this.version});
+  const _Content({
+    required this.event,
+    required this.name,
+    required this.actions,
+    this.selectionMenu,
+    this.version,
+    this.mosaic,
+  });
 
   final EventEntry event;
+
+  /// Drawn instead of the message's own picture: it and those sent with it.
+  final List<GalleryItem>? mosaic;
   final String name;
   final MessageActions actions;
 
@@ -1732,6 +1760,7 @@ class _Content extends StatelessWidget {
         :final thumbnailJson,
         :final alt,
       ):
+        if (mosaic case final items? when version == null && items.length > 1) return MediaMosaic(items: items);
         final picture = kind == MediaKind.image && sourceJson != null
             ? _ImageAttachment(
                 sourceJson: sourceJson,
@@ -2367,6 +2396,11 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
   }
 
   void _open() {
+    // Sent: in the viewer that goes on through the channel's media.
+    if (widget.sent && !widget.animated) {
+      openInGallery(context, GalleryItem(sourceJson: widget.sourceJson, filename: widget.filename));
+      return;
+    }
     final full = MediaScope.maybeOf(context)?.attachment(widget.sourceJson, null);
     if (full == null) return;
     showImageViewer(context, full, filename: widget.filename, sourceJson: widget.sent ? widget.sourceJson : null);

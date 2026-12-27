@@ -19575,6 +19575,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Choose {count}'**
   String chooseCount(int count);
+
+  /// Which picture or video of how many the media viewer shows, e.g. 3 of 30
+  ///
+  /// In en, this message translates to:
+  /// **'{at} of {count}'**
+  String galleryPosition(int at, int count);
+
+  /// Button to go back to the previous picture in the media viewer
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// Screen reader label for a video in a group of pictures and videos
+  ///
+  /// In en, this message translates to:
+  /// **'Video: {filename}'**
+  String videoNamed(String filename);
+
+  /// Title of the page showing every picture and video in a channel
+  ///
+  /// In en, this message translates to:
+  /// **'Media in {name}'**
+  String mediaInChannel(String name);
+
+  /// A channel's media page when nothing has been posted
+  ///
+  /// In en, this message translates to:
+  /// **'No pictures or videos here yet'**
+  String get noPicturesOrVideosHereYet;
+
+  /// End of a channel's media page, once its whole history is loaded
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s everything'**
+  String get thatsEverything;
+
+  /// Button on a channel's media page to keep loading older messages after a long stretch without pictures
+  ///
+  /// In en, this message translates to:
+  /// **'Look further back'**
+  String get lookFurtherBack;
+
+  /// Tooltip of the channel header button opening its media page
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures and videos'**
+  String get picturesAndVideos;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

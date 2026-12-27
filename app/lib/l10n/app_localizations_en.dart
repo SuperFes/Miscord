@@ -12278,4 +12278,34 @@ class LEn extends L {
   String chooseCount(int count) {
     return 'Choose $count';
   }
+
+  @override
+  String galleryPosition(int at, int count) {
+    return '$at of $count';
+  }
+
+  @override
+  String get previous => 'Previous';
+
+  @override
+  String videoNamed(String filename) {
+    return 'Video: $filename';
+  }
+
+  @override
+  String mediaInChannel(String name) {
+    return 'Media in $name';
+  }
+
+  @override
+  String get noPicturesOrVideosHereYet => 'No pictures or videos here yet';
+
+  @override
+  String get thatsEverything => 'That\'s everything';
+
+  @override
+  String get lookFurtherBack => 'Look further back';
+
+  @override
+  String get picturesAndVideos => 'Pictures and videos';
 }

@@ -20,8 +20,9 @@ With 0.48 folded into the roadmap's areas.
       frames go to the same feed the reader watches); to be seen on a
       real phone. Done: **approving a new device by scanning its code**
       (1.0, below)
-- [ ] **Media posted together, shown together** (section 7): the mosaic,
-      a viewer through them, and each channel's media
+- [~] **Media posted together, shown together** (section 7): the mosaic,
+      a viewer through them, and each channel's media are done; a
+      picture's own menu inside a mosaic is left
 - [ ] **Texts (SMS and RCS) from an Android phone** (section 7): the
       Google Messages bridge in the box, paired from Settings → Other chat
       apps, which becomes the one place for bridges; its chats in their own
@@ -2329,19 +2330,29 @@ spec proposals named where Matrix already has one, so other clients see
 the same thing. Within each group, the most wanted first.
 
 **Messages**
-- [ ] **Media posted together, shown together** [C] (asked 2026-12-26):
+- [~] **Media posted together, shown together** [C] (asked 2026-12-26):
       thirty pictures in a row are one post, not thirty
-  - [ ] A mosaic: a person's pictures and videos sent close together,
-        with nothing else between, are one tile, laid out by how many
-        (two side by side, one large beside two, a grid, "+N" on the last
-        past about six). Each keeps its own reactions, replies and menu.
-        Works for anything that arrives that way: other Matrix apps'
-        batches, and Discord's several-attachment messages over the bridge
-  - [ ] A viewer that goes through them: swipe, or arrow keys, from one to
-        the next, "3 of 30", a strip of little previews, saving or sharing
-        the one shown, and on past the group to the channel's other media
-  - [ ] Each channel's media: every picture and video in it as a grid,
-        newest first, from its menu, opening into the same viewer
+  - [x] A mosaic (0.50): a person's pictures and videos sent one after
+        another, with nothing else between, are one tile in the first's
+        place, laid out by how many (two side by side, one large beside
+        two, rows of two and three, "+N" on the eighth). Works for
+        anything that arrives that way: other Matrix apps' batches, and
+        Discord's several-attachment messages over the bridge. One with a
+        caption, reactions, a reply or a thread stands on its own, so
+        those stay on it; GIFs too, so they play. Not where media is
+        blurred, nor in threads
+  - [ ] A picture's own menu inside a mosaic: the mosaic's menu is its
+        first message's, so deleting or reacting to the third means
+        opening it alone. Long-press or right-click on a tile for that
+        one's menu
+  - [x] A viewer that goes through them (0.50): swipe, or arrow keys, from
+        one to the next, "3 of 30", a strip of little previews, opening or
+        saving the one shown, and on past the group through the channel's
+        other media loaded
+  - [x] Each channel's media (0.50): every picture and video in it as a
+        grid, newest first, from the header's pictures button, loading
+        older messages as it's scrolled (a long stretch of talk a little
+        at a time, "Look further back"), opening into the same viewer
   - [ ] Galleries from other apps (MSC4274, `dm.filament.gallery`, which
         matrix-sdk reads and sends behind `unstable-msc4274`) shown the
         same way. Miscord keeps sending one message each, which every app
