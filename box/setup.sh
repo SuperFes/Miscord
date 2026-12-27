@@ -65,11 +65,11 @@ done
 # Chat apps bridged in, each person signing in to their own from Miscord.
 BRIDGES=$(printf '%s' "$BRIDGES" | tr -d ' ' | tr 'A-Z' 'a-z')
 for bridge in $(printf '%s' "$BRIDGES" | tr ',' ' '); do
-    case "$bridge" in whatsapp | signal | telegram | slack) ;; *) echo "BRIDGES can have whatsapp, signal, telegram and slack, not $bridge" >&2; exit 1 ;; esac
+    case "$bridge" in whatsapp | signal | telegram | slack | gmessages) ;; *) echo "BRIDGES can have whatsapp, signal, telegram, slack and gmessages, not $bridge" >&2; exit 1 ;; esac
 done
 # Where each bridge listens, and what it's called.
-bridge_port() { case "$1" in whatsapp) echo 29318 ;; signal) echo 29328 ;; telegram) echo 29317 ;; slack) echo 29335 ;; esac; }
-bridge_name() { case "$1" in whatsapp) echo WhatsApp ;; signal) echo Signal ;; telegram) echo Telegram ;; slack) echo Slack ;; esac; }
+bridge_port() { case "$1" in whatsapp) echo 29318 ;; signal) echo 29328 ;; telegram) echo 29317 ;; slack) echo 29335 ;; gmessages) echo 29336 ;; esac; }
+bridge_name() { case "$1" in whatsapp) echo WhatsApp ;; signal) echo Signal ;; telegram) echo Telegram ;; slack) echo Slack ;; gmessages) echo "Google Messages" ;; esac; }
 has_bridge() { case ",$BRIDGES," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 ! has_bridge telegram || { [ -n "$TELEGRAM_API_ID" ] && [ -n "$TELEGRAM_API_HASH" ]; } ||
     { echo "BRIDGES with telegram needs TELEGRAM_API_ID and TELEGRAM_API_HASH in .env, from https://my.telegram.org/apps" >&2; exit 1; }
@@ -154,7 +154,8 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     WHATSAPP_AS_TOKEN WHATSAPP_HS_TOKEN WHATSAPP_PROVISIONING_SECRET WHATSAPP_PICKLE_KEY \
     SIGNAL_AS_TOKEN SIGNAL_HS_TOKEN SIGNAL_PROVISIONING_SECRET SIGNAL_PICKLE_KEY \
     TELEGRAM_AS_TOKEN TELEGRAM_HS_TOKEN TELEGRAM_PROVISIONING_SECRET TELEGRAM_PICKLE_KEY \
-    SLACK_AS_TOKEN SLACK_HS_TOKEN SLACK_PROVISIONING_SECRET SLACK_PICKLE_KEY GLITCHTIP_DB_PASSWORD GLITCHTIP_SECRET_KEY; do
+    SLACK_AS_TOKEN SLACK_HS_TOKEN SLACK_PROVISIONING_SECRET SLACK_PICKLE_KEY \
+    GMESSAGES_AS_TOKEN GMESSAGES_HS_TOKEN GMESSAGES_PROVISIONING_SECRET GMESSAGES_PICKLE_KEY GLITCHTIP_DB_PASSWORD GLITCHTIP_SECRET_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -1283,14 +1284,15 @@ else
 fi
 
 # Chat apps bridged in (mautrix's bridgev2 bridges): each person signs in to
-# their own WhatsApp, Signal, Telegram or Slack from Miscord (Settings →
+# their own WhatsApp, Signal, Telegram, Slack or texts (Google Messages,
+# paired with their Android phone) from Miscord (Settings →
 # Other chat apps), through the bridge's sign-in API, and their chats come
 # in as DMs and groups. A config of what Miscord needs; the bridge fills in
 # the rest from its own example as it starts. Double puppeting (our own
 # messages sent from the phone show as ours) through an application service
 # of its own that may act as anyone here.
 DOMAIN_RE=$(printf '%s' "$D" | sed 's/\./\\./g')
-for b in whatsapp signal telegram slack; do
+for b in whatsapp signal telegram slack gmessages; do
     if ! has_bridge "$b"; then
         rm -f "data/synapse/$b.yaml"
         continue
@@ -1318,6 +1320,11 @@ namespaces:
 EOF
     cp "data/synapse/$b.yaml" "data/$b/registration.yaml"
     NETWORK=
+    # Texts are a place of their own: the bridge's space for them, which
+    # Miscord shows as a server on the list. Other apps' chats are among
+    # the DMs and groups.
+    SPACES=false
+    [ "$b" != gmessages ] || SPACES=true
     if [ "$b" = telegram ]; then
         NETWORK="network:
     api_id: $TELEGRAM_API_ID
@@ -1344,8 +1351,9 @@ database:
     type: sqlite3-fk-wal
     uri: file:/data/mautrix-$b.db?_txlock=immediate
 bridge:
-    # Chats come in as Miscord shows them: no space of their own per account.
-    personal_filtering_spaces: false
+    # Chats come in as Miscord shows them: no space of their own per
+    # account, but for texts.
+    personal_filtering_spaces: $SPACES
     # Signed in from Miscord; the bridge's own commands are for this
     # server's people alone.
     permissions:

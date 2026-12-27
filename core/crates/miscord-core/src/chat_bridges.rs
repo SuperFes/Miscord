@@ -1,6 +1,7 @@
-//! Other chat apps, bridged in: WhatsApp, Signal, Telegram and Slack through
-//! the homeserver's mautrix bridges (Miscord's server in a box has them with
-//! `BRIDGES=` in its .env), found in the client well-known as
+//! Other chat apps, bridged in: WhatsApp, Signal, Telegram, Slack and Google
+//! Messages (texts from an Android phone) through the homeserver's mautrix
+//! bridges (Miscord's server in a box has them with `BRIDGES=` in its .env),
+//! found in the client well-known as
 //! `com.miscord.bridges`, each name with the URL of its sign-in API (bridgev2's
 //! provisioning API, `/_matrix/provision` behind the box's Caddy).
 //!

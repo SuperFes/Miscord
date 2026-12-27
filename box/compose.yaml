@@ -309,6 +309,22 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Texts (SMS and RCS) from an Android phone, through Google Messages
+  # paired with it: each person pairs their own from Miscord (BRIDGES in
+  # .env).
+  gmessages:
+    image: dock.mau.dev/mautrix/gmessages:${BRIDGES_VERSION}
+    profiles: [gmessages]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/gmessages:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   # Calendar feeds: a server's events for calendar apps (calendar/).
   calendar:
     image: miscord-calendar:local

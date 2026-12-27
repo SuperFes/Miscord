@@ -209,16 +209,21 @@ link. Turned off, every channel's permissions go back as they were. The bot
 needs Manage Permissions for that, which its invite link asks for now; a bot
 added before has to be added again with the link.
 
-## Other chat apps (WhatsApp, Signal, Telegram, Slack)
+## Other chat apps (WhatsApp, Signal, Telegram, Slack, texts)
 
 `BRIDGES=whatsapp,signal` in `.env` (any of `whatsapp`, `signal`,
-`telegram` and `slack`), then `./setup.sh` again. Each is a mautrix bridge
+`telegram`, `slack` and `gmessages`), then `./setup.sh` again. Each is a mautrix bridge
 (`BRIDGES_VERSION`), and each person signs in to their own account from
 Miscord: Settings → Other chat apps, with a QR code scanned on their phone,
 a phone number and its code, or a token, as the app asks. Their chats come in
 as DMs and groups, and what they send from their phone shows as theirs
 (double puppeting). Signing out there stops them coming.
 
+- `gmessages` brings texts (SMS and RCS) from an Android phone: the person
+  pairs it as Google Messages for web pairs, scanning the code Miscord shows
+  with Google Messages on the phone (⋮ → Device pairing), or with their
+  Google account. The phone stays the one sending: it has to be on and
+  online.
 - Telegram needs an API ID and hash of the box's own, from
   <https://my.telegram.org/apps>: `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`.
 - Bridged messages pass through the bridge, which can read them: someone

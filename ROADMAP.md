@@ -23,10 +23,12 @@ With 0.48 folded into the roadmap's areas.
 - [x] **Media posted together, shown together** (section 7): the mosaic,
       each picture's own menu in it, a viewer through them, and each
       channel's media
-- [ ] **Texts (SMS and RCS) from an Android phone** (section 7): the
-      Google Messages bridge in the box, paired from Settings → Other chat
-      apps, which becomes the one place for bridges; its chats in their own
-      place on the server list, pinnable as DMs are
+- [~] **Texts (SMS and RCS) from an Android phone** (section 7): the
+      Google Messages bridge in the box (`BRIDGES=gmessages`), paired from
+      Settings → Other chat apps by its QR code, its texts in a space of
+      their own, so a server on the list, and each pinnable as DMs are.
+      To be seen with a real phone; then the rail's own Messages list and
+      a switch per bridge
 - [ ] **Bridged rooms seen working**: Slack's encrypted rooms readable
       with only verified sessions trusted (3009d88), and the same for the
       other bridges
@@ -2560,8 +2562,13 @@ the same thing. Within each group, the most wanted first.
       access token (`com.miscord.bridges` in the well-known); QR codes,
       codes to type and fields to fill in. Slack's web-page sign-in (the
       cookies step) is still to come (0.36)
-- [ ] **Texts (SMS and RCS) from an Android phone**, asked for by the
-      brothers (2026-12-26): mautrix-gmessages in the box
+- [~] **Texts (SMS and RCS) from an Android phone**, asked for by the
+      brothers (2026-12-26). Done (0.50, not yet tried with a phone): the
+      bridge in the box, paired from Settings → Other chat apps by its QR
+      code, with its own space (`personal_filtering_spaces`), which Miscord
+      shows as a server. Left: the rail's own Messages list below, the
+      switch per bridge, and the Google account sign-in (a web page's
+      cookies, as Slack's). Planned: mautrix-gmessages in the box
       (`BRIDGES=gmessages`, bridgev2 like the others), each person pairing
       their own phone's Google Messages from Settings → Other chat apps
       (its QR code, or Google account sign-in with the emoji match). Texts

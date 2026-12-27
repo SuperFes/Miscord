@@ -13,9 +13,10 @@ import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../timeline/open_link.dart';
 
-/// Settings → Other chat apps: WhatsApp, Signal, Telegram and Slack, as the
-/// homeserver bridges them in (`com.miscord.bridges`), each signed in to
-/// with our own account, its chats coming in as DMs and groups.
+/// Settings → Other chat apps: WhatsApp, Signal, Telegram, Slack and texts
+/// from an Android phone (Google Messages), as the homeserver bridges them
+/// in (`com.miscord.bridges`), each signed in to with our own account, its
+/// chats coming in as DMs and groups.
 class ChatAppsSettings extends StatefulWidget {
   const ChatAppsSettings({super.key, required this.client});
 
@@ -178,6 +179,7 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
     'signal' => Icons.forum_rounded,
     'telegram' => Icons.send_rounded,
     'slack' => Icons.tag_rounded,
+    'gmessages' => Icons.sms_rounded,
     _ => Icons.chat_bubble_outline_rounded,
   };
 
