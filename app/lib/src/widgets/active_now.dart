@@ -6,7 +6,7 @@ library;
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../presence.dart';
@@ -66,7 +66,9 @@ class ActiveNow extends StatefulWidget {
   /// nobody's up to anything. Otherwise a panel of its own.
   final bool inline;
 
-  /// How often profiles are asked again while it shows.
+  /// How often profiles are asked again while it shows: only those of
+  /// friends who are online, where the server keeps presence. One coming
+  /// online is asked about at once.
   final Duration every;
 
   @override
@@ -78,30 +80,84 @@ class _ActiveNowState extends State<ActiveNow> {
   final _cards = <String, UserCard>{};
   Timer? _timer;
   bool _asking = false;
+  PresenceStore? _presence;
+
+  /// Friends online when presence was last heard, to notice one coming on.
+  var _awakeBefore = <String>{};
 
   @override
   void initState() {
     super.initState();
-    unawaited(_ask());
+    unawaited(_ask(everyone: true));
     _timer = Timer.periodic(widget.every, (_) => _ask());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final presence = PresenceScope.read(context);
+    if (presence == _presence) return;
+    _presence?.removeListener(_presenceChanged);
+    _presence?.unfollow(this);
+    _presence = presence?..addListener(_presenceChanged);
+    _follow();
+    _awakeBefore = _awake();
   }
 
   @override
   void didUpdateWidget(ActiveNow old) {
     super.didUpdateWidget(old);
-    if (widget.friends.any((f) => !_cards.containsKey(f.userId))) unawaited(_ask());
+    _follow();
+    final unseen = [
+      for (final f in widget.friends)
+        if (!_cards.containsKey(f.userId)) f.userId,
+    ];
+    if (unseen.isNotEmpty) unawaited(_ask(only: unseen));
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _presence?.removeListener(_presenceChanged);
+    _presence?.unfollow(this);
     super.dispose();
   }
 
-  Future<void> _ask() async {
-    if (_asking) return;
+  void _follow() => _presence?.follow(this, [for (final f in widget.friends) f.userId]);
+
+  /// Friends who may be up to something: those not offline, or all of them
+  /// where the server doesn't keep presence.
+  Set<String> _awake() {
+    final presence = _presence;
+    final everyone = {for (final f in widget.friends) f.userId};
+    if (presence == null || !presence.works) return everyone;
+    return {
+      for (final id in everyone)
+        if ((presence.of(id)?.activity ?? Activity.offline) != Activity.offline) id,
+    };
+  }
+
+  /// A friend just come online is asked about at once, not at the next
+  /// minute.
+  void _presenceChanged() {
+    final awake = _awake();
+    final woke = awake.difference(_awakeBefore);
+    final changed = !setEquals(awake, _awakeBefore);
+    _awakeBefore = awake;
+    if (woke.isNotEmpty) unawaited(_ask(only: woke));
+    if (changed && mounted) setState(() {});
+  }
+
+  /// Asks for the profiles of [only], or of the friends who are [_awake]
+  /// (all of them when [everyone]).
+  Future<void> _ask({Iterable<String>? only, bool everyone = false}) async {
+    if (_asking) {
+      // Asked for while a round is going: those come after it.
+      if (only != null) _later.addAll(only);
+      return;
+    }
     _asking = true;
-    final queue = Queue.of(widget.friends.map((f) => f.userId));
+    final queue = Queue.of(only ?? (everyone ? [for (final f in widget.friends) f.userId] : _awake()));
     Future<void> worker() async {
       while (queue.isNotEmpty && mounted) {
         final userId = queue.removeFirst();
@@ -117,13 +173,30 @@ class _ActiveNowState extends State<ActiveNow> {
 
     await Future.wait([for (var i = 0; i < _atOnce; i++) worker()]);
     _asking = false;
+    if (_later.isNotEmpty && mounted) {
+      final later = [..._later];
+      _later.clear();
+      unawaited(_ask(only: later));
+    }
   }
+
+  /// Friends to ask about once the round going is done.
+  final _later = <String>{};
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final calls = VoiceScope.maybeOf(context)?.calls ?? const <String, List<String>>{};
-    final active = activeFriends(widget.friends, _cards, calls);
+    // One gone offline isn't playing, whatever their profile said last.
+    final awake = _awake();
+    final active = activeFriends(
+      [
+        for (final f in widget.friends)
+          if (awake.contains(f.userId) || calls.values.any((c) => c.contains(f.userId))) f,
+      ],
+      _cards,
+      calls,
+    );
     final cards = [
       for (final a in active)
         _Card(

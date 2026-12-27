@@ -34,10 +34,13 @@ With 0.48 folded into the roadmap's areas.
       other bridges
 - [ ] **Sailfish's nearer leftovers** (section 6): calls tried on the
       phone, and OpenRepos and Chum
-- [ ] **Lighter still**: the DM and channel lists built as they scroll;
-      Active Now following sync. Done: the server list no longer built
-      every second for a server left behind (its hierarchy, still cached,
-      stayed due and was never asked about; seen in a Sailfish log)
+- [x] **Lighter still**: the server list no longer built every second for
+      a server left behind (its hierarchy, still cached, stayed due and was
+      never asked about; seen in a Sailfish log); Active Now asking only
+      about friends who are online, and one coming online at once, instead
+      of everyone every minute. The DM and channel lists already build
+      only the rows in sight (a list's children are laid out lazily), so
+      they're left as they are
 - [ ] From 0.48: invite links tried on miscord.me (made, opened in a
       browser, used by someone signing up and by someone from another
       server); someone signing up through a `/miscord` link from a server
@@ -2263,8 +2266,11 @@ Element Call's in the same rooms, encryption included.
         rooms sync brought something for; pictures decoded at the size
         they're shown; the member list built as it scrolls; presence,
         hierarchies and call leftovers asked about far less often
-  - [ ] The DM and channel lists built as they scroll; Active Now
-        following sync rather than asking every minute
+  - [x] Active Now asking only about friends who are online, where the
+        server keeps presence, and one coming online at once (0.50). What
+        someone plays is in their profile, which sync doesn't say has
+        changed, so online friends are still asked each minute. The DM
+        and channel lists already lay out only the rows in sight
 - [x] **Crash and error reporting, if you choose** (0.33)
   - [x] Crashes and errors kept on the device (the Rust panic, the Dart
         error, the last lines of the log), with nothing sent (0.33)

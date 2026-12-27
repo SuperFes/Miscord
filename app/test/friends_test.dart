@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/presence.dart';
+import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/active_now.dart';
@@ -221,6 +225,55 @@ void main() {
       await tester.pump(const Duration(minutes: 1));
       expect(asked, hasLength(6));
     });
+
+    testWidgets('where the server keeps presence, only friends online are asked, and one coming on at once', (
+      tester,
+    ) async {
+      final client = _PresenceClient();
+      final presence = PresenceStore(client);
+      addTearDown(presence.dispose);
+      final asked = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: PresenceScope(
+            store: presence,
+            child: Scaffold(
+              body: ActiveNow(
+                friends: friends,
+                card: (u) async {
+                  asked.add(u);
+                  return cards[u] ?? UserCard(links: const [], playing: const [], userId: u, themeColors: const []);
+                },
+                roomName: (_) => null,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(asked, unorderedEquals(['@mira:x', '@ash:x', '@lee:x']), reason: 'everyone at first');
+      client.heard([
+        const UserPresence(userId: '@mira:x', activity: Activity.online, currentlyActive: true),
+        const UserPresence(userId: '@ash:x', activity: Activity.offline, currentlyActive: false),
+        const UserPresence(userId: '@lee:x', activity: Activity.offline, currentlyActive: false),
+      ]);
+      await tester.pump();
+      asked.clear();
+      await tester.pump(const Duration(minutes: 1));
+      expect(asked, ['@mira:x']);
+
+      asked.clear();
+      client.heard([const UserPresence(userId: '@lee:x', activity: Activity.idle, currentlyActive: false)]);
+      await tester.pump();
+      expect(asked, ['@lee:x']);
+
+      // Gone offline: not up to anything, whatever their profile said.
+      client.heard([const UserPresence(userId: '@mira:x', activity: Activity.offline, currentlyActive: false)]);
+      await tester.pump();
+      expect(find.text('Listening to Oxygène by Jarre'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 
   testWidgets('join a game, listen along, or find the track', (tester) async {
@@ -272,4 +325,28 @@ void main() {
       Uri.https('music.youtube.com', '/search', {'q': 'Oxygène Jarre'}),
     ]);
   });
+}
+
+class _PresenceClient implements MiscordClient {
+  final _presence = StreamController<List<UserPresence>>.broadcast();
+
+  void heard(List<UserPresence> batch) => _presence.add(batch);
+
+  @override
+  String? userId() => '@me:x';
+
+  @override
+  Stream<List<UserPresence>> watchPresence() => _presence.stream;
+
+  @override
+  Future<PresenceStatus> presenceStatus() async => PresenceStatus.online;
+
+  @override
+  Future<BigInt?> notificationsPausedUntil() async => null;
+
+  @override
+  Future<void> trackPresence({required List<String> userIds}) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
