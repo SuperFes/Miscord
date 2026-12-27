@@ -42,6 +42,7 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QScreen>
+#include <QSocketNotifier>
 #include <QThread>
 #include <QTimer>
 #include <QTouchEvent>
@@ -61,6 +62,7 @@
 #include <chrono>
 #include <thread>
 
+#include <cerrno>
 #include <clocale>
 #include <cmath>
 #include <cstdlib>
@@ -217,6 +219,16 @@ void logLine(QtMsgType, const QMessageLogContext&, const QString& msg) {
 
 void writeRaw(const char* text) {
   if (write(STDERR_FILENO, text, strlen(text)) < 0) return;
+}
+
+// The package was updated: its %post sends SIGHUP, which wakes the main
+// thread through this pipe (a handler can only write) to start again as the
+// new version.
+int hangUpPipe[2] = {-1, -1};
+
+void onHangUp(int) {
+  const char c = 1;
+  if (write(hangUpPipe[1], &c, 1) < 0) return;
 }
 
 // A crash writes where it happened before the process goes (async-signal-safe
@@ -1081,8 +1093,17 @@ class FlutterWindow : public QWindow {
     });
   }
 
+  // Started again by an update while out of sight: out of sight again once
+  // the app has said whether it checks in the background (or quit, if not).
+  void setStartHidden() { startHidden_ = true; }
+  bool outOfSight() const { return hidden_; }
+
   void setBackground(int every) {
     backgroundEvery_ = every;
+    if (startHidden_) {
+      startHidden_ = false;
+      QTimer::singleShot(0, this, [this] { closed("update"); });
+    }
     if (every <= 0) {
       if (activity_) activity_->stop();
       qInfo("background: off");
@@ -1197,6 +1218,7 @@ class FlutterWindow : public QWindow {
   QList<QJsonObject> shared_;
   int backgroundEvery_ = 0;
   bool hidden_ = false;
+  bool startHidden_ = false;
   BackgroundActivity* activity_ = nullptr;
   EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
   EGLContext resourceContext_ = EGL_NO_CONTEXT;
@@ -1313,6 +1335,7 @@ int main(int argc, char** argv) {
   qputenv("FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR", QDir(bundleDir()).filePath("lib/").toLocal8Bit());
   FlutterWindow window;
   window.setTitle(QCoreApplication::applicationName());
+  if (app.arguments().contains(QStringLiteral("--hidden"))) window.setStartHidden();
   window.showFullScreen();
   CoverWindow cover(&window, [](const QString& line) { qInfo("%s", qPrintable(line)); });
   cover.setOnClose([&window] { window.closed("cover"); });
@@ -1323,6 +1346,29 @@ int main(int argc, char** argv) {
   if (!session.registerVirtualObject("/", &bus, QDBusConnection::SubPath) || !session.registerService(busName()))
     qWarning("couldn't take %s on D-Bus: %s", qPrintable(busName()), qPrintable(session.lastError().message()));
   cover.start();
+  // Updated (the package's %post): start again as the new version, which the
+  // same path now holds, out of sight if we were. Everything open closes on
+  // exec, the D-Bus name and the windows with it.
+  const QByteArray self = QCoreApplication::applicationFilePath().toLocal8Bit();
+  if (pipe2(hangUpPipe, O_CLOEXEC) == 0) {
+    struct sigaction sa{};
+    sa.sa_handler = onHangUp;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGHUP, &sa, nullptr);
+    auto* updated = new QSocketNotifier(hangUpPipe[0], QSocketNotifier::Read, &app);
+    QObject::connect(updated, &QSocketNotifier::activated, [&window, self] {
+      char c;
+      if (read(hangUpPipe[0], &c, 1) < 0) return;
+      const bool hidden = window.outOfSight();
+      qInfo("updated: starting again as the new version%s", hidden ? ", out of sight" : "");
+      static char hiddenFlag[] = "--hidden";
+      std::vector<char*> args{const_cast<char*>(self.constData())};
+      if (hidden) args.push_back(hiddenFlag);
+      args.push_back(nullptr);
+      execv(self.constData(), args.data());
+      qWarning("couldn't start the new version: %s", strerror(errno));
+    });
+  }
   const int rc = app.exec();
   // Leaving without shutting the engine down: its raster work runs on this
   // thread's event loop, which has stopped, so FlutterEngineShutdown would

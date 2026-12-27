@@ -36,7 +36,8 @@ With 0.48 folded into the roadmap's areas.
       with nothing new (seen in a Sailfish log, 101 rooms)
 - [ ] From 0.48: invite links tried on miscord.me (made, opened in a
       browser, used by someone signing up and by someone from another
-      server); someone moving their Discord server over with their link;
+      server); someone signing up through a `/miscord` link from a server
+      brought over (the move itself and the link seen working 2026-12-27);
       winget accepting the installer
 - [ ] Whatever "To try on real devices" below turns up
 
@@ -108,7 +109,8 @@ the next release.
 - [ ] GIPHY's beta key, and Gifbox's media host and formats
 - [ ] Signing in by QR code, both ways, against an OAuth server with the
       rendezvous API
-- [ ] Bringing over a real Discord test server
+- [x] Bringing over a real Discord test server (2026-12-27: everything
+      came over, and `/miscord` gave a link that loaded)
 
 **The box**
 
@@ -214,8 +216,10 @@ to install. Everything not listed here comes after.
         and the software stores update it
 - [x] A Windows installer, so Windows can update itself the way the
       AppImage does (0.33)
-- [ ] miscord.me live, with bringing a Discord server over working (the
-      box's go-live blocker, in "After that")
+- [~] miscord.me live, with bringing a Discord server over working (the
+      box's go-live blocker, in "After that"): a test server brought over
+      and its `/miscord` link seen loading (2026-12-27); someone signing up
+      through one is left
 
 iOS isn't held to 1.0: the unsigned .ipa keeps building with every
 release, for anyone who signs it themselves (AltStore, SideStore). An

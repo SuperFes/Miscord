@@ -46,6 +46,11 @@ install -D -m 644 rpm/%{name}.service %{buildroot}%{_datadir}/dbus-1/services/ap
 install -D -m 644 rpm/%{name}.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
 install -D -m 644 stage/icon.png %{buildroot}%{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 
+%post
+# A Miscord already running starts again as this version (runner/main.cpp);
+# one from before 0.50 just ends.
+pkill -HUP -x %{name} || :
+
 %files
 %{_bindir}/%{name}
 %{_datadir}/%{name}
