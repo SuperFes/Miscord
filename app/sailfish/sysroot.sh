@@ -1,7 +1,8 @@
 #!/bin/bash
 # Copies the Sailfish sysroot build-core.sh compiles against out of Jolla's
 # SDK image: the aarch64 target's headers, libraries, pkg-config files and
-# GCC's runtime, with PulseAudio's headers added (WebRTC's audio).
+# GCC's runtime, with PulseAudio's headers added (WebRTC's audio), and
+# ffmpeg's, FriBidi's and HarfBuzz's (libmpv, for video).
 #
 #   sysroot.sh <out dir>
 set -euo pipefail
@@ -14,7 +15,7 @@ mkdir -p "$out"
 # unless gcc is installed there; the SDK's cross compiler has the same ones
 # for aarch64.
 docker run --rm "$image" bash -lc "
-  sb2 -t $target -m sdk-install -R zypper --non-interactive in pulseaudio-devel >&2
+  sb2 -t $target -m sdk-install -R zypper --non-interactive in pulseaudio-devel ffmpeg-devel fribidi-devel harfbuzz-devel >&2
   cd /srv/mer/targets/$target
   { tar -cf - usr/include usr/lib64 lib64 usr/share/pkgconfig 2>/dev/null || true; } > /tmp/sysroot.tar
   tar -rf /tmp/sysroot.tar -C /opt/cross/lib gcc/aarch64-meego-linux-gnu --transform 's,^gcc,usr/lib/gcc,'

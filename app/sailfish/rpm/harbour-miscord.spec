@@ -17,10 +17,12 @@ BuildRequires: pkgconfig(Qt5Qml)
 BuildRequires: pkgconfig(mlite5)
 BuildRequires: pkgconfig(keepalive)
 BuildRequires: pkgconfig(egl)
-# The engine bundles its own C++ library and needs nothing more; nothing in
-# lib/ is offered to other packages.
+BuildRequires: pkgconfig(glesv2)
+# The engine bundles its own C++ library and needs nothing more; libmpv
+# needs the phone's ffmpeg, which RPM finds by itself. Nothing in lib/ is
+# offered to other packages.
 %define __provides_exclude_from ^%{_datadir}/%{name}/lib/.*$
-%define __requires_exclude ^(libflutter_engine|libmiscord_bridge).*$
+%define __requires_exclude ^(libflutter_engine|libmiscord_bridge|libmpv).*$
 
 %description
 Miscord is a Matrix client shaped like the chat apps people already know:
@@ -38,7 +40,7 @@ DESTDIR=%{buildroot} cmake --install build
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/%{name} %{buildroot}%{_bindir}/%{name}
 mkdir -p %{buildroot}%{_datadir}/%{name}/lib
-install -m 755 stage/lib/*.so %{buildroot}%{_datadir}/%{name}/lib/
+install -m 755 stage/lib/*.so* %{buildroot}%{_datadir}/%{name}/lib/
 cp -r stage/bundle/. %{buildroot}%{_datadir}/%{name}/
 install -D -m 644 rpm/%{name}.service %{buildroot}%{_datadir}/dbus-1/services/app.miscord.harbour_miscord.service
 install -D -m 644 rpm/%{name}.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop

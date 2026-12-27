@@ -889,6 +889,12 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: app/sailfish/build-core.sh "$RUNNER_TEMP/sysroot" "$RUNNER_TEMP/core"
 
+      # The video player, against the phone's own ffmpeg.
+      - name: libmpv
+        run: |
+          sudo apt-get install -y --no-install-recommends meson ninja-build
+          app/sailfish/build-mpv.sh "$RUNNER_TEMP/sysroot" "$RUNNER_TEMP/mpv"
+
       - name: Package
         env:
           KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
@@ -903,7 +909,7 @@ jobs:
           # RPM's version is digits and dots: a dev build's is 0.0.0.
           [[ $BUILD_NAME =~ ^[0-9.]+$ ]] && rpm_version=$BUILD_NAME || rpm_version=0.0.0
           VERSION=$rpm_version APP_VERSION=$BUILD_NAME BUILD_NUMBER=$GITHUB_RUN_NUMBER \
-            EXTRA_LIBS="$RUNNER_TEMP/core/libmiscord_bridge.so" \
+            EXTRA_LIBS="$RUNNER_TEMP/core/libmiscord_bridge.so $RUNNER_TEMP/mpv/libmpv.so.2" \
             app/sailfish/build.sh harbour-miscord app sailfish-engine "$RUNNER_TEMP/rpm" release
           mkdir -p dist
           cp "$RUNNER_TEMP"/rpm/harbour-miscord-*.aarch64.rpm "dist/Miscord-$VERSION-sailfish-aarch64.rpm"

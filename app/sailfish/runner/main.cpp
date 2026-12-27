@@ -61,6 +61,7 @@
 #include <chrono>
 #include <thread>
 
+#include <clocale>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -69,6 +70,7 @@
 #include <vector>
 
 #include "cover.h"
+#include "video.h"
 #include "flutter_embedder.h"
 
 namespace {
@@ -593,18 +595,22 @@ class FlutterWindow : public QWindow {
     // Images are uploaded on the engine's IO thread, with a context of its
     // own that shares the window's.
     makeResourceContext();
+    // Video: mpv draws into textures the engine asks for frame by frame.
+    video_ = new VideoOutputs(
+        QDir(bundleDir()).filePath("lib/libmpv.so.2").toLocal8Bit(),
+        [this](const QByteArray& message) { send("com.alexmercerind/media_kit_video", message); },
+        [this](const char* name) { return glProc(name); });
+    video_->setShare(eglGetCurrentDisplay(), eglGetCurrentContext());
+    renderer.open_gl.gl_external_texture_frame_callback = [](void* w, int64_t id, size_t, size_t,
+                                                             FlutterOpenGLTexture* texture) {
+      return self(w)->video_->frame(id, texture);
+    };
     renderer.open_gl.make_resource_current = [](void* w) {
       FlutterWindow* me = self(w);
       if (me->resourceContext_ == EGL_NO_CONTEXT) return false;
       return eglMakeCurrent(me->eglDisplay_, me->resourceSurface_, me->resourceSurface_, me->resourceContext_) == EGL_TRUE;
     };
-    renderer.open_gl.gl_proc_resolver = [](void* w, const char* name) -> void* {
-      FlutterWindow* me = self(w);
-      if (me->glesLib_) {
-        if (void* p = dlsym(me->glesLib_, name)) return p;
-      }
-      return reinterpret_cast<void*>(me->context_->getProcAddress(name));
-    };
+    renderer.open_gl.gl_proc_resolver = [](void* w, const char* name) { return self(w)->glProc(name); };
 
     taskRunner_.struct_size = sizeof(FlutterTaskRunnerDescription);
     taskRunner_.user_data = this;
@@ -644,12 +650,22 @@ class FlutterWindow : public QWindow {
     if (r != kSuccess || !engine_) qFatal("The Flutter engine didn't start (%d) from %s", r, dir.toLocal8Bit().constData());
 
     qInfo("engine running");
+    video_->setEngine(engine_);
     sendLocales();
     sendSettings();
     sendLifecycle("AppLifecycleState.resumed");
   }
 
   static FlutterWindow* self(void* w) { return static_cast<FlutterWindow*>(w); }
+
+  // GL's functions: Android's GLES library has them all, where EGL may not
+  // give out the core ones.
+  void* glProc(const char* name) {
+    if (glesLib_) {
+      if (void* p = dlsym(glesLib_, name)) return p;
+    }
+    return reinterpret_cast<void*>(context_->getProcAddress(name));
+  }
 
   // A second EGL context sharing the window's (current now), for the
   // engine's IO thread: without one, Flutter uploads every image on the
@@ -818,6 +834,8 @@ class FlutterWindow : public QWindow {
       reply = onSailfish(QJsonDocument::fromJson(body).object());
     } else if (channel == "miscord/window") {
       reply = onWindow(standardMethodName(body));
+    } else if (channel == "com.alexmercerind/media_kit_video") {
+      reply = video_->onMessage(body);
     } else if (channel == "miscord/cover") {
       const QJsonObject call = QJsonDocument::fromJson(body).object();
       if (cover_ && call["method"].toString() == "Cover.set") {
@@ -1188,6 +1206,7 @@ class FlutterWindow : public QWindow {
   FlutterEngine engine_ = nullptr;
   FlutterEngineAOTData aot_ = nullptr;
   QOpenGLContext* context_ = nullptr;
+  VideoOutputs* video_ = nullptr;
   void* glesLib_ = nullptr;
   FlutterTaskRunnerDescription taskRunner_{};
   FlutterCustomTaskRunners runners_{};
@@ -1263,6 +1282,9 @@ bool TextInputClient::event(QEvent* e) {
 
 int main(int argc, char** argv) {
   QGuiApplication app(argc, argv);
+  // mpv reads numbers as C does, and won't start under a locale that doesn't;
+  // Qt has set the phone's. Qt's own number formatting doesn't use it.
+  setlocale(LC_NUMERIC, "C");
   if (const char* name = std::getenv("MISCORD_APP_NAME")) QCoreApplication::setApplicationName(QString::fromLocal8Bit(name));
   // Miscord already running, maybe out of sight after being closed: bring
   // that one forward, and leave (before the log, which is that one's).
@@ -1286,6 +1308,8 @@ int main(int argc, char** argv) {
   // has no padding to say it with, so the app adds it (lib/src/sailfish.dart).
   const QRect cutout = topCutout();
   if (!cutout.isNull() && cutout.top() < 200) qputenv("MISCORD_CUTOUT_BOTTOM", QByteArray::number(cutout.bottom() + 1));
+  // media_kit's libmpv, from the package (build-mpv.sh).
+  qputenv("LIBMPV_LIBRARY_PATH", QDir(bundleDir()).filePath("lib/libmpv.so.2").toLocal8Bit());
   qputenv("FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR", QDir(bundleDir()).filePath("lib/").toLocal8Bit());
   FlutterWindow window;
   window.setTitle(QCoreApplication::applicationName());

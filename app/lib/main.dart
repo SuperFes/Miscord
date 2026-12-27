@@ -90,11 +90,9 @@ Future<void> main(List<String> args) async {
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
-  // Sailfish has no libmpv; video waits for a player of its own there.
-  if (!isSailfish) {
-    MediaKit.ensureInitialized();
-    mediaPlayersReady = true;
-  }
+  // On Sailfish, libmpv comes with the package and the runner draws its frames.
+  MediaKit.ensureInitialized();
+  mediaPlayersReady = true;
   registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
