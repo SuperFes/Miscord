@@ -11,84 +11,34 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.48, miscord.me ready for people (agreed 2026-12-22)
+## Next release: 0.50 (agreed 2026-12-27)
 
-Finishing what 0.47 left, and polishing what's there in part:
+With 0.48 folded into the roadmap's areas.
 
-- [x] **Scanning a QR code to verify**, with the camera, wherever
-      there's one: offered when the other side shows a code (Element on a
-      computer, another Miscord), beside comparing emoji; the core reads
-      the camera's frames (rqrr, the picture's brightness only, without the
-      background put behind us), starting on a phone's back camera with
-      the other a tap away. Tested against the test homeserver and in
-      widget tests; not yet on a real phone (in "To try on real devices")
-- [x] **GlitchTip in the box** (`GLITCHTIP=true`), to collect the crash
-      reports people choose to send (0.33 sends them to any
-      Sentry-protocol collector), rather than app.glitchtip.com: at
-      `problems.<domain>`, one container (GlitchTip 7, its worker inside,
-      Postgres for its queue), its database made in the box's Postgres,
-      no open sign-up, `./manage.sh glitchtip-admin` for its admin. Tested
-      in Docker: a report from the app's own sender arrived as an issue.
-      Left for miscord.me: turning it on, DNS for problems.miscord.me, a
-      project, and its DSN as the release builds' `PROBLEMS_DSN`
-- [x] **The website finished**: the box's front page (`box/signup`) has
-      what Miscord is, screenshots, signing up with an invite and the
-      download for the visitor's device. Now each device's button is its
-      own file from the latest release (the x86_64 AppImage, the Windows
-      installer, the universal APK, the .ipa), with the others beside it;
-      What's new (`/changelog`) shows every release's notes, made safe;
-      and an invite link opened in a browser lands on the site's page for
-      it: the server, who invited, the download, making an account with
-      the link's own code, and the link to paste into Miscord
-- [x] **The homeserver's limits shown as such**: upload size, message
-      length and stream quality, said as the server's, never a paywall.
-      Uploads: the server's `m.upload.size`, in Settings → Uploads and on
-      a file in the tray that's over it. Messages: measured as they'd go
-      (formatted, and as ciphertext where encrypted) against the spec's
-      64 KB event, saying how far over before sending. Streams: the box's
-      `STREAM_MAX` (`com.miscord.limits` in the client well-known), with
-      sharper presets shown greyed beside "This server streams up to…"
-- [x] **Notifications paced** (1433de0): nothing pings within three
-      seconds of the last ping from any conversation, and a
-      conversation's quiet updates go out at most every two seconds,
-      rather than once a message (Plasma turned the rush away)
-- [~] **A real Discord test server brought over** to miscord.me (from
-      0.47): channels, categories, roles, emoji, stickers, old messages,
-      custom emoji both ways and scheduled events seen working. Left:
-      someone moving over with their link
-- [ ] **Invite links tried on miscord.me**: one made, opened in a
+- [ ] **Scanning codes on every device** (a brother tried it over the
+      holiday): Android's camera feeding the code scanner, which reads
+      frames from the core's camera only on desktops, so verifying by QR
+      code works on phones; and **approving a new device by scanning its
+      code** (1.0, below), for a device that signs in by showing one
+- [ ] **Media posted together, shown together** (section 7): the mosaic,
+      a viewer through them, and each channel's media
+- [ ] **Texts (SMS and RCS) from an Android phone** (section 7): the
+      Google Messages bridge in the box, paired from Settings → Other chat
+      apps, which becomes the one place for bridges; its chats in their own
+      place on the server list, pinnable as DMs are
+- [ ] **Bridged rooms seen working**: Slack's encrypted rooms readable
+      with only verified sessions trusted (3009d88), and the same for the
+      other bridges
+- [ ] **Sailfish's nearer leftovers** (section 6): calls tried on the
+      phone, and OpenRepos and Chum
+- [ ] **Lighter still**: the DM and channel lists built as they scroll;
+      Active Now following sync; the server list not read every second
+      with nothing new (seen in a Sailfish log, 101 rooms)
+- [ ] From 0.48: invite links tried on miscord.me (made, opened in a
       browser, used by someone signing up and by someone from another
-      server
-- [ ] From 0.46: winget accepting the installer now the C++ runtime
-      ships with it
+      server); someone moving their Discord server over with their link;
+      winget accepting the installer
 - [ ] Whatever "To try on real devices" below turns up
-- [x] **Lighter on the processor** (measured with `tools/anim_bench`):
-      decorative animations (typing dots, decorations, nameplates, profile
-      effects, the recording dot) at 30 frames a second on shared frames,
-      paused while the window is out of focus or hidden, each in its own
-      layer; the typing dots painted rather than rebuilt; a super
-      reaction's pieces built once; screens on the graphics card. Around
-      the app: the server list built once for a burst of changes, not
-      twice a message; hierarchies not asked about every second while
-      they're being asked about; the call's state sent to the UI without
-      the mic level nobody read (ten times a second); the mic test's meter
-      only when it moves, building only itself; presence not asked again
-      every 20 seconds of someone it can't be had for, nor ours read back
-      each time it's said again; call leftovers looked for every 5
-      minutes, not 30 seconds; events parsed only by the handlers they're
-      for; the scrobbler idle without a scrobbler; typing kept off the
-      message list; the chat text size put on the list once, not on each
-      message; pictures decoded at the size they're shown (avatars, emoji,
-      encrypted photos and link previews had been decoded whole); the
-      member list built as it scrolls, and past 200 members not every
-      profile fetched; one clock for "minutes ago"; the server list
-      reading again only the rooms sync brought something for (each build
-      had read every room's state; all of them still at least once a
-      minute, and after anything done here); someone starting or stopping
-      speaking rebuilding the speaking rings and the call, not the channel
-      and DM lists
-  - [ ] Next: the DM and channel lists built as they scroll; Active Now
-        following sync rather than asking every minute
 
 ## To try on real devices
 
@@ -560,6 +510,9 @@ What's missing before Miscord can replace another client for everyday chat.
           default) (0.28)
     - [x] **Already talking there**: replies in a channel you posted in the
           last few minutes don't pop up (0.28)
+    - [x] **Paced**: nothing pings within three seconds of the last ping
+          from any conversation, and a conversation's quiet updates go out
+          at most every two seconds (0.48; Plasma turned the rush away)
     - [x] **Phone quiet while at the computer**, if chosen: a push that
           arrives while you were active elsewhere in the last N minutes
           (chosen, or Always notify) is shown silently, from our own presence
@@ -2293,6 +2246,15 @@ Element Call's in the same rooms, encryption included.
       its own clock; now they play only on hover and as a message lands
       (b7a8cbf). Left: seen quiet on the real desktop,
       or the profile AppImage showing what else (0.37)
+  - [x] **Lighter on the processor** (0.48, measured with
+        `tools/anim_bench`): decorative animations at 30 frames a second on
+        shared frames, paused out of focus, each in its own layer; the
+        server list built once for a burst of changes and reading only the
+        rooms sync brought something for; pictures decoded at the size
+        they're shown; the member list built as it scrolls; presence,
+        hierarchies and call leftovers asked about far less often
+  - [ ] The DM and channel lists built as they scroll; Active Now
+        following sync rather than asking every minute
 - [x] **Crash and error reporting, if you choose** (0.33)
   - [x] Crashes and errors kept on the device (the Rust panic, the Dart
         error, the last lines of the log), with nothing sent (0.33)
@@ -2302,7 +2264,8 @@ Element Call's in the same rooms, encryption included.
         prefilled GitHub issue; never automatic unless you turn that on (0.33)
   - [x] Message text, names, room and user IDs and homeservers taken out
         before anything is kept (0.33)
-  - [ ] GlitchTip in the box, to be that collector (0.33)
+  - [x] GlitchTip in the box (`GLITCHTIP=true`, at `problems.<domain>`),
+        to be that collector (0.48)
 - [ ] **A website for Miscord**: what it is, screenshots, downloads (from
       the GitHub release, with the right file picked for the visitor's
       system), the changelog from `app/assets/notes`, and signing up for an
@@ -2330,6 +2293,24 @@ Element Call's in the same rooms, encryption included.
         closed, so there's no way in without those. Today
         `REGISTRATION=open` opens MAS's page with none of them. Waits on
         mail hosting for the box (asked 2026-12-18)
+
+- [~] **Sailfish OS, natively** (`app/sailfish`; started 2026-12-23, an
+      RPM with every release since 0.49): Miscord on its own Qt 5.6
+      Flutter runner, Flutter's release engine built from source in CI
+      (`sailfish-engine.yml`), the Rust core and libmpv cross-built
+      against the SDK's sysroot. Seen working on a Jolla phone: drawing,
+      touch, the keyboard, the notch, the cover (unreads, the call),
+      notifications that open their conversation, files picked, copy and
+      paste, sharing both ways (Miscord in other apps' share menus),
+      checks for messages while closed (keepalive), and video (libmpv on
+      the phone's own ffmpeg, drawn by the runner as media_kit's video
+      half). An update restarts a running Miscord as the new version
+  - [ ] The camera (Qt Multimedia or droidcamsrc; Sailfish has no V4L2):
+        scanning QR codes, video in calls
+  - [ ] Calls tried on the phone: sound in and out, the earpiece and
+        Bluetooth
+  - [ ] OpenRepos and Chum, then Jolla's store (no Flutter app is known
+        to have been accepted there yet)
 
 ## 7. What other apps have
 
@@ -2596,21 +2577,8 @@ the same thing. Within each group, the most wanted first.
 
 ## Maybe later
 
-Ideas worth keeping that wait until the list above is shorter.
-
-- [ ] Native Sailfish OS port (Jolla Phone and Jolla's store; the Android
-      APK already runs through Jolla's Android support). About 4–6 weeks:
-      - A Flutter runner from the community Qt 5 one (flutter-sailfish),
-        with the engine rebuilt for each Flutter upgrade and bundled under
-        `/usr/share/harbour-miscord/lib`
-      - The Rust core for aarch64 Linux (OpenSSL 3 and sqlite are allowed)
-      - Sailfish versions of the plugins: Sailfish Secrets for the keyring,
-        nemonotifications, Qt Multimedia instead of libmpv for video,
-        Sailfish pickers for files, sharing and links
-      - No background permission in the store: notifications while open or
-        minimised, maybe periodic checks with keepalive
-      - Builds in Jolla's Docker SDK; OpenRepos/Chum first, then the store
-        (no Flutter app is known to have been accepted there yet)
+Ideas worth keeping that wait until the list above is shorter. None
+just now: the Sailfish port moved up to section 6 once it began.
 
 ## After that: linked channels, for developers as much as gamers
 
