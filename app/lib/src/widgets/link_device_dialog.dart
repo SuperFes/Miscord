@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,18 +9,25 @@ import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../voice.dart';
+import 'qr_scanner.dart';
 
-/// Signs in a new device from this one: it scans the code shown here, the
-/// account's server approves it, and this device hands over its keys, so
-/// it starts verified. Pops true once it's linked.
+/// Signs in a new device from this one: it scans the code shown here (or,
+/// where there's a camera, this one scans the code it shows), the account's
+/// server approves it, and this device hands over its keys, so it starts
+/// verified. Pops true once it's linked.
 class LinkDeviceDialog extends StatefulWidget {
-  const LinkDeviceDialog({super.key, required this.start, this.openPage});
+  const LinkDeviceDialog({super.key, required this.start, this.openPage, this.voice});
 
   /// Prepares linking.
   final PendingLink Function() start;
 
   /// Opens the approval page; the browser when not given.
   final Future<void> Function(String url)? openPage;
+
+  /// The camera, for scanning the new device's code; the app's own when
+  /// not given.
+  final Voice? voice;
 
   @override
   State<LinkDeviceDialog> createState() => _LinkDeviceDialogState();
@@ -36,29 +44,72 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
   /// Linked: nothing left to stop.
   bool _finished = false;
 
+  /// The camera's up, reading the new device's code.
+  bool _scanning = false;
+
+  /// There's a camera to scan with.
+  bool _canScan = false;
+  Voice? _voice;
+
   @override
   void initState() {
     super.initState();
     try {
       final link = widget.start();
       _link = link;
-      _steps = link.run().listen(
-        (step) {
-          if (step is LinkStep_Approve) unawaited(_open(step.url));
-          if (step is LinkStep_Done) {
-            _finished = true;
-            if (mounted) Navigator.pop(context, true);
-            return;
-          }
-          if (mounted) setState(() => _step = step);
-        },
-        onError: (Object e) {
-          if (mounted) setState(() => _error = errorText(e));
-        },
-      );
+      _follow(link.run());
     } catch (e) {
       _error = errorText(e);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_voice != null) return;
+    final voice = _voice = widget.voice ?? VoiceScope.read(context);
+    if (voice == null) return;
+    // Future.sync: where it can't even ask, there's no scanning.
+    unawaited(
+      Future.sync(voice.cameras).then((cameras) {
+        if (mounted && cameras.isNotEmpty) setState(() => _canScan = true);
+      }, onError: (Object e) => debugPrint('cameras: $e')),
+    );
+  }
+
+  /// The new device's code, read: linking starts again from it.
+  void _scanned(Uint8List code) {
+    if (!_scanning) return;
+    _link?.cancel();
+    unawaited(_steps?.cancel());
+    setState(() {
+      _scanning = false;
+      _step = null;
+    });
+    try {
+      final link = widget.start();
+      _link = link;
+      _follow(link.runScanned(code: code));
+    } catch (e) {
+      setState(() => _error = errorText(e));
+    }
+  }
+
+  void _follow(Stream<LinkStep> steps) {
+    _steps = steps.listen(
+      (step) {
+        if (step is LinkStep_Approve) unawaited(_open(step.url));
+        if (step is LinkStep_Done) {
+          _finished = true;
+          if (mounted) Navigator.pop(context, true);
+          return;
+        }
+        if (mounted) setState(() => _step = step);
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _error = errorText(e));
+      },
+    );
   }
 
   Future<void> _open(String url) async {
@@ -103,8 +154,19 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
       textAlign: TextAlign.center,
       style: TextStyle(color: c.textMuted, height: 1.4),
     );
+    final voice = _voice;
     final Widget body = switch ((_error, _step)) {
       (final error?, _) => Text(context.l.couldntLinkIt(errorText(error)), style: TextStyle(color: c.mention)),
+      _ when _scanning && voice != null => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          note(context.l.onTheNewDeviceSignInWith),
+          const SizedBox(height: 12),
+          QrScanner(voice: voice, onCode: _scanned),
+          TextButton(onPressed: () => setState(() => _scanning = false), child: Text(context.l.showACodeInstead)),
+        ],
+      ),
       (_, null) => const Center(
         child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
       ),
@@ -123,6 +185,25 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
           ),
           const SizedBox(height: 16),
           note(context.l.onTheNewDeviceChooseTo),
+          if (_canScan) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => setState(() => _scanning = true),
+              child: Text(context.l.scanTheNewDevicesCodeInstead),
+            ),
+          ],
+        ],
+      ),
+      (_, LinkStep_ShowCheckCode(:final code)) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          note(context.l.onTheNewDeviceEnterThese),
+          const SizedBox(height: 12),
+          Text(
+            code.toString().padLeft(2, '0'),
+            key: const ValueKey('link check code'),
+            style: TextStyle(color: c.text, fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: 8),
+          ),
         ],
       ),
       (_, LinkStep_EnterCheckCode()) => Column(

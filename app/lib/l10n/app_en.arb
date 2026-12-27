@@ -7831,7 +7831,23 @@
   "onTheNewDeviceChooseTo": "On the new device, choose to sign in with a QR code, and scan this.",
   "@onTheNewDeviceChooseTo": {
     "description": "In lib/src/widgets/link_device_dialog.dart."
+  },  "scanTheNewDevicesCodeInstead": "Scan the new device's code instead",
+  "@scanTheNewDevicesCodeInstead": {
+    "description": "Link a new device: for when the new device shows a QR code of its own to be scanned. In lib/src/widgets/link_device_dialog.dart."
   },
+  "onTheNewDeviceSignInWith": "On the new device, choose to sign in with a QR code, and point the camera at the code it shows.",
+  "@onTheNewDeviceSignInWith": {
+    "description": "Link a new device, scanning its code. In lib/src/widgets/link_device_dialog.dart."
+  },
+  "showACodeInstead": "Show a code instead",
+  "@showACodeInstead": {
+    "description": "Link a new device: back from scanning to showing our own code. In lib/src/widgets/link_device_dialog.dart."
+  },
+  "onTheNewDeviceEnterThese": "On the new device, enter these two digits.",
+  "@onTheNewDeviceEnterThese": {
+    "description": "Link a new device, after scanning its code: the check code it asks for. In lib/src/widgets/link_device_dialog.dart."
+  },
+
   "typeTheTwoDigitsTheNew": "Type the two digits the new device shows.",
   "@typeTheTwoDigitsTheNew": {
     "description": "In lib/src/widgets/link_device_dialog.dart."

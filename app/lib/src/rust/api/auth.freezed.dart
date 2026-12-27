@@ -56,12 +56,13 @@ extension LinkStepPatterns on LinkStep {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkStep_Show value)?  show_,TResult Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult Function( LinkStep_Approve value)?  approve,TResult Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult Function( LinkStep_Done value)?  done,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkStep_Show value)?  show_,TResult Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult Function( LinkStep_ShowCheckCode value)?  showCheckCode,TResult Function( LinkStep_Approve value)?  approve,TResult Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult Function( LinkStep_Done value)?  done,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LinkStep_Show() when show_ != null:
 return show_(_that);case LinkStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode(_that);case LinkStep_Approve() when approve != null:
+return enterCheckCode(_that);case LinkStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that);case LinkStep_Approve() when approve != null:
 return approve(_that);case LinkStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets(_that);case LinkStep_Done() when done != null:
 return done(_that);case _:
@@ -82,12 +83,13 @@ return done(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkStep_Show value)  show_,required TResult Function( LinkStep_EnterCheckCode value)  enterCheckCode,required TResult Function( LinkStep_Approve value)  approve,required TResult Function( LinkStep_SyncingSecrets value)  syncingSecrets,required TResult Function( LinkStep_Done value)  done,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkStep_Show value)  show_,required TResult Function( LinkStep_EnterCheckCode value)  enterCheckCode,required TResult Function( LinkStep_ShowCheckCode value)  showCheckCode,required TResult Function( LinkStep_Approve value)  approve,required TResult Function( LinkStep_SyncingSecrets value)  syncingSecrets,required TResult Function( LinkStep_Done value)  done,}){
 final _that = this;
 switch (_that) {
 case LinkStep_Show():
 return show_(_that);case LinkStep_EnterCheckCode():
-return enterCheckCode(_that);case LinkStep_Approve():
+return enterCheckCode(_that);case LinkStep_ShowCheckCode():
+return showCheckCode(_that);case LinkStep_Approve():
 return approve(_that);case LinkStep_SyncingSecrets():
 return syncingSecrets(_that);case LinkStep_Done():
 return done(_that);}
@@ -104,12 +106,13 @@ return done(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkStep_Show value)?  show_,TResult? Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult? Function( LinkStep_Approve value)?  approve,TResult? Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult? Function( LinkStep_Done value)?  done,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkStep_Show value)?  show_,TResult? Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult? Function( LinkStep_ShowCheckCode value)?  showCheckCode,TResult? Function( LinkStep_Approve value)?  approve,TResult? Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult? Function( LinkStep_Done value)?  done,}){
 final _that = this;
 switch (_that) {
 case LinkStep_Show() when show_ != null:
 return show_(_that);case LinkStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode(_that);case LinkStep_Approve() when approve != null:
+return enterCheckCode(_that);case LinkStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that);case LinkStep_Approve() when approve != null:
 return approve(_that);case LinkStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets(_that);case LinkStep_Done() when done != null:
 return done(_that);case _:
@@ -129,11 +132,12 @@ return done(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<bool> modules,  int width)?  show_,TResult Function()?  enterCheckCode,TResult Function( String url)?  approve,TResult Function()?  syncingSecrets,TResult Function()?  done,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<bool> modules,  int width)?  show_,TResult Function()?  enterCheckCode,TResult Function( int code)?  showCheckCode,TResult Function( String url)?  approve,TResult Function()?  syncingSecrets,TResult Function()?  done,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LinkStep_Show() when show_ != null:
 return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode();case LinkStep_Approve() when approve != null:
+return enterCheckCode();case LinkStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that.code);case LinkStep_Approve() when approve != null:
 return approve(_that.url);case LinkStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets();case LinkStep_Done() when done != null:
 return done();case _:
@@ -154,11 +158,12 @@ return done();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<bool> modules,  int width)  show_,required TResult Function()  enterCheckCode,required TResult Function( String url)  approve,required TResult Function()  syncingSecrets,required TResult Function()  done,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<bool> modules,  int width)  show_,required TResult Function()  enterCheckCode,required TResult Function( int code)  showCheckCode,required TResult Function( String url)  approve,required TResult Function()  syncingSecrets,required TResult Function()  done,}) {final _that = this;
 switch (_that) {
 case LinkStep_Show():
 return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode():
-return enterCheckCode();case LinkStep_Approve():
+return enterCheckCode();case LinkStep_ShowCheckCode():
+return showCheckCode(_that.code);case LinkStep_Approve():
 return approve(_that.url);case LinkStep_SyncingSecrets():
 return syncingSecrets();case LinkStep_Done():
 return done();}
@@ -175,11 +180,12 @@ return done();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<bool> modules,  int width)?  show_,TResult? Function()?  enterCheckCode,TResult? Function( String url)?  approve,TResult? Function()?  syncingSecrets,TResult? Function()?  done,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<bool> modules,  int width)?  show_,TResult? Function()?  enterCheckCode,TResult? Function( int code)?  showCheckCode,TResult? Function( String url)?  approve,TResult? Function()?  syncingSecrets,TResult? Function()?  done,}) {final _that = this;
 switch (_that) {
 case LinkStep_Show() when show_ != null:
 return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode();case LinkStep_Approve() when approve != null:
+return enterCheckCode();case LinkStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that.code);case LinkStep_Approve() when approve != null:
 return approve(_that.url);case LinkStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets();case LinkStep_Done() when done != null:
 return done();case _:
@@ -297,6 +303,74 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class LinkStep_ShowCheckCode extends LinkStep {
+  const LinkStep_ShowCheckCode({required this.code}): super._();
+  
+
+ final  int code;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LinkStep_ShowCheckCodeCopyWith<LinkStep_ShowCheckCode> get copyWith => _$LinkStep_ShowCheckCodeCopyWithImpl<LinkStep_ShowCheckCode>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_ShowCheckCode&&(identical(other.code, code) || other.code == code));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,code);
+}
+
+@override
+String toString() {
+    return 'LinkStep.showCheckCode(code: $code)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LinkStep_ShowCheckCodeCopyWith<$Res> implements $LinkStepCopyWith<$Res> {
+  factory $LinkStep_ShowCheckCodeCopyWith(LinkStep_ShowCheckCode value, $Res Function(LinkStep_ShowCheckCode) _then) = _$LinkStep_ShowCheckCodeCopyWithImpl;
+@useResult
+$Res call({
+ int code
+});
+
+
+
+
+}
+/// @nodoc
+class _$LinkStep_ShowCheckCodeCopyWithImpl<$Res>
+    implements $LinkStep_ShowCheckCodeCopyWith<$Res> {
+  _$LinkStep_ShowCheckCodeCopyWithImpl(this._self, this._then);
+
+  final LinkStep_ShowCheckCode _self;
+  final $Res Function(LinkStep_ShowCheckCode) _then;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? code = null,}) {
+  return _then(LinkStep_ShowCheckCode(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

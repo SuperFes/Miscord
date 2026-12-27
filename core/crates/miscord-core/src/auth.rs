@@ -476,6 +476,8 @@ pub enum LinkStep {
     Show { modules: Vec<bool>, width: u32 },
     /// It was scanned: type the two digits the new device shows.
     EnterCheckCode,
+    /// We scanned the new device's code: it asks for these two digits.
+    ShowCheckCode { code: u8 },
     /// Approve the new device on this page of the account's server.
     Approve { url: String },
     /// Handing the new device our keys and verification.
@@ -532,6 +534,48 @@ impl LinkDevice {
                     GrantLoginProgress::WaitingForAuth { verification_uri, continuation_sender } => {
                         // The page opens and this side carries on, waiting for
                         // the new device to appear once it's approved.
+                        let _ = continuation_sender.confirm().await;
+                        LinkStep::Approve { url: verification_uri.to_string() }
+                    }
+                    GrantLoginProgress::SyncingSecrets => LinkStep::SyncingSecrets,
+                    GrantLoginProgress::Done => LinkStep::Done,
+                };
+                on_step(step);
+            }
+        });
+        let result = grant.await;
+        reporter.abort();
+        result.map_err(|e| Error::OAuth(e.to_string()))
+    }
+
+    /// Runs it the other way round: the new device shows a code (signing in
+    /// "with a QR code", as Miscord's own login and Element X's do) and this
+    /// one scanned it, as `code`'s bytes. The new device then asks for the
+    /// digits in [`LinkStep::ShowCheckCode`].
+    pub async fn run_scanned(&self, client: &Client, code: &[u8], on_step: impl Fn(LinkStep) + Send + 'static) -> Result<()> {
+        use futures_util::StreamExt;
+        use matrix_sdk::authentication::oauth::qrcode::{GrantLoginProgress, QrCodeData, QrCodeIntent};
+        if !Self::possible(client) {
+            return Err(Error::Invalid("Linking devices needs an account signed in through its server's page.".into()));
+        }
+        let data = QrCodeData::from_bytes(code)
+            .ok()
+            .filter(|data| data.intent() == QrCodeIntent::Login)
+            .ok_or_else(|| Error::Invalid("That isn't a code for signing a new device in.".into()))?;
+        let grant = client
+            .oauth()
+            .grant_login_with_qr_code()
+            .device_creation_timeout(std::time::Duration::from_secs(300))
+            .scan(&data);
+        let mut progress = grant.subscribe_to_progress();
+        let reporter = tokio::spawn(async move {
+            while let Some(state) = progress.next().await {
+                let step = match state {
+                    GrantLoginProgress::Starting => continue,
+                    GrantLoginProgress::EstablishingSecureChannel(progress) => {
+                        LinkStep::ShowCheckCode { code: progress.check_code }
+                    }
+                    GrantLoginProgress::WaitingForAuth { verification_uri, continuation_sender } => {
                         let _ = continuation_sender.confirm().await;
                         LinkStep::Approve { url: verification_uri.to_string() }
                     }

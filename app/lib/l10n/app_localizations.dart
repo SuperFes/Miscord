@@ -9905,6 +9905,30 @@ abstract class L {
   /// **'On the new device, choose to sign in with a QR code, and scan this.'**
   String get onTheNewDeviceChooseTo;
 
+  /// Link a new device: for when the new device shows a QR code of its own to be scanned. In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the new device\'s code instead'**
+  String get scanTheNewDevicesCodeInstead;
+
+  /// Link a new device, scanning its code. In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device, choose to sign in with a QR code, and point the camera at the code it shows.'**
+  String get onTheNewDeviceSignInWith;
+
+  /// Link a new device: back from scanning to showing our own code. In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a code instead'**
+  String get showACodeInstead;
+
+  /// Link a new device, after scanning its code: the check code it asks for. In lib/src/widgets/link_device_dialog.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device, enter these two digits.'**
+  String get onTheNewDeviceEnterThese;
+
   /// In lib/src/widgets/link_device_dialog.dart.
   ///
   /// In en, this message translates to:

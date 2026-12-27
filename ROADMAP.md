@@ -15,11 +15,11 @@ built but not yet seen working on a real device.
 
 With 0.48 folded into the roadmap's areas.
 
-- [ ] **Scanning codes on every device** (a brother tried it over the
-      holiday): Android's camera feeding the code scanner, which reads
-      frames from the core's camera only on desktops, so verifying by QR
-      code works on phones; and **approving a new device by scanning its
-      code** (1.0, below), for a device that signs in by showing one
+- [~] **Scanning codes on every device** (a brother tried it over the
+      holiday). Verifying by scanning already reads Android's camera (its
+      frames go to the same feed the reader watches); to be seen on a
+      real phone. Done: **approving a new device by scanning its code**
+      (1.0, below)
 - [ ] **Media posted together, shown together** (section 7): the mosaic,
       a viewer through them, and each channel's media
 - [ ] **Texts (SMS and RCS) from an Android phone** (section 7): the
@@ -157,14 +157,16 @@ to install. Everything not listed here comes after.
       too, with the newest place and how long it's shared. No map drawn,
       so no tile server learns where anyone is. Sharing our own, and live
       location, come later (section 7)
-- [ ] **Approve a new device by scanning its code**: "Link a new device"
-      (Settings → Sessions) only shows a code for the new device to scan.
-      A device that signs in by showing a code ("Sign in with a QR code",
-      as Miscord's own login, Element X's and a Sailfish phone without a
-      camera do) waits for one signed in to scan it, and Miscord can't.
-      Add "Scan a code instead" there, with the verification scanner
-      (qr_scanner.dart) and matrix-sdk's `GrantLoginWithScannedQrCode`.
-      Found 2026-12-23 signing the Sailfish build in from Android
+- [x] **Approve a new device by scanning its code** (0.50): "Link a new
+      device" (Settings → Sessions) showed only a code for the new device
+      to scan, so a device that signs in by showing one ("Sign in with a
+      QR code", as Miscord's own login, Element X's and a Sailfish phone
+      without a camera do) couldn't be approved from Miscord. Now, where
+      there's a camera, "Scan the new device's code instead" reads it with
+      the verification scanner, and this device shows the two digits the
+      new one asks for (matrix-sdk's `GrantLoginWithScannedQrCode`). Found
+      2026-12-23 signing the Sailfish build in from Android; widget tests,
+      not yet on real devices
 
 **Matrix's newer pieces**
 

@@ -294,6 +294,8 @@ pub enum LinkStep {
     Show { modules: Vec<bool>, width: u32 },
     /// It was scanned: type the two digits the new device shows.
     EnterCheckCode,
+    /// Its code was scanned here: the new device asks for these two digits.
+    ShowCheckCode { code: u8 },
     /// Approve the new device on this page, opened in the browser.
     Approve { url: String },
     /// Handing over keys and verification.
@@ -306,6 +308,7 @@ impl From<auth::LinkStep> for LinkStep {
         match step {
             auth::LinkStep::Show { modules, width } => Self::Show { modules, width },
             auth::LinkStep::EnterCheckCode => Self::EnterCheckCode,
+            auth::LinkStep::ShowCheckCode { code } => Self::ShowCheckCode { code },
             auth::LinkStep::Approve { url } => Self::Approve { url },
             auth::LinkStep::SyncingSecrets => Self::SyncingSecrets,
             auth::LinkStep::Done => Self::Done,
@@ -350,6 +353,25 @@ impl PendingLink {
         let reporter = steps.clone();
         *self.task.lock().unwrap() = Some(RUNTIME.spawn(async move {
             match link.run(session.client(), move |step| drop(reporter.add(step.into()))).await {
+                Ok(()) => {
+                    let _ = steps.add(LinkStep::Done);
+                }
+                Err(e) => {
+                    let _ = steps.add_error(anyhow::anyhow!(e));
+                }
+            }
+        }));
+    }
+
+    /// Runs it from the new device's code, scanned here (its bytes),
+    /// streaming its steps as [`PendingLink::run`] does.
+    #[frb(sync)]
+    pub fn run_scanned(&self, code: Vec<u8>, steps: StreamSink<LinkStep>) {
+        let link = self.link.clone();
+        let session = self.session.clone();
+        let reporter = steps.clone();
+        *self.task.lock().unwrap() = Some(RUNTIME.spawn(async move {
+            match link.run_scanned(session.client(), &code, move |step| drop(reporter.add(step.into()))).await {
                 Ok(()) => {
                     let _ = steps.add(LinkStep::Done);
                 }

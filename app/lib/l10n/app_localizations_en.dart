@@ -5840,6 +5840,21 @@ class LEn extends L {
       'On the new device, choose to sign in with a QR code, and scan this.';
 
   @override
+  String get scanTheNewDevicesCodeInstead =>
+      'Scan the new device\'s code instead';
+
+  @override
+  String get onTheNewDeviceSignInWith =>
+      'On the new device, choose to sign in with a QR code, and point the camera at the code it shows.';
+
+  @override
+  String get showACodeInstead => 'Show a code instead';
+
+  @override
+  String get onTheNewDeviceEnterThese =>
+      'On the new device, enter these two digits.';
+
+  @override
   String get typeTheTwoDigitsTheNew =>
       'Type the two digits the new device shows.';
 

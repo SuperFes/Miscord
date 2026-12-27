@@ -87,6 +87,10 @@ abstract class PendingLink implements RustOpaqueInterface {
   /// [`LinkStep::Done`], or with the error.
   Stream<LinkStep> run();
 
+  /// Runs it from the new device's code, scanned here (its bytes),
+  /// streaming its steps as [`PendingLink::run`] does.
+  Stream<LinkStep> runScanned({required List<int> code});
+
   /// Sends the two digits the new device shows.
   Future<void> sendCheckCode({required int code});
 }
@@ -133,6 +137,10 @@ sealed class LinkStep with _$LinkStep {
 
   /// It was scanned: type the two digits the new device shows.
   const factory LinkStep.enterCheckCode() = LinkStep_EnterCheckCode;
+
+  /// Its code was scanned here: the new device asks for these two digits.
+  const factory LinkStep.showCheckCode({required int code}) =
+      LinkStep_ShowCheckCode;
 
   /// Approve the new device on this page, opened in the browser.
   const factory LinkStep.approve({required String url}) = LinkStep_Approve;
