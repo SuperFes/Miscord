@@ -10989,6 +10989,10 @@ class LEn extends L {
       'That message isn\'t a checklist.';
 
   @override
+  String get coreNotADeviceCode =>
+      'That isn\'t a code for signing a new device in.';
+
+  @override
   String get coreOnlyWhoSentThisChecklistCanTickIt =>
       'Only who sent this checklist can tick it.';
 

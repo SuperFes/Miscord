@@ -17561,6 +17561,12 @@ abstract class L {
   /// **'That message isn\'t a checklist.'**
   String get coreThatMessageIsntAChecklist;
 
+  /// A message from the core: a scanned code that isn't another device asking to sign in (core/crates/miscord-core/src/auth.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a code for signing a new device in.'**
+  String get coreNotADeviceCode;
+
   /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
   ///
   /// In en, this message translates to:

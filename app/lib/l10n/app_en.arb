@@ -14423,6 +14423,10 @@
   "@coreThatMessageIsntAChecklist": {
     "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
   },
+  "coreNotADeviceCode": "That isn't a code for signing a new device in.",
+  "@coreNotADeviceCode": {
+    "description": "A message from the core: a scanned code that isn't another device asking to sign in (core/crates/miscord-core/src/auth.rs)."
+  },
   "coreOnlyWhoSentThisChecklistCanTickIt": "Only who sent this checklist can tick it.",
   "@coreOnlyWhoSentThisChecklistCanTickIt": {
     "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."
