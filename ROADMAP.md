@@ -32,8 +32,9 @@ With 0.48 folded into the roadmap's areas.
 - [ ] **Sailfish's nearer leftovers** (section 6): calls tried on the
       phone, and OpenRepos and Chum
 - [ ] **Lighter still**: the DM and channel lists built as they scroll;
-      Active Now following sync; the server list not read every second
-      with nothing new (seen in a Sailfish log, 101 rooms)
+      Active Now following sync. Done: the server list no longer built
+      every second for a server left behind (its hierarchy, still cached,
+      stayed due and was never asked about; seen in a Sailfish log)
 - [ ] From 0.48: invite links tried on miscord.me (made, opened in a
       browser, used by someone signing up and by someone from another
       server); someone signing up through a `/miscord` link from a server

@@ -2094,7 +2094,16 @@ impl Session {
             if self.hierarchy_fetching.load(Ordering::SeqCst) {
                 continue;
             }
-            let due = self.hierarchy.lock().unwrap().values().any(|h| h.stale(&h.signature));
+            // Only servers on the list: one we've left (its hierarchy still
+            // cached) is never asked about again, so it stayed due and the
+            // whole list was built again every second.
+            let listed: BTreeSet<String> = self.servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
+            let due = self
+                .hierarchy
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(id, h)| listed.contains(id) && h.stale(&h.signature));
             if due {
                 self.refresh_changed_servers().await;
             }
