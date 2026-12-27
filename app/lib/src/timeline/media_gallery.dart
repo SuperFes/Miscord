@@ -532,9 +532,13 @@ Map<int, List<EventEntry>> mediaRuns(List<TimelineEntry> entries, Set<int> hidde
 /// many more there are. Each opens in the viewer, which goes through them
 /// all.
 class MediaMosaic extends StatelessWidget {
-  const MediaMosaic({super.key, required this.items});
+  const MediaMosaic({super.key, required this.items, this.onMenu});
 
   final List<GalleryItem> items;
+
+  /// The menu of the one at an index: a long press (no place to open at)
+  /// or a right-click.
+  final void Function(int index, Offset? at)? onMenu;
 
   /// The most shown; the last of them says how many more.
   static const most = 8;
@@ -565,6 +569,10 @@ class MediaMosaic extends StatelessWidget {
               item: items[i],
               more: i == shown - 1 ? more : 0,
               onOpen: () => openInGallery(context, items[i], around: ChannelMediaScope.maybeOf(context) ?? items),
+              onMenu: switch (onMenu) {
+                null => null,
+                final menu => (at) => menu(i, at),
+              },
             ),
           );
           final Widget grid;
@@ -613,11 +621,12 @@ class MediaMosaic extends StatelessWidget {
 }
 
 class _MosaicCell extends StatefulWidget {
-  const _MosaicCell({super.key, required this.item, required this.more, required this.onOpen});
+  const _MosaicCell({super.key, required this.item, required this.more, required this.onOpen, this.onMenu});
 
   final GalleryItem item;
   final int more;
   final VoidCallback onOpen;
+  final void Function(Offset? at)? onMenu;
 
   @override
   State<_MosaicCell> createState() => _MosaicCellState();
@@ -639,6 +648,11 @@ class _MosaicCellState extends State<_MosaicCell> {
       label: widget.item.video ? context.l.videoNamed(widget.item.filename) : context.l.picture2(widget.item.filename),
       child: GestureDetector(
         onTap: widget.onOpen,
+        // Its own message's menu, not the first's.
+        onLongPress: widget.onMenu != null && touchPlatform(context) ? () => widget.onMenu!(null) : null,
+        onSecondaryTapUp: widget.onMenu != null && !touchPlatform(context)
+            ? (d) => widget.onMenu!(d.globalPosition)
+            : null,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Stack(

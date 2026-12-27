@@ -941,7 +941,7 @@ class _MessageListState extends State<MessageList> {
                 continuesGroup(previous, entry),
                 c,
                 marks,
-                mosaic: runs[index]?.map(GalleryItem.of).nonNulls.toList(),
+                mosaic: runs[index],
               ),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
@@ -998,7 +998,7 @@ class _MessageListState extends State<MessageList> {
     );
   }
 
-  Widget _tile(EventEntry event, bool grouped, MiscordColors c, DmMarks? marks, {List<GalleryItem>? mosaic}) {
+  Widget _tile(EventEntry event, bool grouped, MiscordColors c, DmMarks? marks, {List<EventEntry>? mosaic}) {
     final id = switch (event.id) {
       ItemId_Event(:final field0) => field0,
       ItemId_Transaction() => null,

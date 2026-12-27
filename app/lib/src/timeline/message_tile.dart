@@ -416,9 +416,9 @@ class MessageTile extends StatefulWidget {
 
   final EventEntry event;
 
-  /// Pictures and videos sent with this one, shown together in its place
-  /// (see [mediaRuns]); this one's menu is the group's.
-  final List<GalleryItem>? mosaic;
+  /// This message and the pictures and videos sent after it, shown
+  /// together in its place (see [mediaRuns]); each has its own menu.
+  final List<EventEntry>? mosaic;
 
   /// Our message in a DM with one person that's gone out but isn't seen
   /// yet. (There, receipts show only on what they've seen last.)
@@ -550,6 +550,11 @@ class _MessageTileState extends State<MessageTile> {
     });
   }
 
+  /// The message a menu or sheet opened for: this one, or one of the
+  /// pictures in its mosaic.
+  EventEntry? _menuFor;
+  EventEntry get _menuEvent => _menuFor ?? widget.event;
+
   String? get _eventId => switch (widget.event.id) {
     ItemId_Event(:final field0) => field0,
     _ => null,
@@ -605,9 +610,9 @@ class _MessageTileState extends State<MessageTile> {
 
   /// Reacting with [key]: as a super reaction when [superReaction] and we may.
   void _react(String key, {bool superReaction = false}) {
-    final e = widget.event;
+    final e = _menuEvent;
     final onSuper = widget.actions.onSuperReact;
-    if (superReaction && onSuper != null && _eventId != null) {
+    if (superReaction && onSuper != null && e.id is ItemId_Event) {
       onSuper(e, key);
     } else {
       widget.actions.onReact(e, key);
@@ -619,7 +624,7 @@ class _MessageTileState extends State<MessageTile> {
   /// What can be done with the message, for its sheet on a phone and its
   /// right-click menu: reacting aside, which each shows its own way.
   List<_MenuAction> _menuActions({FavouriteGifs? favourites, String? selection}) {
-    final e = widget.event;
+    final e = _menuEvent;
     final a = widget.actions;
     final body = switch (e.content) {
       EntryContent_Text(:final body) => body,
@@ -768,9 +773,10 @@ class _MessageTileState extends State<MessageTile> {
   }
 
   /// A right-click on the message: reacting, then the rest of the sheet.
-  void _showMenu(Offset at) {
+  void _showMenu(Offset at, {EventEntry? of}) {
     if (!_hasActions) return;
-    final e = widget.event;
+    _menuFor = of;
+    final e = _menuEvent;
     final a = widget.actions;
     final c = context.colors;
     Widget item(IconData icon, String label, VoidCallback onTap, {bool danger = false}) => MenuItemButton(
@@ -831,9 +837,13 @@ class _MessageTileState extends State<MessageTile> {
     );
   }
 
-  void _showSheet() {
+  /// One of the mosaic's pictures' menu: a sheet without a place to open at.
+  void _mosaicMenu(EventEntry of, Offset? at) => at == null ? _showSheet(of: of) : _showMenu(at, of: of);
+
+  void _showSheet({EventEntry? of}) {
     if (!_hasActions) return;
-    final e = widget.event;
+    _menuFor = of;
+    final e = _menuEvent;
     final a = widget.actions;
     // The sheet is outside the home screen's scope.
     final favourites = FavouriteGifsScope.read(context);
@@ -1122,6 +1132,7 @@ class _MessageTileState extends State<MessageTile> {
               actions: widget.actions,
               selectionMenu: _selectionMenu,
               mosaic: widget.mosaic,
+              onMosaicMenu: _hasActions ? _mosaicMenu : null,
             ),
             // In one place on every message, at the right beside its first
             // line, so a column of them reads at a glance rather than
@@ -1136,6 +1147,7 @@ class _MessageTileState extends State<MessageTile> {
                     actions: widget.actions,
                     selectionMenu: _selectionMenu,
                     mosaic: widget.mosaic,
+                    onMosaicMenu: _hasActions ? _mosaicMenu : null,
                   ),
                 ),
                 Padding(
@@ -1549,12 +1561,16 @@ class _Content extends StatelessWidget {
     this.selectionMenu,
     this.version,
     this.mosaic,
+    this.onMosaicMenu,
   });
 
   final EventEntry event;
 
   /// Drawn instead of the message's own picture: it and those sent with it.
-  final List<GalleryItem>? mosaic;
+  final List<EventEntry>? mosaic;
+
+  /// Opens one of [mosaic]'s menus: as a sheet without a place to open at.
+  final void Function(EventEntry of, Offset? at)? onMosaicMenu;
   final String name;
   final MessageActions actions;
 
@@ -1760,7 +1776,19 @@ class _Content extends StatelessWidget {
         :final thumbnailJson,
         :final alt,
       ):
-        if (mosaic case final items? when version == null && items.length > 1) return MediaMosaic(items: items);
+        if (mosaic case final events? when version == null && events.length > 1) {
+          final shown = [
+            for (final e in events)
+              if (GalleryItem.of(e) case final item?) (e, item),
+          ];
+          return MediaMosaic(
+            items: [for (final (_, item) in shown) item],
+            onMenu: switch (onMosaicMenu) {
+              null => null,
+              final open => (i, at) => open(shown[i].$1, at),
+            },
+          );
+        }
         final picture = kind == MediaKind.image && sourceJson != null
             ? _ImageAttachment(
                 sourceJson: sourceJson,

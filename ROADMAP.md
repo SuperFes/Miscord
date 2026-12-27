@@ -20,9 +20,9 @@ With 0.48 folded into the roadmap's areas.
       frames go to the same feed the reader watches); to be seen on a
       real phone. Done: **approving a new device by scanning its code**
       (1.0, below)
-- [~] **Media posted together, shown together** (section 7): the mosaic,
-      a viewer through them, and each channel's media are done; a
-      picture's own menu inside a mosaic is left
+- [x] **Media posted together, shown together** (section 7): the mosaic,
+      each picture's own menu in it, a viewer through them, and each
+      channel's media
 - [ ] **Texts (SMS and RCS) from an Android phone** (section 7): the
       Google Messages bridge in the box, paired from Settings → Other chat
       apps, which becomes the one place for bridges; its chats in their own
@@ -2341,10 +2341,9 @@ the same thing. Within each group, the most wanted first.
         caption, reactions, a reply or a thread stands on its own, so
         those stay on it; GIFs too, so they play. Not where media is
         blurred, nor in threads
-  - [ ] A picture's own menu inside a mosaic: the mosaic's menu is its
-        first message's, so deleting or reacting to the third means
-        opening it alone. Long-press or right-click on a tile for that
-        one's menu
+  - [x] A picture's own menu inside a mosaic (0.50): long-press or
+        right-click a tile for that one's menu (reply, delete, react…);
+        the mosaic's own is its first message's
   - [x] A viewer that goes through them (0.50): swipe, or arrow keys, from
         one to the next, "3 of 30", a strip of little previews, opening or
         saving the one shown, and on past the group through the channel's

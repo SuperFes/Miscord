@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/media_gallery.dart';
+import 'package:miscord/src/timeline/message_tile.dart';
 
 EventEntry _media(
   String id, {
@@ -176,6 +177,40 @@ void main() {
       expect(find.byKey(const ValueKey('gallery position')), findsNothing);
       expect(find.byKey(const ValueKey('gallery strip')), findsNothing);
     });
+  });
+
+  testWidgets('a picture in a mosaic has its own menu', (tester) async {
+    final replied = <String>[];
+    final run = [_media('a'), _media('b', at: 1), _media('c', at: 2)];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MessageTile(
+              event: run.first,
+              grouped: false,
+              mosaic: run,
+              actions: MessageActions(
+                onReact: (_, _) {},
+                onReply: (e) => replied.add((e.id as ItemId_Event).field0),
+                onEdit: (_) {},
+                onDelete: (_) {},
+                onNeedReply: (_) {},
+                roomName: (_) => null,
+                onShowProfile: (_, _) {},
+                memberOf: (_) => null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(find.byKey(const ValueKey('mosaic "mxc://x/b"')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(replied, [r'$b']);
   });
 
   group('a channel\'s media', () {
