@@ -72,11 +72,24 @@ impl SearchFilters {
         }
         let content: Value = raw.get_field("content").ok().flatten().unwrap_or(Value::Null);
         let msgtype = content.get("msgtype").and_then(Value::as_str).unwrap_or_default();
+        // A gallery has what any of its items has.
+        let items: Vec<&str> = if msgtype == crate::timeline::GALLERY_MSGTYPE {
+            content
+                .get("itemtypes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|i| i.get("itemtype").and_then(Value::as_str))
+                .collect()
+        } else {
+            vec![msgtype]
+        };
+        let any = |types: &[&str]| items.iter().any(|t| types.contains(t));
         self.has.iter().all(|has| match has {
-            Has::Image => msgtype == "m.image",
-            Has::Video => msgtype == "m.video",
-            Has::Audio => msgtype == "m.audio",
-            Has::File => matches!(msgtype, "m.file" | "m.image" | "m.video" | "m.audio"),
+            Has::Image => any(&["m.image"]),
+            Has::Video => any(&["m.video"]),
+            Has::Audio => any(&["m.audio"]),
+            Has::File => any(&["m.file", "m.image", "m.video", "m.audio"]),
             Has::Link => m.body.contains("https://") || m.body.contains("http://"),
         })
     }

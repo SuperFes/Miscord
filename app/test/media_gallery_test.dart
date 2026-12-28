@@ -179,6 +179,73 @@ void main() {
     });
   });
 
+  testWidgets('a gallery from another app is one mosaic with its caption, its other files under it', (tester) async {
+    GalleryPart part(String name, MediaKind kind) =>
+        GalleryPart(kind: kind, filename: name, sourceJson: '"mxc://x/$name"', animated: false);
+    final gallery = EventEntry(
+      id: const ItemId.event(r'$g'),
+      sender: '@a:x',
+      timestampMs: BigInt.zero,
+      isOwn: false,
+      viewOnce: false,
+      editable: false,
+      canReply: true,
+      highlighted: false,
+      content: EntryContent.gallery(
+        caption: 'Our trip',
+        items: [
+          part('beach.jpg', MediaKind.image),
+          part('waves.mp4', MediaKind.video),
+          part('dunes.jpg', MediaKind.image),
+          part('route.gpx', MediaKind.file),
+        ],
+      ),
+      reactions: const [],
+      sendState: const SendState.sent(),
+      readBy: const [],
+      playing: const [],
+    );
+    expect([for (final i in GalleryItem.allOf(gallery)) i.filename], ['beach.jpg', 'waves.mp4', 'dunes.jpg']);
+    expect(GalleryItem.allOf(gallery).first.eventId, r'$g');
+    expect(
+      [
+        for (final i in channelMedia([_e(_media('a')), _e(gallery)])) i.filename,
+      ],
+      ['a.jpg', 'beach.jpg', 'waves.mp4', 'dunes.jpg'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MessageTile(
+              event: gallery,
+              grouped: false,
+              actions: MessageActions(
+                onReact: (_, _) {},
+                onReply: (_) {},
+                onEdit: (_) {},
+                onDelete: (_) {},
+                onNeedReply: (_) {},
+                roomName: (_) => null,
+                onShowProfile: (_, _) {},
+                memberOf: (_) => null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Our trip'), findsOneWidget);
+    expect(find.byType(MediaMosaic), findsOneWidget);
+    for (final name in ['beach.jpg', 'waves.mp4', 'dunes.jpg']) {
+      expect(find.byKey(ValueKey('mosaic "mxc://x/$name"')), findsOneWidget);
+    }
+    expect(find.textContaining('route.gpx'), findsOneWidget);
+  });
+
   testWidgets('a picture in a mosaic has its own menu', (tester) async {
     final replied = <String>[];
     final run = [_media('a'), _media('b', at: 1), _media('c', at: 2)];

@@ -734,6 +734,13 @@ fn message_body(msgtype: &MessageType) -> Body {
         MessageType::Audio(_) => "Sent audio".to_owned(),
         MessageType::File(f) => format!("Sent a file: {}", f.filename()),
         MessageType::Location(_) => "Shared a location".to_owned(),
+        other if other.msgtype() == crate::timeline::GALLERY_MSGTYPE => match crate::timeline::content_of(other) {
+            crate::timeline::EntryContent::Gallery { caption: Some(caption), .. } => caption,
+            crate::timeline::EntryContent::Gallery { items, .. } => {
+                format!("Sent {}", crate::timeline::gallery_summary(&items))
+            }
+            _ => other.body().to_owned(),
+        },
         other => other.body().to_owned(),
     })
 }

@@ -1846,6 +1846,42 @@ class _Content extends StatelessWidget {
             attachment,
           ],
         );
+      case EntryContent_Gallery(:final caption, :final captionHtml, :final items):
+        // Its pictures and videos as one mosaic, its other files under it.
+        final shown = GalleryItem.allOf(event);
+        final sent = event.sendState is SendState_Sent;
+        Widget mosaic = MediaMosaic(items: shown);
+        if (actions.blurMedia && version == null) mosaic = SensitiveMedia(id: '${event.id}', child: mosaic);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (caption != null && caption.trim().isNotEmpty)
+              _text(context, body: caption, html: captionHtml, style: base),
+            if (shown.isNotEmpty) mosaic,
+            for (final part in items)
+              if (part.kind != MediaKind.image && part.kind != MediaKind.video || part.sourceJson == null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: mediaAttachment(
+                    EntryContent_Media(
+                      kind: part.kind,
+                      filename: part.filename,
+                      size: part.size,
+                      sourceJson: part.sourceJson,
+                      width: part.width,
+                      height: part.height,
+                      mimetype: part.mimetype,
+                      durationMs: part.durationMs,
+                      thumbnailJson: part.thumbnailJson,
+                      animated: part.animated,
+                      voice: false,
+                      alt: part.alt,
+                    ),
+                    sent: sent,
+                  ),
+                ),
+          ],
+        );
       case EntryContent_Sticker(:final body, :final sourceJson, :final width, :final height):
         if (sourceJson == null) return Text(context.l.sticker(body), style: faint);
         final url = plainMxc(sourceJson);

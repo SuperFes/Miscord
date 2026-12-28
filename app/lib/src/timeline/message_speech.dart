@@ -52,6 +52,10 @@ String contentSpeech(EntryContent content) => switch (content) {
     if (alt != null && alt.trim().isNotEmpty) alt.trim(),
     if (caption != null && caption.trim().isNotEmpty) caption.trim(),
   ].join(': '),
+  EntryContent_Gallery(:final items, :final caption) => [
+    '${items.length} ${items.every((i) => i.kind == MediaKind.image) ? 'pictures' : 'files'}',
+    if (caption != null && caption.trim().isNotEmpty) caption.trim(),
+  ].join(': '),
   EntryContent_Sticker(:final body) => 'sticker: $body',
   EntryContent_Gif(:final field0) => '${field0.sticker ? 'sticker' : 'GIF'}: ${field0.title}',
   EntryContent_Poll(:final field0) => 'poll: ${field0.question}${field0.ended ? ', ended' : ''}',

@@ -837,6 +837,7 @@ class _MessageListState extends State<MessageList> {
           scope.forward(context, roomId, field0, switch (e.content) {
             EntryContent_Text(:final body) => body,
             EntryContent_Media(:final filename) => filename,
+            EntryContent_Gallery(:final caption, :final items) => caption ?? '${items.length} files',
             EntryContent_Sticker() => 'A sticker',
             EntryContent_Gif() => 'A GIF',
             _ => 'A message',

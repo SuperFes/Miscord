@@ -1084,6 +1084,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FriendStanding dco_decode_friend_standing(dynamic raw);
 
   @protected
+  GalleryPart dco_decode_gallery_part(dynamic raw);
+
+  @protected
   GameInfo dco_decode_game_info(dynamic raw);
 
   @protected
@@ -1340,6 +1343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Friend> dco_decode_list_friend(dynamic raw);
+
+  @protected
+  List<GalleryPart> dco_decode_list_gallery_part(dynamic raw);
 
   @protected
   List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
@@ -3371,6 +3377,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FriendStanding sse_decode_friend_standing(SseDeserializer deserializer);
 
   @protected
+  GalleryPart sse_decode_gallery_part(SseDeserializer deserializer);
+
+  @protected
   GameInfo sse_decode_game_info(SseDeserializer deserializer);
 
   @protected
@@ -3661,6 +3670,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Friend> sse_decode_list_friend(SseDeserializer deserializer);
+
+  @protected
+  List<GalleryPart> sse_decode_list_gallery_part(SseDeserializer deserializer);
 
   @protected
   List<GuideChannel> sse_decode_list_guide_channel(
@@ -6152,6 +6164,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_gallery_part(GalleryPart self, SseSerializer serializer);
+
+  @protected
   void sse_encode_game_info(GameInfo self, SseSerializer serializer);
 
   @protected
@@ -6522,6 +6537,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_friend(List<Friend> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_gallery_part(
+    List<GalleryPart> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_guide_channel(

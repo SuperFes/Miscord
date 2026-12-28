@@ -35906,6 +35906,17 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 };
             }
             2 => {
+                let mut var_caption = <Option<String>>::sse_decode(deserializer);
+                let mut var_captionHtml = <Option<String>>::sse_decode(deserializer);
+                let mut var_items =
+                    <Vec<crate::api::timeline_types::GalleryPart>>::sse_decode(deserializer);
+                return crate::api::timeline_types::EntryContent::Gallery {
+                    caption: var_caption,
+                    caption_html: var_captionHtml,
+                    items: var_items,
+                };
+            }
+            3 => {
                 let mut var_body = <String>::sse_decode(deserializer);
                 let mut var_sourceJson = <Option<String>>::sse_decode(deserializer);
                 let mut var_width = <Option<u32>>::sse_decode(deserializer);
@@ -35917,21 +35928,21 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     height: var_height,
                 };
             }
-            3 => {
+            4 => {
                 let mut var_field0 =
                     <crate::api::timeline_types::ExternalGif>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Gif(var_field0);
             }
-            4 => {
+            5 => {
                 let mut var_field0 = <crate::api::timeline_types::Poll>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Poll(var_field0);
             }
-            5 => {
+            6 => {
                 let mut var_field0 =
                     <crate::api::timeline_types::SharedLocation>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Location(var_field0);
             }
-            6 => {
+            7 => {
                 let mut var_serverId = <String>::sse_decode(deserializer);
                 let mut var_event = <String>::sse_decode(deserializer);
                 let mut var_body = <String>::sse_decode(deserializer);
@@ -35941,36 +35952,36 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     body: var_body,
                 };
             }
-            7 => {
+            8 => {
                 let mut var_field0 = <crate::api::checklists::Checklist>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Checklist(var_field0);
             }
-            8 => {
+            9 => {
                 let mut var_field0 = <crate::api::lfg::LfgGroup>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Lfg(var_field0);
             }
-            9 => {
+            10 => {
                 let mut var_field0 =
                     <crate::api::timeline_types::GameServerStatus>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::GameServer(var_field0);
             }
-            10 => {
+            11 => {
                 let mut var_to = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::VerificationRequest {
                     to: var_to,
                 };
             }
-            11 => {
+            12 => {
                 return crate::api::timeline_types::EntryContent::Redacted;
             }
-            12 => {
+            13 => {
                 let mut var_reason =
                     <crate::api::timeline_types::Undecryptable>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::UnableToDecrypt {
                     reason: var_reason,
                 };
             }
-            13 => {
+            14 => {
                 let mut var_text = <String>::sse_decode(deserializer);
                 let mut var_room = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Notice {
@@ -35978,10 +35989,10 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     room: var_room,
                 };
             }
-            14 => {
+            15 => {
                 return crate::api::timeline_types::EntryContent::Joined;
             }
-            15 => {
+            16 => {
                 let mut var_description = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Unsupported {
                     description: var_description,
@@ -36393,6 +36404,36 @@ impl SseDecode for crate::api::types::FriendStanding {
             1 => crate::api::types::FriendStanding::Sent,
             2 => crate::api::types::FriendStanding::Received,
             _ => unreachable!("Invalid variant for FriendStanding: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::GalleryPart {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::timeline_types::MediaKind>::sse_decode(deserializer);
+        let mut var_filename = <String>::sse_decode(deserializer);
+        let mut var_size = <Option<u64>>::sse_decode(deserializer);
+        let mut var_sourceJson = <Option<String>>::sse_decode(deserializer);
+        let mut var_width = <Option<u32>>::sse_decode(deserializer);
+        let mut var_height = <Option<u32>>::sse_decode(deserializer);
+        let mut var_mimetype = <Option<String>>::sse_decode(deserializer);
+        let mut var_durationMs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_thumbnailJson = <Option<String>>::sse_decode(deserializer);
+        let mut var_animated = <bool>::sse_decode(deserializer);
+        let mut var_alt = <Option<String>>::sse_decode(deserializer);
+        return crate::api::timeline_types::GalleryPart {
+            kind: var_kind,
+            filename: var_filename,
+            size: var_size,
+            source_json: var_sourceJson,
+            width: var_width,
+            height: var_height,
+            mimetype: var_mimetype,
+            duration_ms: var_durationMs,
+            thumbnail_json: var_thumbnailJson,
+            animated: var_animated,
+            alt: var_alt,
         };
     }
 }
@@ -37735,6 +37776,20 @@ impl SseDecode for Vec<crate::api::types::Friend> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::Friend>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::timeline_types::GalleryPart> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::timeline_types::GalleryPart>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -47726,13 +47781,24 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 alt.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::timeline_types::EntryContent::Gallery {
+                caption,
+                caption_html,
+                items,
+            } => [
+                2.into_dart(),
+                caption.into_into_dart().into_dart(),
+                caption_html.into_into_dart().into_dart(),
+                items.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             crate::api::timeline_types::EntryContent::Sticker {
                 body,
                 source_json,
                 width,
                 height,
             } => [
-                2.into_dart(),
+                3.into_dart(),
                 body.into_into_dart().into_dart(),
                 source_json.into_into_dart().into_dart(),
                 width.into_into_dart().into_dart(),
@@ -47740,50 +47806,50 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
             ]
             .into_dart(),
             crate::api::timeline_types::EntryContent::Gif(field0) => {
-                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::api::timeline_types::EntryContent::Poll(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::Location(field0) => {
+            crate::api::timeline_types::EntryContent::Poll(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::timeline_types::EntryContent::Location(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::EventAnnouncement {
                 server_id,
                 event,
                 body,
             } => [
-                6.into_dart(),
+                7.into_dart(),
                 server_id.into_into_dart().into_dart(),
                 event.into_into_dart().into_dart(),
                 body.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::timeline_types::EntryContent::Checklist(field0) => {
-                [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
-            }
-            crate::api::timeline_types::EntryContent::Lfg(field0) => {
                 [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::GameServer(field0) => {
+            crate::api::timeline_types::EntryContent::Lfg(field0) => {
                 [9.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
-                [10.into_dart(), to.into_into_dart().into_dart()].into_dart()
+            crate::api::timeline_types::EntryContent::GameServer(field0) => {
+                [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::Redacted => [11.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
+                [11.into_dart(), to.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::timeline_types::EntryContent::Redacted => [12.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                [12.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+                [13.into_dart(), reason.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => [
-                13.into_dart(),
+                14.into_dart(),
                 text.into_into_dart().into_dart(),
                 room.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::timeline_types::EntryContent::Joined => [14.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Joined => [15.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                [15.into_dart(), description.into_into_dart().into_dart()].into_dart()
+                [16.into_dart(), description.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -48255,6 +48321,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::FriendStanding>
     for crate::api::types::FriendStanding
 {
     fn into_into_dart(self) -> crate::api::types::FriendStanding {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::GalleryPart {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.filename.into_into_dart().into_dart(),
+            self.size.into_into_dart().into_dart(),
+            self.source_json.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.mimetype.into_into_dart().into_dart(),
+            self.duration_ms.into_into_dart().into_dart(),
+            self.thumbnail_json.into_into_dart().into_dart(),
+            self.animated.into_into_dart().into_dart(),
+            self.alt.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::GalleryPart
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::GalleryPart>
+    for crate::api::timeline_types::GalleryPart
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::GalleryPart {
         self
     }
 }
@@ -54774,28 +54870,38 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <Option<Vec<u16>>>::sse_encode(waveform, serializer);
                 <Option<String>>::sse_encode(alt, serializer);
             }
+            crate::api::timeline_types::EntryContent::Gallery {
+                caption,
+                caption_html,
+                items,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <Option<String>>::sse_encode(caption, serializer);
+                <Option<String>>::sse_encode(caption_html, serializer);
+                <Vec<crate::api::timeline_types::GalleryPart>>::sse_encode(items, serializer);
+            }
             crate::api::timeline_types::EntryContent::Sticker {
                 body,
                 source_json,
                 width,
                 height,
             } => {
-                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(body, serializer);
                 <Option<String>>::sse_encode(source_json, serializer);
                 <Option<u32>>::sse_encode(width, serializer);
                 <Option<u32>>::sse_encode(height, serializer);
             }
             crate::api::timeline_types::EntryContent::Gif(field0) => {
-                <i32>::sse_encode(3, serializer);
+                <i32>::sse_encode(4, serializer);
                 <crate::api::timeline_types::ExternalGif>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::Poll(field0) => {
-                <i32>::sse_encode(4, serializer);
+                <i32>::sse_encode(5, serializer);
                 <crate::api::timeline_types::Poll>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::Location(field0) => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <crate::api::timeline_types::SharedLocation>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::EventAnnouncement {
@@ -54803,44 +54909,44 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 event,
                 body,
             } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(server_id, serializer);
                 <String>::sse_encode(event, serializer);
                 <String>::sse_encode(body, serializer);
             }
             crate::api::timeline_types::EntryContent::Checklist(field0) => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(8, serializer);
                 <crate::api::checklists::Checklist>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::Lfg(field0) => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <crate::api::lfg::LfgGroup>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::GameServer(field0) => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
                 <crate::api::timeline_types::GameServerStatus>::sse_encode(field0, serializer);
             }
             crate::api::timeline_types::EntryContent::VerificationRequest { to } => {
-                <i32>::sse_encode(10, serializer);
+                <i32>::sse_encode(11, serializer);
                 <String>::sse_encode(to, serializer);
             }
             crate::api::timeline_types::EntryContent::Redacted => {
-                <i32>::sse_encode(11, serializer);
+                <i32>::sse_encode(12, serializer);
             }
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                <i32>::sse_encode(12, serializer);
+                <i32>::sse_encode(13, serializer);
                 <crate::api::timeline_types::Undecryptable>::sse_encode(reason, serializer);
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => {
-                <i32>::sse_encode(13, serializer);
+                <i32>::sse_encode(14, serializer);
                 <String>::sse_encode(text, serializer);
                 <Option<String>>::sse_encode(room, serializer);
             }
             crate::api::timeline_types::EntryContent::Joined => {
-                <i32>::sse_encode(14, serializer);
+                <i32>::sse_encode(15, serializer);
             }
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                <i32>::sse_encode(15, serializer);
+                <i32>::sse_encode(16, serializer);
                 <String>::sse_encode(description, serializer);
             }
             _ => {
@@ -55127,6 +55233,23 @@ impl SseEncode for crate::api::types::FriendStanding {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::GalleryPart {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::timeline_types::MediaKind>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.filename, serializer);
+        <Option<u64>>::sse_encode(self.size, serializer);
+        <Option<String>>::sse_encode(self.source_json, serializer);
+        <Option<u32>>::sse_encode(self.width, serializer);
+        <Option<u32>>::sse_encode(self.height, serializer);
+        <Option<String>>::sse_encode(self.mimetype, serializer);
+        <Option<u64>>::sse_encode(self.duration_ms, serializer);
+        <Option<String>>::sse_encode(self.thumbnail_json, serializer);
+        <bool>::sse_encode(self.animated, serializer);
+        <Option<String>>::sse_encode(self.alt, serializer);
     }
 }
 
@@ -56138,6 +56261,16 @@ impl SseEncode for Vec<crate::api::types::Friend> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::Friend>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::timeline_types::GalleryPart> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::timeline_types::GalleryPart>::sse_encode(item, serializer);
         }
     }
 }

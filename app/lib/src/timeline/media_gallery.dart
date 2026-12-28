@@ -67,6 +67,37 @@ class GalleryItem {
     );
   }
 
+  /// A gallery's picture or video [part], from message [eventId]; null
+  /// for its other files.
+  static GalleryItem? ofPart(GalleryPart part, String? eventId) {
+    final source = part.sourceJson;
+    if (source == null || (part.kind != MediaKind.image && part.kind != MediaKind.video)) return null;
+    return GalleryItem(
+      sourceJson: source,
+      filename: part.filename,
+      eventId: eventId,
+      thumbnailJson: part.thumbnailJson,
+      video: part.kind == MediaKind.video,
+      width: part.width,
+      height: part.height,
+      durationMs: part.durationMs?.toInt(),
+      size: part.size?.toInt(),
+    );
+  }
+
+  /// Every picture and video [event] carries: [of]'s one, or a gallery's.
+  static List<GalleryItem> allOf(EventEntry event) {
+    if (event.content case EntryContent_Gallery(:final items)) {
+      if (event.viewOnce || event.sendState is! SendState_Sent) return const [];
+      final id = switch (event.id) {
+        ItemId_Event(:final field0) => field0,
+        ItemId_Transaction() => null,
+      };
+      return [for (final part in items) ?ofPart(part, id)];
+    }
+    return [?of(event)];
+  }
+
   @override
   bool operator ==(Object other) => other is GalleryItem && other.sourceJson == sourceJson;
 
@@ -91,7 +122,7 @@ class ChannelMediaScope extends InheritedWidget {
 /// The channel's media in [entries], oldest first.
 List<GalleryItem> channelMedia(Iterable<TimelineEntry> entries) => [
   for (final entry in entries)
-    if (entry case TimelineEntry_Event(:final field0)) ?GalleryItem.of(field0),
+    if (entry case TimelineEntry_Event(:final field0)) ...GalleryItem.allOf(field0),
 ];
 
 /// Opens the viewer on [item], going through the channel's media around it

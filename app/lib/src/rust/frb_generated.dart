@@ -28351,50 +28351,56 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           alt: dco_decode_opt_String(raw[15]),
         );
       case 2:
+        return EntryContent_Gallery(
+          caption: dco_decode_opt_String(raw[1]),
+          captionHtml: dco_decode_opt_String(raw[2]),
+          items: dco_decode_list_gallery_part(raw[3]),
+        );
+      case 3:
         return EntryContent_Sticker(
           body: dco_decode_String(raw[1]),
           sourceJson: dco_decode_opt_String(raw[2]),
           width: dco_decode_opt_box_autoadd_u_32(raw[3]),
           height: dco_decode_opt_box_autoadd_u_32(raw[4]),
         );
-      case 3:
-        return EntryContent_Gif(dco_decode_box_autoadd_external_gif(raw[1]));
       case 4:
-        return EntryContent_Poll(dco_decode_box_autoadd_poll(raw[1]));
+        return EntryContent_Gif(dco_decode_box_autoadd_external_gif(raw[1]));
       case 5:
+        return EntryContent_Poll(dco_decode_box_autoadd_poll(raw[1]));
+      case 6:
         return EntryContent_Location(
           dco_decode_box_autoadd_shared_location(raw[1]),
         );
-      case 6:
+      case 7:
         return EntryContent_EventAnnouncement(
           serverId: dco_decode_String(raw[1]),
           event: dco_decode_String(raw[2]),
           body: dco_decode_String(raw[3]),
         );
-      case 7:
-        return EntryContent_Checklist(dco_decode_box_autoadd_checklist(raw[1]));
       case 8:
-        return EntryContent_Lfg(dco_decode_box_autoadd_lfg_group(raw[1]));
+        return EntryContent_Checklist(dco_decode_box_autoadd_checklist(raw[1]));
       case 9:
+        return EntryContent_Lfg(dco_decode_box_autoadd_lfg_group(raw[1]));
+      case 10:
         return EntryContent_GameServer(
           dco_decode_box_autoadd_game_server_status(raw[1]),
         );
-      case 10:
-        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
       case 11:
-        return EntryContent_Redacted();
+        return EntryContent_VerificationRequest(to: dco_decode_String(raw[1]));
       case 12:
+        return EntryContent_Redacted();
+      case 13:
         return EntryContent_UnableToDecrypt(
           reason: dco_decode_undecryptable(raw[1]),
         );
-      case 13:
+      case 14:
         return EntryContent_Notice(
           text: dco_decode_String(raw[1]),
           room: dco_decode_opt_String(raw[2]),
         );
-      case 14:
-        return EntryContent_Joined();
       case 15:
+        return EntryContent_Joined();
+      case 16:
         return EntryContent_Unsupported(description: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -28682,6 +28688,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FriendStanding dco_decode_friend_standing(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return FriendStanding.values[raw as int];
+  }
+
+  @protected
+  GalleryPart dco_decode_gallery_part(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return GalleryPart(
+      kind: dco_decode_media_kind(arr[0]),
+      filename: dco_decode_String(arr[1]),
+      size: dco_decode_opt_box_autoadd_u_64(arr[2]),
+      sourceJson: dco_decode_opt_String(arr[3]),
+      width: dco_decode_opt_box_autoadd_u_32(arr[4]),
+      height: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      mimetype: dco_decode_opt_String(arr[6]),
+      durationMs: dco_decode_opt_box_autoadd_u_64(arr[7]),
+      thumbnailJson: dco_decode_opt_String(arr[8]),
+      animated: dco_decode_bool(arr[9]),
+      alt: dco_decode_opt_String(arr[10]),
+    );
   }
 
   @protected
@@ -29551,6 +29578,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<Friend> dco_decode_list_friend(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_friend).toList();
+  }
+
+  @protected
+  List<GalleryPart> dco_decode_list_gallery_part(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_gallery_part).toList();
   }
 
   @protected
@@ -35543,6 +35576,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           alt: var_alt,
         );
       case 2:
+        var var_caption = sse_decode_opt_String(deserializer);
+        var var_captionHtml = sse_decode_opt_String(deserializer);
+        var var_items = sse_decode_list_gallery_part(deserializer);
+        return EntryContent_Gallery(
+          caption: var_caption,
+          captionHtml: var_captionHtml,
+          items: var_items,
+        );
+      case 3:
         var var_body = sse_decode_String(deserializer);
         var var_sourceJson = sse_decode_opt_String(deserializer);
         var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
@@ -35553,16 +35595,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           width: var_width,
           height: var_height,
         );
-      case 3:
+      case 4:
         var var_field0 = sse_decode_box_autoadd_external_gif(deserializer);
         return EntryContent_Gif(var_field0);
-      case 4:
+      case 5:
         var var_field0 = sse_decode_box_autoadd_poll(deserializer);
         return EntryContent_Poll(var_field0);
-      case 5:
+      case 6:
         var var_field0 = sse_decode_box_autoadd_shared_location(deserializer);
         return EntryContent_Location(var_field0);
-      case 6:
+      case 7:
         var var_serverId = sse_decode_String(deserializer);
         var var_event = sse_decode_String(deserializer);
         var var_body = sse_decode_String(deserializer);
@@ -35571,32 +35613,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           event: var_event,
           body: var_body,
         );
-      case 7:
+      case 8:
         var var_field0 = sse_decode_box_autoadd_checklist(deserializer);
         return EntryContent_Checklist(var_field0);
-      case 8:
+      case 9:
         var var_field0 = sse_decode_box_autoadd_lfg_group(deserializer);
         return EntryContent_Lfg(var_field0);
-      case 9:
+      case 10:
         var var_field0 = sse_decode_box_autoadd_game_server_status(
           deserializer,
         );
         return EntryContent_GameServer(var_field0);
-      case 10:
+      case 11:
         var var_to = sse_decode_String(deserializer);
         return EntryContent_VerificationRequest(to: var_to);
-      case 11:
-        return EntryContent_Redacted();
       case 12:
+        return EntryContent_Redacted();
+      case 13:
         var var_reason = sse_decode_undecryptable(deserializer);
         return EntryContent_UnableToDecrypt(reason: var_reason);
-      case 13:
+      case 14:
         var var_text = sse_decode_String(deserializer);
         var var_room = sse_decode_opt_String(deserializer);
         return EntryContent_Notice(text: var_text, room: var_room);
-      case 14:
-        return EntryContent_Joined();
       case 15:
+        return EntryContent_Joined();
+      case 16:
         var var_description = sse_decode_String(deserializer);
         return EntryContent_Unsupported(description: var_description);
       default:
@@ -35944,6 +35986,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FriendStanding.values[inner];
+  }
+
+  @protected
+  GalleryPart sse_decode_gallery_part(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_media_kind(deserializer);
+    var var_filename = sse_decode_String(deserializer);
+    var var_size = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_sourceJson = sse_decode_opt_String(deserializer);
+    var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_mimetype = sse_decode_opt_String(deserializer);
+    var var_durationMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_thumbnailJson = sse_decode_opt_String(deserializer);
+    var var_animated = sse_decode_bool(deserializer);
+    var var_alt = sse_decode_opt_String(deserializer);
+    return GalleryPart(
+      kind: var_kind,
+      filename: var_filename,
+      size: var_size,
+      sourceJson: var_sourceJson,
+      width: var_width,
+      height: var_height,
+      mimetype: var_mimetype,
+      durationMs: var_durationMs,
+      thumbnailJson: var_thumbnailJson,
+      animated: var_animated,
+      alt: var_alt,
+    );
   }
 
   @protected
@@ -37146,6 +37217,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <Friend>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_friend(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GalleryPart> sse_decode_list_gallery_part(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GalleryPart>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_gallery_part(deserializer));
     }
     return ans_;
   }
@@ -44439,60 +44522,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_bool(voice, serializer);
         sse_encode_opt_list_prim_u_16_strict(waveform, serializer);
         sse_encode_opt_String(alt, serializer);
+      case EntryContent_Gallery(
+        caption: final caption,
+        captionHtml: final captionHtml,
+        items: final items,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_opt_String(caption, serializer);
+        sse_encode_opt_String(captionHtml, serializer);
+        sse_encode_list_gallery_part(items, serializer);
       case EntryContent_Sticker(
         body: final body,
         sourceJson: final sourceJson,
         width: final width,
         height: final height,
       ):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(3, serializer);
         sse_encode_String(body, serializer);
         sse_encode_opt_String(sourceJson, serializer);
         sse_encode_opt_box_autoadd_u_32(width, serializer);
         sse_encode_opt_box_autoadd_u_32(height, serializer);
       case EntryContent_Gif(field0: final field0):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_box_autoadd_external_gif(field0, serializer);
       case EntryContent_Poll(field0: final field0):
-        sse_encode_i_32(4, serializer);
+        sse_encode_i_32(5, serializer);
         sse_encode_box_autoadd_poll(field0, serializer);
       case EntryContent_Location(field0: final field0):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_box_autoadd_shared_location(field0, serializer);
       case EntryContent_EventAnnouncement(
         serverId: final serverId,
         event: final event,
         body: final body,
       ):
-        sse_encode_i_32(6, serializer);
+        sse_encode_i_32(7, serializer);
         sse_encode_String(serverId, serializer);
         sse_encode_String(event, serializer);
         sse_encode_String(body, serializer);
       case EntryContent_Checklist(field0: final field0):
-        sse_encode_i_32(7, serializer);
+        sse_encode_i_32(8, serializer);
         sse_encode_box_autoadd_checklist(field0, serializer);
       case EntryContent_Lfg(field0: final field0):
-        sse_encode_i_32(8, serializer);
+        sse_encode_i_32(9, serializer);
         sse_encode_box_autoadd_lfg_group(field0, serializer);
       case EntryContent_GameServer(field0: final field0):
-        sse_encode_i_32(9, serializer);
+        sse_encode_i_32(10, serializer);
         sse_encode_box_autoadd_game_server_status(field0, serializer);
       case EntryContent_VerificationRequest(to: final to):
-        sse_encode_i_32(10, serializer);
+        sse_encode_i_32(11, serializer);
         sse_encode_String(to, serializer);
       case EntryContent_Redacted():
-        sse_encode_i_32(11, serializer);
-      case EntryContent_UnableToDecrypt(reason: final reason):
         sse_encode_i_32(12, serializer);
+      case EntryContent_UnableToDecrypt(reason: final reason):
+        sse_encode_i_32(13, serializer);
         sse_encode_undecryptable(reason, serializer);
       case EntryContent_Notice(text: final text, room: final room):
-        sse_encode_i_32(13, serializer);
+        sse_encode_i_32(14, serializer);
         sse_encode_String(text, serializer);
         sse_encode_opt_String(room, serializer);
       case EntryContent_Joined():
-        sse_encode_i_32(14, serializer);
-      case EntryContent_Unsupported(description: final description):
         sse_encode_i_32(15, serializer);
+      case EntryContent_Unsupported(description: final description):
+        sse_encode_i_32(16, serializer);
         sse_encode_String(description, serializer);
     }
   }
@@ -44724,6 +44816,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_gallery_part(GalleryPart self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_media_kind(self.kind, serializer);
+    sse_encode_String(self.filename, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.size, serializer);
+    sse_encode_opt_String(self.sourceJson, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.width, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.height, serializer);
+    sse_encode_opt_String(self.mimetype, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.durationMs, serializer);
+    sse_encode_opt_String(self.thumbnailJson, serializer);
+    sse_encode_bool(self.animated, serializer);
+    sse_encode_opt_String(self.alt, serializer);
   }
 
   @protected
@@ -45672,6 +45780,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_friend(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_gallery_part(
+    List<GalleryPart> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_gallery_part(item, serializer);
     }
   }
 

@@ -134,6 +134,9 @@ pub enum EntryContent {
         /// A picture's description for those who can't see it.
         alt: Option<String>,
     },
+    /// Several pictures, videos or files in one message (MSC4274, as other
+    /// apps send them), with one caption.
+    Gallery { caption: Option<String>, caption_html: Option<String>, items: Vec<GalleryPart> },
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
     /// A GIF or sticker from the GIF search, sent as its link.
     Gif(ExternalGif),
@@ -157,6 +160,40 @@ pub enum EntryContent {
     /// The sender joined.
     Joined,
     Unsupported { description: String },
+}
+
+/// One of a gallery's pictures, videos or files.
+#[derive(Debug, Clone)]
+pub struct GalleryPart {
+    pub kind: MediaKind,
+    pub filename: String,
+    pub size: Option<u64>,
+    pub source_json: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub mimetype: Option<String>,
+    pub duration_ms: Option<u64>,
+    pub thumbnail_json: Option<String>,
+    pub animated: bool,
+    pub alt: Option<String>,
+}
+
+impl From<core::GalleryPart> for GalleryPart {
+    fn from(p: core::GalleryPart) -> Self {
+        Self {
+            kind: p.kind.into(),
+            filename: p.filename,
+            size: p.size,
+            source_json: p.source_json,
+            width: p.width,
+            height: p.height,
+            mimetype: p.mimetype,
+            duration_ms: p.duration_ms,
+            thumbnail_json: p.thumbnail_json,
+            animated: p.animated,
+            alt: p.alt,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -614,6 +651,9 @@ impl From<core::EntryContent> for EntryContent {
                 waveform,
                 alt,
             },
+            C::Gallery { caption, caption_html, items } => {
+                Self::Gallery { caption, caption_html, items: items.into_iter().map(Into::into).collect() }
+            }
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),
             C::EventAnnouncement { server_id, event, body } => Self::EventAnnouncement { server_id, event, body },

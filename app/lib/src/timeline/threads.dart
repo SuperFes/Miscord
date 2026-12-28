@@ -40,6 +40,7 @@ String threadTitle(EventEntry root) {
   final text = switch (root.content) {
     EntryContent_Text(:final body) => body,
     EntryContent_Media(:final caption, :final filename) => caption ?? filename,
+    EntryContent_Gallery(:final caption, :final items) => caption ?? items.firstOrNull?.filename ?? '',
     EntryContent_Sticker(:final body) => body,
     EntryContent_Gif(:final field0) => field0.title.isEmpty ? (field0.sticker ? words.sticker3 : 'GIF') : field0.title,
     EntryContent_Poll(:final field0) => field0.question,

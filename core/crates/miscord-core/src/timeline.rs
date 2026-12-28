@@ -67,6 +67,23 @@ impl TryFrom<&ItemId> for TimelineEventItemId {
     }
 }
 
+/// One of a [gallery](EntryContent::Gallery)'s pictures, videos or files:
+/// [`EntryContent::Media`]'s fields.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GalleryPart {
+    pub kind: MediaKind,
+    pub filename: String,
+    pub size: Option<u64>,
+    pub source_json: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub mimetype: Option<String>,
+    pub duration_ms: Option<u64>,
+    pub thumbnail_json: Option<String>,
+    pub animated: bool,
+    pub alt: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum MediaKind {
     Image,
@@ -121,6 +138,16 @@ pub enum EntryContent {
         ///
         /// [MSC3552]: https://github.com/matrix-org/matrix-spec-proposals/pull/3552
         alt: Option<String>,
+    },
+    /// Several pictures, videos or files in one message, as [MSC4274]'s
+    /// galleries are sent by other apps (Cinny, Element X), with one caption.
+    ///
+    /// [MSC4274]: https://github.com/matrix-org/matrix-spec-proposals/pull/4274
+    Gallery {
+        caption: Option<String>,
+        caption_html: Option<String>,
+        /// Each a [`Self::Media`].
+        items: Vec<GalleryPart>,
     },
     Sticker {
         body: String,
@@ -979,6 +1006,8 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Text { body, .. } => body,
         EntryContent::Media { caption: Some(caption), .. } => caption,
         EntryContent::Media { filename, .. } => filename,
+        EntryContent::Gallery { caption: Some(caption), .. } => caption,
+        EntryContent::Gallery { items, .. } => gallery_summary(&items),
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
@@ -1009,6 +1038,11 @@ struct MediaParts<'a> {
     animated: bool,
     voice: bool,
     waveform: Option<Vec<u16>>,
+}
+
+/// What a message of `msgtype` shows, as first sent.
+pub(crate) fn content_of(msgtype: &MessageType) -> EntryContent {
+    message_content(msgtype, false, false)
 }
 
 /// What a message of `msgtype` shows.
@@ -1108,6 +1142,7 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 waveform: None,
             },
         ),
+        other if other.msgtype() == GALLERY_MSGTYPE => gallery(other, edited),
         // An effect's message type has a text message's fields.
         other => {
             let data = other.data();
@@ -1128,6 +1163,92 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
     }
 }
 
+/// [MSC4274]'s gallery message type, still unstable.
+///
+/// [MSC4274]: https://github.com/matrix-org/matrix-spec-proposals/pull/4274
+pub(crate) const GALLERY_MSGTYPE: &str = "dm.filament.gallery";
+
+/// A gallery: its `itemtypes` are each an image, video, audio or file
+/// message's content with `itemtype` for `msgtype`, read as those are. One
+/// that can't be read is left out; with none left it shows as its text.
+fn gallery(message: &MessageType, edited: bool) -> EntryContent {
+    let data = message.data();
+    let items: Vec<GalleryPart> = data
+        .get("itemtypes")
+        .and_then(|i| i.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let mut item = item.as_object()?.clone();
+            let itemtype = item.remove("itemtype")?;
+            item.insert("msgtype".into(), itemtype);
+            let part: MessageType = serde_json::from_value(serde_json::Value::Object(item)).ok()?;
+            match message_content(&part, false, false) {
+                EntryContent::Media {
+                    kind,
+                    filename,
+                    size,
+                    source_json,
+                    width,
+                    height,
+                    mimetype,
+                    duration_ms,
+                    thumbnail_json,
+                    animated,
+                    alt,
+                    ..
+                } => Some(GalleryPart {
+                    kind,
+                    filename,
+                    size,
+                    source_json,
+                    width,
+                    height,
+                    mimetype,
+                    duration_ms,
+                    thumbnail_json,
+                    animated,
+                    alt,
+                }),
+                _ => None,
+            }
+        })
+        .collect();
+    let body = message.body().trim();
+    if items.is_empty() {
+        return EntryContent::Text {
+            body: body.to_owned(),
+            html: None,
+            emote: false,
+            notice: false,
+            edited,
+            emoji_only: false,
+            effect: None,
+        };
+    }
+    let html = (data.get("format").and_then(|f| f.as_str()) == Some("org.matrix.custom.html"))
+        .then(|| data.get("formatted_body").and_then(|b| b.as_str()).map(str::to_owned))
+        .flatten();
+    let caption = (!body.is_empty()).then(|| body.to_owned());
+    EntryContent::Gallery { caption_html: caption.as_ref().and(html), caption, items }
+}
+
+/// "3 photos", "2 videos", "4 files": what a gallery without a caption
+/// stands for in a reply or a notification.
+pub(crate) fn gallery_summary(items: &[GalleryPart]) -> String {
+    let n = items.len();
+    let all = |kind| items.iter().all(|i| i.kind == kind);
+    let what = if all(MediaKind::Image) {
+        if n == 1 { "photo" } else { "photos" }
+    } else if all(MediaKind::Video) {
+        if n == 1 { "video" } else { "videos" }
+    } else if n == 1 {
+        "file"
+    } else {
+        "files"
+    };
+    format!("{n} {what}")
+}
 
 fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
     EntryContent::Media {
@@ -2577,6 +2698,44 @@ mod tests {
         assert_eq!(keys, ["🔥", "👍", "🍒"]);
         assert_eq!(ordered[0].senders, ["@me:x", "@mira:x"]);
         assert!(ordered[0].by_me);
+    }
+
+    #[test]
+    fn galleries_from_other_apps_are_their_pictures_with_one_caption() {
+        let message: MessageType = serde_json::from_value(json!({
+            "msgtype": "dm.filament.gallery",
+            "body": "Our trip",
+            "format": "org.matrix.custom.html",
+            "formatted_body": "<b>Our</b> trip",
+            "itemtypes": [
+                { "itemtype": "m.image", "body": "beach.jpg", "url": "mxc://a/1",
+                  "info": { "w": 800, "h": 600, "mimetype": "image/jpeg" } },
+                { "itemtype": "m.video", "body": "waves.mp4", "file": { "url": "mxc://a/2", "v": "v2",
+                  "key": { "kty": "oct", "key_ops": ["encrypt", "decrypt"], "alg": "A256CTR", "k": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "ext": true },
+                  "iv": "AAAAAAAAAAAAAAAAAAAAAA", "hashes": { "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } },
+                  "info": { "duration": 4000 } },
+                { "itemtype": "m.unknown", "body": "?" },
+                { "body": "no type" }
+            ]
+        }))
+        .unwrap();
+        let EntryContent::Gallery { caption, caption_html, items } = content_of(&message) else {
+            panic!("not a gallery");
+        };
+        assert_eq!(caption.as_deref(), Some("Our trip"));
+        assert_eq!(caption_html.as_deref(), Some("<b>Our</b> trip"));
+        assert_eq!(items.len(), 2);
+        assert_eq!((items[0].kind, items[0].filename.as_str()), (MediaKind::Image, "beach.jpg"));
+        assert_eq!((items[0].width, items[0].height), (Some(800), Some(600)));
+        assert_eq!((items[1].kind, items[1].duration_ms), (MediaKind::Video, Some(4000)));
+        assert!(items[1].source_json.as_deref().is_some_and(|s| s.contains("mxc://a/2")));
+        assert_eq!(gallery_summary(&items), "2 files");
+        assert_eq!(gallery_summary(&items[..1]), "1 photo");
+
+        let nothing: MessageType =
+            serde_json::from_value(json!({ "msgtype": "dm.filament.gallery", "body": "old app", "itemtypes": [] }))
+                .unwrap();
+        assert!(matches!(content_of(&nothing), EntryContent::Text { body, .. } if body == "old app"));
     }
 
     #[test]
