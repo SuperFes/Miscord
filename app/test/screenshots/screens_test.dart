@@ -3313,6 +3313,7 @@ class _NoVoice implements VoiceBackend {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   }) => const Stream.empty();
 
   @override
@@ -3530,6 +3531,7 @@ class _InCall extends _NoVoice {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   }) => Stream.value(
     CallState(
       roomId: roomId,

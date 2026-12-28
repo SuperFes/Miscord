@@ -372,6 +372,7 @@ abstract interface class VoiceBackend {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   });
   Future<void> leave();
 
@@ -554,6 +555,7 @@ class RustVoiceBackend implements VoiceBackend {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   }) => client.joinCall(
     roomId: roomId,
     settings: settings,
@@ -561,6 +563,7 @@ class RustVoiceBackend implements VoiceBackend {
     deafened: deafened,
     people: people,
     video: video,
+    alongside: alongside,
   );
 
   @override
@@ -985,8 +988,16 @@ class Voice extends ChangeNotifier {
   /// Joins the call in [roomId], leaving any other; [place] names it for
   /// the phone's notification. With [video], the camera goes on once we're
   /// in, and a DM rings the others as a video call.
-  void join(String roomId, {String place = '', bool video = false}) {
+  /// [alongside]: in it already on another of our devices, which stays, as
+  /// when a second computer joins to share a screen; this one comes in
+  /// muted and not hearing it, so the two don't echo each other.
+  void join(String roomId, {String place = '', bool video = false, bool alongside = false}) {
     if (this.roomId == roomId) return;
+    if (alongside) {
+      _muted = _deafened = true;
+      _save((p) => p.setBool(_mutedKey, true));
+      _save((p) => p.setBool(_deafenedKey, true));
+    }
     _resume = null;
     // Calls are WebRTC, which no proxy carries: the call server would see
     // the device's address.
@@ -1026,7 +1037,7 @@ class Voice extends ChangeNotifier {
     // Filming already, so the picture's there as soon as we're in: a ring's
     // preview hands the camera on rather than it stopping and starting.
     if (video) unawaited(useCamera(#joining));
-    unawaited(_connect(roomId, place, ++_joins, video: video));
+    unawaited(_connect(roomId, place, ++_joins, video: video, alongside: alongside));
   }
 
   /// How long after connecting the entrance sound plays: the others are
@@ -1036,7 +1047,7 @@ class Voice extends ChangeNotifier {
   /// The camera goes on once the call we're joining is connected.
   bool _videoOnJoin = false;
 
-  Future<void> _connect(String roomId, String place, int join, {bool video = false}) async {
+  Future<void> _connect(String roomId, String place, int join, {bool video = false, bool alongside = false}) async {
     if (platform case final platform?) {
       // Refused, the call goes on without the microphone: the others are
       // still heard.
@@ -1052,6 +1063,7 @@ class Voice extends ChangeNotifier {
           deafened: _deafened,
           people: _people.values.toList(),
           video: video,
+          alongside: alongside,
         )
         .listen(
           (state) {

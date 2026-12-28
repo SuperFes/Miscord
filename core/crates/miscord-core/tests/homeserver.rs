@@ -5928,7 +5928,7 @@ async fn a_dm_call_rings_the_other_person() {
     .expect("the first call's over");
     // The declined ring's quiet runs out with its lifetime.
     tokio::time::sleep(Duration::from_secs(30)).await;
-    let call = a.join_call_for(&dm, true).await.unwrap();
+    let call = a.join_call_for(&dm, true, false).await.unwrap();
     tokio::time::timeout(WAIT, rings.wait_for(ringing)).await.expect("rings again").unwrap();
     assert!(rings.borrow()[&dm].video, "a video call says so");
     let answered = b.join_call(&dm).await.unwrap();

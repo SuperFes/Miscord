@@ -998,7 +998,18 @@ class VoiceChannelCard extends StatelessWidget {
                 label: Text(context.l.joinVoice),
               ),
             )
-          else
+          else ...[
+            // In it on another of our devices: this one can come in beside
+            // it too (to share a screen from), muted, rather than take it.
+            if (onOtherDevice) ...[
+              OutlinedButton(
+                key: const ValueKey('join-alongside'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: () => voice.join(roomId, place: name, alongside: true),
+                child: Tooltip(message: context.l.joinAlongsideHelp, child: Text(context.l.joinHereToo)),
+              ),
+              const SizedBox(width: 8),
+            ],
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: () => voice.join(roomId, place: name),
@@ -1012,6 +1023,7 @@ class VoiceChannelCard extends StatelessWidget {
                     : context.l.joinVoice,
               ),
             ),
+          ],
         ],
       ),
     );

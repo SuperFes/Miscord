@@ -15797,6 +15797,18 @@ abstract class L {
   /// **'Move here'**
   String get moveCallHere;
 
+  /// Button beside 'Move here': join the call on this device as well, keeping the other device in it
+  ///
+  /// In en, this message translates to:
+  /// **'Join here too'**
+  String get joinHereToo;
+
+  /// Tooltip on 'Join here too'
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps your other device in the call, and joins this one muted and with its sound off, say to share a screen from it'**
+  String get joinAlongsideHelp;
+
   /// Tooltip on a DM call button when we are in its call on another device
   ///
   /// In en, this message translates to:

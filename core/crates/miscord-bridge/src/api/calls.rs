@@ -345,6 +345,8 @@ struct Active {
     deafened: bool,
     /// Our microphone's held off: we're in a stage's audience.
     held: bool,
+    /// In alongside another of our devices, which stays: so too on rejoining.
+    alongside: bool,
     audio_error: Option<String>,
     sink: StreamSink<CallState>,
     pump: tokio::task::JoinHandle<()>,
@@ -667,6 +669,15 @@ fn pump() -> tokio::task::JoinHandle<()> {
             tokio::time::sleep(STATE_EVERY).await;
             let (state, sink) = {
                 let mut guard = ACTIVE.lock().unwrap();
+                // Connected, but nothing getting through for a while: in
+                // again, as when the connection drops.
+                if guard.as_ref().is_some_and(|active| active.call.stalled()) {
+                    if let Some(active) = guard.take() {
+                        tracing::warn!(room_id = %active.call.room_id(), "our connection's stayed lost; joining again");
+                        drop(RUNTIME.spawn(rejoin(active)));
+                    }
+                    break;
+                }
                 let Some(active) = guard.as_mut() else { break };
                 // Roles change rarely; once a second keeps up with them.
                 #[cfg(voice)]
@@ -740,8 +751,9 @@ async fn connect(
     people: HashMap<String, PersonVolume>,
     sink: &StreamSink<CallState>,
     video: bool,
+    alongside: bool,
 ) -> Result<Active, String> {
-    let call = Arc::new(session.join_call_for(room_id, video).await.map_err(|e| e.to_string())?);
+    let call = Arc::new(session.join_call_for(room_id, video, alongside).await.map_err(|e| e.to_string())?);
     #[cfg(voice)]
     // A stage's audience starts held, until it's known we're on stage.
     let held = call.held();
@@ -768,6 +780,7 @@ async fn connect(
         held,
         #[cfg(not(voice))]
         held: false,
+        alongside,
         audio_error,
         sink: sink.clone(),
         pump: pump(),
@@ -807,7 +820,7 @@ async fn rejoin(lost: Active) {
     let session = lost.session.clone();
     let settings = lost.settings.clone();
     let people = lost.people.clone();
-    let (muted, deafened) = (lost.muted, lost.deafened);
+    let (muted, deafened, alongside) = (lost.muted, lost.deafened, lost.alongside);
     let sink = lost.sink.clone();
     tracing::warn!(%room_id, "lost the call's connection; joining it again");
     let _ = sink.add(CallState {
@@ -838,8 +851,18 @@ async fn rejoin(lost: Active) {
             return;
         }
         // Back in, not ringing anyone again, so what it's for doesn't matter.
-        let tried =
-            connect(session.clone(), &room_id, settings.clone(), muted, deafened, people.clone(), &sink, false).await;
+        let tried = connect(
+            session.clone(),
+            &room_id,
+            settings.clone(),
+            muted,
+            deafened,
+            people.clone(),
+            &sink,
+            false,
+            alongside,
+        )
+        .await;
         match tried {
             Ok(active) => {
                 tracing::info!(%room_id, tries, "back in the call");
@@ -1200,7 +1223,9 @@ impl MiscordClient {
 
     /// Joins the call in `room_id`, leaving any other first, and streams
     /// its state until it ends. `video` says we mean to see each other: a
-    /// DM's ring tells the others it's a video call.
+    /// DM's ring tells the others it's a video call. `alongside` joins
+    /// beside another of our devices in it, which stays, where otherwise
+    /// the call moves here.
     #[frb(sync)]
     #[allow(clippy::too_many_arguments)]
     pub fn join_call(
@@ -1211,6 +1236,7 @@ impl MiscordClient {
         deafened: bool,
         people: Vec<PersonVolume>,
         video: bool,
+        alongside: bool,
         sink: StreamSink<CallState>,
     ) {
         let session = self.session();
@@ -1240,7 +1266,7 @@ impl MiscordClient {
                 speaking_only: false,
             });
             let people = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
-            let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video).await {
+            let active = match connect(session, &room_id, settings, muted, deafened, people, &sink, video, alongside).await {
                 Ok(active) => active,
                 Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e)),
             };

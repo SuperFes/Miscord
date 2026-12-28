@@ -10045,6 +10045,7 @@ fn wire__crate__api__client__MiscordClient_join_call_impl(
             let api_deafened = <bool>::sse_decode(&mut deserializer);
             let api_people = <Vec<crate::api::calls::PersonVolume>>::sse_decode(&mut deserializer);
             let api_video = <bool>::sse_decode(&mut deserializer);
+            let api_alongside = <bool>::sse_decode(&mut deserializer);
             let api_sink = <StreamSink<
                 crate::api::calls::CallState,
                 flutter_rust_bridge::for_generated::SseCodec,
@@ -10074,6 +10075,7 @@ fn wire__crate__api__client__MiscordClient_join_call_impl(
                         api_deafened,
                         api_people,
                         api_video,
+                        api_alongside,
                         api_sink,
                     );
                 })?;

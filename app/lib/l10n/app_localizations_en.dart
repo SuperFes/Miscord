@@ -9952,6 +9952,13 @@ class LEn extends L {
   String get moveCallHere => 'Move here';
 
   @override
+  String get joinHereToo => 'Join here too';
+
+  @override
+  String get joinAlongsideHelp =>
+      'Keeps your other device in the call, and joins this one muted and with its sound off, say to share a screen from it';
+
+  @override
   String get moveTheCallHere => 'Move the call here';
 
   @override

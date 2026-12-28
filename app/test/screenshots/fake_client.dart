@@ -1986,6 +1986,7 @@ class FakeClient implements MiscordClient {
     required bool deafened,
     required List<PersonVolume> people,
     required bool video,
+    required bool alongside,
   }) {
     joinedCalls.add(roomId);
     if (video) videoCalls.add(roomId);

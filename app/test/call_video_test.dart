@@ -36,6 +36,7 @@ class _Backend extends Fake implements VoiceBackend {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   }) => state.stream;
 
   @override

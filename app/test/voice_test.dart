@@ -197,10 +197,11 @@ class _FakeBackend implements VoiceBackend {
     required bool deafened,
     required List<PersonVolume> people,
     bool video = false,
+    bool alongside = false,
   }) {
     log.add(
       'join $roomId muted=$muted deafened=$deafened people=${people.map((p) => p.userId).join(',')}'
-      '${video ? ' video' : ''}',
+      '${video ? ' video' : ''}${alongside ? ' alongside' : ''}',
     );
     return (states[roomId] = StreamController<CallState>()).stream;
   }
@@ -410,6 +411,17 @@ void main() {
     expect(voice.roomId, isNull);
     expect(voice.state, isNull);
     expect(backend.log.last, 'leave');
+  });
+
+  test('joining alongside our other device in the call keeps it in, this one muted and not hearing', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.join('!a', alongside: true);
+    await pumpEventQueue();
+    expect(backend.log.last, 'join !a muted=true deafened=true people= alongside');
+    expect(voice.muted, isTrue);
+    expect(voice.deafened, isTrue);
   });
 
   test('someone only starting to speak tells the speaking listeners, not every listener', () async {

@@ -1019,6 +1019,7 @@ abstract class RustLibApi extends BaseApi {
     required bool deafened,
     required List<PersonVolume> people,
     required bool video,
+    required bool alongside,
   });
 
   Future<void> crateApiClientMiscordClientJoinLfg({
@@ -9698,6 +9699,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required bool deafened,
     required List<PersonVolume> people,
     required bool video,
+    required bool alongside,
   }) {
     final sink = RustStreamSink<CallState>();
     handler.executeSync(
@@ -9714,6 +9716,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(deafened, serializer);
           sse_encode_list_person_volume(people, serializer);
           sse_encode_bool(video, serializer);
+          sse_encode_bool(alongside, serializer);
           sse_encode_StreamSink_call_state_Sse(sink, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
@@ -9734,6 +9737,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deafened,
           people,
           video,
+          alongside,
           sink,
         ],
         apiImpl: this,
@@ -9753,6 +9757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "deafened",
           "people",
           "video",
+          "alongside",
           "sink",
         ],
       );
@@ -50684,7 +50689,9 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
 
   /// Joins the call in `room_id`, leaving any other first, and streams
   /// its state until it ends. `video` says we mean to see each other: a
-  /// DM's ring tells the others it's a video call.
+  /// DM's ring tells the others it's a video call. `alongside` joins
+  /// beside another of our devices in it, which stays, where otherwise
+  /// the call moves here.
   Stream<CallState> joinCall({
     required String roomId,
     required VoiceSettings settings,
@@ -50692,6 +50699,7 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     required bool deafened,
     required List<PersonVolume> people,
     required bool video,
+    required bool alongside,
   }) => RustLib.instance.api.crateApiClientMiscordClientJoinCall(
     that: this,
     roomId: roomId,
@@ -50700,6 +50708,7 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     deafened: deafened,
     people: people,
     video: video,
+    alongside: alongside,
   );
 
   /// Joins (`join`) or leaves a group.

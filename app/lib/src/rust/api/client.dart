@@ -857,7 +857,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Joins the call in `room_id`, leaving any other first, and streams
   /// its state until it ends. `video` says we mean to see each other: a
-  /// DM's ring tells the others it's a video call.
+  /// DM's ring tells the others it's a video call. `alongside` joins
+  /// beside another of our devices in it, which stays, where otherwise
+  /// the call moves here.
   Stream<CallState> joinCall({
     required String roomId,
     required VoiceSettings settings,
@@ -865,6 +867,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool deafened,
     required List<PersonVolume> people,
     required bool video,
+    required bool alongside,
   });
 
   /// Joins (`join`) or leaves a group.

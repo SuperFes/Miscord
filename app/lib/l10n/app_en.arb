@@ -13170,6 +13170,10 @@
   "@moveCallHere": {
     "description": "Button: move the call we are in on another device to this one; the other leaves quietly"
   },
+  "joinHereToo": "Join here too",
+  "@joinHereToo": {"description": "Button beside 'Move here': join the call on this device as well, keeping the other device in it"},
+  "joinAlongsideHelp": "Keeps your other device in the call, and joins this one muted and with its sound off, say to share a screen from it",
+  "@joinAlongsideHelp": {"description": "Tooltip on 'Join here too'"},
   "moveTheCallHere": "Move the call here",
   "@moveTheCallHere": {
     "description": "Tooltip on a DM call button when we are in its call on another device"

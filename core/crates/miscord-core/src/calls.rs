@@ -69,6 +69,12 @@ const EXPIRES: Duration = Duration::from_secs(15 * 60);
 const RENEW: Duration = Duration::from_secs(5 * 60);
 /// With a delayed leave the expiry only matters if that fails.
 const EXPIRES_WITH_DELAY: Duration = Duration::from_secs(4 * 60 * 60);
+
+/// How long our connection may stay lost, never back above poor, before
+/// joining again: LiveKit keeps such a connection open, sending nothing
+/// either way (seen on a phone whose sound stopped coming in), where a new
+/// one comes straight back.
+pub const STALLED_FOR: Duration = Duration::from_secs(30);
 /// How often the members are checked for ones without our key.
 const KEY_SHARING: Duration = Duration::from_secs(1);
 /// How long a new key is shared before we encrypt with it, so the others
@@ -433,9 +439,10 @@ fn membership(
     created_ts: u64,
     expires: Duration,
     video: bool,
+    alongside: bool,
 ) -> Value {
     let foci: Vec<Value> = foci.iter().map(|url| json!({ "type": "livekit", "livekit_service_url": url })).collect();
-    json!({
+    let mut content = json!({
         "application": "m.call",
         "call_id": "",
         "scope": "m.room",
@@ -449,7 +456,11 @@ fn membership(
         // We play others' soundboards from a track of their own, which
         // Element Call doesn't: theirs go in the microphone where it's here.
         BOARD_FIELD: true,
-    })
+    });
+    if alongside {
+        content[ALONGSIDE_FIELD] = json!(true);
+    }
+    content
 }
 
 /// The mixer's queue for `who`'s audio track from `source`, called `name`:
@@ -467,6 +478,11 @@ fn queue_of(who: &str, source: livekit::prelude::TrackSource, name: &str) -> Str
 
 /// Says a member plays soundboards sent on a track of their own.
 pub const BOARD_FIELD: &str = "com.miscord.soundboard_track";
+
+/// On a membership of a device that joined a call one of our others is in
+/// alongside it (a second computer to share a screen from), rather than to
+/// take the call over: the other stays.
+pub const ALONGSIDE_FIELD: &str = "com.miscord.alongside";
 
 /// Whether everyone else in `room`'s call (we're `own`, by identity) plays
 /// soundboards sent on their own track: then ours goes that way, for each
@@ -543,9 +559,11 @@ pub async fn call_members(room: &Room) -> Vec<CallMember> {
 /// the call after we did at `joined` (ms): the call moved there, as when
 /// the phone answers what the desktop is in, and this device should go.
 /// A renewal of a device that was in before us keeps its `created_ts`, so
-/// two devices in the call at once never send each other away.
+/// two devices in the call at once never send each other away; nor does
+/// one that came in alongside us ([ALONGSIDE_FIELD]).
 fn moved_to_another_device(json: &Value, me: &str, own_device: &str, joined: u64, now: u64) -> bool {
     json["sender"].as_str() == Some(me)
+        && json["content"][ALONGSIDE_FIELD] != json!(true)
         && call_member(json, now).is_some_and(|m| m.device.as_str() != own_device && m.joined > joined)
 }
 
@@ -1184,6 +1202,29 @@ fn log_connection(room_id: &str, event: &RoomEvent) {
     }
 }
 
+/// Notes our connection's `quality` at `now`: lost starts the clock, good
+/// or better stops it, and poor leaves it be, as a connection on its way
+/// down or back goes through poor.
+fn stall_seen(
+    lost_since: &Mutex<Option<std::time::Instant>>,
+    quality: livekit::prelude::ConnectionQuality,
+    now: std::time::Instant,
+) {
+    use livekit::prelude::ConnectionQuality;
+    let mut since = lost_since.lock().unwrap();
+    match quality {
+        ConnectionQuality::Lost => {
+            since.get_or_insert(now);
+        }
+        ConnectionQuality::Poor => {}
+        _ => *since = None,
+    }
+}
+
+fn stalled_at(lost_since: &Mutex<Option<std::time::Instant>>, now: std::time::Instant) -> bool {
+    lost_since.lock().unwrap().is_some_and(|since| now.duration_since(since) >= STALLED_FOR)
+}
+
 /// Chooses rustls's crypto for LiveKit's connection. With more than one
 /// provider compiled in (ring, and aws-lc-rs through other crates) rustls
 /// won't pick by itself and panics on the first `wss://` connection.
@@ -1231,6 +1272,8 @@ pub struct Call {
     pub(crate) screen_sound: std::sync::Mutex<Option<crate::screen::SentSound>>,
     /// Why LiveKit ended the connection, once it has.
     ended_by: Arc<Mutex<Option<livekit::DisconnectReason>>>,
+    /// Since when our connection's been lost, and not back to good since.
+    lost_since: Arc<Mutex<Option<std::time::Instant>>>,
     /// Another of our devices joined the call since we did: it's moved there.
     moved: Arc<AtomicBool>,
     moved_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
@@ -1254,6 +1297,13 @@ impl Call {
     /// Joins the call in `room` to talk, or with `video` to see each other
     /// too: what our membership says, and a DM's ring.
     pub async fn join_for(room: &Room, video: bool) -> Result<Self> {
+        Self::join_with(room, video, false).await
+    }
+
+    /// Joins as [Call::join_for] does, or with `alongside` as another of our
+    /// devices in the call already, which stays in rather than handing it
+    /// over to this one.
+    pub async fn join_with(room: &Room, video: bool, alongside: bool) -> Result<Self> {
         let client = room.client();
         let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
         let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_string();
@@ -1307,7 +1357,7 @@ impl Call {
         let delay_id = delay_id.map(|id| Arc::new(Mutex::new(id)));
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
-        let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires, video))?.cast_unchecked();
+        let content = Raw::new(&membership(&user, &device, &foci, created_ts, expires, video, alongside))?.cast_unchecked();
         // A DM's call rings the others when we start it, as Discord does.
         let ring = room.is_direct().await.unwrap_or(false)
             && room.active_room_call_participants().iter().all(|u| *u == user);
@@ -1347,8 +1397,10 @@ impl Call {
             let (sender, _) = broadcast::channel(256);
             let watched = crate::call_video::Watched::default();
             let ended_by = Arc::new(Mutex::new(None));
+            let lost_since = Arc::new(Mutex::new(None));
             {
                 let ended_by = ended_by.clone();
+                let lost_since = lost_since.clone();
                 let sender = sender.clone();
                 let watched = watched.clone();
                 let mut events = events;
@@ -1361,6 +1413,13 @@ impl Call {
                         log_connection(&room_id, &event);
                         if let RoomEvent::Disconnected { reason } = &event {
                             *ended_by.lock().unwrap() = Some(*reason);
+                        }
+                        if let RoomEvent::ConnectionQualityChanged {
+                            quality,
+                            participant: livekit::prelude::Participant::Local(_),
+                        } = &event
+                        {
+                            stall_seen(&lost_since, *quality, std::time::Instant::now());
                         }
                         let _ = sender.send(event);
                     }
@@ -1412,7 +1471,7 @@ impl Call {
                                 continue;
                             }
                         }
-                        let content = membership(&user, &device, &foci, created_ts, EXPIRES_WITH_DELAY, video);
+                        let content = membership(&user, &device, &foci, created_ts, EXPIRES_WITH_DELAY, video, alongside);
                         let sent = match Raw::new(&content) {
                             Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await,
                             Err(e) => Err(e.into()),
@@ -1446,7 +1505,7 @@ impl Call {
                     loop {
                         tokio::time::sleep(RENEW).await;
                         let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
-                        let content = membership(&user, &device, &foci, created_ts, expires, video);
+                        let content = membership(&user, &device, &foci, created_ts, expires, video, alongside);
                         let sent = match Raw::new(&content) {
                             Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await,
                             Err(e) => Err(e.into()),
@@ -1533,6 +1592,7 @@ impl Call {
                 screen: Default::default(),
                 screen_sound: Default::default(),
                 ended_by,
+                lost_since,
                 moved,
                 moved_handler: Some(moved_handler),
                 reactions,
@@ -1578,6 +1638,12 @@ impl Call {
             livekit::ConnectionState::Reconnecting => Connection::Reconnecting,
             livekit::ConnectionState::Disconnected => Connection::Disconnected,
         }
+    }
+
+    /// Whether our connection has been lost for [STALLED_FOR], never back to
+    /// good since, as `now`: open, but nothing going either way.
+    pub fn stalled(&self) -> bool {
+        stalled_at(&self.lost_since, std::time::Instant::now())
     }
 
     /// Whether the connection ended by accident, as by the network or the
@@ -2653,6 +2719,30 @@ mod tests {
         assert!(!moved(&json!({ "sender": "@me:x", "content": {} })), "the phone leaving");
         let theirs = json!({ "sender": "@friend:x", "content": { "device_id": "P", "created_ts": 1500 } });
         assert!(!moved(&theirs), "someone else");
+        let alongside = json!({ "sender": "@me:x", "content": {
+            "device_id": "LAPTOP", "created_ts": 1500, "expires": 900_000, super::ALONGSIDE_FIELD: true,
+        } });
+        assert!(!moved(&alongside), "come in alongside us, to share a screen");
+    }
+
+    #[test]
+    fn a_connection_lost_and_never_back_to_good_for_half_a_minute_is_stalled() {
+        use livekit::prelude::ConnectionQuality::{Excellent, Good, Lost, Poor};
+        let start = std::time::Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        let since = Mutex::new(None);
+        super::stall_seen(&since, Poor, at(0));
+        assert!(!super::stalled_at(&since, at(60)), "poor alone still talks");
+        super::stall_seen(&since, Lost, at(10));
+        super::stall_seen(&since, Poor, at(15));
+        super::stall_seen(&since, Lost, at(20));
+        assert!(!super::stalled_at(&since, at(39)));
+        assert!(super::stalled_at(&since, at(40)), "lost at 10, never good since");
+        super::stall_seen(&since, Good, at(41));
+        assert!(!super::stalled_at(&since, at(90)), "came back");
+        super::stall_seen(&since, Lost, at(100));
+        super::stall_seen(&since, Excellent, at(110));
+        assert!(!super::stalled_at(&since, at(200)));
     }
 
     #[test]
