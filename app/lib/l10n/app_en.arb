@@ -5467,6 +5467,49 @@
       }
     }
   },
+  "channelLasts": "Lasts",
+  "@channelLasts": {
+    "description": "In Create channel: how long the channel lasts"
+  },
+  "channelLastsHelp": "A temporary channel goes away for everyone when its time is up",
+  "@channelLastsHelp": {
+    "description": "Under Lasts in Create channel"
+  },
+  "lastsForGood": "For good",
+  "@lastsForGood": {
+    "description": "A channel that doesn't end"
+  },
+  "lastsHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@lastsHours": {
+    "description": "How long a temporary channel lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastsDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "lastsWeek": "1 week",
+  "@lastsWeek": {
+    "description": "How long a temporary channel lasts"
+  },
+  "@lastsDays": {
+    "description": "How long a temporary channel lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "temporaryChannelEnds": "Temporary: goes away {time}",
+  "@temporaryChannelEnds": {
+    "description": "Tooltip on a temporary channel's timer",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "startsInMinutes": "Starts in {inMinutes} minutes",
   "@startsInMinutes": {
     "description": "In lib/src/screens/home_screen.dart.",

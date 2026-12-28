@@ -478,18 +478,38 @@ class _AddServerDialogState extends State<AddServerDialog> {
 Future<String?> showCreateChannelDialog(
   BuildContext context, {
   String? categoryName,
-  required Future<String> Function(String name, ChannelKind kind, bool private) create,
+  required Future<String> Function(String name, ChannelKind kind, bool private, Duration? lasts) create,
 }) => showDialog<String>(
   context: context,
   builder: (_) => CreateChannelDialog(categoryName: categoryName, create: create),
 );
+
+/// How long a new channel can last: for good, or a while.
+const channelLengths = <Duration?>[null, Duration(hours: 1), Duration(hours: 4), Duration(days: 1), Duration(days: 7)];
+
+String channelLengthLabel(L l, Duration? lasts) => switch (lasts) {
+  null => l.lastsForGood,
+  final d when d.inDays == 7 => l.lastsWeek,
+  final d when d.inDays >= 1 => l.lastsDays(d.inDays),
+  final d => l.lastsHours(d.inHours),
+};
+
+/// When a temporary channel ends, as a time today or a day and time.
+String formatEnd(BuildContext context, DateTime at) {
+  final now = DateTime.now();
+  final time = TimeOfDay.fromDateTime(at).format(context);
+  final today = at.year == now.year && at.month == now.month && at.day == now.day;
+  return today ? time : '${MaterialLocalizations.of(context).formatMediumDate(at)}, $time';
+}
 
 class CreateChannelDialog extends StatefulWidget {
   const CreateChannelDialog({super.key, this.categoryName, required this.create});
 
   /// The category it goes in; none for the top of the server.
   final String? categoryName;
-  final Future<String> Function(String name, ChannelKind kind, bool private) create;
+
+  /// [lasts] is how long a temporary channel lasts; none for good.
+  final Future<String> Function(String name, ChannelKind kind, bool private, Duration? lasts) create;
 
   @override
   State<CreateChannelDialog> createState() => _CreateChannelDialogState();
@@ -499,6 +519,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   final _name = TextEditingController();
   var _kind = ChannelKind.text;
   var _private = false;
+  Duration? _lasts;
   bool _working = false;
   String? _error;
 
@@ -516,7 +537,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       _error = null;
     });
     try {
-      final id = await widget.create(name, _kind, _private);
+      final id = await widget.create(name, _kind, _private, _lasts);
       if (mounted) Navigator.pop(context, id);
     } catch (e) {
       if (mounted) {
@@ -604,6 +625,36 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             subtitle: context.l.onlyPeopleYouAddWillBe,
             value: _private,
             onChanged: _working ? null : (v) => setState(() => _private = v),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.timer_outlined, size: 20, color: c.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l.channelLasts,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    Text(context.l.channelLastsHelp, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              DropdownButton<Duration?>(
+                key: const ValueKey('channel-lasts'),
+                value: _lasts,
+                underline: const SizedBox.shrink(),
+                onChanged: _working ? null : (v) => setState(() => _lasts = v),
+                items: [
+                  for (final lasts in channelLengths)
+                    DropdownMenuItem(value: lasts, child: Text(channelLengthLabel(context.l, lasts))),
+                ],
+              ),
+            ],
           ),
         ],
       ),

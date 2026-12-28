@@ -4047,6 +4047,46 @@ class LEn extends L {
   }
 
   @override
+  String get channelLasts => 'Lasts';
+
+  @override
+  String get channelLastsHelp =>
+      'A temporary channel goes away for everyone when its time is up';
+
+  @override
+  String get lastsForGood => 'For good';
+
+  @override
+  String lastsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lastsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lastsWeek => '1 week';
+
+  @override
+  String temporaryChannelEnds(String time) {
+    return 'Temporary: goes away $time';
+  }
+
+  @override
   String startsInMinutes(Object inMinutes) {
     return 'Starts in $inMinutes minutes';
   }

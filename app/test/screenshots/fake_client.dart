@@ -2387,8 +2387,11 @@ class FakeClient implements MiscordClient {
     required String name,
     required ChannelKind kind,
     required bool private,
+    BigInt? expires,
   }) async {
-    serverCalls.add('channel $serverId ${category ?? '-'} $name ${kind.name}${private ? ' private' : ''}');
+    serverCalls.add(
+      'channel $serverId ${category ?? '-'} $name ${kind.name}${private ? ' private' : ''}${expires != null ? ' temporary' : ''}',
+    );
     return '!showcase';
   }
 

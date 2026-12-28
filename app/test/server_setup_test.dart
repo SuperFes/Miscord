@@ -158,6 +158,25 @@ void main() {
     expect(client.serverCalls.last, 'channel !haven !community Study Room voice');
   });
 
+  testWidgets('a temporary channel, for as long as picked', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Create channel'));
+    await _settle(tester);
+    await tester.enterText(_field, 'game night');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('channel-lasts')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('channel-lasts')));
+    await _settle(tester);
+    await tester.tap(find.text('4 hours').last);
+    await _settle(tester);
+    await tester.tap(find.text('Create channel').last);
+    await _settle(tester);
+    expect(client.serverCalls, ['channel !haven - game night text temporary']);
+  });
+
   testWidgets('creating a category', (tester) async {
     final client = FakeClient();
     await _open(tester, client);

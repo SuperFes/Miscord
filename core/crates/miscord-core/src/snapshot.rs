@@ -144,6 +144,30 @@ fn nsfw_of(event: &str) -> bool {
             .is_ok_and(|e| e["content"][crate::servers::NSFW_FIELD].as_bool() == Some(true))
 }
 
+/// When a child link's temporary channel ends (`com.miscord.expires`).
+fn expires_of(event: &str) -> Option<u64> {
+    if !event.contains(crate::servers::EXPIRES_FIELD) {
+        return None;
+    }
+    let event: serde_json::Value = serde_json::from_str(event).ok()?;
+    event.get("content")?.get(crate::servers::EXPIRES_FIELD)?.as_u64()
+}
+
+/// Links to temporary channels whose time is up: `(space, channel)`.
+pub fn expired(snapshots: &[RoomSnapshot], now_ms: u64) -> Vec<(String, String)> {
+    snapshots
+        .iter()
+        .flat_map(|s| {
+            s.children.iter().filter(move |l| l.expires.is_some_and(|t| t <= now_ms)).map(|l| (s.room_id.clone(), l.room_id.clone()))
+        })
+        .collect()
+}
+
+/// The soonest end of a temporary channel still going.
+pub fn next_expiry(snapshots: &[RoomSnapshot], now_ms: u64) -> Option<u64> {
+    snapshots.iter().flat_map(|s| &s.children).filter_map(|l| l.expires).filter(|&t| t > now_ms).min()
+}
+
 /// Whether a child link's content has `field: true`.
 fn marked(event: &str, field: &str) -> bool {
     event.contains(field)
@@ -187,6 +211,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     forum: forum_of(raw.json().get()),
                     docs: marked(raw.json().get(), crate::servers::DOCS_FIELD),
                     stage: marked(raw.json().get(), crate::servers::STAGE_FIELD),
+                    expires: expires_of(raw.json().get()),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -492,6 +517,11 @@ pub fn build_list(
 ) -> ServerList {
     let known: std::collections::BTreeSet<String> = snapshots.iter().map(|r| r.room_id.clone()).collect();
     snapshots.extend(extra.iter().filter(|r| !known.contains(&r.room_id)).cloned());
+    // Temporary channels whose time is up are gone, for everyone, on time.
+    let now = crate::tokens::now_ms();
+    for snapshot in &mut snapshots {
+        snapshot.children.retain(|l| l.expires.is_none_or(|t| t > now));
+    }
     let snapshots = miscord_model::spaces::follow_upgrades(snapshots);
     ServerList {
         servers: build_servers_hiding(&snapshots, complete),
@@ -557,10 +587,10 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                         marked(json, crate::servers::DOCS_FIELD),
                         marked(json, crate::servers::STAGE_FIELD),
                     );
-                    Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), marks))
+                    Some((raw.deserialize().ok()?, symbol_of(json), nsfw_of(json), marks, expires_of(json)))
                 })
-                .filter(|(ev, _, _, _)| !ev.content.via.is_empty())
-                .map(|(ev, symbol, nsfw, (forum, docs, stage))| ChildLink {
+                .filter(|(ev, _, _, _, _)| !ev.content.via.is_empty())
+                .map(|(ev, symbol, nsfw, (forum, docs, stage), expires)| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
@@ -571,6 +601,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                     forum,
                     docs,
                     stage,
+                    expires,
                 })
                 .collect();
             rooms.push(RoomSnapshot {
@@ -621,6 +652,27 @@ fn message_notifications(notifications: u64, messages: u64, marked: bool) -> u64
 #[cfg(test)]
 mod tests {
     use super::message_notifications;
+    use miscord_model::spaces::{ChildLink, RoomKind, RoomSnapshot};
+
+    #[test]
+    fn temporary_channels_go_when_their_time_is_up() {
+        let now = crate::tokens::now_ms();
+        let link = |id: &str, expires| ChildLink { room_id: id.into(), via: vec!["x".into()], expires, ..Default::default() };
+        let room = |id: &str| RoomSnapshot { room_id: id.into(), joined: true, ..Default::default() };
+        let space = RoomSnapshot {
+            room_id: "!space".into(),
+            kind: RoomKind::Space,
+            joined: true,
+            children: vec![link("!lasting", None), link("!ended", Some(now - 1)), link("!going", Some(now + 60_000))],
+            ..Default::default()
+        };
+        let rooms = vec![space, room("!lasting"), room("!ended"), room("!going")];
+        assert_eq!(super::expired(&rooms, now), [("!space".to_owned(), "!ended".to_owned())]);
+        assert_eq!(super::next_expiry(&rooms, now), Some(now + 60_000));
+        let list = super::build_list(rooms, &[], &Default::default());
+        let channels: Vec<_> = list.servers[0].all_channels().map(|c| (c.room_id.clone(), c.expires)).collect();
+        assert_eq!(channels, [("!going".to_owned(), Some(now + 60_000)), ("!lasting".to_owned(), None)]);
+    }
 
     #[test]
     fn notifications_without_a_message_are_state_and_dont_count() {

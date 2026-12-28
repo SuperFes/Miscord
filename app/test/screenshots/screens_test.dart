@@ -554,8 +554,8 @@ Future<void> _renderCreateServer(WidgetTester tester) async {
 Future<void> _renderCreateChannel(WidgetTester tester) async {
   await _renderDialog(
     tester,
-    CreateChannelDialog(categoryName: 'Community', create: (_, _, _) async => '!new'),
-    height: 560,
+    CreateChannelDialog(categoryName: 'Community', create: (_, _, _, _) async => '!new'),
+    height: 760,
   );
   await tester.enterText(find.byType(TextField), 'Book Talk');
   await tester.pump();

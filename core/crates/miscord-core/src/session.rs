@@ -352,6 +352,10 @@ pub struct Session {
     dms_made: Arc<Mutex<HashMap<OwnedUserId, matrix_sdk::ruma::OwnedRoomId>>>,
     /// Some came: the list is built again with them.
     hierarchy_ready: Arc<tokio::sync::Notify>,
+    /// When the list is next built again for a temporary channel ending.
+    expiry_wake: Arc<Mutex<Option<u64>>>,
+    /// Temporary channels whose time is up, being removed.
+    ending: Arc<Mutex<std::collections::HashSet<String>>>,
     /// Invites to channels and categories of our servers, being accepted.
     letting_in: Arc<Mutex<std::collections::HashSet<String>>>,
     notification_settings: OnceCell<NotificationSettings>,
@@ -879,6 +883,8 @@ impl Session {
             snapshots_changed: Arc::new(Mutex::new(Changed { all: true, ..Default::default() })),
             dms_made: Arc::default(),
             hierarchy_ready: Arc::new(tokio::sync::Notify::new()),
+            expiry_wake: Arc::default(),
+            ending: Arc::default(),
             letting_in: Default::default(),
             notification_settings: OnceCell::new(),
             notify: Arc::new(NotifyState {
@@ -2259,6 +2265,45 @@ impl Session {
         }
     }
 
+    /// Removes temporary channels whose time is up, where we may (they're
+    /// already off everyone's list), and builds the list again when the next
+    /// one ends, so it goes on time.
+    fn tend_temporary_channels(&self, local: &[miscord_model::spaces::RoomSnapshot]) {
+        let now = crate::tokens::now_ms();
+        for (space, channel) in crate::snapshot::expired(local, now) {
+            if !self.ending.lock().unwrap().insert(channel.clone()) {
+                continue;
+            }
+            let (client, ending) = (self.client.clone(), self.ending.clone());
+            tokio::spawn(async move {
+                if let Err(e) = crate::servers::end_temporary(&client, &space, &channel).await {
+                    warn!(%channel, "couldn't remove a temporary channel: {e}");
+                }
+                ending.lock().unwrap().remove(&channel);
+            });
+        }
+        let Some(next) = crate::snapshot::next_expiry(local, now) else { return };
+        {
+            let mut wake = self.expiry_wake.lock().unwrap();
+            if wake.is_some_and(|at| at <= next && at > now) {
+                return;
+            }
+            *wake = Some(next);
+        }
+        let (wake, ready) = (self.expiry_wake.clone(), self.hierarchy_ready.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(next.saturating_sub(now) + 500)).await;
+            {
+                let mut wake = wake.lock().unwrap();
+                if *wake != Some(next) {
+                    return;
+                }
+                *wake = None;
+            }
+            ready.notify_one();
+        });
+    }
+
     async fn build_servers(&self) {
         let changed = {
             let mut changed = self.snapshots_changed.lock().unwrap();
@@ -2283,6 +2328,7 @@ impl Session {
             took = ?started.elapsed(),
             "rooms read for the server list"
         );
+        self.tend_temporary_channels(&local);
         // Hidden rooms count towards noticing a change, or a new channel
         // nobody's told us about yet would never be looked up.
         let all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
@@ -3036,6 +3082,20 @@ impl Session {
         kind: crate::servers::ChannelKind,
         private: bool,
     ) -> Result<String> {
+        self.create_channel_until(server_id, category, name, kind, private, None).await
+    }
+
+    /// [`Session::create_channel`], a temporary one when `expires` says
+    /// when it ends (ms since the epoch).
+    pub async fn create_channel_until(
+        &self,
+        server_id: &str,
+        category: Option<&str>,
+        name: &str,
+        kind: crate::servers::ChannelKind,
+        private: bool,
+        expires: Option<u64>,
+    ) -> Result<String> {
         let server = self.joined_room(server_id)?;
         let parent = match category {
             Some(id) => self.joined_room(id)?,
@@ -3050,7 +3110,7 @@ impl Session {
         };
         // Private channels are encrypted even in servers anyone can join.
         let encrypted = private || crate::servers::encrypts_channels(&server);
-        let room = crate::servers::create_channel(&self.client, open_to, &parent, name, kind, encrypted).await?;
+        let room = crate::servers::create_channel(&self.client, open_to, &parent, name, kind, encrypted, expires).await?;
         if let Some(config) = self.roles.get(server_id).filter(|c| !c.roles.is_empty()) {
             let keyholders = crate::roles::keyholders(&server).await;
             crate::roles::apply(&config, &keyholders, std::slice::from_ref(&room)).await;

@@ -114,6 +114,10 @@ pub struct ChildLink {
     /// A stage channel (`com.miscord.stage`): speakers and an audience.
     #[serde(default)]
     pub stage: bool,
+    /// A temporary channel's end (`com.miscord.expires`), in ms since the
+    /// epoch: gone from the list then, and removed by whoever may.
+    #[serde(default)]
+    pub expires: Option<u64>,
 }
 
 /// Everything the tree builder needs to know about one room.
@@ -203,6 +207,9 @@ pub struct Channel {
     pub stage: bool,
     /// Only those with a role may post: other servers can follow it.
     pub announcement: bool,
+    /// A temporary channel's end, in ms since the epoch.
+    #[serde(default)]
+    pub expires: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -369,6 +376,7 @@ impl<'a> Index<'a> {
                 docs: link.docs,
                 stage: link.stage,
                 announcement: room.announcement,
+                expires: link.expires,
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -390,6 +398,7 @@ impl<'a> Index<'a> {
                 docs: link.docs,
                 stage: link.stage,
                 announcement: false,
+                expires: link.expires,
             },
         }
     }

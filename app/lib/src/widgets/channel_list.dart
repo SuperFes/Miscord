@@ -1370,6 +1370,17 @@ class ChannelRow extends StatelessWidget {
                   ),
                 ),
               ),
+            if (ch.expires case final ends?)
+              Tooltip(
+                message: context.l.temporaryChannelEnds(
+                  formatEnd(context, DateTime.fromMillisecondsSinceEpoch(ends.toInt())),
+                ),
+                child: Padding(
+                  key: ValueKey('temporary-${ch.roomId}'),
+                  padding: const EdgeInsets.only(left: 4, right: 2),
+                  child: Icon(Icons.timer_outlined, size: 14, color: c.textFaint),
+                ),
+              ),
             if (!ch.joined && hover)
               Text(
                 context.l.join,

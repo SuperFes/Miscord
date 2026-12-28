@@ -221,7 +221,7 @@ pub async fn create_server(
         let category = create_category(client, space.room_id(), category, false).await?;
         for (channel, kind, purpose) in *channels {
             let room =
-                create_channel(client, Some(space.room_id()), &category, channel, *kind, access != Access::Link).await?;
+                create_channel(client, Some(space.room_id()), &category, channel, *kind, access != Access::Link, None).await?;
             match purpose {
                 Chat => {}
                 Welcome => {
@@ -251,6 +251,7 @@ pub async fn create_channel(
     name: &str,
     kind: ChannelKind,
     encrypted: bool,
+    expires: Option<u64>,
 ) -> Result<Room> {
     let mut request = child_request(client, open_to, parent.room_id())?;
     // As typed: capitals and spaces are fine in Matrix room names.
@@ -277,11 +278,41 @@ pub async fn create_channel(
         );
     }
     let room = client.create_room(request).await?;
-    match kind {
-        ChannelKind::Forum => add_marked_child(client, parent, room, FORUM_FIELD).await,
-        ChannelKind::Docs => add_marked_child(client, parent, room, DOCS_FIELD).await,
-        _ => add_child(client, parent, room).await,
+    let field = match kind {
+        ChannelKind::Forum => Some(FORUM_FIELD),
+        ChannelKind::Docs => Some(DOCS_FIELD),
+        _ => None,
+    };
+    if field.is_none() && expires.is_none() {
+        return add_child(client, parent, room).await;
     }
+    let mut content = serde_json::json!({ "via": [own_server(client)?], "suggested": true });
+    if let Some(field) = field {
+        content[field] = true.into();
+    }
+    if let Some(expires) = expires {
+        content[EXPIRES_FIELD] = expires.into();
+    }
+    parent.send_state_event_raw("m.space.child", room.room_id().as_str(), content).await?;
+    Ok(room)
+}
+
+/// Ends the temporary channel `channel` in `space`, when we may: off the
+/// server for everyone, and closed. Others who may can be doing the same.
+pub async fn end_temporary(client: &Client, space: &str, channel: &str) -> Result<()> {
+    let (space, channel) = (RoomId::parse(space)?, RoomId::parse(channel)?);
+    let Some(parent) = client.get_room(&space) else { return Ok(()) };
+    if !can_send(&parent, parent.own_user_id(), StateEventType::SpaceChild).await {
+        return Ok(());
+    }
+    unlink(&parent, &channel).await?;
+    if let Some(room) = client.get_room(&channel)
+        && room.state() == matrix_sdk::RoomState::Joined
+    {
+        let why = format!("#{}'s time is up", room.name().unwrap_or_else(|| "The channel".into()));
+        crate::ownership::close(&room, &why).await?;
+    }
+    Ok(())
 }
 
 /// A new category in `server`, private when `private`.
@@ -368,15 +399,6 @@ async fn link(parent: &Room, child: &RoomId, via: Vec<OwnedServerName>) -> Resul
     Ok(())
 }
 
-/// A new forum's or docs channel's link, marked as one by `field`
-/// ([`FORUM_FIELD`], [`DOCS_FIELD`]).
-async fn add_marked_child(client: &Client, parent: &Room, child: Room, field: &str) -> Result<Room> {
-    let mut content = serde_json::json!({ "via": [own_server(client)?], "suggested": true });
-    content[field] = true.into();
-    parent.send_state_event_raw("m.space.child", child.room_id().as_str(), content).await?;
-    Ok(child)
-}
-
 /// Where a child link keeps the symbol its channel is shown with.
 pub const SYMBOL_FIELD: &str = "com.miscord.symbol";
 
@@ -393,6 +415,11 @@ pub const DOCS_FIELD: &str = "com.miscord.docs";
 
 /// Where a child link marks its voice channel a stage ([`crate::stage`]).
 pub const STAGE_FIELD: &str = "com.miscord.stage";
+
+/// Where a child link says when its temporary channel ends, in ms since
+/// the epoch. Spec rooms don't end; on the link so everyone's list drops it
+/// on time, before whoever may removes it.
+pub const EXPIRES_FIELD: &str = "com.miscord.expires";
 
 /// `name` as a symbol's name: a short word of lowercase letters, digits
 /// and `_`. Which ones are drawn is up to the app; others show as `#`.
@@ -427,6 +454,9 @@ fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>
     }
     if link.stage {
         content[STAGE_FIELD] = true.into();
+    }
+    if let Some(expires) = link.expires {
+        content[EXPIRES_FIELD] = expires.into();
     }
     content
 }
@@ -493,6 +523,26 @@ pub async fn set_stage(parent: &Room, child: &RoomId, stage: bool) -> Result<()>
     let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
     let order = link.order.clone();
     let link = ChildLink { stage, ..link };
+    parent
+        .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
+        .await?;
+    Ok(())
+}
+
+/// Makes `child` in `parent` a temporary channel, ending at `expires` (ms
+/// since the epoch), or a lasting one again.
+pub async fn set_expires(parent: &Room, child: &RoomId, expires: Option<u64>) -> Result<()> {
+    let link = crate::snapshot::children(parent)
+        .await
+        .into_iter()
+        .find(|l| l.room_id == child.as_str())
+        .ok_or_else(|| Error::Invalid(format!("{child} isn't in {}", parent.room_id())))?;
+    if link.expires == expires {
+        return Ok(());
+    }
+    let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
+    let order = link.order.clone();
+    let link = ChildLink { expires, ..link };
     parent
         .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
         .await?;

@@ -635,6 +635,7 @@ abstract class RustLibApi extends BaseApi {
     required String name,
     required ChannelKind kind,
     required bool private,
+    BigInt? expires,
   });
 
   Future<Hook> crateApiClientMiscordClientCreateFeed({
@@ -7019,6 +7020,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String name,
     required ChannelKind kind,
     required bool private,
+    BigInt? expires,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -7033,6 +7035,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(name, serializer);
           sse_encode_channel_kind(kind, serializer);
           sse_encode_bool(private, serializer);
+          sse_encode_opt_box_autoadd_u_64(expires, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -7045,7 +7048,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiClientMiscordClientCreateChannelConstMeta,
-        argValues: [that, serverId, category, name, kind, private],
+        argValues: [that, serverId, category, name, kind, private, expires],
         apiImpl: this,
       ),
     );
@@ -7054,7 +7057,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiClientMiscordClientCreateChannelConstMeta =>
       const TaskConstMeta(
         debugName: "MiscordClient_create_channel",
-        argNames: ["that", "serverId", "category", "name", "kind", "private"],
+        argNames: [
+          "that",
+          "serverId",
+          "category",
+          "name",
+          "kind",
+          "private",
+          "expires",
+        ],
       );
 
   @override
@@ -27953,8 +27964,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Channel dco_decode_channel(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return Channel(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -27972,7 +27983,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       announcement: dco_decode_bool(arr[13]),
       nsfw: dco_decode_bool(arr[14]),
       stage: dco_decode_bool(arr[15]),
-      movedTo: dco_decode_opt_String(arr[16]),
+      expires: dco_decode_opt_box_autoadd_u_64(arr[16]),
+      movedTo: dco_decode_opt_String(arr[17]),
     );
   }
 
@@ -35140,6 +35152,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_announcement = sse_decode_bool(deserializer);
     var var_nsfw = sse_decode_bool(deserializer);
     var var_stage = sse_decode_bool(deserializer);
+    var var_expires = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_movedTo = sse_decode_opt_String(deserializer);
     return Channel(
       roomId: var_roomId,
@@ -35158,6 +35171,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       announcement: var_announcement,
       nsfw: var_nsfw,
       stage: var_stage,
+      expires: var_expires,
       movedTo: var_movedTo,
     );
   }
@@ -44245,6 +44259,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.announcement, serializer);
     sse_encode_bool(self.nsfw, serializer);
     sse_encode_bool(self.stage, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.expires, serializer);
     sse_encode_opt_String(self.movedTo, serializer);
   }
 
@@ -50449,6 +50464,7 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     required String name,
     required ChannelKind kind,
     required bool private,
+    BigInt? expires,
   }) => RustLib.instance.api.crateApiClientMiscordClientCreateChannel(
     that: this,
     serverId: serverId,
@@ -50456,6 +50472,7 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     name: name,
     kind: kind,
     private: private,
+    expires: expires,
   );
 
   /// Has a channel of a server follow an RSS or Atom feed.

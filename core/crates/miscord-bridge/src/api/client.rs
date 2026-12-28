@@ -1486,10 +1486,11 @@ impl MiscordClient {
         name: String,
         kind: ChannelKind,
         private: bool,
+        expires: Option<u64>,
     ) -> anyhow::Result<String> {
         let session = self.session.clone();
         Ok(on_runtime(async move {
-            session.create_channel(&server_id, category.as_deref(), &name, kind.into(), private).await
+            session.create_channel_until(&server_id, category.as_deref(), &name, kind.into(), private, expires).await
         })
         .await?)
     }

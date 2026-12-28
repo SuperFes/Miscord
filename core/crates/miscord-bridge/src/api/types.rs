@@ -360,6 +360,8 @@ pub struct Channel {
     pub nsfw: bool,
     /// Voice channels: a stage, where a few speak and the rest listen.
     pub stage: bool,
+    /// A temporary channel's end, in ms since the epoch.
+    pub expires: Option<u64>,
     /// Upgraded to this room, which we haven't joined yet.
     pub moved_to: Option<String>,
 }
@@ -621,6 +623,7 @@ impl From<spaces::Channel> for Channel {
             announcement: c.announcement,
             nsfw: c.nsfw,
             stage: c.stage,
+            expires: c.expires,
             moved_to: c.moved_to,
         }
     }

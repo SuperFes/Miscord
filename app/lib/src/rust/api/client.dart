@@ -523,6 +523,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String name,
     required ChannelKind kind,
     required bool private,
+    BigInt? expires,
   });
 
   /// Has a channel of a server follow an RSS or Atom feed.

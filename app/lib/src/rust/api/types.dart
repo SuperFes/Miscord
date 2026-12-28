@@ -557,6 +557,9 @@ class Channel {
   /// Voice channels: a stage, where a few speak and the rest listen.
   final bool stage;
 
+  /// A temporary channel's end, in ms since the epoch.
+  final BigInt? expires;
+
   /// Upgraded to this room, which we haven't joined yet.
   final String? movedTo;
 
@@ -577,6 +580,7 @@ class Channel {
     required this.announcement,
     required this.nsfw,
     required this.stage,
+    this.expires,
     this.movedTo,
   });
 
@@ -598,6 +602,7 @@ class Channel {
       announcement.hashCode ^
       nsfw.hashCode ^
       stage.hashCode ^
+      expires.hashCode ^
       movedTo.hashCode;
 
   @override
@@ -621,6 +626,7 @@ class Channel {
           announcement == other.announcement &&
           nsfw == other.nsfw &&
           stage == other.stage &&
+          expires == other.expires &&
           movedTo == other.movedTo;
 }
 

@@ -3120,12 +3120,13 @@ class _HomeScreenState extends State<HomeScreen> {
       final id = await showCreateChannelDialog(
         context,
         categoryName: category?.name,
-        create: (name, kind, private) => widget.client.createChannel(
+        create: (name, kind, private, lasts) => widget.client.createChannel(
           serverId: server.spaceId,
           category: category?.spaceId,
           name: name,
           kind: kind,
           private: private,
+          expires: lasts == null ? null : BigInt.from(DateTime.now().add(lasts).millisecondsSinceEpoch),
         ),
       );
       if (id != null && mounted) _openServerRoom(id);

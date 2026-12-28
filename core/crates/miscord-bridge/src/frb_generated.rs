@@ -5914,6 +5914,7 @@ fn wire__crate__api__client__MiscordClient_create_channel_impl(
             let api_name = <String>::sse_decode(&mut deserializer);
             let api_kind = <crate::api::types::ChannelKind>::sse_decode(&mut deserializer);
             let api_private = <bool>::sse_decode(&mut deserializer);
+            let api_expires = <Option<u64>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -5942,6 +5943,7 @@ fn wire__crate__api__client__MiscordClient_create_channel_impl(
                             api_name,
                             api_kind,
                             api_private,
+                            api_expires,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -35395,6 +35397,7 @@ impl SseDecode for crate::api::types::Channel {
         let mut var_announcement = <bool>::sse_decode(deserializer);
         let mut var_nsfw = <bool>::sse_decode(deserializer);
         let mut var_stage = <bool>::sse_decode(deserializer);
+        let mut var_expires = <Option<u64>>::sse_decode(deserializer);
         let mut var_movedTo = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::Channel {
             room_id: var_roomId,
@@ -35413,6 +35416,7 @@ impl SseDecode for crate::api::types::Channel {
             announcement: var_announcement,
             nsfw: var_nsfw,
             stage: var_stage,
+            expires: var_expires,
             moved_to: var_movedTo,
         };
     }
@@ -47097,6 +47101,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Channel {
             self.announcement.into_into_dart().into_dart(),
             self.nsfw.into_into_dart().into_dart(),
             self.stage.into_into_dart().into_dart(),
+            self.expires.into_into_dart().into_dart(),
             self.moved_to.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -54618,6 +54623,7 @@ impl SseEncode for crate::api::types::Channel {
         <bool>::sse_encode(self.announcement, serializer);
         <bool>::sse_encode(self.nsfw, serializer);
         <bool>::sse_encode(self.stage, serializer);
+        <Option<u64>>::sse_encode(self.expires, serializer);
         <Option<String>>::sse_encode(self.moved_to, serializer);
     }
 }

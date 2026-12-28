@@ -35,10 +35,10 @@ Channel _channel(String id, {bool unread = false, int mentions = 0, bool joined 
   stage: false,
 );
 
-Server _server({bool manage = false}) => Server(
+Server _server({bool manage = false, List<Channel> loose = const []}) => Server(
   spaceId: '!server',
   name: 'Rustaceans',
-  channels: [_channel('!rules')],
+  channels: [_channel('!rules'), ...loose],
   categories: [
     Category(
       spaceId: '!text',
@@ -223,6 +223,35 @@ void main() {
     expect(find.text('Text'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Activity'), findsOneWidget);
+  });
+
+  testWidgets('a temporary channel shows a timer saying when it goes', (tester) async {
+    final ends = DateTime.now().add(const Duration(hours: 2));
+    final temporary = _server(
+      loose: [
+        Channel(
+          roomId: '!party',
+          name: 'party',
+          kind: ChannelKind.voice,
+          joined: true,
+          suggested: false,
+          via: const [],
+          unread: _none,
+          notify: NotifyLevel.all,
+          private: false,
+          announcement: false,
+          nsfw: false,
+          stage: false,
+          expires: BigInt.from(ends.millisecondsSinceEpoch),
+        ),
+      ],
+    );
+    await _pump(
+      tester,
+      ChannelList(server: temporary, selected: null, onSelect: (_) {}, activitySelected: false, onActivity: () {}),
+    );
+    expect(find.byKey(const ValueKey('temporary-!party')), findsOneWidget);
+    expect(find.byKey(const ValueKey('temporary-!rules')), findsNothing);
   });
 
   testWidgets('collapsing a category keeps unread and selected channels visible', (tester) async {

@@ -6935,6 +6935,48 @@ abstract class L {
   /// **'Sharing your location in {place}'**
   String sharingLocationIn(String place);
 
+  /// In Create channel: how long the channel lasts
+  ///
+  /// In en, this message translates to:
+  /// **'Lasts'**
+  String get channelLasts;
+
+  /// Under Lasts in Create channel
+  ///
+  /// In en, this message translates to:
+  /// **'A temporary channel goes away for everyone when its time is up'**
+  String get channelLastsHelp;
+
+  /// A channel that doesn't end
+  ///
+  /// In en, this message translates to:
+  /// **'For good'**
+  String get lastsForGood;
+
+  /// How long a temporary channel lasts
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String lastsHours(int count);
+
+  /// How long a temporary channel lasts
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String lastsDays(int count);
+
+  /// How long a temporary channel lasts
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get lastsWeek;
+
+  /// Tooltip on a temporary channel's timer
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary: goes away {time}'**
+  String temporaryChannelEnds(String time);
+
   /// In lib/src/screens/home_screen.dart.
   ///
   /// In en, this message translates to:
