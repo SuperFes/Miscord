@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/auth.dart';
 import 'package:miscord/src/rust/api/client.dart';
@@ -85,8 +86,9 @@ void main() {
       ),
     );
     await tester.pump();
-    login.steps.addError('no rendezvous here');
+    login.steps.addError(AnyhowException("This server doesn't offer signing in with a QR code."));
     await tester.pump();
-    expect(find.textContaining('no rendezvous here'), findsOneWidget);
+    expect(find.textContaining('Sign in in the browser instead'), findsOneWidget);
+    expect(find.textContaining('AnyhowException'), findsNothing);
   });
 }
