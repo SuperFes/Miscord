@@ -14564,6 +14564,10 @@
   "@coreNoQrSignIn": {
     "description": "A message from the core: signing in with a QR code on a server that doesn't support it, such as matrix.org (core/crates/miscord-core/src/auth.rs)."
   },
+  "coreNotAPlace": "That isn't a place on Earth.",
+  "@coreNotAPlace": {
+    "description": "A message from the core: a shared location whose latitude or longitude is out of range (core/crates/miscord-core/src/session.rs)."
+  },
   "coreOnlyWhoSentThisChecklistCanTickIt": "Only who sent this checklist can tick it.",
   "@coreOnlyWhoSentThisChecklistCanTickIt": {
     "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."

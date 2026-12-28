@@ -11107,6 +11107,9 @@ class LEn extends L {
       'This server doesn\'t offer signing in with a QR code. Sign in in the browser instead.';
 
   @override
+  String get coreNotAPlace => 'That isn\'t a place on Earth.';
+
+  @override
   String get coreOnlyWhoSentThisChecklistCanTickIt =>
       'Only who sent this checklist can tick it.';
 

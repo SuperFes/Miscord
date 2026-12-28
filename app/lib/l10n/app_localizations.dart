@@ -17717,6 +17717,12 @@ abstract class L {
   /// **'This server doesn\'t offer signing in with a QR code. Sign in in the browser instead.'**
   String get coreNoQrSignIn;
 
+  /// A message from the core: a shared location whose latitude or longitude is out of range (core/crates/miscord-core/src/session.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a place on Earth.'**
+  String get coreNotAPlace;
+
   /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
   ///
   /// In en, this message translates to:
