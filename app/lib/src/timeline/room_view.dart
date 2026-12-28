@@ -1278,6 +1278,9 @@ class _RoomViewState extends State<RoomView> {
                                     reads: _threadReads,
                                     onError: _toast,
                                     onOpen: (rootId, title) => _openThread(rootId, title),
+                                    onSeen: () => widget.client
+                                        .markRead(roomId: widget.roomId)
+                                        .catchError((Object e) => debugPrint('forum read: $e')),
                                   ),
                                   (null, _) => const Center(child: CircularProgressIndicator()),
                                   (final TimelineController controller, _) => ChannelBackdrop(

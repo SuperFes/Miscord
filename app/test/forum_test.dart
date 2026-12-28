@@ -179,6 +179,44 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets('looking at the board marks the forum read once for each newer post or reply, not while away', (
+    tester,
+  ) async {
+    final posts = _Posts();
+    var seen = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ForumBoard(
+            backend: _Backend(),
+            posts: () async => posts,
+            roomId: '!f',
+            roomName: 'showcase',
+            tags: _tags,
+            onOpen: (_, _) {},
+            onSeen: () => seen++,
+          ),
+        ),
+      ),
+    );
+    posts.posts.add([_post(r'$hog', 'HOG', created: 100)]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(seen, 1);
+    posts.posts.add([_post(r'$hog', 'HOG', created: 100)]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(seen, 1, reason: 'nothing newer');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    posts.posts.add([_post(r'$hog', 'HOG', created: 100, active: 300)]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(seen, 1, reason: 'not while the app is away');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    expect(seen, 2);
+  });
+
   testWidgets('a forum shows its posts as cards, filtered by tag, sorted by activity or newest, each opening', (
     tester,
   ) async {

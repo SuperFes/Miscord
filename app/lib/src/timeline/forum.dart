@@ -77,6 +77,7 @@ class ForumBoard extends StatefulWidget {
     required this.roomName,
     required this.tags,
     required this.onOpen,
+    this.onSeen,
     this.canPost = true,
     this.onEditTags,
     this.memberOf,
@@ -108,6 +109,11 @@ class ForumBoard extends StatefulWidget {
   final void Function(String rootId, String title) onOpen;
   final bool canPost;
 
+  /// Marks the forum read, as its posts are looked at: as a channel's
+  /// messages are once seen, or its new posts would leave it unread for
+  /// good. Not while the app's out of sight.
+  final VoidCallback? onSeen;
+
   /// For those who may change the forum's tags.
   final VoidCallback? onEditTags;
   final Member? Function(String userId)? memberOf;
@@ -118,7 +124,7 @@ class ForumBoard extends StatefulWidget {
   State<ForumBoard> createState() => _ForumBoardState();
 }
 
-class _ForumBoardState extends State<ForumBoard> {
+class _ForumBoardState extends State<ForumBoard> with WidgetsBindingObserver {
   ForumPostList? _list;
   StreamSubscription<List<ForumPost>>? _sub;
   List<ForumPost> _posts = const [];
@@ -128,10 +134,16 @@ class _ForumBoardState extends State<ForumBoard> {
   final Set<String> _filter = {};
   ForumSort _sort = ForumSort.activity;
   final _scroll = ScrollController();
+  Timer? _seenTimer;
+  bool _seenWaiting = false;
+
+  /// The newest post or reply marked read, so it's sent once.
+  int _seenUpTo = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _open();
   }
 
@@ -148,6 +160,8 @@ class _ForumBoardState extends State<ForumBoard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _seenTimer?.cancel();
     _close();
     _scroll.dispose();
     super.dispose();
@@ -177,7 +191,9 @@ class _ForumBoardState extends State<ForumBoard> {
       }
       _list = list;
       _sub = list.watch().listen((posts) {
-        if (mounted) setState(() => _posts = posts);
+        if (!mounted) return;
+        setState(() => _posts = posts);
+        _seen();
       });
       await _more();
     } catch (e) {
@@ -205,6 +221,43 @@ class _ForumBoardState extends State<ForumBoard> {
   /// Loads further back while what's loaded doesn't reach past the bottom:
   /// with too few posts to scroll there'd be no scrolling to ask for more,
   /// and the spinner under them would turn for good.
+  static bool get _inSight => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
+
+  /// Marks the forum read a moment after its posts change, or once the
+  /// app's back in sight.
+  void _seen() {
+    if (widget.onSeen == null) return;
+    var newest = 0;
+    for (final p in _posts) {
+      final at = (p.latest ?? p.root).timestampMs.toInt();
+      if (at > newest) newest = at;
+    }
+    if (newest <= _seenUpTo) return;
+    _seenTimer?.cancel();
+    if (!_inSight) {
+      _seenWaiting = true;
+      return;
+    }
+    _seenWaiting = false;
+    _seenTimer = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      if (!_inSight) {
+        _seenWaiting = true;
+        return;
+      }
+      _seenUpTo = newest;
+      widget.onSeen?.call();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _seenWaiting) _seen();
+  }
+
   void _fill() {
     if (!mounted || _loading || _end || _error != null) return;
     if (!_scroll.hasClients || _scroll.position.extentAfter < 300) _more();
