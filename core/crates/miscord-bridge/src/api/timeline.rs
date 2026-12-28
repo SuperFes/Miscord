@@ -124,6 +124,52 @@ impl MiscordClient {
         .await?)
     }
 
+    /// Sends where we are, once: `latitude` and `longitude` in degrees,
+    /// `accuracy` in metres, with what the place is if said.
+    pub async fn send_location(
+        &self,
+        room_id: String,
+        latitude: f64,
+        longitude: f64,
+        accuracy: Option<f64>,
+        description: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        let at = miscord_core::location::Position { latitude, longitude, accuracy_m: accuracy };
+        Ok(on_runtime(async move { session.send_location(&room_id, at, description.as_deref()).await }).await?)
+    }
+
+    /// Starts sharing where we are live in `room_id` for `for_ms`.
+    pub async fn start_live_location(
+        &self,
+        room_id: String,
+        for_ms: u64,
+        description: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.start_live_location(&room_id, for_ms, description).await }).await?)
+    }
+
+    /// Where we are now, to the live share in `room_id`; false when it's
+    /// no longer live.
+    pub async fn send_live_position(
+        &self,
+        room_id: String,
+        latitude: f64,
+        longitude: f64,
+        accuracy: Option<f64>,
+    ) -> anyhow::Result<bool> {
+        let session = self.session();
+        let at = miscord_core::location::Position { latitude, longitude, accuracy_m: accuracy };
+        Ok(on_runtime(async move { session.send_live_position(&room_id, at).await }).await?)
+    }
+
+    /// Stops sharing where we are live in `room_id`.
+    pub async fn stop_live_location(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.stop_live_location(&room_id).await }).await?)
+    }
+
     /// Whether our server can count anonymous votes.
     pub async fn anonymous_polls(&self) -> bool {
         let session = self.session();

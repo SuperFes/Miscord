@@ -3999,6 +3999,54 @@ class LEn extends L {
       'For events you\'re going to or interested in, on this device. An event\'s card can pick differently for it.';
 
   @override
+  String get plusLocation => 'Location';
+
+  @override
+  String get shareYourLocation => 'Share your location';
+
+  @override
+  String get sendWhereIAmNow => 'Send where I am now';
+
+  @override
+  String get sendWhereIAmNowHelp => 'One place, as it is now';
+
+  @override
+  String liveForMinutes(int count) {
+    return 'Live for $count minutes';
+  }
+
+  @override
+  String liveForHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Live for $count hours',
+      one: 'Live for an hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLiveHelp =>
+      'A pin that moves as you do, until it runs out or you stop';
+
+  @override
+  String get findingWhereYouAre => 'Finding where you are…';
+
+  @override
+  String sharingLiveUntil(String time) {
+    return 'Sharing your location live until $time';
+  }
+
+  @override
+  String get stopSharingLocation => 'Stop sharing';
+
+  @override
+  String sharingLocationIn(String place) {
+    return 'Sharing your location in $place';
+  }
+
+  @override
   String startsInMinutes(Object inMinutes) {
     return 'Starts in $inMinutes minutes';
   }

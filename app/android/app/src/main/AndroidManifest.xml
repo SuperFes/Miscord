@@ -18,6 +18,10 @@
          the speaker, and CallService keeping a call going in the background. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Sharing where you are, once or live (Positions.kt); asked when shared. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Event reminders scheduled with the system come back after a restart. -->
@@ -211,6 +215,11 @@
             android:name=".CallService"
             android:exported="false"
             android:foregroundServiceType="microphone|mediaPlayback|mediaProjection|camera" />
+        <!-- While sharing where you are live; see Positions.kt. -->
+        <service
+            android:name=".SharingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <!-- Notification actions: Reply and Mark as read. -->
         <receiver
             android:exported="false"

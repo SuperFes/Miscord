@@ -1408,6 +1408,25 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? note,
   });
 
+  /// Where we are now, to the live share in `room_id`; false when it's
+  /// no longer live.
+  Future<bool> sendLivePosition({
+    required String roomId,
+    required double latitude,
+    required double longitude,
+    double? accuracy,
+  });
+
+  /// Sends where we are, once: `latitude` and `longitude` in degrees,
+  /// `accuracy` in metres, with what the place is if said.
+  Future<void> sendLocation({
+    required String roomId,
+    required double latitude,
+    required double longitude,
+    double? accuracy,
+    String? description,
+  });
+
   /// Sends a poll in a room (in `thread` where given): `max_selections`
   /// answers each, results shown as votes come in when `disclosed`,
   /// ending by itself at `ends_at` (ms since the epoch) where given.
@@ -1948,11 +1967,21 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// recovery key are lost; says how the server wants to know it's you.
   Future<IdentityResetAuth> startIdentityReset();
 
+  /// Starts sharing where we are live in `room_id` for `for_ms`.
+  Future<void> startLiveLocation({
+    required String roomId,
+    required BigInt forMs,
+    String? description,
+  });
+
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();
 
   /// Stops our soundboard clips, for everyone.
   void stopCallClips();
+
+  /// Stops sharing where we are live in `room_id`.
+  Future<void> stopLiveLocation({required String roomId});
 
   /// Where a player can stream an unencrypted attachment from, so a big
   /// video starts at once; none for encrypted ones.

@@ -6869,6 +6869,72 @@ abstract class L {
   /// **'For events you\'re going to or interested in, on this device. An event\'s card can pick differently for it.'**
   String get eventRemindersHelp;
 
+  /// In the composer's + menu: share where you are
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get plusLocation;
+
+  /// Title of the sheet for sharing where you are
+  ///
+  /// In en, this message translates to:
+  /// **'Share your location'**
+  String get shareYourLocation;
+
+  /// Sharing your location once
+  ///
+  /// In en, this message translates to:
+  /// **'Send where I am now'**
+  String get sendWhereIAmNow;
+
+  /// Under Send where I am now
+  ///
+  /// In en, this message translates to:
+  /// **'One place, as it is now'**
+  String get sendWhereIAmNowHelp;
+
+  /// Sharing your location live for a while
+  ///
+  /// In en, this message translates to:
+  /// **'Live for {count} minutes'**
+  String liveForMinutes(int count);
+
+  /// Sharing your location live for a while
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Live for an hour} other{Live for {count} hours}}'**
+  String liveForHours(int count);
+
+  /// Under the first live location choice
+  ///
+  /// In en, this message translates to:
+  /// **'A pin that moves as you do, until it runs out or you stop'**
+  String get shareLiveHelp;
+
+  /// While the phone works out where it is
+  ///
+  /// In en, this message translates to:
+  /// **'Finding where you are…'**
+  String get findingWhereYouAre;
+
+  /// Above the composer while sharing live
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your location live until {time}'**
+  String sharingLiveUntil(String time);
+
+  /// Stops sharing your location live
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get stopSharingLocation;
+
+  /// Android's notification while sharing live
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your location in {place}'**
+  String sharingLocationIn(String place);
+
   /// In lib/src/screens/home_screen.dart.
   ///
   /// In en, this message translates to:

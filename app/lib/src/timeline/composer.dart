@@ -14,6 +14,7 @@ import '../favourite_gifs.dart';
 import '../gifs.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
 import 'drafts.dart';
+import '../rust/api/client.dart' show MiscordClient;
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../spelling.dart';
@@ -33,6 +34,7 @@ import 'message_body.dart' show editableText;
 import 'checklists.dart' show showCreateChecklist;
 import 'lfg.dart' show showCreateLfg;
 import 'polls.dart' show showCreatePoll;
+import 'share_location.dart';
 import 'send_later.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
@@ -795,6 +797,13 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
         child: Text(context.l.lookingForGroup),
       ),
+      if (canShareLocation)
+        MenuItemButton(
+          onPressed: () => _shareLocation(later),
+          leadingIcon: Icon(Icons.location_on_outlined, size: 18, color: context.colors.textMuted),
+          style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+          child: Text(context.l.plusLocation),
+        ),
     ]);
   }
 
@@ -1087,6 +1096,15 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   static const _tabBarHeight = 44.0;
 
+  void _shareLocation(({MiscordClient client, String roomId, String? thread}) later) => unawaited(
+    showShareLocation(
+      context,
+      client: later.client,
+      roomId: later.roomId,
+      roomName: '${widget.roomPrefix}${widget.roomName}',
+    ),
+  );
+
   Widget _photosPanel() {
     final later = _c.later;
     // A poll and the like open their own screen: the panel goes first.
@@ -1121,6 +1139,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
             onPressed: () =>
                 then(() => showCreateLfg(context, client: later.client, roomId: later.roomId, thread: later.thread)),
           ),
+          if (canShareLocation)
+            PanelAction(
+              icon: Icons.location_on_outlined,
+              label: context.l.plusLocation,
+              onPressed: () => then(() => _shareLocation(later)),
+            ),
         ],
       ],
     );
@@ -1895,7 +1919,21 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       banner = ScheduledBanner(controller: _c, onError: widget.onError);
     }
 
-    final box = _touch ? _phoneBox(c, banner, editing) : _desktopBox(c, banner, editing);
+    var box = _touch ? _phoneBox(c, banner, editing) : _desktopBox(c, banner, editing);
+    // Sharing where we are live here: until when, and Stop.
+    if (_c.later case final later? when canShareLocation) {
+      box = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LiveLocationBar(roomId: later.roomId),
+          ),
+          box,
+        ],
+      );
+    }
 
     final composer = LayoutBuilder(
       builder: (context, constraints) {

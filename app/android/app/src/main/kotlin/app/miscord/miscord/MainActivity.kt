@@ -31,6 +31,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var incoming: Incoming? = null
     private var cameras: Cameras? = null
+    private var positions: Positions? = null
     private var photos: Photos? = null
     private var screens: Screens? = null
     private var downloads: Downloads? = null
@@ -111,6 +112,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         VideoViews(flutterEngine)
         cameras = Cameras(this, flutterEngine)
+        positions = Positions(this, flutterEngine)
         photos = Photos(this, flutterEngine)
         Pictures(flutterEngine)
         screens = Screens(this, flutterEngine)
@@ -262,6 +264,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
         if (requestCode == Photos.CAMERA_REQUEST) {
             photos?.onCameraPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            return
+        }
+        if (requestCode == Positions.LOCATION_REQUEST) {
+            positions?.onPermission()
             return
         }
         if (requestCode == Cameras.CAMERA_REQUEST) {

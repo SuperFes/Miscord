@@ -5403,6 +5403,70 @@
   "@remindMe": {
     "description": "Tooltip of an event card's reminder button"
   },
+  "plusLocation": "Location",
+  "@plusLocation": {
+    "description": "In the composer's + menu: share where you are"
+  },
+  "shareYourLocation": "Share your location",
+  "@shareYourLocation": {
+    "description": "Title of the sheet for sharing where you are"
+  },
+  "sendWhereIAmNow": "Send where I am now",
+  "@sendWhereIAmNow": {
+    "description": "Sharing your location once"
+  },
+  "sendWhereIAmNowHelp": "One place, as it is now",
+  "@sendWhereIAmNowHelp": {
+    "description": "Under Send where I am now"
+  },
+  "liveForMinutes": "Live for {count} minutes",
+  "@liveForMinutes": {
+    "description": "Sharing your location live for a while",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveForHours": "{count, plural, =1{Live for an hour} other{Live for {count} hours}}",
+  "@liveForHours": {
+    "description": "Sharing your location live for a while",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLiveHelp": "A pin that moves as you do, until it runs out or you stop",
+  "@shareLiveHelp": {
+    "description": "Under the first live location choice"
+  },
+  "findingWhereYouAre": "Finding where you are…",
+  "@findingWhereYouAre": {
+    "description": "While the phone works out where it is"
+  },
+  "sharingLiveUntil": "Sharing your location live until {time}",
+  "@sharingLiveUntil": {
+    "description": "Above the composer while sharing live",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopSharingLocation": "Stop sharing",
+  "@stopSharingLocation": {
+    "description": "Stops sharing your location live"
+  },
+  "sharingLocationIn": "Sharing your location in {place}",
+  "@sharingLocationIn": {
+    "description": "Android's notification while sharing live",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
   "startsInMinutes": "Starts in {inMinutes} minutes",
   "@startsInMinutes": {
     "description": "In lib/src/screens/home_screen.dart.",

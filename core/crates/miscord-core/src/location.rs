@@ -2,7 +2,8 @@
 //! (`m.location`, with MSC3488's fields where the sender gave them) or a
 //! live one (MSC3672's beacons, which the SDK gathers under the event that
 //! started them). Shown as a card with the place and a way to open it in a
-//! maps app; Miscord doesn't send its own yet.
+//! maps app. Miscord sends both the same way: where you are once, or live
+//! for a while (MSC3489: a `beacon_info` state event, then beacons).
 
 use matrix_sdk::ruma::events::location::AssetType;
 use matrix_sdk::ruma::events::room::message::LocationMessageEventContent;
@@ -31,6 +32,54 @@ pub struct Location {
 
 // Coordinates are checked to be numbers, never NaN.
 impl Eq for Location {}
+
+/// Where this device is, as its location service said.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Position {
+    pub latitude: f64,
+    pub longitude: f64,
+    /// How far off it may be, in metres.
+    pub accuracy_m: Option<f64>,
+}
+
+impl Position {
+    /// A position on Earth: numbers, in range.
+    pub fn valid(&self) -> bool {
+        self.latitude.is_finite()
+            && self.longitude.is_finite()
+            && (-90.0..=90.0).contains(&self.latitude)
+            && (-180.0..=180.0).contains(&self.longitude)
+            && self.accuracy_m.is_none_or(|a| a.is_finite() && a >= 0.0)
+    }
+
+    /// As a `geo:` URI (RFC 5870), to six places (about 10 cm).
+    pub fn geo_uri(&self) -> String {
+        let at = format!("geo:{:.6},{:.6}", self.latitude, self.longitude);
+        match self.accuracy_m {
+            Some(u) => format!("{at};u={}", u.round()),
+            None => at,
+        }
+    }
+}
+
+/// An `m.location` message of where we are, with MSC3488's fields (it's us,
+/// not a pin) and its plain text for apps without maps.
+pub fn message(at: Position, description: Option<&str>, now_ms: u64) -> LocationMessageEventContent {
+    use matrix_sdk::ruma::MilliSecondsSinceUnixEpoch;
+    let description = description.map(str::trim).filter(|d| !d.is_empty());
+    let body = match description {
+        Some(d) => format!("{d} ({})", at.geo_uri()),
+        None => format!("Location: {}", at.geo_uri()),
+    };
+    let mut content = LocationMessageEventContent::new(body, at.geo_uri()).with_asset_type(AssetType::Self_);
+    if let Some(ts) = matrix_sdk::ruma::UInt::new(now_ms).map(MilliSecondsSinceUnixEpoch) {
+        content = content.with_ts(ts);
+    }
+    if let (Some(d), Some(location)) = (description, content.location.as_mut()) {
+        location.description = Some(d.to_owned());
+    }
+    content
+}
 
 /// A `geo:` URI's latitude, longitude and uncertainty (RFC 5870).
 pub fn parse_geo(uri: &str) -> Option<(f64, f64, Option<f64>)> {
@@ -147,6 +196,19 @@ mod tests {
         assert_eq!(parse_geo("geo:1,2;crs=Moon-2011"), None, "not on Earth");
         assert_eq!(parse_geo("geo:91,0"), None);
         assert_eq!(parse_geo("geo:NaN,0"), None);
+
+        let here = Position { latitude: 51.50081234, longitude: -0.12470001, accuracy_m: Some(12.4) };
+        assert!(here.valid());
+        assert_eq!(here.geo_uri(), "geo:51.500812,-0.124700;u=12");
+        assert_eq!(parse_geo(&here.geo_uri()), Some((51.500812, -0.1247, Some(12.0))));
+        assert!(!Position { latitude: 91.0, ..here }.valid());
+        assert!(!Position { accuracy_m: Some(f64::NAN), ..here }.valid());
+        let sent = message(here, Some(" Pub "), 1_000);
+        let read = of_message(&sent).unwrap();
+        assert_eq!(read.description.as_deref(), Some("Pub"));
+        assert!(read.own);
+        assert_eq!(read.at_ms, Some(1_000));
+        assert_eq!(of_message(&message(here, None, 1)).unwrap().description, None);
         assert_eq!(parse_geo("https://example.org"), None);
         assert_eq!(parse_geo("geo:12"), None);
     }

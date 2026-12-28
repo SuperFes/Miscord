@@ -6048,6 +6048,57 @@ impl Session {
         Ok(id.to_string())
     }
 
+    /// Sends where we are, once (`m.location`, as other apps send it).
+    pub async fn send_location(
+        &self,
+        room_id: &str,
+        at: crate::location::Position,
+        description: Option<&str>,
+    ) -> Result<()> {
+        if !at.valid() {
+            return Err(Error::Invalid("That isn't a place on Earth.".into()));
+        }
+        let room = self.joined_room(room_id)?;
+        let content = crate::location::message(at, description, crate::activity::now_ms());
+        room.send(matrix_sdk::ruma::events::room::message::RoomMessageEventContent::new(
+            matrix_sdk::ruma::events::room::message::MessageType::Location(content),
+        ))
+        .await?;
+        Ok(())
+    }
+
+    /// Starts sharing where we are live in `room_id` for `for_ms` (MSC3489):
+    /// others see a card that moves as [`Self::send_live_position`] sends
+    /// where we are, until it runs out or [`Self::stop_live_location`].
+    pub async fn start_live_location(&self, room_id: &str, for_ms: u64, description: Option<String>) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        room.start_live_location_share(for_ms, description.filter(|d| !d.trim().is_empty())).await?;
+        Ok(())
+    }
+
+    /// Where we are now, to a live share started in `room_id`; false when
+    /// it isn't live any more (stopped elsewhere, or run out).
+    pub async fn send_live_position(&self, room_id: &str, at: crate::location::Position) -> Result<bool> {
+        if !at.valid() {
+            return Err(Error::Invalid("That isn't a place on Earth.".into()));
+        }
+        let room = self.joined_room(room_id)?;
+        match room.send_location_beacon(at.geo_uri()).await {
+            Ok(_) => Ok(true),
+            Err(matrix_sdk::BeaconError::NotLive | matrix_sdk::BeaconError::NotFound) => Ok(false),
+            Err(e) => Err(Error::Invalid(format!("couldn't send where you are: {e}"))),
+        }
+    }
+
+    /// Stops sharing where we are live in `room_id`, if we were.
+    pub async fn stop_live_location(&self, room_id: &str) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        match room.stop_live_location_share().await {
+            Ok(_) | Err(matrix_sdk::BeaconError::NotLive | matrix_sdk::BeaconError::NotFound) => Ok(()),
+            Err(e) => Err(Error::Invalid(format!("couldn't stop sharing where you are: {e}"))),
+        }
+    }
+
     /// Whether our server can count anonymous votes.
     pub async fn anonymous_polls(&self) -> bool {
         crate::anonymous_polls::counter(&self.client).await.is_some()
