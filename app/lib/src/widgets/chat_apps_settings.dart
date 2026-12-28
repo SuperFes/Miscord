@@ -9,6 +9,7 @@ import '../errors.dart';
 import '../l10n.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../sailfish.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../timeline/open_link.dart';
@@ -244,20 +245,38 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
 
   String get _app => widget.bridge.name;
 
-  Future<void> _run(Future<BridgeLoginStep> Function() next) async {
+  /// Whether [next] came back with a step.
+  Future<bool> _run(Future<BridgeLoginStep> Function() next) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final step = await next();
-      if (!mounted) return;
+      if (!mounted) return false;
       _show(step);
+      return true;
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A step the bridge turned down: it drops the sign-in then, so answering
+  /// again only says it's gone. Back to the start, with why kept in sight.
+  Future<void> _again(BridgeLoginStep step) async {
+    final why = _error;
+    unawaited(
+      widget.client
+          .cancelBridgeLogin(bridge: widget.bridge.id, process: step.process)
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+    if (!mounted) return;
+    setState(() => _step = null);
+    if (widget.bridge.flows.length == 1) await _start(widget.bridge.flows.single);
+    if (mounted) setState(() => _error = why);
   }
 
   void _show(BridgeLoginStep step) {
@@ -284,6 +303,22 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
 
   Future<void> _start(BridgeFlow flow) =>
       _run(() => widget.client.startBridgeLogin(bridge: widget.bridge.id, flow: flow.id));
+
+  /// The ways in, the easiest here first: a QR code shown on a computer is
+  /// scanned by the phone in a moment, while on a phone it would have to be
+  /// scanned by another one, so there it comes last.
+  List<BridgeFlow> _ways(bool phone) {
+    final flows = widget.bridge.flows;
+    final qr = [
+      for (final f in flows)
+        if (f.id == 'qr') f,
+    ];
+    final rest = [
+      for (final f in flows)
+        if (f.id != 'qr') f,
+    ];
+    return phone ? [...rest, ...qr] : [...qr, ...rest];
+  }
 
   /// Waits while a code shows, for whatever comes after it's used.
   Future<void> _wait(BridgeLoginStep step) async {
@@ -325,7 +360,21 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
 
   /// The line the sign-in script prints, pasted into any box: each value
   /// it found into its own.
-  void _spread(String text) {
+  void _spread(String text, BridgeField into) {
+    final cookies = cookiesIn(text);
+    if (cookies.isNotEmpty) {
+      var any = false;
+      for (final f in _fieldsOf(_step) ?? const <BridgeField>[]) {
+        final value = cookies[f.cookie.isNotEmpty ? f.cookie : f.id];
+        final box = _fields[f.id];
+        if (f.kind != 'cookie' || value == null || box == null) continue;
+        if (box.text != value) box.text = value;
+        any = true;
+      }
+      // The whole command was pasted into one box, which isn't its own.
+      if (any && !cookies.containsKey(into.cookie.isNotEmpty ? into.cookie : into.id)) _fields[into.id]?.text = '';
+      if (any) return;
+    }
     if (!text.trimLeft().startsWith('{')) return;
     try {
       final found = jsonDecode(text.trim());
@@ -337,6 +386,16 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
     } on FormatException {
       // Still being typed, or not the script's.
     }
+  }
+
+  /// The site a request to which carries every cookie asked for: the
+  /// narrowest of their domains.
+  static String? _siteOf(List<BridgeField> fields) {
+    final domains = [
+      for (final f in fields)
+        if (f.cookieDomain.isNotEmpty) f.cookieDomain.replaceFirst(RegExp(r'^\.'), ''),
+    ]..sort((a, b) => b.length.compareTo(a.length));
+    return domains.firstOrNull;
   }
 
   /// The page's own script, made to print what it finds.
@@ -366,7 +425,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
         }
       }
     }
-    await _run(
+    final went = await _run(
       () => step.ask is BridgeAsk_Cookies
           ? widget.client.answerBridgeCookies(
               bridge: widget.bridge.id,
@@ -381,6 +440,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
               values: values,
             ),
     );
+    if (!went && mounted) await _again(step);
   }
 
   void _close() {
@@ -399,6 +459,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
     final c = context.colors;
     final step = _step;
     final muted = TextStyle(color: c.textMuted, height: 1.4);
+    final phone = const {TargetPlatform.android, TargetPlatform.iOS}.contains(Theme.of(context).platform) || isSailfish;
     final List<Widget> body;
     if (step == null) {
       body = widget.bridge.flows.length == 1
@@ -406,11 +467,18 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
           : [
               Text(context.l.howWouldYouLikeToSignIn, style: muted),
               const SizedBox(height: 8),
-              for (final flow in widget.bridge.flows)
+              for (final flow in _ways(phone))
                 ListTile(
+                  key: ValueKey('bridge-way-${flow.id}'),
                   contentPadding: EdgeInsets.zero,
                   title: Text(flow.name, style: TextStyle(color: c.text)),
-                  subtitle: flow.description.isEmpty ? null : Text(flow.description, style: muted),
+                  subtitle: switch ([
+                    if (flow.description.isNotEmpty) flow.description,
+                    if (phone && flow.id == 'qr') context.l.qrScannedByAnotherPhone,
+                  ]) {
+                    [] => null,
+                    final lines => Text(lines.join('\n'), style: muted),
+                  },
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _busy ? null : () => _start(flow),
                 ),
@@ -483,6 +551,10 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
                 ),
               ),
             ],
+            if (fields.where((f) => f.kind == 'cookie' && f.cookie.isNotEmpty).length > 1) ...[
+              const SizedBox(height: 4),
+              Text(context.l.pasteCurlIntoAnyBox(_siteOf(fields) ?? Uri.tryParse(url)?.host ?? url), style: muted),
+            ],
             const SizedBox(height: 8),
             for (final f in fields) ...[
               TextField(
@@ -501,7 +573,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
                   },
                   helperMaxLines: 3,
                 ),
-                onChanged: _spread,
+                onChanged: (text) => _spread(text, f),
                 onSubmitted: (_) => _answer(step, fields),
               ),
               const SizedBox(height: 12),
@@ -578,4 +650,28 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
       ],
     );
   }
+}
+
+/// The cookies in what was pasted: a cURL command copied from a browser's
+/// network tab (for a shell, or Windows' cmd), a `Cookie:` header, or
+/// `name=value; name=value`. Empty when it's none of those.
+@visibleForTesting
+Map<String, String> cookiesIn(String text) {
+  var t = text.trim();
+  // cmd's copy escapes with ^.
+  if (t.contains('^"')) t = t.replaceAllMapped(RegExp(r'\^(.)'), (m) => m[1]!);
+  final line =
+      RegExp(
+        r"""(?:-H|--header)\s+\$?(['"])\s*cookie:\s*(.*?)\1""",
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(t)?[2] ??
+      RegExp(r"""(?:-b|--cookie)\s+\$?(['"])(.*?)\1""", dotAll: true).firstMatch(t)?[2] ??
+      RegExp(r'^cookie:\s*(.*)$', caseSensitive: false, multiLine: true).firstMatch(t)?[1] ??
+      (t.contains('=') && t.contains(';') && !t.contains('\n') ? t : null);
+  if (line == null) return const {};
+  return {
+    for (final part in line.split(';'))
+      if (part.indexOf('=') case final eq when eq > 0) part.substring(0, eq).trim(): part.substring(eq + 1).trim(),
+  };
 }

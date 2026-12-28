@@ -10436,6 +10436,15 @@ class LEn extends L {
       'Or, signed in on that page, paste this script into the developer tools\' Console. It prints a line to paste into the first box here, and Miscord fills in what it finds.';
 
   @override
+  String pasteCurlIntoAnyBox(String site) {
+    return 'Quickest: once signed in, open the developer tools\' Network tab (F12), reload the page, right-click a request to $site and choose Copy → Copy as cURL. Paste that into any box here and Miscord fills in all of them.';
+  }
+
+  @override
+  String get qrScannedByAnotherPhone =>
+      'The code shows on this screen, so it needs another phone to scan it. It\'s easiest from Miscord on a computer.';
+
+  @override
   String theCookieOnSite(String name, String site) {
     return 'The “$name” cookie for $site: in the developer tools under Application or Storage, then Cookies';
   }

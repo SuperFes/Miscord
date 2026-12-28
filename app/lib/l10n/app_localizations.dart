@@ -16589,6 +16589,18 @@ abstract class L {
   /// **'Or, signed in on that page, paste this script into the developer tools\' Console. It prints a line to paste into the first box here, and Miscord fills in what it finds.'**
   String get signInScriptHelp;
 
+  /// How to fill every cookie box at once from a request copied as cURL in the browser
+  ///
+  /// In en, this message translates to:
+  /// **'Quickest: once signed in, open the developer tools\' Network tab (F12), reload the page, right-click a request to {site} and choose Copy → Copy as cURL. Paste that into any box here and Miscord fills in all of them.'**
+  String pasteCurlIntoAnyBox(String site);
+
+  /// Under a bridged app's QR code sign-in, on a phone: the phone can't scan its own screen
+  ///
+  /// In en, this message translates to:
+  /// **'The code shows on this screen, so it needs another phone to scan it. It\'s easiest from Miscord on a computer.'**
+  String get qrScannedByAnotherPhone;
+
   /// Where to find a cookie a bridged app's sign-in needs
   ///
   /// In en, this message translates to:
