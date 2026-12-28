@@ -4371,7 +4371,7 @@ abstract class L {
   /// **'Timed out'**
   String get timedOut;
 
-  /// In lib/src/widgets/saved_view.dart.
+  /// Tooltip of an event card's reminder button
   ///
   /// In en, this message translates to:
   /// **'Remind me'**
@@ -6808,6 +6808,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Servers, channels and direct messages'**
   String get serversChannelsAndDirectMessages;
+
+  /// An event reminder's text, given as it starts
+  ///
+  /// In en, this message translates to:
+  /// **'Starting now'**
+  String get startingNow;
+
+  /// An event reminder's text
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Starts in an hour} other{Starts in {count} hours}}'**
+  String startsInHours(int count);
+
+  /// An event reminder's text, given a day before
+  ///
+  /// In en, this message translates to:
+  /// **'Starts tomorrow'**
+  String get startsTomorrow;
+
+  /// In lib/src/widgets/saved_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get noReminder;
+
+  /// A choice of when to be reminded of an event
+  ///
+  /// In en, this message translates to:
+  /// **'When it starts'**
+  String get remindAtStart;
+
+  /// A choice of when to be reminded of an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes before'**
+  String remindMinutesBefore(int count);
+
+  /// A choice of when to be reminded of an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{An hour before} other{{count} hours before}}'**
+  String remindHoursBefore(int count);
+
+  /// A choice of when to be reminded of an event
+  ///
+  /// In en, this message translates to:
+  /// **'A day before'**
+  String get remindDayBefore;
+
+  /// In lib/src/notifications.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Event reminders'**
+  String get eventReminders;
+
+  /// Settings, under Event reminders
+  ///
+  /// In en, this message translates to:
+  /// **'For events you\'re going to or interested in, on this device. An event\'s card can pick differently for it.'**
+  String get eventRemindersHelp;
 
   /// In lib/src/screens/home_screen.dart.
   ///
@@ -10382,12 +10442,6 @@ abstract class L {
   /// In lib/src/widgets/saved_view.dart.
   ///
   /// In en, this message translates to:
-  /// **'No reminder'**
-  String get noReminder;
-
-  /// In lib/src/widgets/saved_view.dart.
-  ///
-  /// In en, this message translates to:
   /// **'Change the reminder'**
   String get changeTheReminder;
 
@@ -12238,12 +12292,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Other messages in channels set to notify for everything'**
   String get otherMessagesInChannelsSetTo;
-
-  /// In lib/src/notifications.dart.
-  ///
-  /// In en, this message translates to:
-  /// **'Event reminders'**
-  String get eventReminders;
 
   /// In lib/src/notifications.dart.
   ///

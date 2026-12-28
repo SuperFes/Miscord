@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../event_reminders.dart';
 import '../l10n.dart';
 import '../settings_search.dart';
 import '../away.dart';
@@ -655,6 +656,8 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const _QuietHoursSetting(),
         if (_supported && !isSailfish) ...[const SizedBox(height: 8), const _QuietWhileActiveSetting()],
         const SizedBox(height: 24),
+        const _EventRemindersSetting(),
+        const SizedBox(height: 24),
         const _NotificationPrivacySetting(),
         const SizedBox(height: 24),
         _VipList(client: widget.client),
@@ -1157,6 +1160,67 @@ class _NotificationPrivacySettingState extends State<_NotificationPrivacySetting
           ),
         if (platform == TargetPlatform.iOS)
           Text(context.l.toHideThemOnTheLock, style: TextStyle(color: c.textMuted, fontSize: 12, height: 1.3)),
+      ],
+    );
+  }
+}
+
+/// When to be reminded of events, unless an event's card picks otherwise.
+class _EventRemindersSetting extends StatefulWidget {
+  const _EventRemindersSetting();
+
+  @override
+  State<_EventRemindersSetting> createState() => _EventRemindersSettingState();
+}
+
+class _EventRemindersSettingState extends State<_EventRemindersSetting> {
+  int? _minutes;
+
+  static int _of(Duration? lead) => lead?.inMinutes ?? -1;
+
+  @override
+  void initState() {
+    super.initState();
+    ReminderChoices.all().then((lead) {
+      if (mounted) setState(() => _minutes = _of(lead));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l.eventReminders,
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+              ),
+              Text(context.l.eventRemindersHelp, style: TextStyle(color: c.textMuted, height: 1.3)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        DropdownButton<int>(
+          key: const ValueKey('event-reminders'),
+          value: _minutes,
+          dropdownColor: c.panel,
+          items: [
+            for (final lead in reminderLeads)
+              DropdownMenuItem(
+                value: _of(lead),
+                child: Text(reminderChoice(context.l, lead), style: TextStyle(color: c.text)),
+              ),
+          ],
+          onChanged: (minutes) {
+            if (minutes == null || minutes == _minutes) return;
+            setState(() => _minutes = minutes);
+            unawaited(ReminderChoices.setAll(reminderLeads.firstWhere((l) => _of(l) == minutes)));
+          },
+        ),
       ],
     );
   }

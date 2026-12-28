@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../event_reminders.dart';
 import '../clock.dart';
 import 'fit_segments.dart';
 import '../errors.dart';
@@ -902,6 +903,8 @@ class EventCard extends StatelessWidget {
                     selected: a?.mine == Going.going,
                     onTap: (at) => _answer(context, at, a?.mine == Going.going ? null : Going.going),
                   ),
+                  // Answered: when to be reminded of it, here.
+                  if (a?.mine != null) _ReminderButton(serverId: e.serverId, eventId: e.id),
                   if (onJoin != null && live)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: c.online, minimumSize: const Size(0, 40)),
@@ -977,6 +980,85 @@ class _Faces extends StatelessWidget {
           child: Text(parts.join(' · '), style: TextStyle(color: c.textMuted, fontSize: 13)),
         ),
       ],
+    );
+  }
+}
+
+/// When to be reminded of one event, on this device: what's picked for
+/// it, or for all events in Settings; a menu to pick.
+class _ReminderButton extends StatefulWidget {
+  const _ReminderButton({required this.serverId, required this.eventId});
+
+  final String serverId;
+  final String eventId;
+
+  @override
+  State<_ReminderButton> createState() => _ReminderButtonState();
+}
+
+class _ReminderButtonState extends State<_ReminderButton> {
+  /// Loaded: `(lead,)`, null for no reminder.
+  (Duration?,)? _lead;
+
+  @override
+  void initState() {
+    super.initState();
+    ReminderChoices.changed.addListener(_load);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_ReminderButton old) {
+    super.didUpdateWidget(old);
+    if (old.eventId != widget.eventId || old.serverId != widget.serverId) _load();
+  }
+
+  @override
+  void dispose() {
+    ReminderChoices.changed.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final lead = await ReminderChoices.leadFor(widget.serverId, widget.eventId);
+    if (mounted) setState(() => _lead = (lead,));
+  }
+
+  Future<void> _pick(Offset at) async {
+    final current = _lead?.$1;
+    final picked = await showMenu<(Duration?,)>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      items: [
+        for (final lead in reminderLeads)
+          CheckedPopupMenuItem(
+            key: ValueKey('remind-${lead?.inMinutes ?? 'never'}'),
+            value: (lead,),
+            checked: lead == current,
+            child: Text(reminderChoice(context.l, lead)),
+          ),
+      ],
+    );
+    if (picked == null) return;
+    setState(() => _lead = picked);
+    await ReminderChoices.setForEvent(widget.serverId, widget.eventId, picked.$1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lead = _lead;
+    if (lead == null) return const SizedBox.shrink();
+    final off = lead.$1 == null;
+    return Tooltip(
+      message: context.l.remindMe,
+      child: _AnswerButton(
+        key: const ValueKey('reminder'),
+        icon: off ? Icons.notifications_off_outlined : Icons.notifications_active_outlined,
+        on: Icons.notifications_active_rounded,
+        label: reminderChoice(context.l, lead.$1),
+        selected: false,
+        onTap: _pick,
+      ),
     );
   }
 }

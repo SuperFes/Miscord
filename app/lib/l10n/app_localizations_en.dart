@@ -3950,6 +3950,55 @@ class LEn extends L {
       'Servers, channels and direct messages';
 
   @override
+  String get startingNow => 'Starting now';
+
+  @override
+  String startsInHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Starts in $count hours',
+      one: 'Starts in an hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get startsTomorrow => 'Starts tomorrow';
+
+  @override
+  String get noReminder => 'No reminder';
+
+  @override
+  String get remindAtStart => 'When it starts';
+
+  @override
+  String remindMinutesBefore(int count) {
+    return '$count minutes before';
+  }
+
+  @override
+  String remindHoursBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours before',
+      one: 'An hour before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get remindDayBefore => 'A day before';
+
+  @override
+  String get eventReminders => 'Event reminders';
+
+  @override
+  String get eventRemindersHelp =>
+      'For events you\'re going to or interested in, on this device. An event\'s card can pick differently for it.';
+
+  @override
   String startsInMinutes(Object inMinutes) {
     return 'Starts in $inMinutes minutes';
   }
@@ -6130,9 +6179,6 @@ class LEn extends L {
       'This message can\'t be found: deleted, or in a room you left.';
 
   @override
-  String get noReminder => 'No reminder';
-
-  @override
   String get changeTheReminder => 'Change the reminder';
 
   @override
@@ -7244,9 +7290,6 @@ class LEn extends L {
   @override
   String get otherMessagesInChannelsSetTo =>
       'Other messages in channels set to notify for everything';
-
-  @override
-  String get eventReminders => 'Event reminders';
 
   @override
   String get eventsYoureGoingToOrInterested =>

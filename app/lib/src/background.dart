@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unifiedpush_platform_interface/unifiedpush_platform_interface.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'event_reminders.dart';
 import 'notifications.dart';
 import 'dirs.dart';
 import 'rust/api/client.dart' as rust;
@@ -311,6 +312,13 @@ Future<void> _check(String account, String? label) async {
     // Read on another device since: those notifications go. The homeserver
     // pushes when our unread count changes, so this comes soon after.
     if (notifier != null) await clearReadElsewhere(client, notifier, account);
+    if (notifier != null) {
+      try {
+        await rescheduleRemindersInBackground(client, notifier, account: account, label: label);
+      } catch (e) {
+        debugPrint('event reminders in the background: $e');
+      }
+    }
     if (found.notifications.isEmpty && found.rings.isEmpty) return;
     for (final call in found.rings) {
       await notifier?.ring(call, callers[call.caller] ?? call.caller, account: account, label: label);

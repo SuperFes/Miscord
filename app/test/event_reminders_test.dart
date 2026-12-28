@@ -86,4 +86,46 @@ void main() {
     expect(scheduled.last, ['saturday']);
     reminders.dispose();
   });
+
+  test('each event is reminded of when picked for it, else when picked for all, or not at all', () async {
+    SharedPreferences.setMockInitialValues({});
+    var now = DateTime(2026, 12, 8, 18);
+    final previous = clock;
+    clock = () => now;
+    addTearDown(() => clock = previous);
+    final events = [
+      _event('quiz', DateTime(2026, 12, 8, 20)),
+      _event('raid', DateTime(2026, 12, 8, 20)),
+      _event('movie', DateTime(2026, 12, 8, 20)),
+    ];
+    expect(await ReminderChoices.leadFor('!s', 'quiz'), defaultReminderLead);
+    await ReminderChoices.setAll(const Duration(minutes: 30));
+    await ReminderChoices.setForEvent('!s', 'raid', const Duration(hours: 1));
+    await ReminderChoices.setForEvent('!s', 'movie', null);
+    expect(await ReminderChoices.forEvent('!s', 'movie'), (null,));
+    expect(await ReminderChoices.forEvent('!s', 'quiz'), isNull);
+
+    final given = <String>[];
+    final reminders = EventReminders(
+      servers: () => ['!s'],
+      events: (_) async => events,
+      mine: (_, _) async => Going.going,
+      remind: (d) => given.add('${d.event.id} ${d.lead.inMinutes}'),
+    );
+    await reminders.check();
+    expect(given, isEmpty);
+    now = DateTime(2026, 12, 8, 19, 1);
+    await reminders.check();
+    expect(given, ['raid 60']);
+    now = DateTime(2026, 12, 8, 19, 31);
+    await reminders.check();
+    expect(given, ['raid 60', 'quiz 30'], reason: 'the movie has none');
+
+    // Picking again for one already given reminds again at the new time.
+    await ReminderChoices.setForEvent('!s', 'quiz', Duration.zero);
+    now = DateTime(2026, 12, 8, 20);
+    await reminders.check();
+    expect(given, ['raid 60', 'quiz 30', 'quiz 0']);
+    reminders.dispose();
+  });
 }

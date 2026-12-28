@@ -1228,30 +1228,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// [due]'s reminder, as given at [at].
-  MessageNotification _reminderOf(DueEvent due, DateTime at) {
-    final e = due.event;
-    final server = _serverById(due.serverId);
-    final place = switch (e.place) {
-      EventPlace_Channel(:final field0) =>
-        _channelsOf(due.serverId).where((c) => c.roomId == field0).firstOrNull?.name ?? 'a voice channel',
-      EventPlace_Somewhere(:final field0) => field0,
-      EventPlace_Link() => 'online',
-      null => null,
-    };
-    return MessageNotification(
-      roomId: due.serverId,
-      senderId: '',
-      senderName: e.title,
-      roomName: server?.name,
-      // Its own title, not someone's message.
-      isDirect: true,
-      body: [context.l.startsInMinutes(eventReminderLead.inMinutes), ?place, ?server?.name].join(' · '),
-      highlight: true,
-      invite: false,
-      timestamp: BigInt.from(at.millisecondsSinceEpoch),
-      conversationAvatar: server?.avatarUrl,
-    );
-  }
+  MessageNotification _reminderOf(DueEvent due, DateTime at) => eventReminder(due, at, _serverById(due.serverId));
 
   /// Hands the reminders of [coming] events to the system, but for those
   /// due while notifications are off here: Do Not Disturb, a pause, or

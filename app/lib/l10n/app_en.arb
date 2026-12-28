@@ -5344,6 +5344,65 @@
   "@serversChannelsAndDirectMessages": {
     "description": "In lib/src/screens/handover.dart."
   },
+  "startingNow": "Starting now",
+  "@startingNow": {
+    "description": "An event reminder's text, given as it starts"
+  },
+  "startsInHours": "{count, plural, =1{Starts in an hour} other{Starts in {count} hours}}",
+  "@startsInHours": {
+    "description": "An event reminder's text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startsTomorrow": "Starts tomorrow",
+  "@startsTomorrow": {
+    "description": "An event reminder's text, given a day before"
+  },
+  "noReminder": "No reminder",
+  "@noReminder": {
+    "description": "A choice of when to be reminded of an event: not at all"
+  },
+  "remindAtStart": "When it starts",
+  "@remindAtStart": {
+    "description": "A choice of when to be reminded of an event"
+  },
+  "remindMinutesBefore": "{count} minutes before",
+  "@remindMinutesBefore": {
+    "description": "A choice of when to be reminded of an event",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindHoursBefore": "{count, plural, =1{An hour before} other{{count} hours before}}",
+  "@remindHoursBefore": {
+    "description": "A choice of when to be reminded of an event",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindDayBefore": "A day before",
+  "@remindDayBefore": {
+    "description": "A choice of when to be reminded of an event"
+  },
+  "eventReminders": "Event reminders",
+  "@eventReminders": {
+    "description": "Settings, notifications: when to be reminded of events"
+  },
+  "eventRemindersHelp": "For events you're going to or interested in, on this device. An event's card can pick differently for it.",
+  "@eventRemindersHelp": {
+    "description": "Settings, under Event reminders"
+  },
+  "remindMe": "Remind me",
+  "@remindMe": {
+    "description": "Tooltip of an event card's reminder button"
+  },
   "startsInMinutes": "Starts in {inMinutes} minutes",
   "@startsInMinutes": {
     "description": "In lib/src/screens/home_screen.dart.",
