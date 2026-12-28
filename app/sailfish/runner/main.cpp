@@ -72,6 +72,7 @@
 #include <vector>
 
 #include "call_audio.h"
+#include "call_video.h"
 #include "camera.h"
 #include "cover.h"
 #include "positions.h"
@@ -457,6 +458,7 @@ class FlutterWindow : public QWindow {
   }
 
   ~FlutterWindow() override {
+    callVideos_.clearEngine();
     if (engine_) FlutterEngineShutdown(engine_);
   }
 
@@ -618,6 +620,7 @@ class FlutterWindow : public QWindow {
     video_->setShare(eglGetCurrentDisplay(), eglGetCurrentContext());
     renderer.open_gl.gl_external_texture_frame_callback = [](void* w, int64_t id, size_t, size_t,
                                                              FlutterOpenGLTexture* texture) {
+      if (CallVideos::owns(id)) return self(w)->callVideos_.frame(id, texture);
       return self(w)->video_->frame(id, texture);
     };
     renderer.open_gl.make_resource_current = [](void* w) {
@@ -666,6 +669,7 @@ class FlutterWindow : public QWindow {
 
     qInfo("engine running");
     video_->setEngine(engine_);
+    callVideos_.setEngine(engine_);
     sendLocales();
     sendSettings();
     sendLifecycle("AppLifecycleState.resumed");
@@ -861,6 +865,8 @@ class FlutterWindow : public QWindow {
       return;
     } else if (channel == "miscord/camera") {
       reply = cameras_.onMessage(QJsonDocument::fromJson(body).object());
+    } else if (channel == "miscord/video") {
+      reply = callVideos_.onMessage(body);
     } else if (channel == "miscord/call") {
       reply = callAudio_.onMessage(QJsonDocument::fromJson(body).object());
     } else if (channel == "com.alexmercerind/media_kit_video") {
@@ -1251,6 +1257,8 @@ class FlutterWindow : public QWindow {
   Positions positions_{[this](const QByteArray& call) { send("miscord/location", call); }};
   CallAudio callAudio_{[this](const QByteArray& call) { send("miscord/call", call); }};
   Cameras cameras_{QDir(bundleDir()).filePath("lib/libmiscord_bridge.so").toLocal8Bit()};
+  // Call video the core draws (call_video.h), from the same library.
+  CallVideos callVideos_{QDir(bundleDir()).filePath("lib/libmiscord_bridge.so").toLocal8Bit()};
   void* glesLib_ = nullptr;
   FlutterTaskRunnerDescription taskRunner_{};
   FlutterCustomTaskRunners runners_{};
