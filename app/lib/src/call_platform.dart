@@ -9,6 +9,7 @@ import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' show ScreenEvent;
 import 'errors.dart';
 import 'l10n.dart';
+import 'sailfish.dart' show isSailfish;
 
 /// What a call needs from the phone: the microphone permission, and on
 /// Android a foreground service whose notification keeps the call going
@@ -77,16 +78,16 @@ class AudioOutput {
 
 enum AudioOutputKind { earpiece, speaker, wired, usb, bluetooth, hearingAid }
 
-/// What the call can play through, on Android, as it changes; empty
-/// elsewhere, and out of a call.
+/// What the call can play through, on Android and Sailfish, as it
+/// changes; empty elsewhere, and out of a call.
 final callOutputs = ValueNotifier<List<AudioOutput>>(const []);
 
 /// Plays the call through output [id], or the best there is with null:
 /// a headset when there is one, else the speaker.
 Future<void> chooseCallOutput(String? id) async {
-  if (!Platform.isAndroid) return;
+  if (!Platform.isAndroid && !isSailfish) return;
   try {
-    await AndroidCallPlatform._call.invokeMethod<void>('chooseOutput', id);
+    await (isSailfish ? SailfishCallPlatform._call : AndroidCallPlatform._call).invokeMethod<void>('chooseOutput', id);
   } catch (e) {
     debugPrint('call output: $e');
   }
@@ -261,8 +262,18 @@ class SailfishCallPlatform implements CallPlatform {
   @override
   void show(CallNotice notice) {}
 
+  // The runner tells the earpiece and the loudspeaker (call_audio.h).
   @override
-  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {}
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {
+    _call.setMethodCallHandler((call) async {
+      if (call.method == 'outputs') {
+        callOutputs.value = [
+          for (final output in call.arguments as List<Object?>? ?? const [])
+            if (output is Map) AudioOutput.from(output),
+        ];
+      }
+    });
+  }
 
   @override
   void pictureInPicture(bool allowed) {}

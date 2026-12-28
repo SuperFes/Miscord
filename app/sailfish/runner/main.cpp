@@ -1249,7 +1249,7 @@ class FlutterWindow : public QWindow {
   // The core the app loads (lib/src/rust/frb_generated.dart), whose
   // miscord_camera_frame() takes the camera's frames.
   Positions positions_{[this](const QByteArray& call) { send("miscord/location", call); }};
-  CallAudio callAudio_;
+  CallAudio callAudio_{[this](const QByteArray& call) { send("miscord/call", call); }};
   Cameras cameras_{QDir(bundleDir()).filePath("lib/libmiscord_bridge.so").toLocal8Bit()};
   void* glesLib_ = nullptr;
   FlutterTaskRunnerDescription taskRunner_{};

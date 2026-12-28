@@ -11,6 +11,12 @@
 // other apps' voice calls: earpiece routing, other sound held down. No
 // "ipcall", whatever pulse's xpolicy.conf says. "started" asks for it,
 // "ended" lets it go.
+//
+// The same rules put an aliencall on the loudspeaker while it also holds
+// video playback (audio_route_rules.pl: earpieceforalien is no choice
+// then), so that's the loudspeaker in the call's output picker: the
+// runner tells Dart "outputs" (earpiece, loudspeaker) as Android does,
+// and "chooseOutput" adds or drops the video resource.
 #pragma once
 
 #include <QByteArray>
@@ -25,17 +31,40 @@
 
 #include <unistd.h>
 
+#include <functional>
+#include <utility>
+
 class CallAudio : public QObject {
  public:
+  explicit CallAudio(std::function<void(const QByteArray&)> toDart) : toDart_(std::move(toDart)) {}
+
   QByteArray onMessage(const QJsonObject& call) {
     const QString method = call["method"].toString();
     if (method == "started") {
       qInfo("call sound: in a call, asking for it to be routed as one");
       acquire();
+      tellOutputs();
       return success();
     }
     if (method == "ended") {
       release();
+      return success();
+    }
+    if (method == "chooseOutput") {
+      const bool speaker = call["args"].toString() == "speaker";
+      if (speaker != speaker_) {
+        speaker_ = speaker;
+        qInfo("call sound: to the %s", speaker ? "loudspeaker" : "earpiece");
+        if (set_) {
+          if (speaker) {
+            set_->addResource(ResourcePolicy::VideoPlaybackType);
+          } else {
+            set_->deleteResource(ResourcePolicy::VideoPlaybackType);
+          }
+          set_->update();
+        }
+      }
+      tellOutputs();
       return success();
     }
     // Ringing has the core's own ringtone; the rest is Android's.
@@ -43,13 +72,26 @@ class CallAudio : public QObject {
     return QByteArray();
   }
 
-  ~CallAudio() override { release(); }
+  ~CallAudio() override {
+    // The engine's gone by now.
+    toDart_ = nullptr;
+    release();
+  }
 
  private:
   static QByteArray success() {
     QJsonArray a;
     a.append(QJsonValue::Null);
     return QJsonDocument(a).toJson(QJsonDocument::Compact);
+  }
+
+  void tellOutputs() {
+    QJsonArray outputs;
+    for (const char* kind : {"earpiece", "speaker"}) {
+      const bool on = (qstrcmp(kind, "speaker") == 0) == speaker_;
+      outputs.append(QJsonObject{{"id", kind}, {"kind", kind}, {"playing", on}, {"chosen", on && speaker_}});
+    }
+    toDart_(QJsonDocument(QJsonObject{{"method", "outputs"}, {"args", outputs}}).toJson(QJsonDocument::Compact));
   }
 
   void acquire() {
@@ -62,6 +104,7 @@ class CallAudio : public QObject {
     playing->setStreamTag("media.name", "Call");
     set_->addResourceObject(playing);
     set_->addResource(ResourcePolicy::AudioRecorderType);
+    if (speaker_) set_->addResource(ResourcePolicy::VideoPlaybackType);
     QObject::connect(set_, &ResourcePolicy::ResourceSet::resourcesGranted, this,
                      [] { qInfo("call sound: the policy has it as a call"); });
     QObject::connect(set_, &ResourcePolicy::ResourceSet::resourcesDenied, this,
@@ -83,8 +126,15 @@ class CallAudio : public QObject {
     set_->release();
     set_->deleteLater();
     set_ = nullptr;
+    // Each call starts at the earpiece.
+    speaker_ = false;
+    if (toDart_) {
+      toDart_(QJsonDocument(QJsonObject{{"method", "outputs"}, {"args", QJsonArray()}}).toJson(QJsonDocument::Compact));
+    }
   }
 
   static constexpr const char* kClass = "aliencall";
   ResourcePolicy::ResourceSet* set_ = nullptr;
+  bool speaker_ = false;
+  std::function<void(const QByteArray&)> toDart_;
 };
