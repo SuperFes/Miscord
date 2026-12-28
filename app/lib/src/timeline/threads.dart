@@ -625,8 +625,30 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
 }
 
 String threadTitleOf(String body) {
-  final line = body.replaceAll('\n', ' ').trim();
+  // A forum post starts with its title in bold on a line of its own.
+  final post = RegExp(r'^\*\*((?:\\.|[^\\\n])+?)\*\*\s*(\n|$)').firstMatch(body.trimLeft());
+  final line = plainOfMarkdown(post?.group(1) ?? body).replaceAll('\n', ' ').trim();
   return line.isEmpty ? words.thread : line;
+}
+
+/// `markdown` as it reads, without its marks: for a line of text where it
+/// isn't drawn, such as a thread's title in the channel list.
+String plainOfMarkdown(String markdown) {
+  final lines = [
+    for (final line in markdown.split('\n'))
+      // Headings, quotes and list marks at a line's start.
+      line.replaceFirst(RegExp(r'^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+(?=\S))'), ''),
+  ];
+  return lines
+      .join('\n')
+      // Links and pictures by their text.
+      .replaceAllMapped(RegExp(r'!?\[([^\]]*)\]\([^)]*\)'), (m) => m[1]!)
+      // Bold, strikethrough, spoilers and code.
+      .replaceAll(RegExp(r'(?<!\\)(\*\*|__|~~|\|\||`)'), '')
+      // Italics, around a word.
+      .replaceAllMapped(RegExp(r'(?<![\\\w])[*_](\S(?:.*?\S)?)[*_](?!\w)'), (m) => m[1]!)
+      // What was escaped, as itself.
+      .replaceAllMapped(RegExp(r'\\([\\`*_{}\[\]<>()#+\-.!|~])'), (m) => m[1]!);
 }
 
 class _ThreadRow extends StatelessWidget {

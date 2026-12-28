@@ -12312,4 +12312,18 @@ class LEn extends L {
 
   @override
   String get picturesAndVideos => 'Pictures and videos';
+
+  @override
+  String showFollowedPosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show the $count posts you follow',
+      one: 'Show the post you follow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hideFollowedPosts => 'Hide the posts you follow';
 }

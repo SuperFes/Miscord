@@ -12,8 +12,15 @@ class _Posts implements ForumPostList {
   final posts = StreamController<List<ForumPost>>();
   bool disposed = false;
 
+  /// Pages before the room's start; and how many were asked for.
+  int pagesLeft = 0;
+  int paged = 0;
+
   @override
-  Future<bool> paginate() async => true;
+  Future<bool> paginate() async {
+    paged++;
+    return pagesLeft-- <= 0;
+  }
 
   @override
   Stream<List<ForumPost>> watch() => posts.stream;
@@ -144,6 +151,34 @@ const _png = [
 ];
 
 void main() {
+  testWidgets('with too few posts to scroll, older ones are loaded till the start, and the spinner goes', (
+    tester,
+  ) async {
+    final posts = _Posts()..pagesLeft = 3;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: ForumBoard(
+            backend: _Backend(),
+            posts: () async => posts,
+            roomId: '!f',
+            roomName: 'showcase',
+            tags: _tags,
+            onOpen: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    posts.posts.add([_post(r'$hog', 'HOG', created: 100)]);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump();
+    }
+    expect(posts.paged, 4, reason: 'three pages, then the start');
+    expect(find.text('HOG'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('a forum shows its posts as cards, filtered by tag, sorted by activity or newest, each opening', (
     tester,
   ) async {

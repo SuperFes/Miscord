@@ -4,10 +4,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/appearance_sync.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/followed_threads.dart';
+import 'package:miscord/src/timeline/threads.dart';
 
 import 'screenshots/fake_client.dart';
 
 void main() {
+  test('a thread is titled by its words, without their Markdown', () {
+    expect(threadTitleOf('**HOG**\n\nSee and say for HOG.'), 'HOG', reason: "a forum post's bold title");
+    expect(threadTitleOf(r'**Version 1\.2 \*soon\***'), 'Version 1.2 *soon*');
+    expect(
+      threadTitleOf('Is **this** _right_, see [the docs](https://example.org) and `code`'),
+      'Is this right, see the docs and code',
+    );
+    expect(threadTitleOf('# Heading\n> quoted ~~old~~ ||secret||'), 'Heading quoted old secret');
+    expect(threadTitleOf('snake_case_name and 2*3*4'), 'snake_case_name and 2*3*4');
+    expect(threadTitleOf('**bold** then more'), 'bold then more');
+  });
+
   test('the list reads leniently', () {
     expect(
       parseFollows(

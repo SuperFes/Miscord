@@ -7,7 +7,8 @@ import '../room_windows.dart';
 import '../followed_threads.dart';
 import '../channel_symbols.dart';
 import '../media.dart';
-import '../server_folders.dart' show collapsedCategories, loadCollapsedCategories, toggleCategory;
+import '../server_folders.dart'
+    show collapsedCategories, loadCollapsedCategories, loadOpenedForums, openedForums, toggleCategory, toggleForum;
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'pressable.dart';
@@ -113,6 +114,7 @@ class _ChannelListState extends State<ChannelList> {
     super.initState();
     collapsedCategories.addListener(_collapsedChanged);
     loadCollapsedCategories();
+    loadOpenedForums();
   }
 
   void _collapsedChanged() {
@@ -499,7 +501,8 @@ class _ChannelListState extends State<ChannelList> {
     ];
     final siblings = category?.channels ?? s.channels;
     final manageable = category?.canManage ?? s.canManage;
-    final row = ChannelRow(
+    ChannelRow rowWith({Widget? trailing}) => ChannelRow(
+      trailing: trailing,
       channel: ch,
       selected: ch.roomId == widget.selected,
       unread: _isUnread(ch),
@@ -508,6 +511,7 @@ class _ChannelListState extends State<ChannelList> {
       onMenu: items.isEmpty || _arranging ? null : (position) => showContextMenu(context, position, items),
       onSettings: deletable && ch.joined && !_arranging ? () => actions.editChannel(s, category, ch) : null,
     );
+    final row = rowWith();
     final followed = widget.followed;
     final shown = switch (ch.kind) {
       ChannelKind.voice => Column(
@@ -518,21 +522,39 @@ class _ChannelListState extends State<ChannelList> {
         ],
       ),
       _ when followed != null && ch.joined && !_arranging => ListenableBuilder(
-        listenable: Listenable.merge([followed, widget.shownThread]),
+        listenable: Listenable.merge([followed, widget.shownThread, openedForums]),
         builder: (context, _) {
-          final threads = followed.of(ch.roomId);
-          if (threads.isEmpty) return row;
+          final all = followed.of(ch.roomId);
+          if (all.isEmpty) return row;
           final shown = widget.shownThread?.value;
+          bool active(FollowedThread t) =>
+              widget.selected == ch.roomId && shown?.roomId == ch.roomId && shown?.rootId == t.rootId;
+          // A forum's posts are folded away until opened from its row, but
+          // for the one open beside it, as a folded category keeps the
+          // selected channel.
+          final forum = ch.kind == ChannelKind.forum;
+          final open = !forum || openedForums.value.contains(ch.roomId);
+          final threads = open
+              ? all
+              : [
+                  for (final t in all)
+                    if (active(t)) t,
+                ];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              row,
+              if (forum)
+                rowWith(
+                  trailing: _ForumFold(roomId: ch.roomId, count: all.length, open: open),
+                )
+              else
+                row,
               for (final (i, t) in threads.indexed)
                 FollowedThreadRow(
                   thread: t,
                   last: i == threads.length - 1,
                   // Not once the channel's gone, which leaves its thread said.
-                  active: widget.selected == ch.roomId && shown?.roomId == ch.roomId && shown?.rootId == t.rootId,
+                  active: active(t),
                   onTap: () => widget.onOpenThread?.call(ch, t.rootId, t.title),
                 ),
             ],
@@ -1258,6 +1280,7 @@ class ChannelRow extends StatelessWidget {
     this.leading,
     this.onMenu,
     this.onSettings,
+    this.trailing,
   });
 
   final Channel channel;
@@ -1271,6 +1294,9 @@ class ChannelRow extends StatelessWidget {
 
   /// Opens the channel's settings, from a gear shown on hover.
   final VoidCallback? onSettings;
+
+  /// Shown at the row's end, before its gear.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1351,6 +1377,7 @@ class ChannelRow extends StatelessWidget {
               ),
             if (ch.joined && ch.notify == NotifyLevel.mute && hover)
               Icon(Icons.notifications_off_outlined, size: 16, color: c.textFaint),
+            ?trailing,
             if (onSettings case final onSettings? when hover || selected)
               Tooltip(
                 message: context.l.editChannel,
@@ -1412,6 +1439,46 @@ class ChannelIcon extends StatelessWidget {
             child: Icon(Icons.lock_rounded, size: size * 0.5, color: color),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens or folds a forum's followed posts under it: how many, and an arrow.
+class _ForumFold extends StatelessWidget {
+  const _ForumFold({required this.roomId, required this.count, required this.open});
+
+  final String roomId;
+  final int count;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: open ? context.l.hideFollowedPosts : context.l.showFollowedPosts(count),
+      child: InkWell(
+        key: ValueKey('forum-fold-$roomId'),
+        onTap: () => toggleForum(roomId),
+        customBorder: context.shapes.control(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!open)
+                Text(
+                  '$count',
+                  style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              AnimatedRotation(
+                turns: open ? 0 : -0.25,
+                duration: const Duration(milliseconds: 150),
+                child: Icon(Icons.expand_more_rounded, size: 16, color: c.textMuted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

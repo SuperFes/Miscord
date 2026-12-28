@@ -326,3 +326,41 @@ void resetCollapsedCategories() {
   _collapsedLoaded = false;
   collapsedCategories.value = const {};
 }
+
+/// Forums whose followed posts are shown under them in the channel list.
+/// They're folded away until opened, so a busy forum doesn't take over the
+/// list; this device remembers which were opened.
+final openedForums = ValueNotifier<Set<String>>(const {});
+
+const _openedForumsKey = 'opened_forums';
+var _openedForumsLoaded = false;
+
+/// Reads [openedForums] once.
+Future<void> loadOpenedForums() async {
+  if (_openedForumsLoaded) return;
+  _openedForumsLoaded = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    openedForums.value = {...?prefs.getStringList(_openedForumsKey), ...openedForums.value};
+  } catch (e) {
+    debugPrint('opened forums: $e');
+  }
+}
+
+Future<void> toggleForum(String id) async {
+  final now = {...openedForums.value};
+  if (!now.remove(id)) now.add(id);
+  openedForums.value = now;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_openedForumsKey, now.toList());
+  } catch (e) {
+    debugPrint('opened forums: $e');
+  }
+}
+
+@visibleForTesting
+void resetOpenedForums() {
+  _openedForumsLoaded = false;
+  openedForums.value = const {};
+}

@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:miscord/src/appearance_sync.dart';
+import 'package:miscord/src/clock.dart';
+import 'package:miscord/src/followed_threads.dart';
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
@@ -11,6 +15,8 @@ import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/server_rail.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
+
+import 'screenshots/fake_client.dart';
 
 final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
 
@@ -101,6 +107,83 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
 );
 
 void main() {
+  testWidgets('a forum\'s followed posts are folded under it until opened, but for the one open', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    resetOpenedForums();
+    addTearDown(resetOpenedForums);
+    final newest = sampleThreads.first.latest!.timestampMs.toInt();
+    clock = () => DateTime.fromMillisecondsSinceEpoch(newest);
+    addTearDown(() => clock = DateTime.now);
+    final client = FakeClient()
+      ..accountSettings[FollowedThreads.kind] = jsonEncode({
+        'rooms': {
+          '!miscord': [r'$lena-icon'],
+        },
+      });
+    final followed = FollowedThreads(client, ClientAccountSettings(client, FollowedThreads.kind));
+    addTearDown(followed.dispose);
+    final c = _channel('!miscord');
+    final forum = Channel(
+      roomId: c.roomId,
+      name: 'showcase',
+      kind: ChannelKind.forum,
+      joined: true,
+      suggested: false,
+      via: const [],
+      unread: c.unread,
+      notify: c.notify,
+      private: false,
+      announcement: false,
+      nsfw: false,
+      stage: false,
+    );
+    final plain = _server();
+    final server = Server(
+      spaceId: plain.spaceId,
+      name: plain.name,
+      channels: [forum],
+      categories: const [],
+      unread: plain.unread,
+      muted: false,
+      canManage: false,
+      canInvite: false,
+      shareable: false,
+      joinRequests: 0,
+    );
+    final shown = ValueNotifier<ShownThread?>(null);
+    addTearDown(shown.dispose);
+    Widget list(String? selected) => ChannelList(
+      server: server,
+      selected: selected,
+      onSelect: (_) {},
+      activitySelected: false,
+      onActivity: () {},
+      followed: followed,
+      shownThread: shown,
+    );
+    await _pump(tester, list(null));
+    followed.of('!miscord');
+    await tester.pumpAndSettle();
+    expect(followed.of('!miscord'), hasLength(1));
+    expect(find.byType(FollowedThreadRow), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('forum-fold-!miscord')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FollowedThreadRow), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getStringList('opened_forums'), ['!miscord']);
+
+    await tester.tap(find.byKey(const ValueKey('forum-fold-!miscord')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FollowedThreadRow), findsNothing);
+
+    // Folded, the post open beside the forum still shows.
+    shown.value = (roomId: '!miscord', rootId: r'$lena-icon');
+    await _pump(tester, list('!miscord'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FollowedThreadRow), findsOneWidget);
+  });
+
   testWidgets('a server\'s accent colour fills its selected channel', (tester) async {
     final plain = _server();
     final tinted = Server(

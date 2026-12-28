@@ -19629,6 +19629,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Pictures and videos'**
   String get picturesAndVideos;
+
+  /// Tooltip on a forum's row in the channel list, opening the followed posts folded under it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show the post you follow} other{Show the {count} posts you follow}}'**
+  String showFollowedPosts(int count);
+
+  /// Tooltip on a forum's row in the channel list, folding away the followed posts shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the posts you follow'**
+  String get hideFollowedPosts;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

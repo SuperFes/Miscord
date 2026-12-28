@@ -127,6 +127,7 @@ class _ForumBoardState extends State<ForumBoard> {
   Object? _error;
   final Set<String> _filter = {};
   ForumSort _sort = ForumSort.activity;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -148,6 +149,7 @@ class _ForumBoardState extends State<ForumBoard> {
   @override
   void dispose() {
     _close();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -193,8 +195,19 @@ class _ForumBoardState extends State<ForumBoard> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _fill());
+      }
     }
+  }
+
+  /// Loads further back while what's loaded doesn't reach past the bottom:
+  /// with too few posts to scroll there'd be no scrolling to ask for more,
+  /// and the spinner under them would turn for good.
+  void _fill() {
+    if (!mounted || _loading || _end || _error != null) return;
+    if (!_scroll.hasClients || _scroll.position.extentAfter < 300) _more();
   }
 
   List<ForumPost> get _shown {
@@ -270,6 +283,7 @@ class _ForumBoardState extends State<ForumBoard> {
         },
         child: GridView.builder(
           key: const ValueKey('forum-gallery'),
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 240,
@@ -297,6 +311,7 @@ class _ForumBoardState extends State<ForumBoard> {
         child: ListenableBuilder(
           listenable: widget.reads ?? Listenable.merge(const []),
           builder: (context, _) => ListView.builder(
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             itemCount: shown.length + (_end ? 0 : 1),
             itemBuilder: (context, i) {

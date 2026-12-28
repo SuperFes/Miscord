@@ -15883,5 +15883,14 @@
   "lookFurtherBack": "Look further back",
   "@lookFurtherBack": {"description": "Button on a channel's media page to keep loading older messages after a long stretch without pictures"},
   "picturesAndVideos": "Pictures and videos",
-  "@picturesAndVideos": {"description": "Tooltip of the channel header button opening its media page"}
+  "@picturesAndVideos": {"description": "Tooltip of the channel header button opening its media page"},
+  "showFollowedPosts": "{count, plural, =1{Show the post you follow} other{Show the {count} posts you follow}}",
+  "@showFollowedPosts": {
+    "description": "Tooltip on a forum's row in the channel list, opening the followed posts folded under it.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "hideFollowedPosts": "Hide the posts you follow",
+  "@hideFollowedPosts": {
+    "description": "Tooltip on a forum's row in the channel list, folding away the followed posts shown under it."
+  }
 }
