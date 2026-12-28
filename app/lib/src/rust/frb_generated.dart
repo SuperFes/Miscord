@@ -30079,8 +30079,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LoginOptions dco_decode_login_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return LoginOptions(
       homeserver: dco_decode_String(arr[0]),
       oauth: dco_decode_bool(arr[1]),
@@ -30088,6 +30088,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       password: dco_decode_bool(arr[3]),
       sso: dco_decode_bool(arr[4]),
       ssoProviders: dco_decode_list_sso_provider(arr[5]),
+      qr: dco_decode_bool(arr[6]),
     );
   }
 
@@ -38201,6 +38202,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_password = sse_decode_bool(deserializer);
     var var_sso = sse_decode_bool(deserializer);
     var var_ssoProviders = sse_decode_list_sso_provider(deserializer);
+    var var_qr = sse_decode_bool(deserializer);
     return LoginOptions(
       homeserver: var_homeserver,
       oauth: var_oauth,
@@ -38208,6 +38210,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       password: var_password,
       sso: var_sso,
       ssoProviders: var_ssoProviders,
+      qr: var_qr,
     );
   }
 
@@ -46661,6 +46664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.password, serializer);
     sse_encode_bool(self.sso, serializer);
     sse_encode_list_sso_provider(self.ssoProviders, serializer);
+    sse_encode_bool(self.qr, serializer);
   }
 
   @protected

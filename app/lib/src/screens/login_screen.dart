@@ -474,11 +474,12 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(context.l.signsYouInOnItsOwn(_hostOf(_server)), style: TextStyle(color: c.textMuted, fontSize: 13)),
         const SizedBox(height: 20),
         browserButton(context.l.continueInBrowser, _browserLogin),
-        TextButton.icon(
-          onPressed: _busy ? null : _qrLogin,
-          icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-          label: Text(context.l.signInWithAQrCode),
-        ),
+        if (options.qr)
+          TextButton.icon(
+            onPressed: _busy ? null : _qrLogin,
+            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+            label: Text(context.l.signInWithAQrCode),
+          ),
         if (options.password)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = true),

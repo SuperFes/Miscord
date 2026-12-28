@@ -38813,6 +38813,7 @@ impl SseDecode for crate::api::auth::LoginOptions {
         let mut var_password = <bool>::sse_decode(deserializer);
         let mut var_sso = <bool>::sse_decode(deserializer);
         let mut var_ssoProviders = <Vec<crate::api::auth::SsoProvider>>::sse_decode(deserializer);
+        let mut var_qr = <bool>::sse_decode(deserializer);
         return crate::api::auth::LoginOptions {
             homeserver: var_homeserver,
             oauth: var_oauth,
@@ -38820,6 +38821,7 @@ impl SseDecode for crate::api::auth::LoginOptions {
             password: var_password,
             sso: var_sso,
             sso_providers: var_ssoProviders,
+            qr: var_qr,
         };
     }
 }
@@ -49259,6 +49261,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::auth::LoginOptions {
             self.password.into_into_dart().into_dart(),
             self.sso.into_into_dart().into_dart(),
             self.sso_providers.into_into_dart().into_dart(),
+            self.qr.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -56986,6 +56989,7 @@ impl SseEncode for crate::api::auth::LoginOptions {
         <bool>::sse_encode(self.password, serializer);
         <bool>::sse_encode(self.sso, serializer);
         <Vec<crate::api::auth::SsoProvider>>::sse_encode(self.sso_providers, serializer);
+        <bool>::sse_encode(self.qr, serializer);
     }
 }
 

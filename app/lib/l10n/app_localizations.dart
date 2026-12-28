@@ -17567,6 +17567,12 @@ abstract class L {
   /// **'That isn\'t a code for signing a new device in.'**
   String get coreNotADeviceCode;
 
+  /// A message from the core: signing in with a QR code on a server that doesn't support it, such as matrix.org (core/crates/miscord-core/src/auth.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t offer signing in with a QR code. Sign in in the browser instead.'**
+  String get coreNoQrSignIn;
+
   /// A message from the core: checklists (core/crates/miscord-core/src/checklists.rs).
   ///
   /// In en, this message translates to:

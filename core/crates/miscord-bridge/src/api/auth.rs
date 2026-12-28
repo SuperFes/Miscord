@@ -25,6 +25,8 @@ pub struct LoginOptions {
     /// Identity providers single sign-on can start at; empty for the
     /// server's own page.
     pub sso_providers: Vec<SsoProvider>,
+    /// Signing in with a QR code shown to a device already signed in.
+    pub qr: bool,
 }
 
 /// One of the identity providers a server's single sign-on offers.
@@ -44,6 +46,7 @@ pub async fn login_options(server: String) -> anyhow::Result<LoginOptions> {
         password: options.password,
         sso: options.sso,
         sso_providers: options.sso_providers.into_iter().map(|p| SsoProvider { id: p.id, name: p.name }).collect(),
+        qr: options.qr,
     })
 }
 

@@ -725,6 +725,7 @@ class _OAuthStore extends SessionStore {
     password: true,
     sso: false,
     ssoProviders: [],
+    qr: true,
   );
 }
 

@@ -10993,6 +10993,10 @@ class LEn extends L {
       'That isn\'t a code for signing a new device in.';
 
   @override
+  String get coreNoQrSignIn =>
+      'This server doesn\'t offer signing in with a QR code. Sign in in the browser instead.';
+
+  @override
   String get coreOnlyWhoSentThisChecklistCanTickIt =>
       'Only who sent this checklist can tick it.';
 

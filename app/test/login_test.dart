@@ -88,6 +88,16 @@ const _oauth = LoginOptions(
   password: false,
   sso: false,
   ssoProviders: [],
+  qr: true,
+);
+const _oauthNoQr = LoginOptions(
+  homeserver: 'https://matrix-client.matrix.org/',
+  oauth: true,
+  oauthRegister: true,
+  password: false,
+  sso: false,
+  ssoProviders: [],
+  qr: false,
 );
 const _both = LoginOptions(
   homeserver: 'https://both.example.org/',
@@ -96,6 +106,7 @@ const _both = LoginOptions(
   password: true,
   sso: false,
   ssoProviders: [],
+  qr: true,
 );
 const _password = LoginOptions(
   homeserver: 'https://old.example.org/',
@@ -104,6 +115,7 @@ const _password = LoginOptions(
   password: true,
   sso: false,
   ssoProviders: [],
+  qr: false,
 );
 const _sso = LoginOptions(
   homeserver: 'https://sso.example.org/',
@@ -115,6 +127,7 @@ const _sso = LoginOptions(
     SsoProvider(id: 'oidc-github', name: 'GitHub'),
     SsoProvider(id: 'oidc-gitlab', name: 'GitLab'),
   ],
+  qr: false,
 );
 const _nothing = LoginOptions(
   homeserver: 'https://odd.example.org/',
@@ -123,6 +136,7 @@ const _nothing = LoginOptions(
   password: false,
   sso: false,
   ssoProviders: [],
+  qr: false,
 );
 
 void main() {
@@ -279,6 +293,15 @@ void main() {
     expect(find.text('Continue in browser'), findsOneWidget);
     expect(find.textContaining('didn\'t finish'), findsNothing);
     expect(loggedIn, isEmpty);
+  });
+
+  testWidgets('signing in with a QR code is offered only where the server keeps its rendezvous', (tester) async {
+    await pump(tester, {'matrix.org': _oauthNoQr, 'miscord.me': _oauth});
+    await server(tester, 'matrix.org');
+    expect(find.text('Continue in browser'), findsOneWidget);
+    expect(find.byIcon(Icons.qr_code_2_rounded), findsNothing);
+    await server(tester, 'miscord.me');
+    expect(find.byIcon(Icons.qr_code_2_rounded), findsOneWidget);
   });
 
   testWidgets('a password-only server asks for a password', (tester) async {

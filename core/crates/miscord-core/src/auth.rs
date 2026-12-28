@@ -52,6 +52,10 @@ pub struct LoginOptions {
     /// Where single sign-on can start, such as GitHub or Google; empty for
     /// the server's own choice page.
     pub sso_providers: Vec<SsoProvider>,
+    /// Signing in by showing a QR code to a device already signed in
+    /// ([`QrLogin`]): the server keeps the rendezvous it needs (MSC4108).
+    /// matrix.org, for one, doesn't.
+    pub qr: bool,
 }
 
 /// One of the identity providers a server's single sign-on offers.
@@ -86,6 +90,7 @@ pub async fn login_options(server: &str) -> Result<LoginOptions> {
         Err(e) => return Err(e.into()),
     };
     let password = flows.iter().any(|f| matches!(f, LoginType::Password(_)));
+    let qr = oauth && rendezvous_offered(&client.homeserver()).await;
     let sso = flows.iter().find_map(|f| match f {
         LoginType::Sso(sso) => Some(sso),
         _ => None,
@@ -101,7 +106,22 @@ pub async fn login_options(server: &str) -> Result<LoginOptions> {
             .flat_map(|s| &s.identity_providers)
             .map(|p| SsoProvider { id: p.id.clone(), name: p.name.clone() })
             .collect(),
+        qr,
     })
+}
+
+/// Whether `homeserver` keeps QR sign-in's rendezvous: the endpoint only
+/// takes a POST, so a GET is turned away as the wrong method where it's
+/// there, and as unknown where it isn't.
+async fn rendezvous_offered(homeserver: &Url) -> bool {
+    let Ok(url) = homeserver.join("_matrix/client/unstable/org.matrix.msc4108/rendezvous") else { return false };
+    match crate::net::http().get(url).timeout(std::time::Duration::from_secs(10)).send().await {
+        Ok(response) => response.status() == reqwest::StatusCode::METHOD_NOT_ALLOWED,
+        Err(e) => {
+            tracing::debug!("QR sign-in's rendezvous at {homeserver}: {e}");
+            false
+        }
+    }
 }
 
 /// What we tell the server about ourselves when registering.
@@ -401,6 +421,9 @@ pub enum QrStep {
     Done,
 }
 
+/// What signing in with a QR code says on a server that doesn't offer it.
+pub const NO_QR_SIGN_IN: &str = "This server doesn't offer signing in with a QR code.";
+
 /// Signing in by showing a QR code that a device already signed in scans
 /// ([MSC4108]): it approves this one and hands over its encryption keys,
 /// so no password or verification is needed. Needs a server on OAuth 2.0.
@@ -458,7 +481,19 @@ impl QrLogin {
         });
         let result = login.await;
         reporter.abort();
-        result.map_err(|e| Error::OAuth(e.to_string()))?;
+        result.map_err(|e| {
+            use matrix_sdk::authentication::oauth::qrcode::{QRCodeLoginError, SecureChannelError};
+            match &e {
+                // A server without the rendezvous (MSC4108) turns its first
+                // request away as unknown.
+                QRCodeLoginError::SecureChannel(SecureChannelError::RendezvousChannel(http))
+                    if http.as_client_api_error().is_some_and(|e| e.status_code == reqwest::StatusCode::NOT_FOUND) =>
+                {
+                    Error::OAuth(NO_QR_SIGN_IN.to_owned())
+                }
+                _ => Error::OAuth(e.to_string()),
+            }
+        })?;
         Ok(Session::new(self.client, &self.data_dir))
     }
 

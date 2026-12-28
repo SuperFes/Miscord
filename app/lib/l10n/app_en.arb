@@ -14427,6 +14427,10 @@
   "@coreNotADeviceCode": {
     "description": "A message from the core: a scanned code that isn't another device asking to sign in (core/crates/miscord-core/src/auth.rs)."
   },
+  "coreNoQrSignIn": "This server doesn't offer signing in with a QR code. Sign in in the browser instead.",
+  "@coreNoQrSignIn": {
+    "description": "A message from the core: signing in with a QR code on a server that doesn't support it, such as matrix.org (core/crates/miscord-core/src/auth.rs)."
+  },
   "coreOnlyWhoSentThisChecklistCanTickIt": "Only who sent this checklist can tick it.",
   "@coreOnlyWhoSentThisChecklistCanTickIt": {
     "description": "A message from the core: checklists (core/crates/miscord-core/src/checklists.rs)."

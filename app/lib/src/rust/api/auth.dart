@@ -171,6 +171,9 @@ class LoginOptions {
   /// server's own page.
   final List<SsoProvider> ssoProviders;
 
+  /// Signing in with a QR code shown to a device already signed in.
+  final bool qr;
+
   const LoginOptions({
     required this.homeserver,
     required this.oauth,
@@ -178,6 +181,7 @@ class LoginOptions {
     required this.password,
     required this.sso,
     required this.ssoProviders,
+    required this.qr,
   });
 
   @override
@@ -187,7 +191,8 @@ class LoginOptions {
       oauthRegister.hashCode ^
       password.hashCode ^
       sso.hashCode ^
-      ssoProviders.hashCode;
+      ssoProviders.hashCode ^
+      qr.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -199,7 +204,8 @@ class LoginOptions {
           oauthRegister == other.oauthRegister &&
           password == other.password &&
           sso == other.sso &&
-          ssoProviders == other.ssoProviders;
+          ssoProviders == other.ssoProviders &&
+          qr == other.qr;
 }
 
 class Policy {

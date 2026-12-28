@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../errors.dart';
+
 import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
@@ -61,11 +63,11 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
           if (mounted) setState(() => _step = step);
         },
         onError: (Object e) {
-          if (mounted) setState(() => _error = '$e');
+          if (mounted) setState(() => _error = errorText(e));
         },
       );
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -91,7 +93,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
     try {
       await _login?.sendCheckCode(code: code);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
