@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'call_platform.dart';
+import 'sailfish.dart';
 import 'call_drawing.dart';
 import 'any_app_key.dart';
 import 'global_shortcut.dart';
@@ -458,8 +459,13 @@ class RustVoiceBackend implements VoiceBackend {
   @override
   void videoShownAt(BigInt view, int height) => client.videoShownAt(view: view, height: height);
 
-  // Android films with Camera2, in the app; the core only shows and sends it.
-  static final _android = Platform.isAndroid ? AndroidCameras() : null;
+  // Android films with Camera2, in the app, and Sailfish with GStreamer, in
+  // its runner; the core only shows and sends it.
+  static final _android = Platform.isAndroid
+      ? AndroidCameras()
+      : isSailfish
+      ? AndroidCameras(sailfish: true)
+      : null;
 
   @override
   Future<List<CameraDevice>> cameras() => _android?.list() ?? camera.cameras();

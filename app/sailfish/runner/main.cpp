@@ -71,7 +71,10 @@
 #include <string>
 #include <vector>
 
+#include "call_audio.h"
+#include "camera.h"
 #include "cover.h"
+#include "positions.h"
 #include "video.h"
 #include "flutter_embedder.h"
 
@@ -846,6 +849,20 @@ class FlutterWindow : public QWindow {
       reply = onSailfish(QJsonDocument::fromJson(body).object());
     } else if (channel == "miscord/window") {
       reply = onWindow(standardMethodName(body));
+    } else if (channel == "miscord/location") {
+      // Answered once there's a position, perhaps much later.
+      const FlutterPlatformMessageResponseHandle* handle = m->response_handle;
+      positions_.onMessage(QJsonDocument::fromJson(body).object(), [this, handle](const QByteArray& r) {
+        if (handle) {
+          FlutterEngineSendPlatformMessageResponse(engine_, handle, reinterpret_cast<const uint8_t*>(r.constData()),
+                                                   static_cast<size_t>(r.size()));
+        }
+      });
+      return;
+    } else if (channel == "miscord/camera") {
+      reply = cameras_.onMessage(QJsonDocument::fromJson(body).object());
+    } else if (channel == "miscord/call") {
+      reply = callAudio_.onMessage(QJsonDocument::fromJson(body).object());
     } else if (channel == "com.alexmercerind/media_kit_video") {
       reply = video_->onMessage(body);
     } else if (channel == "miscord/cover") {
@@ -1229,6 +1246,11 @@ class FlutterWindow : public QWindow {
   FlutterEngineAOTData aot_ = nullptr;
   QOpenGLContext* context_ = nullptr;
   VideoOutputs* video_ = nullptr;
+  // The core the app loads (lib/src/rust/frb_generated.dart), whose
+  // miscord_camera_frame() takes the camera's frames.
+  Positions positions_{[this](const QByteArray& call) { send("miscord/location", call); }};
+  CallAudio callAudio_;
+  Cameras cameras_{QDir(bundleDir()).filePath("lib/libmiscord_bridge.so").toLocal8Bit()};
   void* glesLib_ = nullptr;
   FlutterTaskRunnerDescription taskRunner_{};
   FlutterCustomTaskRunners runners_{};

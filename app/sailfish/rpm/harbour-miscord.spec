@@ -14,10 +14,15 @@ Source0:    %{name}-%{version}.tar.gz
 BuildRequires: cmake
 BuildRequires: pkgconfig(Qt5Gui)
 BuildRequires: pkgconfig(Qt5Qml)
+BuildRequires: pkgconfig(Qt5Positioning)
 BuildRequires: pkgconfig(mlite5)
 BuildRequires: pkgconfig(keepalive)
 BuildRequires: pkgconfig(egl)
 BuildRequires: pkgconfig(glesv2)
+BuildRequires: pkgconfig(gstreamer-1.0)
+BuildRequires: pkgconfig(gstreamer-app-1.0)
+BuildRequires: pkgconfig(gstreamer-video-1.0)
+BuildRequires: pkgconfig(libresourceqt5)
 # The engine bundles its own C++ library and needs nothing more; libmpv
 # needs the phone's ffmpeg, which RPM finds by itself. Nothing in lib/ is
 # offered to other packages.

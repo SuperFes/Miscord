@@ -231,6 +231,46 @@ class IOSCallPlatform extends AndroidCallPlatform {
   void pictureInPicture(bool allowed) {}
 }
 
+/// Sailfish's side of a call, in its runner (sailfish/runner/call_audio.h):
+/// while one's on, the sound policy is told it's a call, so Miscord's call
+/// sound and microphone are routed as a call's, with other apps' sound
+/// held down. Ringing is the core's ringtone, as on desktops; there's no
+/// call notification or picture-in-picture there.
+class SailfishCallPlatform implements CallPlatform {
+  static const _call = MethodChannel('miscord/call', JSONMethodCodec());
+
+  // Sailfish asks nothing: an app that's installed may record.
+  @override
+  Future<bool> askMicrophone() async => true;
+
+  @override
+  void started(String place) => _invoke('started');
+
+  @override
+  void ended() => _invoke('ended');
+
+  @override
+  void ring(bool on) {
+    try {
+      playRingtone(ringing: on);
+    } catch (e) {
+      debugPrint('ringtone: $e');
+    }
+  }
+
+  @override
+  void show(CallNotice notice) {}
+
+  @override
+  void onControls({required void Function(bool muted) muted, required void Function(bool deafened) deafened}) {}
+
+  @override
+  void pictureInPicture(bool allowed) {}
+
+  void _invoke(String method) =>
+      _call.invokeMethod<void>(method).catchError((Object e) => debugPrint('call sound: $e'));
+}
+
 /// Whether a call ringing while Miscord is closed may take the whole
 /// screen, over the lock screen. Android 14 lets the user, or the Play
 /// Store, take that away; it rings as a pop-up notification then.
@@ -250,10 +290,16 @@ Future<void> allowRingingFullScreen() =>
       debugPrint('full-screen calls setting: $e');
     });
 
-/// Android's cameras, through Camera2 in the app (android/…/Cameras.kt),
-/// which hands each frame to the core.
+/// The phone's cameras, filmed outside the core, which takes each frame:
+/// Android's through Camera2 in the app (android/…/Cameras.kt), Sailfish's
+/// through GStreamer in its runner (sailfish/runner/camera.h, [sailfish]).
 class AndroidCameras {
-  static const _channel = MethodChannel('miscord/camera');
+  AndroidCameras({bool sailfish = false})
+    : _channel = sailfish
+          ? const MethodChannel('miscord/camera', JSONMethodCodec())
+          : const MethodChannel('miscord/camera');
+
+  final MethodChannel _channel;
 
   Future<List<CameraDevice>> list() async {
     final cameras = await _channel.invokeListMethod<Map<Object?, Object?>>('list') ?? const [];

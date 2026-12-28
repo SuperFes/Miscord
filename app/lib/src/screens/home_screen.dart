@@ -475,6 +475,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ? AndroidCallPlatform()
         : Platform.isIOS
         ? IOSCallPlatform()
+        : isSailfish
+        ? SailfishCallPlatform()
         : null,
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
     anyAppKey: Platform.isWindows ? AnyAppKey() : null,

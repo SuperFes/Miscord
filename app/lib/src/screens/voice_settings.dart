@@ -16,6 +16,7 @@ import '../voice.dart';
 import '../widgets/call_video.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../sailfish.dart' show isSailfish;
 
 /// Listening to the microphone for the meter; a fake in tests.
 abstract interface class MicListener {
@@ -89,7 +90,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
       widget.supported ?? (Platform.isLinux || Platform.isAndroid || Platform.isIOS || Platform.isWindows);
 
   /// The phones route the sound themselves: nothing to pick.
-  bool get _pickDevices => widget.supported ?? (Platform.isLinux || Platform.isWindows);
+  bool get _pickDevices => widget.supported ?? ((Platform.isLinux && !isSailfish) || Platform.isWindows);
 
   /// Turning other apps down, through PulseAudio / PipeWire: Linux alone so far.
   bool get _attenuates => widget.supported ?? Platform.isLinux;

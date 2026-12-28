@@ -173,6 +173,41 @@ pub extern "C" fn miscord_video_view_free(view: u64) {
     remove(view);
 }
 
+/// A picture from Sailfish's camera, filmed by its runner through GStreamer
+/// (app/sailfish/runner/camera.h): Y, then U and V `uv_pixel_stride` apart
+/// (2 where they're interleaved), to be turned `rotation` degrees clockwise.
+///
+/// # Safety
+/// Each plane pointer is valid for its length, for this call.
+#[cfg(target_os = "linux")]
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn miscord_camera_frame(
+    width: u32,
+    height: u32,
+    y: *const u8,
+    y_len: usize,
+    y_stride: usize,
+    u: *const u8,
+    u_len: usize,
+    v: *const u8,
+    v_len: usize,
+    uv_stride: usize,
+    uv_pixel_stride: usize,
+    rotation: u32,
+) {
+    if y.is_null() || u.is_null() || v.is_null() || width == 0 || height == 0 {
+        return;
+    }
+    // SAFETY: the caller's promise above.
+    let (y, u, v) = unsafe {
+        use std::slice::from_raw_parts;
+        (from_raw_parts(y, y_len), from_raw_parts(u, u_len), from_raw_parts(v, v_len))
+    };
+    let planes = miscord_core::camera::Planes { width, height, y, y_stride, u, v, uv_stride, uv_pixel_stride };
+    CAMERA.push(miscord_core::camera::frame(planes.to_i420(), rotation));
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use std::ffi::c_void;

@@ -18,6 +18,7 @@ import 'pressable.dart';
 import '../errors.dart';
 import 'window_root.dart';
 import '../l10n.dart';
+import '../sailfish.dart' show isSailfish;
 
 /// The call's settings at hand: a panel above the controls on desktop, a
 /// sheet from the bottom on a phone.
@@ -98,7 +99,7 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
   List<CameraDevice>? _cameras;
 
   /// Android routes the sound itself: nothing to pick.
-  bool get _pickDevices => widget.pickDevices ?? (Platform.isLinux || Platform.isWindows);
+  bool get _pickDevices => widget.pickDevices ?? ((Platform.isLinux && !isSailfish) || Platform.isWindows);
 
   @override
   void initState() {
