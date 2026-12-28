@@ -18,7 +18,29 @@ forums folded in the channel list and marked read as their board is
 seen (3ac925e, 68569a3), your own messages in Slack's channels (c6576f1),
 QR sign-in only where the server keeps its rendezvous (b1a5130), and
 files dropped into the Flatpak (51c9166). What's left of 0.50 below
-carries on.
+carries on. Then, asked for 2026-12-28 ("do it all in 0.51"), the tag
+slipping a day or two for them:
+
+- [x] **Signing in and up made shorter**: miscord.me and matrix.org a tap
+      away on the sign-in screen (1f705f2); an invite with an account
+      makes the account first, on the website, its code filled in, and
+      ends on joining the server (6ba05cb), seen working 2026-12-28
+- [x] **Join here too** beside Move here for a second device in a call,
+      muted, and a call that stays lost rejoining by itself (ff3df6a)
+- [x] **Other chat apps' sign-in**: a cURL pasted for all of a cookie
+      sign-in, QR first on computers, a refusal going back to the ways
+      (27fdca8)
+- [x] **Galleries from other apps** (MSC4274's `dm.filament.gallery`) in
+      the mosaic, with their caption (3cb00ff)
+- [x] **Event reminders when you pick, or none**, for all events and per
+      event, kept current by the background check (8207863)
+- [x] **Sharing where you are, once or live** (MSC3489) from Android and
+      Sailfish (b30c5f4)
+- [x] **Temporary channels**: Lasts in Create channel, gone on time
+- [ ] **Sailfish's camera** (gst-droid) for calls and scanning codes, and
+      its positions for sharing where you are: tried on the phone
+- [ ] **Sailfish's call sound**: the earpiece, speaker or headset picked
+      as Android's is, rather than PulseAudio's empty "Null" devices
 
 ## Was next: 0.50 (agreed 2026-12-27, tagged at 901fbf7)
 
@@ -50,9 +72,9 @@ With 0.48 folded into the roadmap's areas.
       of everyone every minute. The DM and channel lists already build
       only the rows in sight (a list's children are laid out lazily), so
       they're left as they are
-- [ ] From 0.48: invite links tried on miscord.me (made, opened in a
-      browser, used by someone signing up and by someone from another
-      server); someone signing up through a `/miscord` link from a server
+- [~] From 0.48: invite links tried on miscord.me (made, opened in a
+      browser, used by someone signing up, seen 2026-12-28; by someone
+      from another server still to see); someone signing up through a `/miscord` link from a server
       brought over (the move itself and the link seen working 2026-12-27);
       winget accepting the installer
 - [ ] Whatever "To try on real devices" below turns up
@@ -163,9 +185,10 @@ to install. Everything not listed here comes after.
       translations themselves can come after 1.0
 - [~] **Video everywhere calls are** (from section 4): DM calls that
       start with the camera on, ringing as video calls, and Android's
-      camera kept going in the background are done (0.35). Windows still
-      has voice only: video drawn in the window, the camera (Media
-      Foundation) and screen sharing, tried on a real Windows
+      camera kept going in the background are done (0.35). Windows has
+      video drawn in the window and the camera through Media Foundation
+      (f3d3d9b), seen in a real call 2026-12-25; screen sharing there
+      still to try
 - [x] **Shared locations** (0.32): a location message from Element or
       another app (`m.location`, `geo:`, MSC3488's name and pin) shown as
       a card with the place and a link to open it in a maps app or
@@ -1659,10 +1682,12 @@ Element Call's in the same rooms, encryption included.
         14), turned with the phone; our own screen among the call's tiles
     - [x] Shared for real on Linux and a phone (2026-12-02); GNOME's
           portal and an X11 session still to see
-    - [ ] Windows and macOS: video drawn in the window (a pixel-buffer
+    - [~] Windows and macOS: video drawn in the window (a pixel-buffer
           texture behind "miscord/video" in the runner), screen sharing
           (WebRTC's capturer, ungated from Linux) and the camera (Media
-          Foundation); none of it is there yet, so Windows has voice only
+          Foundation). On Windows the video and camera are in (f3d3d9b)
+          and were seen in a real call 2026-12-25; its screen sharing
+          and all of macOS still to do
   - [x] An app's sound along with its screen, on Linux: the screen
         button asks whose first (none, everything but Miscord's, or one
         of the apps playing), each of its streams recorded on its own
