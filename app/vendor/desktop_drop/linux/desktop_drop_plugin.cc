@@ -18,6 +18,41 @@ static gboolean ignoreNext = FALSE;
 
 G_DEFINE_TYPE(DesktopDropPlugin, desktop_drop_plugin, g_object_get_type())
 
+// Asks the document portal for the files behind a FileTransfer key, as a
+// URI list (one file:// URI a line), or nullptr if it can't.
+static gchar *resolve_portal_files(const gchar *key) {
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
+  if (bus == nullptr) {
+    g_warning("desktop_drop: no session bus: %s", error->message);
+    return nullptr;
+  }
+  g_autofree gchar *trimmed = g_strstrip(g_strdup(key));
+  g_autoptr(GVariant) reply = g_dbus_connection_call_sync(
+      bus, "org.freedesktop.portal.Documents", "/org/freedesktop/portal/documents",
+      "org.freedesktop.portal.FileTransfer", "RetrieveFiles",
+      g_variant_new("(sa{sv})", trimmed, nullptr), G_VARIANT_TYPE("(as)"),
+      G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, &error);
+  if (reply == nullptr) {
+    g_warning("desktop_drop: failed to resolve portal transfer: %s", error->message);
+    return nullptr;
+  }
+  g_autofree const gchar **paths = nullptr;
+  g_variant_get(reply, "(^a&s)", &paths);
+  GString *uris = g_string_new(nullptr);
+  for (gsize i = 0; paths != nullptr && paths[i] != nullptr; i++) {
+    g_autofree gchar *uri = g_filename_to_uri(paths[i], nullptr, nullptr);
+    if (uri == nullptr) continue;
+    g_string_append(uris, uri);
+    g_string_append(uris, "\r\n");
+  }
+  if (uris->len == 0) {
+    g_string_free(uris, TRUE);
+    return nullptr;
+  }
+  return g_string_free(uris, FALSE);
+}
+
 void on_drag_data_received(GtkWidget *widget, GdkDragContext *drag_context,
                            gint x, gint y, GtkSelectionData *sdata, guint info,
                            guint time, gpointer user_data) {
@@ -40,9 +75,20 @@ void on_drag_data_received(GtkWidget *widget, GdkDragContext *drag_context,
   g_autofree gchar *payload = g_strndup(
       reinterpret_cast<const gchar *>(gtk_selection_data_get_data(sdata)), length);
 
+  // Miscord: the portal's key is resolved here, before this returns: GTK
+  // finishes the drop right after, and a source like Dolphin then stops
+  // the transfer (it keeps it only while its drag lasts), so a key passed
+  // on to Dart was gone by the time it asked ("Invalid transfer"). The
+  // files come on as a URI list, as a path would.
+  g_autofree gchar *resolved = nullptr;
+  if (strcmp(method_name, "performOperation_portal") == 0) {
+    resolved = resolve_portal_files(payload);
+    if (resolved != nullptr) method_name = "performOperation_linux";
+  }
+
   double point[] = {double(x), double(y)};
   g_autoptr(FlValue) args = fl_value_new_list();
-  fl_value_append(args, fl_value_new_string(payload));
+  fl_value_append(args, fl_value_new_string(resolved != nullptr ? resolved : payload));
   fl_value_append(args, fl_value_new_float_list(point, 2));
   fl_method_channel_invoke_method(channel, method_name, args,
                                   nullptr, nullptr, nullptr);
@@ -122,7 +168,10 @@ void desktop_drop_plugin_register_with_registrar(FlPluginRegistrar *registrar) {
   GdkAtom portal = gdk_atom_intern_static_string("application/vnd.portal.filetransfer");
   GdkAtom uris = gdk_atom_intern_static_string("text/uri-list");
   GdkAtom text = gdk_atom_intern_static_string("STRING");
-  gboolean sandboxed = g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS);
+  // MISCORD_DROP_PORTAL_FIRST takes the portal first outside a Flatpak too,
+  // for trying it.
+  gboolean sandboxed = g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS) ||
+                       g_getenv("MISCORD_DROP_PORTAL_FIRST") != nullptr;
   gtk_drag_dest_set(GTK_WIDGET(fl_view), GTK_DEST_DEFAULT_ALL, nullptr, 0, GDK_ACTION_COPY);
   GtkTargetList *targets = gtk_target_list_new(nullptr, 0);
   if (sandboxed) gtk_target_list_add(targets, portal, GTK_TARGET_OTHER_APP, 0);
