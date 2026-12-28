@@ -40,8 +40,14 @@ class _Store extends SessionStore {
   /// Completes when the browser "comes back" on desktop.
   final finished = Completer<MiscordClient>();
 
+  /// The servers asked about, in order.
+  final probed = <String>[];
+
   @override
-  Future<LoginOptions> loginOptions(String server) async => options[server] ?? (throw Exception('no such server'));
+  Future<LoginOptions> loginOptions(String server) async {
+    probed.add(server);
+    return options[server] ?? (throw Exception('no such server'));
+  }
 
   @override
   Future<MiscordClient> login(String homeserver, String username, String password) async {
@@ -175,10 +181,33 @@ void main() {
   }
 
   Future<void> server(WidgetTester tester, String name) async {
+    if (find.widgetWithText(TextField, 'Homeserver').evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('server-other')));
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(find.widgetWithText(TextField, 'Homeserver'), name);
     await tester.pump(const Duration(milliseconds: 20));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('miscord.me and matrix.org are a tap away, any other server typed under Other', (tester) async {
+    final store = await pump(tester, {'matrix.org': _oauth, 'miscord.me': _oauth, 'den.example.org': _both});
+    expect(find.widgetWithText(TextField, 'Homeserver'), findsNothing, reason: 'nothing to type for these two');
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('server-matrix.org'))).selected, isTrue);
+    await tester.tap(find.byKey(const ValueKey('server-miscord.me')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('server-miscord.me'))).selected, isTrue);
+    expect(store.probed.last, 'miscord.me');
+    expect(find.text('Continue in browser'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('server-other')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Homeserver'), findsOneWidget);
+    expect(find.text('Continue in browser'), findsNothing, reason: 'no server yet');
+    await server(tester, 'den.example.org');
+    expect(store.probed.last, 'den.example.org');
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('server-other'))).selected, isTrue);
+  });
 
   testWidgets('a Discord person\'s link fills in the server and is claimed once in', (tester) async {
     final read = <String>[];

@@ -468,6 +468,9 @@ class LEn extends L {
   String get homeserver => 'Homeserver';
 
   @override
+  String get otherServer => 'Other…';
+
+  @override
   String get continueLabel => 'Continue';
 
   @override

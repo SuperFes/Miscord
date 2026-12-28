@@ -849,6 +849,12 @@ abstract class L {
   /// **'Homeserver'**
   String get homeserver;
 
+  /// On the sign-in screen, beside the servers offered with a tap: type another Matrix server
+  ///
+  /// In en, this message translates to:
+  /// **'Other…'**
+  String get otherServer;
+
   /// In lib/src/screens/login_screen.dart.
   ///
   /// In en, this message translates to:

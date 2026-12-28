@@ -657,6 +657,8 @@
   "@homeserver": {
     "description": "In lib/src/screens/login_screen.dart."
   },
+  "otherServer": "Other…",
+  "@otherServer": {"description": "On the sign-in screen, beside the servers offered with a tap: type another Matrix server"},
   "continueLabel": "Continue",
   "@continueLabel": {
     "description": "In lib/src/screens/login_screen.dart."

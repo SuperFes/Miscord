@@ -122,6 +122,21 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String get _server => _homeserver.text.trim();
 
+  /// The servers offered with a tap, so nobody types them.
+  static const _known = ['miscord.me', 'matrix.org'];
+
+  /// Typing a server of one's own, under Other.
+  bool _other = false;
+
+  bool get _typing => _other || !_known.contains(_server);
+
+  void _pick(String? server) {
+    setState(() => _other = server == null);
+    _homeserver.text = server ?? '';
+    _onServerChanged(_homeserver.text);
+    if (server != null) _probeNow();
+  }
+
   void _onServerChanged(String _) {
     _probeTimer?.cancel();
     if (_discordJoin case final join? when _server != join.server) {
@@ -444,23 +459,48 @@ class _LoginScreenState extends State<LoginScreen> {
     return [
       if (_discordJoin case final join?) ...[DiscordJoinCard(info: join), const SizedBox(height: 12)],
       if (_inviteJoin case final join?) ...[InviteJoinCard(info: join), const SizedBox(height: 12)],
-      TextField(
-        controller: _homeserver,
-        enabled: !_busy,
-        onChanged: _onServerChanged,
-        onSubmitted: (_) => _probeNow(),
-        decoration: InputDecoration(
-          labelText: context.l.homeserver,
-          suffixIcon: _probing
-              ? const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              : null,
-        ),
-        keyboardType: TextInputType.url,
-        autocorrect: false,
+      Text(context.l.homeserver, style: TextStyle(color: c.textMuted, fontSize: 13)),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final known in _known)
+            ChoiceChip(
+              key: ValueKey('server-$known'),
+              label: Text(known),
+              selected: !_typing && _server == known,
+              onSelected: _busy ? null : (_) => _pick(known),
+            ),
+          ChoiceChip(
+            key: const ValueKey('server-other'),
+            label: Text(context.l.otherServer),
+            selected: _typing,
+            onSelected: _busy ? null : (_) => _typing ? null : _pick(null),
+          ),
+        ],
       ),
+      if (_typing) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _homeserver,
+          autofocus: _other && _server.isEmpty,
+          enabled: !_busy,
+          onChanged: _onServerChanged,
+          onSubmitted: (_) => _probeNow(),
+          decoration: InputDecoration(
+            labelText: context.l.homeserver,
+            suffixIcon: _probing
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : null,
+          ),
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+        ),
+      ],
       if (_probeError case final error?) ...[
         const SizedBox(height: 12),
         Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
