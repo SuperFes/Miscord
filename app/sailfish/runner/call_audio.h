@@ -3,10 +3,14 @@
 // Sailfish's sound policy sorts every stream into a group, and Miscord's
 // own matches none of its rules, so a call played as other media does:
 // not as a call, other apps' sound over it. The way an app says it's in
-// a call is a resource set of the "ipcall" class from the resource
-// manager, which then tells the policy to put our streams named "Call"
-// (core/…/audio_devices.rs) in the ipcall group, and our microphone with
-// them. "started" asks for it, "ended" lets it go.
+// a call is a resource set from the resource manager (ohm), which then
+// tells the policy to put our stream named "Call" (core/…/audio_devices.rs)
+// in that class's group, and our microphone with it. Its rules
+// (policy-settings-common's resource_classes.pl) have "call", kept for the
+// phone's own calls by the Cellular credential, and "aliencall", for
+// other apps' voice calls: earpiece routing, other sound held down. No
+// "ipcall", whatever pulse's xpolicy.conf says. "started" asks for it,
+// "ended" lets it go.
 #pragma once
 
 #include <QByteArray>
@@ -26,6 +30,7 @@ class CallAudio : public QObject {
   QByteArray onMessage(const QJsonObject& call) {
     const QString method = call["method"].toString();
     if (method == "started") {
+      qInfo("call sound: in a call, asking for it to be routed as one");
       acquire();
       return success();
     }
@@ -49,8 +54,10 @@ class CallAudio : public QObject {
 
   void acquire() {
     if (set_) return;
-    set_ = new ResourcePolicy::ResourceSet("ipcall", this);
-    auto* playing = new ResourcePolicy::AudioResource("ipcall");
+    set_ = new ResourcePolicy::ResourceSet(kClass, this);
+    // Else a refusal is never told.
+    set_->setAlwaysReply();
+    auto* playing = new ResourcePolicy::AudioResource(kClass);
     playing->setProcessID(static_cast<quint32>(getpid()));
     playing->setStreamTag("media.name", "Call");
     set_->addResourceObject(playing);
@@ -61,7 +68,14 @@ class CallAudio : public QObject {
                      [] { qWarning("call sound: the policy said no"); });
     QObject::connect(set_, &ResourcePolicy::ResourceSet::lostResources, this,
                      [] { qWarning("call sound: taken by something else"); });
-    set_->acquire();
+    QObject::connect(set_, &ResourcePolicy::ResourceSet::managerIsUp, this,
+                     [] { qInfo("call sound: the resource manager is there"); });
+    QObject::connect(set_, &ResourcePolicy::ResourceSet::errorCallback, this,
+                     [](quint32 code, const char* message) {
+                       qWarning("call sound: resource error %u: %s", code, message ? message : "");
+                     });
+    const bool asked = set_->acquire();
+    qInfo("call sound: asked the resource manager (%s)", asked ? "sent" : "couldn't send");
   }
 
   void release() {
@@ -71,5 +85,6 @@ class CallAudio : public QObject {
     set_ = nullptr;
   }
 
+  static constexpr const char* kClass = "aliencall";
   ResourcePolicy::ResourceSet* set_ = nullptr;
 };
