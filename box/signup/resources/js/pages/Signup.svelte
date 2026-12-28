@@ -4,10 +4,11 @@
     import Layout from '../components/Layout.svelte';
     import { post } from '../http.js';
 
-    let { domain, rulesUrl, code = '', started, strength: needed } = $props();
+    let { domain, rulesUrl, code = '', invite = null, started, strength: needed } = $props();
 
     const form = useForm({
         code,
+        invite,
         username: '',
         password: '',
         agree: false,

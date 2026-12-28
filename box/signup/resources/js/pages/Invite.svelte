@@ -48,29 +48,37 @@
                 </div>
 
                 <ol class="steps">
+                    {#if signsUp}
+                        <li class="panel cut">
+                            <span class="n">1</span>
+                            <div class="body">
+                                <div><div class="title">Make your account</div><div class="muted">This invite comes with a place on <strong>{domain}</strong>, and its code is filled in for you.</div></div>
+                                <a class="btn primary" href={`/signup?code=${encodeURIComponent(invite.signupCode)}&invite=${encodeURIComponent(invite.code)}`}>Make your account</a>
+                            </div>
+                        </li>
+                    {/if}
                     <li class="panel cut">
-                        <span class="n">1</span>
+                        <span class="n">{signsUp ? 2 : 1}</span>
                         <div class="body">
-                            <div><div class="title">Get Miscord</div><div class="muted">{device ? `This one is for ${device}.` : 'For Linux, Windows, Android and iPhone.'} Free, with no ads.</div></div>
-                            <a class="btn primary" href={downloadFor(device, downloads, releases)}>
+                            <div><div class="title">Get Miscord</div><div class="muted">{device ? `This one is for ${device}.` : 'For Linux, Windows, Android and iPhone.'} Free, with no ads.{signsUp ? ` Then pick ${domain} and sign in.` : ''}</div></div>
+                            <a class="btn {signsUp ? '' : 'primary'}" href={downloadFor(device, downloads, releases)}>
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
                                 {device ? `Download for ${device}` : 'Download Miscord'}
                             </a>
                         </div>
                     </li>
-                    <li class="panel cut">
-                        <span class="n">2</span>
-                        <div class="body">
-                            {#if signsUp}
-                                <div><div class="title">Make your account</div><div class="muted">This invite comes with a place on <strong>{domain}</strong>. Make your account here, or paste the link into Miscord's sign-in screen.</div></div>
-                                <a class="btn" href={`/signup?code=${encodeURIComponent(invite.signupCode)}`}>Make your account</a>
-                            {:else if open}
-                                <div><div class="title">Make your account</div><div class="muted">Paste the link into Miscord's sign-in screen: it makes your account on <strong>{domain}</strong> and takes you to {invite.name}.</div></div>
-                            {:else}
-                                <div><div class="title">Get an account</div><div class="muted">Ask {invite.inviter} or the server's admin for an account on <strong>{domain}</strong>, or use one you have on any Matrix server.</div></div>
-                            {/if}
-                        </div>
-                    </li>
+                    {#if !signsUp}
+                        <li class="panel cut">
+                            <span class="n">2</span>
+                            <div class="body">
+                                {#if open}
+                                    <div><div class="title">Make your account</div><div class="muted">Paste the link into Miscord's sign-in screen: it makes your account on <strong>{domain}</strong> and takes you to {invite.name}.</div></div>
+                                {:else}
+                                    <div><div class="title">Get an account</div><div class="muted">Ask {invite.inviter} or the server's admin for an account on <strong>{domain}</strong>, or use one you have on any Matrix server.</div></div>
+                                {/if}
+                            </div>
+                        </li>
+                    {/if}
                     <li class="panel cut">
                         <span class="n">3</span>
                         <div class="body">

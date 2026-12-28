@@ -28,6 +28,8 @@ class SiteController extends Controller
             'signupCode' => empty($details['registration_token']) ? null : (string) $details['registration_token'],
             'registration' => (string) ($details['registration'] ?? 'closed'),
             'link' => (string) ($details['url'] ?? ''),
+            // Carried through signing up, to be joined once in.
+            'code' => $code,
         ] : null;
 
         return Inertia::render('Invite', $this->site() + [

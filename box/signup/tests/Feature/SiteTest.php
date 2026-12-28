@@ -90,7 +90,8 @@ class SiteTest extends TestCase
             ->where('invite.members', 12)
             ->where('invite.icon', '/invite/AbCd2345/icon')
             ->where('invite.signupCode', 'tok-1')
-            ->where('invite.link', 'https://matrix.example.org/invite/AbCd2345'));
+            ->where('invite.link', 'https://matrix.example.org/invite/AbCd2345')
+            ->where('invite.code', 'AbCd2345'));
     }
 
     public function test_an_invite_run_out_says_so_and_one_unanswered_says_try_again(): void

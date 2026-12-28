@@ -6,6 +6,7 @@ use AltchaOrg\Altcha\Algorithm\Pbkdf2;
 use AltchaOrg\Altcha\Altcha;
 use AltchaOrg\Altcha\CreateChallengeOptions;
 use AltchaOrg\Altcha\VerifySolutionOptions;
+use App\Invites;
 use App\Mas;
 use App\Releases;
 use Illuminate\Http\JsonResponse;
@@ -45,22 +46,37 @@ class SignupController extends Controller
     {
         return Inertia::render('Signup', $this->site() + [
             'code' => (string) $request->query('code', ''),
+            // The invite link this came from, if any: its server is joined next.
+            'invite' => self::inviteCode($request->query('invite')),
             'started' => Crypt::encryptString((string) time()),
             'strength' => self::STRENGTH,
         ]);
     }
 
-    public function welcome(Request $request, Releases $releases): Response|RedirectResponse
+    public function welcome(Request $request, Releases $releases, Invites $invites): Response|RedirectResponse
     {
         $username = $request->session()->get('made');
         if (! is_string($username)) {
             return redirect('/');
         }
+        // The server the invite was to, to join once signed in.
+        $code = $request->session()->get('invite');
+        $details = is_string($code) ? $invites->details($code) : null;
 
         return Inertia::render('Welcome', $this->site() + [
             'username' => $username,
             'downloads' => $releases->latest()['downloads'] ?? [],
+            'invite' => is_array($details) && ! empty($details['url']) ? [
+                'name' => (string) ($details['name'] ?? ''),
+                'link' => (string) $details['url'],
+            ] : null,
         ]);
+    }
+
+    /** An invite link's code, as its address has it, or null. */
+    private static function inviteCode(mixed $code): ?string
+    {
+        return is_string($code) && preg_match('/^[A-Za-z0-9]{4,64}$/', $code) ? $code : null;
     }
 
     /** A proof-of-work challenge for the form's check. */
@@ -177,6 +193,7 @@ class SignupController extends Controller
         Log::info('signup: made an account', ['username' => $username, 'token' => $token['id']]);
         $request->session()->regenerate();
         $request->session()->put('made', $username);
+        $request->session()->put('invite', self::inviteCode($request->input('invite')));
 
         return redirect('/welcome');
     }

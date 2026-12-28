@@ -32,6 +32,7 @@ class SignupTest extends TestCase
             'miscord.mas.client_secret' => 'secret',
             'miscord.altcha_key' => 'test-key',
             'miscord.altcha_cost' => 1,
+            'miscord.invites_url' => 'http://invites:8080',
         ]);
         $this->withHeader('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0');
     }
@@ -63,6 +64,9 @@ class SignupTest extends TestCase
             }
             if ($request->method() === 'PUT') {
                 return Http::response(['data' => ['id' => 'T1']]);
+            }
+            if ($url === 'http://invites:8080/invite/AbCd2345.json') {
+                return Http::response(['code' => 'AbCd2345', 'name' => 'Game night', 'url' => 'https://matrix.example.org/invite/AbCd2345']);
             }
 
             fwrite(STDERR, "UNFAKED ".$request->method()." ".$url."\n");
@@ -135,6 +139,28 @@ class SignupTest extends TestCase
     {
         $this->get('/signup?code=ABC')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Signup')->where('code', 'ABC')->has('started'));
+    }
+
+    public function test_signing_up_from_an_invite_ends_on_joining_its_server(): void
+    {
+        $this->get('/signup?code=ABC&invite=AbCd2345')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Signup')->where('code', 'ABC')->where('invite', 'AbCd2345'));
+        $this->get('/signup?code=ABC&invite=no!')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('invite', null));
+
+        $this->mas([$this->token()]);
+        $this->post('/signup', $this->form(['invite' => 'AbCd2345']))->assertRedirect('/welcome');
+        $this->get('/welcome')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Welcome')
+            ->where('invite.name', 'Game night')
+            ->where('invite.link', 'https://matrix.example.org/invite/AbCd2345'));
+    }
+
+    public function test_signing_up_without_an_invite_ends_on_signing_in(): void
+    {
+        $this->mas([$this->token()]);
+        $this->post('/signup', $this->form())->assertRedirect('/welcome');
+        $this->get('/welcome')->assertInertia(fn (AssertableInertia $page) => $page->where('invite', null));
     }
 
     public function test_ai_crawlers_and_bare_clients_are_turned_away(): void

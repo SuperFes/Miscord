@@ -3,7 +3,7 @@
     import Layout from '../components/Layout.svelte';
     import { deviceOf, downloadFor } from '../device.js';
 
-    let { domain, releases, rulesUrl, username, downloads = {} } = $props();
+    let { domain, releases, rulesUrl, username, downloads = {}, invite = null } = $props();
 
     const address = $derived(`@${username}:${domain}`);
     let copied = $state(false);
@@ -19,6 +19,15 @@
             setTimeout(() => (copied = false), 2000);
         } catch {}
     }
+
+    let linkCopied = $state(false);
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(invite.link);
+            linkCopied = true;
+            setTimeout(() => (linkCopied = false), 2000);
+        } catch {}
+    }
 </script>
 
 <svelte:head><title>You're in · Miscord on {domain}</title></svelte:head>
@@ -31,7 +40,7 @@
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                 </div>
                 <h1>You're in, {username}.</h1>
-                <p class="muted lede">Your account is ready. Two steps and you're chatting.</p>
+                <p class="muted lede">Your account is ready. {invite ? 'Three' : 'Two'} steps and you're chatting.</p>
             </div>
 
             <div class="panel address">
@@ -63,9 +72,23 @@
                     <span class="n">2</span>
                     <div class="body">
                         <div class="title">Sign in</div>
-                        <div class="muted">Open Miscord, type <strong>{domain}</strong> as your server, and sign in as <strong>{username}</strong>.</div>
+                        <div class="muted">Open Miscord, pick <strong>{domain}</strong> as your server (under <strong>Other…</strong> if it isn't listed), and sign in as <strong>{username}</strong>.</div>
                     </div>
                 </li>
+                {#if invite}
+                    <li class="panel cut">
+                        <span class="n">3</span>
+                        <div class="body">
+                            <div><div class="title">Join {invite.name}</div><div class="muted">Signed in, paste this link into <strong>+</strong> → <strong>Join a server</strong>.</div></div>
+                            <div class="link">
+                                <code>{invite.link}</code>
+                                <button class="btn" type="button" onclick={copyLink}>
+                                    <span aria-live="polite">{linkCopied ? 'Copied' : 'Copy link'}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </li>
+                {/if}
             </ol>
 
             <p class="muted small">Already use Element, FluffyChat or another Matrix app? Sign in there with the same address and password.</p>
@@ -91,4 +114,6 @@
     .title { font-weight: 700; font-size: 17px; }
     strong { color: var(--text); font-weight: 600; }
     .small { margin: 0; font-size: 14px; }
+    .link { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .link code { flex: 1 1 100%; min-width: 0; padding: 10px 12px; background: var(--rail); border: 1px solid var(--border); font-size: 14px; overflow-wrap: anywhere; }
 </style>
