@@ -11,7 +11,16 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.50 (agreed 2026-12-27)
+## Next release: 0.51 (set 2026-12-27, to tag 2026-12-28)
+
+Fixes from people using 0.50, out a day later for the iOS build's sake:
+forums folded in the channel list and marked read as their board is
+seen (3ac925e, 68569a3), your own messages in Slack's channels (c6576f1),
+QR sign-in only where the server keeps its rendezvous (b1a5130), and
+files dropped into the Flatpak (51c9166). What's left of 0.50 below
+carries on.
+
+## Was next: 0.50 (agreed 2026-12-27, tagged at 901fbf7)
 
 With 0.48 folded into the roadmap's areas.
 
