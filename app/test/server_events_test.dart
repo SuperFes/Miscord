@@ -291,9 +291,11 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('repeat')));
     await tester.tap(find.byKey(const ValueKey('repeat')));
     await _settle(tester);
-    // The fixtures' tomorrow evening is a weekday; its suggestion names it.
+    // The fixtures' tomorrow evening is a weekday; its suggestion names it,
+    // or calls it the last one when it's a fifth (as on Dec 29, 2026).
     final start = DateTime.fromMillisecondsSinceEpoch(client.serverEventsValue.first.startMs.toInt());
-    final nth = ['first', 'second', 'third', 'fourth'][nthInMonth(start).clamp(1, 4) - 1];
+    final want = nthInMonth(start) > 4 ? -1 : nthInMonth(start);
+    final nth = want < 0 ? 'last' : ['first', 'second', 'third', 'fourth'][want - 1];
     final label = 'Monthly on the $nth ${repeatWeekdays[start.weekday - 1]}';
     await tester.tap(find.text(label).last);
     await _settle(tester);
@@ -301,7 +303,7 @@ void main() {
     await _settle(tester);
     final saved = client.savedEvents.single.$2.repeat!;
     expect(saved.every, RepeatEvery.month);
-    expect(saved.days, [RepeatDay(weekday: start.weekday, nth: nthInMonth(start).clamp(1, 4))]);
+    expect(saved.days, [RepeatDay(weekday: start.weekday, nth: want)]);
   });
 
   testWidgets('a custom repeat: the first and third Monday of every other month, ten times', (tester) async {
