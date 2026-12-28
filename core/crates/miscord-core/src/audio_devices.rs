@@ -220,7 +220,8 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
     let thread = std::thread::Builder::new().name("miscord-mic".into()).spawn(move || {
         let mut bytes = [0u8; FRAME * 2];
         while !stopping.load(Ordering::SeqCst) {
-            if simple.read(&mut bytes).is_err() {
+            if let Err(e) = simple.read(&mut bytes) {
+                tracing::warn!("the microphone stopped: {e}");
                 break;
             }
             let frame: [i16; FRAME] = std::array::from_fn(|i| i16::from_ne_bytes([bytes[2 * i], bytes[2 * i + 1]]));
@@ -254,7 +255,8 @@ pub fn record_stereo(device: Option<&str>, mut on_frame: impl FnMut(&StereoFrame
     let thread = std::thread::Builder::new().name("miscord-mic".into()).spawn(move || {
         let mut bytes = [0u8; STEREO * 2];
         while !stopping.load(Ordering::SeqCst) {
-            if simple.read(&mut bytes).is_err() {
+            if let Err(e) = simple.read(&mut bytes) {
+                tracing::warn!("the microphone stopped: {e}");
                 break;
             }
             let frame: StereoFrame = std::array::from_fn(|i| i16::from_ne_bytes([bytes[2 * i], bytes[2 * i + 1]]));
@@ -267,10 +269,39 @@ pub fn record_stereo(device: Option<&str>, mut on_frame: impl FnMut(&StereoFrame
     })
 }
 
-/// Plays to `device` (the default when `None`), asking `next_frame` for
-/// each 10 ms, in stereo.
+/// The output phones with Android's sound underneath (Sailfish's, through
+/// libhybris) play voice calls through. In a call the phone's sound chip is
+/// in its voice mode, where what's played to the others, the media
+/// outputs, may go nowhere.
+const VOICE_OUTPUT: &str = "sink.voip_rx";
+
+/// The phone's voice call output, when nothing's picked and it has one.
+/// Sailfish makes it once the call's routed as one (the runner's
+/// call_audio.h asks for that as the call starts), so there it's waited
+/// for a little.
+fn voice_output() -> Option<String> {
+    let sailfish = std::path::Path::new("/etc/sailfish-release").exists();
+    for _ in 0..if sailfish { 20 } else { 1 } {
+        if let Ok(all) = devices()
+            && all.outputs.iter().any(|d| d.id == VOICE_OUTPUT)
+        {
+            return Some(VOICE_OUTPUT.to_owned());
+        }
+        if sailfish {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+    None
+}
+
+/// Plays to `device` (the default when `None`, or the phone's voice call
+/// output when it has one), asking `next_frame` for each 10 ms, in stereo.
 pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> StereoFrame + Send + 'static) -> Result<Running> {
-    let device = resolve(device, false);
+    let device = match device {
+        Some(_) => resolve(device, false),
+        None => voice_output(),
+    };
+    tracing::debug!(?device, "playing");
     let simple = Simple::new(
         None,
         "Miscord",
@@ -291,7 +322,8 @@ pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> StereoFrame + 
                 let frame = next_frame();
                 let bytes: Vec<u8> = frame.iter().flat_map(|s| s.to_ne_bytes()).collect();
                 // Blocks until there's room: the server's clock paces us.
-                if simple.write(&bytes).is_err() {
+                if let Err(e) = simple.write(&bytes) {
+                    tracing::warn!("the speakers stopped: {e}");
                     break;
                 }
             }
