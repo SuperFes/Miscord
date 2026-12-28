@@ -40,7 +40,7 @@
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                 </div>
                 <h1>You're in, {username}.</h1>
-                <p class="muted lede">Your account is ready. {invite ? 'Three' : 'Two'} steps and you're chatting.</p>
+                <p class="muted lede">Your account is ready. Two steps and you're chatting.</p>
             </div>
 
             <div class="panel address">
@@ -71,24 +71,20 @@
                 <li class="panel cut">
                     <span class="n">2</span>
                     <div class="body">
-                        <div class="title">Sign in</div>
-                        <div class="muted">Open Miscord, pick <strong>{domain}</strong> as your server (under <strong>Other…</strong> if it isn't listed), and sign in as <strong>{username}</strong>.</div>
-                    </div>
-                </li>
-                {#if invite}
-                    <li class="panel cut">
-                        <span class="n">3</span>
-                        <div class="body">
-                            <div><div class="title">Join {invite.name}</div><div class="muted">Signed in, paste this link into <strong>+</strong> → <strong>Join a server</strong>.</div></div>
+                        {#if invite}
+                            <div><div class="title">Sign in and join {invite.name}</div><div class="muted">Open Miscord, pick <strong>Other…</strong>, paste this link as your server, and sign in as <strong>{username}</strong>. Miscord signs you in on {domain} and joins {invite.name} for you.</div></div>
                             <div class="link">
                                 <code>{invite.link}</code>
                                 <button class="btn" type="button" onclick={copyLink}>
                                     <span aria-live="polite">{linkCopied ? 'Copied' : 'Copy link'}</span>
                                 </button>
                             </div>
-                        </div>
-                    </li>
-                {/if}
+                        {:else}
+                            <div class="title">Sign in</div>
+                            <div class="muted">Open Miscord, pick <strong>{domain}</strong> as your server (under <strong>Other…</strong> if it isn't listed), and sign in as <strong>{username}</strong>.</div>
+                        {/if}
+                    </div>
+                </li>
             </ol>
 
             <p class="muted small">Already use Element, FluffyChat or another Matrix app? Sign in there with the same address and password.</p>
