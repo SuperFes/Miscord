@@ -1330,6 +1330,12 @@ EOF
     api_id: $TELEGRAM_API_ID
     api_hash: \"$TELEGRAM_API_HASH\""
     fi
+    # Channels by their names alone: Miscord puts the # in front itself
+    # (the bridge's own names start public channels with one).
+    if [ "$b" = slack ]; then
+        NETWORK="network:
+    channel_name_template: '{{.Name}}{{if .IsNoteToSelf}} (you){{end}}'"
+    fi
     cat >"data/$b/config.yaml" <<EOF
 homeserver:
     address: http://synapse:8008

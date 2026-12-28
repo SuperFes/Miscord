@@ -3,7 +3,8 @@
 //!
 //! With "only messages from verified sessions" on, the crypto crate refuses
 //! those messages, keyed by one account's device and sent as another, unless
-//! told the room's bridge may send for its users (our patch in
+//! told the room's bridge may send for its users, and for people on its
+//! server it double-puppets, us among them (our patch in
 //! `vendor/matrix-sdk-crypto`). The room says which bot bridges it in its
 //! MSC2346 bridge state; the bot itself must have sent that. It's looked at
 //! when such a message is first seen in a room, and what's found is kept,
@@ -80,7 +81,7 @@ impl BridgedRooms {
                 return;
             };
             if prefix(&bot).is_none() {
-                debug!(room = %id, %bot, "a bridge whose users can't be told by name");
+                debug!(room = %id, %bot, "a bridge bot not named as mautrix names them");
                 return;
             }
             info!(room = %id, %bot, "bridged room: its bridge may send for its users");
@@ -103,8 +104,8 @@ impl BridgedRooms {
 }
 
 fn allow(room: &RoomId, bot: &UserId) {
-    if let Some(prefix) = prefix(bot) {
-        miscord_bridges::set_room_bridge(room, bot, &prefix);
+    if prefix(bot).is_some() {
+        miscord_bridges::set_room_bridge(room, bot);
     }
 }
 
