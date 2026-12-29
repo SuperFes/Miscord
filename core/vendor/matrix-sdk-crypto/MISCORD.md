@@ -1,6 +1,6 @@
 # The Matrix SDK's crypto crate, patched
 
-`matrix-sdk-crypto` 0.20.0 from crates.io (Apache-2.0), with Miscord's
+`matrix-sdk-crypto` 0.20.1 from crates.io (Apache-2.0), with Miscord's
 changes, marked `Miscord:` in the source. It's used in place of the
 published crate through `[patch.crates-io]` in `core/Cargo.toml`.
 
