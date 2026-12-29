@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/auth.dart';
 import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/screens/qr_login_dialog.dart';
@@ -90,5 +91,46 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Sign in in the browser instead'), findsOneWidget);
     expect(find.textContaining('AnyhowException'), findsNothing);
+  });
+
+  testWidgets('a code that runs out unscanned is replaced by a new one; other failures can be tried again', (
+    tester,
+  ) async {
+    final logins = <_Login>[];
+    var now = DateTime(2026, 12, 28, 12);
+    clock = () => now;
+    addTearDown(() => clock = DateTime.now);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: QrLoginDialog(start: () async => (logins..add(_Login())).last),
+      ),
+    );
+    await tester.pump();
+    final code = QrStep.show_(modules: List.generate(21 * 21, (i) => i.isEven), width: 21);
+    logins.last.steps.add(code);
+    await tester.pump();
+
+    now = now.add(const Duration(minutes: 2));
+    logins.last.steps.addError(AnyhowException('sign-in: The rendezvous session was not found and might have expired'));
+    await tester.pump();
+    await tester.pump();
+    expect(logins, hasLength(2), reason: 'started over');
+    expect(logins.first.cancelled, isTrue);
+    expect(find.textContaining('rendezvous'), findsNothing);
+    logins.last.steps.add(code);
+    await tester.pump();
+    expect(find.byType(CustomPaint), findsWidgets);
+
+    // Failing at once isn't running out: it says why, and can be tried again.
+    logins.last.steps.addError(AnyhowException('sign-in: The rendezvous session was not found and might have expired'));
+    await tester.pump();
+    expect(find.textContaining('The rendezvous session was not found'), findsOneWidget);
+    expect(find.textContaining('Stack backtrace'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump();
+    expect(logins, hasLength(3));
+    expect(find.textContaining('rendezvous'), findsNothing);
   });
 }

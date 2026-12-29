@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
 import '../errors.dart';
 
 import '../rust/api/auth.dart';
@@ -36,6 +37,13 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
   /// Signed in: nothing left to stop.
   bool _finished = false;
 
+  /// When the code on show went up: one that's been up a while and stops
+  /// working has run out unscanned, and a new one takes its place.
+  DateTime? _shownAt;
+
+  /// How long a code is up before its failing means it ran out.
+  static const _codeLife = Duration(seconds: 30);
+
   @override
   void initState() {
     super.initState();
@@ -60,15 +68,46 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
             if (mounted) Navigator.pop(context, client);
             return;
           }
-          if (mounted) setState(() => _step = step);
+          if (!mounted) return;
+          if (step is QrStep_Show && _step is! QrStep_Show) _shownAt = clock();
+          setState(() => _step = step);
         },
         onError: (Object e) {
-          if (mounted) setState(() => _error = errorText(e));
+          if (!mounted) return;
+          if (_ranOut) {
+            debugPrint('qr sign-in: the code ran out unscanned, showing a new one: $e');
+            _again();
+          } else {
+            setState(() => _error = errorText(e));
+          }
         },
       );
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     }
+  }
+
+  /// The code was up, unscanned, for long enough to have run out.
+  bool get _ranOut =>
+      _step is QrStep_Show &&
+      switch (_shownAt) {
+        final at? => clock().difference(at) >= _codeLife,
+        null => false,
+      };
+
+  /// Starts over with a new code.
+  void _again() {
+    _login?.cancel();
+    _steps?.cancel();
+    _login = null;
+    _steps = null;
+    _shownAt = null;
+    setState(() {
+      _step = null;
+      _error = null;
+      _code.clear();
+    });
+    _begin();
   }
 
   @override
@@ -175,7 +214,10 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       backgroundColor: c.sidebar,
       title: Text(context.l.signInWithAQrCode, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),
-      actions: [TextButton(onPressed: _close, child: Text(_error == null ? context.l.cancel : context.l.close))],
+      actions: [
+        TextButton(onPressed: _close, child: Text(_error == null ? context.l.cancel : context.l.close)),
+        if (_error != null) FilledButton(onPressed: _again, child: Text(context.l.tryAgain)),
+      ],
     );
   }
 }
