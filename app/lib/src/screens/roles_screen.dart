@@ -11,6 +11,7 @@ import '../widgets/server_setup.dart' show FieldLabel;
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 import '../errors.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// What each permission is called, and what it lets a role do.
 Map<Permission, (String, String)> get permissionInfo => <Permission, (String, String)>{
@@ -845,7 +846,10 @@ class _PickMembersDialogState extends State<PickMembersDialog> {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                             secondary: Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
                             title: Text(m.name, style: TextStyle(color: c.text)),
-                            subtitle: Text(m.userId, style: TextStyle(color: c.textFaint, fontSize: 12)),
+                            subtitle: Text(
+                              streamerId(context, m.userId),
+                              style: TextStyle(color: c.textFaint, fontSize: 12),
+                            ),
                           ),
                       ],
                     ),

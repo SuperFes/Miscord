@@ -22,6 +22,7 @@ import '../session_store.dart' show AccountInfo;
 import 'package:flutter/foundation.dart' show mergeSort;
 
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// Home: invites, direct messages, and rooms that aren't in any server.
 class HomeList extends StatelessWidget {
@@ -619,7 +620,10 @@ class DirectMessageRow extends StatelessWidget {
     final c = context.colors;
     final unread = isUnread(true, room.unread, room.notify);
     final badge = dmBadgeCount(room);
-    final preview = dmPreview(room, selfNote: isNoteToSelf(room, me));
+    // Streaming, what they said stays out of sight.
+    final preview = StreamerScope.hides(context, StreamerHides.messages)
+        ? ''
+        : dmPreview(room, selfNote: isNoteToSelf(room, me));
     final last = room.lastMessage;
     return RowShell(
       selected: selected,

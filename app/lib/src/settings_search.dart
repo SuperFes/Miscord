@@ -19,6 +19,7 @@ enum SettingsPlace {
   language,
   notifications,
   privacy,
+  streamer,
   proxy,
   voice,
   startup,
@@ -137,6 +138,15 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.privacy, (l) => l.onlySessionsTheirOwnersVerified),
   SettingsEntry(SettingsPlace.privacy, (l) => l.blockedPeople),
   SettingsEntry(SettingsPlace.privacy, (l) => l.historyForNewcomers),
+  // Streamer mode.
+  SettingsEntry(SettingsPlace.streamer, (l) => l.streamerMode),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.whenYouShareYourScreen),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.whenAStreamingAppIsRunning),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.askFirst),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.hidePersonalInformation),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.hideLinks),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.hideMessagePreviews),
+  SettingsEntry(SettingsPlace.streamer, (l) => l.noNotifications),
   // Proxy.
   SettingsEntry(SettingsPlace.proxy, (l) => l.anotherProxy),
   SettingsEntry(SettingsPlace.proxy, (l) => l.letCallsConnectDirectly),

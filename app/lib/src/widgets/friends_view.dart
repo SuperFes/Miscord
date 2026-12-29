@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import 'avatar.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 const friendsIcon = Icons.people_alt_rounded;
 
@@ -568,8 +569,8 @@ class _AddFriendState extends State<_AddFriend> {
             key: ValueKey('found-${p.userId}'),
             contentPadding: EdgeInsets.zero,
             leading: Avatar(userId: p.userId, name: p.displayName ?? p.userId, mxc: p.avatarUrl, size: 36),
-            title: Text(p.displayName ?? p.userId, style: TextStyle(color: c.text)),
-            subtitle: Text(p.userId, style: TextStyle(color: c.textMuted)),
+            title: Text(p.displayName ?? streamerId(context, p.userId), style: TextStyle(color: c.text)),
+            subtitle: Text(streamerId(context, p.userId), style: TextStyle(color: c.textMuted)),
             trailing: switch (standing[p.userId]) {
               FriendStanding.friends => Text(context.l.friends, style: TextStyle(color: c.textMuted)),
               FriendStanding.sent => Text(context.l.sent, style: TextStyle(color: c.textMuted)),

@@ -11,6 +11,7 @@ import '../errors.dart';
 import '../l10n.dart';
 import '../voice.dart';
 import 'qr_scanner.dart';
+import '../streamer_mode.dart';
 
 /// Signs in a new device from this one: it scans the code shown here (or,
 /// where there's a camera, this one scans the code it shows), the account's
@@ -182,13 +183,16 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
       (_, LinkStep_Show(:final modules, :final width)) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(12),
-            child: SizedBox.square(
-              dimension: 240,
-              child: CustomPaint(
-                painter: QrPainter(modules: modules, width: width),
+          StreamerHidden(
+            what: StreamerHides.links,
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(12),
+              child: SizedBox.square(
+                dimension: 240,
+                child: CustomPaint(
+                  painter: QrPainter(modules: modules, width: width),
+                ),
               ),
             ),
           ),

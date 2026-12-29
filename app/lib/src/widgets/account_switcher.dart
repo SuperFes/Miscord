@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'avatar.dart' show userColor;
 import 'server_rail.dart' show RailIcon, initials;
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// The accounts signed in on this device, and switching between them.
 @immutable
@@ -419,8 +420,10 @@ class ShareAccountsList extends StatelessWidget {
               key: ValueKey('share-to-${account.id}'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               secondary: AccountPicture(account: account, size: 28),
-              title: Text(account.name ?? account.userId, style: TextStyle(color: c.text)),
-              subtitle: account.name == null ? null : Text(account.userId, style: TextStyle(color: c.textMuted)),
+              title: Text(account.name ?? streamerId(context, account.userId), style: TextStyle(color: c.text)),
+              subtitle: account.name == null
+                  ? null
+                  : Text(streamerId(context, account.userId), style: TextStyle(color: c.textMuted)),
               value: !off.contains(account.id),
               onChanged: (on) => ShareAccounts.set(account.id, on),
             ),

@@ -30,6 +30,7 @@ import 'server_tags.dart';
 import '../errors.dart';
 import '../l10n.dart';
 import '../connections.dart';
+import '../streamer_mode.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
 /// beside what was clicked.
@@ -713,7 +714,7 @@ class ProfileCardView extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: SelectableText(id, style: TextStyle(color: c.text, fontSize: 14)),
+                        child: SelectableText(streamerId(context, id), style: TextStyle(color: c.text, fontSize: 14)),
                       ),
                     ],
                   ),
@@ -815,7 +816,10 @@ class ProfileCardView extends StatelessWidget {
                                 label: context.l.copyUserId(userId),
                                 child: Tooltip(
                                   message: context.l.copyUserId2,
-                                  child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                                  child: Text(
+                                    streamerId(context, userId),
+                                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                                  ),
                                 ),
                               ),
                               if (card?.pronouns case final pronouns?)

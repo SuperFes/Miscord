@@ -16,6 +16,7 @@ import '../away.dart';
 import '../call_drawing.dart';
 import '../call_window.dart';
 import '../room_windows.dart';
+import '../streamer_mode.dart';
 import '../sailfish.dart' show SailfishCover, coverLines, isSailfish, sailfishWakers;
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
@@ -737,6 +738,7 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     _voice.addListener(_showTray);
     _voice.addListener(_syncRings);
+    _voice.addListener(_followScreenShare);
     _showTray();
     _showWhatsNew();
     _announce();
@@ -1732,6 +1734,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _badge.dispose();
     _voice.removeListener(_showTray);
     _voice.removeListener(_syncRings);
+    _voice.removeListener(_followScreenShare);
+    StreamerMode.instance.sharingScreen(_voice, false);
     _desktop?.dispose();
     AppWindow.onThumbButton = null;
     unawaited(TaskbarButtons.show(inCall: false, muted: false, deafened: false));
@@ -1954,6 +1958,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// What wants us, and Do Not Disturb, in the system tray.
+  /// Streamer mode, on by itself while this account's call shares a screen.
+  void _followScreenShare() => StreamerMode.instance.sharingScreen(_voice, _voice.screenOn);
+
   void _showTray() {
     _showBadge();
     final list = _list;

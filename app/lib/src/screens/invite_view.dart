@@ -8,6 +8,7 @@ import '../widgets/avatar.dart';
 import '../widgets/home_list.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// An invite opened in the conversation pane: what it's for, who sent it,
 /// and accept / decline / block.
@@ -156,7 +157,10 @@ class _InviteViewState extends State<InviteView> {
                         if (invite.inviterId case final id? when invite.isDirect)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: SelectableText(id, style: TextStyle(color: c.textFaint, fontSize: 13)),
+                            child: SelectableText(
+                              streamerId(context, id),
+                              style: TextStyle(color: c.textFaint, fontSize: 13),
+                            ),
                           ),
                         if (invite.request)
                           Container(

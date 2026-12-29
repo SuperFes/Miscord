@@ -28,6 +28,7 @@ import 'notification_privacy.dart';
 import 'proxy.dart' show startProxy;
 import 'session_store.dart';
 import 'l10n.dart';
+import 'streamer_mode.dart';
 import 'sound_schemes.dart';
 
 /// Where a room sits, for a notification's title.
@@ -555,9 +556,14 @@ class SystemNotifier implements Notifier {
     // A VIP gets through quiet hours, and alerts each time.
     final vip = n.vip == true && !asks;
     if (!vip && (await QuietHours.load()).covers(clock())) return;
+    // Streaming: none at all, if that's chosen, else saying nothing.
+    final streamer = StreamerMode.instance;
+    if (streamer.silencing) return;
     final privacy = await NotificationPrivacy.load();
     // While the app lock's locked, they say nothing.
-    final content = await AppLock.hidesNotifications() ? NotificationContent.nothing : privacy.content;
+    final content = await AppLock.hidesNotifications() || streamer.hiding(StreamerHides.messages)
+        ? NotificationContent.nothing
+        : privacy.content;
     final (:title, :body, :conversation) = notificationText(n, place, content: content);
     // With nothing given away, no faces or pictures either.
     if (content == NotificationContent.nothing) (avatar, picture) = (null, null);

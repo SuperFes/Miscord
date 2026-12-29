@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../timeline/send_later.dart' show formatSendAt;
 import '../errors.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// Makes a link to voice [channel]'s call that anyone can join from a
 /// browser, and shows it to copy; the links made already and still going
@@ -135,7 +136,11 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
             child: Row(
               children: [
                 Expanded(
-                  child: SelectableText(link.url, maxLines: 1, style: TextStyle(color: c.text, fontSize: 13)),
+                  child: StreamerHidden(
+                    what: StreamerHides.links,
+                    compact: true,
+                    child: SelectableText(link.url, maxLines: 1, style: TextStyle(color: c.text, fontSize: 13)),
+                  ),
                 ),
                 TextButton(
                   onPressed: () {

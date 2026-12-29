@@ -18,6 +18,7 @@ import '../picture_formats.dart';
 import '../picture_edit/edit.dart';
 import '../picture_edit/editor.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -1007,7 +1008,11 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
             child: Row(
               children: [
                 Expanded(
-                  child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                  child: StreamerHidden(
+                    what: StreamerHides.links,
+                    compact: true,
+                    child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                  ),
                 ),
                 if (sharesLinks(context))
                   IconButton(

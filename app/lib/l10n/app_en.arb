@@ -16157,5 +16157,120 @@
   "showMyCodeInstead": "Show my code instead",
   "@showMyCodeInstead": {
     "description": "Verifying, while the camera is up to scan the other side's code: a button to show this side's own code for them to scan instead."
+  },
+  "streamerMode": "Streamer mode",
+  "@streamerMode": {
+    "description": "Settings: the page for streamer mode, which hides personal things while streaming or sharing a screen."
+  },
+  "streamerModeSubtitle": "Hide what a stream shouldn't show",
+  "@streamerModeSubtitle": {
+    "description": "Settings: under Streamer mode in the list of pages."
+  },
+  "streamerModeExplained": "While it's on, Miscord hides what you'd rather a stream or a shared screen didn't show. Turn it on here or from the menu by your name.",
+  "@streamerModeExplained": {
+    "description": "Settings → Streamer mode: the explanation at the top."
+  },
+  "streamerModeIsOn": "Streamer mode is on",
+  "@streamerModeIsOn": {
+    "description": "User panel: the tooltip of the mark shown while streamer mode is on; tapping it turns streamer mode off."
+  },
+  "turnOnByItself": "Turn on by itself",
+  "@turnOnByItself": {
+    "description": "Settings → Streamer mode: heading over what turns it on automatically."
+  },
+  "whenYouShareYourScreen": "When you share your screen",
+  "@whenYouShareYourScreen": {
+    "description": "Settings → Streamer mode: turn it on while sharing your screen in a call."
+  },
+  "whenAStreamingAppIsRunning": "When OBS or another streaming app is running",
+  "@whenAStreamingAppIsRunning": {
+    "description": "Settings → Streamer mode: turn it on while a streaming app runs on this computer."
+  },
+  "streamingAppsLookedFor": "OBS, Streamlabs, XSplit, Twitch Studio, PRISM Live Studio, vMix and Meld Studio",
+  "@streamingAppsLookedFor": {
+    "description": "Settings → Streamer mode: the streaming apps looked for. App names, not translated."
+  },
+  "streamingAppFound": "{app} is running now",
+  "@streamingAppFound": {
+    "description": "Settings → Streamer mode: the streaming app found running.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "askFirst": "Ask first",
+  "@askFirst": {
+    "description": "Settings → Streamer mode: ask before turning on by itself."
+  },
+  "askFirstExplained": "A message asks before it turns on, rather than turning on by itself",
+  "@askFirstExplained": {
+    "description": "Settings → Streamer mode: under Ask first."
+  },
+  "whileItsOnHide": "While it's on",
+  "@whileItsOnHide": {
+    "description": "Settings → Streamer mode: heading over what it hides."
+  },
+  "hidePersonalInformation": "Hide personal information",
+  "@hidePersonalInformation": {
+    "description": "Settings → Streamer mode: hide Matrix IDs, email and so on."
+  },
+  "hidePersonalInformationExplained": "Matrix IDs, email, server addresses, the recovery key and the log",
+  "@hidePersonalInformationExplained": {
+    "description": "Settings → Streamer mode: under Hide personal information."
+  },
+  "hideLinks": "Hide links",
+  "@hideLinks": {
+    "description": "Settings → Streamer mode: hide invite links and the like."
+  },
+  "hideLinksExplained": "Invite, call, calendar and webhook links, and codes for linking devices and other chat apps",
+  "@hideLinksExplained": {
+    "description": "Settings → Streamer mode: under Hide links."
+  },
+  "hideMessagePreviews": "Hide message previews",
+  "@hideMessagePreviews": {
+    "description": "Settings → Streamer mode: hide DM previews and notification text."
+  },
+  "hideMessagePreviewsExplained": "DM previews in the list, and what notifications say",
+  "@hideMessagePreviewsExplained": {
+    "description": "Settings → Streamer mode: under Hide message previews."
+  },
+  "noNotifications": "No notifications",
+  "@noNotifications": {
+    "description": "Settings → Streamer mode: no notifications while it's on."
+  },
+  "noNotificationsExplained": "No notification pop-ups or their sounds while it's on",
+  "@noNotificationsExplained": {
+    "description": "Settings → Streamer mode: under No notifications."
+  },
+  "hiddenWhileStreaming": "Hidden while streaming",
+  "@hiddenWhileStreaming": {
+    "description": "Shown in place of something streamer mode hides (an ID, a link, a key)."
+  },
+  "youreSharingYourScreen": "You're sharing your screen",
+  "@youreSharingYourScreen": {
+    "description": "Streamer mode: why it would turn on, in 'Turn on streamer mode? …'."
+  },
+  "streamingAppIsRunning": "{app} is running",
+  "@streamingAppIsRunning": {
+    "description": "Streamer mode: why it would turn on, in 'Turn on streamer mode? …'.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "turnOnStreamerModeBecause": "{reason}. Turn on streamer mode?",
+  "@turnOnStreamerModeBecause": {
+    "description": "A message asking whether to turn on streamer mode; reason is e.g. 'OBS is running'.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "turnOn": "Turn on",
+  "@turnOn": {
+    "description": "A button turning something on (streamer mode)."
   }
 }

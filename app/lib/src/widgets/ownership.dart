@@ -11,6 +11,7 @@ import 'avatar.dart';
 import 'roles.dart' show matchesMember;
 import 'server_setup.dart' show SetupDialog;
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// Asks before deleting [name], which needs its name typed, as Discord
 /// asks. True to go ahead.
@@ -202,7 +203,7 @@ class _HandOverDialogState extends State<_HandOverDialog> {
                       hoverColor: c.hover,
                       leading: Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
                       title: Text(m.name, style: TextStyle(color: c.text)),
-                      subtitle: Text(m.userId, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                      subtitle: Text(streamerId(context, m.userId), style: TextStyle(color: c.textMuted, fontSize: 12)),
                       onTap: () => setState(() => _chosen = m),
                     ),
                 ],

@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'server_setup.dart' show confirmDanger;
+import '../streamer_mode.dart';
 
 /// A channel's webhooks and feeds, kept by the homeserver's hookshot, as
 /// Discord's Integrations → Webhooks: anything that can POST posts in the
@@ -313,10 +314,13 @@ Future<void> showWebhookUrl(BuildContext context, {required String name, require
         children: [
           Text(context.l.webhookMadeExplained, style: TextStyle(color: dialog.colors.textMuted)),
           const SizedBox(height: 12),
-          SelectableText(
-            url,
-            key: const ValueKey('webhook-url'),
-            style: TextStyle(color: dialog.colors.text, fontFamily: 'monospace', fontSize: 13),
+          StreamerHidden(
+            what: StreamerHides.links,
+            child: SelectableText(
+              url,
+              key: const ValueKey('webhook-url'),
+              style: TextStyle(color: dialog.colors.text, fontFamily: 'monospace', fontSize: 13),
+            ),
           ),
         ],
       ),

@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 import 'server_setup.dart';
+import '../streamer_mode.dart';
 
 /// The code of an invite link (`https://matrix.example.org/invite/CODE`),
 /// when `text` is one; as the core reads them.
@@ -176,7 +177,11 @@ class _InviteLinkSectionState extends State<InviteLinkSection> {
             child: Row(
               children: [
                 Expanded(
-                  child: SelectableText(link.url, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                  child: StreamerHidden(
+                    what: StreamerHides.links,
+                    compact: true,
+                    child: SelectableText(link.url, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                  ),
                 ),
                 if (sharesLinks(context))
                   IconButton(

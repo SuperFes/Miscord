@@ -19959,6 +19959,156 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Show my code instead'**
   String get showMyCodeInstead;
+
+  /// Settings: the page for streamer mode, which hides personal things while streaming or sharing a screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamer mode'**
+  String get streamerMode;
+
+  /// Settings: under Streamer mode in the list of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide what a stream shouldn\'t show'**
+  String get streamerModeSubtitle;
+
+  /// Settings → Streamer mode: the explanation at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'While it\'s on, Miscord hides what you\'d rather a stream or a shared screen didn\'t show. Turn it on here or from the menu by your name.'**
+  String get streamerModeExplained;
+
+  /// User panel: the tooltip of the mark shown while streamer mode is on; tapping it turns streamer mode off.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamer mode is on'**
+  String get streamerModeIsOn;
+
+  /// Settings → Streamer mode: heading over what turns it on automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on by itself'**
+  String get turnOnByItself;
+
+  /// Settings → Streamer mode: turn it on while sharing your screen in a call.
+  ///
+  /// In en, this message translates to:
+  /// **'When you share your screen'**
+  String get whenYouShareYourScreen;
+
+  /// Settings → Streamer mode: turn it on while a streaming app runs on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'When OBS or another streaming app is running'**
+  String get whenAStreamingAppIsRunning;
+
+  /// Settings → Streamer mode: the streaming apps looked for. App names, not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS, Streamlabs, XSplit, Twitch Studio, PRISM Live Studio, vMix and Meld Studio'**
+  String get streamingAppsLookedFor;
+
+  /// Settings → Streamer mode: the streaming app found running.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} is running now'**
+  String streamingAppFound(String app);
+
+  /// Settings → Streamer mode: ask before turning on by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask first'**
+  String get askFirst;
+
+  /// Settings → Streamer mode: under Ask first.
+  ///
+  /// In en, this message translates to:
+  /// **'A message asks before it turns on, rather than turning on by itself'**
+  String get askFirstExplained;
+
+  /// Settings → Streamer mode: heading over what it hides.
+  ///
+  /// In en, this message translates to:
+  /// **'While it\'s on'**
+  String get whileItsOnHide;
+
+  /// Settings → Streamer mode: hide Matrix IDs, email and so on.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide personal information'**
+  String get hidePersonalInformation;
+
+  /// Settings → Streamer mode: under Hide personal information.
+  ///
+  /// In en, this message translates to:
+  /// **'Matrix IDs, email, server addresses, the recovery key and the log'**
+  String get hidePersonalInformationExplained;
+
+  /// Settings → Streamer mode: hide invite links and the like.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide links'**
+  String get hideLinks;
+
+  /// Settings → Streamer mode: under Hide links.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite, call, calendar and webhook links, and stream keys'**
+  String get hideLinksExplained;
+
+  /// Settings → Streamer mode: hide DM previews and notification text.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide message previews'**
+  String get hideMessagePreviews;
+
+  /// Settings → Streamer mode: under Hide message previews.
+  ///
+  /// In en, this message translates to:
+  /// **'DM previews in the list, and what notifications say'**
+  String get hideMessagePreviewsExplained;
+
+  /// Settings → Streamer mode: no notifications while it's on.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications'**
+  String get noNotifications;
+
+  /// Settings → Streamer mode: under No notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notification pop-ups or their sounds while it\'s on'**
+  String get noNotificationsExplained;
+
+  /// Shown in place of something streamer mode hides (an ID, a link, a key).
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden while streaming'**
+  String get hiddenWhileStreaming;
+
+  /// Streamer mode: why it would turn on, in 'Turn on streamer mode? …'.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re sharing your screen'**
+  String get youreSharingYourScreen;
+
+  /// Streamer mode: why it would turn on, in 'Turn on streamer mode? …'.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} is running'**
+  String streamingAppIsRunning(String app);
+
+  /// A message asking whether to turn on streamer mode; reason is e.g. 'OBS is running'.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason}. Turn on streamer mode?'**
+  String turnOnStreamerModeBecause(String reason);
+
+  /// A button turning something on (streamer mode).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get turnOn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

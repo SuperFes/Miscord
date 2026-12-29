@@ -119,6 +119,8 @@ import '../timeline/transcripts.dart';
 import '../connections.dart';
 import '../limits.dart';
 import '../sailfish.dart' show isSailfish;
+import '../streamer_mode.dart';
+import '../widgets/streamer_mode_settings.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -366,6 +368,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: context.l.privacy,
         subtitle: context.l.typingReadReceiptsAndLinkPreviews,
         open: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
+      ),
+      SettingsPlace.streamer: SettingsPlaceInfo(
+        icon: Icons.live_tv_rounded,
+        title: context.l.streamerMode,
+        subtitle: context.l.streamerModeSubtitle,
+        open: () => _open(context, context.l.streamerMode, [StreamerModeSettings()]),
       ),
       SettingsPlace.proxy: SettingsPlaceInfo(
         icon: Icons.vpn_lock_outlined,
@@ -2924,9 +2932,12 @@ class LogSection extends StatelessWidget {
         Text(context.l.miscordKeepsALogOfWhat, style: TextStyle(color: c.textMuted, height: 1.3)),
         const SizedBox(height: 8),
         if (!phone) ...[
-          SelectableText(
-            log,
-            style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 13),
+          StreamerHidden(
+            what: StreamerHides.personal,
+            child: SelectableText(
+              log,
+              style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 13),
+            ),
           ),
           const SizedBox(height: 8),
         ],

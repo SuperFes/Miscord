@@ -13,6 +13,7 @@ import '../theme.dart';
 import 'emoji_verification.dart';
 import '../errors.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// Verifies this session by comparing emoji with another of ours.
 Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client) => showDialog<void>(
@@ -550,9 +551,12 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: ShapeDecoration(color: c.chat, shape: context.shapes.surface(8)),
-                    child: SelectableText(
-                      key,
-                      style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 15, height: 1.5),
+                    child: StreamerHidden(
+                      what: StreamerHides.personal,
+                      child: SelectableText(
+                        key,
+                        style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 15, height: 1.5),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),

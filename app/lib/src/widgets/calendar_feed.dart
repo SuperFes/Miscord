@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/server_events.dart';
 import '../theme.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// What stands for the server in a feed of every server's events, and of
 /// only those we're going to or interested in.
@@ -140,10 +141,14 @@ class _CalendarFeedDialogState extends State<_CalendarFeedDialog> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: SelectableText(
-                        feed.url,
-                        maxLines: 1,
-                        style: TextStyle(color: c.text, fontSize: 13, fontFamily: 'monospace'),
+                      child: StreamerHidden(
+                        what: StreamerHides.links,
+                        compact: true,
+                        child: SelectableText(
+                          feed.url,
+                          maxLines: 1,
+                          style: TextStyle(color: c.text, fontSize: 13, fontFamily: 'monospace'),
+                        ),
                       ),
                     ),
                     TextButton.icon(

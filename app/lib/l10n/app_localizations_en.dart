@@ -12552,4 +12552,93 @@ class LEn extends L {
 
   @override
   String get showMyCodeInstead => 'Show my code instead';
+
+  @override
+  String get streamerMode => 'Streamer mode';
+
+  @override
+  String get streamerModeSubtitle => 'Hide what a stream shouldn\'t show';
+
+  @override
+  String get streamerModeExplained =>
+      'While it\'s on, Miscord hides what you\'d rather a stream or a shared screen didn\'t show. Turn it on here or from the menu by your name.';
+
+  @override
+  String get streamerModeIsOn => 'Streamer mode is on';
+
+  @override
+  String get turnOnByItself => 'Turn on by itself';
+
+  @override
+  String get whenYouShareYourScreen => 'When you share your screen';
+
+  @override
+  String get whenAStreamingAppIsRunning =>
+      'When OBS or another streaming app is running';
+
+  @override
+  String get streamingAppsLookedFor =>
+      'OBS, Streamlabs, XSplit, Twitch Studio, PRISM Live Studio, vMix and Meld Studio';
+
+  @override
+  String streamingAppFound(String app) {
+    return '$app is running now';
+  }
+
+  @override
+  String get askFirst => 'Ask first';
+
+  @override
+  String get askFirstExplained =>
+      'A message asks before it turns on, rather than turning on by itself';
+
+  @override
+  String get whileItsOnHide => 'While it\'s on';
+
+  @override
+  String get hidePersonalInformation => 'Hide personal information';
+
+  @override
+  String get hidePersonalInformationExplained =>
+      'Matrix IDs, email, server addresses, the recovery key and the log';
+
+  @override
+  String get hideLinks => 'Hide links';
+
+  @override
+  String get hideLinksExplained =>
+      'Invite, call, calendar and webhook links, and stream keys';
+
+  @override
+  String get hideMessagePreviews => 'Hide message previews';
+
+  @override
+  String get hideMessagePreviewsExplained =>
+      'DM previews in the list, and what notifications say';
+
+  @override
+  String get noNotifications => 'No notifications';
+
+  @override
+  String get noNotificationsExplained =>
+      'No notification pop-ups or their sounds while it\'s on';
+
+  @override
+  String get hiddenWhileStreaming => 'Hidden while streaming';
+
+  @override
+  String get youreSharingYourScreen => 'You\'re sharing your screen';
+
+  @override
+  String streamingAppIsRunning(String app) {
+    return '$app is running';
+  }
+
+  @override
+  String turnOnStreamerModeBecause(String reason) {
+    return '$reason. Turn on streamer mode?';
+  }
+
+  @override
+  String get turnOn => 'Turn on';
 }

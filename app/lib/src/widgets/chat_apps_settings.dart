@@ -13,6 +13,7 @@ import '../sailfish.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../timeline/open_link.dart';
+import '../streamer_mode.dart';
 
 /// Settings → Other chat apps: WhatsApp, Signal, Telegram, Slack and texts
 /// from an Android phone (Google Messages), as the homeserver bridges them
@@ -582,14 +583,17 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
           BridgeAsk_Show(:final kind, :final data, :final modules, :final width) => [
             if (kind == 'qr' && width > 0) ...[
               Center(
-                child: Container(
-                  key: const ValueKey('bridge-qr'),
-                  color: Colors.white,
-                  padding: const EdgeInsets.all(12),
-                  child: SizedBox.square(
-                    dimension: 240,
-                    child: CustomPaint(
-                      painter: QrPainter(modules: modules, width: width),
+                child: StreamerHidden(
+                  what: StreamerHides.links,
+                  child: Container(
+                    key: const ValueKey('bridge-qr'),
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(12),
+                    child: SizedBox.square(
+                      dimension: 240,
+                      child: CustomPaint(
+                        painter: QrPainter(modules: modules, width: width),
+                      ),
                     ),
                   ),
                 ),
@@ -598,9 +602,12 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
               Text(context.l.scanThisWithAppOnYourPhone(_app), style: muted, textAlign: TextAlign.center),
             ] else if (kind == 'code' || kind == 'emoji')
               Center(
-                child: SelectableText(
-                  data,
-                  style: TextStyle(color: c.text, fontSize: 28, letterSpacing: 4, fontFamily: 'monospace'),
+                child: StreamerHidden(
+                  what: StreamerHides.links,
+                  child: SelectableText(
+                    data,
+                    style: TextStyle(color: c.text, fontSize: 28, letterSpacing: 4, fontFamily: 'monospace'),
+                  ),
                 ),
               )
             else

@@ -18,6 +18,7 @@ import 'profile_card.dart';
 import 'voice_widgets.dart';
 import '../voice.dart';
 import '../l10n.dart';
+import '../streamer_mode.dart';
 
 /// The card at the bottom left: who you're signed in as, and account actions.
 class UserPanel extends StatelessWidget {
@@ -195,6 +196,13 @@ class UserPanel extends StatelessWidget {
               ),
             ),
           ),
+          if (StreamerScope.isOn(context))
+            IconButton(
+              key: const ValueKey('streamer-mark'),
+              tooltip: context.l.streamerModeIsOn,
+              onPressed: () => StreamerMode.instance.set(false),
+              icon: Icon(Icons.live_tv_rounded, size: 20, color: c.accent),
+            ),
           if (VoiceScope.maybeOf(context) case final voice?) VoiceButtons(voice: voice),
           MenuAnchor(
             alignmentOffset: const Offset(-160, 8),
@@ -264,6 +272,17 @@ class UserPanel extends StatelessWidget {
               if (onSwitchAccount case final onSwitch?)
                 item(Icons.switch_account_rounded, context.l.switchAccounts, onSwitch),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
+              MenuItemButton(
+                key: const ValueKey('streamer-toggle'),
+                onPressed: () => StreamerMode.instance.set(!StreamerMode.instance.on),
+                leadingIcon: Icon(Icons.live_tv_rounded, size: 18, color: c.textMuted),
+                trailingIcon: StreamerScope.isOn(context) ? Icon(Icons.check_rounded, size: 18, color: c.text) : null,
+                style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+                child: Text(
+                  context.l.streamerMode,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                ),
+              ),
               item(
                 Icons.alternate_email_rounded,
                 context.l.copyUserId2,
