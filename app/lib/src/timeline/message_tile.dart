@@ -1020,8 +1020,10 @@ class _MessageTileState extends State<MessageTile> {
     final layout = look.header;
     // Compact lines each carry their name, IRC-style.
     final named = !widget.grouped || compact;
-    final name = displayName(e.sender, e.senderName);
-    final member = named ? widget.actions.memberOf?.call(e.sender) : null;
+    final member = widget.actions.memberOf?.call(e.sender);
+    // The name as it was when they sent it; failing that, as the room has
+    // it now (a bridge's users, whose names the timeline may not have).
+    final name = displayName(e.sender, e.senderName ?? member?.name);
     final role = member?.role;
     // Like Discord, a role colours the name; without one, the colour they
     // picked for this server, then for their profile (MSC4522), else a
@@ -1273,7 +1275,7 @@ class _MessageTileState extends State<MessageTile> {
                           FlairAvatar(
                             userId: e.sender,
                             name: name,
-                            mxc: e.senderAvatar,
+                            mxc: e.senderAvatar ?? member?.avatarUrl,
                             play: _hover,
                             // As the message lands, not as history scrolls by.
                             playOnShow: landing(e.timestampMs.toInt()),

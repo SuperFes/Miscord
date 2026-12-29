@@ -1695,8 +1695,19 @@ impl RoomTimeline {
             TimelineKind::WelcomeChannel => builder.event_filter(welcome_channel_filter),
             TimelineKind::Standalone | TimelineKind::ServerActivity => builder.event_filter(shown),
         };
+        let timeline = Arc::new(builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?);
+        // Senders' names and pictures come from the room's members, which a
+        // lazily loaded room may not have: a bridge's users showed as their
+        // IDs. Asked for once in the background, as Element X does; the room
+        // keeps them after.
+        let fetching = Arc::downgrade(&timeline);
+        tokio::spawn(async move {
+            if let Some(timeline) = fetching.upgrade() {
+                timeline.fetch_members().await;
+            }
+        });
         Ok(Self {
-            timeline: Arc::new(builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?),
+            timeline,
             me: room.own_user_id().to_owned(),
             thread,
             focused,

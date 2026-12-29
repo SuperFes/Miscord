@@ -12,10 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _them = '@them:x';
 
-EventEntry _message({SenderTime? localTime}) => EventEntry(
+EventEntry _message({SenderTime? localTime, String? senderName = 'Them'}) => EventEntry(
   id: const ItemId.event(r'$m'),
   sender: _them,
-  senderName: 'Them',
+  senderName: senderName,
   timestampMs: BigInt.from(DateTime(2026, 12, 11, 21, 40, 5).millisecondsSinceEpoch),
   isOwn: false,
   viewOnce: false,
@@ -92,6 +92,21 @@ void main() {
       final layout = HeaderLayout.cozy.moved(0, 2);
       expect(layout.pieces.take(3), [HeaderPiece.serverTag, HeaderPiece.pronouns, HeaderPiece.name]);
     });
+  });
+
+  testWidgets('without a name of their own on the message, the room\'s name for them', (tester) async {
+    // A bridge's users: the timeline may not have their profiles.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Material(
+          child: MessageTile(event: _message(senderName: null), grouped: false, actions: _actions),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Them'), findsWidgets);
+    expect(find.text('them'), findsNothing, reason: 'not their ID');
   });
 
   testWidgets('times are written as asked', (tester) async {
