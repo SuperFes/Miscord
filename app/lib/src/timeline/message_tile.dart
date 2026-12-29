@@ -71,6 +71,7 @@ import '../widgets/pressable.dart';
 import '../l10n.dart';
 import '../errors.dart' show friendlyText;
 import '../widgets/hover_tip.dart';
+import '../data_saver.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -1802,6 +1803,7 @@ class _Content extends StatelessWidget {
                 whole: animated && (size == null || size < BigInt.from(_ImageAttachment.wholeLimit)),
                 animated: animated,
                 sent: event.sendState is SendState_Sent,
+                bytes: size?.toInt(),
               )
             : null;
         // Opens once, full screen, with nothing to save it by.
@@ -2404,9 +2406,13 @@ class _ImageAttachment extends StatefulWidget {
     this.sent = true,
     this.thumbnailJson,
     this.onTap,
+    this.bytes,
   });
 
   final String sourceJson;
+
+  /// The file's size, if the message says, for data saver's "Tap to load".
+  final int? bytes;
 
   /// A sticker's tap; others open the viewer.
   final VoidCallback? onTap;
@@ -2440,11 +2446,42 @@ class _ImageAttachment extends StatefulWidget {
 class _ImageAttachmentState extends State<_ImageAttachment> {
   Future<ImageProvider?>? _image;
 
+  /// Loaded as data saver would have it: a small still picture, or none
+  /// until tapped ([_waiting]).
+  bool _saved = false;
+  bool _waiting = false;
+
+  /// Tapped to load in full despite data saver.
+  bool _tapped = false;
+
+  bool get _saving => !widget.sticker && !_tapped && DataSaverScope.saving(context);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final media = MediaScope.maybeOf(context);
-    if (media == null || _image != null) return;
+    if (media == null) return;
+    final saving = _saving;
+    // Loaded already: again only for more than data saver let it have.
+    if ((_image != null || _waiting) && !(_saved && !saving)) return;
+    _load(media, saving);
+  }
+
+  void _load(MediaCache media, bool saving) {
+    _saved = saving;
+    _waiting = false;
+    if (saving) {
+      // The sender's thumbnail, else the homeserver's small one of a file
+      // it can read; an encrypted picture with neither waits for a tap.
+      final shown = (widget.max.longestSide * MediaQuery.devicePixelRatioOf(context)).clamp(200, 400).toInt();
+      _image = switch ((widget.thumbnailJson, plainMxc(widget.sourceJson))) {
+        (final thumbnail?, _) => media.attachment(thumbnail, null, decodeTo: shown),
+        (null, _?) => media.attachment(widget.sourceJson, 320, decodeTo: shown),
+        (null, null) => null,
+      };
+      _waiting = _image == null;
+      return;
+    }
     final original = widget.whole ? null : 800;
     // Decoded to the most the box shows, in steps so sizes share: an
     // encrypted photo (no server thumbnail) was decoded whole, thousands of
@@ -2461,7 +2498,19 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
     };
   }
 
+  /// Loads it in full, despite data saver.
+  void _loadWhole() {
+    final media = MediaScope.maybeOf(context);
+    if (media == null) return;
+    setState(() {
+      _tapped = true;
+      _load(media, false);
+    });
+  }
+
   void _open() {
+    // Data saver: a GIF plays, and a picture not yet loaded loads, here first.
+    if (_saved && (_waiting || widget.animated)) return _loadWhole();
     // Sent: in the viewer that goes on through the channel's media.
     if (widget.sent && !widget.animated) {
       openInGallery(context, GalleryItem(sourceJson: widget.sourceJson, filename: widget.filename));
@@ -2485,19 +2534,54 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
           );
     final image = SizedBox.fromSize(
       size: size,
-      child: FutureBuilder<ImageProvider?>(
-        future: _image,
-        builder: (context, snap) => snap.data == null
-            ? placeholder
-            : widget.animated
-            ? GifPlayer(
-                image: snap.data!,
-                fit: widget.sticker ? BoxFit.contain : BoxFit.cover,
-                badge: !widget.sticker,
-                onOpen: widget.sticker ? null : _open,
-              )
-            : Image(image: snap.data!, fit: widget.sticker ? BoxFit.contain : BoxFit.cover, gaplessPlayback: true),
-      ),
+      child: _waiting
+          ? Container(
+              key: const ValueKey('tap-to-load'),
+              color: c.panel,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.download_rounded, color: c.textMuted, size: 28),
+                  const SizedBox(height: 4),
+                  Text(
+                    switch (widget.bytes) {
+                      final b? => context.l.tapToLoadSize(formatBytes(b)),
+                      null => context.l.tapToLoad,
+                    },
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                ],
+              ),
+            )
+          : FutureBuilder<ImageProvider?>(
+              future: _image,
+              builder: (context, snap) => snap.data == null
+                  ? placeholder
+                  // A GIF's still frame, till tapped to play.
+                  : _saved && widget.animated
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image(image: snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
+                        const Positioned(left: 6, bottom: 6, child: GifBadge(paused: true)),
+                      ],
+                    )
+                  : widget.animated
+                  ? GifPlayer(
+                      image: snap.data!,
+                      fit: widget.sticker ? BoxFit.contain : BoxFit.cover,
+                      badge: !widget.sticker,
+                      onOpen: widget.sticker ? null : _open,
+                    )
+                  : Image(
+                      image: snap.data!,
+                      fit: widget.sticker ? BoxFit.contain : BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
+            ),
     );
     if (widget.sticker) {
       return Padding(

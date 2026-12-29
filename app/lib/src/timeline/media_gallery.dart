@@ -15,6 +15,8 @@ import 'message_tile.dart' show touchPlatform;
 import '../rust/api/timeline_types.dart';
 import 'attachments.dart';
 import 'timeline_controller.dart' show continuesGroup;
+import '../data_saver.dart';
+import 'emotes.dart';
 
 /// A picture or video to show in the viewer.
 @immutable
@@ -480,12 +482,17 @@ Future<ImageProvider?>? mediaThumbnail(BuildContext context, GalleryItem item, d
   final decodeTo = ((side * MediaQuery.devicePixelRatioOf(context) / 200).ceil() * 200).clamp(200, 1600);
   final poster = item.thumbnailJson;
   if (item.video) return poster == null ? null : media.attachment(poster, null, decodeTo: decodeTo);
+  // Data saver: the homeserver's small one, else (encrypted, with no
+  // thumbnail of its own) nothing until it's opened.
+  Future<ImageProvider?>? picture() => !DataSaverScope.saving(context)
+      ? media.attachment(item.sourceJson, 800, decodeTo: decodeTo)
+      : plainMxc(item.sourceJson) == null
+      ? null
+      : media.attachment(item.sourceJson, 320, decodeTo: decodeTo);
   return switch (poster) {
     final thumbnail? =>
-      media
-          .attachment(thumbnail, null, decodeTo: decodeTo)
-          .then((t) => t ?? media.attachment(item.sourceJson, 800, decodeTo: decodeTo)),
-    null => media.attachment(item.sourceJson, 800, decodeTo: decodeTo),
+      media.attachment(thumbnail, null, decodeTo: decodeTo).then((t) => t ?? picture() ?? Future.value()),
+    null => picture(),
   };
 }
 

@@ -11,6 +11,7 @@ import 'attachments.dart';
 import 'message_tile.dart' show formatStamp;
 import '../web_player.dart';
 import '../l10n.dart';
+import '../data_saver.dart';
 
 /// Whether links to Bluesky posts get cards; links to Mastodon, PeerTube
 /// and other fediverse posts; and Streamable videos: choices in Settings →
@@ -1304,13 +1305,13 @@ class _PostMediaView extends StatelessWidget {
               height: m.height,
               onOpenLink: onOpenPost,
               mutedPreview: cardPreview(
-                autoplay: cardVideosAutoplay.value,
+                autoplay: cardVideosAutoplay.value && !DataSaverScope.saving(context),
                 store: card.game != null || card.app != null,
                 kind: m.kind,
                 still: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
               ).plays,
               loopPreview: cardPreview(
-                autoplay: cardVideosAutoplay.value,
+                autoplay: cardVideosAutoplay.value && !DataSaverScope.saving(context),
                 store: card.game != null || card.app != null,
                 kind: m.kind,
                 still: MediaQuery.maybeDisableAnimationsOf(context) ?? false,

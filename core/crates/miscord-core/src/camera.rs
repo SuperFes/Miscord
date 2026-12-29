@@ -133,6 +133,18 @@ pub(crate) async fn publish(
     let (width, height) = feed.0.size.lock().unwrap().unwrap_or((1280, 720));
     let source = NativeVideoSource::new(VideoResolution { width, height }, kind == Kind::Screen);
     let (name, options) = match kind {
+        // Data saver: a lighter camera, from the next time it's turned on.
+        Kind::Camera if crate::data_saver::on() => (
+            "camera",
+            TrackPublishOptions {
+                source: TrackSource::Camera,
+                video_encoding: Some(VideoEncoding {
+                    max_bitrate: crate::data_saver::CAMERA_BPS,
+                    max_framerate: crate::data_saver::CAMERA_FPS,
+                }),
+                ..Default::default()
+            },
+        ),
         Kind::Camera => ("camera", TrackPublishOptions { source: TrackSource::Camera, ..Default::default() }),
         // As picked, up to what the channel and its server allow.
         Kind::Screen => {

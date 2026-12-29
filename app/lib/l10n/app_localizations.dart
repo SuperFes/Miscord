@@ -20053,7 +20053,7 @@ abstract class L {
   /// Settings → Streamer mode: under Hide links.
   ///
   /// In en, this message translates to:
-  /// **'Invite, call, calendar and webhook links, and stream keys'**
+  /// **'Invite, call, calendar and webhook links, and codes for linking devices and other chat apps'**
   String get hideLinksExplained;
 
   /// Settings → Streamer mode: hide DM previews and notification text.
@@ -20109,6 +20109,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get turnOn;
+
+  /// A choice: always (data saver on always).
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get always;
+
+  /// Data saver's choice: on only on mobile data, a hotspot or a capped plan.
+  ///
+  /// In en, this message translates to:
+  /// **'On mobile data'**
+  String get onMobileData;
+
+  /// Settings: the page for data saver, which uses less mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'Data saver'**
+  String get dataSaver;
+
+  /// Settings: under Data saver in the list of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Use less mobile data'**
+  String get dataSaverSubtitle;
+
+  /// Settings → Data saver: the explanation at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'While it\'s on, GIFs and videos don\'t play by themselves, pictures come smaller and big ones wait for a tap, link cards go without pictures, and video in calls is lighter.'**
+  String get dataSaverExplained;
+
+  /// Settings → Data saver: the state when it's on because the network is metered.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving now: this network is metered'**
+  String get dataSaverIsOnNow;
+
+  /// Settings → Data saver: the state when the network isn't metered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saving now: this network isn\'t metered'**
+  String get dataSaverNotMetered;
+
+  /// Settings → Data saver: the state when the network's cost isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'This device doesn\'t say whether its network is metered, so only Always saves here'**
+  String get dataSaverCantTell;
+
+  /// Data saver: on a picture not loaded yet, to load it.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load'**
+  String get tapToLoad;
+
+  /// Data saver: on a picture not loaded yet, with its size, e.g. '2.4 MB'.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load ({size})'**
+  String tapToLoadSize(String size);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

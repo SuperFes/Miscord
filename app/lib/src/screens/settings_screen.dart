@@ -121,6 +121,7 @@ import '../limits.dart';
 import '../sailfish.dart' show isSailfish;
 import '../streamer_mode.dart';
 import '../widgets/streamer_mode_settings.dart';
+import '../widgets/data_saver_settings.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -374,6 +375,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: context.l.streamerMode,
         subtitle: context.l.streamerModeSubtitle,
         open: () => _open(context, context.l.streamerMode, [StreamerModeSettings()]),
+      ),
+      SettingsPlace.dataSaver: SettingsPlaceInfo(
+        icon: Icons.data_saver_on_rounded,
+        title: context.l.dataSaver,
+        subtitle: context.l.dataSaverSubtitle,
+        open: () => _open(context, context.l.dataSaver, [DataSaverSettings()]),
       ),
       SettingsPlace.proxy: SettingsPlaceInfo(
         icon: Icons.vpn_lock_outlined,

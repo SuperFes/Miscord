@@ -11,6 +11,7 @@ import 'rust/api/types.dart';
 import 'site_keys.dart';
 import 'resuming.dart';
 import 'timeline/post_cards.dart' show pixivViaProxy, xViaFxTwitter;
+import 'data_saver.dart';
 
 /// Fetches image bytes for avatars, server icons and attachments.
 ///
@@ -406,11 +407,13 @@ class _MxcImageState extends State<MxcImage> {
       return;
     }
     final size = MediaCache.bucket(widget.size, MediaQuery.devicePixelRatioOf(context));
-    final key = '$size:$mxc';
+    // Data saver: avatars and icons still, not their animations.
+    final animated = !DataSaverScope.saving(context);
+    final key = '$size:$animated:$mxc';
     if (key == _key) return;
     _key = key;
-    _image = cache.thumbnail(mxc, size, animated: true);
-    _loaded = cache.loadedThumbnail(mxc, size, animated: true);
+    _image = cache.thumbnail(mxc, size, animated: animated);
+    _loaded = cache.loadedThumbnail(mxc, size, animated: animated);
   }
 
   @override

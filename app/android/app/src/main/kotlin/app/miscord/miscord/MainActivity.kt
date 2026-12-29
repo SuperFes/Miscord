@@ -161,6 +161,15 @@ class MainActivity : FlutterFragmentActivity() {
                     ViewCompat.requestApplyInsets(view)
                     result.success(showing)
                 }
+                // Mobile data, a hotspot or a capped plan, or Android's own
+                // Data Saver on: for Miscord's data saver to turn on by itself.
+                "metered" -> {
+                    val cm = getSystemService(android.net.ConnectivityManager::class.java)
+                    result.success(
+                        cm != null && (cm.isActiveNetworkMetered ||
+                            cm.restrictBackgroundStatus == android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+                    )
+                }
                 "setAppIcon" -> {
                     val chosen = call.arguments as? String
                     if (chosen == null || chosen !in ICONS) {

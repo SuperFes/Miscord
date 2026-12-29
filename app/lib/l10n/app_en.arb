@@ -16272,5 +16272,50 @@
   "turnOn": "Turn on",
   "@turnOn": {
     "description": "A button turning something on (streamer mode)."
+  },
+  "always": "Always",
+  "@always": {
+    "description": "A choice: always (data saver on always)."
+  },
+  "onMobileData": "On mobile data",
+  "@onMobileData": {
+    "description": "Data saver's choice: on only on mobile data, a hotspot or a capped plan."
+  },
+  "dataSaver": "Data saver",
+  "@dataSaver": {
+    "description": "Settings: the page for data saver, which uses less mobile data."
+  },
+  "dataSaverSubtitle": "Use less mobile data",
+  "@dataSaverSubtitle": {
+    "description": "Settings: under Data saver in the list of pages."
+  },
+  "dataSaverExplained": "While it's on, GIFs and videos don't play by themselves, pictures come smaller and big ones wait for a tap, link cards go without pictures, and video in calls is lighter.",
+  "@dataSaverExplained": {
+    "description": "Settings → Data saver: the explanation at the top."
+  },
+  "dataSaverIsOnNow": "Saving now: this network is metered",
+  "@dataSaverIsOnNow": {
+    "description": "Settings → Data saver: the state when it's on because the network is metered."
+  },
+  "dataSaverNotMetered": "Not saving now: this network isn't metered",
+  "@dataSaverNotMetered": {
+    "description": "Settings → Data saver: the state when the network isn't metered."
+  },
+  "dataSaverCantTell": "This device doesn't say whether its network is metered, so only Always saves here",
+  "@dataSaverCantTell": {
+    "description": "Settings → Data saver: the state when the network's cost isn't known."
+  },
+  "tapToLoad": "Tap to load",
+  "@tapToLoad": {
+    "description": "Data saver: on a picture not loaded yet, to load it."
+  },
+  "tapToLoadSize": "Tap to load ({size})",
+  "@tapToLoadSize": {
+    "description": "Data saver: on a picture not loaded yet, with its size, e.g. '2.4 MB'.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

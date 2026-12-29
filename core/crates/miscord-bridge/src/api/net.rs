@@ -35,3 +35,15 @@ pub async fn check_proxy(url: String, server: String) -> anyhow::Result<u64> {
         .map_err(anyhow::Error::msg)?;
     Ok(took.as_millis() as u64)
 }
+
+/// Turns data saver on or off for calls' video: the smallest size of
+/// others' cameras, and ours sent lighter from the next time it's on.
+pub fn set_data_saver(saving: bool) {
+    miscord_core::data_saver::set(saving);
+}
+
+/// Whether this device's network is metered (mobile data, a hotspot),
+/// where the system says; None where it can't (Android asks its own).
+pub async fn network_metered() -> Option<bool> {
+    on_runtime(miscord_core::data_saver::metered()).await
+}

@@ -23,11 +23,11 @@ Picked from section 7's agreed list, with what 0.50 and 0.51 left:
 - [ ] **Bridged rooms seen working**: Slack's encrypted rooms readable
       with only verified sessions trusted (3009d88), and the same for the
       Discord and Google Messages bridges
-- [ ] **Streamer mode** (section 7): while sharing a screen, or when OBS
+- [x] **Streamer mode** (section 7, 749573e): while sharing a screen, or when OBS
       or another streaming app is running (or by hand), DM and
       notification text, invite and call links, server addresses, Matrix
       IDs, email and the recovery key hidden; a mark on the user panel
-- [ ] **Data saver** (section 7): on mobile data (found by itself) or
+- [x] **Data saver** (section 7): on mobile data (found by itself) or
       always, no GIFs or videos playing by themselves, smaller pictures
       until tapped, link cards without pictures, calls' video lower
 - [ ] **Read aloud** (section 7): `/tts` messages, and a channel or DM

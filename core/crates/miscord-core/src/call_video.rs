@@ -148,7 +148,11 @@ impl Watched {
         let sid = publication.sid().to_string();
         let mut shown = self.shown.lock().unwrap();
         let Some(entry) = shown.get_mut(&sid) else { return };
-        let quality = quality_for(entry.heights.values().max().copied());
+        let mut quality = quality_for(entry.heights.values().max().copied());
+        // Data saver: the smallest, however big it's shown.
+        if crate::data_saver::on() {
+            quality = VideoQuality::Low;
+        }
         if entry.asked != Some(quality) {
             entry.asked = Some(quality);
             drop(shown);

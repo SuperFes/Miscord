@@ -26,3 +26,13 @@ Future<String?> proxyRelay() => RustLib.instance.api.crateApiNetProxyRelay();
 /// it took, in milliseconds, or what went wrong.
 Future<BigInt> checkProxy({required String url, required String server}) =>
     RustLib.instance.api.crateApiNetCheckProxy(url: url, server: server);
+
+/// Turns data saver on or off for calls' video: the smallest size of
+/// others' cameras, and ours sent lighter from the next time it's on.
+Future<void> setDataSaver({required bool saving}) =>
+    RustLib.instance.api.crateApiNetSetDataSaver(saving: saving);
+
+/// Whether this device's network is metered (mobile data, a hotspot),
+/// where the system says; None where it can't (Android asks its own).
+Future<bool?> networkMetered() =>
+    RustLib.instance.api.crateApiNetNetworkMetered();

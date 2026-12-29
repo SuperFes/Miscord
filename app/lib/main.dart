@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/streamer_mode.dart';
+import 'src/data_saver.dart';
 import 'src/l10n.dart';
 import 'src/widgets/escape_pages.dart';
 import 'src/app_lock.dart';
@@ -121,6 +122,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadScreenSecurity());
   unawaited(loadBlurStrangerPictures());
   unawaited(StreamerMode.instance.load());
+  unawaited(DataSaver.instance.load());
   runApp(
     MiscordApp(
       appearance: await Appearance.load(desktop: desktop),
@@ -194,7 +196,7 @@ class MiscordApp extends StatelessWidget {
                 app = MediaQuery(data: data, child: app);
               }
               if (s.saturation < 1) app = ColorFiltered(colorFilter: saturationFilter(s.saturation), child: app);
-              return StreamerScope(child: app);
+              return DataSaverScope(child: StreamerScope(child: app));
             },
             home: const AuthGate(),
           );

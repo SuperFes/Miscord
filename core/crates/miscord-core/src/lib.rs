@@ -46,6 +46,7 @@ pub mod call_watch;
 pub mod stage;
 pub mod jellyfin;
 pub mod clips;
+pub mod data_saver;
 pub mod camera;
 pub mod camera_backdrop;
 pub mod qr_scan;

@@ -12607,7 +12607,7 @@ class LEn extends L {
 
   @override
   String get hideLinksExplained =>
-      'Invite, call, calendar and webhook links, and stream keys';
+      'Invite, call, calendar and webhook links, and codes for linking devices and other chat apps';
 
   @override
   String get hideMessagePreviews => 'Hide message previews';
@@ -12641,4 +12641,39 @@ class LEn extends L {
 
   @override
   String get turnOn => 'Turn on';
+
+  @override
+  String get always => 'Always';
+
+  @override
+  String get onMobileData => 'On mobile data';
+
+  @override
+  String get dataSaver => 'Data saver';
+
+  @override
+  String get dataSaverSubtitle => 'Use less mobile data';
+
+  @override
+  String get dataSaverExplained =>
+      'While it\'s on, GIFs and videos don\'t play by themselves, pictures come smaller and big ones wait for a tap, link cards go without pictures, and video in calls is lighter.';
+
+  @override
+  String get dataSaverIsOnNow => 'Saving now: this network is metered';
+
+  @override
+  String get dataSaverNotMetered =>
+      'Not saving now: this network isn\'t metered';
+
+  @override
+  String get dataSaverCantTell =>
+      'This device doesn\'t say whether its network is metered, so only Always saves here';
+
+  @override
+  String get tapToLoad => 'Tap to load';
+
+  @override
+  String tapToLoadSize(String size) {
+    return 'Tap to load ($size)';
+  }
 }

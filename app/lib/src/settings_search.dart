@@ -20,6 +20,7 @@ enum SettingsPlace {
   notifications,
   privacy,
   streamer,
+  dataSaver,
   proxy,
   voice,
   startup,
@@ -147,6 +148,9 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.streamer, (l) => l.hideLinks),
   SettingsEntry(SettingsPlace.streamer, (l) => l.hideMessagePreviews),
   SettingsEntry(SettingsPlace.streamer, (l) => l.noNotifications),
+  // Data saver.
+  SettingsEntry(SettingsPlace.dataSaver, (l) => l.dataSaver),
+  SettingsEntry(SettingsPlace.dataSaver, (l) => l.onMobileData),
   // Proxy.
   SettingsEntry(SettingsPlace.proxy, (l) => l.anotherProxy),
   SettingsEntry(SettingsPlace.proxy, (l) => l.letCallsConnectDirectly),

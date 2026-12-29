@@ -7,6 +7,7 @@ import 'attachments.dart';
 import '../widgets/pressable.dart';
 import '../l10n.dart';
 import '../widgets/hover_tip.dart';
+import '../data_saver.dart';
 
 /// Discord's link embeds: a card per previewed page under the message.
 class LinkPreviews extends StatelessWidget {
@@ -94,6 +95,8 @@ class LinkPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final image = preview.image;
+    // Data saver: the card without its picture.
+    final pictured = _hasImage && !DataSaverScope.saving(context);
     final host = Uri.tryParse(preview.url)?.host;
     final site = preview.siteName ?? (host == null || host.isEmpty ? null : host.replaceFirst(RegExp(r'^www\.'), ''));
     final text = Column(
@@ -200,7 +203,7 @@ class LinkPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: text),
-                if (_hasImage && !_largeImage) ...[const SizedBox(width: 12), picture(const Size(80, 80))],
+                if (pictured && !_largeImage) ...[const SizedBox(width: 12), picture(const Size(80, 80))],
                 if (onRemove case final remove?)
                   SizedBox.square(
                     dimension: 24,
@@ -214,7 +217,7 @@ class LinkPreviewCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (_hasImage && _largeImage)
+            if (pictured && _largeImage)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: LayoutBuilder(
