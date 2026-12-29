@@ -16117,5 +16117,13 @@
   "@channelGroupFailed": {
     "description": "Shown when a change to your own channel groups can't be saved.",
     "placeholders": {"reason": {"type": "String"}}
+  },
+  "scanAQrCode": "Scan a QR code",
+  "@scanAQrCode": {
+    "description": "Settings entry on phones: scans the sign-in code another device shows, to sign it in already verified."
+  },
+  "scanAQrCodeSubtitle": "Sign in on another device by scanning the code it shows.",
+  "@scanAQrCodeSubtitle": {
+    "description": "Under Scan a QR code in Settings."
   }
 }

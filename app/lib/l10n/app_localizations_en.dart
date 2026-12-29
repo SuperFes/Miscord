@@ -12516,4 +12516,11 @@ class LEn extends L {
   String channelGroupFailed(String reason) {
     return 'Couldn\'t save your groups: $reason';
   }
+
+  @override
+  String get scanAQrCode => 'Scan a QR code';
+
+  @override
+  String get scanAQrCodeSubtitle =>
+      'Sign in on another device by scanning the code it shows.';
 }

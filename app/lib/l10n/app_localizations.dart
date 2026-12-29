@@ -19899,6 +19899,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t save your groups: {reason}'**
   String channelGroupFailed(String reason);
+
+  /// Settings entry on phones: scans the sign-in code another device shows, to sign it in already verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code'**
+  String get scanAQrCode;
+
+  /// Under Scan a QR code in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on another device by scanning the code it shows.'**
+  String get scanAQrCodeSubtitle;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

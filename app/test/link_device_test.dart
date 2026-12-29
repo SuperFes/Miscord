@@ -83,7 +83,12 @@ class _Textures extends VideoTextures {
 }
 
 void main() {
-  Future<(_Link, List<String>, List<bool?>)> open(WidgetTester tester, {List<_Link>? links, Voice? voice}) async {
+  Future<(_Link, List<String>, List<bool?>)> open(
+    WidgetTester tester, {
+    List<_Link>? links,
+    Voice? voice,
+    bool scanFirst = false,
+  }) async {
     final link = _Link();
     final queue = links ?? [link];
     final opened = <String>[];
@@ -100,6 +105,7 @@ void main() {
                   start: () => queue.removeAt(0),
                   openPage: (url) async => opened.add(url),
                   voice: voice,
+                  scanFirst: scanFirst,
                 ),
               ),
             ),
@@ -211,6 +217,27 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('Scan the new device\'s code instead'), findsNothing);
+    });
+
+    testWidgets('from Settings it opens on the camera, and shows a code instead when asked', (tester) async {
+      camera.list = const [CameraDevice(id: 'back', name: 'Back camera')];
+      final (link, _, _) = await open(tester, voice: voice, scanFirst: true);
+      link.steps.add(LinkStep.show_(modules: List.filled(21 * 21, true), width: 21));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('qr scanner')), findsOneWidget);
+      await tester.tap(find.text('Show a code instead'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('qr scanner')), findsNothing);
+      expect(find.byType(CustomPaint), findsWidgets);
+    });
+
+    testWidgets('from Settings without a camera it shows a code', (tester) async {
+      final (link, _, _) = await open(tester, voice: voice, scanFirst: true);
+      link.steps.add(LinkStep.show_(modules: List.filled(21 * 21, true), width: 21));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('qr scanner')), findsNothing);
     });
   });
 }

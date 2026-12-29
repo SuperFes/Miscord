@@ -40,6 +40,7 @@ import '../themes.dart';
 import '../session_store.dart' show AccountInfo;
 import '../widgets/account_switcher.dart';
 import '../widgets/proxy_settings.dart';
+import '../widgets/link_device_dialog.dart';
 import '../widgets/delete_account.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show cadenceDetails, cadenceLabels, notifyLevelLabels;
@@ -183,6 +184,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  /// A phone signed in through its server's page, which can link a new
+  /// device by scanning its code.
+  static bool _canScanCodes(MiscordClient client) {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS || isSailfish)) return false;
+    try {
+      return client.canLinkDevices();
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Opens a page of settings under this one.
   static void _open(BuildContext context, String title, List<Widget> children) => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -212,6 +224,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: context.l.yourEmoji,
           subtitle: context.l.customEmojiAndStickersYouCan,
           open: onEmoji,
+        ),
+      // Phones scan the code a new device shows, as Discord's settings do.
+      if (_canScanCodes(client))
+        SettingsPlace.scanCode: SettingsPlaceInfo(
+          icon: Icons.qr_code_scanner_rounded,
+          title: context.l.scanAQrCode,
+          subtitle: context.l.scanAQrCodeSubtitle,
+          open: () => showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => LinkDeviceDialog(start: client.linkDevice, scanFirst: true),
+          ),
         ),
       SettingsPlace.activity: SettingsPlaceInfo(
         icon: Icons.headphones_rounded,

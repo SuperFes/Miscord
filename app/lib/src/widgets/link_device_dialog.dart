@@ -17,7 +17,11 @@ import 'qr_scanner.dart';
 /// server approves it, and this device hands over its keys, so it starts
 /// verified. Pops true once it's linked.
 class LinkDeviceDialog extends StatefulWidget {
-  const LinkDeviceDialog({super.key, required this.start, this.openPage, this.voice});
+  const LinkDeviceDialog({super.key, required this.start, this.openPage, this.voice, this.scanFirst = false});
+
+  /// Opens on the camera, to scan the new device's code, where there is
+  /// one; showing this one's code otherwise.
+  final bool scanFirst;
 
   /// Prepares linking.
   final PendingLink Function() start;
@@ -72,7 +76,12 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
     // Future.sync: where it can't even ask, there's no scanning.
     unawaited(
       Future.sync(voice.cameras).then((cameras) {
-        if (mounted && cameras.isNotEmpty) setState(() => _canScan = true);
+        if (mounted && cameras.isNotEmpty) {
+          setState(() {
+            _canScan = true;
+            if (widget.scanFirst && _step is LinkStep_Show?) _scanning = true;
+          });
+        }
       }, onError: (Object e) => debugPrint('cameras: $e')),
     );
   }

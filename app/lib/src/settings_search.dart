@@ -10,6 +10,7 @@ import 'theme.dart';
 enum SettingsPlace {
   profile,
   emoji,
+  scanCode,
   activity,
   away,
   chatApps,

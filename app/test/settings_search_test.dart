@@ -97,7 +97,7 @@ void main() {
     const notSettings = {
       'settings', 'userSettings', 'appSettings', 'allAccountsDirectMessagesTogether',
       // The pages themselves, found by their names.
-      'profile', 'yourEmoji', 'activity', 'accountSecurity', 'appearance', 'language', 'notifications',
+      'profile', 'yourEmoji', 'scanAQrCode', 'activity', 'accountSecurity', 'appearance', 'language', 'notifications',
       'privacy', 'proxy', 'voiceVideo', 'startupTray', 'desktop', 'messages', 'troubleshooting', 'about',
       // Choices and buttons.
       'theThemes',
