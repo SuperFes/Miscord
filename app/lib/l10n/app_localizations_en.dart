@@ -12523,4 +12523,8 @@ class LEn extends L {
   @override
   String get scanAQrCodeSubtitle =>
       'Sign in on another device by scanning the code it shows.';
+
+  @override
+  String get linkNeedsBrowserSignIn =>
+      'This device signed in with a password, and only devices signed in through your server\'s page in the browser can link others. Sign out and back in that way to link devices from here.';
 }

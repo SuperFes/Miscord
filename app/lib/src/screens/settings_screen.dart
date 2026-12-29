@@ -184,10 +184,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
-  /// A phone signed in through its server's page, which can link a new
-  /// device by scanning its code.
-  static bool _canScanCodes(MiscordClient client) {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS || isSailfish)) return false;
+  /// Phones scan codes from Settings; computers show theirs, in Sessions.
+  static bool get _onPhone => !kIsWeb && (Platform.isAndroid || Platform.isIOS || isSailfish);
+
+  /// Signed in through its server's page, so it can link a new device.
+  static bool _canLink(MiscordClient client) {
     try {
       return client.canLinkDevices();
     } catch (_) {
@@ -226,16 +227,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           open: onEmoji,
         ),
       // Phones scan the code a new device shows, as Discord's settings do.
-      if (_canScanCodes(client))
+      if (_onPhone)
         SettingsPlace.scanCode: SettingsPlaceInfo(
           icon: Icons.qr_code_scanner_rounded,
           title: context.l.scanAQrCode,
           subtitle: context.l.scanAQrCodeSubtitle,
-          open: () => showDialog<bool>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => LinkDeviceDialog(start: client.linkDevice, scanFirst: true),
-          ),
+          // Where this device can't link others, it says why.
+          open: () => _canLink(client)
+              ? showDialog<bool>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => LinkDeviceDialog(start: client.linkDevice, scanFirst: true),
+                )
+              : showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    backgroundColor: context.colors.sidebar,
+                    title: Text(context.l.scanAQrCode),
+                    content: Text(context.l.linkNeedsBrowserSignIn),
+                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.ok))],
+                  ),
+                ),
         ),
       SettingsPlace.activity: SettingsPlaceInfo(
         icon: Icons.headphones_rounded,

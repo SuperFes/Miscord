@@ -16125,5 +16125,9 @@
   "scanAQrCodeSubtitle": "Sign in on another device by scanning the code it shows.",
   "@scanAQrCodeSubtitle": {
     "description": "Under Scan a QR code in Settings."
+  },
+  "linkNeedsBrowserSignIn": "This device signed in with a password, and only devices signed in through your server's page in the browser can link others. Sign out and back in that way to link devices from here.",
+  "@linkNeedsBrowserSignIn": {
+    "description": "Where Link a new device and Scan a QR code can't be used: the session signed in with a password rather than OAuth."
   }
 }

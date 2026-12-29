@@ -175,4 +175,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SessionsScreen), findsOneWidget);
   });
+
+  testWidgets('Link a new device says why where this device can\'t, rather than not being there', (tester) async {
+    await _show(tester, SessionsScreen(client: FakeClient()));
+    final tile = tester.widget<ListTile>(find.byKey(const ValueKey('link a new device')));
+    expect(tile.enabled, isFalse);
+    expect(find.textContaining('This device signed in with a password'), findsOneWidget);
+  });
+
+  testWidgets('Link a new device is there to use where this device signed in through its server\'s page', (
+    tester,
+  ) async {
+    await _show(tester, SessionsScreen(client: _Linking()));
+    expect(tester.widget<ListTile>(find.byKey(const ValueKey('link a new device'))).enabled, isTrue);
+    expect(find.textContaining('This device signed in with a password'), findsNothing);
+    expect(find.text('Sign in on a phone or computer by scanning a code, already verified.'), findsOneWidget);
+  });
+}
+
+/// Signed in through its server's page.
+class _Linking extends FakeClient {
+  @override
+  bool canLinkDevices() => true;
 }

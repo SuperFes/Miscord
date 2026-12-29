@@ -19911,6 +19911,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign in on another device by scanning the code it shows.'**
   String get scanAQrCodeSubtitle;
+
+  /// Where Link a new device and Scan a QR code can't be used: the session signed in with a password rather than OAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'This device signed in with a password, and only devices signed in through your server\'s page in the browser can link others. Sign out and back in that way to link devices from here.'**
+  String get linkNeedsBrowserSignIn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

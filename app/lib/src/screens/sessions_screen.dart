@@ -303,9 +303,11 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     ],
                   ),
                 ],
-                if (_canLink) ...[
+                ...[
                   const SizedBox(height: 24),
                   ListTile(
+                    key: const ValueKey('link a new device'),
+                    enabled: _canLink,
                     tileColor: c.sidebar,
                     shape: context.shapes.surface(),
                     leading: Icon(Icons.qr_code_2_rounded, color: c.textMuted),
@@ -313,8 +315,12 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                       context.l.linkANewDevice,
                       style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(context.l.signInOnAPhoneOr, style: TextStyle(color: c.textMuted)),
-                    onTap: _linkDevice,
+                    // Where it can't, it says why rather than not being there.
+                    subtitle: Text(
+                      _canLink ? context.l.signInOnAPhoneOr : context.l.linkNeedsBrowserSignIn,
+                      style: TextStyle(color: c.textMuted),
+                    ),
+                    onTap: _canLink ? _linkDevice : null,
                   ),
                 ],
                 if (_accountPage case final url?) ...[
