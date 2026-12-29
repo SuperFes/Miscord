@@ -133,7 +133,11 @@ class SettingsScreen extends StatefulWidget {
     this.accounts,
     this.onAccountDeleted,
     this.meetings,
+    this.onSignOut,
   });
+
+  /// Signs this account out of this device, once asked to be sure.
+  final VoidCallback? onSignOut;
 
   /// Our status from the calendar, told when its settings change.
   final MeetingStatus? meetings;
@@ -424,11 +428,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _userPlaces = [
     SettingsPlace.profile,
     SettingsPlace.emoji,
+    SettingsPlace.scanCode,
     SettingsPlace.activity,
     SettingsPlace.away,
     SettingsPlace.chatApps,
     SettingsPlace.security,
   ];
+
+  /// Asks first: signing out takes this device's keys with it.
+  static Future<void> _signOut(BuildContext context, VoidCallback signOut) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.colors.sidebar,
+        title: Text(context.l.signOutQuestion),
+        content: Text(context.l.signOutQuestionBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: context.colors.mention),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l.signOut),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    // Settings, and anything over it, go with the account.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    signOut();
+  }
 
   Widget _tile(SettingsPlaceInfo info) =>
       _LinkTile(icon: info.icon, title: info.title, subtitle: info.subtitle, onTap: info.open);
@@ -489,6 +518,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _sectionHeading(context, context.l.userSettings, small: true),
           for (final place in _userPlaces)
             if (places[place] case final info?) _tile(info),
+          if (widget.onSignOut case final signOut?)
+            ListTile(
+              key: const ValueKey('sign out'),
+              leading: Icon(Icons.logout_rounded, color: c.mention),
+              title: Text(
+                context.l.signOut,
+                style: TextStyle(color: c.mention, fontWeight: FontWeight.w600),
+              ),
+              onTap: () => _signOut(context, signOut),
+            ),
           const SizedBox(height: 16),
           _sectionHeading(context, context.l.appSettings, small: true),
           for (final MapEntry(key: place, value: info) in places.entries)

@@ -12527,4 +12527,11 @@ class LEn extends L {
   @override
   String get linkNeedsBrowserSignIn =>
       'This device signed in with a password, and only devices signed in through your server\'s page in the browser can link others. Sign out and back in that way to link devices from here.';
+
+  @override
+  String get signOutQuestion => 'Sign out of this device?';
+
+  @override
+  String get signOutQuestionBody =>
+      'To read your encrypted messages after signing back in, you\'ll need your recovery key or another device that\'s signed in.';
 }

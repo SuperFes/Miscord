@@ -269,7 +269,7 @@ class UserPanel extends StatelessWidget {
                 context.l.copyUserId2,
                 () => Clipboard.setData(ClipboardData(text: userId)),
               ),
-              item(Icons.logout_rounded, context.l.logOut, onLogout, color: c.mention),
+              item(Icons.logout_rounded, context.l.signOut, onLogout, color: c.mention),
             ],
             builder: (context, controller, _) => IconButton(
               tooltip: context.l.userSettings,

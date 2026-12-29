@@ -19917,6 +19917,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This device signed in with a password, and only devices signed in through your server\'s page in the browser can link others. Sign out and back in that way to link devices from here.'**
   String get linkNeedsBrowserSignIn;
+
+  /// Title of the confirmation for Sign out in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this device?'**
+  String get signOutQuestion;
+
+  /// Body of the confirmation for Sign out in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To read your encrypted messages after signing back in, you\'ll need your recovery key or another device that\'s signed in.'**
+  String get signOutQuestionBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

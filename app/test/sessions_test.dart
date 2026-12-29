@@ -176,6 +176,25 @@ void main() {
     expect(find.byType(SessionsScreen), findsOneWidget);
   });
 
+  testWidgets('Settings signs out once asked to be sure', (tester) async {
+    var signedOut = 0;
+    await _show(tester, SettingsScreen(client: FakeClient(), onSignOut: () => signedOut++));
+    await tester.ensureVisible(find.byKey(const ValueKey('sign out')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sign out')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out of this device?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(signedOut, 0);
+
+    await tester.tap(find.byKey(const ValueKey('sign out')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(signedOut, 1);
+  });
+
   testWidgets('Link a new device says why where this device can\'t, rather than not being there', (tester) async {
     await _show(tester, SessionsScreen(client: FakeClient()));
     final tile = tester.widget<ListTile>(find.byKey(const ValueKey('link a new device')));

@@ -3420,6 +3420,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     accounts: widget.accounts,
                                                     onAccountDeleted: widget.onAccountDeleted,
                                                     meetings: _meetings,
+                                                    onSignOut: widget.onLogout,
                                                   ),
                                                 ),
                                               ),
