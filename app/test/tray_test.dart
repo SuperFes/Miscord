@@ -91,6 +91,20 @@ void main() {
     late DBusServer server;
     late DBusAddress address;
     late DBusClient panel;
+
+    /// Once a signal stream's match rule is in the bus: a call made after
+    /// it is answered after it, so a signal sent from then on arrives.
+    Future<void> subscribed() async {
+      await pumpEventQueue();
+      await panel.callMethod(
+        destination: 'org.freedesktop.DBus',
+        path: DBusObjectPath('/org/freedesktop/DBus'),
+        interface: 'org.freedesktop.DBus',
+        name: 'GetId',
+        replySignature: DBusSignature('s'),
+      );
+    }
+
     late DBusClient app;
     late StatusNotifierTray tray;
     late List<String?> opened;
@@ -248,11 +262,11 @@ void main() {
       await tray.start();
       final signals = <String>[];
       final sub = DBusSignalStream(panel, interface: sni).listen((s) => signals.add(s.name));
-      await pumpEventQueue();
+      await subscribed();
       expect(drawn, 1);
 
       await tray.show(const TrayState(count: 3));
-      for (var i = 0; i < 40 && !(signals.contains('NewIcon') && signals.contains('NewToolTip')); i++) {
+      for (var i = 0; i < 100 && !(signals.contains('NewIcon') && signals.contains('NewToolTip')); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
       expect(signals, containsAll(['NewIcon', 'NewToolTip']));
@@ -279,7 +293,7 @@ void main() {
         interface: dbusmenu,
         name: 'LayoutUpdated',
       ).listen((s) => updates.add(s.values.first.asUint32()));
-      await pumpEventQueue();
+      await subscribed();
       await tray.show(const TrayState(busy: false));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(updates, hasLength(1));
