@@ -47,3 +47,5 @@ livekit = { path = "vendor/livekit" }
 webrtc-sys = { path = "vendor/webrtc-sys" }
 # The Matrix SDK's crypto crate, patched so a room's bridge can send for its own users (vendor/matrix-sdk-crypto/MISCORD.md).
 matrix-sdk-crypto = { path = "vendor/matrix-sdk-crypto" }
+# Ruma's client API, patched so a thread subscriptions answer missing an empty list is read (vendor/ruma-client-api/MISCORD.md).
+ruma-client-api = { path = "vendor/ruma-client-api" }

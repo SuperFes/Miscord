@@ -155,4 +155,6 @@ matrix-sdk = { workspace = true, features = ["local-server"] }
 livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }
 
 [dev-dependencies]
+# To make server answers in tests.
+http = "1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

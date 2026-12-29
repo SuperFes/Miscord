@@ -149,3 +149,30 @@ impl ThreadFollows {
         self.following(room, &root).await.unwrap_or(false) == !notifies
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use matrix_sdk::ruma::api::IncomingResponseExt;
+    use matrix_sdk::ruma::api::client::threads::get_thread_subscriptions_changes::msc4308::Response;
+
+    fn read(body: &str) -> Result<Response, String> {
+        let answer = http::Response::builder().status(200).body(body.as_bytes()).expect("an answer");
+        Response::try_from_http_response(answer).map_err(|e| e.to_string())
+    }
+
+    /// Synapse leaves an empty list out; the catch-up asked again at once
+    /// when the answer wouldn't read (vendor/ruma-client-api/MISCORD.md).
+    #[test]
+    fn a_catch_up_answer_with_a_list_left_out_reads() {
+        let answer = read(
+            r#"{"subscribed":{"!room:example.org":{"$root":{"automatic":false,"bump_stamp":4}}},"end":"next"}"#,
+        )
+        .expect("reads without unsubscribed");
+        assert_eq!(answer.subscribed.len(), 1);
+        assert!(answer.unsubscribed.is_empty());
+        assert_eq!(answer.end.as_deref(), Some("next"));
+
+        let empty = read("{}").expect("reads with neither list");
+        assert!(empty.subscribed.is_empty() && empty.unsubscribed.is_empty() && empty.end.is_none());
+    }
+}
