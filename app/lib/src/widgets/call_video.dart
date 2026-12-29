@@ -60,7 +60,7 @@ class VideoTextures {
 class CallVideoView extends StatefulWidget {
   const CallVideoView({
     super.key,
-    required this.voice,
+    required Voice this.voice,
     required String this.trackSid,
     this.textures = const VideoTextures(),
     this.overlay,
@@ -75,12 +75,17 @@ class CallVideoView extends StatefulWidget {
       overlay = null;
 
   /// The screen we're sharing.
-  const CallVideoView.ownScreen({super.key, required this.voice, this.textures = const VideoTextures(), this.overlay})
-    : trackSid = null,
-      screen = true,
-      mirror = false;
+  const CallVideoView.ownScreen({
+    super.key,
+    required Voice this.voice,
+    this.textures = const VideoTextures(),
+    this.overlay,
+  }) : trackSid = null,
+       screen = true,
+       mirror = false;
 
-  final Voice voice;
+  /// The call's, except for our own camera, which may be a [LoneCamera].
+  final ScanCamera voice;
 
   /// Null for our own camera or screen.
   final String? trackSid;
@@ -129,8 +134,9 @@ class _CallVideoViewState extends State<CallVideoView> {
     _sizes?.cancel();
     final view = BigInt.from(texture.view);
     final sizes = switch (widget.trackSid) {
-      final sid? => widget.voice.showVideo(view, sid),
-      null when widget.screen => widget.voice.showScreen(view),
+      // A [Voice], by the constructors.
+      final sid? => (widget.voice as Voice).showVideo(view, sid),
+      null when widget.screen => (widget.voice as Voice).showScreen(view),
       null => widget.voice.showCamera(view),
     };
     _sizes = sizes.listen((size) {

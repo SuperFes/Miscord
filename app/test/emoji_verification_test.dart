@@ -8,6 +8,7 @@ import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
+import 'package:miscord/src/widgets/call_stage.dart' show onPhone;
 import 'package:miscord/src/widgets/call_video.dart';
 import 'package:miscord/src/widgets/emoji_verification.dart';
 import 'package:miscord/src/widgets/qr_scanner.dart';
@@ -187,7 +188,12 @@ void main() {
   testWidgets('a QR code for their phone to scan: confirmed once scanned, or emoji instead', (tester) async {
     final flow = await _open(tester);
     flow.controller.add(
-      VerificationStep.showQr(modules: List.generate(21 * 21, (i) => i.isEven), width: 21, canScan: false),
+      VerificationStep.showQr(
+        modules: List.generate(21 * 21, (i) => i.isEven),
+        width: 21,
+        canScan: false,
+        theyScan: true,
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -220,9 +226,11 @@ void main() {
       reader = _Reader();
       QrScanner.defaultReader = reader;
       QrScanner.defaultTextures = _Textures();
+      EmojiVerificationView.scanFirstHere = () => false;
     });
 
     tearDown(() {
+      EmojiVerificationView.scanFirstHere = () => onPhone;
       voice.dispose();
       QrScanner.defaultReader = const CoreCodeReader();
       QrScanner.defaultTextures = const VideoTextures();
@@ -233,10 +241,7 @@ void main() {
       flow.controller.add(const VerificationStep.scanQr());
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Pixel can show a QR code'), findsOneWidget);
-      await tester.tap(find.text('Scan their code'));
-      await tester.pump();
-      await tester.pump();
+      // Only they show a code: the camera's up at once.
       expect(find.byKey(const ValueKey('qr scanner')), findsOneWidget);
       expect(find.textContaining('Point your camera at the code Pixel shows'), findsOneWidget);
       expect(camera.log, ['film null']);
@@ -259,7 +264,12 @@ void main() {
       final flow = await _open(tester, voice: voice);
       flow.onScan = (_) async => throw Exception('that code is for another verification');
       flow.controller.add(
-        VerificationStep.showQr(modules: List.generate(21 * 21, (i) => i.isEven), width: 21, canScan: true),
+        VerificationStep.showQr(
+          modules: List.generate(21 * 21, (i) => i.isEven),
+          width: 21,
+          canScan: true,
+          theyScan: true,
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -273,7 +283,7 @@ void main() {
       expect(find.byKey(const ValueKey('qr scanner')), findsOneWidget);
 
       // Back to our code, and the camera let go.
-      await tester.tap(find.text('Back'));
+      await tester.tap(find.text('Show my code instead'));
       await tester.pump();
       expect(find.byKey(const ValueKey('verification qr')), findsOneWidget);
       expect(camera.log.last, 'stop filming');
@@ -298,13 +308,45 @@ void main() {
       flow.controller.add(const VerificationStep.scanQr());
       await tester.pump();
       await tester.pump();
-      await tester.tap(find.text('Scan their code'));
-      await tester.pump();
-      await tester.pump();
       expect(camera.log, ['film 0']);
       await tester.tap(find.byTooltip('Switch camera'));
       await tester.pump();
       expect(camera.log, ['film 0', 'film 1']);
+    });
+
+    Future<_FakeFlow> showing(WidgetTester tester, {required bool theyScan}) async {
+      final flow = await _open(tester, voice: voice);
+      flow.controller.add(
+        VerificationStep.showQr(
+          modules: List.generate(21 * 21, (i) => i.isEven),
+          width: 21,
+          canScan: true,
+          theyScan: theyScan,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      return flow;
+    }
+
+    testWidgets('when they can\'t scan ours, the camera\'s up at once, our code a tap away', (tester) async {
+      await showing(tester, theyScan: false);
+      expect(find.byKey(const ValueKey('qr scanner')), findsOneWidget);
+      await tester.tap(find.text('Show my code instead'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('verification qr')), findsOneWidget);
+    });
+
+    testWidgets('both able to scan, a phone scans', (tester) async {
+      EmojiVerificationView.scanFirstHere = () => true;
+      await showing(tester, theyScan: true);
+      expect(find.byKey(const ValueKey('qr scanner')), findsOneWidget);
+    });
+
+    testWidgets('both able to scan, a computer shows its code, scanning theirs the main button', (tester) async {
+      await showing(tester, theyScan: true);
+      expect(find.byKey(const ValueKey('verification qr')), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Scan their code'), findsOneWidget);
     });
 
     testWidgets('without a camera to hand, only emoji', (tester) async {

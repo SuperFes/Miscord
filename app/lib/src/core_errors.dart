@@ -29,6 +29,7 @@ const Map<String, String Function(L)> coreErrors = {
   'A checklist needs an item.': _coreAChecklistNeedsAnItem,
   "That message isn't a checklist.": _coreThatMessageIsntAChecklist,
   "That isn't a code for signing a new device in.": _coreNotADeviceCode,
+  "That isn't a code for signing in on another device.": _coreNotASignInCode,
   "This server doesn't offer signing in with a QR code.": _coreNoQrSignIn,
   "That isn't a place on Earth.": _coreNotAPlace,
   'Only who sent this checklist can tick it.': _coreOnlyWhoSentThisChecklistCanTickIt,
@@ -260,6 +261,7 @@ String _coreAChecklistNeedsATitle(L l) => l.coreAChecklistNeedsATitle;
 String _coreAChecklistNeedsAnItem(L l) => l.coreAChecklistNeedsAnItem;
 String _coreThatMessageIsntAChecklist(L l) => l.coreThatMessageIsntAChecklist;
 String _coreNotADeviceCode(L l) => l.coreNotADeviceCode;
+String _coreNotASignInCode(L l) => l.coreNotASignInCode;
 String _coreNoQrSignIn(L l) => l.coreNoQrSignIn;
 String _coreNotAPlace(L l) => l.coreNotAPlace;
 String _coreOnlyWhoSentThisChecklistCanTickIt(L l) => l.coreOnlyWhoSentThisChecklistCanTickIt;

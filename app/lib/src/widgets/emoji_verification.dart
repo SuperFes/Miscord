@@ -9,6 +9,7 @@ import '../errors.dart';
 import '../l10n.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../voice.dart';
+import 'call_stage.dart' show onPhone;
 import 'qr_scanner.dart';
 
 /// A verification under way, as the dialog needs it; a fake in tests.
@@ -145,6 +146,10 @@ class EmojiVerificationView extends StatefulWidget {
   /// How long trust has to arrive after a match before it's explained.
   static const trustWait = Duration(seconds: 15);
 
+  /// Whether this is a phone, which scans first when both sides could:
+  /// it's the one that's easy to point. Tests say.
+  static bool Function() scanFirstHere = () => onPhone;
+
   @override
   State<EmojiVerificationView> createState() => _EmojiVerificationViewState();
 }
@@ -158,6 +163,9 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
 
   /// The camera's up, reading the code they show.
   bool _scanning = false;
+
+  /// It opened on the camera by itself, once: from then on it's as chosen.
+  bool _scannedFirst = false;
 
   /// Why the last code read wasn't taken: scanning goes on, unless it
   /// stopped verifying, which then says this.
@@ -186,7 +194,10 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         }
         _flow = flow;
         _sub = flow.steps.listen((step) {
-          setState(() => _step = step);
+          setState(() {
+            _step = step;
+            if (_scansFirst(step)) _scanning = true;
+          });
           if (step is VerificationStep_Done) _awaitTrust();
           _told();
         }, onError: (Object e) => _failed(errorText(e)));
@@ -195,6 +206,20 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
         if (mounted) _failed(errorText(e));
       },
     );
+  }
+
+  /// Whether to open on the camera rather than both sides showing a code:
+  /// when they can't scan ours, or both can and this is a phone.
+  bool _scansFirst(VerificationStep step) {
+    if (_scannedFirst || VoiceScope.read(context) == null) return false;
+    final first = switch (step) {
+      VerificationStep_ScanQr() => true,
+      VerificationStep_ShowQr(:final canScan, :final theyScan) =>
+        canScan && (!theyScan || EmojiVerificationView.scanFirstHere()),
+      _ => false,
+    };
+    if (first) _scannedFirst = true;
+    return first;
   }
 
   void _failed(String error) {
@@ -322,7 +347,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
               _scanning = false;
               _scanError = null;
             }),
-            child: Text(context.l.back),
+            child: Text(_step is VerificationStep_ShowQr ? context.l.showMyCodeInstead : context.l.back),
           ),
           TextButton(
             onPressed: _busy ? null : () => _do((f) => f.compareEmoji()),
@@ -375,7 +400,7 @@ class _EmojiVerificationViewState extends State<EmojiVerificationView> {
             child: Text(context.l.compareEmojiInstead),
           ),
           if (canScan && voice != null)
-            TextButton(onPressed: () => setState(() => _scanning = true), child: Text(context.l.scanTheirCode)),
+            FilledButton(onPressed: () => setState(() => _scanning = true), child: Text(context.l.scanTheirCode)),
         ],
       ),
       (_, VerificationStep_QrScanned()) => (

@@ -7406,7 +7406,7 @@ abstract class L {
   /// In lib/src/screens/qr_login_dialog.dart.
   ///
   /// In en, this message translates to:
-  /// **'On a device you\'re signed in on, such as Element X, choose to link a new device and scan this.'**
+  /// **'On a device you\'re signed in on, scan this: in Miscord on a phone, Settings → Scan a QR code; in Element X, link a new device.'**
   String get onADeviceYoureSignedIn;
 
   /// In lib/src/screens/qr_login_dialog.dart.
@@ -19929,6 +19929,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'To read your encrypted messages after signing back in, you\'ll need your recovery key or another device that\'s signed in.'**
   String get signOutQuestionBody;
+
+  /// Signing in with a QR code: a button under the code this device shows, to scan the code another device shows instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code instead'**
+  String get signInScanACodeInstead;
+
+  /// Signing in with a QR code, scanning: where the code to scan comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device you\'re signed in on, open Settings → Account security → Sessions → Link a new device, and point this camera at the code it shows.'**
+  String get signInPointTheCamera;
+
+  /// Signing in with a QR code, after scanning the other device's code: the digits it asks for show below.
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, enter these two digits.'**
+  String get signInEnterTheseOnOther;
+
+  /// A message from the core: a code scanned while signing in that isn't another device's offer to sign this one in (core/crates/miscord-core/src/auth.rs).
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a code for signing in on another device.'**
+  String get coreNotASignInCode;
+
+  /// Verifying, while the camera is up to scan the other side's code: a button to show this side's own code for them to scan instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my code instead'**
+  String get showMyCodeInstead;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

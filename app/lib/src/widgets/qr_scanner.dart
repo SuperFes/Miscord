@@ -46,7 +46,8 @@ class QrScanner extends StatefulWidget {
   static CodeReader defaultReader = const CoreCodeReader();
   static VideoTextures defaultTextures = const VideoTextures();
 
-  final Voice voice;
+  /// The call's camera, or a [LoneCamera] before signing in.
+  final ScanCamera voice;
   final ValueChanged<Uint8List> onCode;
   final CodeReader reader;
   final VideoTextures textures;

@@ -147,13 +147,13 @@ return cancelled(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  waiting,TResult Function()?  incoming,TResult Function()?  ready,TResult Function( List<bool> modules,  int width,  bool canScan)?  showQr,TResult Function()?  scanQr,TResult Function()?  qrReciprocated,TResult Function()?  qrScanned,TResult Function( List<VerificationEmoji> field0)?  emojis,TResult Function()?  confirmed,TResult Function()?  done,TResult Function( String field0)?  cancelled,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  waiting,TResult Function()?  incoming,TResult Function()?  ready,TResult Function( List<bool> modules,  int width,  bool canScan,  bool theyScan)?  showQr,TResult Function()?  scanQr,TResult Function()?  qrReciprocated,TResult Function()?  qrScanned,TResult Function( List<VerificationEmoji> field0)?  emojis,TResult Function()?  confirmed,TResult Function()?  done,TResult Function( String field0)?  cancelled,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case VerificationStep_Waiting() when waiting != null:
 return waiting();case VerificationStep_Incoming() when incoming != null:
 return incoming();case VerificationStep_Ready() when ready != null:
 return ready();case VerificationStep_ShowQr() when showQr != null:
-return showQr(_that.modules,_that.width,_that.canScan);case VerificationStep_ScanQr() when scanQr != null:
+return showQr(_that.modules,_that.width,_that.canScan,_that.theyScan);case VerificationStep_ScanQr() when scanQr != null:
 return scanQr();case VerificationStep_QrReciprocated() when qrReciprocated != null:
 return qrReciprocated();case VerificationStep_QrScanned() when qrScanned != null:
 return qrScanned();case VerificationStep_Emojis() when emojis != null:
@@ -178,13 +178,13 @@ return cancelled(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  waiting,required TResult Function()  incoming,required TResult Function()  ready,required TResult Function( List<bool> modules,  int width,  bool canScan)  showQr,required TResult Function()  scanQr,required TResult Function()  qrReciprocated,required TResult Function()  qrScanned,required TResult Function( List<VerificationEmoji> field0)  emojis,required TResult Function()  confirmed,required TResult Function()  done,required TResult Function( String field0)  cancelled,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  waiting,required TResult Function()  incoming,required TResult Function()  ready,required TResult Function( List<bool> modules,  int width,  bool canScan,  bool theyScan)  showQr,required TResult Function()  scanQr,required TResult Function()  qrReciprocated,required TResult Function()  qrScanned,required TResult Function( List<VerificationEmoji> field0)  emojis,required TResult Function()  confirmed,required TResult Function()  done,required TResult Function( String field0)  cancelled,}) {final _that = this;
 switch (_that) {
 case VerificationStep_Waiting():
 return waiting();case VerificationStep_Incoming():
 return incoming();case VerificationStep_Ready():
 return ready();case VerificationStep_ShowQr():
-return showQr(_that.modules,_that.width,_that.canScan);case VerificationStep_ScanQr():
+return showQr(_that.modules,_that.width,_that.canScan,_that.theyScan);case VerificationStep_ScanQr():
 return scanQr();case VerificationStep_QrReciprocated():
 return qrReciprocated();case VerificationStep_QrScanned():
 return qrScanned();case VerificationStep_Emojis():
@@ -205,13 +205,13 @@ return cancelled(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  waiting,TResult? Function()?  incoming,TResult? Function()?  ready,TResult? Function( List<bool> modules,  int width,  bool canScan)?  showQr,TResult? Function()?  scanQr,TResult? Function()?  qrReciprocated,TResult? Function()?  qrScanned,TResult? Function( List<VerificationEmoji> field0)?  emojis,TResult? Function()?  confirmed,TResult? Function()?  done,TResult? Function( String field0)?  cancelled,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  waiting,TResult? Function()?  incoming,TResult? Function()?  ready,TResult? Function( List<bool> modules,  int width,  bool canScan,  bool theyScan)?  showQr,TResult? Function()?  scanQr,TResult? Function()?  qrReciprocated,TResult? Function()?  qrScanned,TResult? Function( List<VerificationEmoji> field0)?  emojis,TResult? Function()?  confirmed,TResult? Function()?  done,TResult? Function( String field0)?  cancelled,}) {final _that = this;
 switch (_that) {
 case VerificationStep_Waiting() when waiting != null:
 return waiting();case VerificationStep_Incoming() when incoming != null:
 return incoming();case VerificationStep_Ready() when ready != null:
 return ready();case VerificationStep_ShowQr() when showQr != null:
-return showQr(_that.modules,_that.width,_that.canScan);case VerificationStep_ScanQr() when scanQr != null:
+return showQr(_that.modules,_that.width,_that.canScan,_that.theyScan);case VerificationStep_ScanQr() when scanQr != null:
 return scanQr();case VerificationStep_QrReciprocated() when qrReciprocated != null:
 return qrReciprocated();case VerificationStep_QrScanned() when qrScanned != null:
 return qrScanned();case VerificationStep_Emojis() when emojis != null:
@@ -326,7 +326,7 @@ String toString() {
 
 
 class VerificationStep_ShowQr extends VerificationStep {
-  const VerificationStep_ShowQr({required  List<bool> modules, required this.width, required this.canScan}): _modules = modules,super._();
+  const VerificationStep_ShowQr({required  List<bool> modules, required this.width, required this.canScan, required this.theyScan}): _modules = modules,super._();
   
 
  final  List<bool> _modules;
@@ -338,6 +338,7 @@ class VerificationStep_ShowQr extends VerificationStep {
 
  final  int width;
  final  bool canScan;
+ final  bool theyScan;
 
 /// Create a copy of VerificationStep
 /// with the given fields replaced by the non-null parameter values.
@@ -349,18 +350,18 @@ $VerificationStep_ShowQrCopyWith<VerificationStep_ShowQr> get copyWith => _$Veri
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is VerificationStep_ShowQr&&const DeepCollectionEquality().equals(other.modules, _modules)&&(identical(other.width, width) || other.width == width)&&(identical(other.canScan, canScan) || other.canScan == canScan));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is VerificationStep_ShowQr&&const DeepCollectionEquality().equals(other.modules, _modules)&&(identical(other.width, width) || other.width == width)&&(identical(other.canScan, canScan) || other.canScan == canScan)&&(identical(other.theyScan, theyScan) || other.theyScan == theyScan));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_modules),width,canScan);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_modules),width,canScan,theyScan);
 }
 
 @override
 String toString() {
-    return 'VerificationStep.showQr(modules: $modules, width: $width, canScan: $canScan)';
+    return 'VerificationStep.showQr(modules: $modules, width: $width, canScan: $canScan, theyScan: $theyScan)';
 }
 
 
@@ -371,7 +372,7 @@ abstract mixin class $VerificationStep_ShowQrCopyWith<$Res> implements $Verifica
   factory $VerificationStep_ShowQrCopyWith(VerificationStep_ShowQr value, $Res Function(VerificationStep_ShowQr) _then) = _$VerificationStep_ShowQrCopyWithImpl;
 @useResult
 $Res call({
- List<bool> modules, int width, bool canScan
+ List<bool> modules, int width, bool canScan, bool theyScan
 });
 
 
@@ -388,11 +389,12 @@ class _$VerificationStep_ShowQrCopyWithImpl<$Res>
 
 /// Create a copy of VerificationStep
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? modules = null,Object? width = null,Object? canScan = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? modules = null,Object? width = null,Object? canScan = null,Object? theyScan = null,}) {
   return _then(VerificationStep_ShowQr(
 modules: null == modules ? _self._modules : modules // ignore: cast_nullable_to_non_nullable
 as List<bool>,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as int,canScan: null == canScan ? _self.canScan : canScan // ignore: cast_nullable_to_non_nullable
+as bool,theyScan: null == theyScan ? _self.theyScan : theyScan // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

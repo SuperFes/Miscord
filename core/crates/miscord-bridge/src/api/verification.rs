@@ -25,8 +25,9 @@ pub enum VerificationStep {
     Ready,
     /// The other side can scan this: `width` modules a side, row by row,
     /// dark where true. Comparing emoji is still there instead, and, where
-    /// `can_scan`, scanning the code they show.
-    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool },
+    /// `can_scan`, scanning the code they show. `they_scan`: they've a
+    /// camera for ours.
+    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool, they_scan: bool },
     /// They can show a code for us to scan, or we compare emoji.
     ScanQr,
     /// We scanned their code: waiting for their side to say it worked.
@@ -48,7 +49,9 @@ impl From<Step> for VerificationStep {
             Step::Waiting => Self::Waiting,
             Step::Incoming => Self::Incoming,
             Step::Ready => Self::Ready,
-            Step::ShowQr { modules, width, can_scan } => Self::ShowQr { modules, width, can_scan },
+            Step::ShowQr { modules, width, can_scan, they_scan } => {
+                Self::ShowQr { modules, width, can_scan, they_scan }
+            }
             Step::ScanQr => Self::ScanQr,
             Step::QrReciprocated => Self::QrReciprocated,
             Step::QrScanned => Self::QrScanned,

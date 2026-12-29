@@ -291,8 +291,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final client = await showDialog<MiscordClient>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          QrLoginDialog(start: () => widget.store.startQrLogin(options.homeserver), onSignedIn: widget.store.save),
+      builder: (_) => QrLoginDialog(
+        start: () => widget.store.startQrLogin(options.homeserver),
+        startScanned: widget.store.startScannedQrLogin,
+        onSignedIn: widget.store.save,
+      ),
     );
     if (client != null && mounted) widget.onLoggedIn(client);
   }

@@ -107,11 +107,13 @@ sealed class VerificationStep with _$VerificationStep {
 
   /// The other side can scan this: `width` modules a side, row by row,
   /// dark where true. Comparing emoji is still there instead, and, where
-  /// `can_scan`, scanning the code they show.
+  /// `can_scan`, scanning the code they show. `they_scan`: they've a
+  /// camera for ours.
   const factory VerificationStep.showQr({
     required List<bool> modules,
     required int width,
     required bool canScan,
+    required bool theyScan,
   }) = VerificationStep_ShowQr;
 
   /// They can show a code for us to scan, or we compare emoji.

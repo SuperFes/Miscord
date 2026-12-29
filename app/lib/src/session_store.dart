@@ -245,6 +245,11 @@ class SessionStore {
   Future<rust.PendingQrLogin> startQrLogin(String homeserver) async =>
       rust.startQrLogin(dataDir: await dataDir(), homeserver: homeserver, storePassphrase: await passphrase());
 
+  /// Signing in from the code a device already signed in shows, scanned
+  /// here; the code says which server.
+  Future<rust.PendingQrLogin> startScannedQrLogin(Uint8List code) async =>
+      rust.startScannedQrLogin(dataDir: await dataDir(), code: code, storePassphrase: await passphrase());
+
   /// What signing up takes on a server without OAuth 2.0.
   Future<rust.Registration> registration(String homeserver) => rust.registration(server: homeserver);
 

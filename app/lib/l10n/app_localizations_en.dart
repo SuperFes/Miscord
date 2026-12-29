@@ -4337,7 +4337,7 @@ class LEn extends L {
 
   @override
   String get onADeviceYoureSignedIn =>
-      'On a device you\'re signed in on, such as Element X, choose to link a new device and scan this.';
+      'On a device you\'re signed in on, scan this: in Miscord on a phone, Settings → Scan a QR code; in Element X, link a new device.';
 
   @override
   String get typeTheTwoDigitsYourOther =>
@@ -12534,4 +12534,22 @@ class LEn extends L {
   @override
   String get signOutQuestionBody =>
       'To read your encrypted messages after signing back in, you\'ll need your recovery key or another device that\'s signed in.';
+
+  @override
+  String get signInScanACodeInstead => 'Scan a code instead';
+
+  @override
+  String get signInPointTheCamera =>
+      'On a device you\'re signed in on, open Settings → Account security → Sessions → Link a new device, and point this camera at the code it shows.';
+
+  @override
+  String get signInEnterTheseOnOther =>
+      'On your other device, enter these two digits.';
+
+  @override
+  String get coreNotASignInCode =>
+      'That isn\'t a code for signing in on another device.';
+
+  @override
+  String get showMyCodeInstead => 'Show my code instead';
 }

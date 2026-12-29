@@ -548,12 +548,13 @@ extension QrStepPatterns on QrStep {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( QrStep_Show value)?  show_,TResult Function( QrStep_EnterCheckCode value)?  enterCheckCode,TResult Function( QrStep_WaitingForApproval value)?  waitingForApproval,TResult Function( QrStep_SyncingSecrets value)?  syncingSecrets,TResult Function( QrStep_Done value)?  done,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( QrStep_Show value)?  show_,TResult Function( QrStep_EnterCheckCode value)?  enterCheckCode,TResult Function( QrStep_ShowCheckCode value)?  showCheckCode,TResult Function( QrStep_WaitingForApproval value)?  waitingForApproval,TResult Function( QrStep_SyncingSecrets value)?  syncingSecrets,TResult Function( QrStep_Done value)?  done,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case QrStep_Show() when show_ != null:
 return show_(_that);case QrStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode(_that);case QrStep_WaitingForApproval() when waitingForApproval != null:
+return enterCheckCode(_that);case QrStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that);case QrStep_WaitingForApproval() when waitingForApproval != null:
 return waitingForApproval(_that);case QrStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets(_that);case QrStep_Done() when done != null:
 return done(_that);case _:
@@ -574,12 +575,13 @@ return done(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( QrStep_Show value)  show_,required TResult Function( QrStep_EnterCheckCode value)  enterCheckCode,required TResult Function( QrStep_WaitingForApproval value)  waitingForApproval,required TResult Function( QrStep_SyncingSecrets value)  syncingSecrets,required TResult Function( QrStep_Done value)  done,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( QrStep_Show value)  show_,required TResult Function( QrStep_EnterCheckCode value)  enterCheckCode,required TResult Function( QrStep_ShowCheckCode value)  showCheckCode,required TResult Function( QrStep_WaitingForApproval value)  waitingForApproval,required TResult Function( QrStep_SyncingSecrets value)  syncingSecrets,required TResult Function( QrStep_Done value)  done,}){
 final _that = this;
 switch (_that) {
 case QrStep_Show():
 return show_(_that);case QrStep_EnterCheckCode():
-return enterCheckCode(_that);case QrStep_WaitingForApproval():
+return enterCheckCode(_that);case QrStep_ShowCheckCode():
+return showCheckCode(_that);case QrStep_WaitingForApproval():
 return waitingForApproval(_that);case QrStep_SyncingSecrets():
 return syncingSecrets(_that);case QrStep_Done():
 return done(_that);}
@@ -596,12 +598,13 @@ return done(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( QrStep_Show value)?  show_,TResult? Function( QrStep_EnterCheckCode value)?  enterCheckCode,TResult? Function( QrStep_WaitingForApproval value)?  waitingForApproval,TResult? Function( QrStep_SyncingSecrets value)?  syncingSecrets,TResult? Function( QrStep_Done value)?  done,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( QrStep_Show value)?  show_,TResult? Function( QrStep_EnterCheckCode value)?  enterCheckCode,TResult? Function( QrStep_ShowCheckCode value)?  showCheckCode,TResult? Function( QrStep_WaitingForApproval value)?  waitingForApproval,TResult? Function( QrStep_SyncingSecrets value)?  syncingSecrets,TResult? Function( QrStep_Done value)?  done,}){
 final _that = this;
 switch (_that) {
 case QrStep_Show() when show_ != null:
 return show_(_that);case QrStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode(_that);case QrStep_WaitingForApproval() when waitingForApproval != null:
+return enterCheckCode(_that);case QrStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that);case QrStep_WaitingForApproval() when waitingForApproval != null:
 return waitingForApproval(_that);case QrStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets(_that);case QrStep_Done() when done != null:
 return done(_that);case _:
@@ -621,11 +624,12 @@ return done(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<bool> modules,  int width)?  show_,TResult Function()?  enterCheckCode,TResult Function( String userCode)?  waitingForApproval,TResult Function()?  syncingSecrets,TResult Function()?  done,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<bool> modules,  int width)?  show_,TResult Function()?  enterCheckCode,TResult Function( int code)?  showCheckCode,TResult Function( String userCode)?  waitingForApproval,TResult Function()?  syncingSecrets,TResult Function()?  done,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case QrStep_Show() when show_ != null:
 return show_(_that.modules,_that.width);case QrStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode();case QrStep_WaitingForApproval() when waitingForApproval != null:
+return enterCheckCode();case QrStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that.code);case QrStep_WaitingForApproval() when waitingForApproval != null:
 return waitingForApproval(_that.userCode);case QrStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets();case QrStep_Done() when done != null:
 return done();case _:
@@ -646,11 +650,12 @@ return done();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<bool> modules,  int width)  show_,required TResult Function()  enterCheckCode,required TResult Function( String userCode)  waitingForApproval,required TResult Function()  syncingSecrets,required TResult Function()  done,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<bool> modules,  int width)  show_,required TResult Function()  enterCheckCode,required TResult Function( int code)  showCheckCode,required TResult Function( String userCode)  waitingForApproval,required TResult Function()  syncingSecrets,required TResult Function()  done,}) {final _that = this;
 switch (_that) {
 case QrStep_Show():
 return show_(_that.modules,_that.width);case QrStep_EnterCheckCode():
-return enterCheckCode();case QrStep_WaitingForApproval():
+return enterCheckCode();case QrStep_ShowCheckCode():
+return showCheckCode(_that.code);case QrStep_WaitingForApproval():
 return waitingForApproval(_that.userCode);case QrStep_SyncingSecrets():
 return syncingSecrets();case QrStep_Done():
 return done();}
@@ -667,11 +672,12 @@ return done();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<bool> modules,  int width)?  show_,TResult? Function()?  enterCheckCode,TResult? Function( String userCode)?  waitingForApproval,TResult? Function()?  syncingSecrets,TResult? Function()?  done,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<bool> modules,  int width)?  show_,TResult? Function()?  enterCheckCode,TResult? Function( int code)?  showCheckCode,TResult? Function( String userCode)?  waitingForApproval,TResult? Function()?  syncingSecrets,TResult? Function()?  done,}) {final _that = this;
 switch (_that) {
 case QrStep_Show() when show_ != null:
 return show_(_that.modules,_that.width);case QrStep_EnterCheckCode() when enterCheckCode != null:
-return enterCheckCode();case QrStep_WaitingForApproval() when waitingForApproval != null:
+return enterCheckCode();case QrStep_ShowCheckCode() when showCheckCode != null:
+return showCheckCode(_that.code);case QrStep_WaitingForApproval() when waitingForApproval != null:
 return waitingForApproval(_that.userCode);case QrStep_SyncingSecrets() when syncingSecrets != null:
 return syncingSecrets();case QrStep_Done() when done != null:
 return done();case _:
@@ -789,6 +795,74 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class QrStep_ShowCheckCode extends QrStep {
+  const QrStep_ShowCheckCode({required this.code}): super._();
+  
+
+ final  int code;
+
+/// Create a copy of QrStep
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$QrStep_ShowCheckCodeCopyWith<QrStep_ShowCheckCode> get copyWith => _$QrStep_ShowCheckCodeCopyWithImpl<QrStep_ShowCheckCode>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is QrStep_ShowCheckCode&&(identical(other.code, code) || other.code == code));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,code);
+}
+
+@override
+String toString() {
+    return 'QrStep.showCheckCode(code: $code)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $QrStep_ShowCheckCodeCopyWith<$Res> implements $QrStepCopyWith<$Res> {
+  factory $QrStep_ShowCheckCodeCopyWith(QrStep_ShowCheckCode value, $Res Function(QrStep_ShowCheckCode) _then) = _$QrStep_ShowCheckCodeCopyWithImpl;
+@useResult
+$Res call({
+ int code
+});
+
+
+
+
+}
+/// @nodoc
+class _$QrStep_ShowCheckCodeCopyWithImpl<$Res>
+    implements $QrStep_ShowCheckCodeCopyWith<$Res> {
+  _$QrStep_ShowCheckCodeCopyWithImpl(this._self, this._then);
+
+  final QrStep_ShowCheckCode _self;
+  final $Res Function(QrStep_ShowCheckCode) _then;
+
+/// Create a copy of QrStep
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? code = null,}) {
+  return _then(QrStep_ShowCheckCode(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

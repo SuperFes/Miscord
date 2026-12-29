@@ -29,6 +29,11 @@ void stopCamera() => RustLib.instance.api.crateApiCameraStopCamera();
 Stream<VideoSize> showCamera({required BigInt view}) =>
     RustLib.instance.api.crateApiCameraShowCamera(view: view);
 
+/// Stops showing in `view` what [show_camera] showed there, where there's
+/// no client to ask (scanning a code to sign in).
+void hideCamera({required BigInt view}) =>
+    RustLib.instance.api.crateApiCameraHideCamera(view: view);
+
 /// The pictures that come with Miscord, by name, for
 /// [CameraBackground::BuiltIn].
 List<String> cameraBackgrounds() =>

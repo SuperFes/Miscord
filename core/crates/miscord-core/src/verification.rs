@@ -46,8 +46,9 @@ pub enum Step {
     Ready,
     /// The other side can scan this: a square of `width` modules a side,
     /// row by row, dark where true. Comparing emoji is still there instead,
-    /// and, where `can_scan`, scanning the code they show.
-    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool },
+    /// and, where `can_scan`, scanning the code they show. `they_scan`:
+    /// they've a camera for ours, so one of us need only show a code.
+    ShowQr { modules: Vec<bool>, width: u32, can_scan: bool, they_scan: bool },
     /// They can show a code for us to scan ([`Verification::scan_qr`]), or
     /// we compare emoji.
     ScanQr,
@@ -216,6 +217,13 @@ impl Verification {
                 .request()
                 .their_supported_methods()
                 .is_some_and(|methods| methods.contains(&VerificationMethod::QrCodeShowV1))
+    }
+
+    /// Whether the other side can scan a code we show.
+    fn they_scan(&self) -> bool {
+        self.request()
+            .their_supported_methods()
+            .is_some_and(|methods| methods.contains(&VerificationMethod::QrCodeScanV1))
     }
 
     /// The code the other side shows, as the camera read it. An error when
@@ -421,7 +429,12 @@ impl Verification {
                     QrVerificationState::Started => {
                         match qr.to_bytes().ok().and_then(|data| crate::auth::qr_modules(&data)) {
                             Some((modules, width)) => {
-                                this.set(Step::ShowQr { modules, width, can_scan: this.they_show() })
+                                this.set(Step::ShowQr {
+                                    modules,
+                                    width,
+                                    can_scan: this.they_show(),
+                                    they_scan: this.they_scan(),
+                                })
                             }
                             None => {
                                 warn!(flow = this.request().flow_id(), "couldn't draw the QR code: comparing emoji");

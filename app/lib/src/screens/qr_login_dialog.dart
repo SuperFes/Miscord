@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -9,15 +10,25 @@ import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 import '../l10n.dart';
+import '../voice.dart';
+import '../widgets/qr_scanner.dart';
 
-/// Signing in by showing a QR code to a device already signed in, which
-/// approves this one and hands over its keys. Pops the signed-in client, or
-/// null when given up.
+/// Signing in by QR code with a device already signed in, which approves
+/// this one and hands over its keys: this one shows a code for the other to
+/// scan, or scans the code the other shows (its "link a new device"). Pops
+/// the signed-in client, or null when given up.
 class QrLoginDialog extends StatefulWidget {
-  const QrLoginDialog({super.key, required this.start, this.onSignedIn});
+  const QrLoginDialog({super.key, required this.start, this.startScanned, this.camera, this.onSignedIn});
 
-  /// Prepares the sign-in.
+  /// Prepares the sign-in, showing a code.
   final Future<PendingQrLogin> Function() start;
+
+  /// Prepares it from the other device's code, scanned here; null where
+  /// that can't be.
+  final Future<PendingQrLogin> Function(Uint8List code)? startScanned;
+
+  /// What scans; the camera on its own unless given another (tests).
+  final ScanCamera? camera;
 
   /// Saves the session, before the dialog closes with it.
   final Future<void> Function(MiscordClient client)? onSignedIn;
@@ -44,15 +55,46 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
   /// How long a code is up before its failing means it ran out.
   static const _codeLife = Duration(seconds: 30);
 
+  /// The camera's up, reading the other device's code.
+  bool _scanning = false;
+
+  /// There's a camera to scan with.
+  bool _canScan = false;
+  late final ScanCamera _camera = widget.camera ?? LoneCamera();
+
   @override
   void initState() {
     super.initState();
-    _begin();
+    _begin(widget.start);
+    if (widget.startScanned != null) {
+      // Future.sync: where it can't even ask, there's no scanning.
+      unawaited(
+        Future.sync(_camera.cameras).then((cameras) {
+          if (mounted && cameras.isNotEmpty) setState(() => _canScan = true);
+        }, onError: (Object e) => debugPrint('cameras: $e')),
+      );
+    }
   }
 
-  Future<void> _begin() async {
+  /// The other device's code, read: signing in starts again from it.
+  void _scanned(Uint8List code) {
+    final start = widget.startScanned;
+    if (!_scanning || start == null) return;
+    _login?.cancel();
+    unawaited(_steps?.cancel());
+    _login = null;
+    _steps = null;
+    _shownAt = null;
+    setState(() {
+      _scanning = false;
+      _step = null;
+    });
+    _begin(() => start(code));
+  }
+
+  Future<void> _begin(Future<PendingQrLogin> Function() start) async {
     try {
-      final login = await widget.start();
+      final login = await start();
       if (!mounted) {
         login.cancel();
         return;
@@ -107,7 +149,7 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       _error = null;
       _code.clear();
     });
-    _begin();
+    _begin(widget.start);
   }
 
   @override
@@ -148,6 +190,16 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
     );
     final Widget body = switch ((_error, _step)) {
       (final error?, _) => Text(context.l.couldntSignInThisWay(error), style: TextStyle(color: c.mention)),
+      _ when _scanning => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          note(context.l.signInPointTheCamera),
+          const SizedBox(height: 12),
+          QrScanner(voice: _camera, onCode: _scanned),
+          TextButton(onPressed: () => setState(() => _scanning = false), child: Text(context.l.showACodeInstead)),
+        ],
+      ),
       (_, null) => const Center(
         child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
       ),
@@ -166,6 +218,25 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
           ),
           const SizedBox(height: 16),
           note(context.l.onADeviceYoureSignedIn),
+          if (_canScan) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              key: const ValueKey('scan instead'),
+              onPressed: () => setState(() => _scanning = true),
+              child: Text(context.l.signInScanACodeInstead),
+            ),
+          ],
+        ],
+      ),
+      (_, QrStep_ShowCheckCode(:final code)) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          note(context.l.signInEnterTheseOnOther),
+          const SizedBox(height: 12),
+          Text(
+            code.toString().padLeft(2, '0'),
+            style: TextStyle(color: c.text, fontSize: 36, fontWeight: FontWeight.w700, letterSpacing: 8),
+          ),
         ],
       ),
       (_, QrStep_EnterCheckCode()) => Column(
@@ -211,6 +282,9 @@ class _QrLoginDialogState extends State<QrLoginDialog> {
       ),
     };
     return AlertDialog(
+      // A code, or the camera, and what's said around it: room on a short
+      // screen.
+      scrollable: true,
       backgroundColor: c.sidebar,
       title: Text(context.l.signInWithAQrCode, style: TextStyle(color: c.text)),
       content: SizedBox(width: 320, child: body),

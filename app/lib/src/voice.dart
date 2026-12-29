@@ -459,13 +459,7 @@ class RustVoiceBackend implements VoiceBackend {
   @override
   void videoShownAt(BigInt view, int height) => client.videoShownAt(view: view, height: height);
 
-  // Android films with Camera2, in the app, and Sailfish with GStreamer, in
-  // its runner; the core only shows and sends it.
-  static final _android = Platform.isAndroid
-      ? AndroidCameras()
-      : isSailfish
-      ? AndroidCameras(sailfish: true)
-      : null;
+  static final _android = _phoneCameras;
 
   @override
   Future<List<CameraDevice>> cameras() => _android?.list() ?? camera.cameras();
@@ -657,7 +651,102 @@ class _Pulse extends ChangeNotifier {
   void pulse() => notifyListeners();
 }
 
-class Voice extends ChangeNotifier {
+// Android films with Camera2, in the app, and Sailfish with GStreamer, in
+// its runner; the core only shows and sends it.
+final _phoneCameras = Platform.isAndroid
+    ? AndroidCameras()
+    : isSailfish
+    ? AndroidCameras(sailfish: true)
+    : null;
+
+/// A camera to read codes with: the call's ([Voice]), or [LoneCamera] where
+/// there's no account to call from yet.
+abstract interface class ScanCamera {
+  Future<List<CameraDevice>> cameras();
+
+  /// Films for [user] until [releaseCamera]; false, with [cameraError],
+  /// when it can't. With [camera], that one.
+  Future<bool> useCamera(Object user, {String? camera});
+
+  /// Films with [camera] for now, while [user] is all that's using it.
+  Future<bool> switchCamera(Object user, String camera);
+  void releaseCamera(Object user);
+  String? get cameraError;
+
+  /// What the camera films, drawn in `view`, until [hideVideo].
+  Stream<VideoSize> showCamera(BigInt view);
+  void hideVideo(BigInt view);
+  void videoShownAt(BigInt view, int height);
+}
+
+/// The camera on its own, with no call around it: scanning another
+/// device's code to sign in.
+class LoneCamera implements ScanCamera {
+  final _users = <Object>{};
+  String? _error;
+
+  @override
+  String? get cameraError => _error;
+
+  @override
+  Future<List<CameraDevice>> cameras() => _phoneCameras?.list() ?? camera.cameras();
+
+  Future<bool> _film(String? id) async {
+    try {
+      await (_phoneCameras?.start(id) ?? camera.startCamera(id: id));
+      _error = null;
+      return true;
+    } catch (e) {
+      _error = errorText(e);
+      return false;
+    }
+  }
+
+  void _stop() {
+    if (_phoneCameras case final phone?) {
+      phone.stop();
+    } else {
+      camera.stopCamera();
+    }
+  }
+
+  @override
+  Future<bool> useCamera(Object user, {String? camera}) async {
+    final first = _users.isEmpty;
+    _users.add(user);
+    if (!first) return true;
+    final filming = await _film(camera);
+    if (!filming) {
+      _users.remove(user);
+    } else if (_users.isEmpty) {
+      // Released while it was starting.
+      _stop();
+    }
+    return filming && _users.contains(user);
+  }
+
+  @override
+  Future<bool> switchCamera(Object user, String camera) async {
+    if (_users.length != 1 || !_users.contains(user)) return false;
+    return _film(camera);
+  }
+
+  @override
+  void releaseCamera(Object user) {
+    if (_users.remove(user) && _users.isEmpty) _stop();
+  }
+
+  @override
+  Stream<VideoSize> showCamera(BigInt view) => camera.showCamera(view: view);
+
+  @override
+  void hideVideo(BigInt view) => camera.hideCamera(view: view);
+
+  @override
+  void videoShownAt(BigInt view, int height) {}
+}
+
+class Voice extends ChangeNotifier implements ScanCamera {
   /// Who's speaking changed, and nothing else: the speaking rings and the
   /// call's tiles follow it, not everything that listens to the call.
   Listenable get speakingChanged => _speaking;
@@ -1563,7 +1652,9 @@ class Voice extends ChangeNotifier {
   List<CallVideo> get videos => _state?.phase == CallPhase.connected ? _state!.videos : const [];
 
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => _backend.showVideo(view, trackSid);
+  @override
   void hideVideo(BigInt view) => _backend.hideVideo(view);
+  @override
   void videoShownAt(BigInt view, int height) => _backend.videoShownAt(view, height);
 
   /// What's using the camera: the call, the settings' preview. It films
@@ -1576,9 +1667,11 @@ class Voice extends ChangeNotifier {
   bool get cameraOn => _cameraOn;
 
   /// Why the camera couldn't be used, such as it being busy or refused.
+  @override
   String? get cameraError => _cameraError;
 
   /// The cameras there are.
+  @override
   Future<List<CameraDevice>> cameras() => _backend.cameras();
 
   /// The pictures that come with Miscord to put behind us on camera, as
@@ -1631,6 +1724,7 @@ class Voice extends ChangeNotifier {
   /// Films for [user] until [releaseCamera]; false when the camera can't be
   /// used. With [camera], that one rather than the chosen one, unless
   /// something's filming already.
+  @override
   Future<bool> useCamera(Object user, {String? camera}) async {
     final first = _cameraUsers.isEmpty;
     _cameraUsers.add(user);
@@ -1649,6 +1743,7 @@ class Voice extends ChangeNotifier {
   /// Films with [camera] for now, while [user] is all that's using it: a
   /// scanner turning to the back camera. False when it can't, or isn't
   /// alone.
+  @override
   Future<bool> switchCamera(Object user, String camera) async {
     if (_cameraUsers.length != 1 || !_cameraUsers.contains(user)) return false;
     final filming = await _film(camera);
@@ -1656,6 +1751,7 @@ class Voice extends ChangeNotifier {
     return filming;
   }
 
+  @override
   void releaseCamera(Object user) {
     if (_cameraUsers.remove(user) && _cameraUsers.isEmpty) _backend.stopCamera();
   }
@@ -1698,6 +1794,7 @@ class Voice extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  @override
   Stream<VideoSize> showCamera(BigInt view) => _backend.showCamera(view);
 
   bool _screenOn = false;

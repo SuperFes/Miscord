@@ -11,6 +11,7 @@ use flutter_rust_bridge::frb;
 use crate::api::calls::VideoSize;
 use crate::frb_generated::StreamSink;
 use crate::video::CAMERA;
+use crate::api::client::RUNTIME;
 
 /// A camera to pick.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +79,16 @@ pub fn stop_camera() {
 #[frb(sync)]
 pub fn show_camera(view: u64, sizes: StreamSink<VideoSize>) {
     crate::video::show_own(&CAMERA, view, sizes);
+}
+
+/// Stops showing in `view` what [show_camera] showed there, where there's
+/// no client to ask (scanning a code to sign in).
+#[frb(sync)]
+pub fn hide_camera(view: u64) {
+    let _runtime = RUNTIME.enter();
+    if let Some(view) = crate::video::get(view) {
+        view.watching.lock().unwrap().take();
+    }
 }
 
 /// What's put behind us on camera.

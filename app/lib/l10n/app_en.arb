@@ -5870,7 +5870,7 @@
   "@noNameplate": {
     "description": "In lib/src/screens/profile_editor.dart."
   },
-  "onADeviceYoureSignedIn": "On a device you're signed in on, such as Element X, choose to link a new device and scan this.",
+  "onADeviceYoureSignedIn": "On a device you're signed in on, scan this: in Miscord on a phone, Settings → Scan a QR code; in Element X, link a new device.",
   "@onADeviceYoureSignedIn": {
     "description": "In lib/src/screens/qr_login_dialog.dart."
   },
@@ -16137,5 +16137,25 @@
   "signOutQuestionBody": "To read your encrypted messages after signing back in, you'll need your recovery key or another device that's signed in.",
   "@signOutQuestionBody": {
     "description": "Body of the confirmation for Sign out in Settings."
+  },
+  "signInScanACodeInstead": "Scan a code instead",
+  "@signInScanACodeInstead": {
+    "description": "Signing in with a QR code: a button under the code this device shows, to scan the code another device shows instead."
+  },
+  "signInPointTheCamera": "On a device you're signed in on, open Settings → Account security → Sessions → Link a new device, and point this camera at the code it shows.",
+  "@signInPointTheCamera": {
+    "description": "Signing in with a QR code, scanning: where the code to scan comes from."
+  },
+  "signInEnterTheseOnOther": "On your other device, enter these two digits.",
+  "@signInEnterTheseOnOther": {
+    "description": "Signing in with a QR code, after scanning the other device's code: the digits it asks for show below."
+  },
+  "coreNotASignInCode": "That isn't a code for signing in on another device.",
+  "@coreNotASignInCode": {
+    "description": "A message from the core: a code scanned while signing in that isn't another device's offer to sign this one in (core/crates/miscord-core/src/auth.rs)."
+  },
+  "showMyCodeInstead": "Show my code instead",
+  "@showMyCodeInstead": {
+    "description": "Verifying, while the camera is up to scan the other side's code: a button to show this side's own code for them to scan instead."
   }
 }

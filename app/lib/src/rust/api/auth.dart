@@ -78,6 +78,19 @@ Future<PendingQrLogin> startQrLogin({
   storePassphrase: storePassphrase,
 );
 
+/// Prepares signing in from the code a device already signed in shows,
+/// scanned here as `code`'s bytes; the code names the server. Then
+/// [`PendingQrLogin::run`].
+Future<PendingQrLogin> startScannedQrLogin({
+  required String dataDir,
+  required List<int> code,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiAuthStartScannedQrLogin(
+  dataDir: dataDir,
+  code: code,
+  storePassphrase: storePassphrase,
+);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLink>>
 abstract class PendingLink implements RustOpaqueInterface {
   /// Gives up.
@@ -239,6 +252,10 @@ sealed class QrStep with _$QrStep {
 
   /// It was scanned: type the two digits the other device shows.
   const factory QrStep.enterCheckCode() = QrStep_EnterCheckCode;
+
+  /// We scanned the other device's code: it asks for these two digits.
+  const factory QrStep.showCheckCode({required int code}) =
+      QrStep_ShowCheckCode;
 
   /// Waiting for the other device to approve this one.
   const factory QrStep.waitingForApproval({required String userCode}) =

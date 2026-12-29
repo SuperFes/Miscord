@@ -193,6 +193,8 @@ pub enum QrStep {
     Show { modules: Vec<bool>, width: u32 },
     /// It was scanned: type the two digits the other device shows.
     EnterCheckCode,
+    /// We scanned the other device's code: it asks for these two digits.
+    ShowCheckCode { code: u8 },
     /// Waiting for the other device to approve this one.
     WaitingForApproval { user_code: String },
     /// Bringing over keys and verification.
@@ -206,6 +208,7 @@ impl From<auth::QrStep> for QrStep {
         match step {
             auth::QrStep::Show { modules, width } => Self::Show { modules, width },
             auth::QrStep::EnterCheckCode => Self::EnterCheckCode,
+            auth::QrStep::ShowCheckCode { code } => Self::ShowCheckCode { code },
             auth::QrStep::WaitingForApproval { user_code } => Self::WaitingForApproval { user_code },
             auth::QrStep::SyncingSecrets => Self::SyncingSecrets,
             auth::QrStep::Done => Self::Done,
@@ -234,6 +237,28 @@ pub async fn start_qr_login(
     let login =
         on_runtime(async move { QrLogin::start(Path::new(&dir), &homeserver, store_passphrase.as_deref()).await })
             .await?;
+    Ok(PendingQrLogin {
+        data_dir,
+        checker: login.checker(),
+        login: Mutex::new(Some(login)),
+        task: Mutex::new(None),
+        client: Default::default(),
+    })
+}
+
+/// Prepares signing in from the code a device already signed in shows,
+/// scanned here as `code`'s bytes; the code names the server. Then
+/// [`PendingQrLogin::run`].
+pub async fn start_scanned_qr_login(
+    data_dir: String,
+    code: Vec<u8>,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<PendingQrLogin> {
+    let dir = data_dir.clone();
+    let login = on_runtime(async move {
+        QrLogin::start_scanned(Path::new(&dir), &code, store_passphrase.as_deref()).await
+    })
+    .await?;
     Ok(PendingQrLogin {
         data_dir,
         checker: login.checker(),

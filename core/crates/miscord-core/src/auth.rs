@@ -413,6 +413,8 @@ pub enum QrStep {
     Show { modules: Vec<bool>, width: u32 },
     /// It was scanned: type the two digits the other device shows.
     EnterCheckCode,
+    /// We scanned the other device's code: it asks for these two digits.
+    ShowCheckCode { code: u8 },
     /// Waiting for the other device to approve this one, which may ask for
     /// this code.
     WaitingForApproval { user_code: String },
@@ -424,6 +426,10 @@ pub enum QrStep {
 /// What signing in with a QR code says on a server that doesn't offer it.
 pub const NO_QR_SIGN_IN: &str = "This server doesn't offer signing in with a QR code.";
 
+/// What a scanned code that isn't another device's offer to sign this one in
+/// says.
+pub const NOT_A_SIGN_IN_CODE: &str = "That isn't a code for signing in on another device.";
+
 /// Signing in by showing a QR code that a device already signed in scans
 /// ([MSC4108]): it approves this one and hands over its encryption keys,
 /// so no password or verification is needed. Needs a server on OAuth 2.0.
@@ -432,6 +438,9 @@ pub const NO_QR_SIGN_IN: &str = "This server doesn't offer signing in with a QR 
 pub struct QrLogin {
     client: Client,
     data_dir: PathBuf,
+    /// The other device's code, when this one scanned it rather than
+    /// showing its own.
+    scanned: Option<matrix_sdk::authentication::oauth::qrcode::QrCodeData>,
     check_code: std::sync::Arc<std::sync::Mutex<Option<matrix_sdk::authentication::oauth::qrcode::CheckCodeSender>>>,
 }
 
@@ -439,11 +448,35 @@ impl QrLogin {
     pub async fn start(data_dir: &Path, homeserver: &str, store_passphrase: Option<&str>) -> Result<Self> {
         crate::session::forget_store(data_dir)?;
         let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
-        Ok(Self { client, data_dir: data_dir.to_owned(), check_code: Default::default() })
+        Ok(Self { client, data_dir: data_dir.to_owned(), scanned: None, check_code: Default::default() })
+    }
+
+    /// Prepares signing in from a code a device already signed in shows
+    /// (its "link a new device"), scanned here as `code`'s bytes. The code
+    /// names the account's server, so none is asked for.
+    pub async fn start_scanned(data_dir: &Path, code: &[u8], store_passphrase: Option<&str>) -> Result<Self> {
+        use matrix_sdk::authentication::oauth::qrcode::{Msc4108IntentData, QrCodeData, QrCodeIntent, QrCodeIntentData};
+        let data = QrCodeData::from_bytes(code)
+            .ok()
+            .filter(|data| data.intent() == QrCodeIntent::Reciprocate)
+            .ok_or_else(|| Error::Invalid(NOT_A_SIGN_IN_CODE.into()))?;
+        // An MSC4108 code names the server, to be looked up; an MSC4388 one
+        // gives its address.
+        let (server, discover) = match data.intent_data() {
+            QrCodeIntentData::Msc4108 { data: Msc4108IntentData::Reciprocate { server_name }, .. } => {
+                (server_name.clone(), true)
+            }
+            QrCodeIntentData::Msc4388 { base_url, .. } => (base_url.as_str().to_owned(), false),
+            _ => return Err(Error::Invalid(NOT_A_SIGN_IN_CODE.into())),
+        };
+        crate::session::forget_store(data_dir)?;
+        let client = Session::build_client(&server, data_dir, store_passphrase, discover).await?;
+        Ok(Self { client, data_dir: data_dir.to_owned(), scanned: Some(data), check_code: Default::default() })
     }
 
     /// Runs the sign-in, telling `on_step` where it's got: show the code,
-    /// then answer [`QrStep::EnterCheckCode`] with [`QrLogin::checker`].
+    /// then answer [`QrStep::EnterCheckCode`] with [`QrLogin::checker`];
+    /// or, from a scanned code, show [`QrStep::ShowCheckCode`].
     pub async fn run(self, on_step: impl Fn(QrStep) + Send + 'static) -> Result<Session> {
         use futures_util::StreamExt;
         use matrix_sdk::authentication::oauth::qrcode::{GeneratedQrProgress, LoginProgress};
@@ -455,6 +488,28 @@ impl QrLogin {
         metadata.client_name = Some(Localized::new(DEVICE_NAME.to_owned(), []));
         let registration = ClientRegistrationData::new(Raw::new(&metadata).map_err(Error::Session)?);
         let oauth = self.client.oauth();
+        if let Some(data) = &self.scanned {
+            let login = oauth.login_with_qr_code(Some(&registration)).scan(data);
+            let mut progress = login.subscribe_to_progress();
+            let reporter = tokio::spawn(async move {
+                while let Some(state) = progress.next().await {
+                    let step = match state {
+                        LoginProgress::Starting => continue,
+                        LoginProgress::EstablishingSecureChannel(progress) => {
+                            QrStep::ShowCheckCode { code: progress.check_code }
+                        }
+                        LoginProgress::WaitingForToken { user_code } => QrStep::WaitingForApproval { user_code },
+                        LoginProgress::SyncingSecrets => QrStep::SyncingSecrets,
+                        LoginProgress::Done => QrStep::Done,
+                    };
+                    on_step(step);
+                }
+            });
+            let result = login.await;
+            reporter.abort();
+            result.map_err(qr_login_error)?;
+            return Ok(Session::new(self.client, &self.data_dir));
+        }
         let login = oauth.login_with_qr_code(Some(&registration)).generate();
         let mut progress = login.subscribe_to_progress();
         let check_code = self.check_code.clone();
@@ -481,19 +536,7 @@ impl QrLogin {
         });
         let result = login.await;
         reporter.abort();
-        result.map_err(|e| {
-            use matrix_sdk::authentication::oauth::qrcode::{QRCodeLoginError, SecureChannelError};
-            match &e {
-                // A server without the rendezvous (MSC4108) turns its first
-                // request away as unknown.
-                QRCodeLoginError::SecureChannel(SecureChannelError::RendezvousChannel(http))
-                    if http.as_client_api_error().is_some_and(|e| e.status_code == reqwest::StatusCode::NOT_FOUND) =>
-                {
-                    Error::OAuth(NO_QR_SIGN_IN.to_owned())
-                }
-                _ => Error::OAuth(e.to_string()),
-            }
-        })?;
+        result.map_err(qr_login_error)?;
         Ok(Session::new(self.client, &self.data_dir))
     }
 
@@ -501,6 +544,20 @@ impl QrLogin {
     /// shows, from wherever the user typed them.
     pub fn checker(&self) -> QrCheckCode {
         QrCheckCode(self.check_code.clone())
+    }
+}
+
+fn qr_login_error(e: matrix_sdk::authentication::oauth::qrcode::QRCodeLoginError) -> Error {
+    use matrix_sdk::authentication::oauth::qrcode::{QRCodeLoginError, SecureChannelError};
+    match &e {
+        // A server without the rendezvous (MSC4108) turns its first request
+        // away as unknown.
+        QRCodeLoginError::SecureChannel(SecureChannelError::RendezvousChannel(http))
+            if http.as_client_api_error().is_some_and(|e| e.status_code == reqwest::StatusCode::NOT_FOUND) =>
+        {
+            Error::OAuth(NO_QR_SIGN_IN.to_owned())
+        }
+        _ => Error::OAuth(e.to_string()),
     }
 }
 
