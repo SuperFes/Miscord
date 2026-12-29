@@ -1,0 +1,80 @@
+name: Libraries
+
+# Security advisories for the core's crates on every push, and weekly a list
+# of the libraries with newer releases, so updates don't wait to be found.
+on:
+  push:
+    branches: [main]
+    paths: [core/Cargo.lock, core/Cargo.toml, .github/workflows/deps.yml]
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  audit:
+    name: Security advisories
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # Fails on a vulnerability. Unmaintained and yanked crates are listed
+      # but don't fail it: often there's nothing to update to.
+      - run: cargo audit
+
+  outdated:
+    name: Newer releases
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Rust crates
+        working-directory: core
+        run: |
+          {
+            echo "## Rust crates with newer releases"
+            echo '```'
+            cargo update --dry-run 2>&1 | grep -E "Updating|Adding|Removing|available" | grep -v "crates.io index" || echo "None in range."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Our patched copies don't update with Cargo.lock: each has a MISCORD.md
+      # on carrying its changes over to a newer release.
+      - name: Patched copies
+        working-directory: core/vendor
+        run: |
+          {
+            echo "## Patched copies in core/vendor"
+            echo "| Crate | Ours | Latest |"
+            echo "|---|---|---|"
+            for d in */; do
+              name=$(grep -m1 '^name = ' "$d/Cargo.toml" | cut -d'"' -f2)
+              ours=$(grep -m1 '^version = ' "$d/Cargo.toml" | cut -d'"' -f2)
+              latest=$(curl -s -A "miscord-ci (github.com/SuperFes/Miscord)" "https://crates.io/api/v1/crates/$name" | jq -r '.crate.max_stable_version')
+              mark=""; [ "$ours" != "$latest" ] && mark=" ⬆"
+              echo "| $name | $ours | $latest$mark |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Dart packages
+        working-directory: app
+        run: |
+          flutter pub get > /dev/null
+          {
+            echo "## Dart packages with newer releases"
+            echo '```'
+            flutter pub outdated --show-all 2>&1 | sed -n '/^Package Name/,$p'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
