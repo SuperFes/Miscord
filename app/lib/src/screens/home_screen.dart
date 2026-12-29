@@ -26,6 +26,7 @@ import '../quiet_hours.dart';
 import '../rust/api/server_events.dart';
 import '../followed_threads.dart';
 import '../chat_folders.dart';
+import '../own_groups.dart';
 import '../server_folders.dart';
 import '../share_accounts.dart';
 import '../shortcuts.dart';
@@ -547,6 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Servers grouped on the rail, as the account keeps them.
   ServerFolders? _folders;
   ChatFolders? _chatFolders;
+  OwnGroups? _ownGroups;
 
   /// The threads we follow, listed under their channels.
   FollowedThreads? _followed;
@@ -626,6 +628,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _chatFolders = ChatFolders(ClientAccountSettings(widget.client, ChatFolders.kind));
     } catch (e) {
       debugPrint('chat folders: $e');
+    }
+    try {
+      _ownGroups = OwnGroups(ClientAccountSettings(widget.client, OwnGroups.kind));
+    } catch (e) {
+      debugPrint('channel groups: $e');
     }
     try {
       _followed = FollowedThreads(widget.client, ClientAccountSettings(widget.client, FollowedThreads.kind));
@@ -1689,6 +1696,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _pickedRolesTick?.cancel();
     _folders?.dispose();
     _chatFolders?.dispose();
+    _ownGroups?.dispose();
     _homeFocus.dispose();
     _followed?.dispose();
     _threadRequests.dispose();
@@ -3788,6 +3796,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _upcomingShown = upcoming;
       return ChannelList(
         server: server,
+        ownGroups: _ownGroups,
         selected: activity || mentions || guide || events ? null : _room?.roomId,
         eventsSelected: events,
         onEvents: () => _openRoom(_OpenRoom.events(server.spaceId)),

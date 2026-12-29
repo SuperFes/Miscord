@@ -19839,6 +19839,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hide the posts you follow'**
   String get hideFollowedPosts;
+
+  /// Channel menu, on servers whose categories you can't change: groups only you see.
+  ///
+  /// In en, this message translates to:
+  /// **'Put in a group…'**
+  String get channelGroupPut;
+
+  /// Title of the dialog picking one of your own channel groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Group this channel'**
+  String get channelGroupTitle;
+
+  /// Under the title of the channel group picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your groups are only for you, on all your devices.'**
+  String get channelGroupNote;
+
+  /// Channel group picker: takes the channel out of your groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in a group'**
+  String get channelGroupNone;
+
+  /// Channel group picker: makes a new group with the channel in it.
+  ///
+  /// In en, this message translates to:
+  /// **'New group…'**
+  String get channelGroupNew;
+
+  /// Title of the dialog naming a new channel group of your own.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get channelGroupNewTitle;
+
+  /// Menu item and dialog title: renames one of your own channel groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get channelGroupRename;
+
+  /// Label of the name field for one of your own channel groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get channelGroupName;
+
+  /// Menu item: removes one of your own channel groups; its channels go back where the server has them.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get channelGroupUngroup;
+
+  /// Shown when a change to your own channel groups can't be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your groups: {reason}'**
+  String channelGroupFailed(String reason);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

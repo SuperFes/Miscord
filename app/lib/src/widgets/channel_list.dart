@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../room_windows.dart';
 
 import '../followed_threads.dart';
+import '../errors.dart';
+import '../own_groups.dart';
+import 'own_groups.dart';
 import '../channel_symbols.dart';
 import '../media.dart';
 import '../server_folders.dart'
@@ -50,9 +53,13 @@ class ChannelList extends StatefulWidget {
     this.shownThread,
     this.onOpenThread,
     this.onJoinNewVersion,
+    this.ownGroups,
   });
 
   final Server server;
+
+  /// Groups of our own for channels, on servers we can't arrange.
+  final OwnGroups? ownGroups;
 
   /// The server was upgraded: joins its new version and opens it.
   final Future<void> Function()? onJoinNewVersion;
@@ -113,6 +120,7 @@ class _ChannelListState extends State<ChannelList> {
   void initState() {
     super.initState();
     collapsedCategories.addListener(_collapsedChanged);
+    widget.ownGroups?.addListener(_collapsedChanged);
     loadCollapsedCategories();
     loadOpenedForums();
   }
@@ -122,7 +130,17 @@ class _ChannelListState extends State<ChannelList> {
   }
 
   @override
+  void didUpdateWidget(ChannelList old) {
+    super.didUpdateWidget(old);
+    if (old.ownGroups != widget.ownGroups) {
+      old.ownGroups?.removeListener(_collapsedChanged);
+      widget.ownGroups?.addListener(_collapsedChanged);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.ownGroups?.removeListener(_collapsedChanged);
     collapsedCategories.removeListener(_collapsedChanged);
     super.dispose();
   }
@@ -131,10 +149,26 @@ class _ChannelListState extends State<ChannelList> {
   Server? _moved;
   int _moving = 0;
 
-  Server get _server => switch (_moved) {
-    final moved? when moved.spaceId == widget.server.spaceId => moved,
-    _ => widget.server,
-  };
+  Server get _server {
+    final base = switch (_moved) {
+      final moved? when moved.spaceId == widget.server.spaceId => moved,
+      _ => widget.server,
+    };
+    final groups = _ownGroupsHere(base);
+    if (groups == null) return base;
+    // Laid over once for each change, not for each row.
+    final cached = _grouped;
+    if (cached != null && identical(cached.base, base) && identical(cached.groups, groups)) return cached.server;
+    final server = withOwnGroups(base, groups);
+    _grouped = (base: base, groups: groups, server: server);
+    return server;
+  }
+
+  ({Server base, List<OwnGroup> groups, Server server})? _grouped;
+
+  /// Our groups on [server], where its categories aren't ours to arrange.
+  List<OwnGroup>? _ownGroupsHere(Server server) =>
+      server.canManage ? null : widget.ownGroups?.value[server.spaceId] ?? const [];
 
   /// Dragging is for mice; on touch, a long press opens the menu instead.
   bool get _canDrag => widget.actions?.arrange != null && (_desktop || _arranging);
@@ -147,6 +181,23 @@ class _ChannelListState extends State<ChannelList> {
   /// On a phone, where long press opens menus: channels and categories are
   /// dragged in an arrange mode of their own, from the server menu.
   bool _arranging = false;
+
+  Future<void> _renameOwnGroup(Category cat) async {
+    final name = await askOwnGroupName(context, current: cat.name ?? '');
+    if (name == null || name.isEmpty || !mounted) return;
+    await _run(() => widget.ownGroups!.rename(_server.spaceId, ownGroupId(cat.spaceId)!, name));
+  }
+
+  /// [change] to our groups, saying so when it can't be kept.
+  Future<void> _run(Future<void> Function() change) async {
+    try {
+      await change();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.channelGroupFailed(errorText(e)))));
+      }
+    }
+  }
 
   Future<void> _drop(String item, {String? into, String? before}) async {
     final s = _server;
@@ -310,6 +361,22 @@ class _ChannelListState extends State<ChannelList> {
                         _ => null,
                       },
                       onMenu: switch (widget.actions) {
+                        _ when ownGroupId(cat.spaceId) != null && widget.ownGroups != null =>
+                          (position) => showContextMenu(context, position, [
+                            menuItem(
+                              context,
+                              context.l.channelGroupRename,
+                              Icons.edit_rounded,
+                              () => _renameOwnGroup(cat),
+                            ),
+                            menuItem(
+                              context,
+                              context.l.channelGroupUngroup,
+                              Icons.folder_off_outlined,
+                              () => _run(() => widget.ownGroups!.ungroup(s.spaceId, ownGroupId(cat.spaceId)!)),
+                              danger: true,
+                            ),
+                          ]),
                         final actions? when cat.canManage && s.canManage => (position) => showContextMenu(
                           context,
                           position,
@@ -462,6 +529,15 @@ class _ChannelListState extends State<ChannelList> {
           (actions?.canMakeCallLinks?.call() ?? false)) ...[
         if (notify != null) menuDivider(context),
         menuItem(context, context.l.getACallLink, Icons.add_link_rounded, () => actions!.callLink!(s, ch)),
+      ],
+      if (widget.ownGroups case final groups? when !s.canManage) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(
+          context,
+          context.l.channelGroupPut,
+          Icons.create_new_folder_outlined,
+          () => pickOwnGroup(context, groups, s.spaceId, ch.roomId),
+        ),
       ],
       if (ch.joined && actions?.leaveChannel != null) ...[
         if (notify != null) menuDivider(context),

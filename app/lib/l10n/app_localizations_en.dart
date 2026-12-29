@@ -12483,4 +12483,37 @@ class LEn extends L {
 
   @override
   String get hideFollowedPosts => 'Hide the posts you follow';
+
+  @override
+  String get channelGroupPut => 'Put in a group…';
+
+  @override
+  String get channelGroupTitle => 'Group this channel';
+
+  @override
+  String get channelGroupNote =>
+      'Your groups are only for you, on all your devices.';
+
+  @override
+  String get channelGroupNone => 'Not in a group';
+
+  @override
+  String get channelGroupNew => 'New group…';
+
+  @override
+  String get channelGroupNewTitle => 'New group';
+
+  @override
+  String get channelGroupRename => 'Rename group';
+
+  @override
+  String get channelGroupName => 'Group name';
+
+  @override
+  String get channelGroupUngroup => 'Ungroup';
+
+  @override
+  String channelGroupFailed(String reason) {
+    return 'Couldn\'t save your groups: $reason';
+  }
 }
