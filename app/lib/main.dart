@@ -603,13 +603,20 @@ class _AuthGateState extends State<AuthGate> {
     final client = _client;
     if (client == null) return;
     final id = _store.account;
-    await _opened.remove(id)?.events.cancel();
-    await _ownChanges.remove(id)?.cancel();
+    final events = _opened.remove(id)?.events;
+    final own = _ownChanges.remove(id);
+    // Gone from sight at once: what's left happens behind the spinner, so a
+    // second tap finds nothing to sign out.
     setState(() {
       _putAway();
       _notice = notice;
       _restoring = true;
     });
+    // Streams from the core can take their time to close; they needn't hold
+    // this up.
+    for (final closing in [events?.cancel(), own?.cancel()]) {
+      if (closing != null) unawaited(closing.catchError((Object e) => debugPrint('sign out: $e')));
+    }
     try {
       await stopBackgroundDelivery(client, account: id);
     } catch (e) {
@@ -618,7 +625,8 @@ class _AuthGateState extends State<AuthGate> {
     await _store.clear();
     if (client.userId() case final me?) await PrefsPlaceStore.forget(me);
     try {
-      await logout(client: client);
+      // The server's say isn't waited on for ever: the session's ours to drop.
+      await logout(client: client).timeout(const Duration(seconds: 20));
     } catch (e) {
       debugPrint('logout failed: $e');
     }
