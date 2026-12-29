@@ -11,6 +11,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 import uuid
 
 import aiohttp
@@ -66,9 +67,10 @@ class Signing(unittest.TestCase):
             self.assertIsNone(Store(path).keys("@other:example.org"))
 
     def test_bots_are_read_from_the_settings_and_maubots_database(self):
-        bots = keysigner.as_bots("@hookshot:x tok1, ,@discordbot:x tok2,junk")
-        self.assertEqual([(b.user, b.params) for b in bots],
-                         [("@hookshot:x", {"user_id": "@hookshot:x"}), ("@discordbot:x", {"user_id": "@discordbot:x"})])
+        bots = keysigner.as_bots("@hookshot:x tok1 _webhooks_, ,@discordbot:x tok2,junk")
+        self.assertEqual([(b.user, b.params, prefix) for b, prefix in bots],
+                         [("@hookshot:x", {"user_id": "@hookshot:x"}, "_webhooks_"),
+                          ("@discordbot:x", {"user_id": "@discordbot:x"}, "")])
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "maubot.db")
             db = sqlite3.connect(path)
@@ -80,6 +82,28 @@ class Signing(unittest.TestCase):
             bots = keysigner.maubot_bots(path)
             self.assertEqual([(b.user, b.headers["Authorization"], b.params) for b in bots], [("@echo:x", "Bearer t1", {})])
         self.assertEqual(keysigner.maubot_bots(os.path.join(folder, "gone.db")), [])
+
+
+class UsersOfABot(unittest.IsolatedAsyncioTestCase):
+    async def test_its_users_on_its_server_are_found_in_its_rooms(self):
+        answers = {
+            "/_matrix/client/v3/joined_rooms": {"joined_rooms": ["!a:x", "!b:x", "!gone:x"]},
+            "/_matrix/client/v3/rooms/%21a%3Ax/joined_members": {"joined": {
+                "@hookshot:x": {}, "@_webhooks_github:x": {}, "@aaron:x": {}, "@_webhooks_evil:y": {}}},
+            "/_matrix/client/v3/rooms/%21b%3Ax/joined_members": {"joined": {
+                "@_webhooks_github:x": {}, "@_webhooks_feed:x": {}}},
+        }
+
+        async def call(bot, http, method, path, body=None):
+            self.assertEqual(method, "GET")
+            if path not in answers:
+                raise RuntimeError(f"{path}: 403")
+            return answers[path]
+
+        bot = Bot("@hookshot:x", "tok", as_user=True)
+        with unittest.mock.patch.object(Bot, "call", call):
+            users = await keysigner.users_of(None, bot, "_webhooks_")
+        self.assertEqual(users, ["@_webhooks_feed:x", "@_webhooks_github:x"])
 
 
 HS = os.environ.get("KEYSIGNER_TEST_HOMESERVER")

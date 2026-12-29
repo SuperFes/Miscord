@@ -1535,12 +1535,14 @@ logging:
 EOF
 fi
 
-# The key signer (keysigner/keysigner.py): cross-signs hookshot, the Discord
+# The key signer (keysigner/keysigner.py): cross-signs hookshot and its webhooks' users, the Discord
 # bridge and maubot's bots, which can't themselves (the bridgev2 bridges
 # do, with self_sign). Their cross-signing keys stay in data/keysigner.
 if [ "$HOOKSHOT" = true ] || [ "$DISCORD" = true ] || [ "$MAUBOT" = true ]; then
     SIGNED=
-    [ "$HOOKSHOT" = false ] || SIGNED="@hookshot:$D $HOOKSHOT_AS_TOKEN"
+    # Hookshot's webhooks post as their own users (@_webhooks_…), each with
+    # a device of its own: those are signed too.
+    [ "$HOOKSHOT" = false ] || SIGNED="@hookshot:$D $HOOKSHOT_AS_TOKEN _webhooks_"
     [ "$DISCORD" = false ] || SIGNED="${SIGNED:+$SIGNED,}@discordbot:$D $DISCORD_AS_TOKEN"
     MAUBOT_DB=
     [ "$MAUBOT" = false ] || MAUBOT_DB=/maubot/maubot.db

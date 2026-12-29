@@ -11,7 +11,10 @@ data alone, and every device it has is signed with them, again as new ones
 appear. A bot that has cross-signing keys made elsewhere is left alone.
 
 Bots are reached as their application service (KEYSIGNER_AS_BOTS, `user_id
-token` pairs, split by commas) or, for maubot's, with the tokens maubot keeps in
+token` pairs, split by commas, each with the prefix of the users it acts as
+when they have devices of their own: hookshot's webhooks post as
+`@_webhooks_…`, each with its own device, so `user_id token _webhooks_`
+signs those too, found in the rooms the bot is in) or, for maubot's, with the tokens maubot keeps in
 its database (MAUBOT_DB, only read).
 """
 
@@ -131,7 +134,7 @@ class Bot:
         self.headers = {"Authorization": f"Bearer {token}"}
         self.params = {"user_id": user} if as_user else {}
 
-    async def call(self, http: aiohttp.ClientSession, method: str, path: str, body: dict) -> dict:
+    async def call(self, http: aiohttp.ClientSession, method: str, path: str, body: dict | None = None) -> dict:
         async with http.request(method, SYNAPSE + path, json=body, headers=self.headers, params=self.params) as r:
             data = await r.json(content_type=None)
             if r.status != 200:
@@ -164,13 +167,36 @@ async def sign_bot(http: aiohttp.ClientSession, store: Store, bot: Bot) -> int:
     return len(devices) - len((failures or {}).get(user) or {})
 
 
-def as_bots(text: str) -> list[Bot]:
+def as_bots(text: str) -> list[tuple[Bot, str]]:
+    """Each bot, and the prefix of its users with devices of their own ("" if
+    none)."""
     bots = []
     for pair in text.replace("\n", ",").split(","):
         parts = pair.split()
-        if len(parts) == 2:
-            bots.append(Bot(parts[0], parts[1], as_user=True))
+        if len(parts) in (2, 3):
+            bots.append((Bot(parts[0], parts[1], as_user=True), parts[2] if len(parts) == 3 else ""))
     return bots
+
+
+def server_of(user: str) -> str:
+    return user.split(":", 1)[1] if ":" in user else ""
+
+
+async def users_of(http: aiohttp.ClientSession, bot: Bot, prefix: str) -> list[str]:
+    """The bot's users named with `prefix` on its server, in the rooms it's in."""
+    server = server_of(bot.user)
+    users: set[str] = set()
+    rooms = (await bot.call(http, "GET", "/_matrix/client/v3/joined_rooms")).get("joined_rooms") or []
+    for room in rooms:
+        try:
+            joined = await bot.call(http, "GET", f"/_matrix/client/v3/rooms/{quote(room, safe='')}/joined_members")
+        except RuntimeError as e:
+            log.info("%s's room %s: %s", bot.user, room, e)
+            continue
+        for user in joined.get("joined") or {}:
+            if user.startswith("@" + prefix) and server_of(user) == server:
+                users.add(user)
+    return sorted(users)
 
 
 def maubot_bots(path: str) -> list[Bot]:
@@ -192,7 +218,16 @@ def maubot_bots(path: str) -> list[Bot]:
 
 async def once(http: aiohttp.ClientSession, store: Store) -> int:
     signed = 0
-    for bot in as_bots(AS_BOTS) + maubot_bots(MAUBOT_DB):
+    bots = maubot_bots(MAUBOT_DB)
+    for bot, prefix in as_bots(AS_BOTS):
+        bots.append(bot)
+        if prefix:
+            try:
+                bots += [Bot(user, bot.headers["Authorization"].removeprefix("Bearer "), as_user=True)
+                         for user in await users_of(http, bot, prefix)]
+            except (aiohttp.ClientError, RuntimeError, ValueError) as e:
+                log.warning("%s's users: %s", bot.user, e)
+    for bot in bots:
         try:
             signed += await sign_bot(http, store, bot)
         except (aiohttp.ClientError, RuntimeError, ValueError) as e:
