@@ -2551,13 +2551,17 @@ pub fn forget_local_data(data_dir: String) -> anyhow::Result<()> {
 }
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
-pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
+///
+/// It borrows the client rather than taking it: taking it needs every other
+/// reference on the app's side gone first, and its event streams can still be
+/// closing as signing out starts.
+pub async fn logout(client: &MiscordClient) -> anyhow::Result<()> {
     let task = client.sync_task.lock().unwrap().take();
     if let Some(task) = task {
         task.abort();
         let _ = task.await;
     }
-    let session = client.session;
+    let session = client.session.clone();
     unregister(&session);
     on_runtime(async move { session.logout().await }).await?;
     Ok(())

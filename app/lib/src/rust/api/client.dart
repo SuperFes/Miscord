@@ -81,6 +81,10 @@ Future<void> forgetLocalData({required String dataDir}) =>
     RustLib.instance.api.crateApiClientForgetLocalData(dataDir: dataDir);
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
+///
+/// It borrows the client rather than taking it: taking it needs every other
+/// reference on the app's side gone first, and its event streams can still be
+/// closing as signing out starts.
 Future<void> logout({required MiscordClient client}) =>
     RustLib.instance.api.crateApiClientLogout(client: client);
 
