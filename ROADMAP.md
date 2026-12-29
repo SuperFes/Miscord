@@ -2510,6 +2510,14 @@ the same thing. Within each group, the most wanted first.
       kept as such so an older copy doesn't come back (0.36)
 - [ ] Live location for a while, MSC3489 as Element shares it (a map card
       that moves), for meet-ups
+- [ ] **Read aloud** [C] (agreed 2026-12-28): `/tts` messages, read to
+      those who've let them be, and a channel or DM read to you as it
+      comes in (for gaming with a headset on, or for anyone who'd rather
+      listen). A voice model on the device (Piper), so no text leaves it
+- [ ] **Data saver** [C] (agreed 2026-12-28): on mobile data (or always),
+      no GIFs or videos playing by themselves, smaller previews and
+      pictures until tapped, link cards without pictures, and calls'
+      video at a lower quality; a phone's metered network found by itself
 
 **Servers**
 - [x] **Forum channels** (from "Later" below, since people use them): a
@@ -2585,6 +2593,22 @@ the same thing. Within each group, the most wanted first.
       name they chose, marked a guest. Links last an hour to a week and can
       be ended. Not for encrypted channels, whose keys guests can't get
   - [ ] Later: guests in the sidebar's list of who's in a call
+- [ ] **Streamer mode** [C] (agreed 2026-12-28): while sharing a screen,
+      or when OBS or another streaming app is running (or by hand), hide
+      what a stream shouldn't show: DM and notification text, invite and
+      call links, server addresses, Matrix IDs, email and the recovery key.
+      A mark on the user panel while it's on; on by itself or asked first
+- [ ] **A jukebox for voice channels** [C] (agreed 2026-12-28): a shared
+      queue of music everyone in the call hears in step, from Jellyfin or
+      Navidrome, or links; anyone adds, the channel's managers can skip
+      and clear. Watch together's syncing underneath, sent as the call's
+      own sound apart from voices, each person's volume their own. Fills
+      the gap Discord's music bots left when YouTube shut them down
+- [ ] **Games and a whiteboard in calls** [C] (agreed 2026-12-28): played
+      inside a voice channel, beside the tiles: a shared drawing board, a
+      draw-and-guess game, trivia, chess. Matrix widgets, so Element's
+      people can join in; close to "Apps in servers" in section 2. After
+      1.0: the biggest of these
 
 **The box, for everything else**
 - [x] **Bigger uploads, the box admin's**: `MAX_UPLOAD` in `.env` (100 MB
