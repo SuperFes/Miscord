@@ -11,7 +11,37 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.51 (set 2026-12-27, to tag 2026-12-28)
+## Next release: 0.52 (agreed 2026-12-29)
+
+Picked from section 7's agreed list, with what 0.50 and 0.51 left:
+
+- [~] **Webhooks readable with only verified sessions trusted**: each
+      hookshot webhook posts as its own user with its own device, now
+      signed by the box's key signer (115fd1e), and messages refused for
+      a device tried again once it's verified (8798804); the key signer
+      running on miscord.me 2026-12-29, the app's half to see
+- [ ] **Bridged rooms seen working**: Slack's encrypted rooms readable
+      with only verified sessions trusted (3009d88), and the same for the
+      Discord and Google Messages bridges
+- [ ] **Streamer mode** (section 7): while sharing a screen, or when OBS
+      or another streaming app is running (or by hand), DM and
+      notification text, invite and call links, server addresses, Matrix
+      IDs, email and the recovery key hidden; a mark on the user panel
+- [ ] **Data saver** (section 7): on mobile data (found by itself) or
+      always, no GIFs or videos playing by themselves, smaller pictures
+      until tapped, link cards without pictures, calls' video lower
+- [ ] **Read aloud** (section 7): `/tts` messages, and a channel or DM
+      read to you as it comes in, with Piper's voices on the device
+- [ ] **Sailfish on OpenRepos and Chum**, so the phone updates Miscord as
+      it does its other apps
+- [~] Carried over: texts (SMS and RCS) seen with a real phone, then the
+      rail's own Messages list and a switch per bridge; invite links used
+      by someone from another server; someone signing up through a
+      `/miscord` link from a server brought over; winget accepting the
+      installer
+- [ ] Whatever "To try on real devices" below turns up
+
+## Was next: 0.51 (set 2026-12-27, tagged at 5bd6407 2026-12-28)
 
 Fixes from people using 0.50, out a day later for the iOS build's sake:
 forums folded in the channel list and marked read as their board is
@@ -37,47 +67,15 @@ slipping a day or two for them:
 - [x] **Sharing where you are, once or live** (MSC3489) from Android and
       Sailfish (b30c5f4)
 - [x] **Temporary channels**: Lasts in Create channel, gone on time
-- [ ] **Sailfish's camera** (gst-droid) for calls and scanning codes, and
-      its positions for sharing where you are: tried on the phone
-- [ ] **Sailfish's call sound**: the earpiece, speaker or headset picked
-      as Android's is, rather than PulseAudio's empty "Null" devices
-
-## Was next: 0.50 (agreed 2026-12-27, tagged at 901fbf7)
-
-With 0.48 folded into the roadmap's areas.
-
-- [~] **Scanning codes on every device** (a brother tried it over the
-      holiday). Verifying by scanning already reads Android's camera (its
-      frames go to the same feed the reader watches); to be seen on a
-      real phone. Done: **approving a new device by scanning its code**
-      (1.0, below)
-- [x] **Media posted together, shown together** (section 7): the mosaic,
-      each picture's own menu in it, a viewer through them, and each
-      channel's media
-- [~] **Texts (SMS and RCS) from an Android phone** (section 7): the
-      Google Messages bridge in the box (`BRIDGES=gmessages`), paired from
-      Settings → Other chat apps by its QR code, its texts in a space of
-      their own, so a server on the list, and each pinnable as DMs are.
-      To be seen with a real phone; then the rail's own Messages list and
-      a switch per bridge
-- [ ] **Bridged rooms seen working**: Slack's encrypted rooms readable
-      with only verified sessions trusted (3009d88), and the same for the
-      other bridges
-- [ ] **Sailfish's nearer leftovers** (section 6): calls tried on the
-      phone, and OpenRepos and Chum
-- [x] **Lighter still**: the server list no longer built every second for
-      a server left behind (its hierarchy, still cached, stayed due and was
-      never asked about; seen in a Sailfish log); Active Now asking only
-      about friends who are online, and one coming online at once, instead
-      of everyone every minute. The DM and channel lists already build
-      only the rows in sight (a list's children are laid out lazily), so
-      they're left as they are
-- [~] From 0.48: invite links tried on miscord.me (made, opened in a
-      browser, used by someone signing up, seen 2026-12-28; by someone
-      from another server still to see); someone signing up through a `/miscord` link from a server
-      brought over (the move itself and the link seen working 2026-12-27);
-      winget accepting the installer
-- [ ] Whatever "To try on real devices" below turns up
+- [x] **Sailfish's camera** (gst-droid) for calls and scanning codes, and
+      its positions for sharing where you are: calls' video seen on the
+      phone (45acaf2)
+- [x] **Sailfish's call sound**: the earpiece or loudspeaker picked as
+      Android's is, rather than PulseAudio's empty "Null" devices (bf0399a,
+      71890bb), seen on the phone
+- Also in: channel groups of your own for bridged workspaces (136d7ab),
+  scanning the other device's code to sign in and to verify, and the
+  Matrix SDK's 0.20.1 security fixes
 
 ## To try on real devices
 
@@ -2510,11 +2508,11 @@ the same thing. Within each group, the most wanted first.
       kept as such so an older copy doesn't come back (0.36)
 - [ ] Live location for a while, MSC3489 as Element shares it (a map card
       that moves), for meet-ups
-- [ ] **Read aloud** [C] (agreed 2026-12-28): `/tts` messages, read to
+- [ ] **Read aloud** [C] (agreed 2026-12-28, in 0.52): `/tts` messages, read to
       those who've let them be, and a channel or DM read to you as it
       comes in (for gaming with a headset on, or for anyone who'd rather
       listen). A voice model on the device (Piper), so no text leaves it
-- [ ] **Data saver** [C] (agreed 2026-12-28): on mobile data (or always),
+- [ ] **Data saver** [C] (agreed 2026-12-28, in 0.52): on mobile data (or always),
       no GIFs or videos playing by themselves, smaller previews and
       pictures until tapped, link cards without pictures, and calls'
       video at a lower quality; a phone's metered network found by itself
@@ -2593,7 +2591,7 @@ the same thing. Within each group, the most wanted first.
       name they chose, marked a guest. Links last an hour to a week and can
       be ended. Not for encrypted channels, whose keys guests can't get
   - [ ] Later: guests in the sidebar's list of who's in a call
-- [ ] **Streamer mode** [C] (agreed 2026-12-28): while sharing a screen,
+- [ ] **Streamer mode** [C] (agreed 2026-12-28, in 0.52): while sharing a screen,
       or when OBS or another streaming app is running (or by hand), hide
       what a stream shouldn't show: DM and notification text, invite and
       call links, server addresses, Matrix IDs, email and the recovery key.
