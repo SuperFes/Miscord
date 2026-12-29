@@ -356,8 +356,24 @@ fn refused(item: &TimelineItem) -> bool {
     )
 }
 
-/// Tries `timeline`'s locked messages again.
-fn retry_locked(timeline: Arc<Timeline>) {
+/// Whether `item` is a message refused for its sender's device: unverified
+/// by its owner, unknown, or its owner's identity changed.
+fn untrusted(item: &TimelineItem) -> bool {
+    use matrix_sdk_base::crypto::types::events::UtdCause;
+    use matrix_sdk_ui::timeline::EncryptedMessage;
+    let Some(event) = item.as_event() else { return false };
+    let TimelineItemContent::MsgLike(m) = event.content() else { return false };
+    matches!(
+        &m.kind,
+        MsgLikeKind::UnableToDecrypt(EncryptedMessage::MegolmV1AesSha2 {
+            cause: UtdCause::UnsignedDevice | UtdCause::UnknownDevice | UtdCause::VerificationViolation,
+            ..
+        })
+    )
+}
+
+/// Tries `timeline`'s locked messages again: all, or those from `senders`.
+fn retry_locked(timeline: Arc<Timeline>, senders: Option<std::collections::HashSet<OwnedUserId>>) {
     use matrix_sdk_ui::timeline::EncryptedMessage;
     tokio::spawn(async move {
         let sessions: Vec<String> = timeline
@@ -365,7 +381,11 @@ fn retry_locked(timeline: Arc<Timeline>) {
             .await
             .iter()
             .filter_map(|item| {
-                let TimelineItemContent::MsgLike(m) = item.as_event()?.content() else { return None };
+                let event = item.as_event()?;
+                if senders.as_ref().is_some_and(|s| !s.contains(event.sender())) {
+                    return None;
+                }
+                let TimelineItemContent::MsgLike(m) = event.content() else { return None };
                 let MsgLikeKind::UnableToDecrypt(EncryptedMessage::MegolmV1AesSha2 { session_id, .. }) = &m.kind
                 else {
                     return None;
@@ -1777,6 +1797,9 @@ impl RoomTimeline {
             /// The room's bridge, newly known: its refused messages can be
             /// tried again.
             Bridged,
+            /// These people's devices changed (one verified since, say): their
+            /// refused messages can be tried again.
+            Devices(std::collections::HashSet<OwnedUserId>),
         }
         let (items, stream) = self.timeline.subscribe().await;
         let me = self.me.clone();
@@ -1786,6 +1809,12 @@ impl RoomTimeline {
             for item in &items {
                 note_locked(history, room, item);
             }
+        }
+        // Refused for a device that may have been verified while we were
+        // away (a bot's, signed by the box's key signer, say): tried again
+        // once now, as no change to it will come.
+        if items.iter().any(|item| untrusted(item)) {
+            retry_locked(self.timeline.clone(), None);
         }
         let bridges = self.bridges.clone().map(|b| (b, self.timeline.room().clone()));
         if let Some((bridges, room)) = &bridges
@@ -1843,9 +1872,23 @@ impl RoomTimeline {
                 }
             }
         });
+        // Devices changing, such as a bot's being signed after its messages
+        // were refused as from a device its owner hadn't verified.
+        let devices = self.timeline.room().client().encryption().devices_stream().await.ok().map(Box::pin);
+        let devices = futures_util::stream::unfold(devices, |stream| async move {
+            let mut stream = stream?;
+            loop {
+                let updates = stream.next().await?;
+                let users: std::collections::HashSet<OwnedUserId> =
+                    updates.new.keys().chain(updates.changed.keys()).cloned().collect();
+                if !users.is_empty() {
+                    return Some((Update::Devices(users), Some(stream)));
+                }
+            }
+        });
         let mut shown = items;
         let updates = futures_util::stream::select(stream.map(Update::Diffs), edited);
-        let unsendable = futures_util::stream::select(unsendable, bridged);
+        let unsendable = futures_util::stream::select(futures_util::stream::select(unsendable, bridged), devices);
         let stream = futures_util::stream::select(updates, unsendable)
             .map(move |update| match update {
                 Update::Diffs(diffs) => diffs
@@ -1880,7 +1923,11 @@ impl RoomTimeline {
                     .into_iter()
                     .collect(),
                 Update::Bridged => {
-                    retry_locked(timeline.clone());
+                    retry_locked(timeline.clone(), None);
+                    Vec::new()
+                }
+                Update::Devices(users) => {
+                    retry_locked(timeline.clone(), Some(users));
                     Vec::new()
                 }
                 // Each locked message again, with its reason.
