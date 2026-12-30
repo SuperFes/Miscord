@@ -125,6 +125,7 @@ pub mod presence;
 pub mod privacy;
 pub mod reaction_notifications;
 pub mod responses;
+pub mod catch_up;
 pub mod read_aloud;
 pub mod read_here;
 pub mod recent_emoji;

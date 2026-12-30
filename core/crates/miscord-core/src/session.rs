@@ -474,6 +474,9 @@ struct NotifyState {
     /// The events lately decided on: sync brings a room's newest again
     /// when it's opened, and they shouldn't notify twice.
     decided: Mutex<VecDeque<String>>,
+    /// Messages arriving long after they were sent, counted rather than
+    /// notified; see [`crate::catch_up`].
+    catching_up: Arc<crate::catch_up::CatchingUp>,
 }
 
 impl NotifyState {
@@ -505,6 +508,15 @@ async fn deliver(state: &NotifyState, client: &Client, n: MessageNotification, l
         return;
     }
     if !n.vip && (n.silent || crate::presence::do_not_disturb(client).await) {
+        return;
+    }
+    // Sent long before it came (a bridge's history, a computer back from
+    // sleep): counted into its place's summary, not notified. Only while
+    // the app listens: a background check is meant to bring what it finds,
+    // which is minutes old by the time it looks.
+    let now = crate::activity::now_ms();
+    if !n.invite && state.sender.receiver_count() > 0 && crate::catch_up::late(n.timestamp, now) {
+        state.catching_up.note(n.server_name.clone(), &n.room_id, now);
         return;
     }
     if state.sender.receiver_count() > 0 {
@@ -897,6 +909,7 @@ impl Session {
                 mentions: Default::default(),
                 describing: tokio::sync::watch::Sender::new(0),
                 decided: Mutex::new(VecDeque::new()),
+                catching_up: crate::catch_up::CatchingUp::new(),
             }),
             super_reactions: broadcast::Sender::new(64),
             checklist_ticks: broadcast::Sender::new(64),
@@ -1429,6 +1442,12 @@ impl Session {
     /// aloud, and those sent with `/tts`; see [`crate::read_aloud`].
     pub fn spoken(&self) -> broadcast::Receiver<crate::read_aloud::Spoken> {
         self.notify.spoken.subscribe()
+    }
+
+    /// Summaries of messages arriving long after they were sent, by
+    /// place, as they're counted; see [`crate::catch_up`].
+    pub fn catching_up(&self) -> broadcast::Receiver<crate::catch_up::CatchUp> {
+        self.notify.catching_up.summaries.subscribe()
     }
 
     /// If the sync loop is waiting to try again, try now; say, when the app

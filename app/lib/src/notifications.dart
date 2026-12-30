@@ -237,6 +237,11 @@ abstract interface class Notifier {
   /// Removes a room's notification, once it's been read.
   Future<void> clear(String roomId);
 
+  /// Messages that came in long after they were sent, in one place (a
+  /// bridge bringing in a service's history): one quiet notification a
+  /// place, its count updated as more come.
+  Future<void> catchingUp(rust.CatchingUp c);
+
   /// The calls whose ring is showing, put up while Miscord was closed.
   Future<List<IncomingCall>> ringing();
 
@@ -777,6 +782,66 @@ class SystemNotifier implements Notifier {
 
     await _pacer.post(key, post, quiet: !alert);
   }
+
+  /// [catchingUp], for one of [Accounts].
+  Future<void> catchingUpFor(rust.CatchingUp c, {String account = Accounts.first, String? label}) async {
+    if (StreamerMode.instance.silencing || (await QuietHours.load()).covers(clock())) return;
+    final place = c.place;
+    final title = place == null ? words.catchingUpTitle : words.catchingUpIn(place);
+    final body = words.catchingUpCount(c.messages.toInt(), c.chats.toInt());
+    final id = notificationId('catching up ${place ?? ''}', account: account);
+    final payload = summaryPayload(account);
+    final fullTitle = label == null || Platform.isAndroid || Platform.isIOS ? title : '$title · $label';
+    final windowsText = {_windowsTitle: fullTitle, _windowsBody: body};
+    if (Platform.isWindows && await _updateWindows(id, windowsText)) return;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _messages.id,
+        _messages.name,
+        channelDescription: _messages.description,
+        importance: Importance.low,
+        priority: Priority.low,
+        silent: true,
+        onlyAlertOnce: true,
+        groupKey: _groupKey(account),
+        subText: label,
+        category: AndroidNotificationCategory.progress,
+      ),
+      iOS: DarwinNotificationDetails(
+        threadIdentifier: 'catching up',
+        subtitle: label,
+        presentBanner: false,
+        presentList: true,
+        presentSound: false,
+      ),
+      linux: LinuxNotificationDetails(
+        urgency: LinuxNotificationUrgency.low,
+        suppressSound: true,
+        customHints: [
+          LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry)),
+          if (isSailfish)
+            for (final MapEntry(:key, :value) in sailfishRemoteActions(['default'], payload).entries)
+              LinuxNotificationCustomHint(name: key, value: LinuxHintStringValue(value)),
+        ],
+      ),
+      windows: WindowsNotificationDetails(bindings: windowsText, audio: WindowsNotificationAudio.silent()),
+    );
+    try {
+      await _plugin.show(
+        id: id,
+        title: Platform.isWindows ? '{$_windowsTitle}' : fullTitle,
+        body: Platform.isWindows ? '{$_windowsBody}' : body,
+        notificationDetails: details,
+        payload: payload,
+      );
+      if (Platform.isAndroid) await _showSummary(account, label);
+    } catch (e) {
+      debugPrint('catching up: $e');
+    }
+  }
+
+  @override
+  Future<void> catchingUp(rust.CatchingUp c) => catchingUpFor(c);
 
   static String _groupKey(String account) =>
       account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account';

@@ -16362,5 +16362,10 @@
   "appsCheckNeedsPhone": "{app} asked for a security check that has to run in Miscord's own browser, which this device doesn't have yet. Sign in from Miscord on an Android phone, iPhone or Mac instead: it's done once for every device on your account.",
   "@appsCheckNeedsPhone": {"placeholders": {"app": {"type": "String"}}},
   "installUpdate": "Install",
-  "needsUntrustedSoftwareAllowed": "Sailfish asks first. If it won't install, turn on Settings → Untrusted software → Allow untrusted software."
+  "needsUntrustedSoftwareAllowed": "Sailfish asks first. If it won't install, turn on Settings → Untrusted software → Allow untrusted software.",
+  "catchingUpTitle": "Catching up",
+  "catchingUpIn": "Catching up in {place}",
+  "@catchingUpIn": {"placeholders": {"place": {"type": "String"}}},
+  "catchingUpCount": "{messages, plural, =1{1 earlier message} other{{messages} earlier messages}} in {chats, plural, =1{1 chat} other{{chats} chats}}, unread, without a notification each",
+  "@catchingUpCount": {"placeholders": {"messages": {"type": "int"}, "chats": {"type": "int"}}}
 }

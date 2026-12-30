@@ -304,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Messages to read aloud, as they come; see [ReadAloud].
   StreamSubscription<SpokenMessage>? _spokenSub;
+  StreamSubscription<CatchingUp>? _catchingUpSub;
   Notifier? _notifier;
 
   /// Rooms with a notification showing, to clear once they're read.
@@ -1076,6 +1077,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (notifier == null || !mounted) return;
     _notifier = notifier;
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
+    _catchingUpSub = widget.client.watchCatchingUp().listen(notifier.catchingUp);
     // Shown by a background check while the app was closed.
     (await notifier.showing()).forEach(_notified.shown);
     // Unless one was tapped since, while this was being asked.
@@ -1719,6 +1721,7 @@ class _HomeScreenState extends State<HomeScreen> {
     readingPositions.removeListener(_positionsChanged);
     _notificationSub?.cancel();
     _spokenSub?.cancel();
+    _catchingUpSub?.cancel();
     _superSub?.cancel();
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();

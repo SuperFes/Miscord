@@ -20355,6 +20355,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sailfish asks first. If it won\'t install, turn on Settings → Untrusted software → Allow untrusted software.'**
   String get needsUntrustedSoftwareAllowed;
+
+  /// No description provided for @catchingUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catching up'**
+  String get catchingUpTitle;
+
+  /// No description provided for @catchingUpIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Catching up in {place}'**
+  String catchingUpIn(String place);
+
+  /// No description provided for @catchingUpCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{messages, plural, =1{1 earlier message} other{{messages} earlier messages}} in {chats, plural, =1{1 chat} other{{chats} chats}}, unread, without a notification each'**
+  String catchingUpCount(int messages, int chats);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

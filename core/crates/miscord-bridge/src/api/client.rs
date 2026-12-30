@@ -520,6 +520,26 @@ impl MiscordClient {
         });
     }
 
+    /// Stream summaries of messages arriving long after they were sent (a
+    /// bridge bringing in a service's history), by place, each a count so
+    /// far, to show as one quiet notification a place.
+    pub fn watch_catching_up(&self, sink: StreamSink<CatchingUp>) {
+        let mut rx = self.session.catching_up();
+        RUNTIME.spawn(async move {
+            loop {
+                match rx.recv().await {
+                    Ok(c) => {
+                        if sink.add(CatchingUp { place: c.place, messages: c.messages, chats: c.chats }).is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
     /// Stream super reactions as they arrive, ours included, to burst on
     /// the messages they're on.
     #[frb(sync)]
@@ -2692,4 +2712,13 @@ pub async fn check_linked_account(
 #[flutter_rust_bridge::frb(sync)]
 pub fn disappearing_choices() -> Vec<u64> {
     miscord_core::disappearing::CHOICES.to_vec()
+}
+
+/// Messages that came in long after they were sent, in one place, so far.
+#[derive(Debug, Clone)]
+pub struct CatchingUp {
+    /// The server or bridge space, by name; none for direct messages.
+    pub place: Option<String>,
+    pub messages: u64,
+    pub chats: u64,
 }

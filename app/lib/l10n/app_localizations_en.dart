@@ -12787,4 +12787,29 @@ class LEn extends L {
   @override
   String get needsUntrustedSoftwareAllowed =>
       'Sailfish asks first. If it won\'t install, turn on Settings → Untrusted software → Allow untrusted software.';
+
+  @override
+  String get catchingUpTitle => 'Catching up';
+
+  @override
+  String catchingUpIn(String place) {
+    return 'Catching up in $place';
+  }
+
+  @override
+  String catchingUpCount(int messages, int chats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      messages,
+      locale: localeName,
+      other: '$messages earlier messages',
+      one: '1 earlier message',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '$chats chats',
+      one: '1 chat',
+    );
+    return '$_temp0 in $_temp1, unread, without a notification each';
+  }
 }

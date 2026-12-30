@@ -214,6 +214,10 @@ class AccountNotifier implements Notifier {
   Future<void> clear(String roomId) => _system.clearFor(roomId, account);
 
   @override
+  Future<void> catchingUp(rust.CatchingUp c) =>
+      _system.catchingUpFor(c, account: account, label: _hub.labelFor(account));
+
+  @override
   Future<List<IncomingCall>> ringing() => _system.ringingFor(account);
 
   @override

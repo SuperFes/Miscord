@@ -65,7 +65,8 @@ class BackgroundAccount {
     (await notifier.showing()).forEach(_notified.shown);
     _subs
       ..add(client.watchNotifications().listen(_notify, onError: (Object e) => debugPrint('background: $e')))
-      ..add(client.watchRings().listen(_rings, onError: (Object e) => debugPrint('background rings: $e')));
+      ..add(client.watchRings().listen(_rings, onError: (Object e) => debugPrint('background rings: $e')))
+      ..add(client.watchCatchingUp().listen(notifier.catchingUp, onError: (Object e) => debugPrint('catching up: $e')));
   }
 
   /// It's opening, so its home screen takes over; sync carries on.

@@ -368,6 +368,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<CallState> dco_decode_StreamSink_call_state_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<CatchingUp> dco_decode_StreamSink_catching_up_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<ChecklistTicked> dco_decode_StreamSink_checklist_ticked_Sse(
     dynamic raw,
   );
@@ -917,6 +920,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CameraDevice dco_decode_camera_device(dynamic raw);
+
+  @protected
+  CatchingUp dco_decode_catching_up(dynamic raw);
 
   @protected
   Category dco_decode_category(dynamic raw);
@@ -2595,6 +2601,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<CatchingUp> sse_decode_StreamSink_catching_up_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<ChecklistTicked> sse_decode_StreamSink_checklist_ticked_Sse(
     SseDeserializer deserializer,
   );
@@ -3228,6 +3239,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CameraDevice sse_decode_camera_device(SseDeserializer deserializer);
+
+  @protected
+  CatchingUp sse_decode_catching_up(SseDeserializer deserializer);
 
   @protected
   Category sse_decode_category(SseDeserializer deserializer);
@@ -5146,6 +5160,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_catching_up_Sse(
+    RustStreamSink<CatchingUp> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_checklist_ticked_Sse(
     RustStreamSink<ChecklistTicked> self,
     SseSerializer serializer,
@@ -6001,6 +6021,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_camera_device(CameraDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_catching_up(CatchingUp self, SseSerializer serializer);
 
   @protected
   void sse_encode_category(Category self, SseSerializer serializer);

@@ -35,7 +35,7 @@ import 'verification.dart';
 import 'workflows.dart';
 
 // These functions are ignored because they are not marked as `pub`: `bridge_step`, `discord_bot`, `discord_moved`, `discord_status`, `invite_link`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Reads a Discord person's link to a server; None when `link` isn't one.
 Future<DiscordJoinInfo?> discordJoinInfo({required String link}) =>
@@ -2172,6 +2172,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();
 
+  /// Stream summaries of messages arriving long after they were sent (a
+  /// bridge bringing in a service's history), by place, each a count so
+  /// far, to show as one quiet notification a place.
+  Stream<CatchingUp> watchCatchingUp();
+
   /// Checklists as they're ticked, to ask [`Self::checklist_ticks`] again.
   Stream<ChecklistTicked> watchChecklistsTicked();
 
@@ -2312,6 +2317,28 @@ class CallLink {
           url == other.url &&
           code == other.code &&
           expiresAt == other.expiresAt;
+}
+
+/// Messages that came in long after they were sent, in one place, so far.
+class CatchingUp {
+  /// The server or bridge space, by name; none for direct messages.
+  final String? place;
+  final BigInt messages;
+  final BigInt chats;
+
+  const CatchingUp({this.place, required this.messages, required this.chats});
+
+  @override
+  int get hashCode => place.hashCode ^ messages.hashCode ^ chats.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CatchingUp &&
+          runtimeType == other.runtimeType &&
+          place == other.place &&
+          messages == other.messages &&
+          chats == other.chats;
 }
 
 /// A Discord bot the bridge takes.

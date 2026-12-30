@@ -9,6 +9,7 @@ import 'package:miscord/src/timeline/message_list.dart' show ReadingPosition;
 import 'package:miscord/src/notifications.dart';
 import 'package:miscord/src/session_store.dart' show Accounts;
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/client.dart' show CatchingUp;
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/types.dart';
@@ -55,6 +56,9 @@ class _Notifier implements Notifier {
 
   @override
   Future<void> clear(String roomId) async {}
+
+  @override
+  Future<void> catchingUp(CatchingUp c) async {}
 
   @override
   Future<List<IncomingCall>> ringing() async => rings;
