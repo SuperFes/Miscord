@@ -3004,9 +3004,10 @@ pub enum BridgeAsk {
     /// Show this and wait: `qr` (to make a QR code of, `modules` and
     /// `width` as it's drawn), `code`, `emoji`, `nothing`.
     Show { kind: String, data: String, image_url: String, modules: Vec<bool>, width: u32 },
-    /// Sign in on this web page in a browser, then paste what it left
-    /// behind; `script`, run in the page's console, finds what it can.
-    Cookies { url: String, script: String, fields: Vec<BridgeField> },
+    /// Sign in on this web page, in Miscord's own browser where it has one
+    /// that can read what the page left behind, or in a browser and paste
+    /// it; `script`, run in the page, finds what it can.
+    Cookies { url: String, script: String, fields: Vec<BridgeField>, page: BridgePage },
     /// Signed in.
     Done { login_id: String },
     /// A step Miscord can't do (a passkey).
@@ -3028,6 +3029,35 @@ pub struct BridgeField {
     /// A web page's cookie the value is (`d`), and its site.
     pub cookie: String,
     pub cookie_domain: String,
+    /// The page's local storage key it's in.
+    pub local_storage: String,
+    /// Found by the step's script: the bridge's name for it.
+    pub special: String,
+}
+
+/// A cookie the browser holds before opening a step's page.
+#[derive(Debug, Clone)]
+pub struct BridgePageCookie {
+    pub name: String,
+    pub value: String,
+    pub domain: String,
+    pub path: String,
+    pub secure: bool,
+    pub http_only: bool,
+}
+
+/// What the browser doing a step's web page needs.
+#[derive(Debug, Clone)]
+pub struct BridgePage {
+    /// Run at the start of every page, before its own scripts.
+    pub init_script: String,
+    pub cookies: Vec<BridgePageCookie>,
+    /// Run unseen: a check the page makes by itself.
+    pub hidden: bool,
+    /// Can't be done without running its script.
+    pub script_required: bool,
+    /// A regular expression the address matches once it's done, or empty.
+    pub done_at: String,
 }
 
 impl From<miscord_core::chat_bridges::Bridge> for ChatBridge {
@@ -3060,6 +3090,8 @@ impl From<miscord_core::chat_bridges::Step> for BridgeLoginStep {
             options: f.options,
             cookie: f.cookie,
             cookie_domain: f.cookie_domain,
+            local_storage: f.local_storage,
+            special: f.special,
         };
         Self {
             process: s.process,
@@ -3067,9 +3099,29 @@ impl From<miscord_core::chat_bridges::Step> for BridgeLoginStep {
             instructions: s.instructions,
             ask: match s.ask {
                 Ask::Fields(fields) => BridgeAsk::Fields { fields: fields.into_iter().map(field).collect() },
-                Ask::Cookies { url, script, fields } => {
-                    BridgeAsk::Cookies { url, script, fields: fields.into_iter().map(field).collect() }
-                }
+                Ask::Cookies { url, script, fields, page } => BridgeAsk::Cookies {
+                    url,
+                    script,
+                    fields: fields.into_iter().map(field).collect(),
+                    page: BridgePage {
+                        init_script: page.init_script,
+                        cookies: page
+                            .cookies
+                            .into_iter()
+                            .map(|c| BridgePageCookie {
+                                name: c.name,
+                                value: c.value,
+                                domain: c.domain,
+                                path: c.path,
+                                secure: c.secure,
+                                http_only: c.http_only,
+                            })
+                            .collect(),
+                        hidden: page.hidden,
+                        script_required: page.script_required,
+                        done_at: page.done_at,
+                    },
+                },
                 Ask::Show { kind, data, image_url } => {
                     let (modules, width) = (kind == "qr")
                         .then(|| miscord_core::auth::qr_modules(data.as_bytes()))

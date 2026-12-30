@@ -20307,6 +20307,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sailfish OS has no voices Miscord can read with yet.'**
   String get noVoicesSailfish;
+
+  /// No description provided for @signInOnAppsPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on {app}\'s own page, here in Miscord. Miscord collects what it needs from the page when you\'re done.'**
+  String signInOnAppsPage(String app);
+
+  /// No description provided for @openSignInPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the sign-in page'**
+  String get openSignInPage;
+
+  /// No description provided for @orPasteFromABrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Or sign in in a browser and paste what it left:'**
+  String get orPasteFromABrowser;
+
+  /// No description provided for @completingAppsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Completing {app}\'s security check…'**
+  String completingAppsCheck(String app);
+
+  /// No description provided for @appsCheckDidntFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'{app}\'s security check didn\'t finish. Try again, or try again later.'**
+  String appsCheckDidntFinish(String app);
+
+  /// No description provided for @appsCheckNeedsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} asked for a security check that has to run in Miscord\'s own browser, which this device doesn\'t have yet. Sign in from Miscord on an Android phone, iPhone or Mac instead: it\'s done once for every device on your account.'**
+  String appsCheckNeedsPhone(String app);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -14,6 +14,7 @@ import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
 import '../timeline/open_link.dart';
 import '../streamer_mode.dart';
+import '../web_sign_in.dart';
 
 /// Settings → Other chat apps: WhatsApp, Signal, Telegram, Slack and texts
 /// from an Android phone (Google Messages), as the homeserver bridges them
@@ -300,6 +301,39 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
       _done = step.ask is BridgeAsk_Done;
     });
     if (step.ask is BridgeAsk_Show) unawaited(_wait(step));
+    // The page opens by itself where Miscord can read what it leaves.
+    if (step.ask is BridgeAsk_Cookies && canSignInOnPage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_onPage(step)));
+    }
+  }
+
+  bool _pageOpen = false;
+
+  /// A step that's a check the page makes by itself, with nothing to fill
+  /// in.
+  static bool _checkOnly(BridgeLoginStep step) => switch (step.ask) {
+    BridgeAsk_Cookies(:final page) => page.hidden,
+    _ => false,
+  };
+
+  /// [step]'s web page in Miscord's own browser, and what it left answered
+  /// with; a check the page makes by itself runs unseen.
+  Future<void> _onPage(BridgeLoginStep step) async {
+    final ask = step.ask;
+    if (ask is! BridgeAsk_Cookies || _pageOpen || !mounted) return;
+    _pageOpen = true;
+    setState(() => _error = null);
+    final values = await signInOnPage(context, app: _app, ask: ask);
+    _pageOpen = false;
+    if (!mounted || _step != step) return;
+    if (values == null) {
+      if (ask.page.hidden) setState(() => _error = context.l.appsCheckDidntFinish(_app));
+      return;
+    }
+    for (final MapEntry(:key, :value) in values.entries) {
+      _fields[key]?.text = value;
+    }
+    await _answer(step, ask.fields);
   }
 
   Future<void> _start(BridgeFlow flow) =>
@@ -528,7 +562,36 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
               const SizedBox(height: 12),
             ],
           ],
+          // A check the page makes by itself: run here, or not at all.
+          BridgeAsk_Cookies(:final page) when page.hidden => [
+            if (canSignInOnPage) ...[
+              Text(context.l.completingAppsCheck(_app), style: muted),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  key: const ValueKey('bridge-page-again'),
+                  onPressed: _busy ? null : () => _onPage(step),
+                  child: Text(context.l.tryAgain),
+                ),
+              ),
+            ] else
+              Text(context.l.appsCheckNeedsPhone(_app), key: const ValueKey('bridge-page-elsewhere'), style: muted),
+          ],
           BridgeAsk_Cookies(:final url, :final script, :final fields) => [
+            if (canSignInOnPage) ...[
+              Text(context.l.signInOnAppsPage(_app), style: muted),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey('bridge-open-page'),
+                icon: const Icon(Icons.login_rounded, size: 18),
+                label: Text(context.l.openSignInPage),
+                onPressed: _busy ? null : () => _onPage(step),
+              ),
+              const SizedBox(height: 16),
+              Text(context.l.orPasteFromABrowser, style: muted),
+              const SizedBox(height: 8),
+            ],
             Text(context.l.signInOnTheWebThenPaste(_app), style: muted),
             const SizedBox(height: 8),
             Row(
@@ -647,7 +710,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
       actions: [
         if (!_done) TextButton(onPressed: _close, child: Text(context.l.cancel)),
         if (_done) FilledButton(onPressed: _close, child: Text(context.l.done)),
-        if (step != null && fields != null)
+        if (step != null && fields != null && !_checkOnly(step))
           FilledButton(
             onPressed: _busy ? null : () => _answer(step, fields),
             child: _busy

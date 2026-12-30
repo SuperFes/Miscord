@@ -608,6 +608,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts dco_decode_box_autoadd_bot_prompts(dynamic raw);
 
   @protected
+  BridgePage dco_decode_box_autoadd_bridge_page(dynamic raw);
+
+  @protected
   ButtonCommand dco_decode_box_autoadd_button_command(dynamic raw);
 
   @protected
@@ -867,6 +870,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeLoginStep dco_decode_bridge_login_step(dynamic raw);
+
+  @protected
+  BridgePage dco_decode_bridge_page(dynamic raw);
+
+  @protected
+  BridgePageCookie dco_decode_bridge_page_cookie(dynamic raw);
 
   @protected
   ButtonCommand dco_decode_button_command(dynamic raw);
@@ -1263,6 +1272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BridgeLogin> dco_decode_list_bridge_login(dynamic raw);
+
+  @protected
+  List<BridgePageCookie> dco_decode_list_bridge_page_cookie(dynamic raw);
 
   @protected
   List<CallLink> dco_decode_list_call_link(dynamic raw);
@@ -2845,6 +2857,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BotPrompts sse_decode_box_autoadd_bot_prompts(SseDeserializer deserializer);
 
   @protected
+  BridgePage sse_decode_box_autoadd_bridge_page(SseDeserializer deserializer);
+
+  @protected
   ButtonCommand sse_decode_box_autoadd_button_command(
     SseDeserializer deserializer,
   );
@@ -3166,6 +3181,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BridgeLoginStep sse_decode_bridge_login_step(SseDeserializer deserializer);
+
+  @protected
+  BridgePage sse_decode_bridge_page(SseDeserializer deserializer);
+
+  @protected
+  BridgePageCookie sse_decode_bridge_page_cookie(SseDeserializer deserializer);
 
   @protected
   ButtonCommand sse_decode_button_command(SseDeserializer deserializer);
@@ -3576,6 +3597,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BridgeLogin> sse_decode_list_bridge_login(SseDeserializer deserializer);
+
+  @protected
+  List<BridgePageCookie> sse_decode_list_bridge_page_cookie(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<CallLink> sse_decode_list_call_link(SseDeserializer deserializer);
@@ -5441,6 +5467,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_bridge_page(
+    BridgePage self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_button_command(
     ButtonCommand self,
     SseSerializer serializer,
@@ -5908,6 +5940,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_bridge_login_step(
     BridgeLoginStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_bridge_page(BridgePage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bridge_page_cookie(
+    BridgePageCookie self,
     SseSerializer serializer,
   );
 
@@ -6418,6 +6459,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_bridge_login(
     List<BridgeLogin> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_bridge_page_cookie(
+    List<BridgePageCookie> self,
     SseSerializer serializer,
   );
 

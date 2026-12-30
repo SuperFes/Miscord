@@ -81,6 +81,7 @@ import 'package:miscord/src/rust/api/types.dart'
     show
         AppInfo,
         BridgeAsk,
+        BridgePage,
         BridgeField,
         BridgeFlow,
         BridgeLogin,
@@ -1895,6 +1896,8 @@ void main() {
               options: [],
               cookie: '',
               cookieDomain: '',
+              localStorage: '',
+              special: '',
             ),
           ],
         ),
@@ -1960,6 +1963,8 @@ void main() {
               options: [],
               cookie: '',
               cookieDomain: '',
+              localStorage: '',
+              special: '',
             ),
             BridgeField(
               id: 'cookie_token',
@@ -1972,8 +1977,11 @@ void main() {
               options: [],
               cookie: 'd',
               cookieDomain: 'slack.com',
+              localStorage: '',
+              special: '',
             ),
           ],
+          page: BridgePage(initScript: '', cookies: [], hidden: false, scriptRequired: false, doneAt: ''),
         ),
       ),
     );

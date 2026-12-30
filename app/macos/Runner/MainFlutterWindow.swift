@@ -1,6 +1,7 @@
 import AVFoundation
 import Cocoa
 import FlutterMacOS
+import WebKit
 
 class MainFlutterWindow: NSWindow {
   private var appIcon: FlutterMethodChannel?
@@ -35,6 +36,7 @@ class MainFlutterWindow: NSWindow {
     }
     appIcon = icon
     MiscordSpeech.register(messenger: flutterViewController.engine.binaryMessenger)
+    MiscordWebCookies.register(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
@@ -95,5 +97,50 @@ class MiscordSpeech {
 
   private static func first(_ tag: String) -> String {
     String(tag.split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? "").lowercased()
+  }
+}
+
+/// "miscord/web_cookies": the web view's cookies, in the default website
+/// data store that webview_flutter's views use, for signing in to another
+/// chat app on its own page (web_sign_in.dart). Read whole, those a page's
+/// scripts can't see included, as the bridge needs them.
+class MiscordWebCookies {
+  private static var channel: FlutterMethodChannel?
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "miscord/web_cookies", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard let args = call.arguments as? [String: Any],
+        let url = (args["url"] as? String).flatMap({ URL(string: $0) }),
+        let host = url.host
+      else {
+        return result(FlutterError(code: "bad_args", message: "no url", details: nil))
+      }
+      let store = WKWebsiteDataStore.default().httpCookieStore
+      switch call.method {
+      case "get":
+        store.getAllCookies { cookies in
+          let line = cookies
+            .filter { MiscordWebCookies.matches(host: host, domain: $0.domain) }
+            .map { "\($0.name)=\($0.value)" }
+            .joined(separator: "; ")
+          result(line)
+        }
+      case "set":
+        let header = args["cookie"] as? String ?? ""
+        guard let cookie = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": header], for: url).first
+        else { return result(nil) }
+        store.setCookie(cookie) { result(nil) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    self.channel = channel
+  }
+
+  /// Whether a request to [host] carries a cookie of [domain].
+  static func matches(host: String, domain: String) -> Bool {
+    let d = domain.hasPrefix(".") ? String(domain.dropFirst()) : domain
+    return host == d || host.hasSuffix("." + d)
   }
 }

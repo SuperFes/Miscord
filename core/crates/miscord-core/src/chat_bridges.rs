@@ -77,6 +77,39 @@ pub struct Field {
     /// site (`d`, `slack.com`), or empty.
     pub cookie: String,
     pub cookie_domain: String,
+    /// The page's local storage key the value is in, or empty.
+    pub local_storage: String,
+    /// Found by the step's script rather than a cookie: the bridge's name
+    /// for it (`fi.mau.gmessages.botguard_token`), or empty.
+    pub special: String,
+}
+
+/// A cookie a web page's step has the browser hold before it opens the
+/// page, to carry on a sign-in begun elsewhere.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageCookie {
+    pub name: String,
+    pub value: String,
+    pub domain: String,
+    pub path: String,
+    pub secure: bool,
+    pub http_only: bool,
+}
+
+/// How a step done on a web page is done: the page, and what the browser
+/// running it needs.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Page {
+    /// Run at the start of every page, before its own scripts.
+    pub init_script: String,
+    pub cookies: Vec<PageCookie>,
+    /// Run without being shown: a check the page makes by itself.
+    pub hidden: bool,
+    /// The step can't be done without running its script.
+    pub script_required: bool,
+    /// A regular expression the page's address matches once it's done, or
+    /// empty.
+    pub done_at: String,
 }
 
 /// What signing in asks of us next.
@@ -95,7 +128,7 @@ pub enum Ask {
     /// token, a cookie). Miscord can't open the page itself yet, so these are
     /// copied from a browser's developer tools; `script`, run in the page's
     /// console, finds what it can.
-    Cookies { url: String, script: String, fields: Vec<Field> },
+    Cookies { url: String, script: String, fields: Vec<Field>, page: Page },
     /// Signed in, as this login.
     Done { login_id: String },
     /// A step Miscord can't do here (a web page's cookies, a passkey): the
@@ -267,6 +300,8 @@ fn parse_step(json: &Value) -> Step {
             .collect(),
         cookie: String::new(),
         cookie_domain: String::new(),
+        local_storage: String::new(),
+        special: String::new(),
     };
     // A web page's: named only by ID, required unless it says not, and
     // found where its sources say.
@@ -276,11 +311,14 @@ fn parse_step(json: &Value) -> Step {
         if let Some(first) = name.get(..1) {
             name = first.to_uppercase() + &name[1..];
         }
-        let cookie = f["sources"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|s| s["type"] == "cookie");
+        let source = |kind: &str| {
+            f["sources"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|s| s["type"] == kind)
+        };
+        let cookie = source("cookie");
         Field {
             kind: "cookie".into(),
             name,
@@ -291,6 +329,8 @@ fn parse_step(json: &Value) -> Step {
             options: vec![],
             cookie: cookie.map(|c| text(c, "name")).unwrap_or_default(),
             cookie_domain: cookie.map(|c| text(c, "cookie_domain")).unwrap_or_default(),
+            local_storage: source("local_storage").map(|c| text(c, "name")).unwrap_or_default(),
+            special: source("special").map(|c| text(c, "name")).unwrap_or_default(),
             id,
         }
     };
@@ -318,6 +358,25 @@ fn parse_step(json: &Value) -> Step {
                 url: text(c, "url"),
                 script: text(c, "extract_js"),
                 fields: c["fields"].as_array().into_iter().flatten().map(cookie_field).collect(),
+                page: Page {
+                    init_script: text(c, "init_js"),
+                    cookies: c["initial_cookies"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|k| PageCookie {
+                            name: text(k, "name"),
+                            value: text(k, "value"),
+                            domain: text(k, "domain"),
+                            path: text(k, "path"),
+                            secure: k["secure"].as_bool().unwrap_or(false),
+                            http_only: k["http_only"].as_bool().unwrap_or(false),
+                        })
+                        .collect(),
+                    hidden: c["hidden"].as_bool().unwrap_or(false),
+                    script_required: c["js_required"].as_bool().unwrap_or(false),
+                    done_at: text(c, "wait_for_url_pattern"),
+                },
             }
         }
         "complete" => Ask::Done {
@@ -473,13 +532,40 @@ mod tests {
                  "sources": [{"cookie_domain": "slack.com", "name": "d", "type": "cookie"}]},
             ]},
         }));
-        let Ask::Cookies { url, script, fields } = slack.ask else {
+        let Ask::Cookies { url, script, fields, page } = slack.ask else {
             panic!("cookies")
         };
+        assert_eq!(page, Page::default());
         assert_eq!((url.as_str(), script.as_str()), ("https://slack.com/signin", "new Promise(r => r({}))"));
         assert_eq!(
             fields.iter().map(|f| (f.name.as_str(), f.optional, f.cookie.as_str(), f.cookie_domain.as_str())).collect::<Vec<_>>(),
             [("Auth token", false, "", ""), ("Cookie token", false, "d", "slack.com")]
         );
+        assert_eq!(fields[0].special, "fi.mau.slack.auth_token");
+        // Google Messages' check, run unseen on a page with the cookies
+        // already given.
+        let check = parse_step(&json!({
+            "login_id": "p5", "type": "cookies", "step_id": "fi.mau.gmessages.botguard",
+            "cookies": {
+                "url": "https://messages.google.com/web/config", "extract_js": "(async () => ({}))()",
+                "hidden": true, "js_required": true, "user_agent_hints": ["native"],
+                "initial_cookies": [
+                    {"name": "SID", "value": "s", "domain": ".google.com", "secure": false, "http_only": false},
+                    {"name": "OSID", "value": "o", "domain": "messages.google.com", "secure": true, "http_only": true},
+                ],
+                "fields": [{"id": "botguard_token", "required": true,
+                    "sources": [{"type": "special", "name": "fi.mau.gmessages.botguard_token"}]}],
+            },
+        }));
+        let Ask::Cookies { page, fields, .. } = check.ask else {
+            panic!("cookies")
+        };
+        assert!(page.hidden && page.script_required);
+        assert_eq!(page.cookies.len(), 2);
+        assert_eq!(
+            (page.cookies[1].domain.as_str(), page.cookies[1].secure, page.cookies[1].http_only),
+            ("messages.google.com", true, true)
+        );
+        assert_eq!((fields[0].id.as_str(), fields[0].special.as_str()), ("botguard_token", "fi.mau.gmessages.botguard_token"));
     }
 }

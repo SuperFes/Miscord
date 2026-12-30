@@ -20,7 +20,11 @@ BridgeField _cookie(String name, String domain) => BridgeField(
   options: const [],
   cookie: name,
   cookieDomain: domain,
+  localStorage: '',
+  special: '',
 );
+
+const _page = BridgePage(initScript: '', cookies: [], hidden: false, scriptRequired: false, doneAt: '');
 
 final _googleStep = BridgeLoginStep(
   process: 'g1',
@@ -30,6 +34,7 @@ final _googleStep = BridgeLoginStep(
     url: 'https://accounts.google.com/AccountChooser?continue=https://messages.google.com/web/config',
     script: '',
     fields: [_cookie('SID', '.google.com'), _cookie('HSID', '.google.com'), _cookie('OSID', 'messages.google.com')],
+    page: _page,
   ),
 );
 

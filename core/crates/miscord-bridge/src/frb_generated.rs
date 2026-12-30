@@ -35432,10 +35432,12 @@ impl SseDecode for crate::api::types::BridgeAsk {
                 let mut var_script = <String>::sse_decode(deserializer);
                 let mut var_fields =
                     <Vec<crate::api::types::BridgeField>>::sse_decode(deserializer);
+                let mut var_page = <crate::api::types::BridgePage>::sse_decode(deserializer);
                 return crate::api::types::BridgeAsk::Cookies {
                     url: var_url,
                     script: var_script,
                     fields: var_fields,
+                    page: var_page,
                 };
             }
             3 => {
@@ -35468,6 +35470,8 @@ impl SseDecode for crate::api::types::BridgeField {
         let mut var_options = <Vec<String>>::sse_decode(deserializer);
         let mut var_cookie = <String>::sse_decode(deserializer);
         let mut var_cookieDomain = <String>::sse_decode(deserializer);
+        let mut var_localStorage = <String>::sse_decode(deserializer);
+        let mut var_special = <String>::sse_decode(deserializer);
         return crate::api::types::BridgeField {
             id: var_id,
             kind: var_kind,
@@ -35479,6 +35483,8 @@ impl SseDecode for crate::api::types::BridgeField {
             options: var_options,
             cookie: var_cookie,
             cookie_domain: var_cookieDomain,
+            local_storage: var_localStorage,
+            special: var_special,
         };
     }
 }
@@ -35525,6 +35531,44 @@ impl SseDecode for crate::api::types::BridgeLoginStep {
             step_id: var_stepId,
             instructions: var_instructions,
             ask: var_ask,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::BridgePage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_initScript = <String>::sse_decode(deserializer);
+        let mut var_cookies = <Vec<crate::api::types::BridgePageCookie>>::sse_decode(deserializer);
+        let mut var_hidden = <bool>::sse_decode(deserializer);
+        let mut var_scriptRequired = <bool>::sse_decode(deserializer);
+        let mut var_doneAt = <String>::sse_decode(deserializer);
+        return crate::api::types::BridgePage {
+            init_script: var_initScript,
+            cookies: var_cookies,
+            hidden: var_hidden,
+            script_required: var_scriptRequired,
+            done_at: var_doneAt,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::BridgePageCookie {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
+        let mut var_domain = <String>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_secure = <bool>::sse_decode(deserializer);
+        let mut var_httpOnly = <bool>::sse_decode(deserializer);
+        return crate::api::types::BridgePageCookie {
+            name: var_name,
+            value: var_value,
+            domain: var_domain,
+            path: var_path,
+            secure: var_secure,
+            http_only: var_httpOnly,
         };
     }
 }
@@ -38128,6 +38172,20 @@ impl SseDecode for Vec<crate::api::types::BridgeLogin> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::BridgeLogin>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::BridgePageCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::BridgePageCookie>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -47130,11 +47188,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::BridgeAsk {
                 url,
                 script,
                 fields,
+                page,
             } => [
                 2.into_dart(),
                 url.into_into_dart().into_dart(),
                 script.into_into_dart().into_dart(),
                 fields.into_into_dart().into_dart(),
+                page.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::types::BridgeAsk::Done { login_id } => {
@@ -47171,6 +47231,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::BridgeField {
             self.options.into_into_dart().into_dart(),
             self.cookie.into_into_dart().into_dart(),
             self.cookie_domain.into_into_dart().into_dart(),
+            self.local_storage.into_into_dart().into_dart(),
+            self.special.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -47248,6 +47310,52 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::BridgeLoginStep>
     for crate::api::types::BridgeLoginStep
 {
     fn into_into_dart(self) -> crate::api::types::BridgeLoginStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::BridgePage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.init_script.into_into_dart().into_dart(),
+            self.cookies.into_into_dart().into_dart(),
+            self.hidden.into_into_dart().into_dart(),
+            self.script_required.into_into_dart().into_dart(),
+            self.done_at.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::BridgePage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::BridgePage>
+    for crate::api::types::BridgePage
+{
+    fn into_into_dart(self) -> crate::api::types::BridgePage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::BridgePageCookie {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.domain.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+            self.secure.into_into_dart().into_dart(),
+            self.http_only.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::BridgePageCookie
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::BridgePageCookie>
+    for crate::api::types::BridgePageCookie
+{
+    fn into_into_dart(self) -> crate::api::types::BridgePageCookie {
         self
     }
 }
@@ -54917,11 +55025,13 @@ impl SseEncode for crate::api::types::BridgeAsk {
                 url,
                 script,
                 fields,
+                page,
             } => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(url, serializer);
                 <String>::sse_encode(script, serializer);
                 <Vec<crate::api::types::BridgeField>>::sse_encode(fields, serializer);
+                <crate::api::types::BridgePage>::sse_encode(page, serializer);
             }
             crate::api::types::BridgeAsk::Done { login_id } => {
                 <i32>::sse_encode(3, serializer);
@@ -54951,6 +55061,8 @@ impl SseEncode for crate::api::types::BridgeField {
         <Vec<String>>::sse_encode(self.options, serializer);
         <String>::sse_encode(self.cookie, serializer);
         <String>::sse_encode(self.cookie_domain, serializer);
+        <String>::sse_encode(self.local_storage, serializer);
+        <String>::sse_encode(self.special, serializer);
     }
 }
 
@@ -54980,6 +55092,29 @@ impl SseEncode for crate::api::types::BridgeLoginStep {
         <String>::sse_encode(self.step_id, serializer);
         <String>::sse_encode(self.instructions, serializer);
         <crate::api::types::BridgeAsk>::sse_encode(self.ask, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::BridgePage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.init_script, serializer);
+        <Vec<crate::api::types::BridgePageCookie>>::sse_encode(self.cookies, serializer);
+        <bool>::sse_encode(self.hidden, serializer);
+        <bool>::sse_encode(self.script_required, serializer);
+        <String>::sse_encode(self.done_at, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::BridgePageCookie {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.value, serializer);
+        <String>::sse_encode(self.domain, serializer);
+        <String>::sse_encode(self.path, serializer);
+        <bool>::sse_encode(self.secure, serializer);
+        <bool>::sse_encode(self.http_only, serializer);
     }
 }
 
@@ -56858,6 +56993,16 @@ impl SseEncode for Vec<crate::api::types::BridgeLogin> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::BridgeLogin>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::BridgePageCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::BridgePageCookie>::sse_encode(item, serializer);
         }
     }
 }

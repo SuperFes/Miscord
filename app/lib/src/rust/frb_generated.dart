@@ -27543,6 +27543,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BridgePage dco_decode_box_autoadd_bridge_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_bridge_page(raw);
+  }
+
+  @protected
   ButtonCommand dco_decode_box_autoadd_button_command(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_button_command(raw);
@@ -28053,6 +28059,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           url: dco_decode_String(raw[1]),
           script: dco_decode_String(raw[2]),
           fields: dco_decode_list_bridge_field(raw[3]),
+          page: dco_decode_box_autoadd_bridge_page(raw[4]),
         );
       case 3:
         return BridgeAsk_Done(loginId: dco_decode_String(raw[1]));
@@ -28067,8 +28074,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BridgeField dco_decode_bridge_field(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return BridgeField(
       id: dco_decode_String(arr[0]),
       kind: dco_decode_String(arr[1]),
@@ -28080,6 +28087,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       options: dco_decode_list_String(arr[7]),
       cookie: dco_decode_String(arr[8]),
       cookieDomain: dco_decode_String(arr[9]),
+      localStorage: dco_decode_String(arr[10]),
+      special: dco_decode_String(arr[11]),
     );
   }
 
@@ -28121,6 +28130,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepId: dco_decode_String(arr[1]),
       instructions: dco_decode_String(arr[2]),
       ask: dco_decode_bridge_ask(arr[3]),
+    );
+  }
+
+  @protected
+  BridgePage dco_decode_bridge_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return BridgePage(
+      initScript: dco_decode_String(arr[0]),
+      cookies: dco_decode_list_bridge_page_cookie(arr[1]),
+      hidden: dco_decode_bool(arr[2]),
+      scriptRequired: dco_decode_bool(arr[3]),
+      doneAt: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  BridgePageCookie dco_decode_bridge_page_cookie(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return BridgePageCookie(
+      name: dco_decode_String(arr[0]),
+      value: dco_decode_String(arr[1]),
+      domain: dco_decode_String(arr[2]),
+      path: dco_decode_String(arr[3]),
+      secure: dco_decode_bool(arr[4]),
+      httpOnly: dco_decode_bool(arr[5]),
     );
   }
 
@@ -30012,6 +30052,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<BridgeLogin> dco_decode_list_bridge_login(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_bridge_login).toList();
+  }
+
+  @protected
+  List<BridgePageCookie> dco_decode_list_bridge_page_cookie(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_bridge_page_cookie).toList();
   }
 
   @protected
@@ -34635,6 +34681,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BridgePage sse_decode_box_autoadd_bridge_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bridge_page(deserializer));
+  }
+
+  @protected
   ButtonCommand sse_decode_box_autoadd_button_command(
     SseDeserializer deserializer,
   ) {
@@ -35238,10 +35290,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_url = sse_decode_String(deserializer);
         var var_script = sse_decode_String(deserializer);
         var var_fields = sse_decode_list_bridge_field(deserializer);
+        var var_page = sse_decode_box_autoadd_bridge_page(deserializer);
         return BridgeAsk_Cookies(
           url: var_url,
           script: var_script,
           fields: var_fields,
+          page: var_page,
         );
       case 3:
         var var_loginId = sse_decode_String(deserializer);
@@ -35267,6 +35321,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_options = sse_decode_list_String(deserializer);
     var var_cookie = sse_decode_String(deserializer);
     var var_cookieDomain = sse_decode_String(deserializer);
+    var var_localStorage = sse_decode_String(deserializer);
+    var var_special = sse_decode_String(deserializer);
     return BridgeField(
       id: var_id,
       kind: var_kind,
@@ -35278,6 +35334,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       options: var_options,
       cookie: var_cookie,
       cookieDomain: var_cookieDomain,
+      localStorage: var_localStorage,
+      special: var_special,
     );
   }
 
@@ -35317,6 +35375,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepId: var_stepId,
       instructions: var_instructions,
       ask: var_ask,
+    );
+  }
+
+  @protected
+  BridgePage sse_decode_bridge_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_initScript = sse_decode_String(deserializer);
+    var var_cookies = sse_decode_list_bridge_page_cookie(deserializer);
+    var var_hidden = sse_decode_bool(deserializer);
+    var var_scriptRequired = sse_decode_bool(deserializer);
+    var var_doneAt = sse_decode_String(deserializer);
+    return BridgePage(
+      initScript: var_initScript,
+      cookies: var_cookies,
+      hidden: var_hidden,
+      scriptRequired: var_scriptRequired,
+      doneAt: var_doneAt,
+    );
+  }
+
+  @protected
+  BridgePageCookie sse_decode_bridge_page_cookie(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_value = sse_decode_String(deserializer);
+    var var_domain = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_secure = sse_decode_bool(deserializer);
+    var var_httpOnly = sse_decode_bool(deserializer);
+    return BridgePageCookie(
+      name: var_name,
+      value: var_value,
+      domain: var_domain,
+      path: var_path,
+      secure: var_secure,
+      httpOnly: var_httpOnly,
     );
   }
 
@@ -37505,6 +37599,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <BridgeLogin>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_bridge_login(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<BridgePageCookie> sse_decode_list_bridge_page_cookie(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BridgePageCookie>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_bridge_page_cookie(deserializer));
     }
     return ans_;
   }
@@ -43780,6 +43888,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bridge_page(
+    BridgePage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bridge_page(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_button_command(
     ButtonCommand self,
     SseSerializer serializer,
@@ -44502,11 +44619,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         url: final url,
         script: final script,
         fields: final fields,
+        page: final page,
       ):
         sse_encode_i_32(2, serializer);
         sse_encode_String(url, serializer);
         sse_encode_String(script, serializer);
         sse_encode_list_bridge_field(fields, serializer);
+        sse_encode_box_autoadd_bridge_page(page, serializer);
       case BridgeAsk_Done(loginId: final loginId):
         sse_encode_i_32(3, serializer);
         sse_encode_String(loginId, serializer);
@@ -44529,6 +44648,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.options, serializer);
     sse_encode_String(self.cookie, serializer);
     sse_encode_String(self.cookieDomain, serializer);
+    sse_encode_String(self.localStorage, serializer);
+    sse_encode_String(self.special, serializer);
   }
 
   @protected
@@ -44558,6 +44679,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.stepId, serializer);
     sse_encode_String(self.instructions, serializer);
     sse_encode_bridge_ask(self.ask, serializer);
+  }
+
+  @protected
+  void sse_encode_bridge_page(BridgePage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.initScript, serializer);
+    sse_encode_list_bridge_page_cookie(self.cookies, serializer);
+    sse_encode_bool(self.hidden, serializer);
+    sse_encode_bool(self.scriptRequired, serializer);
+    sse_encode_String(self.doneAt, serializer);
+  }
+
+  @protected
+  void sse_encode_bridge_page_cookie(
+    BridgePageCookie self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.value, serializer);
+    sse_encode_String(self.domain, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_bool(self.secure, serializer);
+    sse_encode_bool(self.httpOnly, serializer);
   }
 
   @protected
@@ -46175,6 +46320,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_bridge_login(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_bridge_page_cookie(
+    List<BridgePageCookie> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_bridge_page_cookie(item, serializer);
     }
   }
 

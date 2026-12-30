@@ -12753,4 +12753,31 @@ class LEn extends L {
   @override
   String get noVoicesSailfish =>
       'Sailfish OS has no voices Miscord can read with yet.';
+
+  @override
+  String signInOnAppsPage(String app) {
+    return 'Sign in on $app\'s own page, here in Miscord. Miscord collects what it needs from the page when you\'re done.';
+  }
+
+  @override
+  String get openSignInPage => 'Open the sign-in page';
+
+  @override
+  String get orPasteFromABrowser =>
+      'Or sign in in a browser and paste what it left:';
+
+  @override
+  String completingAppsCheck(String app) {
+    return 'Completing $app\'s security check…';
+  }
+
+  @override
+  String appsCheckDidntFinish(String app) {
+    return '$app\'s security check didn\'t finish. Try again, or try again later.';
+  }
+
+  @override
+  String appsCheckNeedsPhone(String app) {
+    return '$app asked for a security check that has to run in Miscord\'s own browser, which this device doesn\'t have yet. Sign in from Miscord on an Android phone, iPhone or Mac instead: it\'s done once for every device on your account.';
+  }
 }

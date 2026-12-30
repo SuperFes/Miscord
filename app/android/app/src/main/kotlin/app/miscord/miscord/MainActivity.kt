@@ -132,6 +132,22 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+        // The web view's cookies, for signing in to another chat app on its
+        // own page (web_sign_in.dart): read whole, those a page's scripts
+        // can't see included, as the bridge needs them.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/web_cookies").setMethodCallHandler { call, result ->
+            val cookies = android.webkit.CookieManager.getInstance()
+            val url = call.argument<String>("url")
+            when {
+                url == null -> result.error("bad_args", "no url", null)
+                call.method == "get" -> result.success(cookies.getCookie(url) ?: "")
+                call.method == "set" -> cookies.setCookie(url, call.argument<String>("cookie") ?: "") {
+                    cookies.flush()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/desktop").setMethodCallHandler { call, result ->
             when (call.method) {
                 // The wallpaper's accent, from Android 12.
