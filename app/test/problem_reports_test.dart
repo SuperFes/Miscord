@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/about.dart';
 import 'package:miscord/src/problem_reports.dart';
 
 void main() {
@@ -37,6 +38,19 @@ void main() {
     expect(await reports.logTail(), '2026-12-15 WARN miscord_core: sync with <user> stalled');
     await reports.discard(pending.single.id);
     expect(await reports.pending(), isEmpty);
+  });
+
+  test('a report names the version it happened in, not the one sending it', () async {
+    AppVersion.debugCurrent = const AppVersion(version: '0.50.0', build: '139', platform: 'Linux');
+    addTearDown(() => AppVersion.debugCurrent = null);
+    final reports = ProblemReports(logPath: () => '${dir.path}/miscord.log');
+    await reports.keep(StateError('broke'), null);
+    final kept = (await reports.pending()).single;
+    expect(kept.version, contains('0.50.0'));
+    final text = reportText(kept, version: 'Miscord 0.51.0 (build 140) · Linux');
+    expect(text.split('\n').first, kept.version);
+    final older = ProblemReport(id: 'x', at: 0, kind: 'core', message: 'm');
+    expect(reportText(older, version: 'Miscord 0.51.0').split('\n').first, startsWith('Miscord 0.51.0 (sent from'));
   });
 
   test('a GitHub issue has the report in it', () {

@@ -29,7 +29,7 @@ Future<void> offerProblemReports({ProblemReports? reports}) async {
           version: version,
           log: await kept.logTail(until: report.at),
         ),
-        version: version,
+        version: report.version.isNotEmpty ? report.version : version,
       )) {
         await kept.discard(report.id);
       }
@@ -60,7 +60,7 @@ Future<void> showProblemReport(BuildContext context, ProblemReport report, {Prob
       report: report,
       text: reportText(report, version: version, log: log),
       kept: kept,
-      version: version,
+      version: report.version.isNotEmpty ? report.version : version,
     ),
   );
 }

@@ -2624,6 +2624,12 @@ pub fn init_app() {
     crate::problems::install();
 }
 
+/// The app's version as problem reports name it (`AppVersion.report`), kept
+/// in each one the core makes from now on.
+pub fn set_report_version(version: String) {
+    crate::problems::set_version(version);
+}
+
 /// A step to go on from, as the bridge named it.
 fn bridge_step(process: String, step_id: String) -> miscord_core::chat_bridges::Step {
     miscord_core::chat_bridges::Step {

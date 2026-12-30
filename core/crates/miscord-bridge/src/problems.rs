@@ -6,13 +6,21 @@
 //! exactly what would go before anything does.
 
 use std::path::PathBuf;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use regex::Regex;
 
 /// At most this many are kept; older ones go.
 const KEEP: usize = 20;
+
+/// The app's version as reports name it, kept in each when it's made, so a
+/// report sent after an update still says what it happened in.
+static VERSION: Mutex<String> = Mutex::new(String::new());
+
+pub(crate) fn set_version(version: String) {
+    *VERSION.lock().unwrap_or_else(|e| e.into_inner()) = version;
+}
 
 /// The folder reports are kept in: `reports` beside the log.
 pub(crate) fn dir() -> Option<PathBuf> {
@@ -61,6 +69,7 @@ fn keep(message: &str, stack: &str) {
         "kind": "core",
         "message": scrub(message),
         "stack": scrub(stack),
+        "version": VERSION.lock().map(|v| v.clone()).unwrap_or_default(),
     });
     let _ = std::fs::write(dir.join(format!("{id}.json")), report.to_string());
     prune(&dir);

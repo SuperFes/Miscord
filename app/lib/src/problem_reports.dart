@@ -33,7 +33,14 @@ const _keep = 20;
 /// One thing that went wrong.
 @immutable
 class ProblemReport {
-  const ProblemReport({required this.id, required this.at, required this.kind, required this.message, this.stack = ''});
+  const ProblemReport({
+    required this.id,
+    required this.at,
+    required this.kind,
+    required this.message,
+    this.stack = '',
+    this.version = '',
+  });
 
   factory ProblemReport.fromJson(Map<String, Object?> json) => ProblemReport(
     id: json['id']! as String,
@@ -41,6 +48,7 @@ class ProblemReport {
     kind: json['kind'] as String? ?? 'app',
     message: json['message'] as String? ?? '',
     stack: json['stack'] as String? ?? '',
+    version: json['version'] as String? ?? '',
   );
 
   final String id;
@@ -53,7 +61,18 @@ class ProblemReport {
   final String message;
   final String stack;
 
-  Map<String, Object?> toJson() => {'id': id, 'at': at, 'kind': kind, 'message': message, 'stack': stack};
+  /// The version it happened in (`AppVersion.report`), as the one sending
+  /// it may be newer; empty in reports kept before this was.
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'at': at,
+    'kind': kind,
+    'message': message,
+    'stack': stack,
+    'version': version,
+  };
 }
 
 final _rules = <(RegExp, String Function(Match))>[
@@ -129,7 +148,14 @@ class ProblemReports extends ChangeNotifier {
     try {
       await dir.create(recursive: true);
       final id = '$now-app-${Random().nextInt(1 << 20)}';
-      final report = ProblemReport(id: id, at: now, kind: 'app', message: message, stack: scrub(_frames(stack)));
+      final report = ProblemReport(
+        id: id,
+        at: now,
+        kind: 'app',
+        message: message,
+        stack: scrub(_frames(stack)),
+        version: await _version(),
+      );
       await File('${dir.path}${Platform.pathSeparator}$id.json').writeAsString(jsonEncode(report.toJson()));
       await _prune(dir);
       notifyListeners();
@@ -275,6 +301,16 @@ List<String> collapseRepeats(List<String> lines) {
   return out;
 }
 
+/// The version as reports name it; empty if it can't be had (no platform,
+/// as in tests), as a report is worth keeping without it.
+Future<String> _version() async {
+  try {
+    return (await AppVersion.current()).report;
+  } catch (_) {
+    return '';
+  }
+}
+
 /// The stack's first frames, which say where; the rest is the framework.
 String _frames(StackTrace? stack) {
   if (stack == null) return '';
@@ -286,7 +322,7 @@ String _frames(StackTrace? stack) {
 String reportText(ProblemReport report, {required String version, String log = ''}) {
   final at = DateTime.fromMillisecondsSinceEpoch(report.at, isUtc: true).toIso8601String();
   return [
-    version,
+    report.version.isNotEmpty ? report.version : '$version (sent from; the version it happened in wasn\'t kept)',
     '${report.kind == 'core' ? 'In the core' : 'In the app'}, $at',
     '',
     report.message,

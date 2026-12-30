@@ -102,6 +102,11 @@ void setLogDir({required String dir}) =>
 void logApp({required String line}) =>
     RustLib.instance.api.crateApiClientLogApp(line: line);
 
+/// The app's version as problem reports name it (`AppVersion.report`), kept
+/// in each one the core makes from now on.
+Future<void> setReportVersion({required String version}) =>
+    RustLib.instance.api.crateApiClientSetReportVersion(version: version);
+
 /// A linked account from what was typed (a name, a handle or its page's
 /// address), as it would be kept; an error says what's wrong with it.
 LinkedAccount tidyLinkedAccount({

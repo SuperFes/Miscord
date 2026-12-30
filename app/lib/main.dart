@@ -81,6 +81,7 @@ Future<void> main(List<String> args) async {
   startAppLog();
   // What breaks is kept on this device, scrubbed, for the person to send
   // if they like (problem_reports.dart).
+  unawaited(AppVersion.current().then((v) => setReportVersion(version: v.report)).catchError((Object _) {}));
   final flutterError = FlutterError.onError;
   FlutterError.onError = (details) {
     flutterError?.call(details);

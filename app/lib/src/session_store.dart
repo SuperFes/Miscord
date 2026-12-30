@@ -140,8 +140,13 @@ abstract final class Accounts {
     }
     await store.forgetLocalData();
     await _storage.delete(key: store._passphraseKey);
+    // Forgetting the local data may already have taken it, or be taking it.
     final folder = Directory(await store.dataDir());
-    if (await folder.exists()) await folder.delete(recursive: true);
+    try {
+      await folder.delete(recursive: true);
+    } on PathNotFoundException {
+      // Gone already.
+    }
     await _storage.write(key: _othersKey, value: jsonEncode((await _others())..remove(id)));
     if (await _storage.read(key: _activeKey) == id) await setActive(first);
   }
