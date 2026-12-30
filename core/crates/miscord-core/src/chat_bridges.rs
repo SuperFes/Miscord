@@ -44,6 +44,15 @@ pub struct Login {
     pub state: String,
     /// Why, when it isn't connected.
     pub problem: Option<String>,
+    /// The space the bridge keeps this login's chats in, if any.
+    pub space: Option<String>,
+}
+
+impl Login {
+    /// Working, or on its way to: not signed out or broken.
+    pub fn working(&self) -> bool {
+        matches!(self.state.as_str(), "CONNECTED" | "CONNECTING" | "BACKFILLING" | "TRANSIENT_DISCONNECT")
+    }
 }
 
 /// A bridge, and where we stand with it.
@@ -56,6 +65,9 @@ pub struct Bridge {
     pub icon: String,
     pub flows: Vec<Flow>,
     pub logins: Vec<Login>,
+    /// The bridge's bot, whose people it names after it (`gmessages_…` for
+    /// `@gmessagesbot`); empty when it didn't say.
+    pub bot: String,
 }
 
 /// Something to fill in, for a step that asks.
@@ -188,6 +200,19 @@ async fn ask(
     body: Option<Value>,
     wait: bool,
 ) -> Result<Value> {
+    ask_with(client, bridge, method, path, &[], body, wait).await
+}
+
+/// [`ask`], with `query` added to the address.
+async fn ask_with(
+    client: &Client,
+    bridge: &str,
+    method: &str,
+    path: &[&str],
+    query: &[(&str, &str)],
+    body: Option<Value>,
+    wait: bool,
+) -> Result<Value> {
     let base = url_of(client, bridge).await?;
     let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_string();
     // A code to scan waits until it's scanned, or the bridge gives up on it.
@@ -205,7 +230,7 @@ async fn ask(
         .pop_if_empty()
         .push("v3")
         .extend(path);
-    url.query_pairs_mut().append_pair("user_id", &user);
+    url.query_pairs_mut().append_pair("user_id", &user).extend_pairs(query);
     let body = body.unwrap_or(json!({})).to_string();
     let (status, json) = crate::net::send_authed(client, |token| {
         match method {
@@ -252,6 +277,7 @@ fn parse_bridge(id: &str, json: &Value) -> Bridge {
             .to_owned(),
         icon: text(network, "network_icon"),
         flows: flows(&json["login_flows"]),
+        bot: text(json, "bridge_bot"),
         logins: json["logins"]
             .as_array()
             .into_iter()
@@ -277,6 +303,7 @@ fn parse_bridge(id: &str, json: &Value) -> Bridge {
                         .or(state["error"].as_str())
                         .filter(|m| !m.is_empty())
                         .map(str::to_owned),
+                    space: l["space_room"].as_str().filter(|s| !s.is_empty()).map(str::to_owned),
                 }
             })
             .collect(),
@@ -401,9 +428,14 @@ pub async fn status(client: &Client, bridge: &str) -> Result<Bridge> {
 }
 
 /// Starts signing in to `bridge` the way `flow` does.
-pub async fn start(client: &Client, bridge: &str, flow: &str) -> Result<Step> {
+/// `again` is a login to sign back in, rather than a new one.
+pub async fn start(client: &Client, bridge: &str, flow: &str, again: Option<&str>) -> Result<Step> {
+    let query: &[(&str, &str)] = match again {
+        Some(login) => &[("login_id", login)],
+        None => &[],
+    };
     Ok(parse_step(
-        &ask(client, bridge, "POST", &["login", "start", flow], None, false).await?,
+        &ask_with(client, bridge, "POST", &["login", "start", flow], query, None, false).await?,
     ))
 }
 
@@ -447,6 +479,70 @@ pub async fn log_out(client: &Client, bridge: &str, login: &str) -> Result<()> {
     Ok(())
 }
 
+/// The chats `bridge` brought in that we're still in: its logins' spaces
+/// and what they hold, and rooms with its people (its bot, or those it
+/// names after it, as `gmessages_…`), its DMs most of all.
+pub async fn chats(client: &Client, bridge: &str) -> Result<Vec<matrix_sdk::ruma::OwnedRoomId>> {
+    let b = status(client, bridge).await?;
+    let Ok(bot) = matrix_sdk::ruma::UserId::parse(&b.bot) else {
+        return Ok(Vec::new());
+    };
+    let prefix = bot.localpart().strip_suffix("bot").map(|n| format!("{}_", n.trim_end_matches('_')));
+    let theirs = |user: &matrix_sdk::ruma::UserId| {
+        user == bot
+            || (user.server_name() == bot.server_name()
+                && prefix.as_deref().is_some_and(|p| p.len() > 1 && user.localpart().starts_with(p)))
+    };
+    let mut spaces = std::collections::BTreeSet::new();
+    let mut held = std::collections::BTreeSet::new();
+    for space in b.logins.iter().filter_map(|l| l.space.as_deref()) {
+        let Ok(id) = matrix_sdk::ruma::RoomId::parse(space) else { continue };
+        if let Some(room) = client.get_room(&id) {
+            held.extend(crate::snapshot::children(&room).await.into_iter().map(|c| c.room_id));
+        }
+        spaces.insert(id);
+    }
+    let mut found = Vec::new();
+    for room in client.joined_rooms() {
+        let id = room.room_id();
+        if spaces.contains(id) {
+            continue;
+        }
+        let dm_with_theirs = room.direct_targets().iter().any(|t| t.as_user_id().is_some_and(theirs));
+        let heroes = room.clone_info().heroes().iter().any(|h| theirs(&h.user_id));
+        let bot_in = !dm_with_theirs
+            && !heroes
+            && !held.contains(id.as_str())
+            && room.get_member_no_sync(&bot).await.ok().flatten().is_some_and(|m| {
+                matches!(m.membership(), matrix_sdk::ruma::events::room::member::MembershipState::Join)
+            });
+        if dm_with_theirs || heroes || bot_in || held.contains(id.as_str()) {
+            found.push(id.to_owned());
+        }
+    }
+    // The spaces last, once what's in them is gone.
+    found.extend(spaces.into_iter().filter(|id| client.get_room(id).is_some_and(|r| r.state() == matrix_sdk::RoomState::Joined)));
+    Ok(found)
+}
+
+/// Leaves (and forgets) every chat [`chats`] finds; how many were left.
+pub async fn leave_chats(client: &Client, bridge: &str) -> Result<u32> {
+    let mut left = 0;
+    for id in chats(client, bridge).await? {
+        let Some(room) = client.get_room(&id) else { continue };
+        match room.leave().await {
+            Ok(()) => {
+                left += 1;
+                if let Err(e) = room.forget().await {
+                    tracing::debug!(room = %id, "left a bridged chat but couldn't forget it: {e}");
+                }
+            }
+            Err(e) => tracing::warn!(room = %id, "couldn't leave a bridged chat: {e}"),
+        }
+    }
+    Ok(left)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -472,9 +568,10 @@ mod tests {
             "network": {"displayname": "WhatsApp", "network_icon": "mxc://maunium.net/whatsapp"},
             "login_flows": [{"id": "qr", "name": "QR", "description": "Scan a QR code"}, {"name": "no id"}],
             "logins": [
-                {"id": "123", "name": "", "profile": {"phone": "+15550100"}, "state": {"state_event": "CONNECTED"}},
+                {"id": "123", "name": "", "profile": {"phone": "+15550100"}, "state": {"state_event": "CONNECTED"}, "space_room": "!space:example.org"},
                 {"id": "456", "name": "Work", "state": {"state_event": "BAD_CREDENTIALS", "message": "Logged out from phone"}},
             ],
+            "bridge_bot": "@whatsappbot:example.org",
         });
         let bridge = parse_bridge("whatsapp", &json);
         assert_eq!(bridge.name, "WhatsApp");
@@ -490,6 +587,11 @@ mod tests {
         assert_eq!(bridge.logins[0].problem, None);
         assert_eq!(bridge.logins[1].state, "BAD_CREDENTIALS");
         assert_eq!(bridge.logins[1].problem.as_deref(), Some("Logged out from phone"));
+        assert_eq!(bridge.bot, "@whatsappbot:example.org");
+        assert_eq!(bridge.logins[0].space.as_deref(), Some("!space:example.org"));
+        assert_eq!(bridge.logins[1].space, None);
+        assert!(bridge.logins[0].working());
+        assert!(!bridge.logins[1].working(), "signed out");
         assert_eq!(parse_bridge("signal", &json!({})).name, "signal");
     }
 

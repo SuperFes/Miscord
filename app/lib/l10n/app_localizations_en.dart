@@ -12812,4 +12812,50 @@ class LEn extends L {
     );
     return '$_temp0 in $_temp1, unread, without a notification each';
   }
+
+  @override
+  String appsChatsLeftBehind(int count, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chats',
+      one: '1 chat',
+    );
+    return '$_temp0 from $app still in your lists, with nothing signed in to keep them going.';
+  }
+
+  @override
+  String get removeThem => 'Remove them';
+
+  @override
+  String removeAppsChatsTitle(String app) {
+    return 'Remove $app\'s chats?';
+  }
+
+  @override
+  String removeAppsChatsBody(int count, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'all $count chats',
+      one: 'the chat',
+    );
+    return 'You\'ll leave $_temp0 $app brought in, and its space. They go from your lists on every device, and signing in again brings them back.';
+  }
+
+  @override
+  String leftAppsChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Left $count chats.',
+      one: 'Left 1 chat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String uploadToThread(String thread) {
+    return 'Upload to “$thread”';
+  }
 }

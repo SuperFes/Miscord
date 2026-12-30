@@ -17,6 +17,7 @@ import 'message_list.dart';
 import 'pins.dart';
 import 'thread_reads.dart';
 import 'timeline_controller.dart';
+import 'uploads.dart';
 import '../errors.dart';
 import '../l10n.dart';
 
@@ -388,53 +389,61 @@ class _ThreadPanelState extends State<ThreadPanel> {
     final following = _following;
     return Container(
       color: c.chatFill,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PanelHeader(
-            title: widget.title,
-            subtitle: '#${widget.roomName}',
-            onClose: widget.onClose,
-            onBack: widget.onBack,
-            actions: [if (following != null) FollowButton(following: following, onChanged: _follow)],
-          ),
-          Expanded(
-            child: switch ((controller, _error)) {
-              (_, final Object error) => Center(
-                child: Text(context.l.couldntOpenThisThread(errorText(error)), style: TextStyle(color: c.textMuted)),
-              ),
-              (null, _) => const Center(child: CircularProgressIndicator()),
-              (final TimelineController controller, _) => MessageList(
-                key: ValueKey(('thread', widget.roomId, widget.rootId)),
-                controller: controller,
-                roomName: widget.roomName,
-                onError: widget.onError,
-                resolveRoom: widget.resolveRoom,
-                memberOf: widget.memberOf,
-                onMatrixLink: widget.onMatrixLink,
-                memoryKey: '${widget.roomId}/thread/${widget.rootId}',
-                inThread: true,
-                onShowProfile: widget.onShowProfile,
-                reveal: widget.reveal,
-                pins: widget.pins,
-                deleteOthers: widget.deleteOthers,
-              ),
-            },
-          ),
-          if (controller != null) ...[
-            Composer(
-              key: ValueKey(('thread', widget.rootId)),
-              controller: controller,
-              draftKey: '${widget.roomId}/thread/${widget.rootId}',
-              roomName: widget.roomName,
-              hint: context.l.replyInThread,
-              onError: widget.onError,
-              members: widget.members,
-              channels: widget.channels,
-              memberOf: widget.memberOf,
+      // Files dropped on a thread (or a forum post) go with its reply, not
+      // the channel's.
+      child: UploadDropTarget(
+        roomName: widget.roomName,
+        thread: widget.title,
+        enabled: controller != null,
+        onFiles: (files) => controller?.attach(files),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PanelHeader(
+              title: widget.title,
+              subtitle: '#${widget.roomName}',
+              onClose: widget.onClose,
+              onBack: widget.onBack,
+              actions: [if (following != null) FollowButton(following: following, onChanged: _follow)],
             ),
+            Expanded(
+              child: switch ((controller, _error)) {
+                (_, final Object error) => Center(
+                  child: Text(context.l.couldntOpenThisThread(errorText(error)), style: TextStyle(color: c.textMuted)),
+                ),
+                (null, _) => const Center(child: CircularProgressIndicator()),
+                (final TimelineController controller, _) => MessageList(
+                  key: ValueKey(('thread', widget.roomId, widget.rootId)),
+                  controller: controller,
+                  roomName: widget.roomName,
+                  onError: widget.onError,
+                  resolveRoom: widget.resolveRoom,
+                  memberOf: widget.memberOf,
+                  onMatrixLink: widget.onMatrixLink,
+                  memoryKey: '${widget.roomId}/thread/${widget.rootId}',
+                  inThread: true,
+                  onShowProfile: widget.onShowProfile,
+                  reveal: widget.reveal,
+                  pins: widget.pins,
+                  deleteOthers: widget.deleteOthers,
+                ),
+              },
+            ),
+            if (controller != null) ...[
+              Composer(
+                key: ValueKey(('thread', widget.rootId)),
+                controller: controller,
+                draftKey: '${widget.roomId}/thread/${widget.rootId}',
+                roomName: widget.roomName,
+                hint: context.l.replyInThread,
+                onError: widget.onError,
+                members: widget.members,
+                channels: widget.channels,
+                memberOf: widget.memberOf,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

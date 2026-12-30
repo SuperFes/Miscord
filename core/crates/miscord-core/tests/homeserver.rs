@@ -11605,7 +11605,7 @@ async fn whatsapp_sign_in_starts_with_a_code_to_scan() {
     assert!(bridge.logins.is_empty());
     let qr = bridge.flows.iter().find(|f| f.id == "qr").expect("a QR code sign-in");
 
-    let step = a.start_bridge_login("whatsapp", &qr.id).await.unwrap();
+    let step = a.start_bridge_login("whatsapp", &qr.id, None).await.unwrap();
     match &step.ask {
         Ask::Show { kind, data, .. } => {
             assert_eq!(kind, "qr");

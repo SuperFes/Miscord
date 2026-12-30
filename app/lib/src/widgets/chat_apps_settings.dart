@@ -34,6 +34,15 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
   final _bridges = <String, ChatBridge>{};
   final _errors = <String, String>{};
 
+  /// Chats each app brought in that are still in our lists, once counted.
+  final _chats = <String, int>{};
+
+  /// Apps whose chats are being left.
+  final _leaving = <String>{};
+
+  /// How many chats were left, by app, to say so.
+  final _left = <String, int>{};
+
   @override
   void initState() {
     super.initState();
@@ -55,16 +64,24 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
         _bridges[id] = bridge;
         _errors.remove(id);
       });
+      // Left behind only matters with nothing signed in that works.
+      if (!bridge.logins.any((l) => l.working)) {
+        final chats = await widget.client.bridgeChatCount(bridge: id);
+        if (mounted) setState(() => _chats[id] = chats);
+      } else {
+        _chats.remove(id);
+      }
     } catch (e) {
       if (mounted) setState(() => _errors[id] = errorText(e));
     }
   }
 
-  Future<void> _connect(ChatBridge bridge) async {
+  /// [again], a login of ours to sign back in rather than add another.
+  Future<void> _connect(ChatBridge bridge, {String? again}) async {
     final signedIn = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => BridgeLoginDialog(client: widget.client, bridge: bridge),
+      builder: (_) => BridgeLoginDialog(client: widget.client, bridge: bridge, again: again),
     );
     if (signedIn ?? false) await _refresh(bridge.id);
   }
@@ -75,6 +92,34 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
     } catch (e) {
       if (mounted) setState(() => _errors[bridge.id] = errorText(e));
     }
+    await _refresh(bridge.id);
+  }
+
+  Future<void> _leaveChats(ChatBridge bridge, int count) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l.removeAppsChatsTitle(bridge.name)),
+        content: Text(context.l.removeAppsChatsBody(count, bridge.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.cancel)),
+          FilledButton(
+            key: const ValueKey('bridge-leave-chats-sure'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l.removeThem),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _leaving.add(bridge.id));
+    try {
+      final left = await widget.client.leaveBridgeChats(bridge: bridge.id);
+      if (mounted) setState(() => _left[bridge.id] = left);
+    } catch (e) {
+      if (mounted) setState(() => _errors[bridge.id] = errorText(e));
+    }
+    if (mounted) setState(() => _leaving.remove(bridge.id));
     await _refresh(bridge.id);
   }
 
@@ -149,6 +194,13 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
                       ],
                     ),
                   ),
+                  if (!login.working && bridge!.flows.isNotEmpty)
+                    TextButton(
+                      key: ValueKey('bridge-sign-in-again-${login.id}'),
+                      style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
+                      onPressed: () => _connect(bridge, again: login.id),
+                      child: Text(context.l.signInAgain),
+                    ),
                   TextButton(
                     style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
                     onPressed: () => _signOut(bridge!, login),
@@ -157,6 +209,32 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
                 ],
               ),
             ),
+          if (bridge != null && (_chats[id] ?? 0) > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.l.appsChatsLeftBehind(_chats[id]!, bridge.name),
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                ),
+                if (_leaving.contains(id))
+                  const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                else
+                  TextButton(
+                    key: ValueKey('bridge-leave-chats-$id'),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
+                    onPressed: () => _leaveChats(bridge, _chats[id]!),
+                    child: Text(context.l.removeThem),
+                  ),
+              ],
+            ),
+          ],
+          if (_left[id] case final left?) ...[
+            const SizedBox(height: 8),
+            Text(context.l.leftAppsChats(left), style: TextStyle(color: c.textMuted, fontSize: 13)),
+          ],
           if (error != null) ...[
             const SizedBox(height: 8),
             Row(
@@ -211,10 +289,13 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
 /// way to sign in, a code to scan, a phone number and the code sent to it.
 /// Pops true once signed in.
 class BridgeLoginDialog extends StatefulWidget {
-  const BridgeLoginDialog({super.key, required this.client, required this.bridge});
+  const BridgeLoginDialog({super.key, required this.client, required this.bridge, this.again});
 
   final MiscordClient client;
   final ChatBridge bridge;
+
+  /// A login of ours to sign back in, rather than adding another.
+  final String? again;
 
   @override
   State<BridgeLoginDialog> createState() => _BridgeLoginDialogState();
@@ -337,7 +418,7 @@ class _BridgeLoginDialogState extends State<BridgeLoginDialog> {
   }
 
   Future<void> _start(BridgeFlow flow) =>
-      _run(() => widget.client.startBridgeLogin(bridge: widget.bridge.id, flow: flow.id));
+      _run(() => widget.client.startBridgeLogin(bridge: widget.bridge.id, flow: flow.id, again: widget.again));
 
   /// The ways in, the easiest here first: a QR code shown on a computer is
   /// scanned by the phone in a moment, while on a phone it would have to be

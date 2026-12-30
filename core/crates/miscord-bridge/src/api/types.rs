@@ -2985,6 +2985,8 @@ pub struct BridgeLogin {
     /// `CONNECTED`, `CONNECTING`, `BAD_CREDENTIALS`, `TRANSIENT_DISCONNECT`…
     pub state: String,
     pub problem: Option<String>,
+    /// Working, or on its way to: not signed out or broken.
+    pub working: bool,
 }
 
 /// A step of signing in to a bridged app.
@@ -3070,7 +3072,7 @@ impl From<miscord_core::chat_bridges::Bridge> for ChatBridge {
             logins: b
                 .logins
                 .into_iter()
-                .map(|l| BridgeLogin { id: l.id, name: l.name, state: l.state, problem: l.problem })
+                .map(|l| BridgeLogin { working: l.working(), id: l.id, name: l.name, state: l.state, problem: l.problem })
                 .collect(),
         }
     }

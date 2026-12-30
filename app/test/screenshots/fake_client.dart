@@ -2125,9 +2125,21 @@ class FakeClient implements MiscordClient {
   Future<ChatBridge> chatBridge({required String bridge}) async => bridges[bridge]!;
 
   @override
-  Future<BridgeLoginStep> startBridgeLogin({required String bridge, required String flow}) async {
-    bridgeLog.add('start $bridge $flow');
+  Future<BridgeLoginStep> startBridgeLogin({required String bridge, required String flow, String? again}) async {
+    bridgeLog.add(again == null ? 'start $bridge $flow' : 'start $bridge $flow again $again');
     return _nextBridgeStep();
+  }
+
+  /// Chats each app left behind, by app.
+  final bridgeChats = <String, int>{};
+
+  @override
+  Future<int> bridgeChatCount({required String bridge}) async => bridgeChats[bridge] ?? 0;
+
+  @override
+  Future<int> leaveBridgeChats({required String bridge}) async {
+    bridgeLog.add('leave $bridge');
+    return bridgeChats.remove(bridge) ?? 0;
   }
 
   @override

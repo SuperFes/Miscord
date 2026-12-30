@@ -1846,15 +1846,18 @@ void main() {
         name: 'Signal',
         icon: '',
         flows: [BridgeFlow(id: 'qr', name: 'QR', description: '')],
-        logins: [BridgeLogin(id: 'u1', name: '+1 555 0100', state: 'CONNECTED')],
+        logins: [BridgeLogin(id: 'u1', name: '+1 555 0100', state: 'CONNECTED', working: true)],
       )
       ..bridges['telegram'] = const ChatBridge(
         id: 'telegram',
         name: 'Telegram',
         icon: '',
         flows: [BridgeFlow(id: 'phone', name: 'Phone number', description: '')],
-        logins: [BridgeLogin(id: 't1', name: '@mira', state: 'BAD_CREDENTIALS', problem: 'Session revoked')],
-      );
+        logins: [
+          BridgeLogin(id: 't1', name: '@mira', state: 'BAD_CREDENTIALS', problem: 'Session revoked', working: false),
+        ],
+      )
+      ..bridgeChats['telegram'] = 12;
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -1908,7 +1911,7 @@ void main() {
       name: 'WhatsApp',
       icon: '',
       flows: [qr, phone],
-      logins: [BridgeLogin(id: 'w1', name: '+44 7700 900123', state: 'CONNECTING')],
+      logins: [BridgeLogin(id: 'w1', name: '+44 7700 900123', state: 'CONNECTING', working: true)],
     );
     await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();

@@ -55,10 +55,7 @@ pub(crate) struct CatchingUp {
 
 impl CatchingUp {
     pub(crate) fn new() -> Arc<Self> {
-        Arc::new(Self {
-            tallies: Mutex::default(),
-            summaries: broadcast::Sender::new(16),
-        })
+        Arc::new(Self { tallies: Mutex::default(), summaries: broadcast::Sender::new(16) })
     }
 
     /// Counts a late message in `room`, in `place`, at `now`; true when a
@@ -81,11 +78,7 @@ impl CatchingUp {
         let mut tallies = self.tallies.lock().unwrap_or_else(|e| e.into_inner());
         let tally = tallies.get_mut(place)?;
         tally.sending = false;
-        Some(CatchUp {
-            place: place.clone(),
-            messages: tally.messages,
-            chats: tally.chats.len() as u64,
-        })
+        Some(CatchUp { place: place.clone(), messages: tally.messages, chats: tally.chats.len() as u64 })
     }
 
     /// Counts a late message, its place's summary following shortly with

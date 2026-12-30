@@ -26,6 +26,26 @@ built but not yet seen working on a real device.
 - [ ] **Bridged rooms seen working** with only verified sessions trusted:
       Discord and Google Messages (moved from 0.52)
 - [ ] **OpenRepos**, once the site's back (moved from 0.52)
+- [ ] **Cleaning up after a chat app**: a login the app signed out (Google
+      signing Messages for Web out, a phone unpaired) gets **Sign in
+      again**, reviving that login rather than adding one; and with nothing
+      signed in that works, the chats it brought in (its space, DMs and
+      groups, found by its bot and the people it names) can be removed all
+      at once. Every app in Other chat apps; Discord's moved servers are
+      servers, left as any server is (asked 2026-12-30)
+- [ ] **Each chat app's own settings** in Other chat apps (asked
+      2026-12-30):
+      - where its chats go: in Direct Messages, none (the default for
+        Google Messages), the ones picked, or all; a chat's menu can move
+        one either way
+      - on the rail: the app's own icon, holding its chats, pinnable as DMs
+        are, or not shown
+      - notifications for its chats: all, mentions only (groups), or none
+      - read receipts and typing sent to people on it, or kept private
+- [ ] Carried over: texts through Google Messages seen working end to end
+      (paired 2026-12-30); invite links used by someone from another server;
+      someone signing up through a `/miscord` link from a server brought
+      over; winget accepting the installer
 
 ## Was next: 0.52 (agreed 2026-12-29)
 

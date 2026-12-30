@@ -361,6 +361,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// left out, as ours win.
   Future<List<BotCommandInfo>> botCommands({required String roomId});
 
+  /// How many chats a bridged app brought in that we're still in.
+  Future<int> bridgeChatCount({required String bridge});
+
   /// Brings a Discord server over and joins it: its space's room ID.
   Future<String> bringOverDiscord({required String guildId});
 
@@ -923,6 +926,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// What a link to a room or alias leads to, joined or not.
   /// The rooms we've asked to join and are waiting on.
   List<String> knockedRooms();
+
+  /// Leaves every chat a bridged app brought in, its spaces too: how many
+  /// were left.
+  Future<int> leaveBridgeChats({required String bridge});
 
   /// Leaves the call we're in.
   Future<void> leaveCall();
@@ -1964,10 +1971,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required BigInt startMs,
   });
 
-  /// Starts signing in to a bridged app the way `flow` does.
+  /// Starts signing in to a bridged app the way `flow` does; `again` is
+  /// a login of ours to sign back in, rather than adding another.
   Future<BridgeLoginStep> startBridgeLogin({
     required String bridge,
     required String flow,
+    String? again,
   });
 
   /// The DM with these people, created if needed (a group DM for several).

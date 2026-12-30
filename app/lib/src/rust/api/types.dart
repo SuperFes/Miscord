@@ -410,16 +410,24 @@ class BridgeLogin {
   final String state;
   final String? problem;
 
+  /// Working, or on its way to: not signed out or broken.
+  final bool working;
+
   const BridgeLogin({
     required this.id,
     required this.name,
     required this.state,
     this.problem,
+    required this.working,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ state.hashCode ^ problem.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      state.hashCode ^
+      problem.hashCode ^
+      working.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -429,7 +437,8 @@ class BridgeLogin {
           id == other.id &&
           name == other.name &&
           state == other.state &&
-          problem == other.problem;
+          problem == other.problem &&
+          working == other.working;
 }
 
 /// A step of signing in to a bridged app.

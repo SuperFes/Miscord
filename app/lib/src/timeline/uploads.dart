@@ -126,9 +126,13 @@ class UploadDropTarget extends StatefulWidget {
     required this.onFiles,
     required this.child,
     this.enabled = true,
+    this.thread,
   });
 
   final String roomName;
+
+  /// The thread (or forum post) the files go to, when it's one.
+  final String? thread;
   final ValueChanged<List<PendingUpload>> onFiles;
   final Widget child;
   final bool enabled;
@@ -180,7 +184,10 @@ class _UploadDropTargetState extends State<UploadDropTarget> {
                           const Icon(Icons.upload_file_rounded, color: Colors.white, size: 48),
                           const SizedBox(height: 12),
                           Text(
-                            context.l.uploadTo(widget.roomName),
+                            switch (widget.thread) {
+                              final t? => context.l.uploadToThread(t),
+                              null => context.l.uploadTo(widget.roomName),
+                            },
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
                           ),

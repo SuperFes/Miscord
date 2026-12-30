@@ -20373,6 +20373,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{messages, plural, =1{1 earlier message} other{{messages} earlier messages}} in {chats, plural, =1{1 chat} other{{chats} chats}}, unread, without a notification each'**
   String catchingUpCount(int messages, int chats);
+
+  /// No description provided for @appsChatsLeftBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chat} other{{count} chats}} from {app} still in your lists, with nothing signed in to keep them going.'**
+  String appsChatsLeftBehind(int count, String app);
+
+  /// No description provided for @removeThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove them'**
+  String get removeThem;
+
+  /// No description provided for @removeAppsChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {app}\'s chats?'**
+  String removeAppsChatsTitle(String app);
+
+  /// No description provided for @removeAppsChatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll leave {count, plural, =1{the chat} other{all {count} chats}} {app} brought in, and its space. They go from your lists on every device, and signing in again brings them back.'**
+  String removeAppsChatsBody(int count, String app);
+
+  /// No description provided for @leftAppsChats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Left 1 chat.} other{Left {count} chats.}}'**
+  String leftAppsChats(int count);
+
+  /// No description provided for @uploadToThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to “{thread}”'**
+  String uploadToThread(String thread);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -158,4 +158,42 @@ void main() {
     expect(find.textContaining('needs another phone'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('signed out, an app offers signing that login back in, and removing the chats it left', (tester) async {
+    tester.view.physicalSize = const Size(700, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = FakeClient()
+      ..bridgesOffered = ['gmessages']
+      ..bridges['gmessages'] = const ChatBridge(
+        id: 'gmessages',
+        name: 'Google Messages',
+        icon: '',
+        flows: [BridgeFlow(id: 'qr', name: 'QR', description: '')],
+        logins: [BridgeLogin(id: 'g1', name: 'Pixel', state: 'BAD_CREDENTIALS', working: false)],
+      )
+      ..bridgeChats['gmessages'] = 7;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(body: ChatAppsSettings(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7 chats from Google Messages'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('bridge-sign-in-again-g1')));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog, contains('start gmessages qr again g1'));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('bridge-leave-chats-gmessages')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bridge-leave-chats-sure')));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog, contains('leave gmessages'));
+    expect(find.text('Left 7 chats.'), findsOneWidget);
+    expect(find.textContaining('from Google Messages still'), findsNothing);
+  });
 }

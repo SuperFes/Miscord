@@ -1060,10 +1060,29 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.chat_bridge(&bridge).await }).await?.into())
     }
 
-    /// Starts signing in to a bridged app the way `flow` does.
-    pub async fn start_bridge_login(&self, bridge: String, flow: String) -> anyhow::Result<BridgeLoginStep> {
+    /// Starts signing in to a bridged app the way `flow` does; `again` is
+    /// a login of ours to sign back in, rather than adding another.
+    pub async fn start_bridge_login(
+        &self,
+        bridge: String,
+        flow: String,
+        again: Option<String>,
+    ) -> anyhow::Result<BridgeLoginStep> {
         let session = self.session.clone();
-        Ok(on_runtime(async move { session.start_bridge_login(&bridge, &flow).await }).await?.into())
+        Ok(on_runtime(async move { session.start_bridge_login(&bridge, &flow, again.as_deref()).await }).await?.into())
+    }
+
+    /// How many chats a bridged app brought in that we're still in.
+    pub async fn bridge_chat_count(&self, bridge: String) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.bridge_chats(&bridge).await }).await? as u32)
+    }
+
+    /// Leaves every chat a bridged app brought in, its spaces too: how many
+    /// were left.
+    pub async fn leave_bridge_chats(&self, bridge: String) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.leave_bridge_chats(&bridge).await }).await?)
     }
 
     /// Answers a sign-in step that asked for something, by field ID.

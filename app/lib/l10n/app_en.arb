@@ -16367,5 +16367,16 @@
   "catchingUpIn": "Catching up in {place}",
   "@catchingUpIn": {"placeholders": {"place": {"type": "String"}}},
   "catchingUpCount": "{messages, plural, =1{1 earlier message} other{{messages} earlier messages}} in {chats, plural, =1{1 chat} other{{chats} chats}}, unread, without a notification each",
-  "@catchingUpCount": {"placeholders": {"messages": {"type": "int"}, "chats": {"type": "int"}}}
+  "@catchingUpCount": {"placeholders": {"messages": {"type": "int"}, "chats": {"type": "int"}}},
+  "appsChatsLeftBehind": "{count, plural, =1{1 chat} other{{count} chats}} from {app} still in your lists, with nothing signed in to keep them going.",
+  "@appsChatsLeftBehind": {"placeholders": {"count": {"type": "int"}, "app": {"type": "String"}}},
+  "removeThem": "Remove them",
+  "removeAppsChatsTitle": "Remove {app}'s chats?",
+  "@removeAppsChatsTitle": {"placeholders": {"app": {"type": "String"}}},
+  "removeAppsChatsBody": "You'll leave {count, plural, =1{the chat} other{all {count} chats}} {app} brought in, and its space. They go from your lists on every device, and signing in again brings them back.",
+  "@removeAppsChatsBody": {"placeholders": {"count": {"type": "int"}, "app": {"type": "String"}}},
+  "leftAppsChats": "{count, plural, =1{Left 1 chat.} other{Left {count} chats.}}",
+  "@leftAppsChats": {"placeholders": {"count": {"type": "int"}}},
+  "uploadToThread": "Upload to “{thread}”",
+  "@uploadToThread": {"placeholders": {"thread": {"type": "String"}}}
 }

@@ -6875,8 +6875,24 @@ impl Session {
     }
 
     /// Starts signing in to a bridged app.
-    pub async fn start_bridge_login(&self, bridge: &str, flow: &str) -> Result<crate::chat_bridges::Step> {
-        crate::chat_bridges::start(&self.client, bridge, flow).await
+    /// `again` signs a login back in, rather than adding one.
+    pub async fn start_bridge_login(
+        &self,
+        bridge: &str,
+        flow: &str,
+        again: Option<&str>,
+    ) -> Result<crate::chat_bridges::Step> {
+        crate::chat_bridges::start(&self.client, bridge, flow, again).await
+    }
+
+    /// The chats a bridged app brought in that we're still in.
+    pub async fn bridge_chats(&self, bridge: &str) -> Result<usize> {
+        Ok(crate::chat_bridges::chats(&self.client, bridge).await?.len())
+    }
+
+    /// Leaves every chat a bridged app brought in: how many were left.
+    pub async fn leave_bridge_chats(&self, bridge: &str) -> Result<u32> {
+        crate::chat_bridges::leave_chats(&self.client, bridge).await
     }
 
     /// Answers a sign-in step that asked for something.
