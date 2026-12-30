@@ -169,6 +169,7 @@ pub mod limits;
 pub mod user_tags;
 pub mod verification;
 pub mod video_frames;
+pub mod webm_frames;
 pub mod videos;
 pub mod voice_messages;
 pub mod voice_status;

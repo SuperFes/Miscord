@@ -10,17 +10,20 @@ use crate::videos::{boxes, is_video, u32_at};
 
 /// The most samples decoded looking for a picture that isn't black, and
 /// how far into the video (in samples) to look.
-const MOST_SAMPLES: usize = 90;
-const FURTHEST_SAMPLE: usize = 900;
+pub(crate) const MOST_SAMPLES: usize = 90;
+pub(crate) const FURTHEST_SAMPLE: usize = 900;
 
 /// How bright (0–255 on average) a picture must be to stand for the video;
 /// many start black and fade in.
-const BRIGHT_ENOUGH: u64 = 24;
+pub(crate) const BRIGHT_ENOUGH: u64 = 24;
 
 /// A picture from early in the video, upright: the first that isn't nearly
 /// black among its first few seconds, or the last decoded.
 pub fn first_frame(data: &[u8]) -> Option<DynamicImage> {
-    let track = Track::find(data)?;
+    let Some(track) = Track::find(data) else {
+        // Not H.264 in MP4: WebM's VP8 or VP9, perhaps.
+        return crate::webm_frames::first_frame(data).map(DynamicImage::ImageRgb8);
+    };
     let mut setup = Vec::new();
     for unit in track.sps.iter().chain(&track.pps) {
         setup.extend_from_slice(&[0, 0, 0, 1]);
@@ -91,7 +94,7 @@ fn rgb(yuv: &DecodedYUV<'_>) -> Option<RgbImage> {
 }
 
 /// The average of a sample of its pixels.
-fn brightness(picture: &RgbImage) -> u64 {
+pub(crate) fn brightness(picture: &RgbImage) -> u64 {
     let pixels = picture.pixels().step_by(97);
     let (sum, count) = pixels.fold((0u64, 0u64), |(sum, count), p| {
         (sum + (u64::from(p[0]) + u64::from(p[1]) + u64::from(p[2])) / 3, count + 1)

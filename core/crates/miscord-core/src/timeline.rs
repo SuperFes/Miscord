@@ -2195,7 +2195,7 @@ impl RoomTimeline {
                     v.height = video.height.map(UInt::from);
                     v.duration = video.duration_ms.map(std::time::Duration::from_millis);
                     // The app's picture, or the video's own first frame
-                    // (H.264 in MP4 or QuickTime); the file goes to the
+                    // (H.264 in MP4 or QuickTime, VP8 or VP9 in WebM); the file goes to the
                     // decoding thread and comes back.
                     let (back, made) = match video.poster {
                         Some(poster) => {

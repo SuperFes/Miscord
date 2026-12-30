@@ -92,14 +92,14 @@ fn track_size(tkhd: &[u8]) -> Option<(u32, u32)> {
 }
 
 /// Matroska's element IDs we look for.
-const EBML: u64 = 0x1A45_DFA3;
-const SEGMENT: u64 = 0x1853_8067;
+pub(crate) const EBML: u64 = 0x1A45_DFA3;
+pub(crate) const SEGMENT: u64 = 0x1853_8067;
 const INFO: u64 = 0x1549_A966;
 const TIMECODE_SCALE: u64 = 0x2A_D7B1;
 const DURATION: u64 = 0x4489;
-const TRACKS: u64 = 0x1654_AE6B;
-const TRACK_ENTRY: u64 = 0xAE;
-const TRACK_TYPE: u64 = 0x83;
+pub(crate) const TRACKS: u64 = 0x1654_AE6B;
+pub(crate) const TRACK_ENTRY: u64 = 0xAE;
+pub(crate) const TRACK_TYPE: u64 = 0x83;
 const VIDEO: u64 = 0xE0;
 const PIXEL_WIDTH: u64 = 0xB0;
 const PIXEL_HEIGHT: u64 = 0xBA;
@@ -155,7 +155,7 @@ pub fn matroska_details(data: &[u8]) -> Option<(u32, u32, u64)> {
 
 /// A variable-length number: its value, and how many bytes it took. IDs
 /// keep their length marker; sizes drop it.
-fn vint(data: &[u8], keep_marker: bool) -> Option<(u64, usize)> {
+pub(crate) fn vint(data: &[u8], keep_marker: bool) -> Option<(u64, usize)> {
     let first = *data.first()?;
     let len = first.leading_zeros() as usize + 1;
     if len > 8 || data.len() < len {
@@ -174,7 +174,7 @@ fn vint(data: &[u8], keep_marker: bool) -> Option<(u64, usize)> {
 
 /// The elements directly in `data`, as (ID, contents). One of unknown
 /// size (as a live recording's segment is) runs to the end.
-fn elements(mut data: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
+pub(crate) fn elements(mut data: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
     std::iter::from_fn(move || {
         let (id, id_len) = vint(data, true)?;
         let (size, size_len) = vint(&data[id_len..], false)?;
@@ -191,7 +191,7 @@ fn elements(mut data: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
     })
 }
 
-fn uint(data: &[u8]) -> Option<u64> {
+pub(crate) fn uint(data: &[u8]) -> Option<u64> {
     (data.len() <= 8).then(|| data.iter().fold(0u64, |v, &b| (v << 8) | u64::from(b)))
 }
 
