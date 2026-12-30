@@ -112,12 +112,16 @@ libloading = "0.8"
 # Microphones and speakers on Windows: WASAPI, through cpal.
 [target.'cfg(windows)'.dependencies]
 cpal = "0.18"
-# Cameras: Media Foundation. What's playing: the media controls (and their
+# Cameras: Media Foundation. Reading aloud: the speech synthesizer and a
+# media player. What's playing: the media controls (and their
 # covers' streams), Steam's word in the registry, and the processes running
 # for games added by hand.
 windows = { version = "0.62", features = [
     "Foundation_Collections",
     "Media_Control",
+    "Media_Core",
+    "Media_Playback",
+    "Media_SpeechSynthesis",
     "Networking_Connectivity",
     "Storage_Streams",
     "Win32_Foundation",

@@ -9,6 +9,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import '../read_aloud.dart';
 import '../screen_security.dart';
 import '../disappearing.dart';
 import '../sensitive.dart';
@@ -690,6 +691,12 @@ class _MessageTileState extends State<MessageTile> {
         _MenuAction(Icons.link_off_rounded, context.l.removeEmbeds, () => a.onRemovePreviews!(e)),
       if (body != null)
         _MenuAction(Icons.copy_all_rounded, context.l.copyText, () => Clipboard.setData(ClipboardData(text: body))),
+      if (body != null && body.trim().isNotEmpty)
+        _MenuAction(
+          Icons.record_voice_over_outlined,
+          context.l.readAloud,
+          () => ReadAloud.instance.say(body, from: e.isOwn ? null : displayName(e.sender, e.senderName)),
+        ),
       // A phone's text isn't selectable in the list, where a long press is
       // for this menu: here it is, to pick out a part.
       if (body != null && phone) _MenuAction(Icons.text_fields_rounded, context.l.selectText, () => _selectText(body)),

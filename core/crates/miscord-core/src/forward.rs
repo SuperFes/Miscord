@@ -28,6 +28,7 @@ const DROPPED: &[&str] = &[
     "m.new_content",
     "m.mentions",
     crate::compose::SILENT,
+    crate::compose::TTS,
     crate::link_preview::BUNDLED,
     FORWARD_INFO,
     FORWARDED_OLD,

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../read_aloud.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../vip.dart';
@@ -90,6 +91,8 @@ List<Widget> notifyMenuItems(
   String? inherited,
   ValueChanged<NotifyCadence?>? onCadence,
   String? vipId,
+  String? readAloudId,
+  String? readAloudName,
 }) {
   final c = context.colors;
   Widget item(String label, VoidCallback? onPressed, {IconData? icon, bool checked = false}) => MenuItemButton(
@@ -127,6 +130,22 @@ List<Widget> notifyMenuItems(
         style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
         child: Text(
           context.l.alwaysNotifyVip,
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+      ),
+    if (readAloudId != null)
+      MenuItemButton(
+        key: const ValueKey('read-aloud-toggle'),
+        onPressed: () =>
+            ReadAloud.instance.setReading(readAloudId, !ReadAloud.instance.reading(readAloudId), name: readAloudName),
+        leadingIcon: SizedBox(
+          width: 18,
+          child: ReadAloud.instance.reading(readAloudId) ? Icon(Icons.check_rounded, size: 18, color: c.accent) : null,
+        ),
+        trailingIcon: Icon(Icons.record_voice_over_outlined, size: 18, color: c.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+        child: Text(
+          context.l.readAloudAsTheyCome,
           style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
         ),
       ),

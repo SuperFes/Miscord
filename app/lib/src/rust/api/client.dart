@@ -26,6 +26,7 @@ import 'scheduled.dart';
 import 'screen.dart';
 import 'search.dart';
 import 'server_events.dart';
+import 'speech.dart';
 import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
@@ -2225,6 +2226,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream token refreshes (save [`MiscordClient::session_json`] again)
   /// and the server signing this session out.
   Stream<SessionEvent> watchSession();
+
+  /// Stream messages to read aloud as they arrive: in the rooms being
+  /// read aloud, and those sent with `/tts`.
+  Stream<SpokenMessage> watchSpoken();
 
   /// Stream super reactions as they arrive, ours included, to burst on
   /// the messages they're on.

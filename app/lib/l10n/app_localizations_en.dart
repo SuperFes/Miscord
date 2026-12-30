@@ -12676,4 +12676,81 @@ class LEn extends L {
   String tapToLoadSize(String size) {
     return 'Tap to load ($size)';
   }
+
+  @override
+  String get readAloud => 'Read aloud';
+
+  @override
+  String get readAloudAsTheyCome => 'Read new messages aloud';
+
+  @override
+  String get readsItAloudToThose =>
+      'Reads it aloud to those with the channel open';
+
+  @override
+  String get aLink => 'a link';
+
+  @override
+  String readAloudSaid(String name, String message) {
+    return '$name said $message';
+  }
+
+  @override
+  String get readAloudSubtitle => '/tts messages, and channels read to you';
+
+  @override
+  String get readAloudExplained =>
+      'Messages are read with this device\'s own voices; their text doesn\'t leave it.';
+
+  @override
+  String get readTtsMessages => 'Read /tts messages';
+
+  @override
+  String get readTtsMessagesDetail =>
+      'Messages sent with /tts are read aloud while their channel is open';
+
+  @override
+  String get sayWhoSentIt => 'Say who sent it';
+
+  @override
+  String get speakingRate => 'Speed';
+
+  @override
+  String get theSystemsVoice => 'The system\'s own';
+
+  @override
+  String get tryIt => 'Try it';
+
+  @override
+  String get readAloudSample => 'This is how messages will sound.';
+
+  @override
+  String get readAloudRooms => 'Read as they come';
+
+  @override
+  String get noRoomsReadAloud =>
+      'None yet. Pick Read new messages aloud from a channel\'s or DM\'s menu.';
+
+  @override
+  String get stopReadingRoom => 'Stop reading it';
+
+  @override
+  String get stopReading => 'Stop reading';
+
+  @override
+  String get allLanguages => 'All languages';
+
+  @override
+  String get searchVoices => 'Search voices';
+
+  @override
+  String get noVoicesHere => 'There are no voices to read with on this device.';
+
+  @override
+  String get noVoicesLinux =>
+      'There are no voices to read with. Install speech-dispatcher (and a voice such as espeak-ng) from your distribution to read aloud.';
+
+  @override
+  String get noVoicesSailfish =>
+      'Sailfish OS has no voices Miscord can read with yet.';
 }

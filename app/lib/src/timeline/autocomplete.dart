@@ -124,6 +124,7 @@ List<CommandSuggestion> get commands => [
   CommandSuggestion('tableflip', '/tableflip message', words.addsText('(╯°□°)╯︵ ┻━┻')),
   CommandSuggestion('unflip', '/unflip message', words.addsText('┬─┬ノ( º _ ºノ)')),
   CommandSuggestion('spoiler', '/spoiler message', words.hidesTheWholeMessageUntilIts),
+  CommandSuggestion('tts', '/tts message', words.readsItAloudToThose),
   CommandSuggestion('confetti', '/confetti message', words.sendsItWithConfetti),
   CommandSuggestion('fireworks', '/fireworks message', words.sendsItWithFireworks),
   CommandSuggestion('hearts', '/hearts message', words.sendsItWithLove),

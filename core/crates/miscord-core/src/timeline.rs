@@ -1983,7 +1983,10 @@ impl RoomTimeline {
             return self.send_with_extra(content, reply_to, extra).await;
         }
         let content = message(draft);
-        let extra = self.extras(draft.is_silent(), Some(&draft.text)).await;
+        let mut extra = self.extras(draft.is_silent(), Some(&draft.text)).await;
+        if draft.is_tts() {
+            extra.insert(crate::compose::TTS.to_owned(), serde_json::Value::Bool(true));
+        }
         // Previews go along where they're allowed, so other clients needn't
         // ask their homeservers about the links. Replies and threads need
         // relations the raw send can't add.

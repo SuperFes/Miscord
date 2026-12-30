@@ -23,6 +23,7 @@ enum SettingsPlace {
   dataSaver,
   proxy,
   voice,
+  readAloud,
   startup,
   desktop,
   messages,
@@ -177,6 +178,11 @@ final List<SettingsEntry> settingsEntries = [
   SettingsEntry(SettingsPlace.voice, (l) => l.hearSoundboards, section: _sounds),
   SettingsEntry(SettingsPlace.voice, (l) => l.keepClips, section: _sounds),
   SettingsEntry(SettingsPlace.voice, (l) => l.entranceSound, section: _sounds),
+  // Read aloud.
+  SettingsEntry(SettingsPlace.readAloud, (l) => l.readAloud),
+  SettingsEntry(SettingsPlace.readAloud, (l) => l.readTtsMessages),
+  SettingsEntry(SettingsPlace.readAloud, (l) => l.sayWhoSentIt),
+  SettingsEntry(SettingsPlace.readAloud, (l) => l.speakingRate),
   // Startup & tray.
   SettingsEntry(SettingsPlace.startup, (l) => l.openMiscordWhenYouLogIn),
   SettingsEntry(SettingsPlace.startup, (l) => l.startInTheTray),

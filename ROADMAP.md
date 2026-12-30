@@ -30,8 +30,11 @@ Picked from section 7's agreed list, with what 0.50 and 0.51 left:
 - [x] **Data saver** (section 7): on mobile data (found by itself) or
       always, no GIFs or videos playing by themselves, smaller pictures
       until tapped, link cards without pictures, calls' video lower
-- [ ] **Read aloud** (section 7): `/tts` messages, and a channel or DM
-      read to you as it comes in, with Piper's voices on the device
+- [x] **Read aloud** (section 7): `/tts` messages, and a channel or DM
+      read to you as it comes in, with the system's voices (Android,
+      Windows, Apple, speech-dispatcher); Piper with an English word list
+      (no espeak-ng, which is GPL) next, for Sailfish and better Linux
+      voices (agreed 2026-12-29)
 - [ ] **Sailfish on OpenRepos and Chum**, so the phone updates Miscord as
       it does its other apps
 - [~] Carried over: texts (SMS and RCS) seen with a real phone, then the
@@ -2508,11 +2511,12 @@ the same thing. Within each group, the most wanted first.
       kept as such so an older copy doesn't come back (0.36)
 - [ ] Live location for a while, MSC3489 as Element shares it (a map card
       that moves), for meet-ups
-- [ ] **Read aloud** [C] (agreed 2026-12-28, in 0.52): `/tts` messages, read to
+- [x] **Read aloud** [C] (agreed 2026-12-28, in 0.52): `/tts` messages, read to
       those who've let them be, and a channel or DM read to you as it
       comes in (for gaming with a headset on, or for anyone who'd rather
-      listen). A voice model on the device (Piper), so no text leaves it
-- [ ] **Data saver** [C] (agreed 2026-12-28, in 0.52): on mobile data (or always),
+      listen). The system's voices on the device first, so no text
+      leaves it; Piper (English word list, no GPL espeak-ng) next
+- [x] **Data saver** [C] (agreed 2026-12-28, in 0.52): on mobile data (or always),
       no GIFs or videos playing by themselves, smaller previews and
       pictures until tapped, link cards without pictures, and calls'
       video at a lower quality; a phone's metered network found by itself

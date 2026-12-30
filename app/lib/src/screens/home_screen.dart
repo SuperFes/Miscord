@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../read_aloud.dart';
 import '../connections.dart' show linkChecksEnabled;
 import '../disappearing.dart';
 import '../app_lock.dart';
@@ -300,6 +301,9 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<SyncStatus>? _syncSub;
   StreamSubscription<Security>? _securitySub;
   StreamSubscription<MessageNotification>? _notificationSub;
+
+  /// Messages to read aloud, as they come; see [ReadAloud].
+  StreamSubscription<SpokenMessage>? _spokenSub;
   Notifier? _notifier;
 
   /// Rooms with a notification showing, to clear once they're read.
@@ -585,6 +589,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     sailfishWakers.add(_wakeSync);
     RoomWindows.instance.opener = _openInWindow;
+    _spokenSub = widget.client.watchSpoken().listen(
+      (m) => ReadAloud.instance.heard(m, open: _room?.roomId == m.roomId),
+      onError: (Object e) => debugPrint('read aloud: $e'),
+    );
     _meetings.start();
     _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
     // Linked roles: a few minutes in (once the servers are known), then every few hours.
@@ -1710,6 +1718,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_positionsTimer != null) _savePositionsNow();
     readingPositions.removeListener(_positionsChanged);
     _notificationSub?.cancel();
+    _spokenSub?.cancel();
     _superSub?.cancel();
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();

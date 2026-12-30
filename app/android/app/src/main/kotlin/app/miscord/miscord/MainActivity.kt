@@ -32,6 +32,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var incoming: Incoming? = null
     private var cameras: Cameras? = null
     private var positions: Positions? = null
+    private var speech: Speech? = null
     private var photos: Photos? = null
     private var screens: Screens? = null
     private var downloads: Downloads? = null
@@ -105,6 +106,8 @@ class MainActivity : FlutterFragmentActivity() {
         CallService.toDart = null
         CallService.outputsToDart = null
         callChannel = null
+        speech?.close()
+        speech = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -114,6 +117,7 @@ class MainActivity : FlutterFragmentActivity() {
         cameras = Cameras(this, flutterEngine)
         positions = Positions(this, flutterEngine)
         photos = Photos(this, flutterEngine)
+        speech = Speech(this, flutterEngine)
         Pictures(flutterEngine)
         screens = Screens(this, flutterEngine)
         downloads = Downloads(this, flutterEngine)

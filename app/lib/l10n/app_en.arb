@@ -16317,5 +16317,38 @@
         "type": "String"
       }
     }
-  }
+  },
+  "readAloud": "Read aloud",
+  "readAloudAsTheyCome": "Read new messages aloud",
+  "readsItAloudToThose": "Reads it aloud to those with the channel open",
+  "aLink": "a link",
+  "readAloudSaid": "{name} said {message}",
+  "@readAloudSaid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudSubtitle": "/tts messages, and channels read to you",
+  "readAloudExplained": "Messages are read with this device's own voices; their text doesn't leave it.",
+  "readTtsMessages": "Read /tts messages",
+  "readTtsMessagesDetail": "Messages sent with /tts are read aloud while their channel is open",
+  "sayWhoSentIt": "Say who sent it",
+  "speakingRate": "Speed",
+  "theSystemsVoice": "The system's own",
+  "tryIt": "Try it",
+  "readAloudSample": "This is how messages will sound.",
+  "readAloudRooms": "Read as they come",
+  "noRoomsReadAloud": "None yet. Pick Read new messages aloud from a channel's or DM's menu.",
+  "stopReadingRoom": "Stop reading it",
+  "stopReading": "Stop reading",
+  "allLanguages": "All languages",
+  "searchVoices": "Search voices",
+  "noVoicesHere": "There are no voices to read with on this device.",
+  "noVoicesLinux": "There are no voices to read with. Install speech-dispatcher (and a voice such as espeak-ng) from your distribution to read aloud.",
+  "noVoicesSailfish": "Sailfish OS has no voices Miscord can read with yet."
 }

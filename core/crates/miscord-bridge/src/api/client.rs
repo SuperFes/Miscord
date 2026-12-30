@@ -501,6 +501,25 @@ impl MiscordClient {
         });
     }
 
+    /// Stream messages to read aloud as they arrive: in the rooms being
+    /// read aloud, and those sent with `/tts`.
+    pub fn watch_spoken(&self, sink: StreamSink<crate::api::speech::SpokenMessage>) {
+        let mut rx = self.session.spoken();
+        RUNTIME.spawn(async move {
+            loop {
+                match rx.recv().await {
+                    Ok(s) => {
+                        if sink.add(s.into()).is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
     /// Stream super reactions as they arrive, ours included, to burst on
     /// the messages they're on.
     #[frb(sync)]

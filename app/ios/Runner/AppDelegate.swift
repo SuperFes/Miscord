@@ -35,6 +35,7 @@ import UIKit
 /// - "miscord/call": the microphone permission, the audio session set for
 ///   a call while one's on (so it goes on with the screen locked, with the
 ///   "audio" background mode), and buzzing while a call rings.
+/// - "miscord/speech": reading aloud; see [MiscordSpeech].
 /// - "miscord/pictures": a HEIC (or other picture ImageIO reads that
 ///   Flutter can't) as a PNG to show ("png"), the right way up, no bigger
 ///   than asked. The core can't ship HEIC's codec; iOS has one.
@@ -138,6 +139,7 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
         result(FlutterMethodNotImplemented)
       }
     }
+    MiscordSpeech.register(messenger: registrar.messenger())
     registrar.addApplicationDelegate(plugin)
     registrar.addSceneDelegate(plugin)
     registrar.publish(plugin)
@@ -255,5 +257,63 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
     buzzing = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
       AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
     }
+  }
+}
+
+// MARK: Reading aloud
+
+/// "miscord/speech": reading aloud with the system's voices, which speak on
+/// the device. "available" says whether there are any; "voices" (a
+/// language, "en", or nil) gives [{id, name, language}]; "speak" ({text,
+/// voice, rate}, 1 the voice's own pace) says it after what's being said;
+/// "stop" cuts it off and drops the rest. The same on iOS and macOS.
+class MiscordSpeech {
+  private static var held: MiscordSpeech?
+  private let synthesizer = AVSpeechSynthesizer()
+  private let channel: FlutterMethodChannel
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    held = MiscordSpeech(messenger: messenger)
+  }
+
+  private init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "miscord/speech", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      switch call.method {
+      case "available":
+        result(!AVSpeechSynthesisVoice.speechVoices().isEmpty)
+      case "voices":
+        let language = call.arguments as? String
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+          .filter { v in language.map { MiscordSpeech.first(v.language) == MiscordSpeech.first($0) } ?? true }
+          .sorted { ($0.language, $0.name) < ($1.language, $1.name) }
+          .map { ["id": $0.identifier, "name": $0.name, "language": $0.language] }
+        result(voices)
+      case "speak":
+        let args = call.arguments as? [String: Any] ?? [:]
+        let text = args["text"] as? String ?? ""
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return result(false) }
+        let utterance = AVSpeechUtterance(string: text)
+        if let id = args["voice"] as? String, let voice = AVSpeechSynthesisVoice(identifier: id) {
+          utterance.voice = voice
+        }
+        let rate = Float(args["rate"] as? Double ?? 1)
+        utterance.rate = min(
+          max(AVSpeechUtteranceDefaultSpeechRate * rate, AVSpeechUtteranceMinimumSpeechRate),
+          AVSpeechUtteranceMaximumSpeechRate)
+        self.synthesizer.speak(utterance)
+        result(true)
+      case "stop":
+        self.synthesizer.stopSpeaking(at: .immediate)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func first(_ tag: String) -> String {
+    String(tag.split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? "").lowercased()
   }
 }

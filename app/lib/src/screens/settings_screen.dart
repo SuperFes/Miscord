@@ -122,6 +122,7 @@ import '../sailfish.dart' show isSailfish;
 import '../streamer_mode.dart';
 import '../widgets/streamer_mode_settings.dart';
 import '../widgets/data_saver_settings.dart';
+import '../widgets/read_aloud_settings.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatefulWidget {
@@ -396,6 +397,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           open: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
         ),
+      SettingsPlace.readAloud: SettingsPlaceInfo(
+        icon: Icons.record_voice_over_outlined,
+        title: context.l.readAloud,
+        subtitle: context.l.readAloudSubtitle,
+        open: () => _open(context, context.l.readAloud, [ReadAloudSettings()]),
+      ),
       if (Platform.isLinux || Platform.isWindows)
         SettingsPlace.startup: SettingsPlaceInfo(
           icon: Icons.power_settings_new_rounded,

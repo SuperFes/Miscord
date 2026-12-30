@@ -20169,6 +20169,144 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tap to load ({size})'**
   String tapToLoadSize(String size);
+
+  /// No description provided for @readAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get readAloud;
+
+  /// No description provided for @readAloudAsTheyCome.
+  ///
+  /// In en, this message translates to:
+  /// **'Read new messages aloud'**
+  String get readAloudAsTheyCome;
+
+  /// No description provided for @readsItAloudToThose.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads it aloud to those with the channel open'**
+  String get readsItAloudToThose;
+
+  /// No description provided for @aLink.
+  ///
+  /// In en, this message translates to:
+  /// **'a link'**
+  String get aLink;
+
+  /// No description provided for @readAloudSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} said {message}'**
+  String readAloudSaid(String name, String message);
+
+  /// No description provided for @readAloudSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/tts messages, and channels read to you'**
+  String get readAloudSubtitle;
+
+  /// No description provided for @readAloudExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are read with this device\'s own voices; their text doesn\'t leave it.'**
+  String get readAloudExplained;
+
+  /// No description provided for @readTtsMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Read /tts messages'**
+  String get readTtsMessages;
+
+  /// No description provided for @readTtsMessagesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages sent with /tts are read aloud while their channel is open'**
+  String get readTtsMessagesDetail;
+
+  /// No description provided for @sayWhoSentIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Say who sent it'**
+  String get sayWhoSentIt;
+
+  /// No description provided for @speakingRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speakingRate;
+
+  /// No description provided for @theSystemsVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The system\'s own'**
+  String get theSystemsVoice;
+
+  /// No description provided for @tryIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get tryIt;
+
+  /// No description provided for @readAloudSample.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how messages will sound.'**
+  String get readAloudSample;
+
+  /// No description provided for @readAloudRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Read as they come'**
+  String get readAloudRooms;
+
+  /// No description provided for @noRoomsReadAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Pick Read new messages aloud from a channel\'s or DM\'s menu.'**
+  String get noRoomsReadAloud;
+
+  /// No description provided for @stopReadingRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading it'**
+  String get stopReadingRoom;
+
+  /// No description provided for @stopReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get stopReading;
+
+  /// No description provided for @allLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages'**
+  String get allLanguages;
+
+  /// No description provided for @searchVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Search voices'**
+  String get searchVoices;
+
+  /// No description provided for @noVoicesHere.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no voices to read with on this device.'**
+  String get noVoicesHere;
+
+  /// No description provided for @noVoicesLinux.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no voices to read with. Install speech-dispatcher (and a voice such as espeak-ng) from your distribution to read aloud.'**
+  String get noVoicesLinux;
+
+  /// No description provided for @noVoicesSailfish.
+  ///
+  /// In en, this message translates to:
+  /// **'Sailfish OS has no voices Miscord can read with yet.'**
+  String get noVoicesSailfish;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

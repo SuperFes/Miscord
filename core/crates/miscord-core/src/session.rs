@@ -464,6 +464,8 @@ struct NotifyState {
     /// Off while the first sync after startup catches up.
     live: AtomicBool,
     sender: broadcast::Sender<MessageNotification>,
+    /// Messages to read aloud; see [`crate::read_aloud`].
+    spoken: broadcast::Sender<crate::read_aloud::Spoken>,
     /// Kept when nothing listens (the UI is gone), for a background check.
     pending: Mutex<VecDeque<MessageNotification>>,
     mentions: crate::mentions::MentionStore,
@@ -890,6 +892,7 @@ impl Session {
             notify: Arc::new(NotifyState {
                 live: AtomicBool::new(false),
                 sender: broadcast::Sender::new(64),
+                spoken: broadcast::Sender::new(64),
                 pending: Mutex::new(VecDeque::new()),
                 mentions: Default::default(),
                 describing: tokio::sync::watch::Sender::new(0),
@@ -1420,6 +1423,12 @@ impl Session {
         // Someone is showing them now; older ones would only be stale.
         self.notify.pending.lock().unwrap().clear();
         self.notify.sender.subscribe()
+    }
+
+    /// Messages to read aloud as they arrive: in the rooms being read
+    /// aloud, and those sent with `/tts`; see [`crate::read_aloud`].
+    pub fn spoken(&self) -> broadcast::Receiver<crate::read_aloud::Spoken> {
+        self.notify.spoken.subscribe()
     }
 
     /// If the sync loop is waiting to try again, try now; say, when the app
@@ -1958,6 +1967,46 @@ impl Session {
                         {
                             deliver(&state, &client, n, live).await;
                         }
+                    });
+                }
+            },
+        );
+
+        // Messages to read aloud: the rooms being read, and `/tts` ones.
+        let state = self.notify.clone();
+        self.client.add_event_handler(
+            move |event: matrix_sdk::ruma::events::room::message::OriginalSyncRoomMessageEvent,
+                  raw: matrix_sdk::event_handler::RawEvent,
+                  room: matrix_sdk::Room,
+                  client: Client| {
+                let state = state.clone();
+                async move {
+                    use matrix_sdk::ruma::events::room::message::Relation;
+                    if !state.live.load(Ordering::SeqCst)
+                        || Some(&*event.sender) == client.user_id()
+                        || matches!(event.content.relates_to, Some(Relation::Replacement(_)))
+                        || state.spoken.receiver_count() == 0
+                    {
+                        return;
+                    }
+                    let json = serde_json::from_str::<serde_json::Value>(raw.0.get()).unwrap_or_default();
+                    let tts = crate::read_aloud::is_tts(&json["content"]);
+                    if !tts && !crate::read_aloud::reading(room.room_id().as_str()) {
+                        return;
+                    }
+                    let raw = matrix_sdk::ruma::serde::Raw::from_json(raw.0);
+                    let Some(n) = crate::notifications::describe_event(&client, &room, &raw, false).await else {
+                        return;
+                    };
+                    let _ = state.spoken.send(crate::read_aloud::Spoken {
+                        room_id: n.room_id,
+                        event_id: event.event_id.to_string(),
+                        sender_id: n.sender_id,
+                        sender_name: n.sender_name,
+                        body: n.body,
+                        room_name: n.room_name,
+                        is_direct: n.is_direct,
+                        tts,
                     });
                 }
             },

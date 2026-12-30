@@ -15,6 +15,7 @@ import 'package:miscord/src/rust/api/history.dart';
 import 'package:miscord/src/rust/api/identity.dart';
 import 'package:miscord/src/rust/api/scheduled.dart';
 import 'package:miscord/src/rust/api/search.dart';
+import 'package:miscord/src/rust/api/speech.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/verification.dart';
@@ -2034,6 +2035,9 @@ class FakeClient implements MiscordClient {
 
   @override
   Stream<MessageNotification> watchNotifications() => const Stream.empty();
+
+  @override
+  Stream<SpokenMessage> watchSpoken() => const Stream.empty();
 
   @override
   Stream<Security> watchSecurity() => Stream.value(const Security(verified: true, recovery: Recovery.enabled));

@@ -378,6 +378,8 @@ class HomeList extends StatelessWidget {
       cadence: notify.ownCadence(r.roomId),
       onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(r.roomId, false, c),
       vipId: r.roomId,
+      readAloudId: r.roomId,
+      readAloudName: r.name,
     ),
     if (dmActions case final actions? when noun == 'conversation')
       ...dmMenuItems(

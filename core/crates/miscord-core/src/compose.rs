@@ -20,6 +20,7 @@
 //!   `/tableflip` and `/unflip` add their faces; `/spoiler text` hides
 //!   it all. `//` sends a leading `/` as it is. `/confetti` and the
 //!   other [effects](crate::effects) send the message with its effect.
+//!   `/tts text` sends the text marked to be read aloud ([`TTS`]).
 //!
 //! - `@silent` at the start, as on Discord, sends it without notifying
 //!   anyone (see [`SILENT`]); so does [`Draft::silent`].
@@ -46,6 +47,11 @@ const MATRIX_TO: &str = "https://matrix.to/#/";
 /// it. Mentions still count, as Discord's `@silent`; other apps notify
 /// as usual.
 pub const SILENT: &str = "com.miscord.silent";
+
+/// A field in a message's content: `true` asks Miscord to read it aloud
+/// to those who have the channel open and let such messages be read, as
+/// Discord's `/tts`. Other apps show the text as usual.
+pub const TTS: &str = "com.miscord.tts";
 
 /// What starts a message sent silently.
 const SILENT_PREFIX: &str = "@silent";
@@ -117,6 +123,12 @@ impl Draft {
         self.text.trim().is_empty()
     }
 
+    /// Sent with `/tts`, to be read aloud ([`TTS`]).
+    pub fn is_tts(&self) -> bool {
+        let (_, text) = silent_prefix(&self.text);
+        text.strip_prefix("/tts").is_some_and(|rest| rest.starts_with(char::is_whitespace) && !rest.trim().is_empty())
+    }
+
     /// To be sent without notifying anyone: asked for, or `@silent` first.
     pub fn is_silent(&self) -> bool {
         self.silent || silent_prefix(&self.text).0
@@ -144,7 +156,7 @@ enum Kind {
 /// Whether `/name` is one of Miscord's own commands, which win over a
 /// bot's of the same name.
 pub fn is_ours(name: &str) -> bool {
-    Effect::of_command(name).is_some() || matches!(name, "me" | "shrug" | "tableflip" | "unflip" | "spoiler")
+    Effect::of_command(name).is_some() || matches!(name, "me" | "shrug" | "tableflip" | "unflip" | "spoiler" | "tts")
 }
 
 /// Carries out a command at the start of `text`: what it's sent as, and
@@ -172,6 +184,7 @@ fn command(text: &str) -> (Kind, Cow<'_, str>) {
         "tableflip" => with("(╯°□°)╯︵ ┻━┻"),
         "unflip" => with("┬─┬ノ( º _ ºノ)"),
         "spoiler" if !arg.trim().is_empty() => (Kind::Text, format!("||{}||", arg.trim()).into()),
+        "tts" if !arg.trim().is_empty() => (Kind::Text, arg.trim_start().into()),
         _ => (Kind::Text, text.into()),
     }
 }
@@ -789,5 +802,19 @@ mod tests {
         assert!(!Draft::from("@silently here").is_silent());
         assert!(!Draft::from("hi @silent").is_silent());
         assert!(Draft { silent: true, ..Draft::from("hi") }.is_silent());
+    }
+
+    #[test]
+    fn tts_sends_the_text_marked() {
+        assert!(Draft::from("/tts hello *there*").is_tts());
+        assert!(Draft::from("@silent /tts hello").is_tts());
+        assert!(!Draft::from("/tts").is_tts());
+        assert!(!Draft::from("/tts   ").is_tts());
+        assert!(!Draft::from("/ttsx hello").is_tts());
+        assert!(!Draft::from("say /tts hello").is_tts());
+        assert!(is_ours("tts"));
+        let m = Draft::from("/tts hello *there*").message().0;
+        assert_eq!(m.msgtype(), "m.text");
+        assert_eq!(m.body(), "hello *there*");
     }
 }

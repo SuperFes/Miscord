@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'src/streamer_mode.dart';
 import 'src/data_saver.dart';
+import 'src/read_aloud.dart';
 import 'src/l10n.dart';
 import 'src/widgets/escape_pages.dart';
 import 'src/app_lock.dart';
@@ -123,6 +124,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadBlurStrangerPictures());
   unawaited(StreamerMode.instance.load());
   unawaited(DataSaver.instance.load());
+  unawaited(ReadAloud.instance.load());
   runApp(
     MiscordApp(
       appearance: await Appearance.load(desktop: desktop),

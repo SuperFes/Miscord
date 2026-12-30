@@ -24,6 +24,7 @@ pub mod scheduled;
 pub mod screen;
 pub mod search;
 pub mod server_events;
+pub mod speech;
 pub mod spelling;
 pub mod timeline;
 pub mod timeline_types;

@@ -488,6 +488,8 @@ class _ChannelListState extends State<ChannelList> {
           inherited: context.l.asTheServer,
           onCadence: notify.setCadence == null ? null : (c) => notify.setCadence!(ch.roomId, false, c),
           vipId: ch.roomId,
+          readAloudId: ch.roomId,
+          readAloudName: ch.name == null ? null : '#${ch.name}',
         ),
       if (ch.joined && RoomWindows.instance.canOpenFromMenu) ...[
         if (notify != null) menuDivider(context),

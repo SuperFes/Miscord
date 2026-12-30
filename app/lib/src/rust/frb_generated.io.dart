@@ -29,6 +29,7 @@ import 'api/screen.dart';
 import 'api/search.dart';
 import 'api/self_update.dart';
 import 'api/server_events.dart';
+import 'api/speech.dart';
 import 'api/spelling.dart';
 import 'api/timeline.dart';
 import 'api/timeline_types.dart';
@@ -487,6 +488,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<SpokenMessage> dco_decode_StreamSink_spoken_message_Sse(
     dynamic raw,
   );
 
@@ -1567,6 +1573,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SoundApp> dco_decode_list_sound_app(dynamic raw);
 
   @protected
+  List<SpeechVoice> dco_decode_list_speech_voice(dynamic raw);
+
+  @protected
   List<SsoProvider> dco_decode_list_sso_provider(dynamic raw);
 
   @protected
@@ -2151,6 +2160,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SoundApp dco_decode_sound_app(dynamic raw);
 
   @protected
+  SpeechVoice dco_decode_speech_voice(dynamic raw);
+
+  @protected
+  SpokenMessage dco_decode_spoken_message(dynamic raw);
+
+  @protected
   SsoProvider dco_decode_sso_provider(dynamic raw);
 
   @protected
@@ -2702,6 +2717,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SpokenMessage> sse_decode_StreamSink_spoken_message_Sse(
     SseDeserializer deserializer,
   );
 
@@ -3938,6 +3958,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SoundApp> sse_decode_list_sound_app(SseDeserializer deserializer);
 
   @protected
+  List<SpeechVoice> sse_decode_list_speech_voice(SseDeserializer deserializer);
+
+  @protected
   List<SsoProvider> sse_decode_list_sso_provider(SseDeserializer deserializer);
 
   @protected
@@ -4626,6 +4649,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SoundApp sse_decode_sound_app(SseDeserializer deserializer);
 
   @protected
+  SpeechVoice sse_decode_speech_voice(SseDeserializer deserializer);
+
+  @protected
+  SpokenMessage sse_decode_spoken_message(SseDeserializer deserializer);
+
+  @protected
   SsoProvider sse_decode_sso_provider(SseDeserializer deserializer);
 
   @protected
@@ -5259,6 +5288,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_session_event_Sse(
     RustStreamSink<SessionEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_spoken_message_Sse(
+    RustStreamSink<SpokenMessage> self,
     SseSerializer serializer,
   );
 
@@ -6930,6 +6965,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_sound_app(List<SoundApp> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_speech_voice(
+    List<SpeechVoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_sso_provider(
     List<SsoProvider> self,
     SseSerializer serializer,
@@ -7761,6 +7802,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sound_app(SoundApp self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_speech_voice(SpeechVoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spoken_message(SpokenMessage self, SseSerializer serializer);
 
   @protected
   void sse_encode_sso_provider(SsoProvider self, SseSerializer serializer);
