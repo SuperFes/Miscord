@@ -12780,4 +12780,11 @@ class LEn extends L {
   String appsCheckNeedsPhone(String app) {
     return '$app asked for a security check that has to run in Miscord\'s own browser, which this device doesn\'t have yet. Sign in from Miscord on an Android phone, iPhone or Mac instead: it\'s done once for every device on your account.';
   }
+
+  @override
+  String get installUpdate => 'Install';
+
+  @override
+  String get needsUntrustedSoftwareAllowed =>
+      'Sailfish asks first. If it won\'t install, turn on Settings → Untrusted software → Allow untrusted software.';
 }

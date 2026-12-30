@@ -183,6 +183,45 @@ void main() {
     File(ran.single).deleteSync();
   });
 
+  test('on Sailfish OS: the new RPM, checked, goes to Downloads and is handed to the installer', () async {
+    final fresh = [3, 1, 4, 1];
+    final opened = <String>[];
+    var quit = 0;
+    final downloads = '${dir.path}/Downloads';
+    final self = SelfUpdate(
+      signed: (sums, signature) => true,
+      appImage: null,
+      windowsApp: null,
+      sailfishDownloads: downloads,
+      fetch: (url) async => '${sha256.convert(fresh)}  Miscord-0.20.0-sailfish-aarch64.rpm\n',
+      download: (url, sink, progress, cancel) async {
+        expect(url.path, endsWith('/Miscord-0.20.0-sailfish-aarch64.rpm'));
+        sink.add(fresh);
+      },
+      installer: (rpm) async => opened.add(rpm),
+    );
+    final update = Update(
+      version: '0.20.0',
+      page: '',
+      notes: '',
+      assets: {
+        'Miscord-0.20.0-sailfish-aarch64.rpm': '$_url/Miscord-0.20.0-sailfish-aarch64.rpm',
+        'SHA256SUMS': '$_url/SHA256SUMS',
+        'SHA256SUMS.sig': '$_url/SHA256SUMS.sig',
+      },
+    );
+    expect(self.installs, isTrue);
+    expect(self.canUpdate(update), isTrue);
+    expect(self.canUpdate(_update()), isFalse, reason: 'a release without an RPM is downloaded by hand');
+    await self.start(update);
+    expect(self.state, isA<SelfUpdateReady>());
+    await self.restart(quit: () async => quit++);
+    expect(opened.single, '$downloads/Miscord-0.20.0-sailfish-aarch64.rpm');
+    expect(File(opened.single).readAsBytesSync(), fresh);
+    expect(Directory(downloads).listSync().map((f) => f.path), [opened.single], reason: 'nothing left half done');
+    expect(quit, 0, reason: "the installer's own step closes Miscord, once it's installed");
+  });
+
   test('an AppImage keeps a name of its own', () {
     expect(placeFor('/a/Miscord.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/Miscord.AppImage');
     expect(placeFor('/a/chat-0.1.AppImage', 'Miscord-0.20.0-x86_64.AppImage'), '/a/chat-0.1.AppImage');

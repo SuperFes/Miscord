@@ -20343,6 +20343,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{app} asked for a security check that has to run in Miscord\'s own browser, which this device doesn\'t have yet. Sign in from Miscord on an Android phone, iPhone or Mac instead: it\'s done once for every device on your account.'**
   String appsCheckNeedsPhone(String app);
+
+  /// No description provided for @installUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get installUpdate;
+
+  /// No description provided for @needsUntrustedSoftwareAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sailfish asks first. If it won\'t install, turn on Settings → Untrusted software → Allow untrusted software.'**
+  String get needsUntrustedSoftwareAllowed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

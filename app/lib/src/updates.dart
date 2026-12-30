@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'about.dart';
 import 'flatpak.dart';
+import 'sailfish.dart' show isSailfish;
 import 'self_update.dart';
 import 'tray.dart' show AppWindow;
 import 'theme.dart';
@@ -69,7 +70,8 @@ class UpdateCheck {
   /// ([SelfUpdate]); the others download the new one from its page.
   static bool get supported =>
       !kIsWeb &&
-      (Platform.isLinux && (Platform.environment.containsKey('APPIMAGE') || inFlatpak) || Platform.isWindows);
+      (Platform.isLinux && (Platform.environment.containsKey('APPIMAGE') || inFlatpak || isSailfish) ||
+          Platform.isWindows);
 
   static Future<bool> enabled() async {
     try {
@@ -277,6 +279,15 @@ class UpdateAction extends StatelessWidget {
               onPressed: self.cancel,
               icon: Icon(Icons.close_rounded, size: 18, color: fg),
             ),
+          ],
+        ),
+        SelfUpdateReady(:final version) when version == update.version && self.installs => Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            button(context.l.installUpdate, Icons.install_mobile_rounded, () => self.restart(quit: AppWindow.quit)),
+            Text(context.l.needsUntrustedSoftwareAllowed, style: TextStyle(color: fg, fontSize: 12)),
           ],
         ),
         SelfUpdateReady(:final version) when version == update.version => button(

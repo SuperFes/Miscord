@@ -35,8 +35,13 @@ Picked from section 7's agreed list, with what 0.50 and 0.51 left:
       Windows, Apple, speech-dispatcher); Piper with an English word list
       (no espeak-ng, which is GPL) next, for Sailfish and better Linux
       voices (agreed 2026-12-29)
-- [ ] **Sailfish on OpenRepos and Chum**, so the phone updates Miscord as
-      it does its other apps
+- [x] **Sailfish updating itself** (in place of Chum, which builds only
+      from source on Sailfish's build service, offline: the Flutter engine
+      and WebRTC aren't buildable there): Miscord checks GitHub's releases,
+      downloads the RPM, checks it against the signed SHA256SUMS and hands
+      it to Sailfish's installer (untrusted software allowed)
+- [ ] **OpenRepos**, for Storeman: the user's account and upload, once the
+      site's back up (down 2026-12-30)
 - [~] Carried over: texts (SMS and RCS) seen with a real phone, then the
       rail's own Messages list and a switch per bridge; invite links used
       by someone from another server; someone signing up through a

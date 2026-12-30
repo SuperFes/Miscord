@@ -15,7 +15,12 @@
 /// open, so nothing breaks); a restart then opens the new one. One still
 /// named as the releases are (Miscord-0.20.0-x86_64.AppImage) takes the new
 /// release's name, so the name says what it is; one named otherwise keeps
-/// its name. Anywhere
+/// its name.
+///
+/// On Sailfish OS: the new release's RPM is downloaded to Downloads,
+/// checked the same way, and handed to Sailfish's installer, which asks
+/// first and needs untrusted software allowed (Settings → Untrusted
+/// software); installing it closes Miscord (the RPM's %post). Anywhere
 /// that can't be done (a folder we can't write to, say), the release page
 /// opens instead, as before.
 library;
@@ -31,6 +36,7 @@ import 'appimage_entry.dart';
 import 'flatpak.dart';
 import 'resuming.dart';
 import 'rust/api/self_update.dart' as bridge;
+import 'sailfish.dart';
 import 'updates.dart';
 import 'l10n.dart';
 
@@ -104,7 +110,9 @@ class SelfUpdate extends ChangeNotifier {
     this.restarter,
     this.installer,
     Future<void> Function(String placed)? renamed,
+    String? sailfishDownloads,
   }) : appImage = appImage ?? (kIsWeb || inFlatpak ? null : Platform.environment['APPIMAGE']),
+       sailfishDownloads = sailfishDownloads ?? (isSailfish ? '${Platform.environment['HOME']}/Downloads' : null),
        windowsApp = windowsApp ?? _installedWindows(),
        arch = arch ?? _arch(),
        _download = download ?? _httpDownload,
@@ -123,6 +131,9 @@ class SelfUpdate extends ChangeNotifier {
   /// Runs the downloaded installer quietly, to reopen Miscord when it's
   /// done; tests give their own.
   final Future<void> Function(String installer)? installer;
+
+  /// On Sailfish OS, where its RPM is downloaded to; null elsewhere.
+  final String? sailfishDownloads;
 
   /// `x86_64` or `aarch64`, as the release's files are named.
   final String? arch;
@@ -161,13 +172,20 @@ class SelfUpdate extends ChangeNotifier {
 
   /// Whether [update] can be put in place here, rather than downloaded by
   /// hand: we're an AppImage, and the release has one for this machine.
-  bool canUpdate(Update update) => (appImage != null || windowsApp != null) && assetFor(update) != null;
+  bool canUpdate(Update update) =>
+      (appImage != null || windowsApp != null || sailfishDownloads != null) && assetFor(update) != null;
+
+  /// Whether the update is installed by Sailfish's installer, rather than
+  /// by restarting.
+  bool get installs => sailfishDownloads != null;
 
   /// The release's file that puts it in place: its installer on Windows,
   /// otherwise its AppImage for this machine.
-  String _fileFor(Update update) => windowsApp != null
-      ? 'Miscord-${update.version}-windows-x64-setup.exe'
-      : 'Miscord-${update.version}-$arch${kProfileMode ? '-profile' : ''}.AppImage';
+  String _fileFor(Update update) => switch ((windowsApp, sailfishDownloads)) {
+    (_?, _) => 'Miscord-${update.version}-windows-x64-setup.exe',
+    (_, _?) => 'Miscord-${update.version}-sailfish-aarch64.rpm',
+    _ => 'Miscord-${update.version}-$arch${kProfileMode ? '-profile' : ''}.AppImage',
+  };
 
   Uri? assetFor(Update update) => switch (update.assets[_fileFor(update)]) {
     final url? => Uri.tryParse(url),
@@ -180,7 +198,8 @@ class SelfUpdate extends ChangeNotifier {
     // Already downloaded and checked: there's nothing to fetch again.
     if (_state case SelfUpdateReady(:final version) when version == update.version) return;
     final windows = windowsApp != null;
-    final target = appImage ?? windowsApp;
+    final rpm = sailfishDownloads;
+    final target = appImage ?? windowsApp ?? rpm;
     final url = assetFor(update);
     if (target == null || url == null) return;
     final name = _fileFor(update);
@@ -188,14 +207,17 @@ class SelfUpdate extends ChangeNotifier {
     _to = SelfUpdateDownloading(update.version, null);
     // Over the file itself, not a link to it; an installer goes with the
     // system's temporary files.
-    final real = windows ? target : await File(target).resolveSymbolicLinks().catchError((Object _) => target);
-    final part = File(
-      windows
-          ? '${Directory.systemTemp.path}${Platform.pathSeparator}$name.part'
-          : '${File(real).parent.path}/.$name.part',
-    );
+    final real = windows || rpm != null
+        ? target
+        : await File(target).resolveSymbolicLinks().catchError((Object _) => target);
+    final part = File(switch ((windows, rpm)) {
+      (true, _) => '${Directory.systemTemp.path}${Platform.pathSeparator}$name.part',
+      (_, final dir?) => '$dir/.$name.part',
+      _ => '${File(real).parent.path}/.$name.part',
+    });
     final cancel = _cancel = DownloadCancel();
     try {
+      if (rpm != null) await Directory(rpm).create(recursive: true);
       final sums = switch (update.assets['SHA256SUMS']) {
         final u? => await _fetch(Uri.parse(u)),
         null => throw const _Unverifiable(),
@@ -220,7 +242,7 @@ class SelfUpdate extends ChangeNotifier {
       // By its pieces, where the release has a list of them: only what
       // changed since this one is downloaded. Whole if that fails.
       var whole = true;
-      final control = windows ? null : update.assets['$name.zsync'];
+      final control = windows || rpm != null ? null : update.assets['$name.zsync'];
       if (control != null) {
         try {
           await _pieces(Uri.parse(control), real, part.path, progress, cancel);
@@ -247,8 +269,9 @@ class SelfUpdate extends ChangeNotifier {
       _cancel = null;
       final got = (await sha256.bind(part.openRead()).first).toString();
       if (got != expected) throw const _Corrupt();
-      if (windows) {
-        final setup = part.path.substring(0, part.path.length - '.part'.length);
+      if (windows || rpm != null) {
+        // Under its own name: on Sailfish, hidden while it downloaded.
+        final setup = rpm != null ? '$rpm/$name' : part.path.substring(0, part.path.length - '.part'.length);
         await part.rename(setup);
         _placed = setup;
         _to = SelfUpdateReady(update.version);
@@ -294,6 +317,12 @@ class SelfUpdate extends ChangeNotifier {
   /// installer, which reopens Miscord; then quits.
   Future<void> restart({required Future<void> Function() quit}) async {
     if (_state is! SelfUpdateReady) return;
+    // Sailfish's installer asks, installs, and its %post closes us.
+    if (sailfishDownloads != null) {
+      final rpm = _placed;
+      if (rpm != null) await (installer ?? _openRpm)(rpm);
+      return;
+    }
     if (windowsApp != null) {
       final setup = _placed;
       if (setup == null) return;
@@ -377,6 +406,9 @@ Future<void> _install(String setup) async {
     '/RELAUNCH=1',
   ], mode: ProcessStartMode.detached);
 }
+
+/// Hands [rpm] to Sailfish's installer, as opening it from Downloads does.
+Future<void> _openRpm(String rpm) => sailfishChannel.invokeMethod<bool>('openUrl', Uri.file(rpm).toString());
 
 String? _arch() => switch (Abi.current()) {
   Abi.linuxX64 => 'x86_64',
