@@ -48,9 +48,33 @@ void main() {
     final kept = (await reports.pending()).single;
     expect(kept.version, contains('0.50.0'));
     final text = reportText(kept, version: 'Miscord 0.51.0 (build 140) · Linux');
-    expect(text.split('\n').first, kept.version);
+    expect(text.split('\n').first, 'StateError: Bad state: broke', reason: 'what went wrong names it');
+    expect(text.split('\n')[2], kept.version);
     final older = ProblemReport(id: 'x', at: 0, kind: 'core', message: 'm');
-    expect(reportText(older, version: 'Miscord 0.51.0').split('\n').first, startsWith('Miscord 0.51.0 (sent from'));
+    expect(reportText(older, version: 'Miscord 0.51.0').split('\n')[2], startsWith('Miscord 0.51.0 (sent from'));
+  });
+
+  test('one problem is grouped as one, whatever the version, time, line or count', () {
+    const a = ProblemReport(
+      id: 'a',
+      at: 1,
+      kind: 'app',
+      message: 'RangeError: index 3 out of 2',
+      stack: '#0 List.[] (dart:core)\n#1 Thing.build (package:miscord/src/thing.dart:120)',
+      version: 'Miscord 0.50.0',
+    );
+    const b = ProblemReport(
+      id: 'b',
+      at: 2,
+      kind: 'app',
+      message: 'RangeError: index 7 out of 5',
+      stack: '#0 List.[] (dart:core)\n#1 Thing.build (package:miscord/src/thing.dart:131)',
+      version: 'Miscord 0.51.0',
+    );
+    const c = ProblemReport(id: 'c', at: 3, kind: 'app', message: 'StateError: no', version: 'Miscord 0.51.0');
+    expect(problemFingerprint(a), problemFingerprint(b));
+    expect(problemFingerprint(a), isNot(problemFingerprint(c)));
+    expect(problemFingerprint(a).last, contains('package:miscord/src/thing.dart'));
   });
 
   test('a GitHub issue has the report in it', () {
@@ -80,12 +104,16 @@ void main() {
       'it broke',
       version: 'Miscord 0.33.0',
       dsn: 'http://key123@127.0.0.1:${server.port}/7',
+      fingerprint: ['problem', 'core', 'it broke', ''],
+      kind: 'core',
     );
     expect(sent, isTrue);
     expect(got.single.$1, '/api/7/envelope/');
     expect(got.single.$2, contains('sentry_key=key123'));
     final lines = got.single.$3.split('\n');
     expect(jsonDecode(lines[2])['message']['formatted'], 'it broke');
+    expect(jsonDecode(lines[2])['fingerprint'], ['problem', 'core', 'it broke', '']);
+    expect(jsonDecode(lines[2])['tags'], {'kind': 'core'});
     expect(
       await sendToCollector('x', version: 'v', dsn: ''),
       isFalse,

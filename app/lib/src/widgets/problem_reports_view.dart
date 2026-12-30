@@ -30,6 +30,8 @@ Future<void> offerProblemReports({ProblemReports? reports}) async {
           log: await kept.logTail(until: report.at),
         ),
         version: report.version.isNotEmpty ? report.version : version,
+        fingerprint: problemFingerprint(report),
+        kind: report.kind,
       )) {
         await kept.discard(report.id);
       }
@@ -89,7 +91,12 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   Future<void> _send() async {
     setState(() => _sending = true);
-    final sent = await sendToCollector(_text.text, version: widget.version);
+    final sent = await sendToCollector(
+      _text.text,
+      version: widget.version,
+      fingerprint: problemFingerprint(widget.report),
+      kind: widget.report.kind,
+    );
     if (!mounted) return;
     setState(() => _sending = false);
     if (!sent) {

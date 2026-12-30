@@ -321,14 +321,27 @@ String _frames(StackTrace? stack) {
 /// warnings.
 String reportText(ProblemReport report, {required String version, String log = ''}) {
   final at = DateTime.fromMillisecondsSinceEpoch(report.at, isUtc: true).toIso8601String();
+  // What went wrong first: the collector names the problem by its first
+  // line.
   return [
+    report.message,
+    '',
     report.version.isNotEmpty ? report.version : '$version (sent from; the version it happened in wasn\'t kept)',
     '${report.kind == 'core' ? 'In the core' : 'In the app'}, $at',
-    '',
-    report.message,
     if (report.stack.isNotEmpty) ...['', report.stack],
     if (log.isNotEmpty) ...['', 'Log:', log],
   ].join('\n');
+}
+
+/// What makes [report] the same problem as another: its kind, what it said
+/// and where, without numbers (line numbers move between versions; counts
+/// and sizes vary), so every report of one problem is grouped as one, from
+/// any version or device.
+List<String> problemFingerprint(ProblemReport report) {
+  String plain(String s) => s.replaceAll(RegExp(r'\d+'), '#');
+  final frames = report.stack.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty);
+  final where = frames.firstWhere((l) => l.contains('miscord'), orElse: () => frames.firstOrNull ?? '');
+  return ['problem', report.kind, plain(report.message), plain(where)];
 }
 
 /// What's shown, and sent, from Troubleshooting: what went wrong in the
@@ -377,8 +390,16 @@ String _lastOf(String text, int length) => text.length <= length ? text : text.s
 ///
 /// A [log] sent from Troubleshooting goes as information rather than an
 /// error, tagged `log`, and each is a problem of its own rather than grouped
-/// with others that read alike.
-Future<bool> sendToCollector(String text, {required String version, String dsn = problemsDsn, bool log = false}) async {
+/// with others that read alike. A problem report's [fingerprint]
+/// ([problemFingerprint]) groups it with the others of the same problem.
+Future<bool> sendToCollector(
+  String text, {
+  required String version,
+  String dsn = problemsDsn,
+  bool log = false,
+  List<String>? fingerprint,
+  String? kind,
+}) async {
   final parsed = Uri.tryParse(dsn);
   if (dsn.isEmpty || parsed == null || parsed.userInfo.isEmpty || parsed.pathSegments.isEmpty) return false;
   final key = parsed.userInfo.split(':').first;
@@ -397,6 +418,9 @@ Future<bool> sendToCollector(String text, {required String version, String dsn =
     if (log) ...{
       'tags': {'kind': 'log'},
       'fingerprint': ['log', id],
+    } else ...{
+      if (kind != null) 'tags': {'kind': kind},
+      'fingerprint': ?fingerprint,
     },
   };
   final envelope = [
