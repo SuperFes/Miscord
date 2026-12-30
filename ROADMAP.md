@@ -11,7 +11,23 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.52 (agreed 2026-12-29)
+## Next release: 0.53 (begun 2026-12-30)
+
+- [ ] **Catching up quietly**: a message that arrives already old (a
+      bridge bringing in a service's history, a phone back after hours
+      offline) doesn't notify, though it's still unread; while a bridge
+      brings in a new service's chats, one notification says so, updated
+      in place, rather than one per message; anything new still notifies
+      (agreed 2026-12-30)
+- [ ] **Piper voices** for read aloud, English, with a word list rather than
+      espeak-ng: Sailfish's, and better ones on Linux (moved from 0.52)
+- [ ] **matrix-sdk 0.21** (no security fixes in it; our patched crypto crate
+      carried over) and the Dart packages' minor updates
+- [ ] **Bridged rooms seen working** with only verified sessions trusted:
+      Discord and Google Messages (moved from 0.52)
+- [ ] **OpenRepos**, once the site's back (moved from 0.52)
+
+## Was next: 0.52 (agreed 2026-12-29)
 
 Picked from section 7's agreed list, with what 0.50 and 0.51 left:
 
