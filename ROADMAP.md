@@ -13,7 +13,7 @@ built but not yet seen working on a real device.
 
 ## Next release: 0.53 (begun 2026-12-30)
 
-- [ ] **Catching up quietly**: a message that arrives already old (a
+- [x] **Catching up quietly**: a message that arrives already old (a
       bridge bringing in a service's history, a phone back after hours
       offline) doesn't notify, though it's still unread; while a bridge
       brings in a new service's chats, one notification says so, updated
@@ -26,7 +26,7 @@ built but not yet seen working on a real device.
 - [ ] **Bridged rooms seen working** with only verified sessions trusted:
       Discord and Google Messages (moved from 0.52)
 - [ ] **OpenRepos**, once the site's back (moved from 0.52)
-- [ ] **Cleaning up after a chat app**: a login the app signed out (Google
+- [x] **Cleaning up after a chat app**: a login the app signed out (Google
       signing Messages for Web out, a phone unpaired) gets **Sign in
       again**, reviving that login rather than adding one; and with nothing
       signed in that works, the chats it brought in (its space, DMs and
@@ -42,6 +42,9 @@ built but not yet seen working on a real device.
         are, or not shown
       - notifications for its chats: all, mentions only (groups), or none
       - read receipts and typing sent to people on it, or kept private
+- [x] Files dropped on an open thread or forum post attach to its reply
+- [x] **Posters for WebM videos** (VP8 and VP9, as screen recorders save
+      them), from the libvpx WebRTC links in
 - [ ] Carried over: texts through Google Messages seen working end to end
       (paired 2026-12-30); invite links used by someone from another server;
       someone signing up through a `/miscord` link from a server brought
