@@ -7,9 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n.dart';
 import 'rust/api/speech.dart' as core;
+import 'rust/api/types.dart' show DownloadProgress;
 import 'streamer_mode.dart';
 
-export 'rust/api/speech.dart' show SpeechVoice, SpokenMessage;
+export 'rust/api/speech.dart' show PiperVoice, SpeechVoice, SpokenMessage;
+export 'rust/api/types.dart' show DownloadProgress;
 
 /// The system's voices: Android's, Apple's, Windows', or speech-dispatcher's
 /// on Linux. They speak on the device; no text leaves it.
@@ -22,6 +24,13 @@ abstract class Voices {
   /// Says it after what's being said; [rate] 1 is the voice's own pace.
   Future<bool> speak(String text, String? voice, double rate);
   Future<void> stop();
+
+  /// Piper's voices to fetch, where they're offered (Linux, Sailfish).
+  List<core.PiperVoice> piperVoices();
+
+  Stream<DownloadProgress> fetchPiper(String key);
+
+  Future<void> forgetPiper(String key);
 
   static Voices forThisSystem() =>
       Platform.isAndroid || Platform.isIOS || Platform.isMacOS ? _ChannelVoices() : _CoreVoices();
@@ -79,6 +88,15 @@ class _ChannelVoices implements Voices {
     } on PlatformException catch (_) {
     } on MissingPluginException catch (_) {}
   }
+
+  @override
+  List<core.PiperVoice> piperVoices() => const [];
+
+  @override
+  Stream<DownloadProgress> fetchPiper(String key) => const Stream.empty();
+
+  @override
+  Future<void> forgetPiper(String key) async {}
 }
 
 /// Linux's (speech-dispatcher) and Windows', through the core.
@@ -94,6 +112,15 @@ class _CoreVoices implements Voices {
 
   @override
   Future<void> stop() => core.stopSpeaking();
+
+  @override
+  List<core.PiperVoice> piperVoices() => core.piperSupported() ? core.piperVoices() : const [];
+
+  @override
+  Stream<DownloadProgress> fetchPiper(String key) => core.fetchPiperVoice(key: key);
+
+  @override
+  Future<void> forgetPiper(String key) => core.forgetPiperVoice(key: key);
 }
 
 /// Links read aloud: a word for each instead.
@@ -154,6 +181,41 @@ class ReadAloud extends ChangeNotifier {
   Future<bool> get available => _available ??= _voices.available();
 
   Future<List<core.SpeechVoice>> voices(String? language) => _voices.voices(language);
+
+  /// Piper's voices to fetch here, and whether each is here.
+  List<core.PiperVoice> piperVoices() {
+    try {
+      return _voices.piperVoices();
+    } catch (e) {
+      debugPrint('read aloud: $e');
+      return const [];
+    }
+  }
+
+  /// Fetches a Piper voice; once it's here, it's the one read with if none
+  /// was picked.
+  Stream<DownloadProgress> fetchPiper(String key) async* {
+    await for (final progress in _voices.fetchPiper(key)) {
+      if (progress.done) {
+        if (_voice == null) await setVoice(piperId(key));
+        notifyListeners();
+      }
+      yield progress;
+    }
+  }
+
+  /// Deletes a Piper voice; read with the system's if it was the one picked.
+  Future<void> forgetPiper(String key) async {
+    await _voices.forgetPiper(key);
+    if (_voice == piperId(key)) {
+      await setVoice(null);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// What a Piper voice is called among the voices.
+  static String piperId(String key) => 'piper:$key';
 
   @visibleForTesting
   set voicesForTest(Voices voices) {

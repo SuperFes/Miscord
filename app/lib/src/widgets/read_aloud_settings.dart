@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../read_aloud.dart';
 import '../sailfish.dart';
 import '../theme.dart';
+import '../timeline/uploads.dart' show formatBytes;
 
 /// Settings → Read aloud: `/tts` messages, who sent it, the voice and its
 /// speed, a try, and the channels and DMs read aloud as their messages come.
@@ -146,6 +147,10 @@ class _ReadAloudSettingsState extends State<ReadAloudSettings> {
                   ),
                 ],
               ),
+              if (reader.piperVoices().isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _PiperVoices(reader: reader, onFetched: _nameVoice),
+              ],
               const SizedBox(height: 16),
               Text(
                 context.l.readAloudRooms,
@@ -294,5 +299,117 @@ class _VoicePickerState extends State<_VoicePicker> {
     final sample = context.l.readAloudSample;
     await widget.reader.stop();
     await widget.reader.say(sample, voice: v.id);
+  }
+}
+
+/// Piper's voices: each fetched, or removed, here.
+class _PiperVoices extends StatefulWidget {
+  const _PiperVoices({required this.reader, required this.onFetched});
+
+  final ReadAloud reader;
+  final Future<void> Function() onFetched;
+
+  @override
+  State<_PiperVoices> createState() => _PiperVoicesState();
+}
+
+class _PiperVoicesState extends State<_PiperVoices> {
+  /// Those being fetched: how far, when known.
+  final _fetching = <String, double?>{};
+  final _subs = <StreamSubscription<DownloadProgress>>[];
+
+  @override
+  void dispose() {
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    super.dispose();
+  }
+
+  void _fetch(PiperVoice voice) {
+    setState(() => _fetching[voice.key] = null);
+    late final StreamSubscription<DownloadProgress> sub;
+    sub = widget.reader
+        .fetchPiper(voice.key)
+        .listen(
+          (p) {
+            if (!mounted) return;
+            if (p.done) {
+              setState(() => _fetching.remove(voice.key));
+              unawaited(widget.onFetched());
+              return;
+            }
+            final total = p.total?.toInt();
+            setState(() => _fetching[voice.key] = total == null || total == 0 ? null : p.received.toInt() / total);
+          },
+          onError: (Object e) {
+            if (!mounted) return;
+            setState(() => _fetching.remove(voice.key));
+            ScaffoldMessenger.maybeOf(context)
+                ?.showSnackBar(SnackBar(content: Text(context.l.couldntGetVoice(voice.name, '$e'))));
+          },
+          onDone: () => _subs.remove(sub),
+        );
+    _subs.add(sub);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final voices = widget.reader.piperVoices();
+    final size = formatBytes(voices.first.bytes.toInt());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l.naturalVoices,
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Text(context.l.naturalVoicesDetail(size), style: TextStyle(color: c.textMuted, height: 1.3)),
+        for (final v in voices)
+          ListTile(
+            key: ValueKey('piper-${v.key}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(v.name, style: TextStyle(color: c.text)),
+            subtitle: Text(
+              context.l.piperVoiceDetail(v.language, v.licence, formatBytes(v.bytes.toInt())),
+              style: TextStyle(color: c.textMuted),
+            ),
+            trailing: _fetching.containsKey(v.key)
+                ? SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(value: _fetching[v.key], strokeWidth: 3),
+                  )
+                : v.installed
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: ValueKey('piper-try-${v.key}'),
+                        tooltip: context.l.tryIt,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        onPressed: () async {
+                          final sample = context.l.readAloudSample;
+                          await widget.reader.stop();
+                          await widget.reader.say(sample, voice: ReadAloud.piperId(v.key));
+                        },
+                      ),
+                      IconButton(
+                        key: ValueKey('piper-remove-${v.key}'),
+                        tooltip: context.l.removeVoiceNamed(v.name),
+                        icon: Icon(Icons.delete_outline_rounded, color: c.textMuted),
+                        onPressed: () => widget.reader.forgetPiper(v.key),
+                      ),
+                    ],
+                  )
+                : TextButton(
+                    key: ValueKey('piper-get-${v.key}'),
+                    onPressed: () => _fetch(v),
+                    child: Text(context.l.getVoice),
+                  ),
+          ),
+      ],
+    );
   }
 }

@@ -22,8 +22,9 @@ pub const RATES: std::ops::RangeInclusive<f32> = 0.5..=2.0;
 
 /// Whether there's anything to speak with.
 pub async fn available() -> bool {
+    // Piper's voices can be fetched, if none's here yet.
     #[cfg(target_os = "linux")]
-    return tokio::task::spawn_blocking(ssip::available).await.unwrap_or(false);
+    return crate::piper::SUPPORTED || tokio::task::spawn_blocking(ssip::available).await.unwrap_or(false);
     #[cfg(windows)]
     return tokio::task::spawn_blocking(|| !win::voices().is_empty()).await.unwrap_or(false);
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -39,6 +40,11 @@ pub async fn voices(language: Option<String>) -> Vec<Voice> {
     let mut found = tokio::task::spawn_blocking(win::voices).await.unwrap_or_default();
     #[cfg(not(any(target_os = "linux", windows)))]
     let mut found: Vec<Voice> = Vec::new();
+    found.extend(crate::piper::installed().into_iter().map(|v| Voice {
+        id: format!("{}{}", crate::piper::ID_PREFIX, v.key),
+        name: format!("{} (Piper)", v.name),
+        language: v.language.into(),
+    }));
     found.sort_by(|a, b| a.language.cmp(&b.language).then_with(|| a.name.cmp(&b.name)));
     found.dedup_by(|a, b| a.id == b.id);
     if let Some(language) = language {
@@ -55,13 +61,32 @@ fn speaks(voice: &Voice, language: &str) -> bool {
 
 /// Says `text` after what's being said, with `voice` (a [`Voice::id`]) or
 /// the system's own, at `rate` (see [`RATES`]). Whether it was taken.
+/// With none picked and no system voice, a Piper voice that's here.
 pub async fn speak(text: String, voice: Option<String>, rate: f32) -> bool {
     let rate = rate.clamp(*RATES.start(), *RATES.end());
     if text.trim().is_empty() {
         return false;
     }
     #[cfg(target_os = "linux")]
-    return tokio::task::spawn_blocking(move || ssip::speak(&text, voice.as_deref(), rate)).await.unwrap_or(false);
+    {
+        let piper = voice.as_deref().and_then(|v| v.strip_prefix(crate::piper::ID_PREFIX)).and_then(crate::piper::voice);
+        if let Some(piper) = piper {
+            return crate::piper::speak(piper, text, rate);
+        }
+        let system = tokio::task::spawn_blocking({
+            let (text, voice) = (text.clone(), voice.clone());
+            move || ssip::speak(&text, voice.as_deref(), rate)
+        })
+        .await
+        .unwrap_or(false);
+        if system {
+            return true;
+        }
+        match crate::piper::installed().first() {
+            Some(piper) if voice.is_none() => crate::piper::speak(piper, text, rate),
+            _ => false,
+        }
+    }
     #[cfg(windows)]
     return win::speak(text, voice, rate);
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -73,6 +98,8 @@ pub async fn speak(text: String, voice: Option<String>, rate: f32) -> bool {
 
 /// Stops speaking, and forgets what was waiting to be said.
 pub async fn stop() {
+    #[cfg(target_os = "linux")]
+    crate::piper::stop();
     #[cfg(target_os = "linux")]
     let _ = tokio::task::spawn_blocking(ssip::stop).await;
     #[cfg(windows)]

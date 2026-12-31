@@ -885,6 +885,7 @@ impl Session {
         // Upload progress shows on the local echo of a file being sent.
         client.send_queue().enable_upload_progress(true);
         let privacy = Arc::new(crate::privacy::Privacy::load(data_dir));
+        crate::piper::set_home(data_dir);
         Self {
             client,
             data_dir: data_dir.to_owned(),

@@ -1496,6 +1496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PickableRole> dco_decode_list_pickable_role(dynamic raw);
 
   @protected
+  List<PiperVoice> dco_decode_list_piper_voice(dynamic raw);
+
+  @protected
   List<PlayingNow> dco_decode_list_playing_now(dynamic raw);
 
   @protected
@@ -1953,6 +1956,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PieceUpdate dco_decode_piece_update(dynamic raw);
+
+  @protected
+  PiperVoice dco_decode_piper_voice(dynamic raw);
 
   @protected
   PlayingNow dco_decode_playing_now(dynamic raw);
@@ -3908,6 +3914,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PiperVoice> sse_decode_list_piper_voice(SseDeserializer deserializer);
+
+  @protected
   List<PlayingNow> sse_decode_list_playing_now(SseDeserializer deserializer);
 
   @protected
@@ -4475,6 +4484,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PieceUpdate sse_decode_piece_update(SseDeserializer deserializer);
+
+  @protected
+  PiperVoice sse_decode_piper_voice(SseDeserializer deserializer);
 
   @protected
   PlayingNow sse_decode_playing_now(SseDeserializer deserializer);
@@ -6898,6 +6910,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_piper_voice(
+    List<PiperVoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_playing_now(
     List<PlayingNow> self,
     SseSerializer serializer,
@@ -7648,6 +7666,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_piece_update(PieceUpdate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_piper_voice(PiperVoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_playing_now(PlayingNow self, SseSerializer serializer);

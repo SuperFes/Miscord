@@ -19,7 +19,7 @@ built but not yet seen working on a real device.
       brings in a new service's chats, one notification says so, updated
       in place, rather than one per message; anything new still notifies
       (agreed 2026-12-30)
-- [ ] **Piper voices** for read aloud, English, with a word list rather than
+- [x] **Piper voices** for read aloud, English, with a word list rather than
       espeak-ng: Sailfish's, and better ones on Linux (moved from 0.52)
 - [x] **matrix-sdk 0.21** (no security fixes in it; our patched crypto crate
       carried over) and the Dart packages' minor updates

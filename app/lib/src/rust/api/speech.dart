@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'types.dart';
+
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Whether the core has voices to speak with here.
@@ -36,6 +38,66 @@ Future<void> stopSpeaking() =>
 /// others' but `/tts` ones.
 Future<void> setReadAloudRooms({required List<String> roomIds}) =>
     RustLib.instance.api.crateApiSpeechSetReadAloudRooms(roomIds: roomIds);
+
+/// Whether Piper's voices are offered here.
+bool piperSupported() => RustLib.instance.api.crateApiSpeechPiperSupported();
+
+/// The Piper voices there are to fetch, and whether each is here.
+List<PiperVoice> piperVoices() =>
+    RustLib.instance.api.crateApiSpeechPiperVoices();
+
+/// Fetches a Piper voice, its progress as a download's; `done` once it's
+/// here and checked.
+Stream<DownloadProgress> fetchPiperVoice({required String key}) =>
+    RustLib.instance.api.crateApiSpeechFetchPiperVoice(key: key);
+
+/// Deletes a Piper voice from this device.
+Future<void> forgetPiperVoice({required String key}) =>
+    RustLib.instance.api.crateApiSpeechForgetPiperVoice(key: key);
+
+/// A Piper voice that can be fetched to read aloud with (Linux, Sailfish).
+class PiperVoice {
+  final String key;
+  final String name;
+  final String language;
+  final String licence;
+
+  /// What fetching it takes.
+  final BigInt bytes;
+
+  /// It's here; [`SpeechVoice::id`] is `piper:` and its key.
+  final bool installed;
+
+  const PiperVoice({
+    required this.key,
+    required this.name,
+    required this.language,
+    required this.licence,
+    required this.bytes,
+    required this.installed,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      name.hashCode ^
+      language.hashCode ^
+      licence.hashCode ^
+      bytes.hashCode ^
+      installed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PiperVoice &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          language == other.language &&
+          licence == other.licence &&
+          bytes == other.bytes &&
+          installed == other.installed;
+}
 
 /// A voice to read aloud with.
 class SpeechVoice {

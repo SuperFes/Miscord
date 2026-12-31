@@ -20517,6 +20517,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hide from Direct Messages'**
   String get hideFromDirectMessages;
+
+  /// No description provided for @naturalVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural voices'**
+  String get naturalVoices;
+
+  /// No description provided for @naturalVoicesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Piper\'s voices sound more like people, and speak on this device too. English only for now; each is a download of about {size}.'**
+  String naturalVoicesDetail(String size);
+
+  /// No description provided for @piperVoiceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} · {licence} · {size}'**
+  String piperVoiceDetail(String language, String licence, String size);
+
+  /// No description provided for @getVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Get'**
+  String get getVoice;
+
+  /// No description provided for @removeVoiceNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String removeVoiceNamed(String name);
+
+  /// No description provided for @couldntGetVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get {name}: {error}'**
+  String couldntGetVoice(String name, String error);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

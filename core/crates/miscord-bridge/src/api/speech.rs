@@ -2,7 +2,11 @@
 //! Windows), and which rooms' messages are read; see
 //! [`miscord_core::speech`] and [`miscord_core::read_aloud`].
 
-use crate::api::client::on_runtime;
+use flutter_rust_bridge::frb;
+
+use crate::api::client::{RUNTIME, on_runtime};
+use crate::api::types::DownloadProgress;
+use crate::frb_generated::StreamSink;
 
 /// A voice to read aloud with.
 pub struct SpeechVoice {
@@ -67,4 +71,69 @@ pub async fn stop_speaking() {
 /// others' but `/tts` ones.
 pub fn set_read_aloud_rooms(room_ids: Vec<String>) {
     miscord_core::read_aloud::set_rooms(room_ids);
+}
+
+/// A Piper voice that can be fetched to read aloud with (Linux, Sailfish).
+pub struct PiperVoice {
+    pub key: String,
+    pub name: String,
+    pub language: String,
+    pub licence: String,
+    /// What fetching it takes.
+    pub bytes: u64,
+    /// It's here; [`SpeechVoice::id`] is `piper:` and its key.
+    pub installed: bool,
+}
+
+/// Whether Piper's voices are offered here.
+#[frb(sync)]
+pub fn piper_supported() -> bool {
+    miscord_core::piper::SUPPORTED
+}
+
+/// The Piper voices there are to fetch, and whether each is here.
+#[frb(sync)]
+pub fn piper_voices() -> Vec<PiperVoice> {
+    miscord_core::piper::VOICES
+        .iter()
+        .map(|v| PiperVoice {
+            key: v.key.into(),
+            name: v.name.into(),
+            language: v.language.into(),
+            licence: v.licence.into(),
+            bytes: v.bytes(),
+            installed: miscord_core::piper::have(v),
+        })
+        .collect()
+}
+
+/// Fetches a Piper voice, its progress as a download's; `done` once it's
+/// here and checked.
+pub fn fetch_piper_voice(key: String, sink: StreamSink<DownloadProgress>) {
+    RUNTIME.spawn(async move {
+        let Some(voice) = miscord_core::piper::voice(&key) else {
+            let _ = sink.add_error(anyhow::anyhow!("no such voice"));
+            return;
+        };
+        let report = |received, total| {
+            let _ = sink.add(DownloadProgress { received, total: Some(total), done: false });
+        };
+        match miscord_core::piper::fetch(voice, report).await {
+            Ok(()) => {
+                let _ = sink.add(DownloadProgress { received: 0, total: None, done: true });
+            }
+            Err(e) => {
+                let _ = sink.add_error(anyhow::anyhow!(e));
+            }
+        }
+    });
+}
+
+/// Deletes a Piper voice from this device.
+pub fn forget_piper_voice(key: String) -> anyhow::Result<()> {
+    if let Some(voice) = miscord_core::piper::voice(&key) {
+        miscord_core::piper::stop_if_linux();
+        miscord_core::piper::forget(voice)?;
+    }
+    Ok(())
 }

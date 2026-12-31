@@ -12932,4 +12932,30 @@ class LEn extends L {
 
   @override
   String get hideFromDirectMessages => 'Hide from Direct Messages';
+
+  @override
+  String get naturalVoices => 'Natural voices';
+
+  @override
+  String naturalVoicesDetail(String size) {
+    return 'Piper\'s voices sound more like people, and speak on this device too. English only for now; each is a download of about $size.';
+  }
+
+  @override
+  String piperVoiceDetail(String language, String licence, String size) {
+    return '$language · $licence · $size';
+  }
+
+  @override
+  String get getVoice => 'Get';
+
+  @override
+  String removeVoiceNamed(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String couldntGetVoice(String name, String error) {
+    return 'Couldn\'t get $name: $error';
+  }
 }

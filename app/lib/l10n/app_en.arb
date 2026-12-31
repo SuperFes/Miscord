@@ -16394,5 +16394,15 @@
   "appSettingsFor": "{app} settings",
   "@appSettingsFor": {"placeholders": {"app": {"type": "String"}}},
   "showInDirectMessages": "Show in Direct Messages",
-  "hideFromDirectMessages": "Hide from Direct Messages"
+  "hideFromDirectMessages": "Hide from Direct Messages",
+  "naturalVoices": "Natural voices",
+  "naturalVoicesDetail": "Piper's voices sound more like people, and speak on this device too. English only for now; each is a download of about {size}.",
+  "@naturalVoicesDetail": {"placeholders": {"size": {"type": "String"}}},
+  "piperVoiceDetail": "{language} · {licence} · {size}",
+  "@piperVoiceDetail": {"placeholders": {"language": {"type": "String"}, "licence": {"type": "String"}, "size": {"type": "String"}}},
+  "getVoice": "Get",
+  "removeVoiceNamed": "Remove {name}",
+  "@removeVoiceNamed": {"placeholders": {"name": {"type": "String"}}},
+  "couldntGetVoice": "Couldn't get {name}: {error}",
+  "@couldntGetVoice": {"placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}}
 }

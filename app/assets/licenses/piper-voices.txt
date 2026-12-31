@@ -1,0 +1,16 @@
+Read aloud's natural voices are Piper's (https://github.com/rhasspy/piper,
+MIT licence), fetched on asking from
+https://huggingface.co/rhasspy/piper-voices. Each was trained on
+recordings under their own licence:
+
+Joe (en_US-joe-medium): CC0, https://github.com/OHF-Voice/voice-datasets
+Hi-Fi 92 (en_US-hifi_tts_92-medium): Hi-Fi Multi-Speaker English TTS
+  Dataset, NVIDIA Corporation, CC BY 4.0,
+  https://www.openslr.org/109/
+Kathleen (en_US-kathleen-low): CC0
+Mike (en_US-mike-medium): CC0
+Reza (en_US-reza_ibrahim-medium): CC0
+Sam (en_US-sam-medium): Apache License 2.0
+
+Words are said with the CMU Pronouncing Dictionary (see its own entry),
+not espeak-ng.

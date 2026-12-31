@@ -80,13 +80,18 @@ String _platform() {
 final _version = RegExp(r' \d\S*$');
 
 /// Adds the licences Flutter doesn't know of to its list: Miscord's own,
-/// the Rust crates and C libraries in its core, the Inter font and the
-/// emoji data. Flutter adds its own and every Dart package's.
+/// the Rust crates and C libraries in its core, the Inter font, the
+/// emoji data, and read aloud's word list and voices. Flutter adds its
+/// own and every Dart package's.
 void registerLicenses() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Miscord'], await rootBundle.loadString('assets/licenses/miscord.txt'));
     yield LicenseEntryWithLineBreaks([words.interFont], await rootBundle.loadString('assets/fonts/Inter-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(['emojibase-data'], await rootBundle.loadString('assets/licenses/emojibase.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'CMU Pronouncing Dictionary',
+    ], await rootBundle.loadString('assets/licenses/cmudict.txt'));
+    yield LicenseEntryWithLineBreaks(['Piper voices'], await rootBundle.loadString('assets/licenses/piper-voices.txt'));
     // The emoji styles there are to download.
     for (final style in EmojiStyle.values) {
       if (style.credit case final credit?) yield LicenseEntryWithLineBreaks(['${style.label} emoji'], credit);

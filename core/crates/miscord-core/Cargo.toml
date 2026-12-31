@@ -51,6 +51,8 @@ getrandom = "0.3"
 symphonia = { version = "0.5.4", default-features = false, features = ["mp3", "ogg", "vorbis", "flac", "wav", "pcm", "aac", "isomp4"] }
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 sha2 = "0.11"
+# Reads the English word list Piper's voices say words with (data/cmudict.gz).
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 # Voice message transcripts on the device: Whisper tiny, quantized, on
 # candle's CPU backend (pure Rust), in a pool of its own few threads.
 candle-core = { version = "0.11.1", default-features = false }

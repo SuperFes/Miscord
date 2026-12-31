@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/l10n/app_localizations.dart';
@@ -9,9 +11,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Notes what it's asked to say.
 class _Voices implements Voices {
-  _Voices({this.there = true});
+  _Voices({this.there = true, this.piper = false});
 
   final bool there;
+
+  /// Piper's voices are offered; Joe's fetched once asked.
+  final bool piper;
+  final installed = <String>{};
+  final fetches = <String, StreamController<DownloadProgress>>{};
   final said = <(String, String?, double)>[];
   int stopped = 0;
 
@@ -34,6 +41,26 @@ class _Voices implements Voices {
 
   @override
   Future<void> stop() async => stopped++;
+
+  @override
+  List<PiperVoice> piperVoices() => [
+    if (piper)
+      for (final (key, name) in [('en_US-joe-medium', 'Joe'), ('en_US-sam-medium', 'Sam')])
+        PiperVoice(
+          key: key,
+          name: name,
+          language: 'en-US',
+          licence: 'CC0',
+          bytes: BigInt.from(63228268),
+          installed: installed.contains(key),
+        ),
+  ];
+
+  @override
+  Stream<DownloadProgress> fetchPiper(String key) => (fetches[key] = StreamController()).stream;
+
+  @override
+  Future<void> forgetPiper(String key) async => installed.remove(key);
 }
 
 SpokenMessage _message({
@@ -174,5 +201,48 @@ void main() {
     expect(find.textContaining('There are no voices to read with'), findsOneWidget);
     final tryIt = tester.widget<ButtonStyleButton>(find.byKey(const ValueKey('read-aloud-try')));
     expect(tryIt.onPressed, isNull);
+  });
+
+  testWidgets('a natural voice is fetched, picked if none was, and removed', (tester) async {
+    final piper = _Voices(piper: true);
+    reader.voicesForTest = piper;
+    await tester.pumpWidget(_app(ReadAloudSettings()));
+    await tester.pumpAndSettle();
+    expect(find.text('Natural voices'), findsOneWidget);
+    expect(find.text('en-US · CC0 · 63.2 MB'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const ValueKey('piper-get-en_US-joe-medium')));
+    await tester.pump();
+    piper.fetches['en_US-joe-medium']!.add(
+      DownloadProgress(received: BigInt.from(31614134), total: BigInt.from(63228268), done: false),
+    );
+    await tester.pump();
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.descendant(
+        of: find.byKey(const ValueKey('piper-en_US-joe-medium')),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+    );
+    expect(spinner.value, closeTo(0.5, 0.01));
+
+    piper.installed.add('en_US-joe-medium');
+    piper.fetches['en_US-joe-medium']!.add(DownloadProgress(received: BigInt.zero, done: true));
+    await tester.pumpAndSettle();
+    expect(reader.voice, 'piper:en_US-joe-medium');
+
+    await tester.tap(find.byKey(const ValueKey('piper-try-en_US-joe-medium')));
+    await tester.pump();
+    expect(piper.said.last.$2, 'piper:en_US-joe-medium');
+
+    await tester.tap(find.byKey(const ValueKey('piper-remove-en_US-joe-medium')));
+    await tester.pumpAndSettle();
+    expect(reader.voice, isNull);
+    expect(find.byKey(const ValueKey('piper-get-en_US-joe-medium')), findsOneWidget);
+  });
+
+  testWidgets('natural voices aren\'t offered where there are none', (tester) async {
+    await tester.pumpWidget(_app(ReadAloudSettings()));
+    await tester.pumpAndSettle();
+    expect(find.text('Natural voices'), findsNothing);
   });
 }
