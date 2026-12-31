@@ -21,7 +21,7 @@ built but not yet seen working on a real device.
       (agreed 2026-12-30)
 - [ ] **Piper voices** for read aloud, English, with a word list rather than
       espeak-ng: Sailfish's, and better ones on Linux (moved from 0.52)
-- [ ] **matrix-sdk 0.21** (no security fixes in it; our patched crypto crate
+- [x] **matrix-sdk 0.21** (no security fixes in it; our patched crypto crate
       carried over) and the Dart packages' minor updates
 - [ ] **Bridged rooms seen working** with only verified sessions trusted:
       Discord and Google Messages (moved from 0.52)

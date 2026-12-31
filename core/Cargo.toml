@@ -16,13 +16,13 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time"] }
-matrix-sdk = { version = "0.20", features = ["markdown", "experimental-search", "experimental-send-custom-to-device", "qrcode"] }
-matrix-sdk-ui = "0.20"
-matrix-sdk-base = { version = "0.20", default-features = false }
+matrix-sdk = { version = "0.21", features = ["unstable-msc3814", "markdown", "experimental-search", "experimental-send-custom-to-device", "qrcode"] }
+matrix-sdk-ui = "0.21"
+matrix-sdk-base = { version = "0.21", default-features = false }
 futures-util = "0.3"
 # Compile SQLite in rather than linking the system one: Android has none,
 # and it keeps desktop builds independent of the distro's version.
-libsqlite3-sys = { version = "0.39", features = ["bundled"] }
+libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 tracing = "0.1"
 anyhow = "1"
 

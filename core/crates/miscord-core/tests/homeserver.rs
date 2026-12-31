@@ -10745,14 +10745,6 @@ async fn friends_join_each_others_games() {
     let a_id = a.client().user_id().unwrap().to_string();
     let b_id = b.client().user_id().unwrap().to_string();
 
-    // The host's game offers joining.
-    let _hosting = fake_game::connect(
-        b.game_reports(),
-        1,
-        "4242",
-        serde_json::json!({ "details": "In a party", "secrets": { "join": "party-7" } }),
-    )
-    .await;
     // Ours is open too, listening for a join.
     a.game_reports().set_listening(true);
     let mut ours = fake_game::connect(a.game_reports(), 1, "4242", serde_json::json!({ "details": "Menu" })).await;
@@ -10767,6 +10759,16 @@ async fn friends_join_each_others_games() {
     wait_for(&a, "friends", friends(b_id.clone())).await;
     wait_for(&b, "friends", friends(a_id.clone())).await;
 
+    // The host's game offers joining. Connected only now: with sharing
+    // games off, as it is here, the host's listener drops what games said
+    // every little while.
+    let _hosting = fake_game::connect(
+        b.game_reports(),
+        1,
+        "4242",
+        serde_json::json!({ "details": "In a party", "secrets": { "join": "party-7" } }),
+    )
+    .await;
     assert!(a.ask_to_join(&b_id, "4242").await.unwrap(), "our game's open");
     let join = tokio::time::timeout(Duration::from_secs(5), fake_game::read(&mut ours)).await.unwrap();
     assert_eq!(join["evt"], "ACTIVITY_JOIN");

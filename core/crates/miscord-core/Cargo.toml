@@ -17,7 +17,7 @@ matrix-sdk.workspace = true
 matrix-sdk-ui.workspace = true
 matrix-sdk-base.workspace = true
 # Encrypts the tokens saved beside the store, as the store is.
-matrix-sdk-store-encryption = "0.20"
+matrix-sdk-store-encryption = "0.21"
 futures-util.workspace = true
 libsqlite3-sys.workspace = true
 serde.workspace = true
