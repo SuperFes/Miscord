@@ -12858,4 +12858,78 @@ class LEn extends L {
   String uploadToThread(String thread) {
     return 'Upload to “$thread”';
   }
+
+  @override
+  String appSettingsBeforeSigningIn(String app) {
+    return 'These take effect once you\'ve signed in to $app and its chats have come in.';
+  }
+
+  @override
+  String get whereItsChatsGo => 'Where its chats go';
+
+  @override
+  String get onTheServerList => 'On the server list';
+
+  @override
+  String appOnTheServerListDetail(String app) {
+    return '$app\'s own icon on the left, holding all its chats. Off, its chats go to Direct Messages and Home instead.';
+  }
+
+  @override
+  String get appChatsInDirectMessages => 'In Direct Messages';
+
+  @override
+  String inDirectMessagesDetail(String app) {
+    return 'Which of $app\'s chats also show in Direct Messages. Pinned ones always do, and a chat\'s menu can move it in or out.';
+  }
+
+  @override
+  String inDirectMessagesOffTheList(String app) {
+    return 'With $app off the server list, all its chats show in Direct Messages.';
+  }
+
+  @override
+  String get dmsNone => 'None';
+
+  @override
+  String get dmsPicked => 'Ones I pick';
+
+  @override
+  String get dmsAll => 'All';
+
+  @override
+  String noAppChatsToPick(String app) {
+    return 'No chats from $app yet.';
+  }
+
+  @override
+  String appNotificationsOnceSignedIn(String app) {
+    return 'Once $app\'s chats have come in, choose here what notifies you.';
+  }
+
+  @override
+  String whatPeopleThereSee(String app) {
+    return 'What people on $app see';
+  }
+
+  @override
+  String appReadReceiptsDetail(String app) {
+    return 'People on $app see how far you\'ve read. This only applies while read receipts are on in Privacy.';
+  }
+
+  @override
+  String appTypingDetail(String app) {
+    return 'People on $app see when you\'re typing. This only applies while typing is shown in Privacy.';
+  }
+
+  @override
+  String appSettingsFor(String app) {
+    return '$app settings';
+  }
+
+  @override
+  String get showInDirectMessages => 'Show in Direct Messages';
+
+  @override
+  String get hideFromDirectMessages => 'Hide from Direct Messages';
 }

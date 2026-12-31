@@ -47,6 +47,7 @@ ServerList _list({List<Friend> friends = const [], List<Invite> invites = const 
   pinnedDms: const [],
   invites: invites,
   friends: friends,
+  appChats: const [],
 );
 
 Widget _app(Widget child) => MaterialApp(

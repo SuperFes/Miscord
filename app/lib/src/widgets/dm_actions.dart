@@ -7,7 +7,22 @@ import '../l10n.dart';
 
 /// What a DM's menu can do besides notifications.
 class DmActions {
-  const DmActions({required this.close, required this.leave, required this.rename, required this.pin, this.friend});
+  const DmActions({
+    required this.close,
+    required this.leave,
+    required this.rename,
+    required this.pin,
+    this.friend,
+    this.appChat,
+    this.hideAppChat,
+  });
+
+  /// Whether a chat app (Google Messages, WhatsApp…) brought it in.
+  final bool Function(String roomId)? appChat;
+
+  /// Keeps a chat app's chat out of Direct Messages; it stays in the app's
+  /// place on the server list.
+  final void Function(RoomSummary dm)? hideAppChat;
 
   /// Asks the other person in a one-to-one DM to be friends, or accepts
   /// (`true`); removes, declines or cancels (`false`).
@@ -69,6 +84,8 @@ List<Widget> dmMenuItems(
     else
       item(context.l.pinToSidebar, () => actions.pin(dm, true), Icons.push_pin_rounded),
     if (!dm.pinned) item(context.l.closeDm, () => actions.close(dm), Icons.close_rounded),
+    if ((actions.appChat, actions.hideAppChat) case (final isApp?, final hide?) when !dm.pinned && isApp(dm.roomId))
+      item(context.l.hideFromDirectMessages, () => hide(dm), Icons.visibility_off_outlined),
     if (group) item(context.l.leaveGroup, () => actions.leave(dm), Icons.logout_rounded, danger: true),
   ];
 }

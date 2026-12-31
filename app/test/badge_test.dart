@@ -43,6 +43,7 @@ void main() {
         ),
         Invite(roomId: '!spam', isServer: false, isDirect: true, request: true, friendRequest: false, filtered: false),
       ],
+      appChats: const [],
     );
     expect(badgeCount(list), 1 + 3 + 1);
   });

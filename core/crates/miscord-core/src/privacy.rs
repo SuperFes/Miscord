@@ -2,9 +2,11 @@
 //! as chosen in the app's settings. Kept in the data directory, so a
 //! background check follows the same choices as the app.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
+use matrix_sdk::ruma::RoomId;
 use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
 use serde::{Deserialize, Serialize};
 
@@ -66,6 +68,9 @@ impl Default for PrivacySettings {
 pub struct Privacy {
     path: PathBuf,
     settings: RwLock<PrivacySettings>,
+    /// Rooms where a chat app's own settings keep reading, and typing,
+    /// private; see [`crate::chat_apps`].
+    kept_private: RwLock<(BTreeSet<String>, BTreeSet<String>)>,
 }
 
 impl Privacy {
@@ -79,6 +84,7 @@ impl Privacy {
         Self {
             path,
             settings: RwLock::new(settings),
+            kept_private: Default::default(),
         }
     }
 
@@ -92,13 +98,23 @@ impl Privacy {
         Ok(())
     }
 
-    /// The receipt to send on reading something.
-    pub fn receipt(&self) -> ReceiptType {
-        if self.get().read_receipts {
+    /// The receipt to send on reading something in `room`.
+    pub fn receipt(&self, room: &RoomId) -> ReceiptType {
+        if self.get().read_receipts && !self.kept_private.read().unwrap().0.contains(room.as_str()) {
             ReceiptType::Read
         } else {
             ReceiptType::ReadPrivate
         }
+    }
+
+    /// Whether others in `room` may see us typing.
+    pub fn typing(&self, room: &RoomId) -> bool {
+        self.get().typing && !self.kept_private.read().unwrap().1.contains(room.as_str())
+    }
+
+    /// The rooms where reading, and typing, are kept private.
+    pub fn keep_private(&self, receipts: BTreeSet<String>, typing: BTreeSet<String>) {
+        *self.kept_private.write().unwrap() = (receipts, typing);
     }
 }
 
@@ -108,6 +124,7 @@ impl Default for Privacy {
         Self {
             path: PathBuf::new(),
             settings: RwLock::new(PrivacySettings::default()),
+            kept_private: Default::default(),
         }
     }
 }
@@ -144,7 +161,14 @@ mod tests {
         let dir = temp_dir("saved");
         let privacy = Privacy::load(&dir);
         assert_eq!(privacy.get(), PrivacySettings::default());
-        assert_eq!(privacy.receipt(), ReceiptType::Read);
+        let room = matrix_sdk::ruma::room_id!("!r:x");
+        assert_eq!(privacy.receipt(room), ReceiptType::Read);
+        assert!(privacy.typing(room));
+        // A chat app's own settings keep one room private.
+        privacy.keep_private(BTreeSet::from([room.to_string()]), BTreeSet::from([room.to_string()]));
+        assert_eq!(privacy.receipt(room), ReceiptType::ReadPrivate);
+        assert!(!privacy.typing(room));
+        assert_eq!(privacy.receipt(matrix_sdk::ruma::room_id!("!other:x")), ReceiptType::Read);
 
         let quiet = PrivacySettings {
             read_receipts: false,
@@ -153,7 +177,7 @@ mod tests {
             send_history: SendHistory::Never,
         };
         privacy.set(quiet).unwrap();
-        assert_eq!(privacy.receipt(), ReceiptType::ReadPrivate);
+        assert_eq!(privacy.receipt(matrix_sdk::ruma::room_id!("!other:x")), ReceiptType::ReadPrivate);
         assert_eq!(Privacy::load(&dir).get(), quiet);
     }
 

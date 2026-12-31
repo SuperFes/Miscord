@@ -456,6 +456,7 @@ class _NoInvitesClient extends FakeClient {
         pinnedDms: sampleServers.pinnedDms,
         friends: const [],
         invites: sampleServers.invites,
+        appChats: const [],
       ),
     );
   }

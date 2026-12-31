@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../timeline/open_link.dart';
 import '../streamer_mode.dart';
 import '../web_sign_in.dart';
+import 'chat_app_settings_page.dart';
 
 /// Settings → Other chat apps: WhatsApp, Signal, Telegram, Slack and texts
 /// from an Android phone (Google Messages), as the homeserver bridges them
@@ -167,14 +168,21 @@ class _ChatAppsSettingsState extends State<ChatAppsSettings> {
                   style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
-              if (bridge != null)
+              if (bridge != null) ...[
+                IconButton(
+                  key: ValueKey('chat-app-settings-$id'),
+                  tooltip: context.l.appSettingsFor(bridge.name),
+                  icon: Icon(Icons.tune_rounded, color: c.textMuted),
+                  onPressed: () => ChatAppSettingsView.open(context, client: widget.client, bridge: bridge),
+                ),
+                const SizedBox(width: 4),
                 FilledButton(
                   // In a row: the theme's buttons are as wide as they're let be.
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: bridge.flows.isEmpty ? null : () => _connect(bridge),
                   child: Text(bridge.logins.isEmpty ? context.l.connect : context.l.addAnotherAccount),
-                )
-              else if (error == null)
+                ),
+              ] else if (error == null)
                 const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
             ],
           ),

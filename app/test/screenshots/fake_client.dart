@@ -233,6 +233,7 @@ final sampleServers = ServerList(
       filtered: false,
     ),
   ],
+  appChats: const [],
 );
 
 RoomSummary _dm(
@@ -2129,6 +2130,34 @@ class FakeClient implements MiscordClient {
     bridgeLog.add(again == null ? 'start $bridge $flow' : 'start $bridge $flow again $again');
     return _nextBridgeStep();
   }
+
+  /// Each chat app's own settings, by app.
+  final chatApps = <String, ChatAppSettings>{};
+
+  @override
+  Future<ChatAppSettings> chatAppSettings({required String app}) async =>
+      chatApps[app] ??
+      ChatAppSettings(
+        spaces: const [],
+        inDms: app == 'gmessages' ? ChatAppDms.none : ChatAppDms.all,
+        picked: const [],
+        rail: true,
+        readReceipts: true,
+        typing: true,
+      );
+
+  @override
+  Future<void> setChatAppSettings({required String app, required ChatAppSettings settings}) async {
+    chatApps[app] = settings;
+    bridgeLog.add(
+      'settings $app ${settings.inDms.name} rail ${settings.rail} receipts ${settings.readReceipts} '
+      'typing ${settings.typing}',
+    );
+  }
+
+  @override
+  Future<void> showAppChatInDms({required String roomId, required bool shown}) async =>
+      bridgeLog.add('dms $roomId $shown');
 
   /// Chats each app left behind, by app.
   final bridgeChats = <String, int>{};

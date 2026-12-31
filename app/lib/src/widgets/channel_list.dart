@@ -491,6 +491,13 @@ class _ChannelListState extends State<ChannelList> {
           readAloudId: ch.roomId,
           readAloudName: ch.name == null ? null : '#${ch.name}',
         ),
+      if ((notify?.inDms?.call(ch.roomId), notify?.showInDms) case (final shown?, final show?) when ch.joined)
+        menuItem(
+          context,
+          shown ? context.l.hideFromDirectMessages : context.l.showInDirectMessages,
+          shown ? Icons.visibility_off_outlined : Icons.forum_outlined,
+          () => show(ch.roomId, !shown),
+        ),
       if (ch.joined && RoomWindows.instance.canOpenFromMenu) ...[
         if (notify != null) menuDivider(context),
         menuItem(

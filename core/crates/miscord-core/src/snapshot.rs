@@ -98,6 +98,9 @@ pub struct ServerList {
     pub invites: Vec<Invite>,
     /// Friends and friend requests in DMs we're in; see [`crate::friends`].
     pub friends: Vec<crate::friends::Friend>,
+    /// Chats a chat app brought in, and which app: (room ID, the bridge's
+    /// name for it); see [`crate::chat_apps`].
+    pub app_chats: Vec<(String, String)>,
 }
 
 fn kind(room_type: Option<RoomType>) -> RoomKind {
@@ -531,6 +534,7 @@ pub fn build_list(
         pinned_dms: Vec::new(),
         invites: Vec::new(),
         friends: Vec::new(),
+        app_chats: Vec::new(),
     }
 }
 

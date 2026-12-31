@@ -4371,7 +4371,7 @@ abstract class L {
   /// **'Timed out'**
   String get timedOut;
 
-  /// Tooltip of an event card's reminder button
+  /// In lib/src/widgets/saved_view.dart.
   ///
   /// In en, this message translates to:
   /// **'Remind me'**
@@ -6827,7 +6827,7 @@ abstract class L {
   /// **'Starts tomorrow'**
   String get startsTomorrow;
 
-  /// In lib/src/widgets/saved_view.dart.
+  /// A choice of when to be reminded of an event: not at all
   ///
   /// In en, this message translates to:
   /// **'No reminder'**
@@ -6857,7 +6857,7 @@ abstract class L {
   /// **'A day before'**
   String get remindDayBefore;
 
-  /// In lib/src/notifications.dart.
+  /// Settings, notifications: when to be reminded of events
   ///
   /// In en, this message translates to:
   /// **'Event reminders'**
@@ -20409,6 +20409,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Upload to “{thread}”'**
   String uploadToThread(String thread);
+
+  /// No description provided for @appSettingsBeforeSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'These take effect once you\'ve signed in to {app} and its chats have come in.'**
+  String appSettingsBeforeSigningIn(String app);
+
+  /// No description provided for @whereItsChatsGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where its chats go'**
+  String get whereItsChatsGo;
+
+  /// No description provided for @onTheServerList.
+  ///
+  /// In en, this message translates to:
+  /// **'On the server list'**
+  String get onTheServerList;
+
+  /// No description provided for @appOnTheServerListDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{app}\'s own icon on the left, holding all its chats. Off, its chats go to Direct Messages and Home instead.'**
+  String appOnTheServerListDetail(String app);
+
+  /// No description provided for @appChatsInDirectMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'In Direct Messages'**
+  String get appChatsInDirectMessages;
+
+  /// No description provided for @inDirectMessagesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Which of {app}\'s chats also show in Direct Messages. Pinned ones always do, and a chat\'s menu can move it in or out.'**
+  String inDirectMessagesDetail(String app);
+
+  /// No description provided for @inDirectMessagesOffTheList.
+  ///
+  /// In en, this message translates to:
+  /// **'With {app} off the server list, all its chats show in Direct Messages.'**
+  String inDirectMessagesOffTheList(String app);
+
+  /// No description provided for @dmsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get dmsNone;
+
+  /// No description provided for @dmsPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ones I pick'**
+  String get dmsPicked;
+
+  /// No description provided for @dmsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dmsAll;
+
+  /// No description provided for @noAppChatsToPick.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats from {app} yet.'**
+  String noAppChatsToPick(String app);
+
+  /// No description provided for @appNotificationsOnceSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Once {app}\'s chats have come in, choose here what notifies you.'**
+  String appNotificationsOnceSignedIn(String app);
+
+  /// No description provided for @whatPeopleThereSee.
+  ///
+  /// In en, this message translates to:
+  /// **'What people on {app} see'**
+  String whatPeopleThereSee(String app);
+
+  /// No description provided for @appReadReceiptsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'People on {app} see how far you\'ve read. This only applies while read receipts are on in Privacy.'**
+  String appReadReceiptsDetail(String app);
+
+  /// No description provided for @appTypingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'People on {app} see when you\'re typing. This only applies while typing is shown in Privacy.'**
+  String appTypingDetail(String app);
+
+  /// No description provided for @appSettingsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} settings'**
+  String appSettingsFor(String app);
+
+  /// No description provided for @showInDirectMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Direct Messages'**
+  String get showInDirectMessages;
+
+  /// No description provided for @hideFromDirectMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from Direct Messages'**
+  String get hideFromDirectMessages;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

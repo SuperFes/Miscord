@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/chat_app_settings_page.dart';
 import 'package:miscord/src/widgets/chat_apps_settings.dart';
 
 import 'screenshots/fake_client.dart';
@@ -195,5 +196,43 @@ void main() {
     expect(client.bridgeLog, contains('leave gmessages'));
     expect(find.text('Left 7 chats.'), findsOneWidget);
     expect(find.textContaining('from Google Messages still'), findsNothing);
+  });
+
+  testWidgets("an app's own settings: Google Messages stays out of DMs till chosen, and its choices are kept", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ChatAppSettingsView(client: client, bridge: _gmessages),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dms = tester.widget<SegmentedButton<ChatAppDms>>(find.byKey(const ValueKey('chat-app-dms')));
+    expect(dms.selected, {ChatAppDms.none});
+
+    await tester.tap(find.text('Ones I pick'));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog.last, 'settings gmessages picked rail true receipts true typing true');
+
+    await tester.tap(find.byKey(const ValueKey('chat-app-receipts')));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog.last, 'settings gmessages picked rail true receipts false typing true');
+
+    // Off the server list, every chat goes to Direct Messages.
+    await tester.tap(find.byKey(const ValueKey('chat-app-rail')));
+    await tester.pumpAndSettle();
+    expect(client.bridgeLog.last, 'settings gmessages picked rail false receipts false typing true');
+    final off = tester.widget<SegmentedButton<ChatAppDms>>(find.byKey(const ValueKey('chat-app-dms')));
+    expect(off.selected, {ChatAppDms.all});
+    expect(off.onSelectionChanged, isNull);
   });
 }

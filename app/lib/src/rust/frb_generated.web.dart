@@ -538,6 +538,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Activity dco_decode_activity(dynamic raw);
 
   @protected
+  AppChat dco_decode_app_chat(dynamic raw);
+
+  @protected
   AppInfo dco_decode_app_info(dynamic raw);
 
   @protected
@@ -629,6 +632,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelBackground dco_decode_box_autoadd_channel_background(dynamic raw);
+
+  @protected
+  ChatAppSettings dco_decode_box_autoadd_chat_app_settings(dynamic raw);
 
   @protected
   Checklist dco_decode_box_autoadd_checklist(dynamic raw);
@@ -949,6 +955,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelOverrides dco_decode_channel_overrides(dynamic raw);
 
   @protected
+  ChatAppDms dco_decode_chat_app_dms(dynamic raw);
+
+  @protected
+  ChatAppSettings dco_decode_chat_app_settings(dynamic raw);
+
+  @protected
   ChatBridge dco_decode_chat_bridge(dynamic raw);
 
   @protected
@@ -1247,6 +1259,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AppChat> dco_decode_list_app_chat(dynamic raw);
 
   @protected
   List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
@@ -2793,6 +2808,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Activity sse_decode_activity(SseDeserializer deserializer);
 
   @protected
+  AppChat sse_decode_app_chat(SseDeserializer deserializer);
+
+  @protected
   AppInfo sse_decode_app_info(SseDeserializer deserializer);
 
   @protected
@@ -2892,6 +2910,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelBackground sse_decode_box_autoadd_channel_background(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ChatAppSettings sse_decode_box_autoadd_chat_app_settings(
     SseDeserializer deserializer,
   );
 
@@ -3270,6 +3293,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelOverrides sse_decode_channel_overrides(SseDeserializer deserializer);
 
   @protected
+  ChatAppDms sse_decode_chat_app_dms(SseDeserializer deserializer);
+
+  @protected
+  ChatAppSettings sse_decode_chat_app_settings(SseDeserializer deserializer);
+
+  @protected
   ChatBridge sse_decode_chat_bridge(SseDeserializer deserializer);
 
   @protected
@@ -3578,6 +3607,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AppChat> sse_decode_list_app_chat(SseDeserializer deserializer);
 
   @protected
   List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
@@ -5397,6 +5429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_activity(Activity self, SseSerializer serializer);
 
   @protected
+  void sse_encode_app_chat(AppChat self, SseSerializer serializer);
+
+  @protected
   void sse_encode_app_info(AppInfo self, SseSerializer serializer);
 
   @protected
@@ -5518,6 +5553,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_channel_background(
     ChannelBackground self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_chat_app_settings(
+    ChatAppSettings self,
     SseSerializer serializer,
   );
 
@@ -6065,6 +6106,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_chat_app_dms(ChatAppDms self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_chat_app_settings(
+    ChatAppSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_chat_bridge(ChatBridge self, SseSerializer serializer);
 
   @protected
@@ -6426,6 +6476,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_app_chat(List<AppChat> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_audio_device(

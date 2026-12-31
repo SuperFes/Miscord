@@ -463,6 +463,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// them.
   Future<ChannelOverrides> channelOverrides({required String channelId});
 
+  /// A chat app's own settings.
+  Future<ChatAppSettings> chatAppSettings({required String app});
+
   /// A bridged app, and our accounts on it.
   Future<ChatBridge> chatBridge({required String bridge});
 
@@ -1625,6 +1628,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool stage,
   });
 
+  /// Changes a chat app's own settings.
+  Future<void> setChatAppSettings({
+    required String app,
+    required ChatAppSettings settings,
+  });
+
   /// The default for DMs (`direct`) or group rooms and channels; mute
   /// means mentions only.
   Future<void> setDefaultNotifyLevel({
@@ -1939,6 +1948,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether `user_id` is in any server we're in, as far as this device
   /// knows.
   Future<bool> sharesServer({required String userId});
+
+  /// Shows a chat app's chat in Direct Messages, or keeps it out.
+  Future<void> showAppChatInDms({required String roomId, required bool shown});
 
   /// Shows the video `track_sid` of the call we're in on `view`, a video
   /// texture the platform made, replacing what it showed. `sizes` hears

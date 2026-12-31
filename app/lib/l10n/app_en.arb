@@ -5399,10 +5399,6 @@
   "@eventRemindersHelp": {
     "description": "Settings, under Event reminders"
   },
-  "remindMe": "Remind me",
-  "@remindMe": {
-    "description": "Tooltip of an event card's reminder button"
-  },
   "plusLocation": "Location",
   "@plusLocation": {
     "description": "In the composer's + menu: share where you are"
@@ -8398,10 +8394,6 @@
   "@thisMessageCantBeFoundDeleted": {
     "description": "In lib/src/widgets/saved_view.dart."
   },
-  "noReminder": "No reminder",
-  "@noReminder": {
-    "description": "In lib/src/widgets/saved_view.dart."
-  },
   "changeTheReminder": "Change the reminder",
   "@changeTheReminder": {
     "description": "In lib/src/widgets/saved_view.dart."
@@ -9952,10 +9944,6 @@
   },
   "otherMessagesInChannelsSetTo": "Other messages in channels set to notify for everything",
   "@otherMessagesInChannelsSetTo": {
-    "description": "In lib/src/notifications.dart."
-  },
-  "eventReminders": "Event reminders",
-  "@eventReminders": {
     "description": "In lib/src/notifications.dart."
   },
   "eventsYoureGoingToOrInterested": "Events you're going to or interested in, a little before they start",
@@ -16378,5 +16366,33 @@
   "leftAppsChats": "{count, plural, =1{Left 1 chat.} other{Left {count} chats.}}",
   "@leftAppsChats": {"placeholders": {"count": {"type": "int"}}},
   "uploadToThread": "Upload to “{thread}”",
-  "@uploadToThread": {"placeholders": {"thread": {"type": "String"}}}
+  "@uploadToThread": {"placeholders": {"thread": {"type": "String"}}},
+  "appSettingsBeforeSigningIn": "These take effect once you've signed in to {app} and its chats have come in.",
+  "@appSettingsBeforeSigningIn": {"placeholders": {"app": {"type": "String"}}},
+  "whereItsChatsGo": "Where its chats go",
+  "onTheServerList": "On the server list",
+  "appOnTheServerListDetail": "{app}'s own icon on the left, holding all its chats. Off, its chats go to Direct Messages and Home instead.",
+  "@appOnTheServerListDetail": {"placeholders": {"app": {"type": "String"}}},
+  "appChatsInDirectMessages": "In Direct Messages",
+  "inDirectMessagesDetail": "Which of {app}'s chats also show in Direct Messages. Pinned ones always do, and a chat's menu can move it in or out.",
+  "@inDirectMessagesDetail": {"placeholders": {"app": {"type": "String"}}},
+  "inDirectMessagesOffTheList": "With {app} off the server list, all its chats show in Direct Messages.",
+  "@inDirectMessagesOffTheList": {"placeholders": {"app": {"type": "String"}}},
+  "dmsNone": "None",
+  "dmsPicked": "Ones I pick",
+  "dmsAll": "All",
+  "noAppChatsToPick": "No chats from {app} yet.",
+  "@noAppChatsToPick": {"placeholders": {"app": {"type": "String"}}},
+  "appNotificationsOnceSignedIn": "Once {app}'s chats have come in, choose here what notifies you.",
+  "@appNotificationsOnceSignedIn": {"placeholders": {"app": {"type": "String"}}},
+  "whatPeopleThereSee": "What people on {app} see",
+  "@whatPeopleThereSee": {"placeholders": {"app": {"type": "String"}}},
+  "appReadReceiptsDetail": "People on {app} see how far you've read. This only applies while read receipts are on in Privacy.",
+  "@appReadReceiptsDetail": {"placeholders": {"app": {"type": "String"}}},
+  "appTypingDetail": "People on {app} see when you're typing. This only applies while typing is shown in Privacy.",
+  "@appTypingDetail": {"placeholders": {"app": {"type": "String"}}},
+  "appSettingsFor": "{app} settings",
+  "@appSettingsFor": {"placeholders": {"app": {"type": "String"}}},
+  "showInDirectMessages": "Show in Direct Messages",
+  "hideFromDirectMessages": "Hide from Direct Messages"
 }

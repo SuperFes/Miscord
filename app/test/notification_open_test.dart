@@ -122,6 +122,7 @@ class _Catching extends FakeClient {
       pinnedDms: sampleServers.pinnedDms,
       invites: sampleServers.invites,
       friends: sampleServers.friends,
+      appChats: const [],
     );
     yield* lists.stream;
   }

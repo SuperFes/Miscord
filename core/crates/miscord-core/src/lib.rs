@@ -164,6 +164,7 @@ pub mod timeline;
 pub mod unreads;
 pub mod upgrades;
 pub mod carry_on;
+pub mod chat_apps;
 pub mod chat_bridges;
 pub mod limits;
 pub mod user_tags;

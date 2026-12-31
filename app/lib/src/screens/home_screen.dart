@@ -238,6 +238,7 @@ const _noServers = ServerList(
   pinnedDms: [],
   invites: [],
   friends: [],
+  appChats: [],
 );
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
@@ -381,6 +382,12 @@ class _HomeScreenState extends State<HomeScreen> {
     markUnread: (room) => _try(() => widget.client.markUnread(roomId: room)),
     setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
     markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
+    inDms: (room) {
+      final list = _list;
+      if (list == null || !list.appChats.any((c) => c.roomId == room)) return null;
+      return list.directMessages.any((dm) => dm.roomId == room);
+    },
+    showInDms: (room, shown) => _try(() => widget.client.showAppChatInDms(roomId: room, shown: shown)),
     linkPreviews: (room, name) => _try(() => _chooseLinkPreviews(room, name)),
     background: (room, name) => editBackground(
       context,
@@ -1592,6 +1599,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   late final _dmActions = DmActions(
+    appChat: (roomId) => _list?.appChats.any((c) => c.roomId == roomId) ?? false,
+    hideAppChat: (dm) => _try(() => widget.client.showAppChatInDms(roomId: dm.roomId, shown: false)),
     close: (dm) {
       _leaveIfOpen(dm.roomId);
       _try(() => widget.client.closeDm(roomId: dm.roomId));
@@ -3524,6 +3533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   pinnedDms: [],
                                                   invites: [],
                                                   friends: [],
+                                                  appChats: [],
                                                 ),
                                             calls: FriendCalls.of(widget.client),
                                             onMessage: _openDm,

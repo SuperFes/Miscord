@@ -129,6 +129,7 @@ void main() {
           pinnedDms: [],
           friends: [],
           invites: [],
+          appChats: [],
         ),
       ),
       Waiting.none,

@@ -399,6 +399,7 @@ pub struct Session {
     /// What we're playing; see [`crate::activity`].
     activity: Arc<crate::activity::ActivityHub>,
     closed_dms: crate::dms::ClosedDms,
+    chat_apps: Arc<crate::chat_apps::ChatApps>,
     /// Friends, ours in the account; see [`crate::friends`].
     friends: crate::friends::Friends,
     /// Room state of ours that sliding sync doesn't bring.
@@ -943,6 +944,7 @@ impl Session {
             own_status: Default::default(),
             activity: Arc::new(crate::activity::ActivityHub::new(data_dir)),
             closed_dms: Default::default(),
+            chat_apps: Default::default(),
             friends: Default::default(),
             room_state: Default::default(),
             join_waits: Default::default(),
@@ -1137,7 +1139,8 @@ impl Session {
     /// Mark these rooms read, as [`Self::mark_read`] does one.
     pub async fn mark_rooms_read(&self, room_ids: &[String]) -> Result<()> {
         for id in room_ids {
-            crate::notifications::mark_room_read(&self.client, &self.joined_room(id)?, self.privacy.receipt()).await?;
+            let room = self.joined_room(id)?;
+            crate::notifications::mark_room_read(&self.client, &room, self.privacy.receipt(room.room_id())).await?;
         }
         self.refresh_servers().await;
         Ok(())
@@ -1856,7 +1859,8 @@ impl Session {
 
     /// Mark a room read up to its newest message.
     pub async fn mark_read(&self, room_id: &str) -> Result<()> {
-        crate::notifications::mark_room_read(&self.client, &self.joined_room(room_id)?, self.privacy.receipt()).await?;
+        let room = self.joined_room(room_id)?;
+        crate::notifications::mark_room_read(&self.client, &room, self.privacy.receipt(room.room_id())).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -1874,7 +1878,7 @@ impl Session {
         for room in self.server_rooms(space_id) {
             let unread = room.num_unread_messages() > 0 || room.is_marked_unread();
             if unread || room.unread_notification_counts().notification_count > 0 {
-                crate::notifications::mark_room_read(&self.client, &room, self.privacy.receipt()).await?;
+                crate::notifications::mark_room_read(&self.client, &room, self.privacy.receipt(room.room_id())).await?;
             }
         }
         self.refresh_servers().await;
@@ -2388,8 +2392,11 @@ impl Session {
         let mut kept = std::mem::take(&mut *self.snapshots_kept.lock().unwrap());
         let settings = self.notification_settings().await;
         let started = std::time::Instant::now();
-        let local = local_snapshots_kept(&self.client, settings, &mut kept, changed.as_ref()).await;
+        let mut local = local_snapshots_kept(&self.client, settings, &mut kept, changed.as_ref()).await;
         *self.snapshots_kept.lock().unwrap() = kept;
+        // Chat apps' own settings: one off the rail has its spaces left out.
+        let apps = self.chat_apps.get(&self.client).await;
+        self.chat_apps.before_list(&apps, &mut local);
         debug!(
             rooms = local.len(),
             read = changed.as_ref().map_or(local.len(), |c| c.len().min(local.len())),
@@ -2507,6 +2514,9 @@ impl Session {
         list.invites = invites(&self.client).await;
         self.let_in(&all, &mut list);
         self.apply_pins(&mut list).await;
+        self.chat_apps.after_list(&apps, &mut list);
+        let (receipts, typing) = self.chat_apps.kept_private(&apps);
+        self.privacy.keep_private(receipts, typing);
         crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
         if let Some(me) = self.client.user_id() {
             let ours = self.friends.get(&self.client).await;
@@ -2534,6 +2544,21 @@ impl Session {
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
         self.register_presence_handler();
+        // Each chat app's spaces, so its chats go where its settings say
+        // from the start.
+        let (client, chat_apps) = (self.client.clone(), self.chat_apps.clone());
+        tokio::spawn(async move {
+            let mut learned = false;
+            for offered in crate::chat_bridges::offered(&client).await {
+                match crate::chat_bridges::status(&client, &offered.id).await {
+                    Ok(bridge) => learned |= learn_app_spaces(&client, &chat_apps, &bridge).await,
+                    Err(e) => debug!(bridge = offered.id, "couldn't ask the bridge where our chats are: {e}"),
+                }
+            }
+            if learned {
+                debug!("chat apps' spaces learned");
+            }
+        });
         self.held.start(&self.client);
         crate::bots::load_vouched(&self.client).await;
         if !self.verification_handler.swap(true, Ordering::SeqCst) {
@@ -6869,9 +6894,71 @@ impl Session {
         crate::chat_bridges::offered(&self.client).await
     }
 
-    /// A bridge, and our accounts on it.
+    /// A bridge, and our accounts on it. Learns the spaces it keeps our
+    /// chats in, for [`crate::chat_apps`].
     pub async fn chat_bridge(&self, bridge: &str) -> Result<crate::chat_bridges::Bridge> {
-        crate::chat_bridges::status(&self.client, bridge).await
+        let found = crate::chat_bridges::status(&self.client, bridge).await?;
+        if learn_app_spaces(&self.client, &self.chat_apps, &found).await {
+            self.refresh_servers().await;
+        }
+        Ok(found)
+    }
+
+    /// A chat app's own settings; see [`crate::chat_apps`].
+    pub async fn chat_app_settings(&self, app: &str) -> crate::chat_apps::AppSettings {
+        self.chat_apps.get(&self.client).await.remove(app).unwrap_or_default()
+    }
+
+    /// Changes a chat app's own settings. The spaces it keeps chats in are
+    /// learned, not set, and stay as they were.
+    pub async fn set_chat_app_settings(&self, app: &str, settings: crate::chat_apps::AppSettings) -> Result<()> {
+        let changed = self
+            .chat_apps
+            .update(&self.client, app, |s| {
+                let spaces = std::mem::take(&mut s.spaces);
+                *s = crate::chat_apps::AppSettings { spaces, ..settings };
+            })
+            .await?;
+        if changed {
+            self.refresh_servers().await;
+        }
+        Ok(())
+    }
+
+    /// Shows a chat app's chat in Direct Messages, or keeps it out: picked
+    /// from then on, the app's others staying as they were.
+    pub async fn show_app_chat_in_dms(&self, room_id: &str, shown: bool) -> Result<()> {
+        let Some(app) = self.chat_apps.app_of(room_id) else { return Ok(()) };
+        let others: Vec<String> = self
+            .servers
+            .borrow()
+            .app_chats
+            .iter()
+            .filter(|(room, a)| *a == app && room != room_id)
+            .map(|(room, _)| room.clone())
+            .collect();
+        let changed = self
+            .chat_apps
+            .update(&self.client, &app, |s| {
+                // What showed before stays showing, as picks.
+                let mut picked = match s.in_dms(&app) {
+                    crate::chat_apps::InDms::All => others,
+                    crate::chat_apps::InDms::Picked => s.picked.clone(),
+                    crate::chat_apps::InDms::None => Vec::new(),
+                };
+                picked.retain(|r| r != room_id);
+                if shown {
+                    picked.push(room_id.to_owned());
+                }
+                s.picked = picked;
+                s.chosen_dms = Some(crate::chat_apps::InDms::Picked);
+                s.rail = true;
+            })
+            .await?;
+        if changed {
+            self.refresh_servers().await;
+        }
+        Ok(())
     }
 
     /// Starts signing in to a bridged app.
@@ -7676,6 +7763,33 @@ fn login_name(input: &str) -> String {
         None => name,
     };
     name.to_lowercase()
+}
+
+/// Keeps the spaces `bridge` holds our chats in with its app's settings,
+/// adding to those already known (a signed-out login's space still holds
+/// its chats). Whether any were new.
+async fn learn_app_spaces(
+    client: &Client,
+    chat_apps: &crate::chat_apps::ChatApps,
+    bridge: &crate::chat_bridges::Bridge,
+) -> bool {
+    let spaces: Vec<String> = bridge.logins.iter().filter_map(|l| l.space.clone()).collect();
+    if spaces.is_empty() {
+        return false;
+    }
+    chat_apps
+        .update(client, &bridge.id, |s| {
+            for space in spaces {
+                if !s.spaces.contains(&space) {
+                    s.spaces.push(space);
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|e| {
+            warn!(bridge = bridge.id, "couldn't keep the chat app's spaces: {e}");
+            false
+        })
 }
 
 #[cfg(test)]

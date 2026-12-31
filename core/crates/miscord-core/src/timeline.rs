@@ -2571,7 +2571,7 @@ impl RoomTimeline {
     /// With typing notices turned off, only "stopped" is sent, so one
     /// already showing ends.
     pub async fn set_typing(&self, typing: bool) -> Result<()> {
-        let typing = typing && self.privacy.get().typing;
+        let typing = typing && self.privacy.typing(self.timeline.room().room_id());
         self.timeline.room().typing_notice(typing).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
@@ -2598,7 +2598,7 @@ impl RoomTimeline {
             }
             return self
                 .timeline
-                .mark_as_read(self.privacy.receipt())
+                .mark_as_read(self.privacy.receipt(self.timeline.room().room_id()))
                 .await
                 .map(|_| ())
                 .map_err(|e| Error::Timeline(e.to_string()));
@@ -2619,7 +2619,7 @@ impl RoomTimeline {
             *last = Some(newest.clone());
         }
         let room = self.timeline.room();
-        let receipt = self.privacy.receipt();
+        let receipt = self.privacy.receipt(room.room_id());
         // Opened from a notification, the phone's connection may not be
         // back yet: try again for a little while before giving up.
         let mut sent = Ok(());

@@ -20,7 +20,16 @@ class NotifyActions {
     this.background,
     this.cadence,
     this.setCadence,
+    this.inDms,
+    this.showInDms,
   });
+
+  /// For a chat a chat app brought in, whether it shows in Direct Messages
+  /// too; null for any other.
+  final bool? Function(String roomId)? inDms;
+
+  /// Shows a chat app's chat in Direct Messages, or keeps it out.
+  final void Function(String roomId, bool shown)? showInDms;
 
   final void Function(String roomId, NotifyLevel level) setLevel;
   final void Function(String roomId) markRead;

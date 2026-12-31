@@ -509,6 +509,8 @@ pub struct ServerList {
     /// Friends and requests either way in DMs we're in; a request that
     /// came as an invite is among [`Self::invites`].
     pub friends: Vec<Friend>,
+    /// Chats chat apps brought in, and whose.
+    pub app_chats: Vec<AppChat>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -738,6 +740,7 @@ impl From<snapshot::ServerList> for ServerList {
                     since: f.since,
                 })
                 .collect(),
+            app_chats: l.app_chats.into_iter().map(|(room_id, app)| AppChat { room_id, app }).collect(),
         }
     }
 }
@@ -2974,6 +2977,65 @@ pub struct BridgeFlow {
     pub id: String,
     pub name: String,
     pub description: String,
+}
+
+/// Which of a chat app's chats show in Direct Messages too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatAppDms {
+    None,
+    Picked,
+    All,
+}
+
+impl From<ChatAppDms> for miscord_core::chat_apps::InDms {
+    fn from(d: ChatAppDms) -> Self {
+        match d {
+            ChatAppDms::None => Self::None,
+            ChatAppDms::Picked => Self::Picked,
+            ChatAppDms::All => Self::All,
+        }
+    }
+}
+
+/// A chat app's own settings.
+#[derive(Debug, Clone)]
+pub struct ChatAppSettings {
+    /// The spaces its bridge keeps our chats in; learned, not set.
+    pub spaces: Vec<String>,
+    pub in_dms: ChatAppDms,
+    /// With [`ChatAppDms::Picked`], the chats that show in Direct Messages.
+    pub picked: Vec<String>,
+    /// Its spaces show on the rail; off, its chats go to Direct Messages
+    /// and Home.
+    pub rail: bool,
+    pub read_receipts: bool,
+    pub typing: bool,
+}
+
+impl From<(miscord_core::chat_apps::InDms, miscord_core::chat_apps::AppSettings)> for ChatAppSettings {
+    fn from((in_dms, s): (miscord_core::chat_apps::InDms, miscord_core::chat_apps::AppSettings)) -> Self {
+        use miscord_core::chat_apps::InDms;
+        Self {
+            spaces: s.spaces,
+            in_dms: match in_dms {
+                InDms::None => ChatAppDms::None,
+                InDms::Picked => ChatAppDms::Picked,
+                InDms::All => ChatAppDms::All,
+            },
+            picked: s.picked,
+            rail: s.rail,
+            read_receipts: s.read_receipts,
+            typing: s.typing,
+        }
+    }
+}
+
+/// A chat a chat app brought in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppChat {
+    pub room_id: String,
+    /// The bridge's name for the app: `gmessages`.
+    pub app: String,
 }
 
 /// An account of ours on a bridged app.

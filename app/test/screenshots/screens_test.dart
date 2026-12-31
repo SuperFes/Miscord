@@ -2736,6 +2736,7 @@ void main() {
       pinnedDms: const [],
       friends: const [],
       invites: const [],
+      appChats: const [],
     );
     await _render(
       tester,

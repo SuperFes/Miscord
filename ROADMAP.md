@@ -33,7 +33,7 @@ built but not yet seen working on a real device.
       groups, found by its bot and the people it names) can be removed all
       at once. Every app in Other chat apps; Discord's moved servers are
       servers, left as any server is (asked 2026-12-30)
-- [ ] **Each chat app's own settings** in Other chat apps (asked
+- [x] **Each chat app's own settings** in Other chat apps (asked
       2026-12-30):
       - where its chats go: in Direct Messages, none (the default for
         Google Messages), the ones picked, or all; a chat's menu can move

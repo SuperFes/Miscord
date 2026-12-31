@@ -52,7 +52,8 @@ class _AdultClient extends FakeClient {
       closedDirectMessages: const [],
       pinnedDms: const [],
       friends: const [],
-invites: const [],
+      invites: const [],
+      appChats: const [],
     ),
   );
 }

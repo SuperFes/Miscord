@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{Hook, ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, UserTag, UserTagsView, KeptCard,
+use crate::api::types::{Hook, ChannelBackground, ChannelBackgrounds, ScrobbleView, SyncedDraft, SyncedReading, ChatBridge, BridgeLoginStep, ChatAppSettings, UserTag, UserTagsView, KeptCard,
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerLockdown, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, ServerLimits, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
@@ -1083,6 +1083,37 @@ impl MiscordClient {
     pub async fn leave_bridge_chats(&self, bridge: String) -> anyhow::Result<u32> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.leave_bridge_chats(&bridge).await }).await?)
+    }
+
+    /// A chat app's own settings.
+    pub async fn chat_app_settings(&self, app: String) -> ChatAppSettings {
+        let session = self.session.clone();
+        let s = on_runtime(async move {
+            let s = session.chat_app_settings(&app).await;
+            (s.in_dms(&app), s)
+        })
+        .await;
+        ChatAppSettings::from(s)
+    }
+
+    /// Changes a chat app's own settings.
+    pub async fn set_chat_app_settings(&self, app: String, settings: ChatAppSettings) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        let settings = miscord_core::chat_apps::AppSettings {
+            spaces: Vec::new(),
+            chosen_dms: Some(settings.in_dms.into()),
+            picked: settings.picked,
+            rail: settings.rail,
+            read_receipts: settings.read_receipts,
+            typing: settings.typing,
+        };
+        Ok(on_runtime(async move { session.set_chat_app_settings(&app, settings).await }).await?)
+    }
+
+    /// Shows a chat app's chat in Direct Messages, or keeps it out.
+    pub async fn show_app_chat_in_dms(&self, room_id: String, shown: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.show_app_chat_in_dms(&room_id, shown).await }).await?)
     }
 
     /// Answers a sign-in step that asked for something, by field ID.
