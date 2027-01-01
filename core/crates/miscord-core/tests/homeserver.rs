@@ -12911,3 +12911,26 @@ async fn invite_links_let_people_into_a_private_server() {
     owning.revoke_invite_link(&again.code).await.unwrap();
     assert!(late.use_invite_link(&again.url).await.is_err(), "an ended link lets nobody in");
 }
+
+/// Our own `/tts` messages are read aloud to us too, as to everyone there;
+/// our other messages aren't read back to us.
+#[tokio::test(flavor = "multi_thread")]
+async fn our_own_tts_is_read_aloud_to_us() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "tts").await;
+    let room_id = create_room(&owner, "said aloud", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+
+    let mut spoken = session.spoken();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let room = owner.get_room(&room_id).unwrap();
+    room.send_raw("m.room.message", serde_json::json!({"msgtype": "m.text", "body": "not read"})).await.unwrap();
+    room.send_raw("m.room.message", serde_json::json!({"msgtype": "m.text", "body": "read me", "com.miscord.tts": true}))
+        .await
+        .unwrap();
+    let s = tokio::time::timeout(WAIT, spoken.recv()).await.expect("nothing read aloud").unwrap();
+    assert!(s.tts);
+    assert_eq!(s.room_id, room_id.as_str());
+    assert!(s.body.contains("read me"), "{}", s.body);
+}

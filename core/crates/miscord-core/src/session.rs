@@ -2007,7 +2007,6 @@ impl Session {
                 async move {
                     use matrix_sdk::ruma::events::room::message::Relation;
                     if !state.live.load(Ordering::SeqCst)
-                        || Some(&*event.sender) == client.user_id()
                         || matches!(event.content.relates_to, Some(Relation::Replacement(_)))
                         || state.spoken.receiver_count() == 0
                     {
@@ -2015,11 +2014,15 @@ impl Session {
                     }
                     let json = serde_json::from_str::<serde_json::Value>(raw.0.get()).unwrap_or_default();
                     let tts = crate::read_aloud::is_tts(&json["content"]);
-                    if !tts && !crate::read_aloud::reading(room.room_id().as_str()) {
+                    // Our own messages aren't read back to us, but for
+                    // `/tts` ones: those everyone there hears, us too.
+                    let ours = Some(&*event.sender) == client.user_id();
+                    if ours && !tts || !tts && !crate::read_aloud::reading(room.room_id().as_str()) {
                         return;
                     }
                     let raw = matrix_sdk::ruma::serde::Raw::from_json(raw.0);
-                    let Some(n) = crate::notifications::describe_event(&client, &room, &raw, false).await else {
+                    let Some(n) = crate::notifications::describe_event_from(&client, &room, &raw, false, ours).await
+                    else {
                         return;
                     };
                     let _ = state.spoken.send(crate::read_aloud::Spoken {

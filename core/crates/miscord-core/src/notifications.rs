@@ -468,10 +468,22 @@ pub async fn describe_event(
     raw: &Raw<AnySyncTimelineEvent>,
     highlight: bool,
 ) -> Option<MessageNotification> {
+    describe_event_from(client, room, raw, highlight, false).await
+}
+
+/// As [describe_event], and for our own messages too if [ours] (a `/tts`
+/// one we sent is read aloud to us as well, as to everyone there).
+pub async fn describe_event_from(
+    client: &Client,
+    room: &Room,
+    raw: &Raw<AnySyncTimelineEvent>,
+    highlight: bool,
+    ours: bool,
+) -> Option<MessageNotification> {
     let mut event = raw.deserialize().ok()?;
     let mut raw = raw.clone();
     let mut highlight = highlight;
-    if Some(event.sender()) == client.user_id() {
+    if !ours && Some(event.sender()) == client.user_id() {
         return None;
     }
     // The push rules only saw it encrypted: they're asked again, so a
