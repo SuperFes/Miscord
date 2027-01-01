@@ -1376,29 +1376,40 @@ int main(int argc, char** argv) {
   if (!session.registerVirtualObject("/", &bus, QDBusConnection::SubPath) || !session.registerService(busName()))
     qWarning("couldn't take %s on D-Bus: %s", qPrintable(busName()), qPrintable(session.lastError().message()));
   cover.start();
-  // Updated (the package's %post): start again as the new version, which the
-  // same path now holds, out of sight if we were. Everything open closes on
-  // exec, the D-Bus name and the windows with it.
-  const QByteArray self = QCoreApplication::applicationFilePath().toLocal8Bit();
+  // Updated: quit, so the next start is the new version. Starting again in
+  // place (execv) left a process that never drew and kept the launcher from
+  // starting another until it was killed. Told by the package's %post
+  // (SIGHUP), or seen from our own file being replaced (an update whose %post
+  // couldn't reach us), checked each minute and whenever we're brought up.
+  auto quitForUpdate = [](const char* how) {
+    qInfo("updated (%s): quitting, so the next start is the new version", how);
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+  };
   if (pipe2(hangUpPipe, O_CLOEXEC) == 0) {
     struct sigaction sa{};
     sa.sa_handler = onHangUp;
     sigemptyset(&sa.sa_mask);
     sigaction(SIGHUP, &sa, nullptr);
     auto* updated = new QSocketNotifier(hangUpPipe[0], QSocketNotifier::Read, &app);
-    QObject::connect(updated, &QSocketNotifier::activated, [&window, self] {
+    QObject::connect(updated, &QSocketNotifier::activated, [quitForUpdate] {
       char c;
       if (read(hangUpPipe[0], &c, 1) < 0) return;
-      const bool hidden = window.outOfSight();
-      qInfo("updated: starting again as the new version%s", hidden ? ", out of sight" : "");
-      static char hiddenFlag[] = "--hidden";
-      std::vector<char*> args{const_cast<char*>(self.constData())};
-      if (hidden) args.push_back(hiddenFlag);
-      args.push_back(nullptr);
-      execv(self.constData(), args.data());
-      qWarning("couldn't start the new version: %s", strerror(errno));
+      quitForUpdate("told by the package");
     });
   }
+  auto checkReplaced = [quitForUpdate] {
+    char path[4096];
+    const ssize_t n = readlink("/proc/self/exe", path, sizeof path - 1);
+    if (n <= 0) return;
+    path[n] = 0;
+    if (strstr(path, " (deleted)")) quitForUpdate("our file was replaced");
+  };
+  auto* replacedCheck = new QTimer(&app);
+  QObject::connect(replacedCheck, &QTimer::timeout, checkReplaced);
+  replacedCheck->start(60 * 1000);
+  QObject::connect(&app, &QGuiApplication::applicationStateChanged, [checkReplaced](Qt::ApplicationState s) {
+    if (s == Qt::ApplicationActive) checkReplaced();
+  });
   const int rc = app.exec();
   // Leaving without shutting the engine down: its raster work runs on this
   // thread's event loop, which has stopped, so FlutterEngineShutdown would
