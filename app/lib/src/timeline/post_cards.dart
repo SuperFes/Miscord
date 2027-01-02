@@ -7,8 +7,9 @@ import '../rust/api/types.dart';
 import '../site_keys.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
+import '../widgets/zoomable_image.dart';
 import 'attachments.dart';
-import 'message_tile.dart' show formatStamp;
+import 'message_tile.dart' show formatStamp, touchPlatform;
 import '../web_player.dart';
 import '../l10n.dart';
 import '../data_saver.dart';
@@ -1788,16 +1789,12 @@ class _PictureGalleryState extends State<PictureGallery> {
                         AsyncSnapshot(connectionState: ConnectionState.waiting) => const Center(
                           child: CircularProgressIndicator(),
                         ),
-                        AsyncSnapshot(data: final image?) => InteractiveViewer(
-                          transformationController: _zoomOf(i),
-                          maxScale: 8,
-                          child: Center(
-                            // A tap on the picture itself doesn't close it.
-                            child: GestureDetector(
-                              onTap: () {},
-                              child: Image(image: image, semanticLabel: widget.pictures[i].alt),
-                            ),
-                          ),
+                        AsyncSnapshot(data: final image?) => ZoomableImage(
+                          image: image,
+                          controller: _zoomOf(i),
+                          semanticLabel: widget.pictures[i].alt,
+                          // Swiped away with a finger; a mouse has the close button.
+                          onDismiss: touchPlatform(context) ? () => Navigator.pop(context) : null,
                         ),
                         _ => Center(
                           child: Text(context.l.couldntLoadThePicture, style: TextStyle(color: Colors.white70)),

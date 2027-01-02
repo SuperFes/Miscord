@@ -17,6 +17,7 @@ import 'attachments.dart';
 import 'timeline_controller.dart' show continuesGroup;
 import '../data_saver.dart';
 import 'emotes.dart';
+import '../widgets/zoomable_image.dart';
 
 /// A picture or video to show in the viewer.
 @immutable
@@ -168,6 +169,12 @@ class _MediaGalleryState extends State<MediaGallery> {
   /// Slides under way that a key or the strip started.
   int _moving = 0;
 
+  /// The one shown is zoomed in, so a drag moves it, not to the next.
+  bool _zoomed = false;
+
+  /// The name, buttons and strip are shown; a tap on the picture hides them.
+  bool _chrome = true;
+
   static const _thumb = 56.0;
 
   @override
@@ -188,7 +195,10 @@ class _MediaGalleryState extends State<MediaGallery> {
     final from = _at;
     // Where it's going counts at once, so keys pressed while it slides go
     // on from there.
-    setState(() => _at = to);
+    setState(() {
+      _at = to;
+      _zoomed = false;
+    });
     _showInStrip();
     // Next door slides; further jumps from the strip go straight there.
     if ((to - from).abs() == 1) {
@@ -241,6 +251,11 @@ class _MediaGalleryState extends State<MediaGallery> {
       onPressed: onPressed,
       icon: Icon(icon, color: onPressed == null ? Colors.white24 : Colors.white),
     );
+    // Hidden by a tap on the picture, still there to come back.
+    Widget chrome(Widget child) => IgnorePointer(
+      ignoring: !_chrome,
+      child: AnimatedOpacity(opacity: _chrome ? 1 : 0, duration: const Duration(milliseconds: 150), child: child),
+    );
     return Focus(
       autofocus: true,
       onKeyEvent: _key,
@@ -254,50 +269,65 @@ class _MediaGalleryState extends State<MediaGallery> {
               key: const ValueKey('gallery pages'),
               controller: _pages,
               itemCount: items.length,
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
               onPageChanged: (i) {
                 // Passed on the way to where a key or the strip sent it.
                 if (_moving > 0) return;
-                setState(() => _at = i);
+                setState(() {
+                  _at = i;
+                  _zoomed = false;
+                });
                 _showInStrip();
               },
-              itemBuilder: (context, i) => _Page(item: items[i], onClose: () => Navigator.pop(context)),
+              itemBuilder: (context, i) => _Page(
+                item: items[i],
+                onClose: () => Navigator.pop(context),
+                onZoomed: (zoomed) {
+                  if (i == _at && zoomed != _zoomed) setState(() => _zoomed = zoomed);
+                },
+                onTap: () => setState(() => _chrome = !_chrome),
+                // Swiped away with a finger; a mouse has the close button.
+                onDismiss: touch ? () => Navigator.pop(context) : null,
+              ),
             ),
           ),
           Positioned(
             top: 8,
             left: 16,
             right: 8,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.filename,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                if (many)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: chrome(
+              Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      context.l.galleryPosition(_at + 1, items.length),
-                      key: const ValueKey('gallery position'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      item.filename,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   ),
-                button(
-                  Icons.open_in_new_rounded,
-                  context.l.open,
-                  () => openAttachment(context, item.sourceJson, item.filename),
-                ),
-                button(
-                  Icons.download_rounded,
-                  context.l.download,
-                  () => saveAttachment(context, item.sourceJson, item.filename),
-                ),
-                button(Icons.close_rounded, context.l.close, () => Navigator.pop(context)),
-              ],
+                  if (many)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        context.l.galleryPosition(_at + 1, items.length),
+                        key: const ValueKey('gallery position'),
+                        style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      ),
+                    ),
+                  button(
+                    Icons.open_in_new_rounded,
+                    context.l.open,
+                    () => openAttachment(context, item.sourceJson, item.filename),
+                  ),
+                  button(
+                    Icons.download_rounded,
+                    context.l.download,
+                    () => saveAttachment(context, item.sourceJson, item.filename),
+                  ),
+                  button(Icons.close_rounded, context.l.close, () => Navigator.pop(context)),
+                ],
+              ),
             ),
           ),
           if (many && !touch) ...[
@@ -305,19 +335,23 @@ class _MediaGalleryState extends State<MediaGallery> {
               left: 8,
               top: 0,
               bottom: _thumb + 24,
-              child: Center(
-                child: button(Icons.chevron_left_rounded, context.l.previous, _at > 0 ? () => _go(_at - 1) : null),
+              child: chrome(
+                Center(
+                  child: button(Icons.chevron_left_rounded, context.l.previous, _at > 0 ? () => _go(_at - 1) : null),
+                ),
               ),
             ),
             Positioned(
               right: 8,
               top: 0,
               bottom: _thumb + 24,
-              child: Center(
-                child: button(
-                  Icons.chevron_right_rounded,
-                  context.l.next,
-                  _at < items.length - 1 ? () => _go(_at + 1) : null,
+              child: chrome(
+                Center(
+                  child: button(
+                    Icons.chevron_right_rounded,
+                    context.l.next,
+                    _at < items.length - 1 ? () => _go(_at + 1) : null,
+                  ),
                 ),
               ),
             ),
@@ -328,17 +362,19 @@ class _MediaGalleryState extends State<MediaGallery> {
               right: 0,
               bottom: 12,
               height: _thumb,
-              child: Center(
-                child: ListView.separated(
-                  key: const ValueKey('gallery strip'),
-                  controller: _strip,
-                  scrollDirection: Axis.horizontal,
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
-                  itemBuilder: (context, i) =>
-                      _StripThumb(item: items[i], size: _thumb, current: i == _at, onTap: () => _go(i)),
+              child: chrome(
+                Center(
+                  child: ListView.separated(
+                    key: const ValueKey('gallery strip'),
+                    controller: _strip,
+                    scrollDirection: Axis.horizontal,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, i) =>
+                        _StripThumb(item: items[i], size: _thumb, current: i == _at, onTap: () => _go(i)),
+                  ),
                 ),
               ),
             ),
@@ -350,10 +386,13 @@ class _MediaGalleryState extends State<MediaGallery> {
 
 /// One picture, zoomable, or one video, as big as fits.
 class _Page extends StatefulWidget {
-  const _Page({required this.item, required this.onClose});
+  const _Page({required this.item, required this.onClose, this.onZoomed, this.onTap, this.onDismiss});
 
   final GalleryItem item;
   final VoidCallback onClose;
+  final ValueChanged<bool>? onZoomed;
+  final VoidCallback? onTap;
+  final VoidCallback? onDismiss;
 
   @override
   State<_Page> createState() => _PageState();
@@ -405,17 +444,12 @@ class _PageState extends State<_Page> {
         AsyncSnapshot(data: final image?) => GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onClose,
-          child: InteractiveViewer(
-            maxScale: 8,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Center(
-                child: GestureDetector(
-                  onTap: () {},
-                  child: Image(image: image),
-                ),
-              ),
-            ),
+          child: ZoomableImage(
+            image: image,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            onZoomed: widget.onZoomed,
+            onTap: widget.onTap,
+            onDismiss: widget.onDismiss,
           ),
         ),
         _ => Center(

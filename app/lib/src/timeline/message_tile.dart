@@ -27,6 +27,7 @@ import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/game_server_card.dart';
 import '../widgets/avatar.dart';
+import '../widgets/zoomable_image.dart';
 import '../widgets/decorations.dart';
 import '../widgets/scroll_through.dart';
 import '../widgets/emoji_picker.dart';
@@ -2712,14 +2713,10 @@ Future<void> showImageViewer(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => Navigator.pop(dialog),
-                    child: InteractiveViewer(
-                      maxScale: 8,
-                      child: Center(
-                        child: GestureDetector(
-                          onTap: () {},
-                          child: Image(image: image),
-                        ),
-                      ),
+                    child: ZoomableImage(
+                      image: image,
+                      // Swiped away with a finger; a mouse has the close button.
+                      onDismiss: touchPlatform(context) ? () => Navigator.pop(dialog) : null,
                     ),
                   ),
                 ),
@@ -2744,10 +2741,18 @@ Future<void> showImageViewer(
                   ),
                 ),
                 if (sourceJson != null) ...[
-                  button(Icons.open_in_new_rounded, 'Open', () => openAttachment(context, sourceJson, filename)),
-                  button(Icons.download_rounded, 'Download', () => saveAttachment(context, sourceJson, filename)),
+                  button(
+                    Icons.open_in_new_rounded,
+                    context.l.open,
+                    () => openAttachment(context, sourceJson, filename),
+                  ),
+                  button(
+                    Icons.download_rounded,
+                    context.l.download,
+                    () => saveAttachment(context, sourceJson, filename),
+                  ),
                 ],
-                button(Icons.close_rounded, 'Close', () => Navigator.pop(dialog)),
+                button(Icons.close_rounded, context.l.close, () => Navigator.pop(dialog)),
               ],
             ),
           ),

@@ -11,7 +11,31 @@ still to do. Each release's own notes (`app/assets/notes`) say what it
 brought. What's lined up for the next release comes first, then what's
 built but not yet seen working on a real device.
 
-## Next release: 0.53 (begun 2026-12-30)
+## Next release: 0.54 (begun 2027-01-01)
+
+- [x] Sailfish: an updated Miscord quits rather than starting again in
+      place, which left it stuck until killed; it also notices its own file
+      replaced
+- [x] Our own `/tts` messages read aloud to us too, as in Discord
+- [x] **The picture viewer** (asked 2027-01-01: on phones it zoomed but
+      wouldn't pan): zoomed in, a drag moves the picture rather than going
+      to the next; double-tap zooms in where tapped and back out; swiped
+      up or down with a finger, it closes; a tap on the picture hides the
+      name, buttons and strip. The same in the channel's gallery, a single
+      picture, and a link post's pictures
+- [ ] **Remix** (asked 2027-01-01, "possibly in the future"): from the
+      viewer or a picture's menu, someone's picture opened in our picture
+      editor (draw, tone, crop) and sent back as a reply to it, marked as
+      a remix of theirs. Not for pictures to be viewed once
+- [ ] The viewer, more: + / − / 0 to zoom on a keyboard; who sent it and
+      when, with a way to the message; alt text shown; share (phones) and
+      copy the picture; rotate
+- [ ] Carried from 0.53: bridged rooms with only verified sessions trusted;
+      OpenRepos; Google Messages texts end to end; invite links from
+      another server; `/miscord` sign-up; winget (#519161 at schema 1.28.0,
+      WINGET_TOKEN needs `workflow`)
+
+## Was next: 0.53 (begun 2026-12-30, tagged at 63e45cdb 2026-12-31)
 
 - [x] **Catching up quietly**: a message that arrives already old (a
       bridge bringing in a service's history, a phone back after hours
