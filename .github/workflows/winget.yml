@@ -3,8 +3,9 @@ name: winget
 # A published release's Windows installer, offered to winget: its manifests
 # written from the release and submitted to microsoft/winget-pkgs as a pull
 # request. Needs WINGET_TOKEN, a GitHub token that can open pull requests
-# (classic, public_repo); without it this says so and stops. See
-# docs/windows.md.
+# (classic, public_repo and workflow: the fork is synced first, which
+# needs workflow once Microsoft changes theirs); without it this says so
+# and stops. See docs/windows.md.
 on:
   release:
     types: [published]
@@ -40,15 +41,15 @@ jobs:
           # Each manifest starts with its schema, which winget's validator
           # needs (the backtick keeps PowerShell from reading `$schema).
           @"
-          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           DefaultLocale: en-US
           ManifestType: version
-          ManifestVersion: 1.9.0
+          ManifestVersion: 1.28.0
           "@ | Set-Content "$dir/$id.yaml"
           @"
-          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           InstallerType: inno
@@ -65,10 +66,10 @@ jobs:
               InstallerUrl: $url
               InstallerSha256: $sha
           ManifestType: installer
-          ManifestVersion: 1.9.0
+          ManifestVersion: 1.28.0
           "@ | Set-Content "$dir/$id.installer.yaml"
           @"
-          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+          # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
           PackageIdentifier: $id
           PackageVersion: $version
           PackageLocale: en-US
@@ -89,7 +90,7 @@ jobs:
             - voice
           ReleaseNotesUrl: https://github.com/SuperFes/Miscord/releases/tag/v$version
           ManifestType: defaultLocale
-          ManifestVersion: 1.9.0
+          ManifestVersion: 1.28.0
           "@ | Set-Content "$dir/$id.locale.en-US.yaml"
           Get-ChildItem $dir | ForEach-Object { "--- $($_.Name)"; Get-Content $_ }
           # Whole, as wingetcreate doesn't find a relative one.

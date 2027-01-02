@@ -48,8 +48,8 @@ On Windows with [Inno Setup 6](https://jrsoftware.org/isinfo.php), after
 `.github/workflows/winget.yml` writes the manifests from a published release
 (not a draft: winget checks the installer can be downloaded) and submits
 them to microsoft/winget-pkgs as a pull request. It needs the `WINGET_TOKEN`
-secret: a classic GitHub token with `public_repo`, from an account that may
-open pull requests there. Without it, the workflow prints the manifests and
+secret: a classic GitHub token with `public_repo` and `workflow`, from an
+account that may open pull requests there. Without it, the workflow prints the manifests and
 stops. It can also be run from the Actions tab for a release already out.
 
 No Windows machine is needed for any of this. The workflow runs on GitHub's
@@ -59,7 +59,11 @@ Windows runners. To make the token:
    Personal access tokens → **Tokens (classic)** → Generate new token
    (classic). Fine-grained tokens can't open pull requests in someone else's
    repository, so use a classic one.
-2. Name it `winget`, pick an expiry (or none), and tick only **public_repo**.
+2. Name it `winget`, pick an expiry (or none), and tick **public_repo** and
+   **workflow**. wingetcreate first brings your fork of winget-pkgs up to
+   date, and GitHub refuses that without **workflow** whenever Microsoft has
+   changed their own workflows since ("The forked repository could not be
+   synced").
 3. Generate it and copy it. GitHub shows it only once.
 4. In this repository, go to Settings → Secrets and variables → Actions → New
    repository secret, name it `WINGET_TOKEN`, and paste the token. Or run
