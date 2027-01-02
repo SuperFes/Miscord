@@ -192,7 +192,8 @@ static bool is_app_icon(const char* name) {
 // setTitleBar, Plasma's title bar in a colour scheme of ours;
 // setWindowIcon, the app icon picked in the settings (a file in data/icons);
 // for the system tray, show (with an activation token, or null), hide,
-// visible, quit, setCloseToTray and startedHidden.
+// visible, quit, setCloseToTray and startedHidden; copyImage, a PNG file
+// put on the clipboard as a picture.
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
@@ -239,6 +240,22 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
              is_app_icon(fl_value_get_string(args))) {
     taskbar_icon_set(window, icon_path(fl_value_get_string(args)).c_str());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "copyImage") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
+    // A picture copied from the viewer, as a picture: the clipboard
+    // package's Linux side copies files only. Read from the PNG the app
+    // wrote; GTK keeps offering it while we run.
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GdkPixbuf) pixbuf =
+        gdk_pixbuf_new_from_file(fl_value_get_string(args), &error);
+    if (pixbuf != nullptr) {
+      gtk_clipboard_set_image(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),
+                              pixbuf);
+    } else {
+      g_warning("copyImage: %s", error->message);
+    }
+    g_autoptr(FlValue) copied = fl_value_new_bool(pixbuf != nullptr);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(copied));
   } else if (strcmp(name, "setFullscreen") == 0 &&
              fl_value_get_type(args) == FL_VALUE_TYPE_BOOL) {
     // A player's fullscreen button (web pages, linux/web).

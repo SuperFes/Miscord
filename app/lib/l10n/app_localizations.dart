@@ -20553,6 +20553,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t get {name}: {error}'**
   String couldntGetVoice(String name, String error);
+
+  /// No description provided for @remix.
+  ///
+  /// In en, this message translates to:
+  /// **'Remix'**
+  String get remix;
+
+  /// No description provided for @copyPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy picture'**
+  String get copyPicture;
+
+  /// No description provided for @rotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get rotate;
+
+  /// No description provided for @pictureCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture copied'**
+  String get pictureCopied;
+
+  /// No description provided for @couldntCopyPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy the picture'**
+  String get couldntCopyPicture;
+
+  /// No description provided for @goToMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the message'**
+  String get goToMessage;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:miscord/src/copy_picture.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/media_gallery.dart';
@@ -35,7 +37,12 @@ void main() {
   late Uint8List png;
   setUpAll(() async => png = await _png());
 
-  Future<void> open(WidgetTester tester, {TargetPlatform platform = TargetPlatform.android}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    TargetPlatform platform = TargetPlatform.android,
+    List<GalleryItem>? items,
+    GalleryActions? actions,
+  }) async {
     final cache = MediaCache(_Pictures(png));
     await tester.pumpWidget(
       MediaScope(
@@ -44,7 +51,7 @@ void main() {
           theme: buildTheme(Brightness.dark).copyWith(platform: platform),
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showMediaGallery(context, [_item('a'), _item('b')], 0),
+              onPressed: () => showMediaGallery(context, items ?? [_item('a'), _item('b')], 0, actions: actions),
               child: const Text('open'),
             ),
           ),
@@ -131,5 +138,77 @@ void main() {
     await tester.fling(find.byType(Image).first, const Offset(0, 300), 1500);
     await tester.pumpAndSettle();
     expect(find.text('a.jpg'), findsOneWidget);
+  });
+
+  testWidgets('+ and − zoom about the middle, 0 fits it again, R turns it', (tester) async {
+    await open(tester, platform: TargetPlatform.linux);
+    await tester.sendKeyEvent(LogicalKeyboardKey.minus);
+    await tester.pump();
+    expect(scale(tester), 1, reason: 'no smaller than fitting');
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.pump();
+    expect(scale(tester), closeTo(2.25, 0.001));
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
+    await tester.pump();
+    expect(scale(tester), 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    expect(tester.widget<RotatedBox>(find.byType(RotatedBox).first).quarterTurns, 1);
+  });
+
+  testWidgets('who sent it and when; tapped, the viewer closes and the channel goes to it', (tester) async {
+    final shown = <String>[];
+    final item = GalleryItem(
+      sourceJson: '"mxc://x/a"',
+      filename: 'a.jpg',
+      eventId: r'$a',
+      sender: 'Sam',
+      sentAt: BigInt.from(DateTime(2027, 1, 2, 10, 30).millisecondsSinceEpoch),
+      alt: 'A blue square',
+    );
+    await open(
+      tester,
+      platform: TargetPlatform.linux,
+      items: [item],
+      actions: GalleryActions(showMessage: shown.add),
+    );
+    final sentBy = tester.widget<Text>(find.byKey(const ValueKey('gallery sent by'))).data!;
+    expect(sentBy, startsWith('Sam · '));
+    expect(find.text('A blue square'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gallery remix')), findsNothing, reason: 'no remixing offered here');
+    await tester.tap(find.byKey(const ValueKey('gallery sent by')));
+    await tester.pumpAndSettle();
+    expect(shown, [r'$a']);
+    expect(find.byType(ZoomableImage), findsNothing);
+  });
+
+  testWidgets('Remix is offered for a sent picture where the channel takes one', (tester) async {
+    await open(
+      tester,
+      platform: TargetPlatform.linux,
+      items: [GalleryItem(sourceJson: '"mxc://x/a"', filename: 'a.jpg', eventId: r'$a')],
+      actions: GalleryActions(remix: (_, _) {}),
+    );
+    expect(find.byKey(const ValueKey('gallery remix')), findsOneWidget);
+  });
+
+  testWidgets('Copy picture puts the picture shown on the clipboard as a PNG', (tester) async {
+    final copied = <Uint8List>[];
+    pictureCopier = (png) async {
+      copied.add(png);
+      return true;
+    };
+    addTearDown(() => pictureCopier = (_) async => false);
+    await open(tester, platform: TargetPlatform.linux);
+    await tester.tap(find.byTooltip('Copy picture'));
+    for (var i = 0; i < 10 && copied.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(copied, hasLength(1));
+    expect(copied.single.sublist(1, 4), 'PNG'.codeUnits);
+    await tester.pump();
+    expect(find.text('Picture copied'), findsOneWidget);
   });
 }

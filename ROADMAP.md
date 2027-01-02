@@ -23,13 +23,16 @@ built but not yet seen working on a real device.
       up or down with a finger, it closes; a tap on the picture hides the
       name, buttons and strip. The same in the channel's gallery, a single
       picture, and a link post's pictures
-- [ ] **Remix** (asked 2027-01-01, "possibly in the future"): from the
-      viewer or a picture's menu, someone's picture opened in our picture
-      editor (draw, tone, crop) and sent back as a reply to it, marked as
-      a remix of theirs. Not for pictures to be viewed once
-- [ ] The viewer, more: + / − / 0 to zoom on a keyboard; who sent it and
-      when, with a way to the message; alt text shown; share (phones) and
-      copy the picture; rotate
+- [x] **Remix** (asked 2027-01-01, "possibly in the future"; go-ahead
+      2027-01-02): the viewer's brush opens someone's picture in our
+      picture editor (draw, tone, crop, hide) and puts it in the composer
+      as a reply to theirs. The reply is the mark; no field of our own.
+      Not for pictures to be viewed once (the viewer never has them)
+- [ ] Remix from a picture's own message menu too, not only the viewer
+- [x] The viewer, more: + / − / 0 to zoom on a keyboard, R to turn; who
+      sent it and when, tapped to go to the message; alt text shown; share
+      (phones) and copy the picture (as a picture: our runners on Linux and
+      Sailfish, the clipboard package elsewhere); rotate
 - [ ] Carried from 0.53: bridged rooms with only verified sessions trusted;
       OpenRepos; Google Messages texts end to end; invite links from
       another server; `/miscord` sign-up; winget (#519161 at schema 1.28.0,

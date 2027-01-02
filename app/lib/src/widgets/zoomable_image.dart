@@ -15,6 +15,7 @@ class ZoomableImage extends StatefulWidget {
     this.onTap,
     this.onDismiss,
     this.padding = EdgeInsets.zero,
+    this.quarterTurns = 0,
   });
 
   final ImageProvider image;
@@ -30,6 +31,12 @@ class ZoomableImage extends StatefulWidget {
   /// Dragged up or down far or fast enough, not zoomed in.
   final VoidCallback? onDismiss;
   final EdgeInsets padding;
+
+  /// Turned this many quarters clockwise.
+  final int quarterTurns;
+
+  /// How far it can be zoomed in.
+  static const maxScale = 8.0;
 
   /// How far a double tap zooms in.
   static const doubleTapScale = 2.5;
@@ -130,7 +137,7 @@ class _ZoomableImageState extends State<ZoomableImage> with SingleTickerProvider
           opacity: faded,
           child: InteractiveViewer(
             transformationController: _zoom,
-            maxScale: 8,
+            maxScale: ZoomableImage.maxScale,
             // Fitting, a drag is the holder's (the next picture, letting go).
             panEnabled: _zoomed,
             child: Padding(
@@ -142,7 +149,10 @@ class _ZoomableImageState extends State<ZoomableImage> with SingleTickerProvider
                 onDoubleTapDown: (d) => _tappedAt = d.localPosition + widget.padding.topLeft,
                 onDoubleTap: _doubleTapped,
                 child: Center(
-                  child: Image(image: widget.image, semanticLabel: widget.semanticLabel),
+                  child: RotatedBox(
+                    quarterTurns: widget.quarterTurns,
+                    child: Image(image: widget.image, semanticLabel: widget.semanticLabel),
+                  ),
                 ),
               ),
             ),
@@ -151,4 +161,30 @@ class _ZoomableImageState extends State<ZoomableImage> with SingleTickerProvider
       ),
     );
   }
+}
+
+/// [zoom] zoomed in or out by [factor] about the middle of [viewport] (a
+/// key's + or −), kept within what fits: never smaller than fitting, never
+/// past [ZoomableImage.maxScale], never leaving a gap at an edge.
+void zoomAbout(TransformationController zoom, double factor, Size viewport) {
+  final now = zoom.value.getMaxScaleOnAxis();
+  final scale = (now * factor).clamp(1.0, ZoomableImage.maxScale);
+  if (scale <= 1.001) {
+    zoom.value = Matrix4.identity();
+    return;
+  }
+  final f = scale / now;
+  final middle = viewport.center(Offset.zero);
+  final moved = Matrix4.identity()
+    ..translateByDouble(middle.dx, middle.dy, 0, 1)
+    ..scaleByDouble(f, f, 1, 1)
+    ..translateByDouble(-middle.dx, -middle.dy, 0, 1);
+  final next = moved * zoom.value as Matrix4;
+  // No gap at an edge: the picture's left and top stay at or past the
+  // viewport's, its right and bottom at or past the far side.
+  final x = next.storage[12].clamp(viewport.width * (1 - scale), 0.0);
+  final y = next.storage[13].clamp(viewport.height * (1 - scale), 0.0);
+  next.storage[12] = x;
+  next.storage[13] = y;
+  zoom.value = next;
 }

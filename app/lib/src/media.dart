@@ -224,6 +224,13 @@ class MediaCache {
     decodeTo: decodeTo,
   );
 
+  /// The whole picture's bytes, as [attachment] holds them (in a form
+  /// Flutter draws): for copying, sharing or editing the one shown.
+  Future<Uint8List?> attachmentBytes(String sourceJson) async => switch (await attachment(sourceJson, null)) {
+    MemoryImage(:final bytes) => bytes,
+    _ => null,
+  };
+
   /// A picture from the web, whole: a GIF from the GIF search. Held in
   /// memory, as the rest are, so a GIF's frames can be counted.
   Future<ImageProvider?> network(String url) => _get('n:$url', () => _download(url));

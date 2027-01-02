@@ -919,6 +919,13 @@ class FlutterWindow : public QWindow {
     if (method == "openUrl") return jsonSuccess(QDesktopServices::openUrl(QUrl(args.toString())));
     if (method == "clipboardFiles") return jsonSuccess(clipboardFiles());
     if (method == "share") return jsonSuccess(share(args.toObject()));
+    if (method == "copyImage") {
+      // A picture copied from the viewer, as a picture (Flutter's clipboard
+      // is text only): read from the file the app wrote.
+      const QImage image(args.toString());
+      if (!image.isNull()) QGuiApplication::clipboard()->setImage(image);
+      return jsonSuccess(!image.isNull());
+    }
     if (method == "background") {
       setBackground(args.toObject()["every"].toInt());
       return jsonSuccess(QJsonValue::Null);

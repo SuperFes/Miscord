@@ -22,6 +22,8 @@ import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'emotes.dart';
 import 'media_gallery.dart';
+import '../picture_edit/editor.dart' show EditedPicture;
+import 'uploads.dart' show PendingUpload;
 import 'message_speech.dart';
 import 'checklists.dart' show checklistActions;
 import 'lfg.dart' show lfgActions;
@@ -674,6 +676,19 @@ class _MessageListState extends State<MessageList> {
     });
   }
 
+  /// Someone's picture as changed in the viewer's editor: in the composer,
+  /// a reply to their message, to be sent with whatever's written.
+  void _remix(GalleryItem of, EditedPicture edited) {
+    final event = [
+      for (final entry in _c.entries)
+        if (entry case TimelineEntry_Event(field0: EventEntry(id: ItemId_Event(field0: final id)) && final event)
+            when id == of.eventId)
+          event,
+    ].firstOrNull;
+    _c.attach([PendingUpload.bytes(edited.bytes, name: 'remix-${edited.filename}')]);
+    if (event != null && event.canReply) _c.replyTo(event);
+  }
+
   Future<void> _showEvent(String eventId) async {
     if (await _reveal(eventId) || !mounted) return;
     if (widget.onNotLoaded case final onNotLoaded?) {
@@ -978,6 +993,7 @@ class _MessageListState extends State<MessageList> {
                       for (final (i, e) in entries.indexed)
                         if (!hidden.contains(i)) e,
                     ]),
+                    actions: GalleryActions(showMessage: _showEvent, remix: _remix),
                     child: list,
                   ),
                 ),

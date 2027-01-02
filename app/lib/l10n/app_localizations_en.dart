@@ -12958,4 +12958,22 @@ class LEn extends L {
   String couldntGetVoice(String name, String error) {
     return 'Couldn\'t get $name: $error';
   }
+
+  @override
+  String get remix => 'Remix';
+
+  @override
+  String get copyPicture => 'Copy picture';
+
+  @override
+  String get rotate => 'Rotate';
+
+  @override
+  String get pictureCopied => 'Picture copied';
+
+  @override
+  String get couldntCopyPicture => 'Couldn\'t copy the picture';
+
+  @override
+  String get goToMessage => 'Go to the message';
 }
